@@ -5,27 +5,39 @@ On garde le jeu d'origine, ses textures et ses objets, et on y ajoute des salles
 
 > La ROM n'est **jamais** dans ce dépôt. Le jeu la demande lui-même au premier lancement.
 
-## Contenu actuel
+## Contenu
 
-- **Une salle secrète** accessible depuis le hall du château, construite avec les textures du château.
-- **2 nouvelles étoiles** :
-  - une étoile en haut d'une ascension de plateformes ;
-  - une étoile qui apparaît après avoir ramassé les **8 pièces rouges** cachées dans la salle.
-- Un **tuyau** pour ressortir de la salle.
+### Le hall du château
+- **Deux nouvelles portes** sur les murs diagonaux, de part et d'autre de l'entrée :
+  - à gauche : **la Grande Galerie**, en accès libre ;
+  - à droite : **la Tour**, une porte de métal qui demande **10 étoiles**.
+- **Le secret :** au centre du hall, sur l'emblème au sol, fais **3 pilonnages de suite**.
 
-**Le secret :** dans le hall, au centre, sur l'emblème au sol, fais **3 pilonnages de suite** (saut puis Z).
-Des étincelles marquent l'endroit tant que les deux étoiles n'ont pas été trouvées.
+### La salle secrète (2 étoiles)
+- Une ascension de plateformes jusqu'à une étoile.
+- 8 pièces rouges qui font apparaître une seconde étoile.
+
+### La nouvelle aile (4 étoiles)
+| Salle | Accès | Étoile |
+|---|---|---|
+| **Grande Galerie** | porte gauche du hall | aucune ; elle dessert les autres salles |
+| **Salle de lave** | porte gauche de la galerie (1 étoile) | au bout d'un parcours de piliers au-dessus de la lave, gardée par un Bruto |
+| **Arène des Goombas** | porte droite de la galerie | en haut d'un escalier de blocs, avec des Goombas (dont un géant) et des Bob-ombs |
+| **Labyrinthe aux secrets** | porte du fond de la galerie (3 étoiles) | trouve les **5 secrets** cachés dans les impasses pour faire apparaître l'étoile au centre |
+| **La Tour** | porte droite du hall (10 étoiles) | au sommet d'une spirale de 16 paliers |
+
+Les étoiles de la nouvelle aile comptent dans le total du jeu. Techniquement, l'aile utilise les emplacements libres du cours « Aquarium secret » : le jeu d'origine n'y utilise que l'étoile n°0, et l'aile prend les n°1 à 4.
 
 ## Installation
 
 1. Télécharge **sm64coopdx** (Windows ou Linux) depuis la page *Releases* de son dépôt GitHub (`coop-deluxe/sm64coopdx`).
 2. Lance-le une première fois et donne-lui ta ROM US (`.z64`) quand il la demande.
-3. Copie le dossier `mods/chateau-secret` de ce dépôt dans le dossier de mods du jeu :
+3. **Supprime l'ancien dossier `chateau-secret`** s'il existe, puis copie le nouveau dossier `mods/chateau-secret` dans le dossier de mods du jeu :
    - **Windows** : `%appdata%\sm64coopdx\mods\`
    - **Linux** : `~/.local/share/sm64coopdx/mods/`
 4. Dans le jeu : **Host** → **Mods** → active **Château Secret** → lance la partie.
 
-Au premier chargement, le jeu compile la salle (`levels/salle_secrete/`) en un fichier `.lvl`. C'est normal.
+Au premier chargement, le jeu compile les niveaux (`levels/*/`) en fichiers `.lvl`. C'est normal.
 
 ## Commandes de test
 
@@ -34,16 +46,19 @@ Tape-les dans le chat du jeu (touche `T` par défaut) :
 | Commande | Effet |
 |---|---|
 | `/secret go` | Va directement dans la salle secrète |
-| `/secret pos` | Affiche la position de Mario (pour déplacer le secret ou placer des objets) |
+| `/secret pos` | Affiche la position et l'angle de Mario |
+| `/aile 1` à `/aile 5` | Va dans une salle de l'aile : 1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour |
 
-## Modifier la salle ou en créer de nouvelles
+## Modifier ou créer des salles
 
-La salle est décrite en Python dans `outils/generer_salle.py`, sous forme de boîtes :
+Tous les niveaux sont décrits en Python dans `outils/generer_salle.py` :
 
 ```python
-q += piece(-1500, 1500, 0, 1800, -2600, 1400)   # la pièce : X min/max, Y min/max, Z min/max
-q += bloc(-300, 300, 0, 250, -300, 300)          # une plateforme
-objets = [ obj("E_MODEL_STAR", 0, 1250, -2250, "bhvStar", 5 << 24), ... ]
+z = Zone(2, spawn=(0, 200, 300, 180), musique="SEQ_LEVEL_HOT")
+z.quads += piece(-1500, 1500, 0, 1400, -3200, 600, ouvertures=[("S", 0, 200)])  # pièce avec une niche de porte
+z.quads += bloc(-180, 180, 0, 250, -580, -220)                                  # un pilier
+z.porte("S", 0, 200, 600, 0x0A, "E_MODEL_CASTLE_DOOR_1_STAR", vers_salle=False)
+relier("LEVEL_GALERIE", hub, 0x0B, z, 0x0A)                                      # relie deux portes
 ```
 
 Après chaque modification :
@@ -52,30 +67,32 @@ Après chaque modification :
 python3 outils/generer_salle.py
 ```
 
-Recopie ensuite le dossier du mod dans le jeu. Le script supprime l'ancien `.lvl` pour que le jeu recompile la salle.
+Recopie ensuite le dossier du mod dans le jeu.
 
-**Changer les textures :** modifie le dictionnaire `TEXTURES` en haut du script. Toutes les textures 32×32 du château sont utilisables :
-`inside_09003000`, `inside_09003800`, `inside_09004000`, `inside_09004800`, `inside_09005000`, `inside_09005800`, `inside_09008000`, `inside_09008800`, `inside_0900B000`.
+**Règle des portes :** deux portes reliées sont comme les deux faces d'une même porte. L'une est tournée vers sa salle (`vers_salle=True`), l'autre vers son mur (`vers_salle=False`). Sinon, Mario ressort du mauvais côté.
 
-**Repères de taille :** Mario mesure environ 160 unités. Un saut simple monte d'environ 250 unités et un double saut d'environ 400.
+**Étoiles nécessaires :** voir `PORTES_HALL` et `PORTES_GALERIE` en haut de `main.lua`.
+
+**Textures :** le dictionnaire `TEX` en haut du générateur. Toutes les textures 32×32 du jeu sont utilisables, par exemple :
+- château : `inside_09003000`, `inside_09003800`, `inside_09004000`, `inside_09004800`, `inside_09005000`, `inside_09005800`, `inside_09008000`, `inside_09008800`, `inside_0900B000` ;
+- volcan : `fire_09000000` à `fire_0900B800` ;
+- lave : `texture_waterbox_lava`.
+
+**Repères de taille :** Mario mesure environ 160 unités. Un saut simple monte d'environ 220 unités et un double saut d'environ 350.
 
 ## Structure
 
 ```
 mods/chateau-secret/
-├── main.lua                      ← logique : secret du hall, déclaration du niveau, commandes
-└── levels/salle_secrete/         ← niveau généré (géométrie, collisions, objets)
-outils/generer_salle.py           ← générateur de salles
+├── main.lua                 ← portes du hall, secrets, étoiles requises, commandes
+└── levels/
+    ├── salle_secrete/       ← salle secrète (1 zone)
+    └── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
+outils/generer_salle.py      ← générateur de niveaux
 ```
 
 ## En cas de problème
 
-- **La salle n'apparaît pas ou le jeu affiche une erreur au chargement du mod :** lance le jeu depuis un terminal, ou consulte la console (touche `F1` dans le jeu). Les erreurs DynOS y apparaissent avec le nom du fichier en cause. Copie-les-moi.
-- **Le secret ne se déclenche pas :** va sur l'emblème du hall, tape `/secret pos`, puis reporte X et Z dans `SECRET_X` et `SECRET_Z` en haut de `main.lua`.
-- **Une texture est moche :** change-la dans `TEXTURES`, puis relance le générateur.
-
-## Prochaines étapes
-
-- Remplacer l'intérieur du château par une version agrandie, avec de nouvelles portes et salles, modélisée dans **Blender** avec le plugin **Fast64**.
-- Créer de vrais niveaux (extérieurs, ciel, eau) avec Fast64.
-- Ajouter de nouveaux objets et ennemis en Lua.
+- **Un niveau n'apparaît pas ou le jeu affiche une erreur au chargement du mod :** ouvre la console (touche `F1`). Les erreurs DynOS y apparaissent avec le nom du fichier en cause.
+- **Une porte du hall est mal placée :** place-toi devant l'endroit voulu, tape `/secret pos`, puis ajuste `x`, `z` et `angle` dans `PORTES_HALL`.
+- **Mario ressort d'une porte dans un mur :** vérifie la règle des portes ci-dessus.

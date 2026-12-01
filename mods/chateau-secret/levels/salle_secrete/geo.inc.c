@@ -1,11 +1,4 @@
-const GeoLayout salle_secrete_area_1_geo[] = {
-	GEO_NODE_START(),
-	GEO_OPEN_NODE(),
-		GEO_DISPLAY_LIST(LAYER_OPAQUE, salle_secrete_dl_geometrie),
-	GEO_CLOSE_NODE(),
-	GEO_RETURN(),
-};
-const GeoLayout salle_secrete_area_1[] = {
+const GeoLayout salle_secrete_z1_geo[] = {
 	GEO_NODE_SCREEN_AREA(10, SCREEN_WIDTH/2, SCREEN_HEIGHT/2, SCREEN_WIDTH/2, SCREEN_HEIGHT/2),
 	GEO_OPEN_NODE(),
 		GEO_ZBUFFER(0),
@@ -21,7 +14,7 @@ const GeoLayout salle_secrete_area_1[] = {
 			GEO_OPEN_NODE(),
 				GEO_CAMERA(CAMERA_MODE_FREE_ROAM, 0, 0, 0, 0, -100, 0, geo_camera_main),
 				GEO_OPEN_NODE(),
-					GEO_BRANCH(1, salle_secrete_area_1_geo),
+					GEO_DISPLAY_LIST(LAYER_OPAQUE, salle_secrete_z1_dl),
 					GEO_RENDER_OBJ(),
 					GEO_ASM(ENVFX_MODE_NONE, geo_envfx_main),
 				GEO_CLOSE_NODE(),
