@@ -26,20 +26,36 @@ TAILLE_TUILE = 256  # une répétition de texture tous les N unités
 
 # Textures d'origine du jeu (32x32, RGBA16). Voir le README pour la liste.
 TEX = {
-    "sol":        "inside_09003000",
-    "mur":        "inside_09004000",
-    "plafond":    "inside_09005000",
-    "plateforme": "inside_0900B000",
-    "pierre":     "inside_09003800",
+    "sol":        "inside_09003000",   # tomettes ocre
+    "mur":        "inside_0900B000",   # pierre grise du château
+    "plafond":    "inside_09003800",   # planches de bois
+    "plateforme": "inside_09004000",   # damier de marbre
+    "tapis":      "inside_09005000",   # tapis rouge
+    "pierre":     "fire_09006000",     # briques grises
+    "dallage":    "fire_09005000",     # dallage
     "lave":       "texture_waterbox_lava",
-    "roche":      "fire_09007800",
+    "brique":     "fire_09004800",     # briques rouges (salle de lave)
+    "roche":      "fire_09005800",     # roche volcanique sombre
 }
+
+# Numéros que le jeu attribue aux niveaux du mod (ordre des level_register de main.lua,
+# à partir de 50). Les scripts de niveau ne peuvent pas utiliser la variable Lua dans un
+# WARP_NODE : le compilateur de niveaux de sm64coopdx plante. On écrit donc le numéro,
+# et main.lua corrige la destination si un autre mod a décalé les numéros.
+NUMEROS = {"LEVEL_SALLE_SECRETE": 50, "LEVEL_GALERIE": 51}
+
+
+def numero(niveau_lua):
+    return str(NUMEROS.get(niveau_lua, niveau_lua))
+
 
 # Portes : le modèle du jeu fait 154 de large et 256 de haut, charnière à l'origine.
 LARGEUR_PORTE = 154
 OUVERTURE_L = 180    # largeur de l'ouverture dans le mur
 OUVERTURE_H = 300    # hauteur de l'ouverture
-PROFONDEUR_NICHE = 60
+# L'animation « pousser/tirer la porte » fait avancer Mario d'environ 150 unités à travers
+# la porte : il faut un vrai couloir derrière, sinon il sort du niveau et le jeu le tue.
+PROFONDEUR_NICHE = 300
 
 
 # ---------------------------------------------------------------------------
@@ -211,8 +227,9 @@ def position_porte(cote, centre, plan, vers_salle):
 
 def relier(niveau_lua, zone_a, noeud_a, zone_b, noeud_b):
     """Déclare les deux sens d'un passage entre deux zones du même niveau."""
-    zone_a.warps.append("WARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud_a, niveau_lua, zone_b.index, noeud_b))
-    zone_b.warps.append("WARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud_b, niveau_lua, zone_a.index, noeud_a))
+    n = numero(niveau_lua)
+    zone_a.warps.append("WARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud_a, n, zone_b.index, noeud_b))
+    zone_b.warps.append("WARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud_b, n, zone_a.index, noeud_a))
 
 
 def _u8(v):
@@ -311,7 +328,7 @@ def ecrire_niveau(nom, niveau_lua, zones):
             "\tAREA(%d, %s_geo)," % (z.index, pz),
             "\t\tWARP_NODE(0xF0, LEVEL_CASTLE, 0x01, 0x26, WARP_NO_CHECKPOINT),",
             "\t\tWARP_NODE(0xF1, LEVEL_CASTLE, 0x01, 0x23, WARP_NO_CHECKPOINT),",
-            "\t\tWARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (z.noeud_test, niveau_lua, z.index, z.noeud_test),
+            "\t\tWARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (z.noeud_test, numero(niveau_lua), z.index, z.noeud_test),
             "\t\t" + obj("MODEL_NONE", sx, sy, sz, "bhvInstantActiveWarp", z.noeud_test << 16, sa),
         ]
         lignes += ["\t\t" + w for w in z.warps]
@@ -509,9 +526,10 @@ def galerie():
     for zc in (-300, -2100, -2900):                          # colonnes
         hub.quads += bloc(-780, -620, 0, 1100, zc - 80, zc + 80, TEX["pierre"])
         hub.quads += bloc(620, 780, 0, 1100, zc - 80, zc + 80, TEX["pierre"])
-    hub.quads += bloc(-300, 300, 0, 20, -3300, 0, TEX["plateforme"])     # tapis central
-    # Porte vers le hall du château : tournée vers le mur (on y arrive depuis le hall).
-    hub.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
+    hub.quads += bloc(-300, 300, 0, 20, -3300, 0, TEX["tapis"])          # tapis central
+    # Porte vers le hall du château. On y arrive par warp_to_warpnode (DynOS), qui place
+    # Mario 300 unités devant la face de la porte : elle doit donc être tournée vers la salle.
+    hub.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
     hub.warps.append("WARP_NODE(0x0A, LEVEL_CASTLE, 0x01, 0x20, WARP_NO_CHECKPOINT),")
     hub.porte("O", -1200, 0, -900, 0x0B, "E_MODEL_CASTLE_DOOR_1_STAR", vers_salle=True)
     hub.porte("E", -1200, 0, 900, 0x0C, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
@@ -522,7 +540,8 @@ def galerie():
     # --- Zone 2 : la salle de lave ----------------------------------------
     lave = Zone(2, spawn=(0, 200, 300, 180), musique="SEQ_LEVEL_HOT", ambiante=(0x70, 0x38, 0x28), diffuse=(0xFF, 0xB0, 0x70))
     lave.quads += piece(-1500, 1500, 0, 1400, -3200, 600, ouvertures=[("S", 0, 200)],
-                        tex_sol=TEX["lave"], surface_sol="SURFACE_BURNING")
+                        tex_sol=TEX["lave"], tex_mur=TEX["brique"], tex_plafond=TEX["roche"],
+                        surface_sol="SURFACE_BURNING")
     lave.quads += bloc(-1500, 1500, 0, 200, 0, 600, TEX["roche"])               # quai d'arrivée
     piliers = [(0, -400, 250), (550, -800, 320), (950, -1350, 390), (450, -1800, 460),
                (-150, -2150, 530), (-750, -2100, 600)]
@@ -564,7 +583,8 @@ def galerie():
     lz1 = 600
     lz0 = lz1 - lignes * CASE
     laby = Zone(4, spawn=(0, 0, 300, 180), musique="SEQ_LEVEL_SPOOKY", ambiante=(0x50, 0x58, 0x70))
-    laby.quads += piece(lx0, -lx0, 0, 900, lz0, lz1, ouvertures=[("S", 0, 0)])
+    laby.quads += piece(lx0, -lx0, 0, 900, lz0, lz1, ouvertures=[("S", 0, 0)],
+                        tex_sol=TEX["dallage"], tex_mur=TEX["pierre"])
     for r, ligne in enumerate(LABYRINTHE):
         z0 = lz0 + r * CASE
         c = 0
@@ -601,7 +621,7 @@ def galerie():
         paliers.append((px, pz, h))
         tour.quads += bloc(px - 180, px + 180, h - 80, h, pz - 180, pz + 180, TEX["plateforme"], dessous=True)
     tour.quads += bloc(-300, 300, 3380, 3460, -300, 300, TEX["plateforme"], dessous=True)  # sommet
-    tour.porte("S", 0, 0, 1100, 0x0A, "E_MODEL_CASTLE_METAL_DOOR", vers_salle=False)
+    tour.porte("S", 0, 0, 1100, 0x0A, "E_MODEL_CASTLE_METAL_DOOR", vers_salle=True)   # arrivée DynOS, comme la galerie
     tour.warps.append("WARP_NODE(0x0A, LEVEL_CASTLE, 0x01, 0x20, WARP_NO_CHECKPOINT),")
     for (px, pz, h) in paliers[2::3]:
         tour.objets.append(obj("E_MODEL_YELLOW_COIN", px, h + 60, pz, "bhvYellowCoin"))

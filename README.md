@@ -73,10 +73,19 @@ Recopie ensuite le dossier du mod dans le jeu.
 
 **Étoiles nécessaires :** voir `PORTES_HALL` et `PORTES_GALERIE` en haut de `main.lua`.
 
-**Textures :** le dictionnaire `TEX` en haut du générateur. Toutes les textures 32×32 du jeu sont utilisables, par exemple :
-- château : `inside_09003000`, `inside_09003800`, `inside_09004000`, `inside_09004800`, `inside_09005000`, `inside_09005800`, `inside_09008000`, `inside_09008800`, `inside_0900B000` ;
-- volcan : `fire_09000000` à `fire_0900B800` ;
-- lave : `texture_waterbox_lava`.
+**Textures :** le dictionnaire `TEX` en haut du générateur. Choix actuels :
+- tomettes ocre `inside_09003000` (sols) ;
+- pierre grise `inside_0900B000` (murs) ;
+- planches de bois `inside_09003800` (plafonds) ;
+- damier de marbre `inside_09004000` (plateformes) ;
+- tapis rouge `inside_09005000` ;
+- briques grises `fire_09006000` ;
+- dallage `fire_09005000` ;
+- briques rouges `fire_09004800` ;
+- roche sombre `fire_09005800` ;
+- lave `texture_waterbox_lava`.
+
+Le générateur ne gère que les textures 32×32. `inside_09000000`, `09001000`, `09002000`, `09007000`, `09009000`, `0900A000` et `0900B800` n'ont pas ce format.
 
 **Repères de taille :** Mario mesure environ 160 unités. Un saut simple monte d'environ 220 unités et un double saut d'environ 350.
 
@@ -90,6 +99,18 @@ mods/chateau-secret/
     └── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
 outils/generer_salle.py      ← générateur de niveaux
 ```
+
+## Tests automatiques
+
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+
+Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
+
+## Notes techniques (pièges rencontrés)
+
+- **Un `WARP_NODE` ne doit pas utiliser de variable Lua** (`LEVEL_GALERIE`) : le compilateur de niveaux de sm64coopdx plante au chargement du mod. Le générateur écrit donc le numéro du niveau (50, 51), et `main.lua` corrige la destination si un autre mod a décalé les numéros.
+- **Un niveau de mod ne s'atteint depuis un autre niveau qu'avec `warp_to_warpnode` / `warp_to_level`** (DynOS), pas par un passage normal du jeu. Les passages entre salles d'un même niveau fonctionnent normalement.
+- **Derrière une porte, il faut un couloir** : l'animation « pousser/tirer » fait avancer Mario à travers la porte. Les portes du hall sont posées contre un mur plein, elles jouent donc leur propre séquence (ouverture, fondu, warp).
 
 ## En cas de problème
 

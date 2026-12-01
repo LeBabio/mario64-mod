@@ -1,4 +1,4 @@
--- name: Château Secret
+-- name: Chateau Secret
 -- description: Agrandit le château : une salle secrète et une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour), avec 6 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5
 
 ---------------------------------------------------------------------------
@@ -162,15 +162,22 @@ end
 local retour = nil        -- porte du hall devant laquelle replacer Mario
 local attenteRetour = 0
 
+-- Les scripts de niveau désignent nos niveaux par leur numéro attendu (voir NUMEROS dans
+-- outils/generer_salle.py). Si un autre mod a décalé les numéros, on corrige ici.
+local NUMEROS_PREVUS = { [50] = LEVEL_SALLE_SECRETE, [51] = LEVEL_GALERIE }
+for prevu, reel in pairs(NUMEROS_PREVUS) do
+    if prevu ~= reel then
+        log_to_console(string.format("Chateau Secret : niveau %d attendu, %d obtenu (corrige automatiquement)", prevu, reel))
+    end
+end
+
 local function before_warp(destLevel, destArea, destWarpNode, arg)
     local niv, zone = niveau_actuel()
 
-    -- Porte du hall franchie : direction la galerie.
-    if niv == LEVEL_CASTLE and destLevel == LEVEL_CASTLE and destWarpNode == NOEUD_HALL then
-        local p = porte_du_hall(gMarioStates[0].usedObj)
-        if p ~= nil then
-            return { destLevel = LEVEL_GALERIE, destArea = p.zone, destWarpNode = 0x0A }
-        end
+    -- Passage interne à un de nos niveaux, dont le numéro a été décalé.
+    local reel = NUMEROS_PREVUS[destLevel]
+    if reel ~= nil and reel ~= destLevel and niv == reel then
+        return { destLevel = reel, destArea = destArea, destWarpNode = destWarpNode }
     end
 
     -- Sortie de la galerie vers le hall : on retient la porte d'où l'on revient.
@@ -205,6 +212,11 @@ local function etoiles_requises(o)
     return 0
 end
 
+-- Ouverture d'une porte du hall. Ces portes sont posées contre un mur plein : l'animation
+-- normale (Mario pousse la porte et avance à travers) le ferait sortir du château. On joue
+-- donc nous-mêmes la séquence : la porte s'ouvre, l'écran se ferme, puis le warp.
+local ouverture = nil
+
 local function allow_interact(m, o, interactType)
     if m.playerIndex ~= 0 or interactType ~= INTERACT_WARP_DOOR then return true end
     local requis = etoiles_requises(o)
@@ -212,11 +224,41 @@ local function allow_interact(m, o, interactType)
         if delaiMessage == 0 then
             djui_popup_create(string.format("Cette porte est scellée.\nIl faut %d étoile%s.", requis, requis > 1 and "s" or ""), 2)
             son(m, SOUND_MENU_CAMERA_BUZZ)
-            delaiMessage = 60
+            delaiMessage = 150
+        end
+        return false
+    end
+    local niv = niveau_actuel()
+    local p = (niv == LEVEL_CASTLE) and porte_du_hall(o) or nil
+    if p ~= nil then
+        if ouverture == nil then
+            ouverture = { porte = p, obj = o, t = 0 }
+            o.oInteractStatus = o.oInteractStatus | 0x20000   -- animation d'ouverture du jeu
         end
         return false
     end
     return true
+end
+
+local function animer_ouverture(m)
+    local ov = ouverture
+    ov.t = ov.t + 1
+    m.forwardVel = 0
+    vec3f_set(m.vel, 0, 0, 0)
+    m.faceAngle.y = angle_sm64(ov.porte.angle + 180)     -- face à la porte
+    if m.action ~= ACT_WAITING_FOR_DIALOG then
+        set_mario_action(m, ACT_WAITING_FOR_DIALOG, 0)
+    end
+    if ov.t == 14 then
+        play_transition(WARP_TRANSITION_FADE_INTO_CIRCLE, 16, 0, 0, 0)
+    elseif ov.t == 32 then
+        -- Un niveau de mod ne s'atteint depuis un autre niveau que par DynOS :
+        -- Mario ressort par la porte d'arrivée (noeud 0x0A, tournée vers la salle).
+        warp_to_warpnode(LEVEL_GALERIE, ov.porte.zone, 0, 0x0A)
+    elseif ov.t > 90 then
+        ouverture = nil   -- sécurité si le warp n'a pas eu lieu
+        set_mario_action(m, ACT_IDLE, 0)
+    end
 end
 
 hook_event(HOOK_ALLOW_INTERACT, allow_interact)
@@ -285,6 +327,15 @@ local function mario_update(m)
         dernierNiveau, derniereZone = niv, zone
         verifPortes = 0
         annoncer_salle(niv, zone)
+    end
+
+    if ouverture ~= nil then
+        if dans_le_hall() then
+            animer_ouverture(m)
+            actionPrecedente = m.action
+            return
+        end
+        ouverture = nil
     end
 
     if dans_le_hall() then
