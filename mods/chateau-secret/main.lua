@@ -6,8 +6,8 @@
 ---------------------------------------------------------------------------
 
 -- Endroit secret dans le hall du château (zone 1 du niveau LEVEL_CASTLE).
-local SECRET_X      = -1024
-local SECRET_Z      = 717
+local SECRET_X      = 0        -- centre du grand hall (nouveau rez-de-chaussée)
+local SECRET_Z      = -4300
 local SECRET_RAYON  = 250
 local NB_FRAPPES    = 3
 local DELAI_FRAPPES = 150   -- frames (30 par seconde)
@@ -16,12 +16,13 @@ local DELAI_FRAPPES = 150   -- frames (30 par seconde)
 local ETOILE_BALCON = 5
 local ETOILE_ROUGES = 6
 
--- Nouvelles portes du hall, posées sur les deux murs diagonaux près de l'entrée.
+-- Portes vers la Grande Galerie et la Tour, au bout des deux couloirs du rez-de-chaussée
+-- (couloir des portraits à l'ouest, couloir des armures à l'est).
 -- x, z : charnière de la porte ; angle : orientation (en degrés), porte tournée vers le hall.
 -- zone : salle de la Grande Galerie où mène la porte ; etoiles : étoiles nécessaires.
 local PORTES_HALL = {
-    { nom = "la Grande Galerie", x = -2056, z = 994, angle = 135, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0,  zone = 1 },
-    { nom = "la Tour",           x = 118,   z = 885, angle = 225, modele = E_MODEL_CASTLE_METAL_DOOR,  etoiles = 10, zone = 5 },
+    { nom = "la Grande Galerie", x = -3385, z = -2998, angle = 90,  modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0,  zone = 1 },
+    { nom = "la Tour",           x = 3385,  z = -3152, angle = 270, modele = E_MODEL_CASTLE_METAL_DOOR,  etoiles = 10, zone = 5 },
 }
 
 -- Portes verrouillées à l'intérieur de la galerie : [zone][noeud] = étoiles nécessaires.

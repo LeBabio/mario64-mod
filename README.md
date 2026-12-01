@@ -7,6 +7,30 @@ On garde le jeu d'origine, ses textures et ses objets, et on y ajoute des salles
 
 ## Contenu
 
+### Le nouveau château (en cours)
+L'intérieur du château est en train d'être **redessiné à l'échelle de sa silhouette extérieure**. Le plan est dans `docs/plan_propose.png`, les captures dans `docs/rdc_captures.png`.
+
+**Fait : le rez-de-chaussée**, généré par `outils/chateau.py` :
+- vestibule, grand hall avec escalier d'honneur et balcon ;
+- salle du trône (portes à 8 étoiles et trappe de Bowser) ;
+- couloir des portraits et couloir des armures ;
+- salle à manger (tableau Bob-omb), cuisine (Mont Frigo, 3 étoiles), office ;
+- bibliothèque (Whomp, 1 étoile), salon de l'aquarium (Baie des pirates et aquarium secret, 3 étoiles), salle des trophées (porte de la cour).
+
+Toutes les fonctions du jeu d'origine sont conservées :
+- les tableaux et les points de retour ;
+- les portes à étoiles et à clé ;
+- le toboggan de la princesse (un trou bas dans le mur du fond de l'office, il faut ramper) ;
+- l'aquarium, la trappe de Bowser et la tour des ailes (regarder le puits de lumière au début du grand hall, avec 10 étoiles).
+
+**Provisoire :**
+- l'étage et le sous-sol sont ceux du jeu d'origine, reliés par les portes à clé (balcon du hall et fond de l'office) ;
+- la Grande Galerie et la Tour sont au bout des deux couloirs ;
+- la salle secrète s'ouvre par 3 pilonnages au centre du grand hall.
+
+Ce mod remplace l'intérieur du château : il n'est pas compatible avec d'autres mods qui le remplacent aussi (Star Road, par exemple).
+
+
 ### Le hall du château
 - **Deux nouvelles portes** sur les murs diagonaux, de part et d'autre de l'entrée :
   - à gauche : **la Grande Galerie**, en accès libre ;
@@ -101,6 +125,15 @@ outils/generer_salle.py      ← générateur de niveaux
 ```
 
 ## Tests automatiques
+
+`outils/tests/testeur_chateau.lua` parcourt tout le nouveau rez-de-chaussée en 31 étapes et écrit `TEST: OK` ou `TEST: ECHEC` pour chacune dans la console :
+- l'entrée par le parc et la sortie ;
+- chaque porte, les verrous à étoiles et à clé ;
+- les 4 tableaux, le toboggan, l'aquarium et la trappe ;
+- l'étage, le sous-sol, la cour et la Galerie.
+
+`outils/tests/visite_chateau.lua` photographie chaque pièce.
+
 
 `outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 

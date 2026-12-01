@@ -49,6 +49,14 @@ def numero(niveau_lua):
     return str(NUMEROS.get(niveau_lua, niveau_lua))
 
 
+# Taille des textures qui ne font pas 32x32 (largeur, hauteur) et répétition.
+TAILLES_TEX = {}
+
+
+def taille_tex(t):
+    return TAILLES_TEX.get(t, (32, 32))
+
+
 # Portes : le modèle du jeu fait 154 de large et 256 de haut, charnière à l'origine.
 LARGEUR_PORTE = 154
 OUVERTURE_L = 180    # largeur de l'ouverture dans le mur
@@ -77,11 +85,14 @@ def _dot(u, v):
 class Quad:
     """Un rectangle (2 triangles) avec une texture, une normale et un type de sol."""
 
-    def __init__(self, coins, normale, texture, surface="SURFACE_DEFAULT"):
+    def __init__(self, coins, normale, texture, surface="SURFACE_DEFAULT", uv=None, visible=True, solide=True):
         self.coins = coins
         self.normale = normale
         self.texture = texture
         self.surface = surface
+        self.uv = uv              # UV explicites (4 couples), sinon placage continu
+        self.visible = visible    # dessiné à l'écran
+        self.solide = solide      # présent dans les collisions
 
     def ordonnes(self):
         a, b, c, d = self.coins
@@ -89,6 +100,13 @@ class Quad:
         if _dot(_cross(_sub(b, a), _sub(c, b)), self.normale) < 0:
             a, b, c, d = d, c, b, a
         return a, b, c, d
+
+    def uvs(self):
+        pts = self.ordonnes()
+        if self.uv is None:
+            return [_uv(p, self.normale) for p in pts]
+        # UV explicites : donnés dans l'ordre des coins d'origine
+        return [self.uv[self.coins.index(p)] for p in pts]
 
 
 def rect(axe, fixe, u0, u1, v0, v1, normale, texture, surface="SURFACE_DEFAULT"):
@@ -115,46 +133,83 @@ COTES = {
 
 
 def piece(x0, x1, y0, y1, z0, z1, ouvertures=(), plafond=True,
-          tex_sol=None, tex_mur=None, tex_plafond=None, surface_sol="SURFACE_DEFAULT"):
+          tex_sol=None, tex_mur=None, tex_plafond=None, surface_sol="SURFACE_DEFAULT", sol=True):
     """Une pièce fermée vue de l'intérieur. `ouvertures` : liste de
-    (côté, centre, base) pour percer une niche de porte dans un mur."""
+    (côté, centre, base[, largeur, hauteur, profondeur, fond]) qui percent un mur.
+    profondeur > 0 crée un couloir derrière l'ouverture (fermé au bout si fond=True) ;
+    profondeur 0 laisse un simple trou (la pièce voisine fournit le passage)."""
     ts, tm, tp = tex_sol or TEX["sol"], tex_mur or TEX["mur"], tex_plafond or TEX["plafond"]
-    q = rect("y", y0, x0, x1, z0, z1, (0, 1, 0), ts, surface_sol)
+    if sol is True:
+        q = rect("y", y0, x0, x1, z0, z1, (0, 1, 0), ts, surface_sol)
+    elif sol:  # liste de trous (xa, xb, za, zb) dans le sol
+        q = surface_trouee("y", y0, x0, x1, z0, z1, (0, 1, 0), ts, sol, surface_sol)
+    else:
+        q = []
     if plafond:
         q += rect("y", y1, x0, x1, z0, z1, (0, -1, 0), tp)
     plans = {"N": z0, "S": z1, "O": x0, "E": x1}
     bornes = {"N": (x0, x1), "S": (x0, x1), "O": (z0, z1), "E": (z0, z1)}
     for cote, (axe, n) in COTES.items():
-        trous = sorted((c - OUVERTURE_L // 2, c + OUVERTURE_L // 2, b)
-                       for (cc, c, b) in ouvertures if cc == cote)
+        trous = []
+        for o in ouvertures:
+            if o[0] != cote:
+                continue
+            c, b = o[1], o[2]
+            l = o[3] if len(o) > 3 else OUVERTURE_L
+            h = o[4] if len(o) > 4 else OUVERTURE_H
+            prof = o[5] if len(o) > 5 else PROFONDEUR_NICHE
+            fond = o[6] if len(o) > 6 else True
+            trous.append((c - l // 2, c + l // 2, b, h, prof, fond))
         u_min, u_max = bornes[cote]
         fixe = plans[cote]
-        u = u_min
-        for (a, b_, base) in trous:
-            q += rect(axe, fixe, u, a, y0, y1, n, tm)                       # avant le trou
-            q += rect(axe, fixe, a, b_, y0, base, n, tm)                    # sous le trou
-            q += rect(axe, fixe, a, b_, base + OUVERTURE_H, y1, n, tm)      # au-dessus
-            q += _niche(cote, fixe, a, b_, base, tm, ts)
-            u = b_
-        q += rect(axe, fixe, u, u_max, y0, y1, n, tm)
+        q += surface_trouee(axe, fixe, u_min, u_max, y0, y1, n, tm,
+                            [(a, b_, base, min(base + h, y1)) for (a, b_, base, h, prof, fond) in trous])
+        for (a, b_, base, h, prof, fond) in trous:
+            if prof > 0:
+                q += _niche(cote, fixe, a, b_, base, tm, ts, h, prof, fond)
     return q
 
 
-def _niche(cote, fixe, a, b, base, tm, ts):
-    """Petite niche derrière une ouverture (vue de l'intérieur de la pièce)."""
+def surface_trouee(axe, fixe, u0, u1, v0, v1, normale, texture, trous, surface="SURFACE_DEFAULT"):
+    """Rectangle percé de trous rectangulaires (u_a, u_b, v_a, v_b), découpé en grille."""
+    us = sorted(set([u0, u1] + [max(u0, min(u1, t[0])) for t in trous] + [max(u0, min(u1, t[1])) for t in trous]))
+    q = []
+    for ua, ub in zip(us, us[1:]):
+        if ub <= ua:
+            continue
+        vs = [(v0, v1)]
+        for (ta, tb, va, vb) in trous:
+            if ta <= ua and ub <= tb:          # ce trou couvre la colonne
+                nouv = []
+                for (a, b) in vs:
+                    if vb <= a or va >= b:
+                        nouv.append((a, b))
+                    else:
+                        if va > a: nouv.append((a, va))
+                        if vb < b: nouv.append((vb, b))
+                vs = nouv
+        for (a, b) in vs:
+            q += rect(axe, fixe, ua, ub, a, b, normale, texture, surface)
+    return q
+
+
+def _niche(cote, fixe, a, b, base, tm, ts, hauteur=OUVERTURE_H, profondeur=PROFONDEUR_NICHE, avec_fond=True):
+    """Couloir derrière une ouverture (vu de l'intérieur de la pièce)."""
     axe, n = COTES[cote]
     sens = -1 if cote in ("N", "O") else 1           # vers l'extérieur
-    fond = fixe + sens * PROFONDEUR_NICHE
-    haut = base + OUVERTURE_H
+    fond = fixe + sens * profondeur
+    haut = base + hauteur
     q = []
     if axe == "z":
-        q += rect("z", fond, a, b, base, haut, n, tm)
+        if avec_fond:
+            q += rect("z", fond, a, b, base, haut, n, tm)
         q += rect("x", a, min(fixe, fond), max(fixe, fond), base, haut, (1, 0, 0), tm)
         q += rect("x", b, min(fixe, fond), max(fixe, fond), base, haut, (-1, 0, 0), tm)
         q += rect("y", base, a, b, min(fixe, fond), max(fixe, fond), (0, 1, 0), ts)
         q += rect("y", haut, a, b, min(fixe, fond), max(fixe, fond), (0, -1, 0), tm)
     else:
-        q += rect("x", fond, a, b, base, haut, n, tm)
+        if avec_fond:
+            q += rect("x", fond, a, b, base, haut, n, tm)
         q += rect("z", a, min(fixe, fond), max(fixe, fond), base, haut, (0, 0, 1), tm)
         q += rect("z", b, min(fixe, fond), max(fixe, fond), base, haut, (0, 0, -1), tm)
         q += rect("y", base, min(fixe, fond), max(fixe, fond), a, b, (0, 1, 0), ts)
@@ -185,11 +240,13 @@ def obj(modele, x, y, z, comportement, param=0, angle=0):
 
 class Zone:
     def __init__(self, index, spawn, musique="SEQ_LEVEL_INSIDE_CASTLE",
-                 ambiante=(0x7F, 0x7F, 0x7F), diffuse=(0xFE, 0xFE, 0xFE), noeud_test=0x09):
+                 ambiante=(0x7F, 0x7F, 0x7F), diffuse=(0xFE, 0xFE, 0xFE), noeud_test=0x09, warps_defaut=True):
         self.index = index
         # Point d'arrivée sans porte. warp_to_level() cherche toujours le noeud 0x0A :
         # le garder libre pour les zones qui n'ont pas de porte 0x0A.
         self.noeud_test = noeud_test
+        # False : pas de noeuds 0xF0/0xF1 vers le hall (le château définit les siens)
+        self.warps_defaut = warps_defaut
         self.quads = []
         self.objets = []
         self.warps = []
@@ -232,6 +289,10 @@ def relier(niveau_lua, zone_a, noeud_a, zone_b, noeud_b):
     zone_b.warps.append("WARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud_b, n, zone_a.index, noeud_a))
 
 
+def _masque(v):
+    return {16: 4, 32: 5, 64: 6, 128: 7}[v]
+
+
 def _u8(v):
     return "0x%02X" % (v & 0xFF)
 
@@ -250,7 +311,7 @@ def _uv(p, n):
     return s, t
 
 
-def ecrire_niveau(nom, niveau_lua, zones):
+def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_supp=""):
     """Écrit levels/<nom>/ : model.inc.c, geo.inc.c, script.c, area_N/*."""
     dossier = os.path.join(DOSSIER_MOD, "levels", nom)
     os.makedirs(dossier, exist_ok=True)
@@ -263,15 +324,15 @@ def ecrire_niveau(nom, niveau_lua, zones):
                       % (pz, a[0], a[1], a[2], d[0], d[1], d[2]))
         par_texture = {}
         for q in z.quads:
-            par_texture.setdefault(q.texture, []).append(q)
+            if q.visible:
+                par_texture.setdefault(q.texture, []).append(q)
         corps = []
         for i, (tex, liste) in enumerate(par_texture.items()):
             vtx, tri, mat = "%s_vtx_%d" % (pz, i), "%s_tri_%d" % (pz, i), "mat_%s_%d" % (pz, i)
             sommets = []
             for q in liste:
                 nx, ny, nz = (c * 127 for c in q.normale)
-                for p in q.ordonnes():
-                    s, t = _uv(p, q.normale)
+                for p, (s, t) in zip(q.ordonnes(), q.uvs()):
                     sommets.append("\t{{{%d, %d, %d}, 0, {%d, %d}, {%s, %s, %s, 0xFF}}}," % (
                         p[0], p[1], p[2], s, t, _u8(nx), _u8(ny), _u8(nz)))
             modele.append("Vtx %s[%d] = {\n%s\n};\n" % (vtx, len(sommets), "\n".join(sommets)))
@@ -290,10 +351,10 @@ def ecrire_niveau(nom, niveau_lua, zones):
                 "\tgsDPPipeSync(),\n"
                 "\tgsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),\n"
                 "\tgsSPTexture(65535, 65535, 0, 0, 1),\n"
-                "\tgsDPLoadTextureBlock(%s, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),\n"
+                "\tgsDPLoadTextureBlock(%s, G_IM_FMT_RGBA, G_IM_SIZ_16b, %d, %d, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, %d, %d, G_TX_NOLOD, G_TX_NOLOD),\n"
                 "\tgsSPSetLights1(%s_lights),\n"
                 "\tgsSPEndDisplayList(),\n"
-                "};\n" % (mat, tex, pz))
+                "};\n" % ((mat, tex) + taille_tex(tex) + tuple(_masque(v) for v in taille_tex(tex)) + (pz,)))
             corps += ["\tgsSPDisplayList(%s)," % mat, "\tgsSPDisplayList(%s)," % tri]
         corps.append("\tgsSPEndDisplayList(),")
         modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (pz, "\n".join(corps)))
@@ -301,6 +362,8 @@ def ecrire_niveau(nom, niveau_lua, zones):
         # Collisions, regroupées par type de surface
         index, verts, groupes = {}, [], {}
         for q in z.quads:
+            if not q.solide:
+                continue
             a_, b_, c_, d_ = q.ordonnes()
             for t in ((a_, b_, c_), (a_, c_, d_)):
                 ids = []
@@ -324,13 +387,17 @@ def ecrire_niveau(nom, niveau_lua, zones):
         geo.append(GEO_ZONE.format(p=pz, nom=nom))
 
         sx, sy, sz, sa = z.spawn
-        lignes = [
-            "\tAREA(%d, %s_geo)," % (z.index, pz),
-            "\t\tWARP_NODE(0xF0, LEVEL_CASTLE, 0x01, 0x26, WARP_NO_CHECKPOINT),",
-            "\t\tWARP_NODE(0xF1, LEVEL_CASTLE, 0x01, 0x23, WARP_NO_CHECKPOINT),",
-            "\t\tWARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (z.noeud_test, numero(niveau_lua), z.index, z.noeud_test),
-            "\t\t" + obj("MODEL_NONE", sx, sy, sz, "bhvInstantActiveWarp", z.noeud_test << 16, sa),
-        ]
+        lignes = ["\tAREA(%d, %s_geo)," % (z.index, pz)]
+        if z.warps_defaut:
+            lignes += [
+                "\t\tWARP_NODE(0xF0, LEVEL_CASTLE, 0x01, 0x26, WARP_NO_CHECKPOINT),",
+                "\t\tWARP_NODE(0xF1, LEVEL_CASTLE, 0x01, 0x23, WARP_NO_CHECKPOINT),",
+            ]
+        if z.noeud_test is not None:
+            lignes += [
+                "\t\tWARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (z.noeud_test, numero(niveau_lua), z.index, z.noeud_test),
+                "\t\t" + obj("MODEL_NONE", sx, sy, sz, "bhvInstantActiveWarp", z.noeud_test << 16, sa),
+            ]
         lignes += ["\t\t" + w for w in z.warps]
         lignes += ["\t\t" + o for o in z.objets]
         lignes += [
@@ -349,7 +416,8 @@ def ecrire_niveau(nom, niveau_lua, zones):
 
     sx, sy, sz, sa = zones[0].spawn
     _ecrire(os.path.join(dossier, "script.c"), SCRIPT.format(
-        nom=nom, aires="\n".join(aires), sx=sx, sy=sy, sz=sz, sa=sa))
+        nom=nom, aires="\n".join(aires) + aires_supp, sx=sx, sy=sy, sz=sz, sa=sa,
+        entete=entete, scripts_locaux=scripts_locaux))
 
     # Un ancien .lvl empêcherait le jeu de recompiler : on le supprime.
     lvl = os.path.join(DOSSIER_MOD, "levels", "level_%s_entry.lvl" % nom)
@@ -413,12 +481,12 @@ SCRIPT = """#include <ultra64.h>
 
 /* Genere par outils/generer_salle.py : modifier le generateur plutot que ce fichier. */
 /* Noeuds : 0x09/0x0A arrivee sans porte, 0xF0 sortie apres etoile, 0xF1 sortie apres mort. */
-
+{scripts_locaux}
 const LevelScript level_{nom}_entry[] = {{
 \tINIT_LEVEL(),
 \tALLOC_LEVEL_POOL(),
 \tMARIO(MODEL_MARIO, 0x00000001, bhvMario),
-
+{entete}
 {aires}
 \tFREE_LEVEL_POOL(),
 \tMARIO_POS(0x01, {sa}, {sx}, {sy}, {sz}),
