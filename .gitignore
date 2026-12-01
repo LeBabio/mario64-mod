@@ -1,0 +1,10 @@
+# ROM : ne jamais la commiter
+*.z64
+*.n64
+*.v64
+# Fichiers compiles par le jeu
+*.lvl
+*.bin
+*.col
+*.tex
+__pycache__/
