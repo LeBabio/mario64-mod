@@ -5,6 +5,30 @@ On garde le jeu d'origine, ses textures et ses objets, et on y ajoute des salles
 
 > La ROM n'est **jamais** dans ce dépôt. Le jeu la demande lui-même au premier lancement.
 
+## Deuxième mod : Pistolet à portails (`mods/pistolet-portails`)
+
+Un pistolet à portails inspiré de Portal, utilisable dans **n'importe quel niveau**. Il est indépendant de Château Secret.
+
+| Commande | Effet |
+|---|---|
+| **X** (touche `I`, bouton X de la manette) | tirer le portail **bleu** |
+| **Y** (touche `M`, bouton Y de la manette) | tirer le portail **orange** |
+| **X + Y** ensemble, ou `/portails` | effacer ses portails |
+
+**Comment ça marche :**
+- **Visée** : on vise avec la caméra. Le viseur au centre de l'écran montre deux crochets, pleins quand le portail correspondant est posé.
+- **Pose** : les portails se posent sur les murs, les sols, les plafonds et les pentes. Si l'ovale dépasse d'un bord, il glisse pour tenir, sinon le tir échoue (petit nuage). Les portails ne tiennent pas sur la lave, le vent, les sables mouvants ni les objets mobiles, et deux portails ne peuvent pas se chevaucher.
+- **Traversée** : on garde son élan, converti dans l'orientation du portail de sortie. En tombant dans un portail au sol, on est projeté horizontalement par un portail mural : le « catapultage » de Portal. Un portail au sol en face d'un portail au plafond fait une chute infinie.
+- **Pas de dégâts de chute**, comme avec les bottes du jeu.
+- **Changement de lieu** : les portails disparaissent quand on change de niveau ou de zone.
+- **Multijoueur** : chaque joueur a sa paire de portails, visible et utilisable par tous. Ce n'est pas encore testé à plusieurs.
+
+**Limites :**
+- **On ne voit pas à travers** les portails : il faudrait rendre la scène dans une texture, ce que les mods Lua et DynOS ne permettent pas. L'intérieur est un vortex coloré.
+- **Seul Mario traverse**, avec ce qu'il porte. Les ennemis et les objets lancés ne passent pas encore.
+
+Le modèle des portails est généré par `outils/generer_portail.py`. Le test automatique est dans `outils/tests/test_portails.lua`, et les captures dans `docs/portails_captures.png`.
+
 ## Contenu
 
 ### Le nouveau château (en cours)
