@@ -1,0 +1,589 @@
+diff --git a/src/pc/controller/controller_keyboard.c b/src/pc/controller/controller_keyboard.c
+index 8542512..48c967a 100644
+--- a/src/pc/controller/controller_keyboard.c
++++ b/src/pc/controller/controller_keyboard.c
+@@ -1,3 +1,4 @@
++#include "pc/gfx/gfx_portal.h"
+ #include <stdbool.h>
+ #include <ultra64.h>
+ #include <time.h>
+@@ -42,6 +43,7 @@ bool keyboard_on_key_down(int scancode) {
+         return FALSE;
+     }
+ 
++    portal_keyboard_set(scancode, true);   // touches brutes pour les mods (ex. R et T)
+     int mapped = keyboard_map_scancode(scancode);
+     keyboard_buttons_down |= mapped;
+     keyboard_lastkey = scancode;
+@@ -50,6 +52,7 @@ bool keyboard_on_key_down(int scancode) {
+ 
+ bool keyboard_on_key_up(int scancode) {
+     djui_interactable_on_key_up(scancode);
++    portal_keyboard_set(scancode, false);
+ 
+     int mapped = keyboard_map_scancode(scancode);
+     keyboard_buttons_down &= ~mapped;
+@@ -60,6 +63,7 @@ bool keyboard_on_key_up(int scancode) {
+ 
+ void keyboard_on_all_keys_up(void) {
+     keyboard_buttons_down = 0;
++    for (int i = 0; i < 512; i++) { portal_keyboard_set(i, false); }
+ }
+ 
+ void keyboard_on_text_input(char* text) {
+diff --git a/src/pc/gfx/gfx_opengl.c b/src/pc/gfx/gfx_opengl.c
+index ff35d03..c0018d0 100644
+--- a/src/pc/gfx/gfx_opengl.c
++++ b/src/pc/gfx/gfx_opengl.c
+@@ -881,6 +881,160 @@ static const char* gfx_opengl_get_name(void) {
+ static void gfx_opengl_shutdown(void) {
+ }
+ 
++//////////////////////////////////////////////////////////////////////////
++// Portails : rendu de la vue « de l'autre côté » dans une image cachée   //
++//////////////////////////////////////////////////////////////////////////
++
++#include "gfx_portal.h"
++
++static GLuint sPortalFbo[PORTAL_VIEW_COUNT], sPortalTex[PORTAL_VIEW_COUNT], sPortalDepth[PORTAL_VIEW_COUNT];
++static int sPortalW[PORTAL_VIEW_COUNT], sPortalH[PORTAL_VIEW_COUNT];
++static GLuint sPortalProg = 0, sPortalVbo = 0;
++static GLint sPortalAttrPos = -1, sPortalUniTex = -1, sPortalUniSize = -1;
++
++static GLuint portal_compile(GLenum type, const char *src) {
++    GLuint s = glCreateShader(type);
++    glShaderSource(s, 1, &src, NULL);
++    glCompileShader(s);
++    GLint ok = 0;
++    glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
++    if (!ok) {
++        char log[512] = { 0 };
++        glGetShaderInfoLog(s, sizeof(log) - 1, NULL, log);
++        fprintf(stderr, "Portails : erreur de shader : %s\n", log);
++        glDeleteShader(s);
++        return 0;
++    }
++    return s;
++}
++
++static bool portal_init_program(void) {
++    if (sPortalProg) { return true; }
++    const char *vs =
++        "#version 120\n"
++        "attribute vec4 aPos;\n"
++        "void main() { gl_Position = aPos; }\n";
++    const char *fs =
++        "#version 120\n"
++        "uniform sampler2D uTex;\n"
++        "uniform vec2 uSize;\n"
++        "void main() { gl_FragColor = vec4(texture2D(uTex, gl_FragCoord.xy / uSize).rgb, 1.0); }\n";
++    GLuint v = portal_compile(GL_VERTEX_SHADER, vs);
++    GLuint f = portal_compile(GL_FRAGMENT_SHADER, fs);
++    if (!v || !f) { return false; }
++    sPortalProg = glCreateProgram();
++    glAttachShader(sPortalProg, v);
++    glAttachShader(sPortalProg, f);
++    glBindAttribLocation(sPortalProg, 0, "aPos");
++    glLinkProgram(sPortalProg);
++    GLint ok = 0;
++    glGetProgramiv(sPortalProg, GL_LINK_STATUS, &ok);
++    if (!ok) {
++        fprintf(stderr, "Portails : erreur d'edition de liens du shader\n");
++        glDeleteProgram(sPortalProg);
++        sPortalProg = 0;
++        return false;
++    }
++    sPortalAttrPos = glGetAttribLocation(sPortalProg, "aPos");
++    sPortalUniTex = glGetUniformLocation(sPortalProg, "uTex");
++    sPortalUniSize = glGetUniformLocation(sPortalProg, "uSize");
++    glGenBuffers(1, &sPortalVbo);
++    return true;
++}
++
++bool gfx_opengl_portal_begin(int index, int width, int height) {
++    if (index < 0 || index >= PORTAL_VIEW_COUNT || width <= 0 || height <= 0) { return false; }
++    if (!sPortalFbo[index]) {
++        glGenFramebuffers(1, &sPortalFbo[index]);
++        glGenTextures(1, &sPortalTex[index]);
++        glGenRenderbuffers(1, &sPortalDepth[index]);
++    }
++    if (sPortalW[index] != width || sPortalH[index] != height) {
++        GLint prevTex = 0;
++        glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex);
++        glBindTexture(GL_TEXTURE_2D, sPortalTex[index]);
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++        glBindTexture(GL_TEXTURE_2D, (GLuint) prevTex);
++        glBindRenderbuffer(GL_RENDERBUFFER, sPortalDepth[index]);
++        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
++        glBindFramebuffer(GL_FRAMEBUFFER, sPortalFbo[index]);
++        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sPortalTex[index], 0);
++        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, sPortalDepth[index]);
++        sPortalW[index] = width;
++        sPortalH[index] = height;
++    }
++    glBindFramebuffer(GL_FRAMEBUFFER, sPortalFbo[index]);
++    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
++        glBindFramebuffer(GL_FRAMEBUFFER, 0);
++        return false;
++    }
++    glDisable(GL_SCISSOR_TEST);
++    glDepthMask(GL_TRUE);
++    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
++    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
++    glEnable(GL_SCISSOR_TEST);
++    return true;
++}
++
++void gfx_opengl_portal_end(void) {
++    glBindFramebuffer(GL_FRAMEBUFFER, 0);
++}
++
++// Dessine des triangles (sommets déjà projetés, x y z w) en lisant l'image
++// cachée du portail `index` à la position du pixel à l'écran.
++void gfx_opengl_portal_draw(int index, const float *clip_xyzw, int num_vertices, int fb_width, int fb_height) {
++    if (index < 0 || index >= PORTAL_VIEW_COUNT || !sPortalFbo[index] || num_vertices <= 0) { return; }
++    if (!portal_init_program()) { return; }
++
++    GLint prevTex = 0, prevActive = 0;
++    glGetIntegerv(GL_ACTIVE_TEXTURE, &prevActive);
++    glActiveTexture(GL_TEXTURE0);
++    glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex);
++    GLboolean prevBlend = glIsEnabled(GL_BLEND);
++    GLboolean prevDepth = glIsEnabled(GL_DEPTH_TEST);
++    GLboolean prevScissor = glIsEnabled(GL_SCISSOR_TEST);
++    GLboolean prevMask = GL_TRUE;
++    glGetBooleanv(GL_DEPTH_WRITEMASK, &prevMask);
++
++    glUseProgram(sPortalProg);
++    glBindTexture(GL_TEXTURE_2D, sPortalTex[index]);
++    glUniform1i(sPortalUniTex, 0);
++    glUniform2f(sPortalUniSize, (float) fb_width, (float) fb_height);
++    glDisable(GL_BLEND);
++    glDisable(GL_SCISSOR_TEST);
++    glEnable(GL_DEPTH_TEST);
++    glDepthMask(GL_TRUE);
++
++    glBindBuffer(GL_ARRAY_BUFFER, sPortalVbo);
++    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 4 * num_vertices, clip_xyzw, GL_STREAM_DRAW);
++    // On coupe les attributs du jeu le temps du dessin
++    for (int i = 0; i < 8; i++) { glDisableVertexAttribArray(i); }
++    glEnableVertexAttribArray(sPortalAttrPos);
++    glVertexAttribPointer(sPortalAttrPos, 4, GL_FLOAT, GL_FALSE, 0, (void *) 0);
++    glDrawArrays(GL_TRIANGLES, 0, num_vertices);
++    glDisableVertexAttribArray(sPortalAttrPos);
++
++    // Restauration de l'état du jeu
++    glBindTexture(GL_TEXTURE_2D, (GLuint) prevTex);
++    glActiveTexture((GLenum) prevActive);
++    if (prevBlend) { glEnable(GL_BLEND); } else { glDisable(GL_BLEND); }
++    if (prevDepth) { glEnable(GL_DEPTH_TEST); } else { glDisable(GL_DEPTH_TEST); }
++    if (prevScissor) { glEnable(GL_SCISSOR_TEST); } else { glDisable(GL_SCISSOR_TEST); }
++    glDepthMask(prevMask);
++    glBindBuffer(GL_ARRAY_BUFFER, opengl_vbo);
++    if (opengl_prg) {
++        glUseProgram(opengl_prg->opengl_program_id);
++        gfx_opengl_vertex_array_set_attribs(opengl_prg);
++        gfx_opengl_set_shader_uniforms(opengl_prg);
++    } else {
++        glUseProgram(0);
++    }
++}
++
+ struct GfxRenderingAPI gfx_opengl_api = {
+     gfx_opengl_z_is_from_0_to_1,
+     gfx_opengl_unload_shader,
+diff --git a/src/pc/gfx/gfx_pc.c b/src/pc/gfx/gfx_pc.c
+index 6563430..32d4eea 100644
+--- a/src/pc/gfx/gfx_pc.c
++++ b/src/pc/gfx/gfx_pc.c
+@@ -149,6 +149,22 @@ bool gShaderFlagsEnabled = true;
+ static Mat4 sInverseCameraMatrix;
+ static bool sHasInverseCameraMatrix = false;
+ 
++//////////////////////////////////////////////////////////////////////
++// Portails : passes de rendu « vue de l'autre côté » (voir gfx_portal.h)
++//////////////////////////////////////////////////////////////////////
++#include "gfx_portal.h"
++#include "gfx_opengl.h"
++static int sPortalPass = -1;            // -1 : image normale ; sinon index du portail rendu
++static bool sPortalPassStop = false;    // fin de la scène 3D atteinte dans une passe portail
++static bool sPortalSeenCamera = false;  // la caméra du monde a été posée dans cette passe
++static bool sPortalHaveK = false;
++static Mat4 sPortalK;                   // correction des matrices : Inv(V) * W * V
++static Mat4 sPortalMainV, sPortalMainP; // caméra et projection de l'image normale
++static bool sPortalMainHave = false;
++static bool sPortalDrawn = false;
++static void gfx_flush(void);
++static void portal_draw_surfaces(void);
++
+ // 4x4 pink-black checkerboard texture to indicate missing textures
+ #define MISSING_W 4
+ #define MISSING_H 4
+@@ -659,6 +675,137 @@ static void calculate_normal_dir(const Light_t *light, Vec3f coeffs, bool applyL
+     vec3f_normalize(coeffs);
+ }
+ 
++
++//////////////////////////////////////////////////////////////////////
++// Portails : mathématiques
++//////////////////////////////////////////////////////////////////////
++
++static void portal_update_mp(void) {
++    if (sPortalPass >= 0 && sPortalHaveK) {
++        Mat4 t;
++        mtxf_mul(t, rsp.modelview_matrix_stack[rsp.modelview_matrix_stack_size - 1], sPortalK);
++        mtxf_mul(rsp.MP_matrix, t, rsp.P_matrix);
++    } else {
++        mtxf_mul(rsp.MP_matrix, rsp.modelview_matrix_stack[rsp.modelview_matrix_stack_size - 1], rsp.P_matrix);
++    }
++}
++
++static void portal_invalidate_state(void) {
++    // Le moteur garde en cache l'état OpenGL : on le force à tout réappliquer.
++    if (rendering_state.shader_program) { gfx_rapi->unload_shader(rendering_state.shader_program); }
++    rendering_state.shader_program = NULL;
++    rendering_state.textures[0] = NULL;
++    rendering_state.textures[1] = NULL;
++    rendering_state.viewport.width = -1;
++    rendering_state.scissor.width = -1;
++}
++
++// W : transformation du monde qui amène ce qui est devant le portail partenaire j
++// juste derrière le portail i (vue « à travers » le portail i).
++static void portal_build_w(Mat4 W, int i) {
++    struct PortalView *a = &gPortalViews[i];
++    struct PortalView *b = &gPortalViews[1 - i];
++    for (int k = 0; k < 3; k++) {
++        float x = b->r[k], y = b->u[k], z = b->n[k];
++        for (int c = 0; c < 3; c++) {
++            W[k][c] = -x * a->r[c] + y * a->u[c] - z * a->n[c];
++        }
++        W[k][3] = 0.0f;
++    }
++    for (int c = 0; c < 3; c++) {
++        W[3][c] = a->pos[c] - (b->pos[0] * W[0][c] + b->pos[1] * W[1][c] + b->pos[2] * W[2][c]);
++    }
++    W[3][3] = 1.0f;
++}
++
++// Plan de coupe incliné (Lengyel) : on ne garde que ce qui est derrière le portail i.
++static void portal_oblique(Mat4 P, Mat4 V, int i) {
++    struct PortalView *a = &gPortalViews[i];
++    // point et normale du plan, en espace caméra ; normale = -n (côté gardé : derrière le portail)
++    float q[3], nn[3];
++    for (int c = 0; c < 3; c++) {
++        q[c] = a->pos[0] * V[0][c] + a->pos[1] * V[1][c] + a->pos[2] * V[2][c] + V[3][c];
++        nn[c] = -(a->n[0] * V[0][c] + a->n[1] * V[1][c] + a->n[2] * V[2][c]);
++    }
++    float C[4] = { nn[0], nn[1], nn[2], -(nn[0] * q[0] + nn[1] * q[1] + nn[2] * q[2]) };
++    if (C[3] >= 0.0f) { return; }   // caméra derrière le portail : pas de coupe
++    Mat4 Pinv;
++    if (!mtxf_inverse_non_affine(Pinv, P)) { return; }
++    float s[4] = { (C[0] > 0) - (C[0] < 0), (C[1] > 0) - (C[1] < 0), 1.0f, 1.0f };
++    float qv[4];
++    for (int c = 0; c < 4; c++) {
++        qv[c] = s[0] * Pinv[0][c] + s[1] * Pinv[1][c] + s[2] * Pinv[2][c] + s[3] * Pinv[3][c];
++    }
++    float d = C[0] * qv[0] + C[1] * qv[1] + C[2] * qv[2] + C[3] * qv[3];
++    if (fabsf(d) < 1e-6f) { return; }
++    float k = 2.0f / d;
++    for (int r = 0; r < 4; r++) {
++        P[r][2] = C[r] * k - P[r][3];
++    }
++}
++
++static void portal_on_camera(void) {
++    sPortalSeenCamera = true;
++    Mat4 V;
++    if (!mtxf_inverse_non_affine(V, sInverseCameraMatrix)) { return; }
++    if (sPortalPass >= 0) {
++        Mat4 W, t;
++        portal_build_w(W, sPortalPass);
++        mtxf_mul(t, sInverseCameraMatrix, W);
++        mtxf_mul(sPortalK, t, V);
++        sPortalHaveK = true;
++        portal_oblique(rsp.P_matrix, V, sPortalPass);
++        portal_update_mp();
++    } else {
++        mtxf_copy(sPortalMainV, V);
++        mtxf_copy(sPortalMainP, rsp.P_matrix);
++        sPortalMainHave = true;
++    }
++}
++
++// Dessine l'intérieur des deux ovales avec la vue « de l'autre côté ».
++#define PORTAL_SEGMENTS 48
++static void portal_draw_surfaces(void) {
++    if (sPortalDrawn) { return; }
++    sPortalDrawn = true;
++    if (!gPortalViews[0].active || !gPortalViews[1].active || !sPortalMainHave) { return; }
++    if (gfx_rapi != &gfx_opengl_api) { return; }
++    Mat4 VP;
++    mtxf_mul(VP, sPortalMainV, sPortalMainP);
++    uint32_t w = 0, h = 0;
++    gfx_wapi->get_dimensions(&w, &h);
++    float cam[3] = { sInverseCameraMatrix[3][0], sInverseCameraMatrix[3][1], sInverseCameraMatrix[3][2] };
++    static float buf[PORTAL_SEGMENTS * 3 * 4];
++    for (int i = 0; i < PORTAL_VIEW_COUNT; i++) {
++        struct PortalView *a = &gPortalViews[i];
++        // visible seulement de face
++        float side = (cam[0] - a->pos[0]) * a->n[0] + (cam[1] - a->pos[1]) * a->n[1] + (cam[2] - a->pos[2]) * a->n[2];
++        if (side <= 0.0f) { continue; }
++        int nv = 0;
++        for (int sgm = 0; sgm < PORTAL_SEGMENTS; sgm++) {
++            float pts[3][3];
++            float ang0 = 2.0f * (float) M_PI * sgm / PORTAL_SEGMENTS;
++            float ang1 = 2.0f * (float) M_PI * (sgm + 1) / PORTAL_SEGMENTS;
++            for (int c = 0; c < 3; c++) {
++                float base = a->pos[c] + a->n[c] * 1.5f;
++                pts[0][c] = base;
++                pts[1][c] = base + a->r[c] * a->hw * cosf(ang0) + a->u[c] * a->hh * sinf(ang0);
++                pts[2][c] = base + a->r[c] * a->hw * cosf(ang1) + a->u[c] * a->hh * sinf(ang1);
++            }
++            for (int v = 0; v < 3; v++) {
++                for (int c = 0; c < 4; c++) {
++                    buf[nv * 4 + c] = pts[v][0] * VP[0][c] + pts[v][1] * VP[1][c] + pts[v][2] * VP[2][c] + VP[3][c];
++                }
++                // même correction d'écran large que les sommets du jeu
++                buf[nv * 4 + 0] *= gfx_current_dimensions.x_adjust_ratio;
++                nv++;
++            }
++        }
++        gfx_opengl_portal_draw(i, buf, nv, (int) w, (int) h);
++    }
++    portal_invalidate_state();
++}
++
+ static void OPTIMIZE_O3 gfx_sp_matrix(uint8_t parameters, const int32_t *addr) {
+ 
+     Mat4 matrix;
+@@ -668,6 +815,7 @@ static void OPTIMIZE_O3 gfx_sp_matrix(uint8_t parameters, const int32_t *addr) {
+         if (addr) {
+             memcpy(sInverseCameraMatrix, addr, sizeof(sInverseCameraMatrix));
+             sHasInverseCameraMatrix = true;
++            portal_on_camera();
+         }
+         return;
+     }
+@@ -688,6 +836,13 @@ static void OPTIMIZE_O3 gfx_sp_matrix(uint8_t parameters, const int32_t *addr) {
+ 
+ 
+     if (parameters & G_MTX_PROJECTION) {
++        if ((parameters & G_MTX_LOAD) && sPortalSeenCamera) {
++            // Nouvelle projection après la caméra du monde : la scène 3D est finie (HUD ensuite).
++            sPortalSeenCamera = false;
++            if (sPortalPass >= 0) { sPortalPassStop = true; return; }
++            gfx_flush();
++            portal_draw_surfaces();
++        }
+         if (parameters & G_MTX_LOAD) {
+             mtxf_copy(rsp.P_matrix, matrix);
+         } else {
+@@ -705,7 +860,7 @@ static void OPTIMIZE_O3 gfx_sp_matrix(uint8_t parameters, const int32_t *addr) {
+         }
+         rsp.lights_changed = 1;
+     }
+-    mtxf_mul(rsp.MP_matrix, rsp.modelview_matrix_stack[rsp.modelview_matrix_stack_size - 1], rsp.P_matrix);
++    portal_update_mp();
+ }
+ 
+ static void gfx_sp_pop_matrix(uint32_t count) {
+@@ -713,7 +868,7 @@ static void gfx_sp_pop_matrix(uint32_t count) {
+         if (rsp.modelview_matrix_stack_size > 0) {
+             --rsp.modelview_matrix_stack_size;
+             if (rsp.modelview_matrix_stack_size > 0) {
+-                mtxf_mul(rsp.MP_matrix, rsp.modelview_matrix_stack[rsp.modelview_matrix_stack_size - 1], rsp.P_matrix);
++                portal_update_mp();
+             }
+         }
+     }
+@@ -1811,6 +1966,7 @@ static void OPTIMIZE_O3 gfx_run_dl(Gfx* cmd) {
+     if (!cmd) { return; }
+ 
+     for (;;) {
++        if (sPortalPassStop) { return; }
+         uint32_t opcode = cmd->words.w0 >> 24;
+ 
+         switch (opcode) {
+@@ -2114,7 +2270,35 @@ void gfx_run(Gfx *commands) {
+ 
+     //double t0 = gfx_wapi->get_time();
+     gfx_rapi->start_frame();
++
++    if (gPortalViews[0].active && gPortalViews[1].active && gfx_rapi == &gfx_opengl_api) {
++        uint32_t w = 0, h = 0;
++        gfx_wapi->get_dimensions(&w, &h);
++        for (int i = 0; i < PORTAL_VIEW_COUNT; i++) {
++            if (!gfx_opengl_portal_begin(i, (int) w, (int) h)) { break; }
++            portal_invalidate_state();
++            sPortalPass = i;
++            sPortalPassStop = false;
++            sPortalSeenCamera = false;
++            sPortalHaveK = false;
++            gfx_sp_reset();
++            sHasInverseCameraMatrix = false;
++            gfx_run_dl(commands);
++            gfx_flush();
++            gfx_opengl_portal_end();
++        }
++        sPortalPass = -1;
++        sPortalPassStop = false;
++        gfx_sp_reset();
++        sHasInverseCameraMatrix = false;
++        portal_invalidate_state();
++    }
++
++    sPortalSeenCamera = false;
++    sPortalMainHave = false;
++    sPortalDrawn = false;
+     gfx_run_dl(commands);
++    if (!sPortalDrawn) { gfx_flush(); portal_draw_surfaces(); }
+ }
+ 
+ void gfx_end_frame_render(void) {
+diff --git a/src/pc/gfx/gfx_portal.c b/src/pc/gfx/gfx_portal.c
+new file mode 100644
+index 0000000..09418ed
+--- /dev/null
++++ b/src/pc/gfx/gfx_portal.c
+@@ -0,0 +1,38 @@
++#include <math.h>
++#include <string.h>
++#include "gfx_portal.h"
++
++struct PortalView gPortalViews[PORTAL_VIEW_COUNT] = { 0 };
++
++static bool sKeys[512] = { 0 };
++
++static void normalize3(Vec3f v) {
++    f32 l = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
++    if (l > 0.0001f) { v[0] /= l; v[1] /= l; v[2] /= l; }
++}
++
++void portal_view_set(s32 index, bool active, f32 px, f32 py, f32 pz, f32 nx, f32 ny, f32 nz,
++                     f32 ux, f32 uy, f32 uz, f32 hw, f32 hh) {
++    if (index < 0 || index >= PORTAL_VIEW_COUNT) { return; }
++    struct PortalView *p = &gPortalViews[index];
++    p->active = active;
++    p->pos[0] = px; p->pos[1] = py; p->pos[2] = pz;
++    p->n[0] = nx; p->n[1] = ny; p->n[2] = nz;
++    p->u[0] = ux; p->u[1] = uy; p->u[2] = uz;
++    normalize3(p->n);
++    normalize3(p->u);
++    // r = u x n
++    p->r[0] = p->u[1] * p->n[2] - p->u[2] * p->n[1];
++    p->r[1] = p->u[2] * p->n[0] - p->u[0] * p->n[2];
++    p->r[2] = p->u[0] * p->n[1] - p->u[1] * p->n[0];
++    p->hw = hw;
++    p->hh = hh;
++}
++
++void portal_keyboard_set(int scancode, bool down) {
++    if (scancode >= 0 && scancode < 512) { sKeys[scancode] = down; }
++}
++
++bool portal_keyboard_down(int scancode) {
++    return (scancode >= 0 && scancode < 512) ? sKeys[scancode] : false;
++}
+diff --git a/src/pc/gfx/gfx_portal.h b/src/pc/gfx/gfx_portal.h
+new file mode 100644
+index 0000000..d084ae1
+--- /dev/null
++++ b/src/pc/gfx/gfx_portal.h
+@@ -0,0 +1,36 @@
++#ifndef GFX_PORTAL_H
++#define GFX_PORTAL_H
++
++// Rendu « à travers » des portails (ajout pour le mod Pistolet a portails).
++// Le mod Lua déclare deux portails reliés ; le moteur dessine dans chacun
++// la vue depuis l'autre portail.
++
++#include <stdbool.h>
++#include "types.h"
++
++#define PORTAL_VIEW_COUNT 2
++
++struct PortalView {
++    bool active;
++    Vec3f pos;   // centre du portail (monde)
++    Vec3f n;     // normale (côté visible)
++    Vec3f u;     // haut du portail
++    Vec3f r;     // droite = u x n
++    f32 hw, hh;  // demi-largeur, demi-hauteur de l'ouverture
++};
++
++extern struct PortalView gPortalViews[PORTAL_VIEW_COUNT];
++
++void portal_view_set(s32 index, bool active, f32 px, f32 py, f32 pz, f32 nx, f32 ny, f32 nz,
++                     f32 ux, f32 uy, f32 uz, f32 hw, f32 hh);
++
++// Clavier brut (codes de touches du jeu, ex. 0x13 = R, 0x14 = T)
++void portal_keyboard_set(int scancode, bool down);
++bool portal_keyboard_down(int scancode);
++
++// Aides OpenGL (gfx_opengl.c)
++bool gfx_opengl_portal_begin(int index, int width, int height);
++void gfx_opengl_portal_end(void);
++void gfx_opengl_portal_draw(int index, const float *clip_xyzw, int num_vertices, int fb_width, int fb_height);
++
++#endif
+diff --git a/src/pc/lua/smlua_functions.c b/src/pc/lua/smlua_functions.c
+index ea7022a..761cdd1 100644
+--- a/src/pc/lua/smlua_functions.c
++++ b/src/pc/lua/smlua_functions.c
+@@ -1,3 +1,4 @@
++#include "pc/gfx/gfx_portal.h"
+ #include "smlua.h"
+ #include "smlua_cobject.h"
+ 
+@@ -154,6 +155,36 @@ int smlua_func_table_deepcopy(lua_State *L) {
+  // misc //
+ //////////
+ 
++
++///////////////////////////////////////////////////
++// Portails (ajout) : vue a travers et clavier brut //
++///////////////////////////////////////////////////
++
++int smlua_func_portal_view_set(lua_State* L) {
++    if (!smlua_functions_valid_param_count(L, 13)) { return 0; }
++    s32 index = smlua_to_integer(L, 1);
++    bool active = smlua_to_boolean(L, 2);
++    f32 v[11];
++    for (int i = 0; i < 11; i++) { v[i] = smlua_to_number(L, 3 + i); }
++    if (!gSmLuaConvertSuccess) { LOG_LUA("portal_view_set: parametre invalide"); return 0; }
++    portal_view_set(index, active, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10]);
++    return 1;
++}
++
++int smlua_func_portal_view_supported(lua_State* L) {
++    if (!smlua_functions_valid_param_count(L, 0)) { return 0; }
++    lua_pushboolean(L, true);
++    return 1;
++}
++
++int smlua_func_keyboard_key_down(lua_State* L) {
++    if (!smlua_functions_valid_param_count(L, 1)) { return 0; }
++    int code = smlua_to_integer(L, 1);
++    if (!gSmLuaConvertSuccess) { return 0; }
++    lua_pushboolean(L, portal_keyboard_down(code));
++    return 1;
++}
++
+ int smlua_func_init_mario_after_warp(lua_State* L) {
+     if (network_player_connected_count() >= 2) {
+         LOG_LUA_LINE("init_mario_after_warp() can only be used in singleplayer");
+@@ -1091,6 +1122,9 @@ void smlua_bind_functions(void) {
+     smlua_bind_function(L, "table_copy", smlua_func_table_copy);
+     smlua_bind_function(L, "table_deepcopy", smlua_func_table_deepcopy);
+     smlua_bind_function(L, "init_mario_after_warp", smlua_func_init_mario_after_warp);
++    smlua_bind_function(L, "portal_view_set", smlua_func_portal_view_set);
++    smlua_bind_function(L, "portal_view_supported", smlua_func_portal_view_supported);
++    smlua_bind_function(L, "keyboard_key_down", smlua_func_keyboard_key_down);
+     smlua_bind_function(L, "network_init_object", smlua_func_network_init_object);
+     smlua_bind_function(L, "network_send_object", smlua_func_network_send_object);
+     smlua_bind_function(L, "reset_level", smlua_func_reset_level);

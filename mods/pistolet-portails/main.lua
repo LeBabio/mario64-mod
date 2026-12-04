@@ -1,5 +1,5 @@
 -- name: Pistolet a portails
--- description: Un pistolet a portails inspire de Portal.\n\nClic gauche ou X : portail bleu\nClic droit ou Y : portail orange\nX + Y : effacer ses portails\n(Pour E et R : Options > Controles, assigner X a E et Y a R.)\n\nVisez avec la camera (viseur au centre de l'ecran). Les portails se posent sur les murs, sols et plafonds. L'elan est conserve a la traversee, et il n'y a plus de degats de chute.\n\nCommande : /portails effacer
+-- description: Un pistolet a portails inspire de Portal, a la premiere personne.\n\nR, clic gauche ou X : portail bleu\nT, clic droit ou Y : portail orange\nX + Y : effacer ses portails\n\nAvec la version modifiee du jeu, on voit a travers les portails (et les touches R et T marchent). Avec la version officielle, l'interieur est un vortex colore et on tire a la souris ou avec X / Y.\n\nCommandes : /portails effacer, /portails vue\n\nVisez avec la camera (viseur au centre de l'ecran). Les portails se posent sur les murs, sols et plafonds. L'elan est conserve a la traversee, et il n'y a plus de degats de chute.
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -11,6 +11,12 @@ local PORTEE       = 9000       -- distance de tir maximale
 local DECOLLEMENT  = 3          -- le portail est posé 3 unités devant la surface
 local VITESSE_MIN  = 12         -- vitesse minimale à la sortie
 local SANS_DEGATS_DE_CHUTE = true
+local PREMIERE_PERSONNE = true  -- vue à la première personne (commande /portails vue)
+
+-- Touches du clavier (codes du jeu) : R et T. Lues seulement avec la version modifiée du jeu.
+local TOUCHE_BLEU   = 0x13      -- R
+local TOUCHE_ORANGE = 0x14      -- T
+local MOTEUR_PORTAILS = portal_view_supported ~= nil and keyboard_key_down ~= nil
 
 -- Surfaces sur lesquelles un portail ne tient pas
 local SURFACES_INTERDITES = {
@@ -252,6 +258,18 @@ local function traverser(m, a, b)
         m.forwardVel = horiz
         vec3f_set(m.vel, sortie.x, sortie.y, sortie.z)
     end
+    -- À la première personne, la vue tourne avec le portail (comme dans Portal)
+    if gFirstPersonCamera.enabled then
+        local y, p = gFirstPersonCamera.yaw, gFirstPersonCamera.pitch
+        local vue = V(-coss(p) * sins(y), -sins(p), -coss(p) * coss(y))
+        local nv = convertir(vue, a, b)
+        gFirstPersonCamera.pitch = angle_s16(math.asin(math.max(-1, math.min(1, -nv.y))))
+        if math.abs(nv.x) + math.abs(nv.z) > 0.001 then
+            gFirstPersonCamera.yaw = atan2s(-nv.z, -nv.x)
+        end
+        if horiz <= 1 then m.faceAngle.y = gFirstPersonCamera.yaw + 0x8000 end
+    end
+
     m.peakHeight = m.pos.y
     attente = 10
     derniereSortie = b
@@ -349,6 +367,21 @@ end
 ---------------------------------------------------------------------------
 
 local dernierLieu = -1
+toucheBleuAvant, toucheOrangeAvant = false, false
+
+-- Transmet nos deux portails au moteur, qui dessine dans chacun la vue de l'autre.
+local function envoyer_au_moteur()
+    if not MOTEUR_PORTAILS then return end
+    for index, c in ipairs({ "b", "o" }) do
+        local p = lire_portail(0, c)
+        if p ~= nil then
+            portal_view_set(index - 1, true, p.pos.x, p.pos.y, p.pos.z, p.n.x, p.n.y, p.n.z, p.u.x, p.u.y, p.u.z,
+                DEMI_LARGEUR * 0.86, DEMI_HAUTEUR * 0.86)
+        else
+            portal_view_set(index - 1, false, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1)
+        end
+    end
+end
 
 hook_event(HOOK_ON_WARP, function()
     visuels = {}   -- les objets ont été détruits avec l'ancienne zone
@@ -365,6 +398,11 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         visuels = {}
     end
 
+    -- Vue à la première personne
+    if PREMIERE_PERSONNE ~= gFirstPersonCamera.enabled then
+        set_first_person_enabled(PREMIERE_PERSONNE)
+    end
+
     local appuye = m.controller.buttonPressed
     local tenu = m.controller.buttonDown
     -- Souris comme dans Portal : clic gauche bleu, clic droit orange (pas dans les menus)
@@ -374,6 +412,12 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     end
     local bleu = (appuye & X_BUTTON) ~= 0 or (souris & L_MOUSE_BUTTON) ~= 0
     local orange = (appuye & Y_BUTTON) ~= 0 or (souris & R_MOUSE_BUTTON) ~= 0
+    if MOTEUR_PORTAILS and not is_game_paused() then
+        local r, t = keyboard_key_down(TOUCHE_BLEU), keyboard_key_down(TOUCHE_ORANGE)
+        bleu = bleu or (r and not toucheBleuAvant)
+        orange = orange or (t and not toucheOrangeAvant)
+        toucheBleuAvant, toucheOrangeAvant = r, t
+    end
     if (tenu & X_BUTTON) ~= 0 and (tenu & Y_BUTTON) ~= 0 and ((appuye & X_BUTTON) ~= 0 or (appuye & Y_BUTTON) ~= 0) then
         effacer_portails()
         play_sound(SOUND_GENERAL_VANISH_SFX, m.marioObj.header.gfx.cameraToObject)
@@ -391,7 +435,10 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     end
 end)
 
-hook_event(HOOK_UPDATE, mettre_a_jour_visuels)
+hook_event(HOOK_UPDATE, function()
+    mettre_a_jour_visuels()
+    envoyer_au_moteur()
+end)
 
 -- Viseur au centre de l'écran : crochet gauche bleu, crochet droit orange (pleins si posés)
 hook_event(HOOK_ON_HUD_RENDER, function()
@@ -411,7 +458,12 @@ hook_event(HOOK_ON_HUD_RENDER, function()
     djui_hud_render_rect(cx + 5, cy + 4, 4, 2)
 end)
 
-hook_chat_command("portails", "[effacer] Efface vos deux portails", function(msg)
+hook_chat_command("portails", "[effacer|vue] Efface vos portails, ou bascule premiere / troisieme personne", function(msg)
+    if msg == "vue" then
+        PREMIERE_PERSONNE = not PREMIERE_PERSONNE
+        djui_chat_message_create(PREMIERE_PERSONNE and "Vue a la premiere personne." or "Vue a la troisieme personne.")
+        return true
+    end
     effacer_portails()
     djui_chat_message_create("Portails effaces.")
     return true

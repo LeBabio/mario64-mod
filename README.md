@@ -7,29 +7,46 @@ On garde le jeu d'origine, ses textures et ses objets, et on y ajoute des salles
 
 ## Deuxième mod : Pistolet à portails (`mods/pistolet-portails`)
 
-Un pistolet à portails inspiré de Portal, utilisable dans **n'importe quel niveau**. Il est indépendant de Château Secret.
+Un pistolet à portails inspiré de Portal, **à la première personne**, utilisable dans **n'importe quel niveau**. Il est indépendant de Château Secret.
 
 | Commande | Effet |
 |---|---|
-| **Clic gauche**, ou X (touche `I`, bouton X de la manette) | tirer le portail **bleu** |
-| **Clic droit**, ou Y (touche `M`, bouton Y de la manette) | tirer le portail **orange** |
-| **X + Y** ensemble, ou `/portails` | effacer ses portails |
+| **R**, clic gauche, ou X (manette) | tirer le portail **bleu** |
+| **T**, clic droit, ou Y (manette) | tirer le portail **orange** |
+| **X + Y** ensemble, ou `/portails effacer` | effacer ses portails |
+| `/portails vue` | basculer entre la 1re et la 3e personne |
+
+Les touches R et T et la **vue à travers les portails** demandent la **version modifiée du jeu** (voir plus bas). Avec la version officielle, le mod marche quand même : on tire à la souris ou avec X / Y, et l'intérieur des portails est un vortex coloré.
 
 **Comment ça marche :**
 - **Visée** : on vise avec la caméra. Le viseur au centre de l'écran montre deux crochets, pleins quand le portail correspondant est posé.
 - **Pose** : les portails se posent sur les murs, les sols, les plafonds et les pentes. Si l'ovale dépasse d'un bord, il glisse pour tenir, sinon le tir échoue (petit nuage). Les portails ne tiennent pas sur la lave, le vent, les sables mouvants ni les objets mobiles, et deux portails ne peuvent pas se chevaucher.
-- **Traversée** : on garde son élan, converti dans l'orientation du portail de sortie. En tombant dans un portail au sol, on est projeté horizontalement par un portail mural : le « catapultage » de Portal. Un portail au sol en face d'un portail au plafond fait une chute infinie.
+- **Traversée** : on garde son élan, converti dans l'orientation du portail de sortie, et la vue tourne avec. En tombant dans un portail au sol, on est projeté horizontalement par un portail mural : le « catapultage » de Portal. Un portail au sol en face d'un portail au plafond fait une chute infinie.
 - **Pas de dégâts de chute**, comme avec les bottes du jeu.
 - **Changement de lieu** : les portails disparaissent quand on change de niveau ou de zone.
 - **Multijoueur** : chaque joueur a sa paire de portails, visible et utilisable par tous. Ce n'est pas encore testé à plusieurs.
 
-**Tirer avec E et R :** les mods ne peuvent pas lire directement les touches du clavier, seulement la souris et les boutons de manette. Il suffit d'assigner les boutons X et Y à E et R dans les réglages des commandes du jeu (Options, puis les contrôles).
+![Vue à travers les portails](docs/portails_visibles.png)
+
+### La version modifiée du jeu (`moteur/`)
+
+Un mod Lua ne peut pas dessiner la scène dans une texture, ni lire le clavier. Pour voir à travers les portails, il faut donc **modifier le moteur** de sm64coopdx. Le correctif `moteur/portails-visibles.patch` :
+- dessine, pour chaque portail, la scène vue depuis l'autre portail dans une texture (OpenGL), avec un plan de coupe au ras du portail de sortie ;
+- affiche cette texture dans l'ovale ;
+- donne aux mods trois fonctions : `portal_view_set`, `portal_view_supported` et `keyboard_key_down`.
+
+**Pour jouer sous Windows :** décompresse `sm64coopdx-portails-windows.zip` (fourni à part, pas dans le dépôt) et lance `Jouer (portails visibles).bat`. Les mods restent dans `%appdata%\sm64coopdx\mods\`. Le `.bat` force le rendu **OpenGL** ; avec DirectX, l'intérieur reste un vortex.
+
+**Pour recompiler :** `moteur/compiler.sh linux` ou `moteur/compiler.sh windows` (compilation croisée depuis Linux). Le correctif est fait sur la version `8cd6e59` de sm64coopdx ; après une mise à jour officielle, il faudra peut-être l'adapter.
 
 **Limites :**
-- **On ne voit pas à travers** les portails : il faudrait rendre la scène dans une texture, ce que les mods Lua et DynOS ne permettent pas. L'intérieur est un vortex coloré.
+- **En multijoueur, tout le monde doit utiliser la version modifiée.**
+- On ne voit à travers que **sa propre paire** de portails. Ceux des autres joueurs restent des vortex.
+- **Pas de récursion** : un portail vu à travers un autre portail est un vortex.
+- L'éclairage dans la vue d'un portail peut être un peu différent.
 - **Seul Mario traverse**, avec ce qu'il porte. Les ennemis et les objets lancés ne passent pas encore.
 
-Le modèle des portails est généré par `outils/generer_portail.py`. Le test automatique est dans `outils/tests/test_portails.lua`, et les captures dans `docs/portails_captures.png`.
+Le modèle des portails est généré par `outils/generer_portail.py`. Le test automatique est dans `outils/tests/test_portails.lua`, et les captures dans `docs/portails_captures.png` et `docs/portails_traversee.png`.
 
 ## Contenu
 
@@ -91,7 +108,7 @@ Au premier chargement, le jeu compile les niveaux (`levels/*/`) en fichiers `.lv
 
 ## Commandes de test
 
-Tape-les dans le chat du jeu (touche `T` par défaut) :
+Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 
 | Commande | Effet |
 |---|---|
