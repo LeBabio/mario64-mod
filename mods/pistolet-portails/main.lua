@@ -1,5 +1,5 @@
 -- name: Pistolet a portails
--- description: Un pistolet a portails inspire de Portal.\n\nX (touche I) : portail bleu\nY (touche M) : portail orange\nX + Y : effacer ses portails\n\nVisez avec la camera (viseur au centre de l'ecran). Les portails se posent sur les murs, sols et plafonds. L'elan est conserve a la traversee, et il n'y a plus de degats de chute.\n\nCommande : /portails effacer
+-- description: Un pistolet a portails inspire de Portal.\n\nClic gauche ou X : portail bleu\nClic droit ou Y : portail orange\nX + Y : effacer ses portails\n(Pour E et R : Options > Controles, assigner X a E et Y a R.)\n\nVisez avec la camera (viseur au centre de l'ecran). Les portails se posent sur les murs, sols et plafonds. L'elan est conserve a la traversee, et il n'y a plus de degats de chute.\n\nCommande : /portails effacer
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -367,12 +367,19 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
 
     local appuye = m.controller.buttonPressed
     local tenu = m.controller.buttonDown
+    -- Souris comme dans Portal : clic gauche bleu, clic droit orange (pas dans les menus)
+    local souris = 0
+    if not is_game_paused() and not djui_is_playerlist_open() then
+        souris = djui_hud_get_mouse_buttons_pressed()
+    end
+    local bleu = (appuye & X_BUTTON) ~= 0 or (souris & L_MOUSE_BUTTON) ~= 0
+    local orange = (appuye & Y_BUTTON) ~= 0 or (souris & R_MOUSE_BUTTON) ~= 0
     if (tenu & X_BUTTON) ~= 0 and (tenu & Y_BUTTON) ~= 0 and ((appuye & X_BUTTON) ~= 0 or (appuye & Y_BUTTON) ~= 0) then
         effacer_portails()
         play_sound(SOUND_GENERAL_VANISH_SFX, m.marioObj.header.gfx.cameraToObject)
-    elseif (appuye & X_BUTTON) ~= 0 then
+    elseif bleu then
         local o, d = viser(); tirer_portail("b", o, d)
-    elseif (appuye & Y_BUTTON) ~= 0 then
+    elseif orange then
         local o, d = viser(); tirer_portail("o", o, d)
     end
 

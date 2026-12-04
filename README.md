@@ -11,8 +11,8 @@ Un pistolet à portails inspiré de Portal, utilisable dans **n'importe quel niv
 
 | Commande | Effet |
 |---|---|
-| **X** (touche `I`, bouton X de la manette) | tirer le portail **bleu** |
-| **Y** (touche `M`, bouton Y de la manette) | tirer le portail **orange** |
+| **Clic gauche**, ou X (touche `I`, bouton X de la manette) | tirer le portail **bleu** |
+| **Clic droit**, ou Y (touche `M`, bouton Y de la manette) | tirer le portail **orange** |
 | **X + Y** ensemble, ou `/portails` | effacer ses portails |
 
 **Comment ça marche :**
@@ -22,6 +22,8 @@ Un pistolet à portails inspiré de Portal, utilisable dans **n'importe quel niv
 - **Pas de dégâts de chute**, comme avec les bottes du jeu.
 - **Changement de lieu** : les portails disparaissent quand on change de niveau ou de zone.
 - **Multijoueur** : chaque joueur a sa paire de portails, visible et utilisable par tous. Ce n'est pas encore testé à plusieurs.
+
+**Tirer avec E et R :** les mods ne peuvent pas lire directement les touches du clavier, seulement la souris et les boutons de manette. Il suffit d'assigner les boutons X et Y à E et R dans les réglages des commandes du jeu (Options, puis les contrôles).
 
 **Limites :**
 - **On ne voit pas à travers** les portails : il faudrait rendre la scène dans une texture, ce que les mods Lua et DynOS ne permettent pas. L'intérieur est un vortex coloré.
