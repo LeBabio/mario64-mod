@@ -7,6 +7,7 @@ LEVEL_ILES = 52
 LEVEL_GLACIER = 53
 LEVEL_FONTAINE = 54
 LEVEL_ANNEXES = 55
+LEVEL_BONBONS = 56
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -157,6 +158,50 @@ ajouter("chute du bord : pas de mort immediate", function() return placer(-1500,
     function() local m = gMarioStates[0]; return gNetworkPlayers[0].currLevelNum == LEVEL_GLACIER and m.pos.y < -1200 end, 300)
 ajouter("chute dans la crevasse -> retour devant le tableau", function() return placer(1350, -500, 1250, 0) end,
     devant_galerie(650, -750), 900)
+
+-- Les Collines Sucrées (troisième tableau) : gelée, gaufrettes, étoile, chute.
+local function gaufrette_proche(x, z)
+    local modele = smlua_model_util_get_id("gaufrette_mobile_geo")
+    local o, meilleure, dmin = obj_get_first(OBJ_LIST_SURFACE), nil, 1e9
+    while o ~= nil do
+        if obj_has_model_extended(o, modele) ~= 0 then
+            local d = (o.oPosX - x) ^ 2 + (o.oPosZ - z) ^ 2
+            if d < dmin then meilleure, dmin = o, d end
+        end
+        o = obj_get_next(o)
+    end
+    return meilleure
+end
+local suivie, depart = nil, nil
+ajouter("galerie (troisieme tableau)", function() warp_to_warpnode(LEVEL_GALERIE, 1, 0, 0x09); return true end, dans(LEVEL_GALERIE, 1))
+ajouter("saut dans le tableau des Collines Sucrees", function() return placer(-860, 260, -2500, 0xC000) end, dans(LEVEL_BONBONS, 1), 900)
+ajouter("vue Collines : depart", function() return placer(0, 0, 4900, 0x8000, ACT_IDLE) end, nil, 90)
+ajouter("gelee : Mario rebondit", function() return placer(1200, 300, 1300, 0, ACT_FREEFALL) end,
+    function() return gMarioStates[0].pos.y > 550 end, 150)
+ajouter("gaufrette : Mario est emporte", function()
+        suivie = gaufrette_proche(3600, 700)
+        if suivie == nil then log("ERREUR aucune gaufrette"); return false end
+        depart = suivie.oPosX
+        return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
+    end,
+    function()
+        local m = gMarioStates[0]
+        return math.abs(suivie.oPosX - depart) > 300 and math.abs(m.pos.x - suivie.oPosX) < 150
+            and math.abs(m.pos.z - suivie.oPosZ) < 150 and m.pos.y > -20
+    end, 300)
+ajouter("ascenseur de l'ile", function()
+        suivie = gaufrette_proche(5250, 0)
+        return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
+    end,
+    function() local m = gMarioStates[0]; return m.pos.y > 1000 and math.abs(m.pos.x - 5250) < 200 end, 400)
+ajouter("etoile de la sucette -> retour devant le tableau", function() return placer(5900, 1400, 0, 0) end,
+    devant_galerie(-650, -2500), 900)
+ajouter("etoile n4 des Collines enregistree", function() return true end, bit_etoile(COURSE_TOTWC, 4), 30)
+ajouter("retour dans les Collines", function() return placer(-860, 260, -2500, 0xC000) end, dans(LEVEL_BONBONS, 1), 900)
+ajouter("nage dans le chocolat", function() return placer(-3000, -400, 1000, 0, ACT_WATER_IDLE) end,
+    function() return (gMarioStates[0].action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED end, 60)
+ajouter("chute dans le vide -> retour devant le tableau", function() return placer(-7000, 0, 0, 0) end,
+    devant_galerie(-650, -2500), 900)
 
 -- Annexes (Arsenal, salles d'essai, route) : on entre par la porte du chateau, on ressort devant elle.
 local ESSAIS = {  -- { niveau, zone, x et z de l'objet porte, x et z ou Mario ressort }

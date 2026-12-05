@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs et la route derrière la cour. 16 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour, et les Collines Sucrées (un pays en bonbons aux textures dessinées pour le mod, dans le troisième tableau). 21 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -36,6 +36,7 @@ local SALLES = {
 local TABLEAUX = {
     { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 0 },
     { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 2 },
+    { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 3, nb = 5 },
 }
 local DEMI_LARGEUR_TABLEAU = 180
 
@@ -61,6 +62,13 @@ LEVEL_GLACIER = level_register("level_glacier_entry", COURSE_COTMC,
 TABLEAUX[1].niveau, TABLEAUX[1].cours = LEVEL_ILES, COURSE_VCUTM
 TABLEAUX[2].niveau, TABLEAUX[2].cours = LEVEL_GLACIER, COURSE_COTMC
 
+local function est_tableau(niv)
+    for _, tb in ipairs(TABLEAUX) do
+        if tb.niveau == niv then return tb end
+    end
+    return nil
+end
+
 -- La fontaine de la cour emprunte le cours « Wing Mario over the Rainbow » (étoiles n°1 à 3).
 LEVEL_FONTAINE = level_register("level_fontaine_entry", COURSE_WMOTR,
     "LA FONTAINE AUX ETOILES", "fontaine", 28000, 0x08, 0x08, 0x08)
@@ -71,6 +79,13 @@ COURS_FONTAINE = COURSE_WMOTR
 LEVEL_ANNEXES = level_register("level_annexes_entry", COURSE_SA,
     "LES ANNEXES DU CHATEAU", "annexes", 28000, 0x28, 0x28, 0x28)
 local ETOILE_ARSENAL = 5
+
+-- Les Collines Sucrées (troisième tableau de la galerie) empruntent le cours de la tour de la
+-- casquette ailée : le jeu d'origine n'y utilise que l'étoile n°0, les n°1 à 5 sont libres.
+-- (Déclaré en dernier : les numéros de niveaux suivent l'ordre des level_register.)
+LEVEL_BONBONS = level_register("level_bonbons_entry", COURSE_TOTWC,
+    "LES COLLINES SUCREES", "bonbons", 28000, 0x28, 0x28, 0x28)
+TABLEAUX[3].niveau, TABLEAUX[3].cours = LEVEL_BONBONS, COURSE_TOTWC
 
 ---------------------------------------------------------------------------
 -- Les nouvelles portes posées dans le château d'origine
@@ -164,7 +179,7 @@ end
 local function etoiles_tableau(tb)
     local flags = save_file_get_star_flags(fichier(), tb.cours - 1)
     local n = 0
-    for bit = 1, 3 do
+    for bit = 1, tb.nb or 3 do
         if a_le_bit(flags, bit) then n = n + 1 end
     end
     return n
@@ -297,7 +312,7 @@ local arrivee = nil       -- { niveau, zone } : Mario doit ressortir de la porte
 -- Les scripts de niveau désignent nos niveaux par leur numéro attendu (voir NUMEROS dans
 -- outils/generer_salle.py). Si un autre mod a décalé les numéros, on corrige ici.
 local NUMEROS_PREVUS = { [50] = LEVEL_SALLE_SECRETE, [51] = LEVEL_GALERIE, [52] = LEVEL_ILES, [53] = LEVEL_GLACIER,
-                         [54] = LEVEL_FONTAINE, [55] = LEVEL_ANNEXES }
+                         [54] = LEVEL_FONTAINE, [55] = LEVEL_ANNEXES, [56] = LEVEL_BONBONS }
 local NOS_NIVEAUX = {}
 for prevu, reel in pairs(NUMEROS_PREVUS) do
     NOS_NIVEAUX[reel] = true
@@ -312,7 +327,7 @@ local function before_warp(destLevel, destArea, destWarpNode, arg)
     -- Sortie d'un niveau des tableaux (étoile ou chute) vers la Grande Galerie. Un warp normal ne
     -- sait pas charger un niveau de mod : on passe par DynOS, et le warp normal devient un simple
     -- déplacement sur place (DynOS l'annule en prenant la main).
-    if (niv == LEVEL_ILES or niv == LEVEL_GLACIER) and (destLevel == 51 or destLevel == LEVEL_GALERIE) then
+    if est_tableau(niv) ~= nil and (destLevel == 51 or destLevel == LEVEL_GALERIE) then
         warp_to_warpnode(LEVEL_GALERIE, destArea, 0, destWarpNode)
         return { destLevel = niv, destArea = zone, destWarpNode = 0x0A }
     end
@@ -493,6 +508,72 @@ local function tableaux(m)
 end
 
 ---------------------------------------------------------------------------
+-- Les Collines Sucrées : gaufrettes mobiles et gelées rebondissantes
+---------------------------------------------------------------------------
+
+-- Chaque gaufrette va et vient entre deux points (douce accélération) ; y est le dessus.
+-- periode en frames (30 par seconde), phase entre 0 et 1.
+local GAUFRETTES = {
+    { a = { 2400, 0, 700 },  b = { 4800, 0, 700 },  periode = 330, phase = 0.0 },
+    { a = { 2400, 0, 1300 }, b = { 4800, 0, 1300 }, periode = 330, phase = 0.5 },
+    { a = { 5250, 60, 0 },   b = { 5250, 1150, 0 }, periode = 270, phase = 0.0 },   -- ascenseur de l'île
+}
+
+local E_MODEL_GAUFRETTE = smlua_model_util_get_id("gaufrette_mobile_geo")
+local COL_GAUFRETTE = smlua_collision_util_get("gaufrette_mobile_collision")
+
+local function position_gaufrette(g, t)
+    local k = 0.5 - 0.5 * math.cos(2 * math.pi * ((t / g.periode) + g.phase))
+    return g.a[1] + (g.b[1] - g.a[1]) * k, g.a[2] + (g.b[2] - g.a[2]) * k, g.a[3] + (g.b[3] - g.a[3]) * k
+end
+
+local function gaufrette_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.collisionData = COL_GAUFRETTE
+    o.oCollisionDistance = 800
+    o.oDrawingDistance = 20000
+end
+
+local function gaufrette_boucle(o)
+    local g = GAUFRETTES[o.oBehParams2ndByte]
+    if g == nil then return end
+    -- Le temps commun à tous les joueurs : les gaufrettes sont au même endroit pour tout le monde.
+    local x, y, z = position_gaufrette(g, get_global_timer())
+    -- La vitesse sert au jeu à déplacer Mario avec la plateforme.
+    o.oVelX, o.oVelY, o.oVelZ = x - o.oPosX, y - o.oPosY, z - o.oPosZ
+    o.oPosX, o.oPosY, o.oPosZ = x, y, z
+    load_object_collision_model()
+end
+
+local id_bhvGaufrette = hook_behavior(nil, OBJ_LIST_SURFACE, true, gaufrette_init, gaufrette_boucle, "bhvChateauGaufrette")
+
+local function poser_gaufrettes()
+    if obj_get_first_with_behavior_id(id_bhvGaufrette) ~= nil then return end
+    for i, g in ipairs(GAUFRETTES) do
+        local x, y, z = position_gaufrette(g, get_global_timer())
+        spawn_non_sync_object(id_bhvGaufrette, E_MODEL_GAUFRETTE, x, y, z, function(o)
+            o.oBehParams2ndByte = i
+            o.oBehParams = i << 16
+        end)
+    end
+end
+
+-- Gelée : sol de type SURFACE_NOISE_DEFAULT (voir SOL_GELEE dans le générateur). Mario rebondit
+-- dès qu'il s'y pose ; plus haut après un pilonnage.
+local function gelees(m, precedente)
+    if m.floor == nil or m.floor.type ~= SURFACE_NOISE_DEFAULT then return end
+    if m.pos.y > m.floorHeight + 4 then return end
+    local groupe = m.action & ACT_GROUP_MASK
+    if groupe ~= ACT_GROUP_MOVING and groupe ~= ACT_GROUP_STATIONARY then return end
+    if m.action == ACT_DISAPPEARED or (m.action & ACT_FLAG_INTANGIBLE) ~= 0 then return end
+    local fort = precedente == ACT_GROUND_POUND or m.action == ACT_GROUND_POUND_LAND
+    -- Triple saut : sa hauteur ne dépend pas du bouton A (un double saut serait freiné si on ne tient pas A).
+    set_mario_action(m, ACT_TRIPLE_JUMP, 0)
+    m.vel.y = fort and 105 or 82
+    son(m, SOUND_GENERAL_BOING1)
+end
+
+---------------------------------------------------------------------------
 -- Boucle principale
 ---------------------------------------------------------------------------
 
@@ -534,12 +615,9 @@ end
 local function annoncer_salle(niv, zone)
     if niv == LEVEL_SALLE_SECRETE then
         djui_popup_create("Salle secrète\n" .. etoiles_salle_secrete() .. " / 2 étoiles trouvées", 2)
-    elseif niv == LEVEL_ILES or niv == LEVEL_GLACIER then
-        for _, tb in ipairs(TABLEAUX) do
-            if tb.niveau == niv then
-                djui_popup_create(tb.nom .. "\n" .. etoiles_tableau(tb) .. " / 3 étoiles trouvées", 2)
-            end
-        end
+    elseif est_tableau(niv) ~= nil then
+        local tb = est_tableau(niv)
+        djui_popup_create(tb.nom .. "\n" .. etoiles_tableau(tb) .. " / " .. (tb.nb or 3) .. " étoiles trouvées", 2)
     elseif niv == LEVEL_FONTAINE then
         djui_popup_create("La Fontaine aux étoiles\n" .. etoiles_cours(COURS_FONTAINE) .. " / 3 étoiles trouvées", 2)
     elseif niv == LEVEL_ANNEXES then
@@ -659,6 +737,11 @@ local function mario_update(m)
         panneau_route(m)
     end
 
+    if niv == LEVEL_BONBONS then
+        if verifPortes == 29 then poser_gaufrettes() end
+        gelees(m, actionPrecedente)
+    end
+
     if dans_le_hall() then
         secret_du_hall(m)
     elseif niv == LEVEL_CASTLE_COURTYARD then
@@ -705,7 +788,7 @@ end
 hook_chat_command("secret", "[pos|go] Position de Mario, ou aller à la salle secrète", commande_secret)
 hook_chat_command("aile", "[1-5] Aller dans une salle de la nouvelle aile", commande_aile)
 
-hook_chat_command("niveau", "[iles|glacier|fontaine] Aller dans un des nouveaux niveaux", function(msg)
+hook_chat_command("niveau", "[iles|glacier|bonbons|fontaine] Aller dans un des nouveaux niveaux", function(msg)
     for _, tb in ipairs(TABLEAUX) do
         if msg == tb.cle then
             warp_to_warpnode(tb.niveau, 1, 0, 0x0A)
@@ -716,7 +799,7 @@ hook_chat_command("niveau", "[iles|glacier|fontaine] Aller dans un des nouveaux 
         warp_to_warpnode(LEVEL_FONTAINE, 1, 0, 0x0A)
         return true
     end
-    djui_chat_message_create("Utilisation : /niveau iles, /niveau glacier ou /niveau fontaine")
+    djui_chat_message_create("Utilisation : /niveau iles, glacier, bonbons ou fontaine")
     return true
 end)
 

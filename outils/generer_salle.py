@@ -60,7 +60,7 @@ TEX = {
 # WARP_NODE : le compilateur de niveaux de sm64coopdx plante. On écrit donc le numéro,
 # et main.lua corrige la destination si un autre mod a décalé les numéros.
 NUMEROS = {"LEVEL_SALLE_SECRETE": 50, "LEVEL_GALERIE": 51, "LEVEL_ILES": 52, "LEVEL_GLACIER": 53,
-           "LEVEL_FONTAINE": 54, "LEVEL_ANNEXES": 55}
+           "LEVEL_FONTAINE": 54, "LEVEL_ANNEXES": 55, "LEVEL_BONBONS": 56}
 
 
 def numero(niveau_lua):
@@ -75,8 +75,22 @@ TAILLES_TEX = {"outside_09001000": (64, 32)}
 TEXTURES_PERSO = {
     "tableau_iles":    ("levels/galerie/tableau_iles.rgba16", 64, 64),
     "tableau_glacier": ("levels/galerie/tableau_glacier.rgba16", 64, 64),
+    "tableau_bonbons": ("levels/galerie/tableau_bonbons.rgba16", 64, 64),
+}
+# Les Collines Sucrées : textures dessinées par outils/dessiner_textures.py (64x64).
+TEXTURES_BONBONS = ["biscuit", "chocolat", "glacage_rose", "creme", "sucre_orge", "gelee_verte", "gelee_violette",
+                    "gelee_orange", "gaufrette", "caramel", "chocolat_chaud", "genoise", "barbe_a_papa",
+                    "pate_amande", "sucette", "reglisse", "cerise"]
+for _n in TEXTURES_BONBONS:
+    TEXTURES_PERSO["b_" + _n] = ("levels/bonbons/%s.rgba16" % _n, 64, 64)
+# Textures des acteurs (dans actors/<acteur>/) : nom -> (acteur, fichier sans .png, largeur, hauteur)
+TEXTURES_ACTEURS = {
+    "act_gaufrette": ("gaufrette_mobile", "gaufrette.rgba16", 64, 64),
+    "act_genoise":   ("gaufrette_mobile", "genoise.rgba16", 64, 64),
 }
 for _nom, (_chemin, _l, _h) in TEXTURES_PERSO.items():
+    TAILLES_TEX[_nom] = (_l, _h)
+for _nom, (_a, _f, _l, _h) in TEXTURES_ACTEURS.items():
     TAILLES_TEX[_nom] = (_l, _h)
 
 
@@ -116,7 +130,7 @@ class Quad:
     def __init__(self, coins, normale, texture, surface="SURFACE_DEFAULT", uv=None, visible=True, solide=True,
                  sombre=False, transparent=False):
         self.sombre = sombre          # dessiné presque noir (fond d'un passage)
-        self.transparent = transparent  # dessiné en semi-transparent (surface de l'eau)
+        self.transparent = transparent  # dessiné en semi-transparent (surface de l'eau) ; un nombre : opacité 0-255
         self.coins = coins
         self.normale = normale
         self.texture = texture
@@ -422,7 +436,7 @@ def _masque(v):
 
 
 def _u8(v):
-    return "0x%02X" % (v & 0xFF)
+    return "0x%02X" % (int(round(v)) & 0xFF)
 
 
 def _uv(p, n):
@@ -481,7 +495,7 @@ def _listes_affichage(pz, quads, ambiante, diffuse):
             "\tgsDPLoadTextureBlock(%s, G_IM_FMT_RGBA, G_IM_SIZ_16b, %d, %d, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, %d, %d, G_TX_NOLOD, G_TX_NOLOD),\n"
             "\tgsSPSetLights1(%s),\n"
             "\tgsSPEndDisplayList(),\n"
-            "};\n" % (mat, 150 if transparent else 255, tex, l, h, _masque(l), _masque(h),
+            "};\n" % (mat, (150 if transparent is True else int(transparent)) if transparent else 255, tex, l, h, _masque(l), _masque(h),
                        pz + ("_lights_sombre" if sombre else "_lights")))
         (transp if transparent else opaque).extend(["\tgsSPDisplayList(%s)," % mat, "\tgsSPDisplayList(%s)," % tri])
     return modele, opaque, transp
@@ -763,13 +777,14 @@ def galerie():
 
     # Tableaux vers les nouveaux niveaux (on saute dedans, voir TABLEAUX dans main.lua).
     # Au retour (étoile ou chute), Mario réapparaît devant le tableau : noeuds 0x30 à 0x33.
-    for (cote, plan, tex, x_retour, angle, n_etoile, n_mort) in (
-            ("O", -900, "tableau_iles", -650, 90, 0x30, 0x31),
-            ("E", 900, "tableau_glacier", 650, 270, 0x32, 0x33)):
-        hub.quads += tableau(cote, plan, -750, 220, 360, 360, tex)
+    for (cote, plan, centre, tex, x_retour, angle, n_etoile, n_mort) in (
+            ("O", -900, -750, "tableau_iles", -650, 90, 0x30, 0x31),
+            ("E", 900, -750, "tableau_glacier", 650, 270, 0x32, 0x33),
+            ("O", -900, -2500, "tableau_bonbons", -650, 90, 0x34, 0x35)):
+        hub.quads += tableau(cote, plan, centre, 220, 360, 360, tex)
         for (noeud, comportement) in ((n_etoile, "bhvPaintingStarCollectWarp"), (n_mort, "bhvPaintingDeathWarp")):
             hub.warps.append("WARP_NODE(0x%02X, %s, 0x01, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud, numero(L), noeud))
-            hub.objets.append(obj("MODEL_NONE", x_retour, 0, -750, comportement, noeud << 16, angle))
+            hub.objets.append(obj("MODEL_NONE", x_retour, 0, centre, comportement, noeud << 16, angle))
 
     # --- Zone 2 : la salle de lave ----------------------------------------
     lave = Zone(2, spawn=(0, 200, 300, 180), musique="SEQ_LEVEL_HOT", ambiante=(0x70, 0x38, 0x28), diffuse=(0xFF, 0xB0, 0x70))
@@ -1302,12 +1317,270 @@ def annexes():
     ecrire_niveau("annexes", "LEVEL_ANNEXES", zones)
 
 
+# ---------------------------------------------------------------------------
+# Les Collines Sucrées (tableau de la Grande Galerie, côté ouest, au fond)
+# ---------------------------------------------------------------------------
+
+def B(nom):
+    """Texture dessinée pour les Collines Sucrées (voir outils/dessiner_textures.py)."""
+    return "b_" + nom
+
+
+def polygone(cx, cz, rayon, n=16):
+    """Sommets d'un polygone régulier (une face plate tournée vers chaque axe)."""
+    rot = math.pi / n
+    return [(int(round(cx + rayon * math.cos(rot + 2 * math.pi * i / n))),
+             int(round(cz + rayon * math.sin(rot + 2 * math.pi * i / n)))) for i in range(n)]
+
+
+def prisme(cx, cz, rayon, y0, y1, dessus, cote=None, n=16, dessous=False, surface="SURFACE_DEFAULT",
+           image_dessus=False):
+    """Un cylindre (gâteau, bonbon, disque de sucette) : polygone régulier à n côtés (n pair).
+    image_dessus : l'image du dessus est posée une seule fois (sucette), au lieu d'être répétée."""
+    pts = polygone(cx, cz, rayon, n)
+    cote = cote or dessus
+    q = []
+
+    def uv_image(p):
+        return (int(1024 + (p[0] - cx) / rayon * 1024), int(1024 + (p[2] - cz) / rayon * 1024))
+
+    for (y, ny, tex, surf) in ((y1, 1, dessus, surface), (y0, -1, cote, "SURFACE_DEFAULT")):
+        if ny < 0 and not dessous:
+            continue
+        for i in range(0, n, 2):
+            a, b, d = pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+            coins = [(cx, y, cz), (a[0], y, a[1]), (b[0], y, b[1]), (d[0], y, d[1])]
+            uv = [uv_image(c) for c in coins] if (image_dessus and ny > 0) else None
+            q.append(Quad(coins, (0, ny, 0), tex, surf, uv=uv))
+    cumul = 0.0
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        ang = math.pi / n + 2 * math.pi * (i + 0.5) / n
+        longueur = math.hypot(b[0] - a[0], b[1] - a[1])
+        u0 = int((cumul % 512) * 4)
+        u1 = u0 + int(longueur * 4)
+        coins = [(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])]
+        uv = [(u0, -y0 * 4), (u1, -y0 * 4), (u1, -y1 * 4), (u0, -y1 * 4)]
+        q.append(Quad(coins, (math.cos(ang), 0, math.sin(ang)), cote, uv=uv))
+        cumul += longueur
+    return q
+
+
+def sucette_debout(cx, cz, haut, rayon=260, epaisseur=40, n=16):
+    """Sucette géante plantée dans le sol : bâton de sucre d'orge et disque vertical (face au sud et au nord)."""
+    q = bloc(cx - 30, cx + 30, 0, haut - rayon + 20, cz - 30, cz + 30, B("sucre_orge"))
+    cy = haut
+    pts = [(int(round(cx + rayon * math.cos(math.pi / n + 2 * math.pi * i / n))),
+            int(round(cy + rayon * math.sin(math.pi / n + 2 * math.pi * i / n)))) for i in range(n)]
+    for (zf, nz) in ((cz + epaisseur // 2, 1), (cz - epaisseur // 2, -1)):
+        for i in range(0, n, 2):
+            a, b, d = pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+            coins = [(cx, cy, zf), (a[0], a[1], zf), (b[0], b[1], zf), (d[0], d[1], zf)]
+            uv = [(int(1024 + (c[0] - cx) / rayon * 1024 * nz), int(1024 - (c[1] - cy) / rayon * 1024)) for c in coins]
+            q.append(Quad(coins, (0, 0, nz), B("sucette"), uv=uv))
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        ang = math.pi / n + 2 * math.pi * (i + 0.5) / n
+        coins = [(a[0], a[1], cz - epaisseur // 2), (b[0], b[1], cz - epaisseur // 2),
+                 (b[0], b[1], cz + epaisseur // 2), (a[0], a[1], cz + epaisseur // 2)]
+        q.append(Quad(coins, (math.cos(ang), math.sin(ang), 0), B("glacage_rose"), uv=[(0, 0), (256, 0), (256, 160), (0, 160)]))
+    return q
+
+
+def poteau(zone, x, z, y0, hauteur):
+    """Sucre d'orge où Mario peut grimper (comme un mât) : dessin seul, la prise est un objet."""
+    for q in bloc(x - 35, x + 35, y0, y0 + hauteur, z - 35, z + 35, B("sucre_orge")):
+        q.solide = False
+        zone.quads.append(q)
+    zone.objets.append(obj("MODEL_NONE", x, y0, z, "bhvPoleGrabbing", (hauteur // 10) << 16))
+
+
+def plateau(x0, x1, y0, y1, z0, z1, dessus, cote, pas=2000):
+    """Grand bloc plat : le dessus est découpé en dalles."""
+    return dalles(x0, x1, z0, z1, y1, dessus, pas) + bloc(x0, x1, y0, y1, z0, z1, cote, dessous=True)[1:]
+
+
+# Gelée rebondissante : main.lua fait rebondir Mario sur ce type de sol.
+SOL_GELEE = "SURFACE_NOISE_DEFAULT"
+
+
+def gelee(x, z, y, demi=150, couleur="gelee_verte"):
+    return bloc(x - demi, x + demi, y, y + 60, z - demi, z + demi, B(couleur), surface=SOL_GELEE)
+
+
+# Plateformes mobiles (gaufrettes) : main.lua les pose et les fait bouger (voir GAUFRETTES).
+GATEAU = (0, -5200)
+
+
+def bonbons():
+    """Les Collines Sucrées : un pays en confiserie (textures dessinées pour le mod).
+    Étoiles (cours « Tower of the Wing Cap », bits 1 à 5 ; le jeu d'origine n'utilise que le 0) :
+      1. La cerise du Grand Gâteau (étages, gelées rebondissantes, sucre d'orge à grimper)
+      2. Les 8 pièces rouges
+      3. Au fond du lac de chocolat chaud
+      4. La sucette géante, de l'autre côté de la fosse de caramel (gaufrettes mobiles)
+      5. Les 5 friandises secrètes (l'étoile apparaît au-dessus de la maison en pain d'épices)"""
+    z = Zone(1, spawn=(0, 800, 4900, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_SLIDE",
+             fond="BACKGROUND_ABOVE_CLOUDS", terrain="TERRAIN_GRASS", arrivee="bhvSpinAirborneWarp",
+             ambiante=(0x84, 0x74, 0x7C), diffuse=(0xFF, 0xF2, 0xF4))
+    sortie_vers_tableau(z, 0x34, 0x35)
+    z.quads += vide_mortel(-7600, 7600, -8800, 6800)
+
+    # --- Le biscuit de départ et le pont en chocolat -----------------------
+    z.quads += prisme(0, 4400, 1100, -700, 0, B("biscuit"), dessous=True)
+    z.quads += bloc(-200, 200, -80, 0, 2700, 3400, B("chocolat"), dessous=True)
+
+    # --- La prairie d'amande (centre) et la plaine du gâteau (nord) --------
+    z.quads += plateau(-2000, 2000, -1300, 0, -2600, 2800, B("pate_amande"), B("genoise"))
+    z.quads += plateau(-3200, 3200, -1300, 0, -8000, -2600, B("pate_amande"), B("genoise"))
+
+    # La maison en pain d'épices
+    z.quads += bloc(-1600, -800, 0, 500, -1800, -1000, B("biscuit"))
+    nrm = math.hypot(450, 350)
+    for (zb, zh, sens) in ((-900, -1350, 1), (-1900, -1450, -1)):
+        coins = [(-1700, 500, zb), (-700, 500, zb), (-700, 850, zh), (-1700, 850, zh)]
+        z.quads.append(Quad(coins, (0, 450 / nrm, sens * 350 / nrm), B("chocolat")))
+        dessous = Quad(list(coins), (0, -450 / nrm, -sens * 350 / nrm), B("chocolat"), solide=False)
+        z.quads.append(dessous)
+    z.quads += rect("y", 850, -1700, -700, -1450, -1350, (0, 1, 0), B("creme"))
+    for (x, nx) in ((-1600, -1), (-800, 1)):
+        z.quads.append(Quad([(x, 500, -1800), (x, 500, -1000), (x, 850, -1350), (x, 850, -1450)], (nx, 0, 0), B("biscuit")))
+    porte = Quad([(-1260, 0, -999), (-1140, 0, -999), (-1140, 260, -999), (-1260, 260, -999)], (0, 0, 1), B("chocolat"),
+                 solide=False, sombre=True)
+    z.quads.append(porte)
+    for xf in (-1520, -1000):
+        z.quads.append(Quad([(xf, 250, -999), (xf + 120, 250, -999), (xf + 120, 400, -999), (xf, 400, -999)], (0, 0, 1),
+                            B("gelee_orange"), solide=False))
+    z.quads += bloc(-1050, -930, 650, 1050, -1250, -1130, B("chocolat"))          # cheminée
+
+    # Sucettes géantes (décor) et gelées rebondissantes
+    for (sx, sz, h) in ((1400, 1700, 700), (-1300, 1700, 650), (1500, -1500, 760), (-2600, -5400, 700), (2600, -5000, 760)):
+        z.quads += sucette_debout(sx, sz, h)
+    z.quads += gelee(1200, 1300, 0)
+    z.quads += gelee(-400, -1700, 0, 130, "gelee_orange")
+
+    # Le sucre d'orge à grimper et la tablette perchée
+    poteau(z, -300, 600, 0, 1100)
+    z.quads += bloc(-200, 300, 950, 1050, 350, 850, B("chocolat"), dessous=True)
+
+    # --- Le Grand Gâteau (nord) -------------------------------------------
+    gx, gz = GATEAU
+    for (r, y0, y1, dessus, cote) in ((2000, 0, 500, "creme", "genoise"), (1450, 500, 1000, "glacage_rose", "genoise"),
+                                      (950, 1000, 1500, "creme", "chocolat"), (500, 1500, 2000, "glacage_rose", "genoise")):
+        z.quads += prisme(gx, gz, r, y0, y1, B(dessus), B(cote))
+    z.quads += prisme(gx, gz, 220, 2000, 2250, B("cerise"), n=12)
+    z.quads += prisme(gx, gz, 150, 2250, 2350, B("cerise"), n=12)
+    # Accès : marches de chocolat et gelée (étage 1), gelée (étage 2), bonbons orange (étage 3), sucre d'orge (étage 4)
+    z.quads += bloc(800, 1100, 0, 200, gz + 2050, gz + 2350, B("chocolat"))
+    z.quads += bloc(1100, 1400, 0, 380, gz + 1750, gz + 2050, B("chocolat"))
+    z.quads += gelee(-900, gz + 2250, 0)
+    z.quads += gelee(1725, gz, 500, 125)
+    z.quads += bloc(-1350, -1100, 1000, 1170, gz + 150, gz + 400, B("gelee_orange"))
+    z.quads += bloc(-1350, -1100, 1000, 1340, gz - 250, gz, B("gelee_orange"))
+    poteau(z, 0, gz + 700, 1500, 800)
+
+    # --- Le lac de chocolat chaud (ouest) ---------------------------------
+    LX0, LX1, LZ0, LZ1, FOND, EAU = -6000, -2000, -2600, 3500, -1200, -150
+    z.quads += dalles(LX0, LX1, LZ0, LZ1, FOND, B("chocolat"))
+    z.quads += plateau(-6400, LX0, -1300, 0, -3000, 3900, B("pate_amande"), B("biscuit"))
+    z.quads += plateau(LX0, -3200, -1300, 0, -3000, LZ0, B("pate_amande"), B("biscuit"))
+    z.quads += plateau(LX0, -1600, -1300, 0, LZ1, 3900, B("pate_amande"), B("biscuit"))
+    z.quads += plateau(-2000, -1600, -1300, 0, 2800, LZ1, B("pate_amande"), B("biscuit"))
+    for ny in (1, -1):
+        for xa in range(LX0, LX1, 2000):
+            for za in range(LZ0, LZ1, 2000):
+                xb, zb = min(xa + 2000, LX1), min(za + 2000, LZ1)
+                z.quads.append(Quad([(xa, EAU, za), (xb, EAU, za), (xb, EAU, zb), (xa, EAU, zb)], (0, ny, 0),
+                                    B("chocolat_chaud"), solide=False, transparent=215))
+    z.eaux.append((LX0, LZ0, LX1, LZ1, EAU))
+    z.quads += prisme(-4000, 500, 450, FOND, 120, B("gelee_violette"), n=12)          # île en guimauve
+    z.quads += bloc(-2500, -2000, FOND, -120, -200, 600, B("chocolat"))               # marches pour sortir
+    z.quads += bloc(-3400, -2900, FOND, -120, 3000, 3500, B("chocolat"))
+    # L'étoile engloutie : sur une tablette, entre quatre sucres d'orge
+    z.quads += bloc(-5550, -5050, FOND, FOND + 100, -2150, -1650, B("chocolat"))
+    for (bx, bz) in ((-5550, -2150), (-5050, -2150), (-5550, -1650), (-5050, -1650)):
+        z.quads += bloc(bx - 30, bx + 30, FOND + 100, FOND + 700, bz - 30, bz + 30, B("sucre_orge"))
+
+    # --- La fosse de caramel (est) et l'île aux sucettes -------------------
+    CX0, CX1, CZ0, CZ1, CARAMEL = 2000, 5200, -1800, 1800, -600
+    z.quads += dalles(CX0, CX1, CZ0, CZ1, CARAMEL, B("caramel"), surface="SURFACE_BURNING")
+    z.quads += plateau(CX0, 6800, -1300, 0, -2200, CZ0, B("pate_amande"), B("biscuit"))
+    z.quads += plateau(CX0, 6800, -1300, 0, CZ1, 2200, B("pate_amande"), B("biscuit"))
+    z.quads += plateau(CX1, 6800, -1300, 0, CZ0, CZ1, B("glacage_rose"), B("genoise"))
+    for (px, pz, h) in ((2500, -1200, 0), (3150, -1350, 150), (3800, -1100, 300), (4450, -1300, 150), (4950, -1000, 0)):
+        z.quads += bloc(px - 150, px + 150, CARAMEL, h, pz - 150, pz + 150, B("chocolat"))
+    z.quads += bloc(5860, 5940, 0, 1140, -40, 40, B("sucre_orge"))
+    z.quads += prisme(5900, 0, 420, 1140, 1200, B("sucette"), B("creme"), dessous=True, image_dessus=True)
+    for (sx, sz, h) in ((6300, -1300, 600), (6300, 1300, 650)):
+        z.quads += sucette_debout(sx, sz, h)
+
+    # --- Objets ---------------------------------------------------------
+    o = z.objets
+    o += [
+        obj("E_MODEL_STAR", gx, 2550, gz, "bhvStar", 1 << 24),
+        obj("MODEL_NONE", 0, 350, 4300, "bhvHiddenRedCoinStar", 2 << 24),
+        obj("E_MODEL_STAR", -5300, -950, -1900, "bhvStar", 3 << 24),
+        obj("E_MODEL_STAR", 5900, 1400, 0, "bhvStar", 4 << 24),
+        obj("MODEL_NONE", -1200, 1200, -1400, "bhvHiddenStar", 5 << 24),
+    ]
+    for (x, y, zz) in ((50, 1110, 600), (-3000, -1100, 2500), (-4000, 180, 500), (-1450, 910, -1400),
+                       (3800, 360, -1100), (0, 1060, gz - 1200), (1200, 760, 1300), (6400, 60, 1400)):
+        o.append(obj("E_MODEL_RED_COIN", x, y, zz, "bhvRedCoin"))
+    for (x, y, zz) in ((-990, 1100, -1190), (0, 60, -7600), (-5800, -1140, 3300), (6600, 60, -1600), (0, 60, 5350)):
+        o.append(obj("MODEL_NONE", x, y, zz, "bhvHiddenStarTrigger"))
+    o += [
+        obj("E_MODEL_GOOMBA", 600, 0, -600, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -400, 0, -2200, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 1400, 0, 200, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -1200, 0, 800, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 1000, 0, -2300, "bhvGoomba", 0x00010000),
+        obj("E_MODEL_GOOMBA", -1200, 500, gz + 1500, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 1200, 500, gz - 1500, "bhvGoomba"),
+        obj("E_MODEL_BLACK_BOBOMB", -700, 0, -1500, "bhvBobomb"),
+        obj("E_MODEL_BLACK_BOBOMB", -1800, 0, -600, "bhvBobomb"),
+        obj("E_MODEL_BLACK_BOBOMB", 600, 1000, gz + 1100, "bhvBobomb"),
+        obj("E_MODEL_BULLY", -600, 1000, gz - 1100, "bhvSmallBully"),
+        obj("E_MODEL_BULLY", 5900, 0, -1100, "bhvSmallBully"),
+        obj("E_MODEL_BULLY", 6100, 0, 1000, "bhvSmallBully"),
+        obj("E_MODEL_FLYGUY", 1600, 1500, gz - 600, "bhvFlyGuy"),       # sur le flanc (pas au sommet : trop méchant)
+        obj("E_MODEL_FLYGUY", 3500, 500, 0, "bhvFlyGuy"),
+        obj("E_MODEL_FLYGUY", -3500, 300, 1500, "bhvFlyGuy"),
+        obj("E_MODEL_AMP", 50, 1250, 600, "bhvCirclingAmp", 2 << 16),
+        obj("E_MODEL_1UP", -4000, 180, 300, "bhv1Up"),
+        obj("E_MODEL_1UP", 0, 1560, gz + 800, "bhv1Up"),
+    ]
+    pieces = [(0, 60, 3900), (0, 60, 3200), (0, 60, 2400), (0, 60, 1800), (0, 60, 1200),
+              (1200, 160, 1300), (-400, 160, -1700), (950, 260, gz + 2200), (1250, 440, gz + 1900),
+              (gx + 1725, 1300, gz), (-1225, 1230, gz + 275), (-1225, 1400, gz - 125)]
+    for i in range(10):                       # couronne de pièces sur le premier étage
+        a = 2 * math.pi * i / 10
+        pieces.append((int(gx + 1720 * math.cos(a)), 560, int(gz + 1720 * math.sin(a))))
+    for i in range(8):                        # anneau sous l'eau
+        a = 2 * math.pi * i / 8
+        pieces.append((int(-4000 + 800 * math.cos(a)), -700, int(-800 + 800 * math.sin(a))))
+    for x in range(2600, 4801, 550):          # le long du chemin des gaufrettes
+        pieces.append((x, 160, 1000))
+    for (x, y, zz) in pieces:
+        o.append(obj("E_MODEL_YELLOW_COIN", x, y, zz, "bhvYellowCoin"))
+
+    ecrire_niveau("bonbons", "LEVEL_BONBONS", [z])
+
+
+def gaufrette_mobile():
+    """La gaufrette qui sert de plateforme mobile (posée et animée par main.lua)."""
+    ecrire_acteur("gaufrette_mobile", bloc(-200, 200, -60, 0, -200, 200, "act_gaufrette", tex_cote="act_genoise",
+                                           dessous=True), rayon=400)
+
+
 def ecrire_acteur(nom, quads, rayon=600):
     """Écrit actors/<nom>/ : un modèle 3D (avec collisions) que main.lua pose dans les niveaux
     du jeu d'origine (smlua_model_util_get_id("<nom>_geo"), smlua_collision_util_get("<nom>_collision"))."""
     dossier = os.path.join(DOSSIER_MOD, "actors", nom)
     os.makedirs(dossier, exist_ok=True)
     modele, opaque, transp = _listes_affichage(nom, quads, (0x80, 0x80, 0x80), (0xFF, 0xFF, 0xFF))
+    utilisees = sorted({q.texture for q in quads if q.visible and q.texture in TEXTURES_ACTEURS})
+    modele[:0] = ["Texture %s[] = {\n#include \"actors/%s/%s.inc.c\"\n};\n" % ((t,) + TEXTURES_ACTEURS[t][:2])
+                  for t in utilisees]
     revert = ["\tgsDPPipeSync(),", "\tgsSPTexture(65535, 65535, 0, 0, 0),",
               "\tgsDPSetCombineLERP(0, 0, 0, SHADE, 0, 0, 0, ENVIRONMENT, 0, 0, 0, SHADE, 0, 0, 0, ENVIRONMENT),",
               "\tgsDPSetEnvColor(255, 255, 255, 255),", "\tgsSPEndDisplayList(),"]
@@ -1346,9 +1619,10 @@ def acteurs():
     """Encadrement posé autour des nouvelles portes dans le château d'origine (avec un fond noir :
     ces portes sont contre un mur plein)."""
     ecrire_acteur("cadre_porte", encadrement(fond_noir=True))
+    gaufrette_mobile()
 
 
-NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, annexes, acteurs]
+NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, annexes, bonbons, acteurs]
 
 if __name__ == "__main__":
     for n in NIVEAUX:

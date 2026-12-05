@@ -104,7 +104,7 @@ Quand on prend une étoile ou qu'on perd une vie, on revient dans la cour, devan
 Les étoiles de la nouvelle aile comptent dans le total du jeu. Techniquement, l'aile utilise les emplacements libres du cours « Aquarium secret » : le jeu d'origine n'y utilise que l'étoile n°0, et l'aile prend les n°1 à 4.
 
 ### Les niveaux-tableaux de la Grande Galerie (6 étoiles)
-Deux grands tableaux sont accrochés dans la Grande Galerie. **Saute dedans** comme dans le jeu d'origine : la toile s'illumine et on part dans le niveau. Quand on prend une étoile ou qu'on perd une vie, on revient **devant le tableau**.
+Trois grands tableaux sont accrochés dans la Grande Galerie (le troisième, les Collines Sucrées, est décrit plus bas). **Saute dedans** comme dans le jeu d'origine : la toile s'illumine et on part dans le niveau. Quand on prend une étoile ou qu'on perd une vie, on revient **devant le tableau**.
 
 | Tableau | Accès | Les 3 étoiles |
 |---|---|---|
@@ -119,7 +119,32 @@ Ennemis : Goombas (dont un géant), Bob-ombs, Maskass volants et un Amp dans les
 
 ![Les tableaux et les deux niveaux](docs/niveaux_tableaux.png)
 
-Au total, le mod ajoute **16 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (tableaux) + 3 (fontaine) + 1 (Arsenal). Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles) et « Casquette de métal » (Glacier) : le jeu d'origine n'y utilise que l'étoile n°0.
+### Les Collines Sucrées (5 étoiles) : un niveau entier, en bonbons
+Le **troisième tableau** de la Grande Galerie (mur gauche, au fond, entre les deux colonnes ; il faut **3 étoiles**) mène dans un pays en confiserie. C'est un thème qui n'existe pas dans le jeu d'origine, et **toutes ses textures sont dessinées pour le mod** (`outils/dessiner_textures.py`) : biscuit aux pépites, tablette de chocolat, glaçage rose à vermicelles, chantilly, sucre d'orge, gelées, gaufrette, caramel, chocolat chaud, génoise à la confiture, pâte d'amande, sucettes, cerise…
+
+- **Le biscuit de départ** et un pont en chocolat mènent à la **prairie de pâte d'amande** : sucettes géantes, **maison en pain d'épices** (toit en tablette de chocolat, cheminée), un **sucre d'orge à grimper** vers une tablette perchée.
+- **Les gelées rebondissent** : pose-toi dessus et Mario est projeté très haut, encore plus haut après un **pilonnage**.
+- **Le Grand Gâteau** au nord : 4 étages ronds et une cerise. Marches de chocolat ou gelée pour le premier, gelée pour le deuxième, bonbons orange pour le troisième, sucre d'orge pour le dernier.
+- **Le lac de chocolat chaud** à l'ouest : on y nage. Une île en guimauve au milieu, une étoile tout au fond.
+- **La fosse de caramel** à l'est : le caramel **brûle** comme de la lave. On la traverse sur des piliers de chocolat ou sur des **gaufrettes qui vont et viennent** (vraies plateformes mobiles qui emportent Mario), jusqu'à l'île aux sucettes et son **ascenseur en gaufrette**.
+
+| Étoile | Où |
+|---|---|
+| 1. La cerise du Grand Gâteau | au sommet des 4 étages |
+| 2. Les 8 pièces rouges | tablette perchée, fond du lac, île en guimauve, faîte du toit, pilier de caramel, 2ᵉ étage du gâteau, au-dessus d'une gelée, coin de l'île aux sucettes |
+| 3. L'étoile engloutie | au fond du lac de chocolat, entre quatre sucres d'orge |
+| 4. La sucette géante | de l'autre côté du caramel, en haut de l'ascenseur |
+| 5. Les 5 friandises secrètes | haut de la cheminée, derrière le gâteau, coin du lac, bout de l'île, bord du biscuit : l'étoile apparaît au-dessus de la maison |
+
+Ennemis : Goombas (dont un géant), Bob-ombs, Bullies (attention à ne pas tomber dans le caramel), Maskass volants et un Amp. Deux champignons 1-up.
+
+![Les Collines Sucrées](docs/collines_sucrees.png)
+
+Les textures dessinées pour ce niveau (chacune répétée 2 × 2) :
+
+![Textures des Collines Sucrées](docs/textures_bonbons.png)
+
+Au total, le mod ajoute **21 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 5 (Collines Sucrées) + 3 (fontaine) + 1 (Arsenal). Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles), « Casquette de métal » (Glacier) et « Tour de la casquette ailée » (Collines Sucrées) : le jeu d'origine n'y utilise que l'étoile n°0.
 
 ## Installation
 
@@ -141,7 +166,7 @@ Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 | `/secret go` | Va directement dans la salle secrète |
 | `/secret pos` | Affiche la position et l'angle de Mario |
 | `/aile 1` à `/aile 5` | Va dans une salle de l'aile : 1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour |
-| `/niveau iles`, `/niveau glacier` ou `/niveau fontaine` | Va directement dans un des nouveaux niveaux |
+| `/niveau iles`, `/niveau glacier`, `/niveau bonbons` ou `/niveau fontaine` | Va directement dans un des nouveaux niveaux |
 | `/porte galerie`, `/porte tour`, `/porte arsenal`, `/porte route`, `/porte essai2`, `/porte essai3` | Va devant une des nouvelles portes du château |
 
 ## Modifier ou créer des salles
@@ -198,14 +223,17 @@ mods/chateau-secret/
     ├── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
     │                          + images des deux tableaux (tableau_*.rgba16.png, 64×64)
     ├── iles/                ← niveau « Les Îles du Ciel »
-    └── glacier/             ← niveau « Le Glacier »
-outils/generer_salle.py      ← générateur de niveaux (toutes les salles et les deux niveaux)
+    ├── glacier/             ← niveau « Le Glacier »
+    └── bonbons/             ← niveau « Les Collines Sucrées » + ses textures dessinées (*.rgba16.png, 64×64)
+actors/gaufrette_mobile/     ← la gaufrette mobile (modèle, collision, textures)
+outils/generer_salle.py      ← générateur de niveaux (toutes les salles et tous les niveaux)
+outils/dessiner_textures.py  ← dessine les textures des Collines Sucrées (Python + Pillow + numpy)
 outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de côté
 ```
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les deux tableaux, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route, plonge dans la fontaine de la cour et prend l'étoile de la vasque, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, rebondit sur une gelée, se fait emporter par une gaufrette, nage dans le chocolat, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route, plonge dans la fontaine de la cour et prend l'étoile de la vasque, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 
@@ -216,6 +244,9 @@ Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `ch
 - **Derrière une porte, il faut un couloir** : l'animation « pousser/tirer » fait avancer Mario à travers la porte. Les portes ajoutées au château sont posées contre un mur plein, elles jouent donc leur propre séquence (ouverture, fondu, warp).
 - **Le modèle de porte du jeu est centré sur son origine** (ce n'est pas la charnière). L'ancienne version plaçait l'objet à la charnière : les portes étaient décalées d'une demi-largeur.
 - **Retour au château par une porte** : la porte d'une zone du mod vise le noeud 0x03 du hall (une porte du jeu, donc transition en cercle). `main.lua` change la destination pour la bonne zone du château et replace Mario devant la bonne porte, avec l'animation de sortie du jeu.
+- **Textures dessinées pour le mod** : un PNG à côté du niveau suffit (`#include "levels/bonbons/biscuit.rgba16.inc.c"` dans le code du niveau, DynOS lit le `.png`). Le jeu sur PC accepte le 64×64.
+- **Plateformes mobiles** : un objet Lua de la liste `OBJ_LIST_SURFACE` avec un modèle et une collision d'acteur. Il recalcule sa position à chaque image à partir du temps global (même position pour tous les joueurs) et met le déplacement dans `oVelX/oVelZ` : c'est ce que le jeu utilise pour emporter Mario.
+- **L'ordre des `level_register` donne les numéros de niveaux** : un nouveau niveau se déclare toujours en dernier.
 - **Les warps de DynOS (`warp_to_warpnode`) n'appellent pas toujours `HOOK_ON_WARP`**, et pendant ce hook `gNetworkPlayers` n'est pas encore à jour : `main.lua` vérifie donc aussi l'arrivée à chaque image.
 
 ## En cas de problème
