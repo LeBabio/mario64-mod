@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Dessine les textures du niveau « Les Collines Sucrées » (images originales, pas celles du jeu).
+Dessine les textures du mod (images originales, pas celles du jeu) : celles du niveau
+« Les Collines Sucrées » et celles des salles du château (galerie, Tour, Arsenal...).
 
 Chaque texture fait 64x64 et se répète sans couture. Le jeu les lit en RGBA16
 (5 bits par couleur) : on évite donc les dégradés trop fins.
 
 Usage :
     python3 outils/dessiner_textures.py            # écrit les PNG dans le mod
-    python3 outils/dessiner_textures.py planche.png  # + une planche d'aperçu
+    python3 outils/dessiner_textures.py docs/        # + les planches d'aperçu dans docs/
 """
 
 import math
@@ -292,37 +293,241 @@ TEXTURES = {
     "cerise": cerise,
 }
 
+# ---------------------------------------------------------------------------
+# Le château : textures des salles du mod (galerie, salles, Tour, Arsenal...)
+# ---------------------------------------------------------------------------
+
+def voronoi(graine, nombre):
+    """Cellules périodiques : (distance au centre le plus proche, à l'avant-dernier, n° de cellule)."""
+    rng = np.random.default_rng(graine)
+    pts = rng.random((nombre, 2)) * T
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    d = np.full((nombre, T, T), 1e9)
+    for k, (px, py) in enumerate(pts):
+        dx = np.abs(xs - px); dx = np.minimum(dx, T - dx)
+        dy = np.abs(ys - py); dy = np.minimum(dy, T - dy)
+        d[k] = np.sqrt(dx * dx + dy * dy)
+    ordre = np.sort(d, axis=0)
+    return ordre[0], ordre[1], np.argmin(d, axis=0)
+
+
+def appareil(graine, base, joint, hauteur, largeur, variation=14, decalage=None, biseau=True):
+    """Mur de pierres taillées (ou de briques) en rangées décalées."""
+    n = bruit(graine, 8, 4)
+    rng = np.random.default_rng(graine)
+    ys, xs = np.mgrid[0:T, 0:T]
+    rangee = ys // hauteur
+    dec = (rangee % 2) * (decalage if decalage is not None else largeur // 2)
+    u = (xs + dec) % largeur
+    v = ys % hauteur
+    bloc_id = rangee * 100 + ((xs + dec) % T) // largeur
+    teintes = rng.normal(0, variation, (int(bloc_id.max()) + 1, 1))
+    tab = teinte(base, 18, n) + teintes[bloc_id]
+    if biseau:
+        tab[(u == 1) | (v == 1)] += 18
+        tab[(u == largeur - 2) | (v == hauteur - 2)] -= 18
+    j = (u == 0) | (v == 0)
+    tab[j] = teinte(joint, 8, n)[j]
+    return tab
+
+
+def pierre_chateau():
+    """Pierre de taille claire des murs du château."""
+    return image(appareil(40, (204, 194, 172), (138, 128, 112), 16, 32))
+
+
+def pierre_tour():
+    """Pierre bleutée de la Tour, avec un peu de mousse."""
+    tab = appareil(41, (150, 156, 170), (84, 88, 98), 16, 21, variation=12, decalage=10)
+    mousse = bruit(42, 4, 3)
+    m = np.clip((mousse - 0.62) * 5, 0, 1)[..., None]
+    tab = tab * (1 - m) + np.array([92, 128, 70.0])[None, None, :] * m
+    return image(tab)
+
+
+def brique():
+    """Briques rouges (salle de lave)."""
+    return image(appareil(43, (164, 70, 50), (190, 176, 160), 8, 16, variation=16))
+
+
+def marbre():
+    """Dallage de marbre en damier (crème et rose), veiné."""
+    n = bruit(44, 4, 4)
+    ys, xs = np.mgrid[0:T, 0:T]
+    case = ((xs // 32) + (ys // 32)) % 2
+    veine = np.abs(np.sin((xs * 0.25 + ys * 0.15 + 14 * n) * 0.6))
+    tab = np.where(case[..., None] == 0, np.array([236, 228, 212.0]), np.array([196, 160, 158.0]))
+    tab = tab - (np.clip(0.12 - veine, 0, 1) / 0.12)[..., None] * 38 + ((n - 0.5) * 22)[..., None]
+    tab[(xs % 32 == 1) | (ys % 32 == 1)] += 14
+    j = (xs % 32 == 0) | (ys % 32 == 0)
+    tab[j] = (110, 96, 90)
+    return image(tab)
+
+
+def tapis():
+    """Tapis royal : rouge, motifs de losanges dorés."""
+    n = bruit(45, 16, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((158, 18, 34), 14, n)
+    u, v = (xs % 32) - 15.5, (ys % 32) - 15.5
+    los = np.abs(u) + np.abs(v)
+    tab[(los > 9) & (los < 11.5)] = (214, 170, 60)
+    tab[los < 3] = (230, 190, 80)
+    tab[(xs + ys) % 2 == 0] *= 0.94
+    return image(tab)
+
+
+def boiserie():
+    """Plafond de bois : lames et poutres."""
+    n = bruit(46, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    fil = np.sin(ys * 0.9 + 6 * np.sin(xs * 0.4) + 10 * n)
+    tab = teinte((120, 78, 44), 14, 0.5 + 0.3 * fil)
+    lame = xs % 16
+    tab[lame == 0] = (60, 36, 20)
+    tab[lame == 1] += 14
+    poutre = (xs % 64) >= 58
+    tab[poutre] = teinte((82, 50, 28), 8, n)[poutre]
+    return image(tab)
+
+
+def planches():
+    """Planches clouées (plateformes de la Tour)."""
+    n = bruit(47, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    fil = np.sin(xs * 0.5 + 4 * np.sin(ys * 0.6) + 8 * n)
+    tab = teinte((176, 124, 70), 16, 0.5 + 0.3 * fil)
+    tab[ys % 16 == 0] = (80, 50, 26)
+    tab[ys % 16 == 1] += 16
+    for (cx, cy) in ((4, 8), (60, 8), (4, 24), (60, 24), (4, 40), (60, 40), (4, 56), (60, 56)):
+        tab[cy - 1:cy + 1, cx - 1:cx + 1] = (60, 60, 70)
+    return image(tab)
+
+
+def roche_volcan():
+    """Roche volcanique sombre, fissures rougeoyantes."""
+    d1, d2, _ = voronoi(48, 14)
+    n = bruit(49, 8, 3)
+    tab = teinte((58, 46, 44), 16, n)
+    fissure = np.clip(1 - (d2 - d1) / 2.5, 0, 1)[..., None]
+    tab = tab * (1 - fissure) + np.array([255, 110, 30.0])[None, None, :] * fissure
+    return image(tab)
+
+
+def lave():
+    """Lave : orange vif, croûtes sombres."""
+    n = bruit(50, 4, 4)
+    m = bruit(51, 8, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    flot = 0.5 + 0.5 * np.sin((xs + ys * 0.5 + 25 * n) * 2 * math.pi / 32)
+    tab = np.array([235, 70, 16.0]) * (0.7 + 0.3 * flot[..., None])
+    tab[..., 1] += flot ** 3 * 120
+    tab[..., 2] += flot ** 6 * 60
+    croute = np.clip((m - 0.64) * 5, 0, 1)[..., None]
+    tab = tab * (1 - croute) + np.array([70, 30, 20.0]) * croute
+    return image(tab)
+
+
+def dalles_pierre():
+    """Dalles de pierre irrégulières (sols, labyrinthe, arène)."""
+    d1, d2, cell = voronoi(52, 10)
+    n = bruit(53, 8, 3)
+    rng = np.random.default_rng(52)
+    t = rng.normal(0, 10, 10)[cell]
+    tab = teinte((150, 150, 158), 16, n) + t[..., None]
+    joint = (d2 - d1) < 1.6
+    tab[joint] = (70, 70, 76)
+    return image(tab)
+
+
+def haie():
+    """Haie de buis taillée (murs du labyrinthe)."""
+    n = bruit(54, 16, 3)
+    m = bruit(55, 8, 2)
+    tab = teinte((52, 112, 46), 30, 0.7 * n + 0.3 * m)
+    rng = np.random.default_rng(56)
+    for _ in range(90):
+        x, y = rng.integers(T), rng.integers(T)
+        tab[y, x] = (120, 176, 84)
+        tab[(y + 1) % T, x] = (30, 70, 28)
+    return image(tab)
+
+
+def sable():
+    """Sable de l'arène."""
+    n = bruit(57, 16, 3)
+    tab = teinte((214, 186, 132), 14, n)
+    rng = np.random.default_rng(58)
+    for _ in range(120):
+        x, y = rng.integers(T), rng.integers(T)
+        tab[y, x] *= rng.choice([0.85, 1.1])
+    return image(tab)
+
+
+def vitrail():
+    """Vitrail coloré, serti de plomb (fenêtres de la Tour)."""
+    d1, d2, cell = voronoi(59, 12)
+    couleurs = np.array([[200, 40, 50], [40, 80, 200], [240, 190, 40], [50, 160, 80], [150, 60, 170], [40, 170, 200]], float)
+    tab = couleurs[cell % len(couleurs)]
+    tab = tab * (0.75 + 0.25 * bruit(60, 4, 2))[..., None]
+    tab[(d2 - d1) < 1.5] = (40, 36, 40)
+    return image(tab)
+
+
+CHATEAU = {
+    "c_pierre": pierre_chateau,
+    "c_tour": pierre_tour,
+    "c_brique": brique,
+    "c_marbre": marbre,
+    "c_tapis": tapis,
+    "c_boiserie": boiserie,
+    "c_planches": planches,
+    "c_roche": roche_volcan,
+    "c_lave": lave,
+    "c_dalles": dalles_pierre,
+    "c_haie": haie,
+    "c_sable": sable,
+    "c_vitrail": vitrail,
+}
+DOSSIER_CHATEAU = os.path.join(RACINE, "levels", "galerie")
+
 # Textures copiées dans le dossier d'un acteur (les plateformes mobiles en ont besoin).
-ACTEURS = {"gaufrette_mobile": ["gaufrette", "genoise"]}
+ACTEURS = {"gaufrette_mobile": ["gaufrette", "genoise"], "plateau_tour": ["c_planches", "c_tour"]}
+
+
+def planche(images, chemin):
+    """Planche d'aperçu : chaque texture répétée 2 x 2, agrandie, avec son nom."""
+    cote = 2 * T * 2
+    img = Image.new("RGB", (4 * (cote + 8), ((len(images) + 3) // 4) * (cote + 22)), "white")
+    d = ImageDraw.Draw(img)
+    for i, (nom, im) in enumerate(images.items()):
+        tuile = Image.new("RGB", (2 * T, 2 * T))
+        for k in range(4):
+            tuile.paste(im, ((k % 2) * T, (k // 2) * T))
+        x, y = (i % 4) * (cote + 8), (i // 4) * (cote + 22)
+        img.paste(tuile.resize((cote, cote), Image.NEAREST), (x + 4, y + 4))
+        d.text((x + 4, y + cote + 6), nom, fill="black")
+    img.save(chemin)
 
 
 def main():
-    os.makedirs(DOSSIER, exist_ok=True)
     images = {}
-    for nom, f in TEXTURES.items():
-        im = f()
-        assert im.size == (T, T)
-        im.save(os.path.join(DOSSIER, "%s.rgba16.png" % nom))
-        images[nom] = im
+    for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU)):
+        os.makedirs(dossier, exist_ok=True)
+        for nom, f in jeu.items():
+            im = f()
+            assert im.size == (T, T)
+            im.save(os.path.join(dossier, "%s.rgba16.png" % nom))
+            images[nom] = im
     for acteur, noms in ACTEURS.items():
         d = os.path.join(RACINE, "actors", acteur)
         os.makedirs(d, exist_ok=True)
         for nom in noms:
             images[nom].save(os.path.join(d, "%s.rgba16.png" % nom))
-    print("%d textures écrites dans %s" % (len(images), os.path.normpath(DOSSIER)))
-    if len(sys.argv) > 1:
-        # Planche : chaque texture répétée 2 x 2, agrandie, avec son nom.
-        cote = 2 * T * 2
-        planche = Image.new("RGB", (4 * (cote + 8), ((len(images) + 3) // 4) * (cote + 22)), "white")
-        d = ImageDraw.Draw(planche)
-        for i, (nom, im) in enumerate(images.items()):
-            tuile = Image.new("RGB", (2 * T, 2 * T))
-            for k in range(4):
-                tuile.paste(im, ((k % 2) * T, (k // 2) * T))
-            x, y = (i % 4) * (cote + 8), (i // 4) * (cote + 22)
-            planche.paste(tuile.resize((cote, cote), Image.NEAREST), (x + 4, y + 4))
-            d.text((x + 4, y + cote + 6), nom, fill="black")
-        planche.save(sys.argv[1])
+    print("%d textures écrites (bonbons : levels/bonbons, château : levels/galerie)" % len(images))
+    if len(sys.argv) > 1:   # dossier des planches d'aperçu
+        planche({n: images[n] for n in TEXTURES}, os.path.join(sys.argv[1], "textures_bonbons.png"))
+        planche({n: images[n] for n in CHATEAU}, os.path.join(sys.argv[1], "textures_chateau.png"))
 
 
 if __name__ == "__main__":

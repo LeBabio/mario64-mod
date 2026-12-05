@@ -1,3 +1,19 @@
+Texture c_boiserie[] = {
+#include "levels/galerie/c_boiserie.rgba16.inc.c"
+};
+
+Texture c_dalles[] = {
+#include "levels/galerie/c_dalles.rgba16.inc.c"
+};
+
+Texture c_marbre[] = {
+#include "levels/galerie/c_marbre.rgba16.inc.c"
+};
+
+Texture c_pierre[] = {
+#include "levels/galerie/c_pierre.rgba16.inc.c"
+};
+
 Lights1 salle_secrete_z1_lights = gdSPDefLights1(
 	0x7F, 0x7F, 0x7F,
 	0xFE, 0xFE, 0xFE, 0x28, 0x28, 0x28);
@@ -21,7 +37,7 @@ Gfx mat_salle_secrete_z1_0[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(inside_09003000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(c_marbre, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(salle_secrete_z1_lights),
 	gsSPEndDisplayList(),
 };
@@ -45,7 +61,7 @@ Gfx mat_salle_secrete_z1_1[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(inside_09003800, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(c_boiserie, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(salle_secrete_z1_lights),
 	gsSPEndDisplayList(),
 };
@@ -87,7 +103,7 @@ Gfx mat_salle_secrete_z1_2[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(inside_0900B000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(c_pierre, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(salle_secrete_z1_lights),
 	gsSPEndDisplayList(),
 };
@@ -229,7 +245,7 @@ Gfx mat_salle_secrete_z1_3[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(inside_09004000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(c_dalles, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(salle_secrete_z1_lights),
 	gsSPEndDisplayList(),
 };

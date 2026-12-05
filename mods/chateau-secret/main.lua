@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour, et les Collines Sucrées (un pays en bonbons aux textures dessinées pour le mod, dans le troisième tableau). 21 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), et les Collines Sucrées (un pays en bonbons aux textures dessinées pour le mod, dans le troisième tableau). 22 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -79,6 +79,7 @@ COURS_FONTAINE = COURSE_WMOTR
 LEVEL_ANNEXES = level_register("level_annexes_entry", COURSE_SA,
     "LES ANNEXES DU CHATEAU", "annexes", 28000, 0x28, 0x28, 0x28)
 local ETOILE_ARSENAL = 5
+local ETOILE_GROTTE = 6     -- la grotte secrète de la rivière (zone 5 des annexes, par la buse ouest)
 
 -- Les Collines Sucrées (troisième tableau de la galerie) empruntent le cours de la tour de la
 -- casquette ailée : le jeu d'origine n'y utilise que l'étoile n°0, les n°1 à 5 sont libres.
@@ -86,6 +87,20 @@ local ETOILE_ARSENAL = 5
 LEVEL_BONBONS = level_register("level_bonbons_entry", COURSE_TOTWC,
     "LES COLLINES SUCREES", "bonbons", 28000, 0x28, 0x28, 0x28)
 TABLEAUX[3].niveau, TABLEAUX[3].cours = LEVEL_BONBONS, COURSE_TOTWC
+
+-- Le nom de chaque étoile : affiché quand on la prend, puis dans la liste du lieu (« ??? » tant
+-- qu'elle n'est pas trouvée). [cours][numéro de l'étoile] ; COURSE_NONE : étoiles secrètes du château.
+NOMS_ETOILES = {
+    [COURSE_NONE]  = { [5] = "Le balcon de la salle secrète", [6] = "Les pièces rouges de la salle secrète" },
+    [COURSE_SA]    = { [1] = "Le pilier de la salle de lave", [2] = "Le sommet de l'arène des Goombas",
+                       [3] = "Les secrets du labyrinthe", [4] = "Le sommet de la Tour",
+                       [5] = "Les caisses de l'Arsenal", [6] = "Le trésor de la grotte de la rivière" },
+    [COURSE_VCUTM] = { [1] = "Le sommet des îles", [2] = "Les pièces rouges des îles", [3] = "L'escalier caché" },
+    [COURSE_COTMC] = { [1] = "L'aiguille de glace", [2] = "Les pièces rouges du glacier", [3] = "Les secrets du glacier" },
+    [COURSE_WMOTR] = { [1] = "Le sommet de la vasque", [2] = "Les pièces rouges du jardin", [3] = "La grotte engloutie" },
+    [COURSE_TOTWC] = { [1] = "La cerise du Grand Gâteau", [2] = "Les pièces rouges sucrées",
+                       [3] = "L'étoile au fond du chocolat", [4] = "La sucette géante", [5] = "Les friandises secrètes" },
+}
 
 ---------------------------------------------------------------------------
 -- Les nouvelles portes posées dans le château d'origine
@@ -150,6 +165,24 @@ local function a_le_bit(flags, bit)
     return flags & (1 << bit) ~= 0
 end
 
+-- Liste des étoiles d'un lieu : leur nom si elles sont trouvées, « ??? » sinon.
+local function liste_etoiles(cours, bits)
+    local flags = save_file_get_star_flags(fichier(), cours - 1)
+    local lignes = {}
+    for _, bit in ipairs(bits) do
+        local nom = (flags & (1 << bit) ~= 0) and NOMS_ETOILES[cours][bit] or "???"
+        table.insert(lignes, "Étoile : " .. nom)
+    end
+    return table.concat(lignes, "\n"), #lignes
+end
+
+local function annonce(titre, cours, bits, extra)
+    local texte, n = liste_etoiles(cours, bits)
+    local message = titre .. "\n" .. texte
+    if extra then message, n = message .. "\n" .. extra, n + 1 end
+    djui_popup_create(message, n + 1)
+end
+
 local function etoiles_salle_secrete()
     local flags = save_file_get_star_flags(fichier(), -1)
     local n = 0
@@ -161,8 +194,8 @@ end
 local function etoiles_galerie()
     local flags = save_file_get_star_flags(fichier(), COURSE_SA - 1)
     local n = 0
-    for _, s in pairs(SALLES) do
-        if s.etoile and a_le_bit(flags, s.etoile) then n = n + 1 end
+    for zone = 2, 4 do   -- lave, arène, labyrinthe (la Tour s'ouvre depuis le hall, elle est comptée à part)
+        if a_le_bit(flags, SALLES[zone].etoile) then n = n + 1 end
     end
     return n
 end
@@ -460,6 +493,17 @@ end
 
 hook_event(HOOK_ALLOW_INTERACT, allow_interact)
 
+-- Quand on prend une étoile d'un de nos lieux : son nom s'affiche.
+hook_event(HOOK_ON_INTERACT, function(m, o, typeInteraction, valeur)
+    if m.playerIndex ~= 0 or typeInteraction ~= INTERACT_STAR_OR_KEY then return end
+    local niv = niveau_actuel()
+    if not NOS_NIVEAUX[niv] then return end
+    local cours = gNetworkPlayers[0].currCourseNum
+    local noms = NOMS_ETOILES[cours]
+    local nom = noms and noms[(o.oBehParams >> 24) & 0xFF]
+    if nom then djui_popup_create("Étoile trouvée !\n" .. nom, 2) end
+end)
+
 ---------------------------------------------------------------------------
 -- Les tableaux de la Grande Galerie
 ---------------------------------------------------------------------------
@@ -511,16 +555,24 @@ end
 -- Les Collines Sucrées : gaufrettes mobiles et gelées rebondissantes
 ---------------------------------------------------------------------------
 
--- Chaque gaufrette va et vient entre deux points (douce accélération) ; y est le dessus.
+-- Plateformes mobiles (gaufrettes des Collines Sucrées, plateaux de bois de la Tour).
+-- Chacune va et vient entre deux points (douce accélération) ; y est le dessus.
 -- periode en frames (30 par seconde), phase entre 0 et 1.
-local GAUFRETTES = {
-    { a = { 2400, 0, 700 },  b = { 4800, 0, 700 },  periode = 330, phase = 0.0 },
-    { a = { 2400, 0, 1300 }, b = { 4800, 0, 1300 }, periode = 330, phase = 0.5 },
-    { a = { 5250, 60, 0 },   b = { 5250, 1150, 0 }, periode = 270, phase = 0.0 },   -- ascenseur de l'île
+local MODELES_PLATEFORME = {
+    gaufrette = { smlua_model_util_get_id("gaufrette_mobile_geo"), smlua_collision_util_get("gaufrette_mobile_collision") },
+    plateau = { smlua_model_util_get_id("plateau_tour_geo"), smlua_collision_util_get("plateau_tour_collision") },
 }
-
-local E_MODEL_GAUFRETTE = smlua_model_util_get_id("gaufrette_mobile_geo")
-local COL_GAUFRETTE = smlua_collision_util_get("gaufrette_mobile_collision")
+-- niveau et zone sont remplis plus bas (les numéros de niveau ne sont connus qu'après level_register).
+local GAUFRETTES = {
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 2400, 0, 700 },  b = { 4800, 0, 700 },  periode = 330, phase = 0.0 },
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 2400, 0, 1300 }, b = { 4800, 0, 1300 }, periode = 330, phase = 0.5 },
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 5250, 60, 0 },   b = { 5250, 1150, 0 }, periode = 270, phase = 0.0 },   -- ascenseur de l'île
+    -- La Tour (galerie, zone 5)
+    { cle = "galerie", zone = 5, modele = "plateau", a = { -800, 600, -550 }, b = { -800, 1500, -550 }, periode = 240, phase = 0.0 },  -- ascenseur 1
+    { cle = "galerie", zone = 5, modele = "plateau", a = { 0, 1500, -600 },   b = { 0, 1500, 600 },    periode = 300, phase = 0.0 },  -- navette 1
+    { cle = "galerie", zone = 5, modele = "plateau", a = { -700, 2600, -100 }, b = { 600, 2600, -100 }, periode = 300, phase = 0.25 }, -- navette 2
+    { cle = "galerie", zone = 5, modele = "plateau", a = { 450, 2800, 550 },  b = { 450, 3400, 550 },  periode = 210, phase = 0.5 },  -- ascenseur 2
+}
 
 local function position_gaufrette(g, t)
     local k = 0.5 - 0.5 * math.cos(2 * math.pi * ((t / g.periode) + g.phase))
@@ -529,7 +581,7 @@ end
 
 local function gaufrette_init(o)
     o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
-    o.collisionData = COL_GAUFRETTE
+    o.collisionData = MODELES_PLATEFORME.gaufrette[2]
     o.oCollisionDistance = 800
     o.oDrawingDistance = 20000
 end
@@ -537,6 +589,7 @@ end
 local function gaufrette_boucle(o)
     local g = GAUFRETTES[o.oBehParams2ndByte]
     if g == nil then return end
+    if o.oTimer == 0 then o.collisionData = MODELES_PLATEFORME[g.modele][2] end
     -- Le temps commun à tous les joueurs : les gaufrettes sont au même endroit pour tout le monde.
     local x, y, z = position_gaufrette(g, get_global_timer())
     -- La vitesse sert au jeu à déplacer Mario avec la plateforme.
@@ -547,14 +600,18 @@ end
 
 local id_bhvGaufrette = hook_behavior(nil, OBJ_LIST_SURFACE, true, gaufrette_init, gaufrette_boucle, "bhvChateauGaufrette")
 
-local function poser_gaufrettes()
+local CLES_NIVEAU = {}
+local function poser_gaufrettes(niv, zone)
     if obj_get_first_with_behavior_id(id_bhvGaufrette) ~= nil then return end
     for i, g in ipairs(GAUFRETTES) do
-        local x, y, z = position_gaufrette(g, get_global_timer())
-        spawn_non_sync_object(id_bhvGaufrette, E_MODEL_GAUFRETTE, x, y, z, function(o)
-            o.oBehParams2ndByte = i
-            o.oBehParams = i << 16
-        end)
+        if CLES_NIVEAU[g.cle] == niv and g.zone == zone then
+            local x, y, z = position_gaufrette(g, get_global_timer())
+            spawn_non_sync_object(id_bhvGaufrette, MODELES_PLATEFORME[g.modele][1], x, y, z, function(o)
+                o.oBehParams2ndByte = i
+                o.oBehParams = i << 16
+                o.collisionData = MODELES_PLATEFORME[g.modele][2]
+            end)
+        end
     end
 end
 
@@ -577,6 +634,7 @@ end
 -- Boucle principale
 ---------------------------------------------------------------------------
 
+local SEUIL_BULLY_GLACE = gBehaviorValues.ChillBullyDeathPosY
 local frappes, minuteur, actionPrecedente = 0, 0, 0
 local scintillement, verifPortes = 0, 0
 local dernierNiveau, derniereZone = -1, -1
@@ -614,19 +672,24 @@ end
 
 local function annoncer_salle(niv, zone)
     if niv == LEVEL_SALLE_SECRETE then
-        djui_popup_create("Salle secrète\n" .. etoiles_salle_secrete() .. " / 2 étoiles trouvées", 2)
+        annonce("Salle secrète", COURSE_NONE, { ETOILE_BALCON, ETOILE_ROUGES })
     elseif est_tableau(niv) ~= nil then
         local tb = est_tableau(niv)
-        djui_popup_create(tb.nom .. "\n" .. etoiles_tableau(tb) .. " / " .. (tb.nb or 3) .. " étoiles trouvées", 2)
+        local bits = {}
+        for b = 1, tb.nb or 3 do table.insert(bits, b) end
+        annonce(tb.nom, tb.cours, bits)
     elseif niv == LEVEL_FONTAINE then
-        djui_popup_create("La Fontaine aux étoiles\n" .. etoiles_cours(COURS_FONTAINE) .. " / 3 étoiles trouvées", 2)
+        annonce("La Fontaine aux étoiles", COURS_FONTAINE, { 1, 2, 3 })
     elseif niv == LEVEL_ANNEXES then
         local p = porte_vers(niv, zone)
         if zone == 1 then
             local trouvee = a_le_bit(save_file_get_star_flags(fichier(), COURSE_SA - 1), ETOILE_ARSENAL)
-            djui_popup_create("L'Arsenal des Bob-ombs\n" .. (trouvee and "Étoile trouvée !" or "Cinq caisses cachent un secret..."), 3)
+            annonce("L'Arsenal des Bob-ombs", COURSE_SA, { ETOILE_ARSENAL }, (not trouvee) and "Cinq caisses cachent un secret..." or nil)
         elseif zone == 4 then
-            djui_popup_create("La route du château", 2)
+            local trouvee = a_le_bit(save_file_get_star_flags(fichier(), COURSE_SA - 1), ETOILE_GROTTE)
+            djui_popup_create("La route du château" .. ((not trouvee) and "\nLa rivière cache un secret..." or ""), 3)
+        elseif zone == 5 then
+            annonce("La grotte de la rivière", COURSE_SA, { ETOILE_GROTTE })
         else
             djui_popup_create((p and p.nom or "Salle d'essai") .. "\n(salle vide : emplacement à valider)", 3)
         end
@@ -634,10 +697,10 @@ local function annoncer_salle(niv, zone)
         local s = SALLES[zone]
         local texte = s.nom
         if s.etoile then
-            local trouvee = a_le_bit(save_file_get_star_flags(fichier(), COURSE_SA - 1), s.etoile)
-            texte = texte .. (trouvee and "\nÉtoile trouvée !" or "\nUne étoile se cache ici...")
+            annonce(s.nom, COURSE_SA, { s.etoile })
+            return
         else
-            texte = texte .. "\n" .. etoiles_galerie() .. " / 4 étoiles de l'aile trouvées"
+            texte = texte .. "\n" .. etoiles_galerie() .. " / 3 étoiles des salles trouvées\n(la Tour, à droite du hall, en cache une autre)"
         end
         djui_popup_create(texte, 2)
     end
@@ -737,8 +800,19 @@ local function mario_update(m)
         panneau_route(m)
     end
 
+    -- Les Bullies des glaces meurent sous une hauteur fixe, pensée pour leur niveau d'origine
+    -- (1030) : dans le Glacier, le sol est à 0, on baisse ce seuil le temps d'y être.
+    if niv == LEVEL_GLACIER then
+        gBehaviorValues.ChillBullyDeathPosY = -1500
+    else
+        gBehaviorValues.ChillBullyDeathPosY = SEUIL_BULLY_GLACE
+    end
+
+    if verifPortes == 29 then
+        CLES_NIVEAU.bonbons, CLES_NIVEAU.galerie = LEVEL_BONBONS, LEVEL_GALERIE
+        poser_gaufrettes(niv, zone)
+    end
     if niv == LEVEL_BONBONS then
-        if verifPortes == 29 then poser_gaufrettes() end
         gelees(m, actionPrecedente)
     end
 

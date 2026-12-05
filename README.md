@@ -71,7 +71,11 @@ Dans la **salle du tableau Bob-omb** (rez-de-chaussée, aile ouest), une nouvell
 - Les 5 secrets font apparaître l'étoile au-dessus du canon. Elle utilise l'emplacement n°5 du cours « Aquarium secret ».
 
 ### La route du château
-La porte du fond de la **cour** (derrière la fontaine) mène **hors du château** : on sort par une porte du rempart (créneaux et deux tours) sur un chemin de terre bordé de clôtures, entre les prés. La route traverse une rivière sur un pont de bois, passe entre des collines en terrasses et des arbres, et s'arrête à un portail fermé (« Route du Royaume Champignon, fermée pour travaux »). Il y a des Goombas, des pièces le long du chemin, une couronne de pièces au sommet d'une colline et un 1-up au portail.
+La porte du fond de la **cour** (derrière la fontaine) mène **hors du château** : on sort par une porte du rempart (créneaux et quatre tours) sur un chemin de terre bordé de clôtures, entre les prés. La route traverse une rivière sur un pont de bois et s'arrête à un portail fermé (« Route du Royaume Champignon, fermée pour travaux »). Le vallon est fermé par **de hautes collines en pente** : on ne voit plus l'extérieur. Il y a des Goombas, des pièces le long du chemin, une couronne de pièces au sommet d'une butte et un 1-up au portail.
+
+**Le secret de la rivière (1 étoile) :** la rivière entre et sort sous les collines par deux **buses voûtées**. Nage au fond de la **buse de gauche** (ouest) : un trou sombre, au bas du mur du fond, mène à **la grotte de la rivière**, un lac souterrain à traverser sur des pierres puis une colonne de roche à gravir en spirale, gardée par des Swoops. L'étoile est au sommet. Un tuyau ramène sur la berge.
+
+![La route, ses collines, la buse ouest, la grotte de la rivière et les tableaux peints](docs/route_grotte.jpg)
 
 ### Les salles d'essai (portes à valider)
 Deux portes mènent encore à des **salles vides**, pour choisir l'emplacement de futures pièces : `/porte essai2` (1er étage, salle ronde aux nuages, à droite du tableau) et `/porte essai3` (sous-sol, salle de l'est, près du bassin).
@@ -82,7 +86,7 @@ Deux portes mènent encore à des **salles vides**, pour choisir l'emplacement d
 Dans la cour du château, **fais un pilonnage dans l'eau de la fontaine** (ou plonge jusqu'au fond) : on est aspiré dans un nouveau niveau, un jardin clos autour d'un immense bassin.
 1. **Le sommet de la vasque** : 4 étages de 260 (il faut des doubles sauts), avec un Amp qui tourne et des Maskass volants. On sort de l'eau par les nénuphars.
 2. **Les 8 pièces rouges** : 3 au fond du bassin, 2 sur la vasque, 3 sur les haies du jardin.
-3. **La grotte engloutie** : un trou dans le fond du bassin mène à une grotte sous l'eau. Des pièces jalonnent le chemin pour reprendre son souffle.
+3. **La grotte engloutie** : son entrée est **cachée derrière un rocher**, au pied de la paroi nord du bassin. Un tunnel noyé (couloir, puits, couloir) mène à une grotte avec une poche d'air, gardée par des Bubs. L'étoile est sur une corniche au-dessus de l'eau : il faut sortir de l'eau sur un rocher, puis sauter.
 
 Quand on prend une étoile ou qu'on perd une vie, on revient dans la cour, devant la fontaine. Les étoiles utilisent les emplacements libres du cours « Mario ailé sur l'arc-en-ciel » (n°1 à 3).
 
@@ -99,7 +103,7 @@ Quand on prend une étoile ou qu'on perd une vie, on revient dans la cour, devan
 | **Salle de lave** | porte gauche de la galerie (1 étoile) | au bout d'un parcours de piliers au-dessus de la lave, gardée par un Bruto |
 | **Arène des Goombas** | porte droite de la galerie | en haut d'un escalier de blocs, avec des Goombas (dont un géant) et des Bob-ombs |
 | **Labyrinthe aux secrets** | porte du fond de la galerie (3 étoiles) | trouve les **5 secrets** cachés dans les impasses pour faire apparaître l'étoile au centre |
-| **La Tour** | porte droite du hall (10 étoiles) | au sommet d'une spirale de 16 paliers |
+| **La Tour** | porte droite du hall (10 étoiles) | au sommet : consoles de bois, deux **ascenseurs** et deux **navettes** (plateaux mobiles), sous des vitraux |
 
 Les étoiles de la nouvelle aile comptent dans le total du jeu. Techniquement, l'aile utilise les emplacements libres du cours « Aquarium secret » : le jeu d'origine n'y utilise que l'étoile n°0, et l'aile prend les n°1 à 4.
 
@@ -144,7 +148,15 @@ Les textures dessinées pour ce niveau (chacune répétée 2 × 2) :
 
 ![Textures des Collines Sucrées](docs/textures_bonbons.png)
 
-Au total, le mod ajoute **21 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 5 (Collines Sucrées) + 3 (fontaine) + 1 (Arsenal). Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles), « Casquette de métal » (Glacier) et « Tour de la casquette ailée » (Collines Sucrées) : le jeu d'origine n'y utilise que l'étoile n°0.
+Au total, le mod ajoute **22 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 5 (Collines Sucrées) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière).
+
+**Noms des étoiles :** en entrant dans un niveau ou une salle, la liste de ses étoiles s'affiche (« Étoile : ??? » tant qu'elle n'est pas trouvée, son nom ensuite), et le nom s'affiche quand on prend une étoile.
+
+**Textures du château :** les salles ajoutées utilisent des textures dessinées pour le mod (`outils/dessiner_textures.py`, préfixe `c_`) : pierre de taille, pierre bleutée de la Tour, briques, damier de marbre, tapis royal, boiseries, planches, roche volcanique, lave, dalles, haie (labyrinthe), sable (arène), vitraux. Les trois tableaux de la galerie sont de **vraies peintures** (`outils/peindre_tableaux.py`, 128×128 en 4 carreaux).
+
+![Textures du château](docs/textures_chateau.png)
+
+![Les trois tableaux](docs/tableaux.png) Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles), « Casquette de métal » (Glacier) et « Tour de la casquette ailée » (Collines Sucrées) : le jeu d'origine n'y utilise que l'étoile n°0.
 
 ## Installation
 
@@ -221,19 +233,21 @@ mods/chateau-secret/
 └── levels/
     ├── salle_secrete/       ← salle secrète (1 zone)
     ├── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
-    │                          + images des deux tableaux (tableau_*.rgba16.png, 64×64)
+    │                          + tableaux peints (tableau_*_0..3.rgba16.png) et textures du château (c_*.rgba16.png)
     ├── iles/                ← niveau « Les Îles du Ciel »
     ├── glacier/             ← niveau « Le Glacier »
     └── bonbons/             ← niveau « Les Collines Sucrées » + ses textures dessinées (*.rgba16.png, 64×64)
 actors/gaufrette_mobile/     ← la gaufrette mobile (modèle, collision, textures)
+actors/plateau_tour/         ← le plateau mobile de la Tour
 outils/generer_salle.py      ← générateur de niveaux (toutes les salles et tous les niveaux)
-outils/dessiner_textures.py  ← dessine les textures des Collines Sucrées (Python + Pillow + numpy)
+outils/dessiner_textures.py  ← dessine les textures (Collines Sucrées et château) ; `python3 outils/dessiner_textures.py docs/` refait les planches
+outils/peindre_tableaux.py   ← peint les trois tableaux de la galerie
 outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de côté
 ```
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, rebondit sur une gelée, se fait emporter par une gaufrette, nage dans le chocolat, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route, plonge dans la fontaine de la cour et prend l'étoile de la vasque, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, rebondit sur une gelée, se fait emporter par une gaufrette, nage dans le chocolat, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 

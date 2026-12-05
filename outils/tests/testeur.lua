@@ -90,6 +90,29 @@ end
 local function porte_noeud(n) return function() local o = trouver_porte(n); if o then return aller_vers(o) end log("ERREUR porte " .. n .. " introuvable"); return false end end
 local function porte_pos(x, z) return function() local o = trouver_porte(nil, x, z); if o then return aller_vers(o) end log("ERREUR porte du hall introuvable"); return false end end
 local function reste_ici() local l, a = niv(); return function() local l2, a2 = niv(); return false end end
+local function placer(x, y, z, yaw, action)
+    local m = gMarioStates[0]
+    m.pos.x, m.pos.y, m.pos.z = x, y, z
+    vec3f_set(m.vel, 0, 0, 0)
+    m.forwardVel = 0
+    m.faceAngle.y = yaw or m.faceAngle.y
+    set_mario_action(m, action or ACT_FREEFALL, 0)
+    return true
+end
+local suivie, depart = nil, nil
+local function plateforme_proche(nom, x, z)
+    local modele = smlua_model_util_get_id(nom)
+    local o, meilleure, dmin = obj_get_first(OBJ_LIST_SURFACE), nil, 1e9
+    while o ~= nil do
+        if obj_has_model_extended(o, modele) ~= 0 then
+            local d = (o.oPosX - x) ^ 2 + (o.oPosZ - z) ^ 2
+            if d < dmin then meilleure, dmin = o, d end
+        end
+        o = obj_get_next(o)
+    end
+    return meilleure
+end
+
 
 ajouter("aller au hall", function() warp_to_level(LEVEL_CASTLE, 1, 0); return true end, dans(LEVEL_CASTLE, 1))
 ajouter("verrou Tour (0 etoile)", porte_pos(58, 937), nil, 240)        -- doit rester dans le hall
@@ -105,6 +128,23 @@ ajouter("labyrinthe -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
 ajouter("galerie -> hall", porte_noeud(0x0A), dans(LEVEL_CASTLE, 1))
 ajouter("retour devant porte Galerie", function() return true end, pres_de(-1894, 724, 60), 200)
 ajouter("hall -> Tour", porte_pos(58, 937), dans(LEVEL_GALERIE, 5))
+ajouter("Tour : plateaux mobiles poses", function() return true end,
+    function() return plateforme_proche("plateau_tour_geo", -800, -550) ~= nil end, 120)
+ajouter("Tour : l'ascenseur monte Mario a la corniche", function()
+        suivie = plateforme_proche("plateau_tour_geo", -800, -550)
+        if suivie == nil then return false end
+        return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
+    end,
+    function() local m = gMarioStates[0]; return m.pos.y > 1400 and math.abs(m.pos.z + 550) < 200 end, 400)
+ajouter("Tour : la navette emporte Mario", function()
+        suivie = plateforme_proche("plateau_tour_geo", 0, 0)
+        depart = suivie.oPosZ
+        return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
+    end,
+    function()
+        local m = gMarioStates[0]
+        return math.abs(suivie.oPosZ - depart) > 300 and math.abs(m.pos.z - suivie.oPosZ) < 150 and m.pos.y > 1450
+    end, 300)
 ajouter("Tour -> hall", porte_noeud(0x0A), dans(LEVEL_CASTLE, 1))
 ajouter("retour devant porte Tour", function() return true end, pres_de(-154, 725, 60), 200)
 for i, nom in ipairs({ "galerie", "lave", "arene", "labyrinthe", "tour" }) do
@@ -113,15 +153,6 @@ end
 ajouter("salle secrete", function() warp_to_level(LEVEL_SALLE_SECRETE, 1, 0); return true end, function() return gNetworkPlayers[0].currLevelNum == LEVEL_SALLE_SECRETE end)
 
 -- Les tableaux de la Grande Galerie et les nouveaux niveaux
-local function placer(x, y, z, yaw, action)
-    local m = gMarioStates[0]
-    m.pos.x, m.pos.y, m.pos.z = x, y, z
-    vec3f_set(m.vel, 0, 0, 0)
-    m.forwardVel = 0
-    m.faceAngle.y = yaw or m.faceAngle.y
-    set_mario_action(m, action or ACT_FREEFALL, 0)
-    return true
-end
 local function devant_galerie(x, z)
     return function()
         local m = gMarioStates[0]
@@ -160,19 +191,7 @@ ajouter("chute dans la crevasse -> retour devant le tableau", function() return 
     devant_galerie(650, -750), 900)
 
 -- Les Collines Sucrées (troisième tableau) : gelée, gaufrettes, étoile, chute.
-local function gaufrette_proche(x, z)
-    local modele = smlua_model_util_get_id("gaufrette_mobile_geo")
-    local o, meilleure, dmin = obj_get_first(OBJ_LIST_SURFACE), nil, 1e9
-    while o ~= nil do
-        if obj_has_model_extended(o, modele) ~= 0 then
-            local d = (o.oPosX - x) ^ 2 + (o.oPosZ - z) ^ 2
-            if d < dmin then meilleure, dmin = o, d end
-        end
-        o = obj_get_next(o)
-    end
-    return meilleure
-end
-local suivie, depart = nil, nil
+local function gaufrette_proche(x, z) return plateforme_proche("gaufrette_mobile_geo", x, z) end
 ajouter("galerie (troisieme tableau)", function() warp_to_warpnode(LEVEL_GALERIE, 1, 0, 0x09); return true end, dans(LEVEL_GALERIE, 1))
 ajouter("saut dans le tableau des Collines Sucrees", function() return placer(-860, 260, -2500, 0xC000) end, dans(LEVEL_BONBONS, 1), 900)
 ajouter("vue Collines : depart", function() return placer(0, 0, 4900, 0x8000, ACT_IDLE) end, nil, 90)
@@ -214,6 +233,23 @@ for i, e in ipairs(ESSAIS) do
     ajouter("aller vers annexe " .. i, function()
         warp_to_level(e[1], e[2], 0); return true end, dans(e[1], e[2]))
     ajouter("porte annexe " .. i, porte_pos(e[3], e[4]), dans(LEVEL_ANNEXES, i))
+    if i == 4 then
+        -- La route : le trou au fond de la buse ouest mène à la grotte ; le tuyau ramène sur la berge.
+        ajouter("route : nage dans la buse ouest", function() return placer(-3500, -200, -3300, 0xC000, ACT_WATER_IDLE) end,
+            function() return (gMarioStates[0].action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED end, 60)
+        ajouter("route : trou secret -> grotte", function() return placer(-3950, -320, -3300, 0xC000, ACT_WATER_IDLE) end,
+            dans(LEVEL_ANNEXES, 5), 300)
+        ajouter("grotte : vue", function() return placer(0, 0, 300, 0x8000, ACT_IDLE) end, nil, 60)
+        ajouter("grotte : tuyau -> berge de la route", function() return placer(-1100, 500, 450, 0, ACT_FREEFALL) end,
+            function() return niv() == LEVEL_ANNEXES and select(2, niv()) == 4 and gMarioStates[0].pos.z > -3000 end, 300)
+        ajouter("retour par le trou", function() return placer(-3950, -320, -3300, 0xC000, ACT_WATER_IDLE) end,
+            dans(LEVEL_ANNEXES, 5), 300)
+        ajouter("grotte : etoile -> cour", function() return placer(0, 1310, -2800, 0, ACT_IDLE) end,
+            dans(LEVEL_CASTLE_COURTYARD, 1), 900)
+        ajouter("etoile de la grotte enregistree", function() return true end, bit_etoile(COURSE_SA, 6), 30)
+        ajouter("retour sur la route", function() warp_to_level(e[1], e[2], 0); return true end, dans(e[1], e[2]))
+        ajouter("porte route (2)", porte_pos(e[3], e[4]), dans(LEVEL_ANNEXES, i))
+    end
     ajouter("annexe " .. i .. " -> chateau", porte_noeud(0x0A), dans(e[1], e[2]))
     ajouter("retour devant porte annexe " .. i, function() return true end, pres_de(e[5], e[6], 60, e[1], e[2]), 200)
 end
@@ -224,6 +260,14 @@ ajouter("pilonnage dans la fontaine", function() return placer(0, 400, -1400, 0,
 ajouter("vue fontaine", function() return placer(0, 0, 2700, 0x8000, ACT_IDLE) end, nil, 60)
 ajouter("etoile de la vasque -> cour", function() return placer(0, 1500, 0, 0) end, dans(LEVEL_CASTLE_COURTYARD, 1), 900)
 ajouter("etoile n1 de la fontaine enregistree", function() return true end, bit_etoile(COURSE_WMOTR, 1), 30)
+ajouter("retour dans la fontaine", function() return placer(0, 400, -1400, 0, ACT_GROUND_POUND) end, dans(LEVEL_FONTAINE, 1), 900)
+ajouter("fontaine : tunnel noye", function() return placer(-1125, -1300, -1800, 0x8000, ACT_WATER_IDLE) end,
+    function() return (gMarioStates[0].action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED end, 60)
+ajouter("fontaine : poche d'air de la grotte", function() return placer(200, -1050, -2400, 0, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return (m.action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED and m.pos.y > -1300 end, 120)
+ajouter("fontaine : etoile de la grotte -> cour", function() return placer(720, -945, -2840, 0, ACT_IDLE) end,
+    dans(LEVEL_CASTLE_COURTYARD, 1), 900)
+ajouter("etoile n3 de la fontaine enregistree", function() return true end, bit_etoile(COURSE_WMOTR, 3), 30)
 
 local suiviL, suiviA, frame = -1, -1, 0
 hook_event(HOOK_ON_WARP, function(t, l, a, n, arg) log(string.format("  (warp type=%d niveau=%d zone=%d noeud=0x%X arg=%d)", t, l, a, n, arg)) end)
