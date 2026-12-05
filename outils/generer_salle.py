@@ -35,6 +35,9 @@ TEX = {
     "dallage":    "fire_09005000",     # dallage
     "lave":       "texture_waterbox_lava",
     "cadre":      "generic_09006000",  # bois (cadres des tableaux)
+    "encadrement": "outside_09001000", # pierre blanche (encadrements de portes)
+    "corniche":   "outside_09000800",  # pierre claire (corniches et socles des portes)
+    "eau":        "texture_waterbox_water",
     # Les Îles du ciel
     "herbe":      "grass_09005800",    # herbe
     "terre":      "grass_09004800",    # terre orangée (flancs des îles)
@@ -56,7 +59,8 @@ TEX = {
 # à partir de 50). Les scripts de niveau ne peuvent pas utiliser la variable Lua dans un
 # WARP_NODE : le compilateur de niveaux de sm64coopdx plante. On écrit donc le numéro,
 # et main.lua corrige la destination si un autre mod a décalé les numéros.
-NUMEROS = {"LEVEL_SALLE_SECRETE": 50, "LEVEL_GALERIE": 51, "LEVEL_ILES": 52, "LEVEL_GLACIER": 53}
+NUMEROS = {"LEVEL_SALLE_SECRETE": 50, "LEVEL_GALERIE": 51, "LEVEL_ILES": 52, "LEVEL_GLACIER": 53,
+           "LEVEL_FONTAINE": 54, "LEVEL_ESSAIS": 55}
 
 
 def numero(niveau_lua):
@@ -64,7 +68,7 @@ def numero(niveau_lua):
 
 
 # Taille des textures qui ne font pas 32x32 (largeur, hauteur) et répétition.
-TAILLES_TEX = {}
+TAILLES_TEX = {"outside_09001000": (64, 32)}
 
 # Textures du mod (images PNG dans le dossier du mod) : nom -> (chemin sans .png, largeur, hauteur).
 # DynOS lit le PNG au chargement du niveau.
@@ -80,10 +84,11 @@ def taille_tex(t):
     return TAILLES_TEX.get(t, (32, 32))
 
 
-# Portes : le modèle du jeu fait 154 de large et 256 de haut, charnière à l'origine.
+# Portes : le modèle du jeu fait 154 de large et 256 de haut, centré sur son origine.
 LARGEUR_PORTE = 154
-OUVERTURE_L = 180    # largeur de l'ouverture dans le mur
-OUVERTURE_H = 300    # hauteur de l'ouverture
+OUVERTURE_L = 162    # largeur de l'ouverture dans le mur (juste la porte)
+OUVERTURE_H = 262    # hauteur de l'ouverture
+SAILLIE_CADRE = 40   # l'encadrement de pierre dépasse du mur de 40 unités
 # L'animation « pousser/tirer la porte » fait avancer Mario d'environ 150 unités à travers
 # la porte : il faut un vrai couloir derrière, sinon il sort du niveau et le jeu le tue.
 PROFONDEUR_NICHE = 300
@@ -108,7 +113,10 @@ def _dot(u, v):
 class Quad:
     """Un rectangle (2 triangles) avec une texture, une normale et un type de sol."""
 
-    def __init__(self, coins, normale, texture, surface="SURFACE_DEFAULT", uv=None, visible=True, solide=True):
+    def __init__(self, coins, normale, texture, surface="SURFACE_DEFAULT", uv=None, visible=True, solide=True,
+                 sombre=False, transparent=False):
+        self.sombre = sombre          # dessiné presque noir (fond d'un passage)
+        self.transparent = transparent  # dessiné en semi-transparent (surface de l'eau)
         self.coins = coins
         self.normale = normale
         self.texture = texture
@@ -189,7 +197,10 @@ def piece(x0, x1, y0, y1, z0, z1, ouvertures=(), plafond=True,
                             [(a, b_, base, min(base + h, y1)) for (a, b_, base, h, prof, fond) in trous])
         for (a, b_, base, h, prof, fond) in trous:
             if prof > 0:
-                q += _niche(cote, fixe, a, b_, base, tm, ts, h, prof, fond)
+                niche = _niche(cote, fixe, a, b_, base, tm, ts, h, prof, fond)
+                for qq in niche:
+                    qq.sombre = True
+                q += niche
     return q
 
 
@@ -300,6 +311,51 @@ def tableau(cote, plan, centre, base, largeur, hauteur, texture, cadre=None, epa
     return q
 
 
+def encadrement(fond_noir=False):
+    """Encadrement de porte en pierre, en coordonnées locales : u le long du mur, v vers le haut,
+    w vers la salle (le mur est en w = 0). L'ouverture fait OUVERTURE_L x OUVERTURE_H.
+    `fond_noir` : ajoute un fond noir dans l'ouverture (pour une porte posée contre un mur plein,
+    la porte semble alors donner sur un couloir sombre)."""
+    a, h, p = OUVERTURE_L // 2, OUVERTURE_H, SAILLIE_CADRE
+    T, C = TEX["encadrement"], TEX["corniche"]
+    q = []
+    q += bloc(-a - 44, -a, 0, h, 0, p, T)                 # montant gauche
+    q += bloc(a, a + 44, 0, h, 0, p, T)                   # montant droit
+    q += bloc(-a - 44, a + 44, h, h + 40, 0, p, T)        # linteau
+    q += bloc(-a - 62, a + 62, h + 40, h + 62, 0, p + 14, C)   # corniche
+    q += bloc(-22, 22, h - 6, h + 48, 0, p + 8, C)        # clé de voûte
+    q += bloc(-a - 52, -a + 2, 0, 36, 0, p + 10, C)       # socles
+    q += bloc(a - 2, a + 52, 0, 36, 0, p + 10, C)
+    # On ne garde pas les faces collées au mur (w = 0) ni celles posées au sol (v = 0).
+    q = [qq for qq in q if not (qq.normale == (0, 0, -1) or (qq.normale == (0, -1, 0) and qq.coins[0][1] == 0))]
+    if fond_noir:
+        q += [Quad([(-a, 0, 1), (a, 0, 1), (a, h, 1), (-a, h, 1)], (0, 0, 1), T, sombre=True)]
+    return q
+
+
+# Orientation d'une porte selon le côté de la pièce : angle (vers la salle) et axes u (le long du mur), w (vers la salle).
+AXES_COTE = {
+    "N": (0, (1, 0, 0), (0, 0, 1)),
+    "S": (180, (-1, 0, 0), (0, 0, -1)),
+    "O": (90, (0, 0, -1), (1, 0, 0)),
+    "E": (270, (0, 0, 1), (-1, 0, 0)),
+}
+
+
+def placer_local(quads, cx, base, cz, cote):
+    """Passe des coordonnées locales d'un encadrement aux coordonnées du niveau."""
+    _, u, w = AXES_COTE[cote]
+    def tr(p):
+        return (cx + u[0] * p[0] + w[0] * p[2], base + p[1], cz + u[2] * p[0] + w[2] * p[2])
+    def trn(n):
+        return (u[0] * n[0] + w[0] * n[2], n[1], u[2] * n[0] + w[2] * n[2])
+    res = []
+    for qq in quads:
+        res.append(Quad([tr(p) for p in qq.coins], trn(qq.normale), qq.texture, qq.surface, qq.uv,
+                        qq.visible, qq.solide, qq.sombre, qq.transparent))
+    return res
+
+
 # ---------------------------------------------------------------------------
 # Zones (une zone = une salle chargée séparément) et niveaux
 # ---------------------------------------------------------------------------
@@ -311,8 +367,9 @@ def obj(modele, x, y, z, comportement, param=0, angle=0):
 class Zone:
     def __init__(self, index, spawn, musique="SEQ_LEVEL_INSIDE_CASTLE",
                  ambiante=(0x7F, 0x7F, 0x7F), diffuse=(0xFE, 0xFE, 0xFE), noeud_test=0x09, warps_defaut=True,
-                 fond=None, effets="ENVFX_MODE_NONE", terrain="TERRAIN_STONE"):
+                 fond=None, effets="ENVFX_MODE_NONE", terrain="TERRAIN_STONE", arrivee="bhvInstantActiveWarp"):
         self.index = index
+        self.arrivee = arrivee    # comportement du point d'arrivée (bhvSpinAirborneWarp : Mario tombe en tournoyant)
         self.fond = fond          # ex. "BACKGROUND_BELOW_CLOUDS" : ciel du jeu (sinon fond noir)
         self.effets = effets      # ex. "ENVFX_SNOW_NORMAL" : flocons
         self.terrain = terrain    # bruits de pas (TERRAIN_GRASS, TERRAIN_SNOW...)
@@ -323,6 +380,7 @@ class Zone:
         self.warps_defaut = warps_defaut
         self.quads = []
         self.objets = []
+        self.eaux = []            # boîtes d'eau : (x0, z0, x1, z1, hauteur de la surface)
         self.warps = []
         self.spawn = spawn            # (x, y, z, angle) : point d'arrivée de test (noeud 0x09)
         self.musique = musique
@@ -336,23 +394,17 @@ class Zone:
         et l'autre vers son mur (comme les deux faces d'une même porte)."""
         x, z, angle = position_porte(cote, centre, plan, vers_salle)
         self.objets.append(obj(modele, x, base, z, "bhvDoorWarp", noeud << 16, angle))
+        cx, cz = (centre, plan) if cote in ("N", "S") else (plan, centre)
+        self.quads += placer_local(encadrement(), cx, base, cz, cote)
 
 
 def position_porte(cote, centre, plan, vers_salle):
-    """Charnière et angle d'une porte centrée sur `centre` le long du mur."""
-    demi = LARGEUR_PORTE // 2
-    table = {  # côté : (x, z, angle) pour une porte tournée vers la salle
-        "N": (centre - demi, plan, 0),
-        "S": (centre + demi, plan, 180),
-        "O": (plan, centre + demi, 90),
-        "E": (plan, centre - demi, 270),
-    }
-    x, z, angle = table[cote]
+    """Position et angle d'une porte centrée sur `centre` le long du mur. Le modèle de porte
+    du jeu est centré sur son origine (ce n'est pas la charnière)."""
+    x, z = (centre, plan) if cote in ("N", "S") else (plan, centre)
+    angle = {"N": 0, "S": 180, "O": 90, "E": 270}[cote]
     if not vers_salle:
-        # Demi-tour : la charnière passe à l'autre bout.
-        x2, z2, _ = {"N": (centre + demi, plan, 0), "S": (centre - demi, plan, 0),
-                     "O": (plan, centre - demi, 0), "E": (plan, centre + demi, 0)}[cote]
-        x, z, angle = x2, z2, (angle + 180) % 360
+        angle = (angle + 180) % 360
     return x, z, angle
 
 
@@ -385,6 +437,54 @@ def _uv(p, n):
     return s, t
 
 
+def _listes_affichage(pz, quads, ambiante, diffuse):
+    """Code C des sommets et des listes d'affichage, regroupés par matériau.
+    Renvoie (lignes de déclaration, appels opaques, appels semi-transparents)."""
+    a, d = ambiante, diffuse
+    modele = ["Lights1 %s_lights = gdSPDefLights1(\n\t0x%02X, 0x%02X, 0x%02X,\n\t0x%02X, 0x%02X, 0x%02X, 0x28, 0x28, 0x28);\n"
+              % (pz, a[0], a[1], a[2], d[0], d[1], d[2])]
+    if any(q.sombre for q in quads if q.visible):
+        modele.append("Lights1 %s_lights_sombre = gdSPDefLights1(\n\t0x06, 0x06, 0x08,\n\t0x00, 0x00, 0x00, 0x28, 0x28, 0x28);\n" % pz)
+    groupes = {}
+    for q in quads:
+        if q.visible:
+            groupes.setdefault((q.texture, q.sombre, q.transparent), []).append(q)
+    opaque, transp = [], []
+    for i, ((tex, sombre, transparent), liste) in enumerate(groupes.items()):
+        vtx, tri, mat = "%s_vtx_%d" % (pz, i), "%s_tri_%d" % (pz, i), "mat_%s_%d" % (pz, i)
+        sommets = []
+        for q in liste:
+            nx, ny, nz = (c * 127 for c in q.normale)
+            for p, (s_, t) in zip(q.ordonnes(), q.uvs()):
+                sommets.append("\t{{{%d, %d, %d}, 0, {%d, %d}, {%s, %s, %s, 0xFF}}}," % (
+                    p[0], p[1], p[2], s_, t, _u8(nx), _u8(ny), _u8(nz)))
+        modele.append("Vtx %s[%d] = {\n%s\n};\n" % (vtx, len(sommets), "\n".join(sommets)))
+        cmds = []
+        for debut in range(0, len(liste), 4):
+            n = min(4, len(liste) - debut)
+            cmds.append("\tgsSPVertex(%s + %d, %d, 0)," % (vtx, debut * 4, n * 4))
+            for j in range(n):
+                b = j * 4
+                cmds.append("\tgsSP1Triangle(%d, %d, %d, 0)," % (b, b + 1, b + 2))
+                cmds.append("\tgsSP1Triangle(%d, %d, %d, 0)," % (b, b + 2, b + 3))
+        cmds.append("\tgsSPEndDisplayList(),")
+        modele.append("Gfx %s[] = {\n%s\n};\n" % (tri, "\n".join(cmds)))
+        l, h = taille_tex(tex)
+        modele.append(
+            "Gfx %s[] = {\n"
+            "\tgsDPPipeSync(),\n"
+            "\tgsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),\n"
+            "\tgsDPSetEnvColor(255, 255, 255, %d),\n"
+            "\tgsSPTexture(65535, 65535, 0, 0, 1),\n"
+            "\tgsDPLoadTextureBlock(%s, G_IM_FMT_RGBA, G_IM_SIZ_16b, %d, %d, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, %d, %d, G_TX_NOLOD, G_TX_NOLOD),\n"
+            "\tgsSPSetLights1(%s),\n"
+            "\tgsSPEndDisplayList(),\n"
+            "};\n" % (mat, 150 if transparent else 255, tex, l, h, _masque(l), _masque(h),
+                       pz + ("_lights_sombre" if sombre else "_lights")))
+        (transp if transparent else opaque).extend(["\tgsSPDisplayList(%s)," % mat, "\tgsSPDisplayList(%s)," % tri])
+    return modele, opaque, transp
+
+
 def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_supp=""):
     """Écrit levels/<nom>/ : model.inc.c, geo.inc.c, script.c, area_N/*."""
     dossier = os.path.join(DOSSIER_MOD, "levels", nom)
@@ -393,45 +493,11 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
 
     for z in zones:
         pz = "%s_z%d" % (nom, z.index)
-        a, d = z.ambiante, z.diffuse
-        modele.append("Lights1 %s_lights = gdSPDefLights1(\n\t0x%02X, 0x%02X, 0x%02X,\n\t0x%02X, 0x%02X, 0x%02X, 0x28, 0x28, 0x28);\n"
-                      % (pz, a[0], a[1], a[2], d[0], d[1], d[2]))
-        par_texture = {}
-        for q in z.quads:
-            if q.visible:
-                par_texture.setdefault(q.texture, []).append(q)
-        corps = []
-        for i, (tex, liste) in enumerate(par_texture.items()):
-            vtx, tri, mat = "%s_vtx_%d" % (pz, i), "%s_tri_%d" % (pz, i), "mat_%s_%d" % (pz, i)
-            sommets = []
-            for q in liste:
-                nx, ny, nz = (c * 127 for c in q.normale)
-                for p, (s, t) in zip(q.ordonnes(), q.uvs()):
-                    sommets.append("\t{{{%d, %d, %d}, 0, {%d, %d}, {%s, %s, %s, 0xFF}}}," % (
-                        p[0], p[1], p[2], s, t, _u8(nx), _u8(ny), _u8(nz)))
-            modele.append("Vtx %s[%d] = {\n%s\n};\n" % (vtx, len(sommets), "\n".join(sommets)))
-            cmds = []
-            for debut in range(0, len(liste), 4):
-                n = min(4, len(liste) - debut)
-                cmds.append("\tgsSPVertex(%s + %d, %d, 0)," % (vtx, debut * 4, n * 4))
-                for j in range(n):
-                    b = j * 4
-                    cmds.append("\tgsSP1Triangle(%d, %d, %d, 0)," % (b, b + 1, b + 2))
-                    cmds.append("\tgsSP1Triangle(%d, %d, %d, 0)," % (b, b + 2, b + 3))
-            cmds.append("\tgsSPEndDisplayList(),")
-            modele.append("Gfx %s[] = {\n%s\n};\n" % (tri, "\n".join(cmds)))
-            modele.append(
-                "Gfx %s[] = {\n"
-                "\tgsDPPipeSync(),\n"
-                "\tgsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),\n"
-                "\tgsSPTexture(65535, 65535, 0, 0, 1),\n"
-                "\tgsDPLoadTextureBlock(%s, G_IM_FMT_RGBA, G_IM_SIZ_16b, %d, %d, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, %d, %d, G_TX_NOLOD, G_TX_NOLOD),\n"
-                "\tgsSPSetLights1(%s_lights),\n"
-                "\tgsSPEndDisplayList(),\n"
-                "};\n" % ((mat, tex) + taille_tex(tex) + tuple(_masque(v) for v in taille_tex(tex)) + (pz,)))
-            corps += ["\tgsSPDisplayList(%s)," % mat, "\tgsSPDisplayList(%s)," % tri]
-        corps.append("\tgsSPEndDisplayList(),")
-        modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (pz, "\n".join(corps)))
+        lignes_modele, opaque, transp = _listes_affichage(pz, z.quads, z.ambiante, z.diffuse)
+        modele += lignes_modele
+        modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (pz, "\n".join(opaque + ["\tgsSPEndDisplayList(),"])))
+        if transp:
+            modele.append("Gfx %s_dl_eau[] = {\n%s\n};\n" % (pz, "\n".join(transp + ["\tgsSPEndDisplayList(),"])))
 
         # Collisions, regroupées par type de surface
         index, verts, groupes = {}, [], {}
@@ -452,14 +518,20 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
         for surf, tris in groupes.items():
             c.append("\tCOL_TRI_INIT(%s, %d)," % (surf, len(tris)))
             c += ["\tCOL_TRI(%d, %d, %d)," % tuple(t) for t in tris]
-        c += ["\tCOL_TRI_STOP(),", "\tCOL_END()", "};", "",
+        c.append("\tCOL_TRI_STOP(),")
+        if z.eaux:
+            c.append("\tCOL_WATER_BOX_INIT(%d)," % len(z.eaux))
+            for k, (x0, z0, x1, z1, y) in enumerate(z.eaux):
+                c.append("\tCOL_WATER_BOX(%d, %d, %d, %d, %d, %d)," % (k, x0, z0, x1, z1, y))
+        c += ["\tCOL_END()", "};", "",
               "const MacroObject %s_macro_objs[] = {" % pz, "\tMACRO_OBJECT_END(),", "};", ""]
         d_area = os.path.join(dossier, "area_%d" % z.index)
         os.makedirs(d_area, exist_ok=True)
         _ecrire(os.path.join(d_area, "collision.inc.c"), "\n".join(c))
 
         fond = ("GEO_BACKGROUND(%s, geo_skybox_main)" % z.fond) if z.fond else "GEO_BACKGROUND_COLOR(0x0001)"
-        geo.append(GEO_ZONE.format(p=pz, nom=nom, fond=fond, effets=z.effets))
+        eau = ("\n\t\t\t\t\tGEO_DISPLAY_LIST(LAYER_TRANSPARENT, %s_dl_eau)," % pz) if any(q.transparent and q.visible for q in z.quads) else ""
+        geo.append(GEO_ZONE.format(p=pz, nom=nom, fond=fond, effets=z.effets, eau=eau))
 
         sx, sy, sz, sa = z.spawn
         lignes = ["\tAREA(%d, %s_geo)," % (z.index, pz)]
@@ -471,7 +543,7 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
         if z.noeud_test is not None:
             lignes += [
                 "\t\tWARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (z.noeud_test, numero(niveau_lua), z.index, z.noeud_test),
-                "\t\t" + obj("MODEL_NONE", sx, sy, sz, "bhvInstantActiveWarp", z.noeud_test << 16, sa),
+                "\t\t" + obj("MODEL_NONE", sx, sy, sz, z.arrivee, z.noeud_test << 16, sa),
             ]
         lignes += ["\t\t" + w for w in z.warps]
         lignes += ["\t\t" + o for o in z.objets]
@@ -520,7 +592,7 @@ GEO_ZONE = """const GeoLayout {p}_geo[] = {{
 \t\t\tGEO_OPEN_NODE(),
 \t\t\t\tGEO_CAMERA(CAMERA_MODE_FREE_ROAM, 0, 0, 0, 0, -100, 0, geo_camera_main),
 \t\t\t\tGEO_OPEN_NODE(),
-\t\t\t\t\tGEO_DISPLAY_LIST(LAYER_OPAQUE, {p}_dl),
+\t\t\t\t\tGEO_DISPLAY_LIST(LAYER_OPAQUE, {p}_dl),{eau}
 \t\t\t\t\tGEO_RENDER_OBJ(),
 \t\t\t\t\tGEO_ASM({effets}, geo_envfx_main),
 \t\t\t\tGEO_CLOSE_NODE(),
@@ -591,6 +663,11 @@ def _nettoyer_ancien_format(nom):
 # ---------------------------------------------------------------------------
 # Les niveaux du mod
 # ---------------------------------------------------------------------------
+
+# Porte d'une zone du mod vers le château d'origine. Le noeud 0x03 (une porte du hall) sert de
+# signal : main.lua remplace la destination par la porte du château qui mène à cette zone et
+# fait ressortir Mario de cette porte.
+RETOUR_CHATEAU = "WARP_NODE(0x0A, LEVEL_CASTLE, 0x01, 0x03, WARP_NO_CHECKPOINT),"
 
 def salle_secrete():
     """Salle cachée sous le hall : une ascension de plateformes jusqu'à une
@@ -675,7 +752,7 @@ def galerie():
     # Porte vers le hall du château. On y arrive par warp_to_warpnode (DynOS), qui place
     # Mario 300 unités devant la face de la porte : elle doit donc être tournée vers la salle.
     hub.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
-    hub.warps.append("WARP_NODE(0x0A, LEVEL_CASTLE, 0x01, 0x20, WARP_NO_CHECKPOINT),")
+    hub.warps.append(RETOUR_CHATEAU)
     hub.porte("O", -1200, 0, -900, 0x0B, "E_MODEL_CASTLE_DOOR_1_STAR", vers_salle=True)
     hub.porte("E", -1200, 0, 900, 0x0C, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
     hub.porte("N", 0, 0, -3600, 0x0D, "E_MODEL_CASTLE_DOOR_3_STARS", vers_salle=True)
@@ -777,7 +854,7 @@ def galerie():
         tour.quads += bloc(px - 180, px + 180, h - 80, h, pz - 180, pz + 180, TEX["plateforme"], dessous=True)
     tour.quads += bloc(-300, 300, 3380, 3460, -300, 300, TEX["plateforme"], dessous=True)  # sommet
     tour.porte("S", 0, 0, 1100, 0x0A, "E_MODEL_CASTLE_METAL_DOOR", vers_salle=True)   # arrivée DynOS, comme la galerie
-    tour.warps.append("WARP_NODE(0x0A, LEVEL_CASTLE, 0x01, 0x20, WARP_NO_CHECKPOINT),")
+    tour.warps.append(RETOUR_CHATEAU)
     for (px, pz, h) in paliers[2::3]:
         tour.objets.append(obj("E_MODEL_YELLOW_COIN", px, h + 60, pz, "bhvYellowCoin"))
     tour.objets += [
@@ -811,7 +888,8 @@ def iles():
     Étoiles (cours « Vanish Cap », bits 1 à 3, le jeu d'origine n'utilise que le 0) :
       1. Au sommet de l'archipel (tour du nord)
       2. Les 8 pièces rouges
-      3. L'escalier secret : l'interrupteur violet de l'île ouest fait apparaître des blocs."""
+      3. L'escalier secret : l'interrupteur violet de l'île ouest fait apparaître des blocs espacés,
+         à enchaîner avant qu'ils ne disparaissent."""
     z = Zone(1, spawn=(0, 0, 450, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_GRASS",
              fond="BACKGROUND_BELOW_CLOUDS", terrain="TERRAIN_GRASS",
              ambiante=(0x80, 0x80, 0x80), diffuse=(0xFF, 0xFF, 0xF0))
@@ -823,7 +901,7 @@ def iles():
     z.quads += bloc(-1500, -700, -40, 0, -120, 120, TEX["planches"], dessous=True)
     z.quads += ile(-2500, -1500, -600, 600, 0, 400)                     # île ouest (interrupteur)
     # Escalier secret vers l'île de l'étoile 3 (blocs cachés, voir objets)
-    z.quads += ile(-2300, -1700, -2300, -1800, 700, 300, TEX["or"], TEX["pierre_ocre"])
+    z.quads += ile(-2300, -1700, -2700, -2200, 800, 300, TEX["or"], TEX["pierre_ocre"])
 
     # Chemin du nord : nuages, grande île, piliers, sommet
     z.quads += nuage(0, -1000, 100)
@@ -843,7 +921,7 @@ def iles():
         # Étoiles
         obj("E_MODEL_STAR", -400, 1750, -4350, "bhvStar", 1 << 24),
         obj("MODEL_NONE", 0, 350, -350, "bhvHiddenRedCoinStar", 2 << 24),
-        obj("E_MODEL_STAR", -2000, 900, -2050, "bhvStar", 3 << 24),
+        obj("E_MODEL_STAR", -2000, 1000, -2450, "bhvStar", 3 << 24),
         # Pièces rouges
         obj("E_MODEL_RED_COIN", -550, 60, -550, "bhvRedCoin"),
         obj("E_MODEL_RED_COIN", -1100, 60, 0, "bhvRedCoin"),
@@ -856,10 +934,9 @@ def iles():
         # Interrupteur violet et escalier caché (blocs temporaires)
         obj("E_MODEL_PURPLE_SWITCH", -2000, 0, 300, "bhvFloorSwitchHiddenObjects"),
         obj("E_MODEL_BREAKABLE_BOX", -2000, -60, -800, "bhvHiddenObject"),
-        obj("E_MODEL_BREAKABLE_BOX", -2000, 80, -1000, "bhvHiddenObject"),
-        obj("E_MODEL_BREAKABLE_BOX", -2000, 220, -1200, "bhvHiddenObject"),
-        obj("E_MODEL_BREAKABLE_BOX", -2000, 360, -1400, "bhvHiddenObject"),
-        obj("E_MODEL_BREAKABLE_BOX", -2000, 500, -1600, "bhvHiddenObject"),
+        obj("E_MODEL_BREAKABLE_BOX", -2000, 110, -1150, "bhvHiddenObject"),
+        obj("E_MODEL_BREAKABLE_BOX", -2000, 280, -1500, "bhvHiddenObject"),
+        obj("E_MODEL_BREAKABLE_BOX", -2000, 450, -1850, "bhvHiddenObject"),
         # Ennemis
         obj("E_MODEL_GOOMBA", 300, 0, -300, "bhvGoomba"),
         obj("E_MODEL_GOOMBA", 1200, 400, -2000, "bhvGoomba"),
@@ -880,10 +957,10 @@ def iles():
 
 
 def glacier():
-    """Le Glacier : un plateau enneigé, un lac gelé et une pyramide de glace.
+    """Le Glacier : un plateau enneigé, un lac gelé, une crevasse et une pyramide de glace.
     Étoiles (cours « Metal Cap », bits 1 à 3, le jeu d'origine n'utilise que le 0) :
-      1. Au sommet de la pyramide de glace
-      2. Les 8 pièces rouges
+      1. Sur l'aiguille de glace, au sommet de la pyramide (gradins hauts et glissants)
+      2. Les 8 pièces rouges (dont une sur un îlot flottant et une au fond de la crevasse)
       3. Les 5 secrets du glacier (l'étoile apparaît au-dessus du lac)."""
     z = Zone(1, spawn=(0, 0, 2100, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_SNOW",
              fond="BACKGROUND_SNOW_MOUNTAINS", effets="ENVFX_SNOW_NORMAL", terrain="TERRAIN_SNOW",
@@ -891,64 +968,237 @@ def glacier():
     sortie_vers_tableau(z, 0x32, 0x33)
     z.quads += vide_mortel(-7000, 7000, -7000, 7000)
 
-    N, C = TEX["neige"], TEX["roche_givre"]
+    N, C, G = TEX["neige"], TEX["roche_givre"], TEX["glace"]
     # Plateau principal (ouest), découpé autour du lac gelé
     z.quads += bloc(-2500, 1000, -600, 0, 600, 2500, N, tex_cote=C)          # sud
     z.quads += bloc(-2500, -2000, -600, 0, -1500, 600, N, tex_cote=C)        # bord ouest du lac
     z.quads += bloc(-500, 1000, -600, 0, -1500, 600, N, tex_cote=C)          # est du lac
-    z.quads += bloc(-2500, 1000, -600, 0, -2800, -1500, N, tex_cote=C)       # nord (pied de la pyramide)
-    z.quads += bloc(-2000, -500, -600, 0, -1500, 600, TEX["glace"], surface="SURFACE_ICE")   # lac gelé
-    # Plateau est, au-delà de la crevasse (pont de rondins)
-    z.quads += bloc(1700, 2800, -600, 0, -2800, 2500, N, tex_cote=C)
-    for i, zc in enumerate((1500, 1000, 500, 0)):
-        z.quads += bloc(1000, 1700, -50 - 20 * (i % 2), -20 * (i % 2), zc - 120, zc + 120, TEX["rondins"], dessous=True)
+    z.quads += bloc(-2500, 1000, -600, 0, -2900, -1500, N, tex_cote=C)       # nord (pied de la pyramide)
+    z.quads += bloc(-2000, -500, -600, 0, -1500, 600, G, surface="SURFACE_ICE")   # lac gelé
+    # Plateau est, au-delà de la crevasse
+    z.quads += bloc(1700, 2800, -600, 0, -2900, 2500, N, tex_cote=C)
+    # Pour traverser : un seul rondin étroit et glissant au sud, ou des blocs de glace au nord
+    z.quads += bloc(1000, 1700, -50, 0, 960, 1040, TEX["rondins"], dessous=True, surface="SURFACE_ICE")
+    for xc in (1170, 1350, 1530):
+        z.quads += bloc(xc - 50, xc + 50, -250, 0, -350, -250, G, dessous=True, surface="SURFACE_ICE")
+    # Corniche au fond de la crevasse (pièce rouge), et marches de glace pour remonter
+    z.quads += bloc(1000, 1200, -520, -480, -1300, -900, C, dessous=True)
+    for k, (xc, zc) in enumerate(((1350, -1100), (1550, -1100), (1550, -1350))):
+        haut = -380 + 130 * k
+        z.quads += bloc(xc - 70, xc + 70, haut - 40, haut, zc - 70, zc + 70, G, dessous=True)
 
-    # Pyramide de glace : 5 gradins de 200, de plus en plus glissants
-    for k in range(5):
-        dx = 1100 - 220 * k
-        surface = "SURFACE_ICE" if k >= 3 else "SURFACE_DEFAULT"
-        tex = TEX["cristal"] if k >= 3 else N
-        z.quads += bloc(-dx, dx, 0, 200 * (k + 1), -2700 + 60 * k, -1700 - 200 * k, tex, tex_cote=TEX["glace"], surface=surface)
-    # Pilier de neige (secret) et igloo de pierre
-    z.quads += bloc(-2300, -2100, 0, 600, 1900, 2100, N, tex_cote=C)
+    # Pyramide de glace : 4 gradins de 280 (il faut un double saut), étroits et glissants,
+    # puis une aiguille de glace qui porte l'étoile.
+    cx, cz = 250, -2200
+    for k, demi in enumerate((650, 500, 350, 200)):
+        surface = "SURFACE_DEFAULT" if k == 0 else "SURFACE_ICE"
+        tex = N if k == 0 else TEX["cristal"]
+        z.quads += bloc(cx - demi, cx + demi, 0, 280 * (k + 1), cz - demi, cz + demi, tex, tex_cote=G, surface=surface)
+    z.quads += bloc(cx - 60, cx + 60, 1120, 1370, cz - 60, cz + 60, TEX["cristal"], tex_cote=G, surface="SURFACE_ICE")
+
+    # Pilier de neige (accessible par deux blocs) et bloc de pierre sur le plateau est
+    z.quads += bloc(-2450, -2250, 0, 260, 1500, 1700, N, tex_cote=C)
+    z.quads += bloc(-2150, -1950, 0, 520, 1700, 1900, N, tex_cote=C)
+    z.quads += bloc(-2450, -2250, 0, 780, 1950, 2150, N, tex_cote=C)
     z.quads += bloc(2100, 2500, 0, 300, -2500, -2100, C)
+    # Îlot flottant au-dessus du vide, au sud-ouest (saut en longueur depuis le plateau)
+    z.quads += bloc(-3150, -2850, -200, 0, 900, 1200, N, dessous=True, tex_cote=C)
 
     z.objets += [
         # Étoiles
-        obj("E_MODEL_STAR", 0, 1250, -2500, "bhvStar", 1 << 24),
+        obj("E_MODEL_STAR", cx, 1520, cz, "bhvStar", 1 << 24),
         obj("MODEL_NONE", 0, 300, 1500, "bhvHiddenRedCoinStar", 2 << 24),
         obj("MODEL_NONE", -1250, 350, -450, "bhvHiddenStar", 3 << 24),
         # Pièces rouges
-        obj("E_MODEL_RED_COIN", -1800, 60, -1300, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", -700, 60, 400, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", -1250, 60, -450, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 1350, 60, 1000, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 1350, 60, 0, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 2600, 60, -2600, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 800, 660, -2050, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", -2400, 60, 2400, "bhvRedCoin"),
+        obj("E_MODEL_RED_COIN", -1250, 60, -450, "bhvRedCoin"),              # milieu du lac
+        obj("E_MODEL_RED_COIN", 1350, 60, 1000, "bhvRedCoin"),               # sur le rondin
+        obj("E_MODEL_RED_COIN", 1100, -420, -1100, "bhvRedCoin"),            # corniche de la crevasse
+        obj("E_MODEL_RED_COIN", cx + 425, 620, cz, "bhvRedCoin"),            # 2e gradin
+        obj("E_MODEL_RED_COIN", cx - 275, 900, cz - 275, "bhvRedCoin"),      # 3e gradin, derrière
+        obj("E_MODEL_RED_COIN", -3000, 60, 1050, "bhvRedCoin"),              # îlot flottant
+        obj("E_MODEL_RED_COIN", 2650, 60, -2750, "bhvRedCoin"),              # coin du plateau est
+        obj("E_MODEL_RED_COIN", -2350, 840, 2050, "bhvRedCoin"),             # sommet du pilier de neige
         # Les 5 secrets
-        obj("MODEL_NONE", -2200, 660, 2000, "bhvHiddenStarTrigger"),      # sur le pilier de neige
+        obj("MODEL_NONE", -2350, 840, 2050, "bhvHiddenStarTrigger"),      # sommet du pilier de neige
         obj("MODEL_NONE", 2300, 360, -2300, "bhvHiddenStarTrigger"),      # sur le bloc de pierre
-        obj("MODEL_NONE", 2600, 60, 2300, "bhvHiddenStarTrigger"),        # coin sud-est
-        obj("MODEL_NONE", -2350, 60, -2650, "bhvHiddenStarTrigger"),      # derrière la pyramide, ouest
-        obj("MODEL_NONE", 0, 1060, -2650, "bhvHiddenStarTrigger"),        # au sommet, derrière l'étoile
+        obj("MODEL_NONE", 1350, 60, -300, "bhvHiddenStarTrigger"),        # sur le bloc de glace du milieu
+        obj("MODEL_NONE", 1550, -160, -1350, "bhvHiddenStarTrigger"),     # marches de la crevasse
+        obj("MODEL_NONE", cx, 1180, cz + 150, "bhvHiddenStarTrigger"),    # dernier gradin
         # Ennemis et habitants
         obj("E_MODEL_MR_BLIZZARD", -1500, 0, 1500, "bhvMrBlizzard", 0x00010000),
         obj("E_MODEL_MR_BLIZZARD", 2200, 0, 1200, "bhvMrBlizzard", 0x00010000),
+        obj("E_MODEL_MR_BLIZZARD", 2300, 0, -1500, "bhvMrBlizzard", 0x00010000),
+        obj("E_MODEL_MR_BLIZZARD", -700, 0, -2600, "bhvMrBlizzard", 0x00010000),
         obj("E_MODEL_CHILL_BULLY", -1250, 0, -800, "bhvSmallChillBully"),
         obj("E_MODEL_CHILL_BULLY", -1000, 0, 0, "bhvSmallChillBully"),
+        obj("E_MODEL_CHILL_BULLY", -1600, 0, -200, "bhvSmallChillBully"),
         obj("E_MODEL_SPINDRIFT", 400, 0, -1100, "bhvSpindrift"),
         obj("E_MODEL_SPINDRIFT", 2200, 0, -500, "bhvSpindrift"),
+        obj("E_MODEL_SPINDRIFT", 2500, 0, 1800, "bhvSpindrift"),
         obj("E_MODEL_PENGUIN", 500, 0, 1800, "bhvSmallPenguin"),
-        obj("E_MODEL_1UP", 2600, 60, -2300, "bhv1Up"),
     ]
-    for (cx, cz) in ((0, 1700), (0, 1300), (0, 900), (-600, -1200), (600, -1200), (1350, 1500), (1350, 500), (2200, -1500)):
-        z.objets.append(obj("E_MODEL_YELLOW_COIN", cx, 60, cz, "bhvYellowCoin"))
+    for (x, zc) in ((0, 1700), (0, 1300), (0, 900), (-600, -1200), (600, -1300), (2200, -1500), (2200, 0), (2200, 800)):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", x, 60, zc, "bhvYellowCoin"))
     ecrire_niveau("glacier", "LEVEL_GLACIER", [z])
 
 
-NIVEAUX = [salle_secrete, galerie, iles, glacier]
+def fontaine():
+    """La Fontaine aux étoiles : un jardin clos autour d'un immense bassin, sous la fontaine de
+    la cour du château (on y entre par un pilonnage dans l'eau de la fontaine).
+    Étoiles (cours « Wing Mario over the Rainbow », bits 1 à 3, le jeu d'origine n'utilise que le 0) :
+      1. Au sommet de la vasque centrale (4 étages de 260, Amp et Fly Guys)
+      2. Les 8 pièces rouges (dont 3 au fond du bassin)
+      3. La grotte engloutie, par un trou au fond du bassin."""
+    z = Zone(1, spawn=(0, 700, 2700, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_WATER",
+             fond="BACKGROUND_OCEAN_SKY", terrain="TERRAIN_GRASS", arrivee="bhvSpinAirborneWarp",
+             ambiante=(0x80, 0x80, 0x88), diffuse=(0xFF, 0xFF, 0xF4))
+    z.warps += ["WARP_NODE(0xF0, LEVEL_CASTLE_COURTYARD, 0x01, 0x0A, WARP_NO_CHECKPOINT),",
+                "WARP_NODE(0xF1, LEVEL_CASTLE_COURTYARD, 0x01, 0x0B, WARP_NO_CHECKPOINT),"]
+    z.quads += vide_mortel(-7000, 7000, -7000, 7000, -3000)
+
+    H, B, D = TEX["herbe"], TEX["pierre"], TEX["dallage"]
+    BL, CO = TEX["encadrement"], TEX["corniche"]
+    J, BA, FOND, EAU = 3400, 1500, -1400, 40         # jardin ±J, bassin ±BA, fond du bassin, surface de l'eau
+    # Jardin : pelouse percée par le bassin, hauts murs de briques
+    z.quads += surface_trouee("y", 0, -J, J, -J, J, (0, 1, 0), H, [(-BA, BA, -BA, BA)])
+    for cote, (axe, n) in COTES.items():
+        fixe = {"N": -J, "S": J, "O": -J, "E": J}[cote]
+        z.quads += rect(axe, fixe, -J, J, 0, 900, n, B)
+    # Allées de dalles et margelle du bassin
+    z.quads += bloc(-200, 200, 0, 10, BA + 140, J, D)
+    z.quads += bloc(-BA - 140, BA + 140, 0, 80, BA, BA + 140, CO)
+    z.quads += bloc(-BA - 140, BA + 140, 0, 80, -BA - 140, -BA, CO)
+    z.quads += bloc(-BA - 140, -BA, 0, 80, -BA, BA, CO)
+    z.quads += bloc(BA, BA + 140, 0, 80, -BA, BA, CO)
+    # Parois du bassin (vues de l'intérieur) et fond percé du trou de la grotte
+    TROU = (900, 1150, 900, 1150)
+    for cote, (axe, n) in COTES.items():
+        fixe = {"N": -BA, "S": BA, "O": -BA, "E": BA}[cote]
+        z.quads += rect(axe, fixe, -BA, BA, FOND, 0, n, BL)
+    z.quads += surface_trouee("y", FOND, -BA, BA, -BA, BA, (0, 1, 0), D, [TROU])
+    # La grotte engloutie, sous le fond du bassin
+    GX0, GX1, GZ0, GZ1, GY = 200, 1300, 200, 1300, FOND - 700
+    g = piece(GX0, GX1, GY, FOND, GZ0, GZ1, plafond=False, tex_sol=TEX["roche"], tex_mur=TEX["roche"])
+    g += surface_trouee("y", FOND, GX0, GX1, GZ0, GZ1, (0, -1, 0), TEX["roche"], [TROU])
+    z.quads += g
+    # Surface de l'eau (deux faces : visible du dessus et du dessous)
+    for ny in (1, -1):
+        z.quads.append(Quad([(-BA, EAU, -BA), (BA, EAU, -BA), (BA, EAU, BA), (-BA, EAU, BA)], (0, ny, 0), TEX["eau"],
+                            solide=False, transparent=True))
+    z.eaux.append((-BA, -BA, BA, BA, EAU))
+
+    # La vasque centrale : 4 étages qui sortent de l'eau, et un socle pour l'étoile
+    for k, demi in enumerate((520, 380, 250, 130)):
+        haut = 400 + 260 * k
+        z.quads += bloc(-demi, demi, FOND, haut, -demi, demi, CO, tex_cote=BL)
+    # Nénuphars (plateformes flottantes) pour sortir de l'eau jusqu'au premier étage
+    for (x, zc, haut) in ((0, 1050, 110), (-450, 850, 200), (-850, 450, 290)):
+        z.quads += bloc(x - 110, x + 110, haut - 30, haut, zc - 110, zc + 110, H, dessous=True, tex_cote=TEX["terre"])
+
+    # Haies du jardin (blocs d'herbe) : on monte dessus pour les pièces
+    haies = [(-3000, -2200, 2200, 3000, 300), (2200, 3000, 2200, 3000, 300), (-3000, -2200, -3000, -2200, 500),
+             (2200, 3000, -3000, -2200, 300), (2600, 3000, -1800, -1400, 600)]
+    for (x0, x1, z0, z1, haut) in haies:
+        z.quads += bloc(x0, x1, 0, haut, z0, z1, H)
+    z.quads += bloc(-3000, -2600, 0, 250, -2000, -1600, H)   # marche vers la haute haie
+
+    z.objets += [
+        # Étoiles
+        obj("E_MODEL_STAR", 0, 1400, 0, "bhvStar", 1 << 24),
+        obj("MODEL_NONE", 0, 300, 2300, "bhvHiddenRedCoinStar", 2 << 24),
+        obj("E_MODEL_STAR", GX0 + 150, GY + 150, GZ0 + 150, "bhvStar", 3 << 24),
+        # Pièces rouges
+        obj("E_MODEL_RED_COIN", -1300, FOND + 60, -1300, "bhvRedCoin"),       # fond du bassin
+        obj("E_MODEL_RED_COIN", 1300, FOND + 60, -1300, "bhvRedCoin"),
+        obj("E_MODEL_RED_COIN", -1300, FOND + 60, 1300, "bhvRedCoin"),
+        obj("E_MODEL_RED_COIN", 450, 460, 0, "bhvRedCoin"),                   # 1er étage de la vasque
+        obj("E_MODEL_RED_COIN", 0, 980, -320, "bhvRedCoin"),                  # 3e étage
+        obj("E_MODEL_RED_COIN", -2600, 560, -2600, "bhvRedCoin"),             # haute haie
+        obj("E_MODEL_RED_COIN", 2800, 660, -1600, "bhvRedCoin"),              # colonne de haie
+        obj("E_MODEL_RED_COIN", 2600, 360, 2600, "bhvRedCoin"),               # haie sud-est
+        # Ennemis
+        obj("E_MODEL_AMP", 0, 780, 0, "bhvCirclingAmp", 2 << 16),   # rayon 400
+        obj("E_MODEL_FLYGUY", 300, 1300, 300, "bhvFlyGuy"),
+        obj("E_MODEL_FLYGUY", -300, 900, -300, "bhvFlyGuy"),
+        obj("E_MODEL_GOOMBA", -2000, 0, 2400, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 2000, 0, 2400, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 2400, 0, -2400, "bhvGoomba", 0x00010000),
+        obj("E_MODEL_BLACK_BOBOMB", -2400, 0, -1000, "bhvBobomb"),
+        obj("E_MODEL_BLACK_BOBOMB", 2400, 0, 0, "bhvBobomb"),
+        # Bonus
+        obj("E_MODEL_1UP", -2600, 360, 2600, "bhv1Up"),
+    ]
+    # Pièces jaunes : une allée, puis un chemin sous l'eau vers la grotte (pour reprendre son souffle)
+    for zc in (2900, 2500, 2100, 1800):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", 0, 60, zc, "bhvYellowCoin"))
+    for (x, y, zc) in ((1025, -300, 1025), (1025, -700, 1025), (1025, -1100, 1025), (1025, -1600, 1025),
+                       (700, -1900, 700), (450, -1950, 450), (-800, -1300, -800), (800, -1300, -800)):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", x, y, zc, "bhvYellowCoin"))
+    ecrire_niveau("fontaine", "LEVEL_FONTAINE", [z])
+
+
+def essais():
+    """Salles d'essai vides, une par porte « d'essai » du château : elles servent seulement à
+    vérifier que l'emplacement d'une future pièce convient. Chaque salle a une porte au sud
+    (noeud 0x0A) qui ramène devant la porte du château."""
+    murs = [TEX["mur"], TEX["pierre"], TEX["brique"], TEX["roche"]]
+    zones = []
+    for i in range(4):
+        z = Zone(i + 1, spawn=(0, 0, 0, 180), warps_defaut=False)
+        z.quads += piece(-900, 900, 0, 800, -1800, 600, ouvertures=[("S", 0, 0)], tex_mur=murs[i])
+        z.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_DOOR_0_STARS", vers_salle=True)
+        z.warps.append(RETOUR_CHATEAU)
+        zones.append(z)
+    ecrire_niveau("essais", "LEVEL_ESSAIS", zones)
+
+
+def ecrire_acteur(nom, quads, rayon=600):
+    """Écrit actors/<nom>/ : un modèle 3D (avec collisions) que main.lua pose dans les niveaux
+    du jeu d'origine (smlua_model_util_get_id("<nom>_geo"), smlua_collision_util_get("<nom>_collision"))."""
+    dossier = os.path.join(DOSSIER_MOD, "actors", nom)
+    os.makedirs(dossier, exist_ok=True)
+    modele, opaque, transp = _listes_affichage(nom, quads, (0x80, 0x80, 0x80), (0xFF, 0xFF, 0xFF))
+    revert = ["\tgsDPPipeSync(),", "\tgsSPTexture(65535, 65535, 0, 0, 0),",
+              "\tgsDPSetCombineLERP(0, 0, 0, SHADE, 0, 0, 0, ENVIRONMENT, 0, 0, 0, SHADE, 0, 0, 0, ENVIRONMENT),",
+              "\tgsDPSetEnvColor(255, 255, 255, 255),", "\tgsSPEndDisplayList(),"]
+    modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (nom, "\n".join(opaque + revert)))
+    _ecrire(os.path.join(dossier, "model.inc.c"), "\n".join(modele))
+    _ecrire(os.path.join(dossier, "geo.inc.c"),
+            "const GeoLayout %s_geo[] = {\n\tGEO_CULLING_RADIUS(%d),\n\tGEO_OPEN_NODE(),\n"
+            "\t\tGEO_DISPLAY_LIST(LAYER_OPAQUE, %s_dl),\n\tGEO_CLOSE_NODE(),\n\tGEO_END(),\n};\n" % (nom, rayon, nom))
+    index, verts, tris = {}, [], []
+    for q in quads:
+        if not q.solide:
+            continue
+        a_, b_, c_, d_ = q.ordonnes()
+        for t in ((a_, b_, c_), (a_, c_, d_)):
+            ids = []
+            for pt in t:
+                if pt not in index:
+                    index[pt] = len(verts)
+                    verts.append(pt)
+                ids.append(index[pt])
+            tris.append(ids)
+    c = ["const Collision %s_collision[] = {" % nom, "\tCOL_INIT(),", "\tCOL_VERTEX_INIT(%d)," % len(verts)]
+    c += ["\tCOL_VERTEX(%d, %d, %d)," % pt for pt in verts]
+    c += ["\tCOL_TRI_INIT(SURFACE_DEFAULT, %d)," % len(tris)]
+    c += ["\tCOL_TRI(%d, %d, %d)," % tuple(t) for t in tris]
+    c += ["\tCOL_TRI_STOP(),", "\tCOL_END(),", "};", ""]
+    _ecrire(os.path.join(dossier, "collision.inc.c"), "\n".join(c))
+    # Les .bin/.col compilés par le jeu seraient plus récents : on les supprime pour forcer la recompilation.
+    for f in os.listdir(os.path.join(DOSSIER_MOD, "actors")):
+        if f.startswith(nom) and (f.endswith(".bin") or f.endswith(".col")):
+            os.remove(os.path.join(DOSSIER_MOD, "actors", f))
+    print("Acteur '%s' : %d faces." % (nom, len(quads)))
+
+
+def acteurs():
+    """Encadrement posé autour des nouvelles portes dans le château d'origine (avec un fond noir :
+    ces portes sont contre un mur plein)."""
+    ecrire_acteur("cadre_porte", encadrement(fond_noir=True))
+
+
+NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, essais, acteurs]
 
 if __name__ == "__main__":
     for n in NIVEAUX:

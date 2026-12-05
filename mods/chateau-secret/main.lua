@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) et deux nouveaux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier). 12 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) et un niveau caché dans la fontaine de la cour. 15 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|fontaine, /porte galerie|tour|essai1-4
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -15,14 +15,6 @@ local DELAI_FRAPPES = 150   -- frames (30 par seconde)
 -- Étoiles de la salle secrète : bits 5 et 6 des étoiles secrètes du château.
 local ETOILE_BALCON = 5
 local ETOILE_ROUGES = 6
-
--- Nouvelles portes du hall, posées sur les deux murs diagonaux près de l'entrée.
--- x, z : charnière de la porte ; angle : orientation (en degrés), porte tournée vers le hall.
--- zone : salle de la Grande Galerie où mène la porte ; etoiles : étoiles nécessaires.
-local PORTES_HALL = {
-    { nom = "la Grande Galerie", x = -2056, z = 994, angle = 135, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0,  zone = 1 },
-    { nom = "la Tour",           x = 118,   z = 885, angle = 225, modele = E_MODEL_CASTLE_METAL_DOOR,  etoiles = 10, zone = 5 },
-}
 
 -- Portes verrouillées à l'intérieur de la galerie : [zone][noeud] = étoiles nécessaires.
 local PORTES_GALERIE = {
@@ -47,9 +39,6 @@ local TABLEAUX = {
 }
 local DEMI_LARGEUR_TABLEAU = 180
 
--- Noeud de warp du château réutilisé par les nouvelles portes (redirigé plus bas).
-local NOEUD_HALL = 0x20
-
 ---------------------------------------------------------------------------
 -- Déclaration des niveaux (dossiers dans levels/)
 ---------------------------------------------------------------------------
@@ -72,6 +61,47 @@ LEVEL_GLACIER = level_register("level_glacier_entry", COURSE_COTMC,
 TABLEAUX[1].niveau, TABLEAUX[1].cours = LEVEL_ILES, COURSE_VCUTM
 TABLEAUX[2].niveau, TABLEAUX[2].cours = LEVEL_GLACIER, COURSE_COTMC
 
+-- La fontaine de la cour emprunte le cours « Wing Mario over the Rainbow » (étoiles n°1 à 3).
+LEVEL_FONTAINE = level_register("level_fontaine_entry", COURSE_WMOTR,
+    "LA FONTAINE AUX ETOILES", "fontaine", 28000, 0x08, 0x08, 0x08)
+COURS_FONTAINE = COURSE_WMOTR
+
+-- Salles d'essai vides : seulement pour choisir l'emplacement de futures pièces.
+LEVEL_ESSAIS = level_register("level_essais_entry", COURSE_NONE,
+    "SALLES D'ESSAI", "essais", 20000, 0x28, 0x28, 0x28)
+
+---------------------------------------------------------------------------
+-- Les nouvelles portes posées dans le château d'origine
+---------------------------------------------------------------------------
+-- x, y, z : milieu du bas de la porte, contre le mur ; angle : direction vers la pièce (degrés).
+-- La porte est posée dans un encadrement de pierre (actors/cadre_porte) avec un fond noir.
+-- vers : niveau et zone du mod où mène la porte ; etoiles : étoiles nécessaires.
+-- Les salles d'essai sont vides : elles servent à choisir l'emplacement de futures pièces.
+PORTES = {
+    { cle = "galerie", nom = "la Grande Galerie", niveau = LEVEL_CASTLE, zone = 1, x = -2120, y = 0, z = 950, angle = 135,
+      modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_GALERIE, 1 } },
+    { cle = "tour", nom = "la Tour", niveau = LEVEL_CASTLE, zone = 1, x = 72, y = 0, z = 951, angle = 225,
+      modele = E_MODEL_CASTLE_METAL_DOOR, etoiles = 10, vers = { LEVEL_GALERIE, 5 } },
+    { cle = "essai1", nom = "Salle d'essai 1 : aile ouest du rez-de-chaussée", niveau = LEVEL_CASTLE, zone = 1,
+      x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ESSAIS, 1 } },
+    { cle = "essai2", nom = "Salle d'essai 2 : étage, salle ronde", niveau = LEVEL_CASTLE, zone = 2,
+      x = -2570, y = 1203, z = 2493, angle = 120, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ESSAIS, 2 } },
+    { cle = "essai3", nom = "Salle d'essai 3 : sous-sol, salle de l'est", niveau = LEVEL_CASTLE, zone = 3,
+      x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ESSAIS, 3 } },
+    { cle = "essai4", nom = "Salle d'essai 4 : cour, derrière la fontaine", niveau = LEVEL_CASTLE_COURTYARD, zone = 1,
+      x = 0, y = 0, z = -3839, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ESSAIS, 4 } },
+}
+
+-- Pour revenir dans le château d'origine, on arrive par une de ses portes (transition en cercle),
+-- puis Mario est replacé devant la bonne porte. Noeud d'une porte du jeu dans chaque zone :
+local NOEUD_ARRIVEE = {
+    [LEVEL_CASTLE] = { [1] = 0x03, [2] = 0x00, [3] = 0x00 },
+    [LEVEL_CASTLE_COURTYARD] = { [1] = 0x01 },
+}
+
+-- La fontaine de la cour : un pilonnage dans l'eau du bassin mène au niveau.
+local FONTAINE = { x = 0, z = -1740, rayon = 560 }
+
 ---------------------------------------------------------------------------
 -- Outils
 ---------------------------------------------------------------------------
@@ -82,7 +112,10 @@ local function angle_sm64(degres)
     return a
 end
 
+local lieu_force = nil   -- pendant HOOK_ON_WARP, gNetworkPlayers n'est pas encore à jour
+
 local function niveau_actuel()
+    if lieu_force ~= nil then return lieu_force[1], lieu_force[2] end
     local np = gNetworkPlayers[0]
     return np.currLevelNum, np.currAreaIndex
 end
@@ -117,6 +150,15 @@ local function etoiles_galerie()
     return n
 end
 
+local function etoiles_cours(cours)
+    local flags = save_file_get_star_flags(fichier(), cours - 1)
+    local n = 0
+    for bit = 1, 3 do
+        if a_le_bit(flags, bit) then n = n + 1 end
+    end
+    return n
+end
+
 local function etoiles_tableau(tb)
     local flags = save_file_get_star_flags(fichier(), tb.cours - 1)
     local n = 0
@@ -131,69 +173,132 @@ local function son(m, s)
 end
 
 ---------------------------------------------------------------------------
--- Les portes du hall
+-- Les nouvelles portes (encadrement + porte du jeu)
 ---------------------------------------------------------------------------
 
-local function porte_du_hall(o)
+local E_MODEL_CADRE_PORTE = smlua_model_util_get_id("cadre_porte_geo")
+local COL_CADRE_PORTE = smlua_collision_util_get("cadre_porte_collision")
+
+local function cadre_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.collisionData = COL_CADRE_PORTE
+    o.oCollisionDistance = 600
+    o.oDrawingDistance = 20000
+end
+
+local function cadre_boucle(o)
+    load_object_collision_model()
+end
+
+local id_bhvCadrePorte = hook_behavior(nil, OBJ_LIST_SURFACE, true, cadre_init, cadre_boucle, "bhvChateauCadrePorte")
+
+local RECUL_PORTE = 20   -- la porte est posée 20 unités devant le mur, dans l'encadrement
+
+-- Axes d'une porte : u le long du mur (vers la charnière : -u), f vers la pièce.
+local function axes(p)
+    local s, c = math.sin(math.rad(p.angle)), math.cos(math.rad(p.angle))
+    return c, -s, s, c   -- ux, uz, fx, fz
+end
+
+-- Position de l'objet porte : le modèle de porte du jeu est centré sur son origine.
+local function charniere(p)
+    local ux, uz, fx, fz = axes(p)
+    return p.x + RECUL_PORTE * fx, p.z + RECUL_PORTE * fz
+end
+
+local function portes_ici()
+    local niv, zone = niveau_actuel()
+    local liste = {}
+    for _, p in ipairs(PORTES) do
+        if p.niveau == niv and p.zone == zone then table.insert(liste, p) end
+    end
+    return liste
+end
+
+local function porte_de(o)
     if o == nil then return nil end
-    for _, p in ipairs(PORTES_HALL) do
-        if math.abs(o.oPosX - p.x) < 2 and math.abs(o.oPosZ - p.z) < 2 then
+    for _, p in ipairs(portes_ici()) do
+        local hx, hz = charniere(p)
+        if math.abs(o.oPosX - hx) < 2 and math.abs(o.oPosZ - hz) < 2 and math.abs(o.oPosY - p.y) < 2 then
             return p
         end
     end
     return nil
 end
 
-local function porte_existe(p)
+local function objet_porte(p)
     local o = obj_get_first_with_behavior_id(id_bhvDoorWarp)
     while o ~= nil do
-        if porte_du_hall(o) == p then return true end
+        if porte_de(o) == p then return o end
+        o = obj_get_next_with_same_behavior_id(o)
+    end
+    return nil
+end
+
+local function cadre_existe(p)
+    local o = obj_get_first_with_behavior_id(id_bhvCadrePorte)
+    while o ~= nil do
+        if math.abs(o.oPosX - p.x) < 2 and math.abs(o.oPosZ - p.z) < 2 and math.abs(o.oPosY - p.y) < 2 then return true end
         o = obj_get_next_with_same_behavior_id(o)
     end
     return false
 end
 
-local function poser_portes_du_hall()
-    for _, p in ipairs(PORTES_HALL) do
-        if not porte_existe(p) then
-            local yaw = angle_sm64(p.angle)
-            spawn_non_sync_object(id_bhvDoorWarp, p.modele, p.x, 0, p.z, function(o)
-                o.oFaceAngleYaw = yaw
-                o.oMoveAngleYaw = yaw
-                o.oBehParams = NOEUD_HALL << 16
-                o.oBehParams2ndByte = NOEUD_HALL
+local function poser_portes()
+    for _, p in ipairs(portes_ici()) do
+        local yaw = angle_sm64(p.angle)
+        if not cadre_existe(p) then
+            spawn_non_sync_object(id_bhvCadrePorte, E_MODEL_CADRE_PORTE, p.x, p.y, p.z, function(o)
+                o.oFaceAngleYaw, o.oMoveAngleYaw = yaw, yaw
+            end)
+        end
+        if objet_porte(p) == nil then
+            local hx, hz = charniere(p)
+            spawn_non_sync_object(id_bhvDoorWarp, p.modele, hx, p.y, hz, function(o)
+                o.oFaceAngleYaw, o.oMoveAngleYaw = yaw, yaw
+                o.oBehParams = 0x0A << 16
+                o.oBehParams2ndByte = 0x0A
             end)
         end
     end
 end
 
--- Place Mario face au hall, juste devant une porte.
-local function placer_devant(m, p)
-    local s, c = math.sin(math.rad(p.angle)), math.cos(math.rad(p.angle))
-    local cx, cz = p.x + 77 * c, p.z - 77 * s      -- milieu de la porte
-    m.pos.x = cx + 220 * s
-    m.pos.y = 0
-    m.pos.z = cz + 220 * c
+local function porte_vers(niv, zone)
+    for _, p in ipairs(PORTES) do
+        if p.vers[1] == niv and p.vers[2] == zone then return p end
+    end
+    return nil
+end
+
+-- Mario ressort d'une porte : placé devant elle, dos à la porte, qui s'ouvre et se referme derrière lui.
+local function sortir_par(m, o, distance)
+    local yaw = o.oFaceAngleYaw
+    local fx, fz = sins(yaw), coss(yaw)
+    m.pos.x = o.oPosX + distance * fx
+    m.pos.z = o.oPosZ + distance * fz
+    m.pos.y = o.oPosY
     vec3f_set(m.vel, 0, 0, 0)
     m.forwardVel = 0
-    m.faceAngle.y = angle_sm64(p.angle)
-    set_mario_action(m, ACT_IDLE, 0)
-    if m.area ~= nil and m.area.camera ~= nil then
-        reset_camera(m.area.camera)
-    end
+    m.faceAngle.y = yaw
+    m.usedObj = o
+    set_mario_action(m, ACT_WARP_DOOR_SPAWN, 1)
+    if m.area ~= nil and m.area.camera ~= nil then reset_camera(m.area.camera) end
 end
 
 ---------------------------------------------------------------------------
 -- Redirection des warps
 ---------------------------------------------------------------------------
 
-local retour = nil        -- porte du hall devant laquelle replacer Mario
-local attenteRetour = 0
+local retour = nil        -- porte du château d'origine par laquelle Mario doit ressortir
+local arrivee = nil       -- { niveau, zone } : Mario doit ressortir de la porte 0x0A de cette zone du mod
 
 -- Les scripts de niveau désignent nos niveaux par leur numéro attendu (voir NUMEROS dans
 -- outils/generer_salle.py). Si un autre mod a décalé les numéros, on corrige ici.
-local NUMEROS_PREVUS = { [50] = LEVEL_SALLE_SECRETE, [51] = LEVEL_GALERIE, [52] = LEVEL_ILES, [53] = LEVEL_GLACIER }
+local NUMEROS_PREVUS = { [50] = LEVEL_SALLE_SECRETE, [51] = LEVEL_GALERIE, [52] = LEVEL_ILES, [53] = LEVEL_GLACIER,
+                         [54] = LEVEL_FONTAINE, [55] = LEVEL_ESSAIS }
+local NOS_NIVEAUX = {}
 for prevu, reel in pairs(NUMEROS_PREVUS) do
+    NOS_NIVEAUX[reel] = true
     if prevu ~= reel then
         log_to_console(string.format("Chateau Secret : niveau %d attendu, %d obtenu (corrige automatiquement)", prevu, reel))
     end
@@ -210,47 +315,83 @@ local function before_warp(destLevel, destArea, destWarpNode, arg)
         return { destLevel = niv, destArea = zone, destWarpNode = 0x0A }
     end
 
-    -- Passage vers un de nos niveaux, dont le numéro a été décalé par un autre mod.
-    local reel = NUMEROS_PREVUS[destLevel]
-    if reel ~= nil and reel ~= destLevel and (niv == reel or niv == LEVEL_GALERIE or niv == LEVEL_ILES or niv == LEVEL_GLACIER) then
-        return { destLevel = reel, destArea = destArea, destWarpNode = destWarpNode }
+    -- Sortie par une porte du mod vers le château d'origine : on ressort par la bonne porte.
+    if NOS_NIVEAUX[niv] and (destLevel == LEVEL_CASTLE or destLevel == LEVEL_CASTLE_COURTYARD) and destWarpNode == 0x03 then
+        local p = porte_vers(niv, zone)
+        if p ~= nil then
+            retour = p
+            return { destLevel = p.niveau, destArea = p.zone, destWarpNode = NOEUD_ARRIVEE[p.niveau][p.zone] }
+        end
     end
 
-    -- Sortie de la galerie vers le hall : on retient la porte d'où l'on revient.
-    if niv == LEVEL_GALERIE and destLevel == LEVEL_CASTLE and destWarpNode == NOEUD_HALL then
-        for _, p in ipairs(PORTES_HALL) do
-            if p.zone == zone then
-                retour = p
-                attenteRetour = 2
-            end
-        end
+    -- Passage vers un de nos niveaux, dont le numéro a été décalé par un autre mod.
+    local reel = NUMEROS_PREVUS[destLevel]
+    if reel ~= nil and reel ~= destLevel and NOS_NIVEAUX[niv] then
+        return { destLevel = reel, destArea = destArea, destWarpNode = destWarpNode }
     end
     return nil
 end
 
 hook_event(HOOK_BEFORE_WARP, before_warp)
 
+-- Juste après un changement de lieu : Mario ressort de la bonne porte.
+local attenteSortie = 0
+
+local function apres_warp(niv, zone)
+    local m = gMarioStates[0]
+    if retour == nil and arrivee == nil then return end
+    attenteSortie = attenteSortie + 1
+    if attenteSortie > 300 then retour, arrivee, attenteSortie = nil, nil, 0 return end
+    if retour ~= nil then
+        if retour.niveau == niv and retour.zone == zone then
+            poser_portes()
+            local o = objet_porte(retour)
+            if o ~= nil then
+                sortir_par(m, o, 300)
+                retour, attenteSortie = nil, 0
+            end
+        end
+    end
+    if arrivee ~= nil then
+        if arrivee[1] == niv and arrivee[2] == zone then
+            local o = obj_get_first_with_behavior_id(id_bhvDoorWarp)
+            while o ~= nil and o.oBehParams2ndByte ~= 0x0A do o = obj_get_next_with_same_behavior_id(o) end
+            if o ~= nil then
+                sortir_par(m, o, 300)
+                play_transition(WARP_TRANSITION_FADE_FROM_CIRCLE, 16, 0, 0, 0)
+                arrivee, attenteSortie = nil, 0
+            end
+        end
+    end
+end
+
+-- (le niveau et la zone d'arrivée sont donnés par le jeu : gNetworkPlayers n'est pas encore à jour)
+hook_event(HOOK_ON_WARP, function(typeWarp, niv, zone, noeud, arg)
+    lieu_force = { niv, zone }
+    apres_warp(niv, zone)
+    lieu_force = nil
+end)
+
 ---------------------------------------------------------------------------
--- Portes verrouillées par des étoiles
+-- Portes verrouillées par des étoiles, et ouverture des nouvelles portes
 ---------------------------------------------------------------------------
 
 local delaiMessage = 0
 
 local function etoiles_requises(o)
     local niv, zone = niveau_actuel()
-    if niv == LEVEL_CASTLE then
-        local p = porte_du_hall(o)
-        return p and p.etoiles or 0
-    elseif niv == LEVEL_GALERIE then
+    local p = porte_de(o)
+    if p ~= nil then return p.etoiles end
+    if niv == LEVEL_GALERIE then
         local t = PORTES_GALERIE[zone]
         return t and t[o.oBehParams2ndByte] or 0
     end
     return 0
 end
 
--- Ouverture d'une porte du hall. Ces portes sont posées contre un mur plein : l'animation
--- normale (Mario pousse la porte et avance à travers) le ferait sortir du château. On joue
--- donc nous-mêmes la séquence : la porte s'ouvre, l'écran se ferme, puis le warp.
+-- Les nouvelles portes du château sont posées contre un mur plein : l'animation normale
+-- (Mario pousse la porte et la traverse) le ferait sortir du château. On joue donc nous-mêmes
+-- la séquence : la porte bascule vers le passage sombre, Mario s'avance, l'écran se ferme.
 local ouverture = nil
 
 local function allow_interact(m, o, interactType)
@@ -264,12 +405,11 @@ local function allow_interact(m, o, interactType)
         end
         return false
     end
-    local niv = niveau_actuel()
-    local p = (niv == LEVEL_CASTLE) and porte_du_hall(o) or nil
+    local p = porte_de(o)
     if p ~= nil then
         if ouverture == nil then
             ouverture = { porte = p, obj = o, t = 0 }
-            o.oInteractStatus = o.oInteractStatus | 0x20000   -- animation d'ouverture du jeu
+            o.oInteractStatus = o.oInteractStatus | 0x20000   -- la porte bascule vers le mur
         end
         return false
     end
@@ -279,21 +419,25 @@ end
 local function animer_ouverture(m)
     local ov = ouverture
     ov.t = ov.t + 1
-    m.forwardVel = 0
-    vec3f_set(m.vel, 0, 0, 0)
-    m.faceAngle.y = angle_sm64(ov.porte.angle + 180)     -- face à la porte
-    if m.action ~= ACT_WAITING_FOR_DIALOG then
-        set_mario_action(m, ACT_WAITING_FOR_DIALOG, 0)
+    local ux, uz, fx, fz = axes(ov.porte)
+    -- Mario marche vers le milieu de la porte
+    local cx, cz = ov.porte.x + 40 * fx, ov.porte.z + 40 * fz
+    m.faceAngle.y = atan2s(cz - m.pos.z, cx - m.pos.x)
+    if ov.t < 26 then
+        if m.action ~= ACT_WALKING then set_mario_action(m, ACT_WALKING, 0) end
+        m.forwardVel = 7
+    else
+        m.forwardVel = 0
     end
-    if ov.t == 14 then
+    if ov.t == 10 then
         play_transition(WARP_TRANSITION_FADE_INTO_CIRCLE, 16, 0, 0, 0)
-    elseif ov.t == 32 then
-        -- Un niveau de mod ne s'atteint depuis un autre niveau que par DynOS :
-        -- Mario ressort par la porte d'arrivée (noeud 0x0A, tournée vers la salle).
-        warp_to_warpnode(LEVEL_GALERIE, ov.porte.zone, 0, 0x0A)
-    elseif ov.t > 90 then
-        ouverture = nil   -- sécurité si le warp n'a pas eu lieu
+    elseif ov.t == 28 then
+        -- Mario attend dans le passage sombre ; à l'arrivée, apres_warp() le fait ressortir.
+        arrivee = { ov.porte.vers[1], ov.porte.vers[2] }
+        attenteSortie = 0
+        ouverture = nil
         set_mario_action(m, ACT_IDLE, 0)
+        warp_to_warpnode(ov.porte.vers[1], ov.porte.vers[2], 0, 0x0A)
     end
 end
 
@@ -394,6 +538,11 @@ local function annoncer_salle(niv, zone)
                 djui_popup_create(tb.nom .. "\n" .. etoiles_tableau(tb) .. " / 3 étoiles trouvées", 2)
             end
         end
+    elseif niv == LEVEL_FONTAINE then
+        djui_popup_create("La Fontaine aux étoiles\n" .. etoiles_cours(COURS_FONTAINE) .. " / 3 étoiles trouvées", 2)
+    elseif niv == LEVEL_ESSAIS then
+        local p = porte_vers(niv, zone)
+        djui_popup_create((p and p.nom or "Salle d'essai") .. "\n(salle vide : emplacement à valider)", 3)
     elseif niv == LEVEL_GALERIE and SALLES[zone] ~= nil then
         local s = SALLES[zone]
         local texte = s.nom
@@ -407,6 +556,45 @@ local function annoncer_salle(niv, zone)
     end
 end
 
+-- La fontaine de la cour : des étincelles dans le bassin, et un pilonnage dans l'eau mène au niveau.
+local plongeonFontaine = 0
+
+local function fontaine(m)
+    local dx, dz = m.pos.x - FONTAINE.x, m.pos.z - FONTAINE.z
+    local dans_bassin = dx * dx + dz * dz <= FONTAINE.rayon * FONTAINE.rayon and m.pos.y < 100
+    if plongeonFontaine > 0 then
+        plongeonFontaine = plongeonFontaine + 1
+        vec3f_set(m.vel, 0, 0, 0)
+        if plongeonFontaine == 24 then
+            warp_to_warpnode(LEVEL_FONTAINE, 1, 0, 0x0A)
+        elseif plongeonFontaine > 90 then
+            plongeonFontaine = 0
+            set_mario_action(m, ACT_IDLE, 0)
+        end
+        return
+    end
+    -- On entre dans le niveau par un pilonnage dans l'eau du bassin (ou en touchant le fond à la nage).
+    local sous_eau = (m.action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED
+    local pilonnage = (m.action == ACT_GROUND_POUND_LAND and actionPrecedente ~= ACT_GROUND_POUND_LAND)
+        or (sous_eau and actionPrecedente == ACT_GROUND_POUND)
+        or (sous_eau and m.pos.y - m.floorHeight < 25)
+    if dans_bassin and pilonnage then
+        plongeonFontaine = 1
+        son(m, SOUND_MENU_STAR_SOUND)
+        set_mario_action(m, ACT_DISAPPEARED, 0)
+        play_transition(WARP_TRANSITION_FADE_INTO_COLOR, 20, 0x60, 0xA0, 0xFF)
+        return
+    end
+    scintillement = scintillement + 1
+    if scintillement >= 60 then
+        scintillement = 0
+        local a = math.random() * math.pi * 2
+        local r = math.random(150, FONTAINE.rayon - 60)
+        spawn_non_sync_object(id_bhvSparkleSpawn, E_MODEL_NONE,
+            FONTAINE.x + r * math.cos(a), -20, FONTAINE.z + r * math.sin(a), nil)
+    end
+end
+
 local function mario_update(m)
     if m.playerIndex ~= 0 then return end
     if delaiMessage > 0 then delaiMessage = delaiMessage - 1 end
@@ -415,8 +603,12 @@ local function mario_update(m)
     if niv ~= dernierNiveau or zone ~= derniereZone then
         dernierNiveau, derniereZone = niv, zone
         verifPortes = 0
+        ouverture = nil
         annoncer_salle(niv, zone)
     end
+    -- Sortie par une porte après un changement de lieu (les warps de DynOS n'appellent pas
+    -- HOOK_ON_WARP : on vérifie donc aussi ici).
+    apres_warp(niv, zone)
 
     if niv == LEVEL_GALERIE and zone == 1 then
         tableaux(m)
@@ -425,7 +617,7 @@ local function mario_update(m)
     end
 
     if ouverture ~= nil then
-        if dans_le_hall() then
+        if porte_de(ouverture.obj) == ouverture.porte then
             animer_ouverture(m)
             actionPrecedente = m.action
             return
@@ -433,27 +625,19 @@ local function mario_update(m)
         ouverture = nil
     end
 
+    -- (Re)pose les nouvelles portes si besoin (au chargement et toutes les secondes).
+    if verifPortes <= 0 then
+        poser_portes()
+        verifPortes = 30
+    end
+    verifPortes = verifPortes - 1
+
     if dans_le_hall() then
-        -- (Re)pose les portes du hall si besoin (au chargement et toutes les secondes).
-        if verifPortes <= 0 then
-            poser_portes_du_hall()
-            verifPortes = 30
-        end
-        verifPortes = verifPortes - 1
-
-        -- Retour depuis la galerie : Mario réapparaît devant la bonne porte.
-        if retour ~= nil then
-            if attenteRetour > 0 then
-                attenteRetour = attenteRetour - 1
-            else
-                placer_devant(m, retour)
-                retour = nil
-            end
-        end
-
         secret_du_hall(m)
-    elseif retour ~= nil and niv ~= LEVEL_GALERIE then
-        retour = nil
+    elseif niv == LEVEL_CASTLE_COURTYARD then
+        fontaine(m)
+    else
+        plongeonFontaine = 0
     end
 
     actionPrecedente = m.action
@@ -494,13 +678,30 @@ end
 hook_chat_command("secret", "[pos|go] Position de Mario, ou aller à la salle secrète", commande_secret)
 hook_chat_command("aile", "[1-5] Aller dans une salle de la nouvelle aile", commande_aile)
 
-hook_chat_command("niveau", "[iles|glacier] Aller dans un des nouveaux niveaux", function(msg)
+hook_chat_command("niveau", "[iles|glacier|fontaine] Aller dans un des nouveaux niveaux", function(msg)
     for _, tb in ipairs(TABLEAUX) do
         if msg == tb.cle then
             warp_to_warpnode(tb.niveau, 1, 0, 0x0A)
             return true
         end
     end
-    djui_chat_message_create("Utilisation : /niveau iles  ou  /niveau glacier")
+    if msg == "fontaine" then
+        warp_to_warpnode(LEVEL_FONTAINE, 1, 0, 0x0A)
+        return true
+    end
+    djui_chat_message_create("Utilisation : /niveau iles, /niveau glacier ou /niveau fontaine")
+    return true
+end)
+
+-- Aller devant une des nouvelles portes du château (pour vérifier leur emplacement).
+hook_chat_command("porte", "[galerie|tour|essai1-4] Aller devant une des nouvelles portes du château", function(msg)
+    for _, p in ipairs(PORTES) do
+        if msg == p.cle then
+            retour = p
+            warp_to_warpnode(p.niveau, p.zone, 0, NOEUD_ARRIVEE[p.niveau][p.zone])
+            return true
+        end
+    end
+    djui_chat_message_create("Utilisation : /porte galerie, tour, essai1, essai2, essai3 ou essai4")
     return true
 end)

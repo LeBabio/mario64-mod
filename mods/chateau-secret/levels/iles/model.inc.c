@@ -44,6 +44,7 @@ Gfx iles_z1_tri_0[] = {
 Gfx mat_iles_z1_0[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
 	gsDPLoadTextureBlock(grass_09005800, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(iles_z1_lights),
@@ -217,6 +218,7 @@ Gfx iles_z1_tri_1[] = {
 Gfx mat_iles_z1_1[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
 	gsDPLoadTextureBlock(grass_09004800, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(iles_z1_lights),
@@ -271,6 +273,7 @@ Gfx iles_z1_tri_2[] = {
 Gfx mat_iles_z1_2[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
 	gsDPLoadTextureBlock(grass_09006800, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(iles_z1_lights),
@@ -278,10 +281,10 @@ Gfx mat_iles_z1_2[] = {
 };
 
 Vtx iles_z1_vtx_3[4] = {
-	{{{-2300, 700, -1800}, 0, {-9200, -7200}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-1700, 700, -1800}, 0, {-6800, -7200}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-1700, 700, -2300}, 0, {-6800, -9200}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-2300, 700, -2300}, 0, {-9200, -9200}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-2300, 800, -2200}, 0, {-9200, -8800}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-1700, 800, -2200}, 0, {-6800, -8800}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-1700, 800, -2700}, 0, {-6800, -10800}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-2300, 800, -2700}, 0, {-9200, -10800}, {0x00, 0x7F, 0x00, 0xFF}}},
 };
 
 Gfx iles_z1_tri_3[] = {
@@ -294,6 +297,7 @@ Gfx iles_z1_tri_3[] = {
 Gfx mat_iles_z1_3[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
 	gsDPLoadTextureBlock(generic_09000800, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(iles_z1_lights),
@@ -301,26 +305,26 @@ Gfx mat_iles_z1_3[] = {
 };
 
 Vtx iles_z1_vtx_4[112] = {
-	{{{-2300, 400, -2300}, 0, {-9200, -1600}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{-2300, 400, -1800}, 0, {-7200, -1600}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{-2300, 700, -1800}, 0, {-7200, -2800}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{-2300, 700, -2300}, 0, {-9200, -2800}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{-1700, 700, -2300}, 0, {-9200, -2800}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1700, 700, -1800}, 0, {-7200, -2800}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1700, 400, -1800}, 0, {-7200, -1600}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1700, 400, -2300}, 0, {-9200, -1600}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-2300, 700, -2300}, 0, {-9200, -2800}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{-1700, 700, -2300}, 0, {-6800, -2800}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{-1700, 400, -2300}, 0, {-6800, -1600}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{-2300, 400, -2300}, 0, {-9200, -1600}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{-2300, 400, -1800}, 0, {-9200, -1600}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{-1700, 400, -1800}, 0, {-6800, -1600}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{-1700, 700, -1800}, 0, {-6800, -2800}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{-2300, 700, -1800}, 0, {-9200, -2800}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{-2300, 400, -2300}, 0, {-9200, -9200}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-1700, 400, -2300}, 0, {-6800, -9200}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-1700, 400, -1800}, 0, {-6800, -7200}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-2300, 400, -1800}, 0, {-9200, -7200}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-2300, 500, -2700}, 0, {-10800, -2000}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-2300, 500, -2200}, 0, {-8800, -2000}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-2300, 800, -2200}, 0, {-8800, -3200}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-2300, 800, -2700}, 0, {-10800, -3200}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-1700, 800, -2700}, 0, {-10800, -3200}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1700, 800, -2200}, 0, {-8800, -3200}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1700, 500, -2200}, 0, {-8800, -2000}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1700, 500, -2700}, 0, {-10800, -2000}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-2300, 800, -2700}, 0, {-9200, -3200}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{-1700, 800, -2700}, 0, {-6800, -3200}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{-1700, 500, -2700}, 0, {-6800, -2000}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{-2300, 500, -2700}, 0, {-9200, -2000}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{-2300, 500, -2200}, 0, {-9200, -2000}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{-1700, 500, -2200}, 0, {-6800, -2000}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{-1700, 800, -2200}, 0, {-6800, -3200}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{-2300, 800, -2200}, 0, {-9200, -3200}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{-2300, 500, -2700}, 0, {-9200, -10800}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-1700, 500, -2700}, 0, {-6800, -10800}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-1700, 500, -2200}, 0, {-6800, -8800}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-2300, 500, -2200}, 0, {-9200, -8800}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{1350, 600, -2850}, 0, {5400, -11400}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{1650, 600, -2850}, 0, {6600, -11400}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{1650, 600, -3150}, 0, {6600, -12600}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -485,6 +489,7 @@ Gfx iles_z1_tri_4[] = {
 Gfx mat_iles_z1_4[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
 	gsDPLoadTextureBlock(grass_09007000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(iles_z1_lights),
@@ -614,6 +619,7 @@ Gfx iles_z1_tri_5[] = {
 Gfx mat_iles_z1_5[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
 	gsDPLoadTextureBlock(grass_0900A800, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(iles_z1_lights),

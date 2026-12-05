@@ -11,12 +11,12 @@ Un pistolet à portails inspiré de Portal, **à la première personne**, utilis
 
 | Commande | Effet |
 |---|---|
-| **R**, clic gauche, ou X (manette) | tirer le portail **bleu** |
-| **T**, clic droit, ou Y (manette) | tirer le portail **orange** |
+| **R** (ou X à la manette) | tirer le portail **bleu** |
+| **T** (ou Y à la manette) | tirer le portail **orange** |
 | **X + Y** ensemble, ou `/portails effacer` | effacer ses portails |
 | `/portails vue` | basculer entre la 1re et la 3e personne |
 
-Les touches R et T et la **vue à travers les portails** demandent la **version modifiée du jeu** (voir plus bas). Avec la version officielle, le mod marche quand même : on tire à la souris ou avec X / Y, et l'intérieur des portails est un vortex coloré.
+Les clics de la souris ne tirent pas. Les touches R et T et la **vue à travers les portails** demandent la **version modifiée du jeu** (voir plus bas). Avec la version officielle, le mod marche quand même : on tire avec X / Y, et l'intérieur des portails est un vortex coloré.
 
 **Comment ça marche :**
 - **Visée** : on vise avec la caméra. Le viseur au centre de l'écran montre deux crochets, pleins quand le portail correspondant est posé.
@@ -60,7 +60,28 @@ Le **château d'origine est conservé tel quel** : mêmes salles, mêmes tableau
 - **Deux nouvelles portes** sur les murs diagonaux, de part et d'autre de l'entrée :
   - à gauche : **la Grande Galerie**, en accès libre ;
   - à droite : **la Tour**, une porte de métal qui demande **10 étoiles**.
+- Les nouvelles portes sont posées dans un **encadrement de pierre blanche** (montants, linteau, corniche, clé de voûte, socles). Elles s'ouvrent vers un passage sombre, et on en ressort comme d'une porte du jeu d'origine : Mario apparaît devant la porte, qui se referme derrière lui.
 - **Le secret :** au centre du hall, sur l'emblème au sol, fais **3 pilonnages de suite**.
+
+### Les salles d'essai (portes à valider)
+Quatre portes mènent à des **salles vides**. Elles servent seulement à choisir l'emplacement de futures pièces : dis-moi lesquelles te plaisent, et où les déplacer sinon. `/porte essai1` à `/porte essai4` t'emmène devant chacune.
+
+| Porte | Emplacement |
+|---|---|
+| `essai1` | rez-de-chaussée, aile ouest (salle au tapis rouge, à côté du tableau) |
+| `essai2` | 1er étage, salle ronde aux nuages, à droite du tableau |
+| `essai3` | sous-sol, salle de l'est (près du bassin) |
+| `essai4` | cour du château, au fond, derrière la fontaine, entre les deux panneaux |
+
+### La Fontaine aux étoiles (3 étoiles)
+Dans la cour du château, **fais un pilonnage dans l'eau de la fontaine** (ou plonge jusqu'au fond) : on est aspiré dans un nouveau niveau, un jardin clos autour d'un immense bassin.
+1. **Le sommet de la vasque** : 4 étages de 260 (il faut des doubles sauts), avec un Amp qui tourne et des Maskass volants. On sort de l'eau par les nénuphars.
+2. **Les 8 pièces rouges** : 3 au fond du bassin, 2 sur la vasque, 3 sur les haies du jardin.
+3. **La grotte engloutie** : un trou dans le fond du bassin mène à une grotte sous l'eau. Des pièces jalonnent le chemin pour reprendre son souffle.
+
+Quand on prend une étoile ou qu'on perd une vie, on revient dans la cour, devant la fontaine. Les étoiles utilisent les emplacements libres du cours « Mario ailé sur l'arc-en-ciel » (n°1 à 3).
+
+![Portes encadrées, salle d'essai, Fontaine aux étoiles, Glacier et Îles](docs/portes_fontaine.png)
 
 ### La salle secrète (2 étoiles)
 - Une ascension de plateformes jusqu'à une étoile.
@@ -82,14 +103,16 @@ Deux grands tableaux sont accrochés dans la Grande Galerie. **Saute dedans** co
 
 | Tableau | Accès | Les 3 étoiles |
 |---|---|---|
-| **Les Îles du Ciel** (mur gauche) | libre | 1. Le sommet de la grande île, au-dessus des nuages · 2. Les 8 pièces rouges · 3. L'interrupteur violet de l'île ouest fait apparaître un escalier de blocs vers l'île dorée |
-| **Le Glacier** (mur droit) | 2 étoiles | 1. Le sommet de la pyramide de glace · 2. Les 8 pièces rouges · 3. Les 5 secrets autour du lac gelé |
+| **Les Îles du Ciel** (mur gauche) | libre | 1. Le sommet de la grande île, au-dessus des nuages · 2. Les 8 pièces rouges · 3. L'interrupteur violet de l'île ouest fait apparaître 4 blocs **espacés** (il faut sauter de l'un à l'autre avant qu'ils disparaissent) vers l'île dorée, plus haute et plus loin |
+| **Le Glacier** (mur droit) | 2 étoiles | 1. Une **aiguille de glace** au sommet de la pyramide : 4 gradins de 280 (double saut obligatoire), étroits et **glissants** · 2. Les 8 pièces rouges, dont une sur un îlot flottant, une au fond de la crevasse et une au sommet d'un pilier de neige · 3. Les 5 secrets, dans des endroits difficiles (pilier, crevasse, blocs de glace, dernier gradin) |
+
+Le Glacier est plus dur qu'avant : pour franchir la crevasse, il n'y a plus qu'**un seul rondin étroit et glissant**, ou une rangée de **petits blocs de glace**. Il y a aussi plus d'ennemis (4 Mr Blizzard, 3 Bullies, 3 Tourbillons).
 
 Ennemis : Goombas (dont un géant), Bob-ombs, Maskass volants et un Amp dans les îles ; Mr Blizzard, Bullies des glaces, Tourbillons et un pingouin sur le glacier. Il y a des pièces et un champignon 1-up dans chaque niveau.
 
 ![Les tableaux et les deux niveaux](docs/niveaux_tableaux.png)
 
-Au total, le mod ajoute **12 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (tableaux). Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles) et « Casquette de métal » (Glacier) : le jeu d'origine n'y utilise que l'étoile n°0.
+Au total, le mod ajoute **15 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (tableaux) + 3 (fontaine). Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles) et « Casquette de métal » (Glacier) : le jeu d'origine n'y utilise que l'étoile n°0.
 
 ## Installation
 
@@ -111,7 +134,8 @@ Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 | `/secret go` | Va directement dans la salle secrète |
 | `/secret pos` | Affiche la position et l'angle de Mario |
 | `/aile 1` à `/aile 5` | Va dans une salle de l'aile : 1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour |
-| `/niveau iles` ou `/niveau glacier` | Va directement dans un niveau-tableau |
+| `/niveau iles`, `/niveau glacier` ou `/niveau fontaine` | Va directement dans un des nouveaux niveaux |
+| `/porte galerie`, `/porte tour`, `/porte essai1` à `/porte essai4` | Va devant une des nouvelles portes du château |
 
 ## Modifier ou créer des salles
 
@@ -174,7 +198,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les deux tableaux, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les deux tableaux, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il passe par les 4 salles d'essai, plonge dans la fontaine de la cour et prend l'étoile de la vasque, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 
@@ -182,10 +206,13 @@ Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `ch
 
 - **Un `WARP_NODE` ne doit pas utiliser de variable Lua** (`LEVEL_GALERIE`) : le compilateur de niveaux de sm64coopdx plante au chargement du mod. Le générateur écrit donc le numéro du niveau (50, 51), et `main.lua` corrige la destination si un autre mod a décalé les numéros.
 - **Un niveau de mod ne s'atteint depuis un autre niveau qu'avec `warp_to_warpnode` / `warp_to_level`** (DynOS), pas par un passage normal du jeu. Les passages entre salles d'un même niveau fonctionnent normalement.
-- **Derrière une porte, il faut un couloir** : l'animation « pousser/tirer » fait avancer Mario à travers la porte. Les portes du hall sont posées contre un mur plein, elles jouent donc leur propre séquence (ouverture, fondu, warp).
+- **Derrière une porte, il faut un couloir** : l'animation « pousser/tirer » fait avancer Mario à travers la porte. Les portes ajoutées au château sont posées contre un mur plein, elles jouent donc leur propre séquence (ouverture, fondu, warp).
+- **Le modèle de porte du jeu est centré sur son origine** (ce n'est pas la charnière). L'ancienne version plaçait l'objet à la charnière : les portes étaient décalées d'une demi-largeur.
+- **Retour au château par une porte** : la porte d'une zone du mod vise le noeud 0x03 du hall (une porte du jeu, donc transition en cercle). `main.lua` change la destination pour la bonne zone du château et replace Mario devant la bonne porte, avec l'animation de sortie du jeu.
+- **Les warps de DynOS (`warp_to_warpnode`) n'appellent pas toujours `HOOK_ON_WARP`**, et pendant ce hook `gNetworkPlayers` n'est pas encore à jour : `main.lua` vérifie donc aussi l'arrivée à chaque image.
 
 ## En cas de problème
 
 - **Un niveau n'apparaît pas ou le jeu affiche une erreur au chargement du mod :** ouvre la console (touche `F1`). Les erreurs DynOS y apparaissent avec le nom du fichier en cause.
-- **Une porte du hall est mal placée :** place-toi devant l'endroit voulu, tape `/secret pos`, puis ajuste `x`, `z` et `angle` dans `PORTES_HALL`.
+- **Une porte du château est mal placée :** place-toi contre le mur à l'endroit voulu, tape `/secret pos`, puis ajuste `x`, `y`, `z` et `angle` (direction vers la pièce) dans la table `PORTES` de `main.lua`.
 - **Mario ressort d'une porte dans un mur :** vérifie la règle des portes ci-dessus.

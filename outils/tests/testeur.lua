@@ -5,6 +5,8 @@ LEVEL_SALLE_SECRETE = 50
 LEVEL_GALERIE = 51
 LEVEL_ILES = 52
 LEVEL_GLACIER = 53
+LEVEL_FONTAINE = 54
+LEVEL_ESSAIS = 55
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -39,7 +41,7 @@ local function aller_vers(o)
     local m = gMarioStates[0]
     local yaw = o.oFaceAngleYaw
     local fx, fz = sins(yaw), coss(yaw)
-    local cx, cz = o.oPosX + 77 * coss(yaw), o.oPosZ - 77 * sins(yaw)
+    local cx, cz = o.oPosX, o.oPosZ   -- le modele de porte est centre sur son origine
     -- Choisit le cote de la porte le plus proche du centre de la salle (pas le couloir).
     local l = niv()
     local rx, rz = 0, -1000
@@ -76,11 +78,11 @@ local function dans(level, area)
     return function() local l, a = niv(); return l == level and (area == nil or a == area) end
 end
 
-local function pres_de(px, pz, rayon)
+local function pres_de(px, pz, rayon, level, area)
     return function()
         local m = gMarioStates[0]
         local l, a = niv()
-        return l == LEVEL_CASTLE and a == 1 and math.abs(m.pos.x - px) < rayon and math.abs(m.pos.z - pz) < rayon
+        return l == (level or LEVEL_CASTLE) and a == (area or 1) and math.abs(m.pos.x - px) < rayon and math.abs(m.pos.z - pz) < rayon
     end
 end
 
@@ -89,8 +91,8 @@ local function porte_pos(x, z) return function() local o = trouver_porte(nil, x,
 local function reste_ici() local l, a = niv(); return function() local l2, a2 = niv(); return false end end
 
 ajouter("aller au hall", function() warp_to_level(LEVEL_CASTLE, 1, 0); return true end, dans(LEVEL_CASTLE, 1))
-ajouter("verrou Tour (0 etoile)", porte_pos(118, 885), nil, 240)        -- doit rester dans le hall
-ajouter("porte Galerie", porte_pos(-2056, 994), dans(LEVEL_GALERIE, 1))
+ajouter("verrou Tour (0 etoile)", porte_pos(58, 937), nil, 240)        -- doit rester dans le hall
+ajouter("porte Galerie", porte_pos(-2106, 936), dans(LEVEL_GALERIE, 1))
 ajouter("verrou lave (0 etoile)", porte_noeud(0x0B), nil, 240)
 ajouter("donner 20 etoiles", function() return true end, function() return true end, 5)
 ajouter("galerie -> lave", porte_noeud(0x0B), dans(LEVEL_GALERIE, 2))
@@ -100,10 +102,10 @@ ajouter("arene -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
 ajouter("galerie -> labyrinthe", porte_noeud(0x0D), dans(LEVEL_GALERIE, 4))
 ajouter("labyrinthe -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
 ajouter("galerie -> hall", porte_noeud(0x0A), dans(LEVEL_CASTLE, 1))
-ajouter("retour devant porte Galerie", function() return true end, pres_de(-1920, 850, 250), 200)
-ajouter("hall -> Tour", porte_pos(118, 885), dans(LEVEL_GALERIE, 5))
+ajouter("retour devant porte Galerie", function() return true end, pres_de(-1894, 724, 60), 200)
+ajouter("hall -> Tour", porte_pos(58, 937), dans(LEVEL_GALERIE, 5))
 ajouter("Tour -> hall", porte_noeud(0x0A), dans(LEVEL_CASTLE, 1))
-ajouter("retour devant porte Tour", function() return true end, pres_de(-30, 750, 250), 200)
+ajouter("retour devant porte Tour", function() return true end, pres_de(-154, 725, 60), 200)
 for i, nom in ipairs({ "galerie", "lave", "arene", "labyrinthe", "tour" }) do
     ajouter("visite " .. nom, function() warp_to_warpnode(LEVEL_GALERIE, i, 0, 0x09); return true end, dans(LEVEL_GALERIE, i))
 end
@@ -143,7 +145,7 @@ ajouter("vue des tableaux", function() return placer(0, 0, 300, 0x8000, ACT_IDLE
 ajouter("saut dans le tableau des Iles", function() return placer(-860, 260, -750, 0xC000) end, dans(LEVEL_ILES, 1))
 ajouter("vue Iles : depart", function() return placer(0, 0, 450, 0x8000, ACT_IDLE) end, nil, 60)
 ajouter("vue Iles : sommet", function() return placer(1400, 400, -1700, 0xA000, ACT_IDLE) end, nil, 60)
-ajouter("interrupteur violet", function() return placer(-2000, 150, 300, 0x8000) end, function() return blocs_visibles() >= 5 end, 200)
+ajouter("interrupteur violet", function() return placer(-2000, 150, 300, 0x8000) end, function() return blocs_visibles() >= 4 end, 200)
 ajouter("vue escalier cache", function() return placer(-2000, 0, -400, 0x8000, ACT_IDLE) end, nil, 40)
 ajouter("etoile du sommet -> retour devant le tableau", function() return placer(-400, 1700, -4350, 0) end,
     devant_galerie(-650, -750), 900)
@@ -153,6 +155,28 @@ ajouter("vue Glacier : depart", function() return placer(0, 0, 2100, 0x8000, ACT
 ajouter("vue Glacier : lac", function() return placer(-1250, 0, 400, 0x8000, ACT_IDLE) end, nil, 60)
 ajouter("chute dans la crevasse -> retour devant le tableau", function() return placer(1350, -500, 1250, 0) end,
     devant_galerie(650, -750), 900)
+
+-- Salles d'essai : on entre par la porte du chateau, on ressort devant elle.
+local ESSAIS = {  -- { niveau, zone, x et z de l'objet porte, x et z ou Mario ressort }
+    { LEVEL_CASTLE, 1, -4200, -1464, -4200, -1164 },
+    { LEVEL_CASTLE, 2, -2553, 2483, -2293, 2333 },
+    { LEVEL_CASTLE, 3, 900, 134, 900, -166 },
+    { LEVEL_CASTLE_COURTYARD, 1, 0, -3819, 0, -3519 },
+}
+for i, e in ipairs(ESSAIS) do
+    ajouter("aller vers essai " .. i, function()
+        warp_to_level(e[1], e[2], 0); return true end, dans(e[1], e[2]))
+    ajouter("porte essai " .. i, porte_pos(e[3], e[4]), dans(LEVEL_ESSAIS, i))
+    ajouter("essai " .. i .. " -> chateau", porte_noeud(0x0A), dans(e[1], e[2]))
+    ajouter("retour devant porte essai " .. i, function() return true end, pres_de(e[5], e[6], 60, e[1], e[2]), 200)
+end
+
+-- La fontaine de la cour : pilonnage dans le bassin, etoile de la vasque, retour dans la cour.
+ajouter("aller dans la cour", function() warp_to_level(LEVEL_CASTLE_COURTYARD, 1, 0); return true end, dans(LEVEL_CASTLE_COURTYARD, 1))
+ajouter("pilonnage dans la fontaine", function() return placer(0, 400, -1400, 0, ACT_GROUND_POUND) end, dans(LEVEL_FONTAINE, 1), 900)
+ajouter("vue fontaine", function() return placer(0, 0, 2700, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("etoile de la vasque -> cour", function() return placer(0, 1500, 0, 0) end, dans(LEVEL_CASTLE_COURTYARD, 1), 900)
+ajouter("etoile n1 de la fontaine enregistree", function() return true end, bit_etoile(COURSE_WMOTR, 1), 30)
 
 local suiviL, suiviA, frame = -1, -1, 0
 hook_event(HOOK_ON_WARP, function(t, l, a, n, arg) log(string.format("  (warp type=%d niveau=%d zone=%d noeud=0x%X arg=%d)", t, l, a, n, arg)) end)

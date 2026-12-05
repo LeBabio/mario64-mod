@@ -1,5 +1,5 @@
 -- name: Pistolet a portails
--- description: Un pistolet a portails inspire de Portal, a la premiere personne.\n\nR, clic gauche ou X : portail bleu\nT, clic droit ou Y : portail orange\nX + Y : effacer ses portails\n\nAvec la version modifiee du jeu, on voit a travers les portails (et les touches R et T marchent). Avec la version officielle, l'interieur est un vortex colore et on tire a la souris ou avec X / Y.\n\nCommandes : /portails effacer, /portails vue\n\nVisez avec la camera (viseur au centre de l'ecran). Les portails se posent sur les murs, sols et plafonds. L'elan est conserve a la traversee, et il n'y a plus de degats de chute.
+-- description: Un pistolet a portails inspire de Portal, a la premiere personne.\n\nR (ou X a la manette) : portail bleu\nT (ou Y a la manette) : portail orange\nX + Y : effacer ses portails\n\nAvec la version modifiee du jeu, on voit a travers les portails (et les touches R et T marchent). Avec la version officielle, l'interieur est un vortex colore et on tire avec X / Y.\n\nCommandes : /portails effacer, /portails vue\n\nVisez avec la camera (viseur au centre de l'ecran). Les portails se posent sur les murs, sols et plafonds. L'elan est conserve a la traversee, et il n'y a plus de degats de chute.
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -405,13 +405,10 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
 
     local appuye = m.controller.buttonPressed
     local tenu = m.controller.buttonDown
-    -- Souris comme dans Portal : clic gauche bleu, clic droit orange (pas dans les menus)
-    local souris = 0
-    if not is_game_paused() and not djui_is_playerlist_open() then
-        souris = djui_hud_get_mouse_buttons_pressed()
-    end
-    local bleu = (appuye & X_BUTTON) ~= 0 or (souris & L_MOUSE_BUTTON) ~= 0
-    local orange = (appuye & Y_BUTTON) ~= 0 or (souris & R_MOUSE_BUTTON) ~= 0
+    -- Tir : touches R et T du clavier (version modifiée du jeu), ou X / Y à la manette.
+    -- Les clics de la souris ne tirent pas.
+    local bleu = (appuye & X_BUTTON) ~= 0
+    local orange = (appuye & Y_BUTTON) ~= 0
     if MOTEUR_PORTAILS and not is_game_paused() then
         local r, t = keyboard_key_down(TOUCHE_BLEU), keyboard_key_down(TOUCHE_ORANGE)
         bleu = bleu or (r and not toucheBleuAvant)
