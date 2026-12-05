@@ -1657,168 +1657,386 @@ def plateau(x0, x1, y0, y1, z0, z1, dessus, cote, pas=2000):
 
 # Gelée rebondissante : main.lua fait rebondir Mario sur ce type de sol.
 SOL_GELEE = "SURFACE_NOISE_DEFAULT"
+# Super-gelée (violette) : elle envoie beaucoup plus haut (jusqu'aux nuages).
+SOL_SUPER_GELEE = "SURFACE_NOISE_SLIPPERY"
 
 
-def gelee(x, z, y, demi=150, couleur="gelee_verte"):
-    return bloc(x - demi, x + demi, y, y + 60, z - demi, z + demi, B(couleur), surface=SOL_GELEE)
+def gelee(x, z, y, demi=150, couleur="gelee_verte", surface=SOL_GELEE):
+    return bloc(x - demi, x + demi, y, y + 60, z - demi, z + demi, B(couleur), surface=surface)
 
 
-# Plateformes mobiles (gaufrettes) : main.lua les pose et les fait bouger (voir GAUFRETTES).
-GATEAU = (0, -5200)
+def plan_incline(x0, x1, z0, z1, y_a, y_b, axe, texture, surface="SURFACE_DEFAULT", sous=False):
+    """Plan incliné rectangulaire : la hauteur va de y_a (côté x0 ou z0) à y_b (côté x1 ou z1)
+    selon `axe` ("x" ou "z"). sous=True : face tournée vers le bas (plafond, dessous d'un toit)."""
+    if axe == "x":
+        pts = [(x0, y_a, z0), (x1, y_b, z0), (x1, y_b, z1), (x0, y_a, z1)]
+    else:
+        pts = [(x0, y_a, z0), (x1, y_a, z0), (x1, y_b, z1), (x0, y_b, z1)]
+    n = _normale(*pts)
+    if sous:
+        n = tuple(-v for v in n)
+    return [Quad(pts, n, texture, surface)]
+
+
+def rampe(x0, x1, z0, z1, y_a, y_b, axe, dessus, cote, epaisseur=80):
+    """Rampe pleine (pont incliné) : dessus incliné, côtés et dessous."""
+    q = plan_incline(x0, x1, z0, z1, y_a, y_b, axe, dessus)
+    q += plan_incline(x0, x1, z0, z1, y_a - epaisseur, y_b - epaisseur, axe, cote, sous=True)
+    e = epaisseur
+    if axe == "z":
+        for (x, nx) in ((x0, -1), (x1, 1)):
+            q.append(Quad([(x, y_a - e, z0), (x, y_b - e, z1), (x, y_b, z1), (x, y_a, z0)], (nx, 0, 0), cote))
+        q += rect("z", z0, x0, x1, y_a - e, y_a, (0, 0, -1), cote) + rect("z", z1, x0, x1, y_b - e, y_b, (0, 0, 1), cote)
+    else:
+        for (zz, nz) in ((z0, -1), (z1, 1)):
+            q.append(Quad([(x0, y_a - e, zz), (x1, y_b - e, zz), (x1, y_b, zz), (x0, y_a, zz)], (0, 0, nz), cote))
+        q += rect("x", x0, z0, z1, y_a - e, y_a, (-1, 0, 0), cote) + rect("x", x1, z0, z1, y_b - e, y_b, (1, 0, 0), cote)
+    return q
+
+
+def maison_pain_epices(z, x0, x1, z0, z1, haut=700, pente=0.58, debord=100):
+    """La maison de Mamie Praline : murs de biscuit, toit à deux pans (en pente douce, on peut y
+    marcher), pignons qui suivent exactement le toit, porte au sud (vers la zone 2), fenêtres.
+    Renvoie la hauteur du faîte."""
+    zc = (z0 + z1) // 2
+    demi = (z1 - z0) // 2
+    faite = int(haut + demi * pente)
+    bas_toit = int(haut - debord * pente)
+    mur, toit = B("biscuit"), B("chocolat")
+    q = []
+    # Murs (vus de l'extérieur) ; le mur sud est percé de la porte
+    q += rect("x", x0, z0, z1, 0, haut, (-1, 0, 0), mur) + rect("x", x1, z0, z1, 0, haut, (1, 0, 0), mur)
+    q += rect("z", z0, x0, x1, 0, haut, (0, 0, -1), mur)
+    xp = (x0 + x1) // 2
+    q += surface_trouee("z", z1, x0, x1, 0, haut, (0, 0, 1), mur, [(xp - 81, xp + 81, 0, OUVERTURE_H)])
+    niche = _niche("N", z1, xp - 81, xp + 81, 0, mur, B("chocolat"))
+    for qq in niche:
+        qq.sombre = True
+    q += niche
+    # Pignons (est et ouest) : un triangle exactement sous les deux pans (visuel ; le toit est solide)
+    for (x, nx) in ((x0, -1), (x1, 1)):
+        q.append(Quad([(x, haut, z0), (x, haut, z1), (x, faite, zc), (x, faite, zc)], (nx, 0, 0), mur, solide=False))
+    # Les deux pans (dessus solide en chocolat, dessous visible), qui débordent des murs
+    for (za, zb, ya, yb) in ((z1 + debord, zc, bas_toit, faite), (z0 - debord, zc, bas_toit, faite)):
+        lo, hi = sorted((za, zb))
+        y_lo, y_hi = (ya, yb) if za < zb else (yb, ya)
+        q += plan_incline(x0 - debord, x1 + debord, lo, hi, y_lo, y_hi, "z", toit)
+        dessous = plan_incline(x0 - debord, x1 + debord, lo, hi, y_lo - 20, y_hi - 20, "z", B("genoise"), sous=True)
+        for qq in dessous:
+            qq.solide = False
+        q += dessous
+    # Bordure de crème au faîte, cheminée, fenêtres en sucre d'orge (gelée orange)
+    q += bloc(x0 - debord, x1 + debord, faite - 10, faite + 30, zc - 40, zc + 40, B("creme"))
+    q += bloc(x0 + 250, x0 + 400, faite - 200, faite + 350, zc - 300, zc - 150, B("chocolat"), tex_cote=B("biscuit"))
+    for xf in (x0 + 180, x1 - 330):
+        q.append(Quad([(xf, 280, z1 + 2), (xf + 150, 280, z1 + 2), (xf + 150, 480, z1 + 2), (xf, 480, z1 + 2)],
+                      (0, 0, 1), B("gelee_orange"), solide=False))
+    for zf in (z0 + 200, z1 - 350):
+        for (x, nx) in ((x0 - 2, -1), (x1 + 2, 1)):
+            q.append(Quad([(x, 280, zf), (x, 280, zf + 150), (x, 480, zf + 150), (x, 480, zf)], (nx, 0, 0),
+                          B("gelee_orange"), solide=False))
+    z.quads += q
+    z.porte("N", xp, 0, z1, 0x0B, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=False)
+    return faite
+
+
+def canal(axe, a0, a1, c0, c1, y0, y1, sol, mur, hmur=450):
+    """Un tronçon de toboggan : sol incliné le long de `axe` (de a0, hauteur y0, à a1, hauteur y1)
+    entre c0 et c1, avec un mur de chaque côté."""
+    lo, hi = sorted((a0, a1))
+    ya, yb = (y0, y1) if a0 < a1 else (y1, y0)
+    if axe == "z":
+        q = plan_incline(c0, c1, lo, hi, ya, yb, "z", sol)
+        for (c, n) in ((c0, (1, 0, 0)), (c1, (-1, 0, 0))):
+            q.append(Quad([(c, ya, lo), (c, yb, hi), (c, yb + hmur, hi), (c, ya + hmur, lo)], n, mur))
+    else:
+        q = plan_incline(lo, hi, c0, c1, ya, yb, "x", sol)
+        for (c, n) in ((c0, (0, 0, 1)), (c1, (0, 0, -1))):
+            q.append(Quad([(lo, ya, c), (hi, yb, c), (hi, yb + hmur, c), (lo, ya + hmur, c)], n, mur))
+    return q
+
+
+def palier(x0, x1, z0, z1, y, sol, mur, murs, hmur=450):
+    """Virage du toboggan : un sol plat et des murs sur les côtés extérieurs (`murs` : "NSOE")."""
+    q = rect("y", y, x0, x1, z0, z1, (0, 1, 0), sol)
+    for c in murs:
+        if c == "N":
+            q += rect("z", z0, x0, x1, y, y + hmur, (0, 0, 1), mur)
+        elif c == "S":
+            q += rect("z", z1, x0, x1, y, y + hmur, (0, 0, -1), mur)
+        elif c == "O":
+            q += rect("x", x0, z0, z1, y, y + hmur, (1, 0, 0), mur)
+        else:
+            q += rect("x", x1, z0, z1, y, y + hmur, (-1, 0, 0), mur)
+    return q
+
+
+def nuage_sucre(cx, cz, haut, rayon=380):
+    """Nuage de barbe à papa (on peut marcher dessus)."""
+    return prisme(cx, cz, rayon, haut - 120, haut, B("barbe_a_papa"), n=12, dessous=True)
+
+
+def bougie(cx, cz, y0, haut, couleur):
+    """Bougie d'anniversaire plantée dans le gâteau (on saute de bougie en bougie)."""
+    q = prisme(cx, cz, 110, y0, haut, B("creme"), B(couleur), n=8)
+    q += [qq for qq in prisme(cx, cz, 30, haut, haut + 90, B("gelee_orange"), n=6)]
+    return q
+
+
+GATEAU = (0, -4800)
 
 
 def bonbons():
-    """Les Collines Sucrées : un pays en confiserie (textures dessinées pour le mod).
-    Étoiles (cours « Tower of the Wing Cap », bits 1 à 5 ; le jeu d'origine n'utilise que le 0) :
-      1. La cerise du Grand Gâteau (étages, gelées rebondissantes, sucre d'orge à grimper)
-      2. Les 8 pièces rouges
-      3. Au fond du lac de chocolat chaud
-      4. La sucette géante, de l'autre côté de la fosse de caramel (gaufrettes mobiles)
-      5. Les 5 friandises secrètes (l'étoile apparaît au-dessus de la maison en pain d'épices)"""
-    z = Zone(1, spawn=(0, 800, 4900, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_SLIDE",
+    """Les Collines Sucrées, version 2 (voir docs/collines_sucrees_conception.md).
+    Un vrai niveau avec sélecteur d'étoiles (cours n°25, « The End », dont l'emplacement de
+    sauvegarde est libre) : 6 missions (étoiles 0 à 5) et 100 pièces (étoile 6).
+      0. La cerise sur le gâteau        3. La sucette dans les nuages (super-gelée cachée)
+      1. Le Gros Bully du caramel       4. Les 8 pièces rouges
+      2. L'épave du lac de chocolat     5. Le toboggan de la maison (zone 2)"""
+    z = Zone(1, spawn=(0, 1100, 6900, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_GRASS",
              fond="BACKGROUND_ABOVE_CLOUDS", terrain="TERRAIN_GRASS", arrivee="bhvSpinAirborneWarp",
              ambiante=(0x84, 0x74, 0x7C), diffuse=(0xFF, 0xF2, 0xF4))
     sortie_vers_tableau(z, 0x34, 0x35)
-    z.quads += vide_mortel(-7600, 7600, -8800, 6800)
+    z.quads += vide_mortel(-7900, 7900, -7900, 7900)
+    o = z.objets
+    pieces = []
 
-    # --- Le biscuit de départ et le pont en chocolat -----------------------
-    z.quads += prisme(0, 4400, 1100, -700, 0, B("biscuit"), dessous=True)
-    z.quads += bloc(-200, 200, -80, 0, 2700, 3400, B("chocolat"), dessous=True)
+    # --- Le biscuit de départ (sud) et son pont de gaufrette --------------------
+    z.quads += plateau(-1500, 1500, -700, 300, 5000, 7600, B("biscuit"), B("genoise"))
+    z.quads += rampe(-250, 250, 4300, 5000, 0, 300, "z", B("gaufrette"), B("genoise"))
+    for x in (-270, 250):                                    # rambardes en sucre d'orge
+        z.quads += rampe(x, x + 20, 4300, 5000, 110, 410, "z", B("sucre_orge"), B("sucre_orge"), epaisseur=30)
+        for zz in (4350, 4650, 4950):
+            yb = int(300 * (zz - 4300) / 700)
+            z.quads += bloc(x, x + 20, yb, yb + 110, zz - 10, zz + 10, B("sucre_orge"))
+    # Corniche cachée sous le pont (pièce rouge) et sucre d'orge pour remonter
+    z.quads += bloc(-260, 520, -410, -330, 4300, 4460, B("chocolat"), dessous=True)
+    poteau(z, 420, 4400, -330, 330)
+    # Corniche cachée derrière le biscuit (pièce rouge), avec une gelée pour remonter
+    z.quads += bloc(-450, 450, -180, -100, 7600, 7900, B("biscuit"), dessous=True)
+    z.quads += gelee(120, 7750, -100, 120)
 
-    # --- La prairie d'amande (centre) et la plaine du gâteau (nord) --------
-    z.quads += plateau(-2000, 2000, -1300, 0, -2600, 2800, B("pate_amande"), B("genoise"))
-    z.quads += plateau(-3200, 3200, -1300, 0, -8000, -2600, B("pate_amande"), B("genoise"))
-
-    # La maison en pain d'épices
-    z.quads += bloc(-1600, -800, 0, 500, -1800, -1000, B("biscuit"))
-    nrm = math.hypot(450, 350)
-    for (zb, zh, sens) in ((-900, -1350, 1), (-1900, -1450, -1)):
-        coins = [(-1700, 500, zb), (-700, 500, zb), (-700, 850, zh), (-1700, 850, zh)]
-        z.quads.append(Quad(coins, (0, 450 / nrm, sens * 350 / nrm), B("chocolat")))
-        dessous = Quad(list(coins), (0, -450 / nrm, -sens * 350 / nrm), B("chocolat"), solide=False)
-        z.quads.append(dessous)
-    z.quads += rect("y", 850, -1700, -700, -1450, -1350, (0, 1, 0), B("creme"))
-    for (x, nx) in ((-1600, -1), (-800, 1)):
-        z.quads.append(Quad([(x, 500, -1800), (x, 500, -1000), (x, 850, -1350), (x, 850, -1450)], (nx, 0, 0), B("biscuit")))
-    porte = Quad([(-1260, 0, -999), (-1140, 0, -999), (-1140, 260, -999), (-1260, 260, -999)], (0, 0, 1), B("chocolat"),
-                 solide=False, sombre=True)
-    z.quads.append(porte)
-    for xf in (-1520, -1000):
-        z.quads.append(Quad([(xf, 250, -999), (xf + 120, 250, -999), (xf + 120, 400, -999), (xf, 400, -999)], (0, 0, 1),
-                            B("gelee_orange"), solide=False))
-    z.quads += bloc(-1050, -930, 650, 1050, -1250, -1130, B("chocolat"))          # cheminée
-
-    # Sucettes géantes (décor) et gelées rebondissantes
-    for (sx, sz, h) in ((1400, 1700, 700), (-1300, 1700, 650), (1500, -1500, 760), (-2600, -5400, 700), (2600, -5000, 760)):
+    # --- La grande plaine : prairie, village, forêt de sucettes, plaine du gâteau ---
+    z.quads += plateau(-3000, 3000, -1300, 0, -7800, 4300, B("pate_amande"), B("genoise"))
+    faite = maison_pain_epices(z, -2100, -700, 600, 1600)
+    # Marches de chocolat vers le toit (côté est) : la pièce rouge est sur le faîte
+    z.quads += bloc(-650, -400, 0, 250, 1150, 1400, B("chocolat"))
+    z.quads += bloc(-650, -400, 0, 450, 900, 1150, B("chocolat"))
+    z.quads += bloc(-700, -450, 0, 650, 650, 900, B("chocolat"))
+    # Gelées de la prairie
+    z.quads += gelee(900, 2700, 0)
+    z.quads += gelee(-300, -900, 0, 130, "gelee_orange")
+    # La forêt de sucettes (est de la prairie) et la super-gelée cachée au milieu
+    for (sx, sz, h) in ((1300, 1000, 700), (1850, 1500, 820), (2450, 900, 760), (1500, 2350, 900), (2550, 2950, 700),
+                        (1900, 3600, 780), (1150, 3150, 650), (2600, 2050, 860), (2050, 2900, 950), (2650, 3700, 720)):
         z.quads += sucette_debout(sx, sz, h)
-    z.quads += gelee(1200, 1300, 0)
-    z.quads += gelee(-400, -1700, 0, 130, "gelee_orange")
+    SG = (2150, 2350)
+    z.quads += gelee(SG[0], SG[1], 0, 140, "gelee_violette", surface=SOL_SUPER_GELEE)
+    # Interrupteur bleu (derrière la maison) et pièces bleues autour de la maison
+    o.append(obj("E_MODEL_BLUE_COIN_SWITCH", -1400, 0, 300, "bhvBlueCoinSwitch"))
+    for (x, zz) in ((-2400, 300), (-2450, 1100), (-2400, 1900), (-1400, 2150), (-400, 1900), (-350, 300)):
+        o.append(obj("E_MODEL_BLUE_COIN", x, 60, zz, "bhvHiddenBlueCoin"))
 
-    # Le sucre d'orge à grimper et la tablette perchée
-    poteau(z, -300, 600, 0, 1100)
-    z.quads += bloc(-200, 300, 950, 1050, 350, 850, B("chocolat"), dessous=True)
-
-    # --- Le Grand Gâteau (nord) -------------------------------------------
+    # --- Le Grand Gâteau (nord) : 5 étages à gravir en spirale ----------------
     gx, gz = GATEAU
-    for (r, y0, y1, dessus, cote) in ((2000, 0, 500, "creme", "genoise"), (1450, 500, 1000, "glacage_rose", "genoise"),
-                                      (950, 1000, 1500, "creme", "chocolat"), (500, 1500, 2000, "glacage_rose", "genoise")):
+    ETAGES = [(2400, 0, 600, "creme", "genoise"), (1900, 600, 1200, "glacage_rose", "genoise"),
+              (1400, 1200, 1800, "creme", "chocolat"), (900, 1800, 2400, "glacage_rose", "genoise"),
+              (500, 2400, 3000, "creme", "chocolat")]
+    for (r, y0, y1, dessus, cote) in ETAGES:
         z.quads += prisme(gx, gz, r, y0, y1, B(dessus), B(cote))
-    z.quads += prisme(gx, gz, 220, 2000, 2250, B("cerise"), n=12)
-    z.quads += prisme(gx, gz, 150, 2250, 2350, B("cerise"), n=12)
-    # Accès : marches de chocolat et gelée (étage 1), gelée (étage 2), bonbons orange (étage 3), sucre d'orge (étage 4)
-    z.quads += bloc(800, 1100, 0, 200, gz + 2050, gz + 2350, B("chocolat"))
-    z.quads += bloc(1100, 1400, 0, 380, gz + 1750, gz + 2050, B("chocolat"))
-    z.quads += gelee(-900, gz + 2250, 0)
-    z.quads += gelee(1725, gz, 500, 125)
-    z.quads += bloc(-1350, -1100, 1000, 1170, gz + 150, gz + 400, B("gelee_orange"))
-    z.quads += bloc(-1350, -1100, 1000, 1340, gz - 250, gz, B("gelee_orange"))
-    poteau(z, 0, gz + 700, 1500, 800)
+    z.quads += prisme(gx, gz, 260, 3000, 3220, B("cerise"), n=12)
+    z.quads += prisme(gx, gz, 170, 3220, 3320, B("cerise"), n=12)
+    face = lambda r: int(r * math.cos(math.pi / 16))       # distance du centre à une face plate
+    # Étage 1 (sud) : marches de chocolat
+    z.quads += bloc(-300, 300, 0, 200, gz + face(2400) + 300, gz + face(2400) + 550, B("chocolat"))
+    z.quads += bloc(-300, 300, 0, 400, gz + face(2400), gz + face(2400) + 300, B("chocolat"))
+    # Étage 2 (est) : une gelée sur l'étage 1
+    z.quads += gelee(gx + 2150, gz, 600, 140)
+    # Étage 3 (nord) : blocs de chocolat, gardés par un Thwomp
+    zn = gz - (face(1900) + face(1400)) // 2
+    z.quads += bloc(300, 600, 1200, 1400, zn - 170, zn + 170, B("chocolat"))
+    z.quads += bloc(-150, 150, 1200, 1600, zn - 170, zn + 170, B("chocolat"))
+    # Étage 4 (ouest) : ascenseur de gaufrette (posé par main.lua) ; étage 5 (sud) : bougies
+    for (bx, bz, h, c) in ((-480, gz + 700, 2600, "gelee_verte"), (-80, gz + 730, 2800, "gelee_orange"),
+                           (330, gz + 660, 3000, "gelee_violette")):
+        z.quads += bougie(bx, bz, 2400, h, c)
+    # Bougies décoratives au bord de l'étage 1
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        z.quads += bougie(int(gx + 2250 * math.cos(a)), int(gz + 2250 * math.sin(a)), 600, 900, "gelee_verte" if k % 2 else "gelee_orange")
 
-    # --- Le lac de chocolat chaud (ouest) ---------------------------------
-    LX0, LX1, LZ0, LZ1, FOND, EAU = -6000, -2000, -2600, 3500, -1200, -150
+    # --- Le lac de chocolat chaud (ouest) et l'épave -------------------------
+    LX0, LX1, LZ0, LZ1, FOND, EAU = -7400, -3000, -5600, 3900, -1600, -150
     z.quads += dalles(LX0, LX1, LZ0, LZ1, FOND, B("chocolat"))
-    z.quads += plateau(-6400, LX0, -1300, 0, -3000, 3900, B("pate_amande"), B("biscuit"))
-    z.quads += plateau(LX0, -3200, -1300, 0, -3000, LZ0, B("pate_amande"), B("biscuit"))
-    z.quads += plateau(LX0, -1600, -1300, 0, LZ1, 3900, B("pate_amande"), B("biscuit"))
-    z.quads += plateau(-2000, -1600, -1300, 0, 2800, LZ1, B("pate_amande"), B("biscuit"))
+    for (x0, x1, z0_, z1_) in ((-7800, LX0, -6000, 4300), (LX0, -3000, -6000, LZ0), (LX0, -3000, LZ1, 4300)):
+        z.quads += plateau(x0, x1, -1700, 0, z0_, z1_, B("pate_amande"), B("biscuit"))
+    z.quads += rect("x", -3000, LZ0, LZ1, FOND, -1300, (-1, 0, 0), B("biscuit"))   # bas de la rive est
     for ny in (1, -1):
-        for xa in range(LX0, LX1, 2000):
-            for za in range(LZ0, LZ1, 2000):
-                xb, zb = min(xa + 2000, LX1), min(za + 2000, LZ1)
+        for xa in range(LX0, LX1, 2200):
+            for za in range(LZ0, LZ1, 2400):
+                xb, zb = min(xa + 2200, LX1), min(za + 2400, LZ1)
                 z.quads.append(Quad([(xa, EAU, za), (xb, EAU, za), (xb, EAU, zb), (xa, EAU, zb)], (0, ny, 0),
                                     B("chocolat_chaud"), solide=False, transparent=215))
     z.eaux.append((LX0, LZ0, LX1, LZ1, EAU))
-    z.quads += prisme(-4000, 500, 450, FOND, 120, B("gelee_violette"), n=12)          # île en guimauve
-    z.quads += bloc(-2500, -2000, FOND, -120, -200, 600, B("chocolat"))               # marches pour sortir
-    z.quads += bloc(-3400, -2900, FOND, -120, 3000, 3500, B("chocolat"))
-    # L'étoile engloutie : sur une tablette, entre quatre sucres d'orge
-    z.quads += bloc(-5550, -5050, FOND, FOND + 100, -2150, -1650, B("chocolat"))
-    for (bx, bz) in ((-5550, -2150), (-5050, -2150), (-5550, -1650), (-5050, -1650)):
-        z.quads += bloc(bx - 30, bx + 30, FOND + 100, FOND + 700, bz - 30, bz + 30, B("sucre_orge"))
+    z.quads += prisme(-4800, -1500, 500, FOND, 150, B("gelee_violette"), n=12)        # île de guimauve
+    z.quads += bloc(-3400, -3000, FOND, -120, -200, 400, B("chocolat"))               # marches pour sortir
+    z.quads += bloc(-3400, -3000, FOND, -120, 2900, 3500, B("chocolat"))
+    # L'épave : une coque de biscuit couchée au fond, une brèche à la poupe (est), le mât qui dépasse
+    EX0, EX1, EZ0, EZ1, EY = -6200, -4600, 600, 1400, -850
+    BR = (850, 1150, FOND, FOND + 320)                     # la brèche (z, y)
+    coque = B("gaufrette")
+    z.quads += rect("y", EY, EX0, EX1, EZ0, EZ1, (0, 1, 0), B("genoise"))           # pont
+    z.quads += rect("x", EX0, EZ0, EZ1, FOND, EY, (-1, 0, 0), coque)
+    z.quads += surface_trouee("x", EX1, EZ0, EZ1, FOND, EY, (1, 0, 0), coque, [BR])
+    z.quads += rect("z", EZ0, EX0, EX1, FOND, EY, (0, 0, -1), coque) + rect("z", EZ1, EX0, EX1, FOND, EY, (0, 0, 1), coque)
+    I = 60                                                  # épaisseur de la coque (vue de l'intérieur)
+    z.quads += piece(EX0 + I, EX1 - I, FOND, EY - I, EZ0 + I, EZ1 - I, sol=False, tex_mur=B("genoise"),
+                     tex_plafond=B("genoise"), ouvertures=[("E", 1000, FOND, BR[1] - BR[0], BR[3] - BR[2], I, False)])
+    z.quads += bloc(-5440, -5360, EY, 450, 960, 1040, B("reglisse"))                  # le mât
+    z.quads += bloc(-5440, -5360, 250, 300, 700, 1300, B("reglisse"))                 # la vergue
+    z.quads += bloc(-5420, -5380, 300, 440, 960, 1300, B("glacage_rose"))             # le drapeau
 
-    # --- La fosse de caramel (est) et l'île aux sucettes -------------------
-    CX0, CX1, CZ0, CZ1, CARAMEL = 2000, 5200, -1800, 1800, -600
+    # --- La fosse de caramel (est) et l'île du Gros Bully ---------------------
+    CX0, CX1, CZ0, CZ1, CARAMEL = 3000, 7400, -5600, 3900, -500
     z.quads += dalles(CX0, CX1, CZ0, CZ1, CARAMEL, B("caramel"), surface="SURFACE_BURNING")
-    z.quads += plateau(CX0, 6800, -1300, 0, -2200, CZ0, B("pate_amande"), B("biscuit"))
-    z.quads += plateau(CX0, 6800, -1300, 0, CZ1, 2200, B("pate_amande"), B("biscuit"))
-    z.quads += plateau(CX1, 6800, -1300, 0, CZ0, CZ1, B("glacage_rose"), B("genoise"))
-    for (px, pz, h) in ((2500, -1200, 0), (3150, -1350, 150), (3800, -1100, 300), (4450, -1300, 150), (4950, -1000, 0)):
-        z.quads += bloc(px - 150, px + 150, CARAMEL, h, pz - 150, pz + 150, B("chocolat"))
-    z.quads += bloc(5860, 5940, 0, 1140, -40, 40, B("sucre_orge"))
-    z.quads += prisme(5900, 0, 420, 1140, 1200, B("sucette"), B("creme"), dessous=True, image_dessus=True)
-    for (sx, sz, h) in ((6300, -1300, 600), (6300, 1300, 650)):
+    for (x0, x1, z0_, z1_) in ((CX1, 7800, -6000, 4300), (CX0, CX1, -6000, CZ0), (CX0, CX1, CZ1, 4300)):
+        z.quads += plateau(x0, x1, -1300, 0, z0_, z1_, B("pate_amande"), B("biscuit"))
+    IB = (5200, -1000)
+    z.quads += prisme(IB[0], IB[1], 1000, CARAMEL - 100, 0, B("glacage_rose"), B("genoise"))
+    z.quads += bloc(4550, 5050, CARAMEL - 100, 0, 1250, 1750, B("chocolat"))           # pilier entre les gaufrettes
+    for (px, pz, h) in ((6000, 3450, 0), (6450, 2850, 150), (6050, 2250, 300), (5600, 1700, 150), (5500, 1050, 0),
+                        (5450, 450, 50)):
+        z.quads += bloc(px - 220, px + 220, CARAMEL - 100, h, pz - 220, pz + 220, B("chocolat"))
+    # La grande sucette de l'est (bâton à grimper, disque au sommet)
+    poteau(z, 7100, -3000, 0, 1100)
+    z.quads += prisme(7100, -3000, 450, 1140, 1200, B("sucette"), B("creme"), dessous=True, image_dessus=True)
+    for (sx, sz, h) in ((7500, -1300, 650), (7500, 1500, 700), (3800, -5800, 760)):
         z.quads += sucette_debout(sx, sz, h)
 
-    # --- Objets ---------------------------------------------------------
-    o = z.objets
+    # --- Le ciel de barbe à papa et la Sucette céleste ----------------------
+    NUAGES = [(2700, 2250, 2200), (3350, 1700, 2300), (4900, 500, 2450), (5700, -300, 2550), (6400, -1150, 2600),
+              (6950, -2150, 2600)]
+    for (cx, cz, h) in NUAGES:
+        z.quads += nuage_sucre(cx, cz, h)
+    z.quads += gelee(6950, -2150, 2600, 140, "gelee_verte")                           # pour remonter à la Sucette
+    SC = (6650, -2950, 3050)
+    z.quads += prisme(SC[0], SC[1], 600, SC[2] - 60, SC[2], B("sucette"), B("creme"), dessous=True, image_dessus=True)
+    z.quads += bloc(SC[0] - 40, SC[0] + 40, SC[2] - 900, SC[2] - 60, SC[1] - 40, SC[1] + 40, B("sucre_orge"))
+
+    # --- Étoiles ----------------------------------------------------------
     o += [
-        obj("E_MODEL_STAR", gx, 2550, gz, "bhvStar", 1 << 24),
-        obj("MODEL_NONE", 0, 350, 4300, "bhvHiddenRedCoinStar", 2 << 24),
-        obj("E_MODEL_STAR", -5300, -950, -1900, "bhvStar", 3 << 24),
-        obj("E_MODEL_STAR", 5900, 1400, 0, "bhvStar", 4 << 24),
-        obj("MODEL_NONE", -1200, 1200, -1400, "bhvHiddenStar", 5 << 24),
+        obj("E_MODEL_STAR", gx, 3550, gz, "bhvStar", 0 << 24),                       # 1. la cerise
+        obj("E_MODEL_STAR", EX0 + 200, FOND + 200, 1000, "bhvStar", 2 << 24),         # 3. l'épave (proue)
+        obj("E_MODEL_STAR", SC[0], SC[2] + 300, SC[1], "bhvStar", 3 << 24),           # 4. la Sucette céleste
+        obj("MODEL_NONE", 0, 700, 5600, "bhvHiddenRedCoinStar", 4 << 24),             # 5. pièces rouges
+        obj("E_MODEL_BULLY_BOSS", IB[0], 0, IB[1], "bhvBigBully", 1 << 24),           # 2. le Gros Bully
     ]
-    for (x, y, zz) in ((50, 1110, 600), (-3000, -1100, 2500), (-4000, 180, 500), (-1450, 910, -1400),
-                       (3800, 360, -1100), (0, 1060, gz - 1200), (1200, 760, 1300), (6400, 60, 1400)):
+    for (x, y, zz) in ((-1400, faite + 80, 1100), (0, -270, 4380), (-5150, EY + 60, 1000), (7100, 1260, -3000),
+                       (4900, 2510, 500), (-4800, 210, -1500), (0, 660, gz - 2150), (-300, -40, 7750)):
         o.append(obj("E_MODEL_RED_COIN", x, y, zz, "bhvRedCoin"))
-    for (x, y, zz) in ((-990, 1100, -1190), (0, 60, -7600), (-5800, -1140, 3300), (6600, 60, -1600), (0, 60, 5350)):
-        o.append(obj("MODEL_NONE", x, y, zz, "bhvHiddenStarTrigger"))
+
+    # --- Ennemis ---------------------------------------------------------
     o += [
-        obj("E_MODEL_GOOMBA", 600, 0, -600, "bhvGoomba"),
-        obj("E_MODEL_GOOMBA", -400, 0, -2200, "bhvGoomba"),
-        obj("E_MODEL_GOOMBA", 1400, 0, 200, "bhvGoomba"),
-        obj("E_MODEL_GOOMBA", -1200, 0, 800, "bhvGoomba"),
-        obj("E_MODEL_GOOMBA", 1000, 0, -2300, "bhvGoomba", 0x00010000),
-        obj("E_MODEL_GOOMBA", -1200, 500, gz + 1500, "bhvGoomba"),
-        obj("E_MODEL_GOOMBA", 1200, 500, gz - 1500, "bhvGoomba"),
-        obj("E_MODEL_BLACK_BOBOMB", -700, 0, -1500, "bhvBobomb"),
-        obj("E_MODEL_BLACK_BOBOMB", -1800, 0, -600, "bhvBobomb"),
-        obj("E_MODEL_GOOMBA", 600, 1000, gz + 1100, "bhvGoomba"),
-        obj("E_MODEL_BULLY", -600, 1000, gz - 1100, "bhvSmallBully"),
-        obj("E_MODEL_BULLY", 5900, 0, -1100, "bhvSmallBully"),
-        obj("E_MODEL_BULLY", 6100, 0, 1000, "bhvSmallBully"),
-        obj("E_MODEL_FLYGUY", 1600, 1500, gz - 600, "bhvFlyGuy"),       # sur le flanc (pas au sommet : trop méchant)
-        obj("E_MODEL_FLYGUY", 2800, 450, 2000, "bhvFlyGuy"),     # au bord du caramel (au-dessus, il disparaissait)
-        obj("E_MODEL_FLYGUY", -3500, 300, 1500, "bhvFlyGuy"),
-        obj("E_MODEL_AMP", 50, 1160, 600, "bhvCirclingAmp", 2 << 16),
-        obj("E_MODEL_1UP", -4000, 180, 300, "bhv1Up"),
-        obj("E_MODEL_1UP", 0, 1560, gz + 800, "bhv1Up"),
+        obj("E_MODEL_GOOMBA", 800, 0, 600, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 1400, 0, -800, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -1300, 0, 3000, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 500, 0, 3500, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -1500, 0, -1300, "bhvGoomba", 0x00010000),
+        obj("E_MODEL_BLACK_BOBOMB", 300, 0, -1300, "bhvBobomb"),
+        obj("E_MODEL_BLACK_BOBOMB", 1200, 0, 1900, "bhvBobomb"),
+        obj("E_MODEL_CHUCKYA", -400, 0, -200, "bhvChuckya"),
+        obj("E_MODEL_GOOMBA", -1700, 600, gz - 900, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 1650, 600, gz + 1100, "bhvGoomba"),
+        obj("E_MODEL_POKEY_HEAD", -1150, 1200, gz + 1100, "bhvPokey"),
+        obj("E_MODEL_THWOMP", 0, 1800, gz - face(900) - 250, "bhvThwomp"),
+        obj("E_MODEL_FLYGUY", 1400, 2800, gz, "bhvFlyGuy"),
+        obj("E_MODEL_BUB", -5600, FOND + 150, 1050, "bhvBub"),
+        obj("E_MODEL_BUB", -5000, -900, 300, "bhvBub"),
+        obj("E_MODEL_BUB", -4200, -700, 1700, "bhvBub"),
+        obj("E_MODEL_SKEETER", -5200, EAU, 2600, "bhvSkeeter"),
+        obj("E_MODEL_SKEETER", -4300, EAU, -3500, "bhvSkeeter"),
+        obj("E_MODEL_BULLY", 5200, 0, -5800, "bhvSmallBully"),
+        obj("E_MODEL_BULLY", 6200, 0, 4100, "bhvSmallBully"),
+        obj("E_MODEL_BULLY", 7600, 0, -800, "bhvSmallBully"),
+        obj("E_MODEL_FLYGUY", 2300, 900, 2900, "bhvFlyGuy"),
+        obj("E_MODEL_FLYGUY", 5200, 800, -1000, "bhvFlyGuy"),
+        obj("E_MODEL_1UP", -4800, 220, -1650, "bhv1Up"),
+        obj("E_MODEL_1UP", -1000, 1860, gz, "bhv1Up"),
+        obj("E_MODEL_1UP", 7100, 60, 4100, "bhv1Up"),
     ]
-    pieces = [(0, 60, 3900), (0, 60, 3200), (0, 60, 2400), (0, 60, 1800), (0, 60, 1200),
-              (1200, 160, 1300), (-400, 160, -1700), (950, 260, gz + 2200), (1250, 440, gz + 1900),
-              (gx + 1725, 1300, gz), (-1225, 1230, gz + 275), (-1225, 1400, gz - 125)]
-    for i in range(10):                       # couronne de pièces sur le premier étage
-        a = 2 * math.pi * i / 10
-        pieces.append((int(gx + 1720 * math.cos(a)), 560, int(gz + 1720 * math.sin(a))))
-    for i in range(8):                        # anneau sous l'eau
+    # Panneaux (main.lua affiche leur texte quand on s'approche)
+    for (x, y, zz, a) in ((450, 300, 5550, 180), (-450, 0, 2350, 180), (-2850, 0, 3100, 270), (2800, 0, -400, 90),
+                          (-1000, 0, 1900, 180)):
+        o.append(obj("E_MODEL_WOODEN_SIGNPOST", x, y, zz, "bhvStaticObject", 0, a))
+
+    # --- Pièces jaunes (plus de 100 au total avec les rouges, les bleues et les ennemis) ---
+    pieces += [(0, 360, 6500), (0, 360, 6000), (0, 60, 3800), (0, 60, 3200), (0, 60, 2600), (0, 60, 2000),
+               (0, 60, 1400), (0, 60, 800), (0, 60, 200), (0, 60, -400), (0, 60, -1000), (0, 60, -1600)]
+    pieces += [(900, 160, 2700), (-300, 160, -900), (SG[0], 260, SG[1])]
+    for i in range(12):                                     # couronne de l'étage 1
+        a = 2 * math.pi * i / 12
+        pieces.append((int(gx + 2150 * math.cos(a)), 660, int(gz + 2150 * math.sin(a))))
+    for i in range(8):                                      # couronne de l'étage 3
         a = 2 * math.pi * i / 8
-        pieces.append((int(-4000 + 800 * math.cos(a)), -700, int(-800 + 800 * math.sin(a))))
-    for x in range(2600, 4801, 550):          # le long du chemin des gaufrettes
-        pieces.append((x, 160, 1000))
+        pieces.append((int(gx + 1150 * math.cos(a)), 1860, int(gz + 1150 * math.sin(a))))
+    for i in range(8):                                      # anneau autour du mât
+        a = 2 * math.pi * i / 8
+        pieces.append((int(-5400 + 500 * math.cos(a)), -500, int(1000 + 500 * math.sin(a))))
+    pieces += [(-5800, FOND + 100, 1000), (-5400, FOND + 100, 1000), (-5000, FOND + 100, 1000)]   # dans l'épave
+    for i in range(6):                                      # autour de l'île de guimauve
+        a = 2 * math.pi * i / 6
+        pieces.append((int(-4800 + 700 * math.cos(a)), -60, int(-1500 + 700 * math.sin(a))))
+    for i in range(8):                                      # couronne de l'étage 2
+        a = 2 * math.pi * (i + 0.5) / 8
+        pieces.append((int(gx + 1630 * math.cos(a)), 1260, int(gz + 1630 * math.sin(a))))
+    pieces += [(0, 160, 4500), (0, 260, 4800), (-1400, 60, 2400), (-2300, 60, 2400)]
+    for x in range(3300, 4401, 550):                        # chemin des gaufrettes
+        pieces.append((x, 160, 1500))
+    for (cx, cz, h) in NUAGES:
+        pieces.append((cx, h + 60, cz))
+    for (px, pz, h) in ((6000, 3450, 0), (6050, 2250, 300), (5500, 1050, 0)):
+        pieces.append((px, h + 60, pz))
     for (x, y, zz) in pieces:
         o.append(obj("E_MODEL_YELLOW_COIN", x, y, zz, "bhvYellowCoin"))
+    # Retour du toboggan : devant la maison
+    z.warps.append("WARP_NODE(0x0C, %s, 0x01, 0x0C, WARP_NO_CHECKPOINT)," % numero("LEVEL_BONBONS"))
+    o.append(obj("MODEL_NONE", -1400, 0, 1950, "bhvInstantActiveWarp", 0x0C << 16, 0))
 
-    ecrire_niveau("bonbons", "LEVEL_BONBONS", [z])
+    # =====================================================================
+    # Zone 2 : l'intérieur de la maison, un grenier puis un long toboggan (comme la glissade de
+    # la princesse : terrain « glissade », Mario glisse dès que le sol penche).
+    m = Zone(2, spawn=(0, 4000, 1000, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_SLIDE", fond="BACKGROUND_ABOVE_CLOUDS",
+             terrain="TERRAIN_SLIDE", ambiante=(0x80, 0x70, 0x68), diffuse=(0xFF, 0xEC, 0xD8))
+    m.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x34, WARP_NO_CHECKPOINT)," % numero("LEVEL_GALERIE"),
+                "WARP_NODE(0xF1, %s, 0x01, 0x35, WARP_NO_CHECKPOINT)," % numero("LEVEL_GALERIE")]
+    m.quads += vide_mortel(-7000, 7000, -7000, 7000)
+    SOL, MUR = B("glacage_rose"), B("genoise")
+    # Le grenier (départ) : porte au sud, ouverture au nord sur le toboggan
+    m.quads += piece(-700, 700, 4000, 4600, 400, 1600, tex_sol=B("gaufrette"), tex_mur=B("biscuit"),
+                     tex_plafond=B("chocolat"), ouvertures=[("S", 0, 4000), ("N", 0, 4000, 600, 450, 0)])
+    m.porte("S", 0, 4000, 1600, 0x0B, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
+    relier("LEVEL_BONBONS", z, 0x0B, m, 0x0B)
+    # Le toboggan : 4 descentes et 3 virages
+    m.quads += canal("z", 400, -3000, -300, 300, 4000, 3000, SOL, MUR)
+    m.quads += palier(-300, 900, -3600, -3000, 3000, SOL, MUR, "NO")
+    m.quads += rect("z", -3000, 300, 900, 3000, 3450, (0, 0, -1), MUR)
+    m.quads += canal("x", 900, 3900, -3600, -3000, 3000, 2000, B("creme"), MUR)
+    m.quads += palier(3900, 4500, -3600, -3000, 2000, SOL, MUR, "NE")
+    m.quads += canal("z", -3000, 1800, 3900, 4500, 2000, 900, SOL, MUR)
+    m.quads += palier(3900, 4500, 1800, 2400, 900, SOL, MUR, "ES")
+    m.quads += canal("x", 3900, -1000, 1800, 2400, 900, 0, B("creme"), MUR)
+    # La salle d'arrivée : l'étoile, et une porte qui ramène devant la maison
+    m.quads += piece(-3000, -1000, 0, 900, 1200, 3000, tex_sol=B("gaufrette"), tex_mur=B("biscuit"),
+                     tex_plafond=B("chocolat"), ouvertures=[("E", 2100, 0, 600, 450, 0), ("O", 2100, 0)])
+    m.porte("O", 2100, 0, -3000, 0x0C, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
+    m.warps.append("WARP_NODE(0x0C, %s, 0x01, 0x0C, WARP_NO_CHECKPOINT)," % numero("LEVEL_BONBONS"))
+    m.objets.append(obj("E_MODEL_STAR", -2200, 250, 2100, "bhvStar", 5 << 24))       # 6. le toboggan
+    for (x, y, zz) in ((0, 3880, -300), (0, 3530, -1500), (0, 3180, -2700), (1800, 2780, -3300), (2900, 2420, -3300),
+                       (4200, 1880, -2000), (4200, 1610, -500), (4200, 1330, 1000), (3000, 790, 2100), (1500, 520, 2100),
+                       (0, 240, 2100), (-1500, 60, 2100)):
+        m.objets.append(obj("E_MODEL_YELLOW_COIN", x, y, zz, "bhvYellowCoin"))
+
+    ecrire_niveau("bonbons", "LEVEL_BONBONS", [z, m])
 
 
 def gaufrette_mobile():

@@ -190,15 +190,22 @@ ajouter("chute du bord : pas de mort immediate", function() return placer(-1500,
 ajouter("chute dans la crevasse -> retour devant le tableau", function() return placer(1350, -500, 1250, 0) end,
     devant_galerie(650, -750), 900)
 
--- Les Collines Sucrées (troisième tableau) : gelée, gaufrettes, étoile, chute.
+-- Les Collines Sucrées v2 (troisième tableau). Le sélecteur d'étoiles est coupé pour le test.
+gLevelValues.disableActs = 1
 local function gaufrette_proche(x, z) return plateforme_proche("gaufrette_mobile_geo", x, z) end
+local function au_sol() return (gMarioStates[0].action & ACT_FLAG_AIR) == 0 end
+local function entrer_collines() return placer(-860, 260, -2500, 0xC000) end
 ajouter("galerie (troisieme tableau)", function() warp_to_warpnode(LEVEL_GALERIE, 1, 0, 0x09); return true end, dans(LEVEL_GALERIE, 1))
-ajouter("saut dans le tableau des Collines Sucrees", function() return placer(-860, 260, -2500, 0xC000) end, dans(LEVEL_BONBONS, 1), 900)
-ajouter("vue Collines : depart", function() return placer(0, 0, 4900, 0x8000, ACT_IDLE) end, nil, 90)
-ajouter("gelee : Mario rebondit", function() return placer(1200, 300, 1300, 0, ACT_FREEFALL) end,
+ajouter("saut dans le tableau des Collines Sucrees", entrer_collines, dans(LEVEL_BONBONS, 1), 900)
+ajouter("vue Collines : depart", function() return placer(0, 300, 6200, 0x8000, ACT_IDLE) end, nil, 90)
+ajouter("pont de gaufrette : on marche dessus", function() return placer(0, 450, 4700, 0x8000, ACT_FREEFALL) end,
+    function() local y = gMarioStates[0].pos.y; return au_sol() and y > 120 and y < 230 end, 120)
+ajouter("gelee : Mario rebondit", function() return placer(900, 300, 2700, 0, ACT_FREEFALL) end,
     function() return gMarioStates[0].pos.y > 550 end, 150)
-ajouter("gaufrette : Mario est emporte", function()
-        suivie = gaufrette_proche(3600, 700)
+ajouter("super-gelee : Mario monte tres haut", function() return placer(2150, 300, 2350, 0, ACT_FREEFALL) end,
+    function() return gMarioStates[0].pos.y > 2000 end, 200)
+ajouter("gaufrette du caramel : Mario est emporte", function()
+        suivie = gaufrette_proche(3750, 1500)
         if suivie == nil then log("ERREUR aucune gaufrette"); return false end
         depart = suivie.oPosX
         return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
@@ -208,18 +215,49 @@ ajouter("gaufrette : Mario est emporte", function()
         return math.abs(suivie.oPosX - depart) > 300 and math.abs(m.pos.x - suivie.oPosX) < 150
             and math.abs(m.pos.z - suivie.oPosZ) < 150 and m.pos.y > -20
     end, 300)
-ajouter("ascenseur de l'ile", function()
-        suivie = gaufrette_proche(5250, 0)
+ajouter("ascenseur du gateau (etage 4)", function()
+        suivie = gaufrette_proche(-1130, -4800)
+        if suivie == nil then log("ERREUR pas d'ascenseur"); return false end
         return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
     end,
-    function() local m = gMarioStates[0]; return m.pos.y > 1000 and math.abs(m.pos.x - 5250) < 200 end, 400)
-ajouter("etoile de la sucette -> retour devant le tableau", function() return placer(5900, 1400, 0, 0) end,
-    devant_galerie(-650, -2500), 900)
-ajouter("etoile n4 des Collines enregistree", function() return true end, bit_etoile(COURSE_TOTWC, 4), 30)
-ajouter("retour dans les Collines", function() return placer(-860, 260, -2500, 0xC000) end, dans(LEVEL_BONBONS, 1), 900)
-ajouter("nage dans le chocolat", function() return placer(-3000, -400, 1000, 0, ACT_WATER_IDLE) end,
+    function() local m = gMarioStates[0]; return m.pos.y > 2380 and au_sol() end, 400)
+ajouter("Gros Bully present sur l'ile", function() return placer(5200, 300, 0, 0x8000, ACT_FREEFALL) end,
+    function() return obj_get_first_with_behavior_id(id_bhvBigBully) ~= nil end, 60)
+ajouter("nage dans le lac de chocolat", function() return placer(-4300, -600, 1000, 0xC000, ACT_WATER_IDLE) end,
     function() return (gMarioStates[0].action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED end, 60)
-ajouter("chute dans le vide -> retour devant le tableau", function() return placer(-7000, 0, 0, 0) end,
+ajouter("dans l'epave", function() return placer(-5400, -1450, 1000, 0xC000, ACT_WATER_IDLE) end,
+    function() local m = gMarioStates[0]; return m.pos.y < -900 and m.pos.y > -1600 and m.floorHeight < -1500 end, 60)
+-- La maison de Mamie Praline : la porte, le toboggan (tronçon par tronçon), la porte du retour.
+local function porte_maison()   -- on y va par dehors (le côté sud)
+    local o = trouver_porte(0x0B)
+    if o == nil then log("ERREUR porte de la maison introuvable"); return false end
+    placer(o.oPosX, 0, o.oPosZ + 260, 0x8000, ACT_IDLE)
+    marche = { yaw = 0x8000 }
+    return true
+end
+ajouter("porte de la maison -> grenier", porte_maison, dans(LEVEL_BONBONS, 2), 300)
+ajouter("vue du grenier", function() return placer(0, 4000, 1200, 0x8000, ACT_IDLE) end, nil, 60)
+local TRONCONS = {  -- départ (x, y, z, angle) et arrivée attendue
+    { 0, 3990, 200, 0x8000, function(m) return m.pos.z < -3000 end },
+    { 1000, 3010, -3300, 0x4000, function(m) return m.pos.x > 3900 end },
+    { 4200, 2010, -2900, 0x0000, function(m) return m.pos.z > 1800 end },
+    { 3800, 910, 2100, 0xC000, function(m) return m.pos.x < -1000 end },
+}
+for k, t in ipairs(TRONCONS) do
+    ajouter("toboggan : troncon " .. k, function() return placer(t[1], t[2], t[3], t[4], ACT_FREEFALL) end,
+        function() local m = gMarioStates[0]; return gNetworkPlayers[0].currAreaIndex == 2 and t[5](m) end, 600)
+end
+ajouter("porte du bas -> devant la maison", porte_noeud(0x0C), pres_de(-1400, 1950, 300, LEVEL_BONBONS, 1), 300)
+ajouter("re-entree dans la maison", porte_maison, dans(LEVEL_BONBONS, 2), 300)
+ajouter("etoile du toboggan -> retour devant le tableau", function() return placer(-2200, 300, 2100, 0) end,
+    devant_galerie(-650, -2500), 900)
+ajouter("etoile n6 (toboggan) enregistree", function() return true end, bit_etoile(COURSE_CAKE_END, 5), 30)
+ajouter("retour dans les Collines", entrer_collines, dans(LEVEL_BONBONS, 1), 900)
+ajouter("etoile de la cerise -> retour devant le tableau", function() return placer(0, 3600, -4800, 0) end,
+    devant_galerie(-650, -2500), 900)
+ajouter("etoile n1 (cerise) enregistree", function() return true end, bit_etoile(COURSE_CAKE_END, 0), 30)
+ajouter("encore les Collines", entrer_collines, dans(LEVEL_BONBONS, 1), 900)
+ajouter("chute dans le vide -> retour devant le tableau", function() return placer(1200, 0, 7750, 0) end,
     devant_galerie(-650, -2500), 900)
 
 -- Annexes (Arsenal, salles d'essai, route) : on entre par la porte du chateau, on ressort devant elle.

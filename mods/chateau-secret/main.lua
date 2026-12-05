@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), et les Collines Sucrées (un pays en bonbons aux textures dessinées pour le mod, dans le troisième tableau). 22 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), et les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces). 24 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -36,7 +36,8 @@ local SALLES = {
 local TABLEAUX = {
     { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 0 },
     { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 2 },
-    { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 3, nb = 5 },
+    { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 3,
+      premier = 0, nb = 7 },
 }
 local DEMI_LARGEUR_TABLEAU = 180
 
@@ -81,12 +82,24 @@ LEVEL_ANNEXES = level_register("level_annexes_entry", COURSE_SA,
 local ETOILE_ARSENAL = 5
 local ETOILE_GROTTE = 6     -- la grotte secrète de la rivière (zone 5 des annexes, par la buse ouest)
 
--- Les Collines Sucrées (troisième tableau de la galerie) empruntent le cours de la tour de la
--- casquette ailée : le jeu d'origine n'y utilise que l'étoile n°0, les n°1 à 5 sont libres.
+-- Les Collines Sucrées (troisième tableau de la galerie) : un vrai niveau, avec le sélecteur
+-- d'étoiles du jeu. Elles prennent le cours n°25 (« The End », la scène du gâteau de fin) : son
+-- emplacement de sauvegarde existe mais aucune étoile du jeu ne l'utilise, donc 7 étoiles libres
+-- (6 missions, étoiles 0 à 5, et 100 pièces, étoile 6), comme les 15 niveaux du jeu.
 -- (Déclaré en dernier : les numéros de niveaux suivent l'ordre des level_register.)
-LEVEL_BONBONS = level_register("level_bonbons_entry", COURSE_TOTWC,
+COURS_BONBONS = COURSE_CAKE_END
+LEVEL_BONBONS = level_register("level_bonbons_entry", COURS_BONBONS,
     "LES COLLINES SUCREES", "bonbons", 28000, 0x28, 0x28, 0x28)
-TABLEAUX[3].niveau, TABLEAUX[3].cours = LEVEL_BONBONS, COURSE_TOTWC
+TABLEAUX[3].niveau, TABLEAUX[3].cours = LEVEL_BONBONS, COURS_BONBONS
+
+-- Les missions, dans le sélecteur d'étoiles (police du jeu : sans accents).
+local MISSIONS_BONBONS = { "La cerise sur le gateau", "Le Gros Bully du caramel", "L'epave du lac de chocolat",
+                           "La sucette dans les nuages", "Les 8 pieces rouges", "Le toboggan de la maison" }
+smlua_text_utils_course_name_replace(COURS_BONBONS, "LES COLLINES SUCREES")
+for i, nom in ipairs(MISSIONS_BONBONS) do
+    smlua_text_utils_act_name_replace(COURS_BONBONS, i, nom)
+end
+smlua_text_utils_act_name_replace(COURS_BONBONS, 7, "100 pieces")
 
 -- Le nom de chaque étoile : affiché quand on la prend, puis dans la liste du lieu (« ??? » tant
 -- qu'elle n'est pas trouvée). [cours][numéro de l'étoile] ; COURSE_NONE : étoiles secrètes du château.
@@ -98,8 +111,9 @@ NOMS_ETOILES = {
     [COURSE_VCUTM] = { [1] = "Le sommet des îles", [2] = "Les pièces rouges des îles", [3] = "L'escalier caché" },
     [COURSE_COTMC] = { [1] = "L'aiguille de glace", [2] = "Les pièces rouges du glacier", [3] = "Les secrets du glacier" },
     [COURSE_WMOTR] = { [1] = "Le sommet de la vasque", [2] = "Les pièces rouges du jardin", [3] = "La grotte engloutie" },
-    [COURSE_TOTWC] = { [1] = "La cerise du Grand Gâteau", [2] = "Les pièces rouges sucrées",
-                       [3] = "L'étoile au fond du chocolat", [4] = "La sucette géante", [5] = "Les friandises secrètes" },
+    [COURSE_CAKE_END] = { [0] = "La cerise sur le gâteau", [1] = "Le Gros Bully du caramel",
+                          [2] = "L'épave du lac de chocolat", [3] = "La sucette dans les nuages",
+                          [4] = "Les 8 pièces rouges", [5] = "Le toboggan de la maison", [6] = "100 pièces" },
 }
 
 ---------------------------------------------------------------------------
@@ -212,7 +226,8 @@ end
 local function etoiles_tableau(tb)
     local flags = save_file_get_star_flags(fichier(), tb.cours - 1)
     local n = 0
-    for bit = 1, tb.nb or 3 do
+    local premier = tb.premier or 1
+    for bit = premier, premier + (tb.nb or 3) - 1 do
         if a_le_bit(flags, bit) then n = n + 1 end
     end
     return n
@@ -522,13 +537,23 @@ local function tableau_touche(m)
     return nil
 end
 
+-- Entrée dans le niveau d'un tableau. Les Collines Sucrées passent par un warp « normal » du jeu
+-- (initiate_warp) : c'est lui qui affiche le sélecteur d'étoiles (les warps DynOS le sautent).
+local function entrer_tableau(tb)
+    if tb.niveau == LEVEL_BONBONS and gLevelValues.disableActs == 0 then
+        initiate_warp(LEVEL_BONBONS, 1, 0x0A, 0)
+    else
+        warp_to_warpnode(tb.niveau, 1, 0, 0x0A)
+    end
+end
+
 local function tableaux(m)
     if plongeon ~= nil then
         plongeon.t = plongeon.t + 1
         vec3f_set(m.vel, 0, 0, 0)
         m.forwardVel = 0
         if plongeon.t == 24 then
-            warp_to_warpnode(plongeon.tableau.niveau, 1, 0, 0x0A)
+            entrer_tableau(plongeon.tableau)
         elseif plongeon.t > 90 then
             plongeon = nil
             set_mario_action(m, ACT_IDLE, 0)
@@ -564,9 +589,10 @@ local MODELES_PLATEFORME = {
 }
 -- niveau et zone sont remplis plus bas (les numéros de niveau ne sont connus qu'après level_register).
 local GAUFRETTES = {
-    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 2400, 0, 700 },  b = { 4800, 0, 700 },  periode = 330, phase = 0.0 },
-    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 2400, 0, 1300 }, b = { 4800, 0, 1300 }, periode = 330, phase = 0.5 },
-    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 5250, 60, 0 },   b = { 5250, 1150, 0 }, periode = 270, phase = 0.0 },   -- ascenseur de l'île
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 3250, 0, 1500 }, b = { 4250, 0, 1500 }, periode = 300, phase = 0.0 },   -- vers le pilier
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 4800, 0, 1000 }, b = { 4800, 0, 250 },  periode = 270, phase = 0.5 },   -- vers l'île du Bully
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { -1130, 1860, -4800 }, b = { -1130, 2460, -4800 }, periode = 240, phase = 0.0 }, -- ascenseur du gâteau
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 3824, 2370, 1334 }, b = { 4426, 2370, 866 }, periode = 280, phase = 0.0 },  -- entre deux nuages
     -- La Tour (galerie, zone 5)
     { cle = "galerie", zone = 5, modele = "plateau", a = { -800, 600, -550 }, b = { -800, 1500, -550 }, periode = 240, phase = 0.0 },  -- ascenseur 1
     { cle = "galerie", zone = 5, modele = "plateau", a = { 0, 1500, -600 },   b = { 0, 1500, 600 },    periode = 300, phase = 0.0 },  -- navette 1
@@ -618,7 +644,9 @@ end
 -- Gelée : sol de type SURFACE_NOISE_DEFAULT (voir SOL_GELEE dans le générateur). Mario rebondit
 -- dès qu'il s'y pose ; plus haut après un pilonnage.
 local function gelees(m, precedente)
-    if m.floor == nil or m.floor.type ~= SURFACE_NOISE_DEFAULT then return end
+    if m.floor == nil then return end
+    local super = m.floor.type == SURFACE_NOISE_SLIPPERY      -- la super-gelée violette (vers les nuages)
+    if m.floor.type ~= SURFACE_NOISE_DEFAULT and not super then return end
     if m.pos.y > m.floorHeight + 4 then return end
     local groupe = m.action & ACT_GROUP_MASK
     if groupe ~= ACT_GROUP_MOVING and groupe ~= ACT_GROUP_STATIONARY then return end
@@ -626,8 +654,80 @@ local function gelees(m, precedente)
     local fort = precedente == ACT_GROUND_POUND or m.action == ACT_GROUND_POUND_LAND
     -- Triple saut : sa hauteur ne dépend pas du bouton A (un double saut serait freiné si on ne tient pas A).
     set_mario_action(m, ACT_TRIPLE_JUMP, 0)
-    m.vel.y = fort and 105 or 82
+    m.vel.y = super and 150 or (fort and 105 or 82)
     son(m, SOUND_GENERAL_BOING1)
+end
+
+-- Le sélecteur d'étoiles du jeu, pour les Collines Sucrées (le jeu ne l'affiche d'habitude que
+-- pour les 15 niveaux principaux). On cache le numéro du niveau (25) et le record de pièces (le jeu
+-- ne garde les records que pour les 15 niveaux). gLevelValues.disableActs le coupe (tests).
+hook_event(HOOK_USE_ACT_SELECT, function(niv)
+    if niv ~= LEVEL_BONBONS then
+        act_select_hud_show(ACT_SELECT_HUD_COURSE_NUM | ACT_SELECT_HUD_SCORE)
+        return nil
+    end
+    act_select_hud_hide(ACT_SELECT_HUD_COURSE_NUM | ACT_SELECT_HUD_SCORE)
+    if gLevelValues.disableActs ~= 0 then return false end
+    return true
+end)
+
+-- Les panneaux des Collines Sucrées (le texte s'affiche quand on s'approche).
+local PANNEAUX_BONBONS = {
+    { 450, 5550, "LES COLLINES SUCREES\nAu nord, le Grand Gâteau. À l'ouest, le lac de chocolat ;\nà l'est, la fosse de caramel." },
+    { -450, 2350, "On raconte qu'une gelée violette, cachée parmi les sucettes,\nenvoie jusqu'aux nuages de barbe à papa..." },
+    { -2850, 3100, "Un bateau en biscuit a coulé dans le lac.\nSon mât dépasse encore de l'eau..." },
+    { 2800, -400, "Le Gros Bully de l'île déteste le caramel brûlant.\nPousse-le dedans !" },
+    { -1000, 1900, "Maison de Mamie Praline.\nEntrez donc ! (Et attention au toboggan du grenier.)" },
+}
+local panneauBonbons = nil
+local function panneaux_bonbons(m)
+    for i, p in ipairs(PANNEAUX_BONBONS) do
+        local d = (m.pos.x - p[1]) ^ 2 + (m.pos.z - p[2]) ^ 2
+        if d < 300 * 300 and m.pos.y < 600 and math.abs(m.pos.z - p[2]) < 300 then
+            if panneauBonbons ~= i then
+                djui_popup_create(p[3], 3)
+                panneauBonbons = i
+            end
+            return
+        elseif panneauBonbons == i and d > 700 * 700 then
+            panneauBonbons = nil
+        end
+    end
+end
+
+-- L'étoile des 100 pièces (le jeu ne la fait apparaître que dans les 15 niveaux principaux).
+local etoile100Posee = false
+local function cent_pieces(m)
+    if not etoile100Posee and m.numCoins >= 100 then
+        etoile100Posee = true
+        bhv_spawn_star_no_level_exit(m.marioObj, 6, true)
+    end
+end
+
+-- Le Gros Bully de l'île de caramel : son étoile apparaît sur l'île (le jeu la met à une position
+-- fixe, pensée pour la Lave lave land). On remet la position d'origine en sortant.
+local P_BULLY = gLevelValues.starPositions.BigBullyStarPos
+local BULLY_ORIGINE = { P_BULLY.x, P_BULLY.y, P_BULLY.z }
+local function position_etoile_bully(dans_bonbons)
+    if dans_bonbons then
+        P_BULLY.x, P_BULLY.y, P_BULLY.z = 5200, 350, -1000
+    else
+        P_BULLY.x, P_BULLY.y, P_BULLY.z = BULLY_ORIGINE[1], BULLY_ORIGINE[2], BULLY_ORIGINE[3]
+    end
+end
+
+-- Les anciennes Collines Sucrées (version 1) rangeaient leurs 5 étoiles dans le cours de la tour de
+-- la casquette ailée (n°1 à 5). Ce niveau-là n'existe plus : on retire une fois ces étoiles orphelines.
+local migrationFaite = false
+local function migrer_anciennes_etoiles()
+    local cle = "migration_bonbons_v2_" .. fichier()
+    if mod_storage_load(cle) == "1" then return end
+    local flags = save_file_get_star_flags(fichier(), COURSE_TOTWC - 1)
+    if flags & 0x3E ~= 0 then
+        save_file_remove_star_flags(fichier(), COURSE_TOTWC - 1, 0x3E)
+        save_file_do_save(fichier(), true)
+    end
+    mod_storage_save(cle, "1")
 end
 
 ---------------------------------------------------------------------------
@@ -670,9 +770,27 @@ local function secret_du_hall(m)
     end
 end
 
+local function annoncer_bonbons(zone)
+    if zone == 2 then
+        djui_popup_create("Le grenier de Mamie Praline\nAttention au toboggan !", 2)
+        return
+    end
+    local acte = gNetworkPlayers[0].currActNum
+    local flags = save_file_get_star_flags(fichier(), COURS_BONBONS - 1)
+    local n = 0
+    for b = 0, 6 do if a_le_bit(flags, b) then n = n + 1 end end
+    local texte = "Les Collines Sucrées\n" .. n .. " / 7 étoiles"
+    if acte >= 1 and acte <= 6 then
+        texte = texte .. "\nMission : " .. NOMS_ETOILES[COURS_BONBONS][acte - 1]
+    end
+    djui_popup_create(texte, 3)
+end
+
 local function annoncer_salle(niv, zone)
     if niv == LEVEL_SALLE_SECRETE then
         annonce("Salle secrète", COURSE_NONE, { ETOILE_BALCON, ETOILE_ROUGES })
+    elseif niv == LEVEL_BONBONS then
+        annoncer_bonbons(zone)
     elseif est_tableau(niv) ~= nil then
         local tb = est_tableau(niv)
         local bits = {}
@@ -811,9 +929,18 @@ local function mario_update(m)
     if verifPortes == 29 then
         CLES_NIVEAU.bonbons, CLES_NIVEAU.galerie = LEVEL_BONBONS, LEVEL_GALERIE
         poser_gaufrettes(niv, zone)
+        if not migrationFaite then
+            migrationFaite = true
+            migrer_anciennes_etoiles()
+        end
     end
+    position_etoile_bully(niv == LEVEL_BONBONS)
     if niv == LEVEL_BONBONS then
         gelees(m, actionPrecedente)
+        cent_pieces(m)
+        if zone == 1 then panneaux_bonbons(m) end
+    else
+        etoile100Posee = false
     end
 
     if dans_le_hall() then
@@ -865,7 +992,7 @@ hook_chat_command("aile", "[1-5] Aller dans une salle de la nouvelle aile", comm
 hook_chat_command("niveau", "[iles|glacier|bonbons|fontaine] Aller dans un des nouveaux niveaux", function(msg)
     for _, tb in ipairs(TABLEAUX) do
         if msg == tb.cle then
-            warp_to_warpnode(tb.niveau, 1, 0, 0x0A)
+            entrer_tableau(tb)
             return true
         end
     end
