@@ -1,4 +1,4 @@
-const Collision essais_z4_collision[] = {
+const Collision annexes_z2_collision[] = {
 	COL_INIT(),
 	COL_VERTEX_INIT(66),
 	COL_VERTEX(-900, 0, 600),
@@ -154,6 +154,6 @@ const Collision essais_z4_collision[] = {
 	COL_END()
 };
 
-const MacroObject essais_z4_macro_objs[] = {
+const MacroObject annexes_z2_macro_objs[] = {
 	MACRO_OBJECT_END(),
 };

@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) et un niveau caché dans la fontaine de la cour. 15 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|fontaine, /porte galerie|tour|essai1-4
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs et la route derrière la cour. 16 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -66,9 +66,11 @@ LEVEL_FONTAINE = level_register("level_fontaine_entry", COURSE_WMOTR,
     "LA FONTAINE AUX ETOILES", "fontaine", 28000, 0x08, 0x08, 0x08)
 COURS_FONTAINE = COURSE_WMOTR
 
--- Salles d'essai vides : seulement pour choisir l'emplacement de futures pièces.
-LEVEL_ESSAIS = level_register("level_essais_entry", COURSE_NONE,
-    "SALLES D'ESSAI", "essais", 20000, 0x28, 0x28, 0x28)
+-- Les annexes du château : l'Arsenal des Bob-ombs (zone 1), deux salles d'essai vides (zones 2 et 3)
+-- et la route à l'extérieur du château (zone 4). Même cours que l'aile : l'Arsenal prend l'étoile n°5.
+LEVEL_ANNEXES = level_register("level_annexes_entry", COURSE_SA,
+    "LES ANNEXES DU CHATEAU", "annexes", 28000, 0x28, 0x28, 0x28)
+local ETOILE_ARSENAL = 5
 
 ---------------------------------------------------------------------------
 -- Les nouvelles portes posées dans le château d'origine
@@ -82,14 +84,14 @@ PORTES = {
       modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_GALERIE, 1 } },
     { cle = "tour", nom = "la Tour", niveau = LEVEL_CASTLE, zone = 1, x = 72, y = 0, z = 951, angle = 225,
       modele = E_MODEL_CASTLE_METAL_DOOR, etoiles = 10, vers = { LEVEL_GALERIE, 5 } },
-    { cle = "essai1", nom = "Salle d'essai 1 : aile ouest du rez-de-chaussée", niveau = LEVEL_CASTLE, zone = 1,
-      x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ESSAIS, 1 } },
+    { cle = "arsenal", nom = "L'Arsenal des Bob-ombs", niveau = LEVEL_CASTLE, zone = 1,
+      x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ANNEXES, 1 } },
     { cle = "essai2", nom = "Salle d'essai 2 : étage, salle ronde", niveau = LEVEL_CASTLE, zone = 2,
-      x = -2570, y = 1203, z = 2493, angle = 120, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ESSAIS, 2 } },
+      x = -2570, y = 1203, z = 2493, angle = 120, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ANNEXES, 2 } },
     { cle = "essai3", nom = "Salle d'essai 3 : sous-sol, salle de l'est", niveau = LEVEL_CASTLE, zone = 3,
-      x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ESSAIS, 3 } },
-    { cle = "essai4", nom = "Salle d'essai 4 : cour, derrière la fontaine", niveau = LEVEL_CASTLE_COURTYARD, zone = 1,
-      x = 0, y = 0, z = -3839, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ESSAIS, 4 } },
+      x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ANNEXES, 3 } },
+    { cle = "route", nom = "La route du château", niveau = LEVEL_CASTLE_COURTYARD, zone = 1,
+      x = 0, y = 0, z = -3839, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ANNEXES, 4 } },
 }
 
 -- Pour revenir dans le château d'origine, on arrive par une de ses portes (transition en cercle),
@@ -295,7 +297,7 @@ local arrivee = nil       -- { niveau, zone } : Mario doit ressortir de la porte
 -- Les scripts de niveau désignent nos niveaux par leur numéro attendu (voir NUMEROS dans
 -- outils/generer_salle.py). Si un autre mod a décalé les numéros, on corrige ici.
 local NUMEROS_PREVUS = { [50] = LEVEL_SALLE_SECRETE, [51] = LEVEL_GALERIE, [52] = LEVEL_ILES, [53] = LEVEL_GLACIER,
-                         [54] = LEVEL_FONTAINE, [55] = LEVEL_ESSAIS }
+                         [54] = LEVEL_FONTAINE, [55] = LEVEL_ANNEXES }
 local NOS_NIVEAUX = {}
 for prevu, reel in pairs(NUMEROS_PREVUS) do
     NOS_NIVEAUX[reel] = true
@@ -540,9 +542,16 @@ local function annoncer_salle(niv, zone)
         end
     elseif niv == LEVEL_FONTAINE then
         djui_popup_create("La Fontaine aux étoiles\n" .. etoiles_cours(COURS_FONTAINE) .. " / 3 étoiles trouvées", 2)
-    elseif niv == LEVEL_ESSAIS then
+    elseif niv == LEVEL_ANNEXES then
         local p = porte_vers(niv, zone)
-        djui_popup_create((p and p.nom or "Salle d'essai") .. "\n(salle vide : emplacement à valider)", 3)
+        if zone == 1 then
+            local trouvee = a_le_bit(save_file_get_star_flags(fichier(), COURSE_SA - 1), ETOILE_ARSENAL)
+            djui_popup_create("L'Arsenal des Bob-ombs\n" .. (trouvee and "Étoile trouvée !" or "Cinq caisses cachent un secret..."), 3)
+        elseif zone == 4 then
+            djui_popup_create("La route du château", 2)
+        else
+            djui_popup_create((p and p.nom or "Salle d'essai") .. "\n(salle vide : emplacement à valider)", 3)
+        end
     elseif niv == LEVEL_GALERIE and SALLES[zone] ~= nil then
         local s = SALLES[zone]
         local texte = s.nom
@@ -595,6 +604,20 @@ local function fontaine(m)
     end
 end
 
+-- Le panneau au bout de la route (on lit le message en s'approchant)
+local panneauLu = false
+local function panneau_route(m)
+    local d = (m.pos.x - 330) ^ 2 + (m.pos.z + 7000) ^ 2
+    if d < 250 * 250 then
+        if not panneauLu then
+            djui_popup_create("ROUTE DU ROYAUME CHAMPIGNON\nFermée pour travaux.\nRevenez plus tard !", 4)
+            panneauLu = true
+        end
+    elseif d > 600 * 600 then
+        panneauLu = false
+    end
+end
+
 local function mario_update(m)
     if m.playerIndex ~= 0 then return end
     if delaiMessage > 0 then delaiMessage = delaiMessage - 1 end
@@ -631,6 +654,10 @@ local function mario_update(m)
         verifPortes = 30
     end
     verifPortes = verifPortes - 1
+
+    if niv == LEVEL_ANNEXES and zone == 4 then
+        panneau_route(m)
+    end
 
     if dans_le_hall() then
         secret_du_hall(m)
@@ -694,7 +721,7 @@ hook_chat_command("niveau", "[iles|glacier|fontaine] Aller dans un des nouveaux 
 end)
 
 -- Aller devant une des nouvelles portes du château (pour vérifier leur emplacement).
-hook_chat_command("porte", "[galerie|tour|essai1-4] Aller devant une des nouvelles portes du château", function(msg)
+hook_chat_command("porte", "[galerie|tour|arsenal|route|essai2|essai3] Aller devant une des nouvelles portes du château", function(msg)
     for _, p in ipairs(PORTES) do
         if msg == p.cle then
             retour = p
@@ -702,6 +729,6 @@ hook_chat_command("porte", "[galerie|tour|essai1-4] Aller devant une des nouvell
             return true
         end
     end
-    djui_chat_message_create("Utilisation : /porte galerie, tour, essai1, essai2, essai3 ou essai4")
+    djui_chat_message_create("Utilisation : /porte galerie, tour, arsenal, route, essai2 ou essai3")
     return true
 end)

@@ -16,6 +16,8 @@ Un pistolet à portails inspiré de Portal, **à la première personne**, utilis
 | **X + Y** ensemble, ou `/portails effacer` | effacer ses portails |
 | `/portails vue` | basculer entre la 1re et la 3e personne |
 
+**Nager à la première personne :** comme dans le jeu d'origine, on nage avec le bouton **A** (touche **L** du clavier ou **clic droit** par défaut) : des appuis répétés font des brasses, A maintenu après une brasse fait battre des pieds. La souris tourne à gauche et à droite. Pour monter ou descendre, on incline Mario avec les touches d'avancée : **avancer = plonger**, **reculer = remonter** (comme un avion). Regarder en haut ou en bas avec la souris ne change pas la direction de la nage.
+
 Les clics de la souris ne tirent pas. Les touches R et T et la **vue à travers les portails** demandent la **version modifiée du jeu** (voir plus bas). Avec la version officielle, le mod marche quand même : on tire avec X / Y, et l'intérieur des portails est un vortex coloré.
 
 **Comment ça marche :**
@@ -63,15 +65,18 @@ Le **château d'origine est conservé tel quel** : mêmes salles, mêmes tableau
 - Les nouvelles portes sont posées dans un **encadrement de pierre blanche** (montants, linteau, corniche, clé de voûte, socles). Elles s'ouvrent vers un passage sombre, et on en ressort comme d'une porte du jeu d'origine : Mario apparaît devant la porte, qui se referme derrière lui.
 - **Le secret :** au centre du hall, sur l'emblème au sol, fais **3 pilonnages de suite**.
 
-### Les salles d'essai (portes à valider)
-Quatre portes mènent à des **salles vides**. Elles servent seulement à choisir l'emplacement de futures pièces : dis-moi lesquelles te plaisent, et où les déplacer sinon. `/porte essai1` à `/porte essai4` t'emmène devant chacune.
+### L'Arsenal des Bob-ombs (1 étoile)
+Dans la **salle du tableau Bob-omb** (rez-de-chaussée, aile ouest), une nouvelle porte mène à un entrepôt de briques plein de Bob-ombs, d'étagères, de caisses, de tonneaux et d'un vieux canon.
+- **5 caisses en liège** cachent chacune un secret : casse-les d'un coup de poing. Une est au milieu des Bob-ombs, trois sont sur les étagères (il faut les escalader), et une est cachée dans un **recoin derrière un mur de caisses**, avec un champignon 1-up.
+- Les 5 secrets font apparaître l'étoile au-dessus du canon. Elle utilise l'emplacement n°5 du cours « Aquarium secret ».
 
-| Porte | Emplacement |
-|---|---|
-| `essai1` | rez-de-chaussée, aile ouest (salle au tapis rouge, à côté du tableau) |
-| `essai2` | 1er étage, salle ronde aux nuages, à droite du tableau |
-| `essai3` | sous-sol, salle de l'est (près du bassin) |
-| `essai4` | cour du château, au fond, derrière la fontaine, entre les deux panneaux |
+### La route du château
+La porte du fond de la **cour** (derrière la fontaine) mène **hors du château** : on sort par une porte du rempart (créneaux et deux tours) sur un chemin de terre bordé de clôtures, entre les prés. La route traverse une rivière sur un pont de bois, passe entre des collines en terrasses et des arbres, et s'arrête à un portail fermé (« Route du Royaume Champignon, fermée pour travaux »). Il y a des Goombas, des pièces le long du chemin, une couronne de pièces au sommet d'une colline et un 1-up au portail.
+
+### Les salles d'essai (portes à valider)
+Deux portes mènent encore à des **salles vides**, pour choisir l'emplacement de futures pièces : `/porte essai2` (1er étage, salle ronde aux nuages, à droite du tableau) et `/porte essai3` (sous-sol, salle de l'est, près du bassin).
+
+![L'Arsenal des Bob-ombs et la route du château](docs/arsenal_route.png)
 
 ### La Fontaine aux étoiles (3 étoiles)
 Dans la cour du château, **fais un pilonnage dans l'eau de la fontaine** (ou plonge jusqu'au fond) : on est aspiré dans un nouveau niveau, un jardin clos autour d'un immense bassin.
@@ -106,13 +111,15 @@ Deux grands tableaux sont accrochés dans la Grande Galerie. **Saute dedans** co
 | **Les Îles du Ciel** (mur gauche) | libre | 1. Le sommet de la grande île, au-dessus des nuages · 2. Les 8 pièces rouges · 3. L'interrupteur violet de l'île ouest fait apparaître 4 blocs **espacés** (il faut sauter de l'un à l'autre avant qu'ils disparaissent) vers l'île dorée, plus haute et plus loin |
 | **Le Glacier** (mur droit) | 2 étoiles | 1. Une **aiguille de glace** au sommet de la pyramide : 4 gradins de 280 (double saut obligatoire), étroits et **glissants** · 2. Les 8 pièces rouges, dont une sur un îlot flottant, une au fond de la crevasse et une au sommet d'un pilier de neige · 3. Les 5 secrets, dans des endroits difficiles (pilier, crevasse, blocs de glace, dernier gradin) |
 
+**Tomber dans le vide :** on a le temps de se rattraper au bord (Mario s'accroche et remonte), et on ne perd une vie qu'après une vraie chute. Avant, le jeu tuait Mario dès qu'il dépassait le bord, parce que le « sol de la mort » était trop près des plateformes : le jeu tue Mario dès qu'il est à moins de 2048 unités au-dessus de ce sol.
+
 Le Glacier est plus dur qu'avant : pour franchir la crevasse, il n'y a plus qu'**un seul rondin étroit et glissant**, ou une rangée de **petits blocs de glace**. Il y a aussi plus d'ennemis (4 Mr Blizzard, 3 Bullies, 3 Tourbillons).
 
 Ennemis : Goombas (dont un géant), Bob-ombs, Maskass volants et un Amp dans les îles ; Mr Blizzard, Bullies des glaces, Tourbillons et un pingouin sur le glacier. Il y a des pièces et un champignon 1-up dans chaque niveau.
 
 ![Les tableaux et les deux niveaux](docs/niveaux_tableaux.png)
 
-Au total, le mod ajoute **15 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (tableaux) + 3 (fontaine). Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles) et « Casquette de métal » (Glacier) : le jeu d'origine n'y utilise que l'étoile n°0.
+Au total, le mod ajoute **16 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (tableaux) + 3 (fontaine) + 1 (Arsenal). Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles) et « Casquette de métal » (Glacier) : le jeu d'origine n'y utilise que l'étoile n°0.
 
 ## Installation
 
@@ -135,7 +142,7 @@ Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 | `/secret pos` | Affiche la position et l'angle de Mario |
 | `/aile 1` à `/aile 5` | Va dans une salle de l'aile : 1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour |
 | `/niveau iles`, `/niveau glacier` ou `/niveau fontaine` | Va directement dans un des nouveaux niveaux |
-| `/porte galerie`, `/porte tour`, `/porte essai1` à `/porte essai4` | Va devant une des nouvelles portes du château |
+| `/porte galerie`, `/porte tour`, `/porte arsenal`, `/porte route`, `/porte essai2`, `/porte essai3` | Va devant une des nouvelles portes du château |
 
 ## Modifier ou créer des salles
 
@@ -198,7 +205,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les deux tableaux, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il passe par les 4 salles d'essai, plonge dans la fontaine de la cour et prend l'étoile de la vasque, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les deux tableaux, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route, plonge dans la fontaine de la cour et prend l'étoile de la vasque, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 

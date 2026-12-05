@@ -1,4 +1,4 @@
-const GeoLayout essais_z1_geo[] = {
+const GeoLayout annexes_z1_geo[] = {
 	GEO_NODE_SCREEN_AREA(10, SCREEN_WIDTH/2, SCREEN_HEIGHT/2, SCREEN_WIDTH/2, SCREEN_HEIGHT/2),
 	GEO_OPEN_NODE(),
 		GEO_ZBUFFER(0),
@@ -14,18 +14,18 @@ const GeoLayout essais_z1_geo[] = {
 			GEO_OPEN_NODE(),
 				GEO_CAMERA(CAMERA_MODE_FREE_ROAM, 0, 0, 0, 0, -100, 0, geo_camera_main),
 				GEO_OPEN_NODE(),
-					GEO_DISPLAY_LIST(LAYER_OPAQUE, essais_z1_dl),
+					GEO_DISPLAY_LIST(LAYER_OPAQUE, annexes_z1_dl),
 					GEO_RENDER_OBJ(),
 					GEO_ASM(ENVFX_MODE_NONE, geo_envfx_main),
 				GEO_CLOSE_NODE(),
 			GEO_CLOSE_NODE(),
 		GEO_CLOSE_NODE(),
-		GEO_DISPLAY_LIST(LAYER_OPAQUE, essais_dl_revert),
+		GEO_DISPLAY_LIST(LAYER_OPAQUE, annexes_dl_revert),
 	GEO_CLOSE_NODE(),
 	GEO_END(),
 };
 
-const GeoLayout essais_z2_geo[] = {
+const GeoLayout annexes_z2_geo[] = {
 	GEO_NODE_SCREEN_AREA(10, SCREEN_WIDTH/2, SCREEN_HEIGHT/2, SCREEN_WIDTH/2, SCREEN_HEIGHT/2),
 	GEO_OPEN_NODE(),
 		GEO_ZBUFFER(0),
@@ -41,18 +41,18 @@ const GeoLayout essais_z2_geo[] = {
 			GEO_OPEN_NODE(),
 				GEO_CAMERA(CAMERA_MODE_FREE_ROAM, 0, 0, 0, 0, -100, 0, geo_camera_main),
 				GEO_OPEN_NODE(),
-					GEO_DISPLAY_LIST(LAYER_OPAQUE, essais_z2_dl),
+					GEO_DISPLAY_LIST(LAYER_OPAQUE, annexes_z2_dl),
 					GEO_RENDER_OBJ(),
 					GEO_ASM(ENVFX_MODE_NONE, geo_envfx_main),
 				GEO_CLOSE_NODE(),
 			GEO_CLOSE_NODE(),
 		GEO_CLOSE_NODE(),
-		GEO_DISPLAY_LIST(LAYER_OPAQUE, essais_dl_revert),
+		GEO_DISPLAY_LIST(LAYER_OPAQUE, annexes_dl_revert),
 	GEO_CLOSE_NODE(),
 	GEO_END(),
 };
 
-const GeoLayout essais_z3_geo[] = {
+const GeoLayout annexes_z3_geo[] = {
 	GEO_NODE_SCREEN_AREA(10, SCREEN_WIDTH/2, SCREEN_HEIGHT/2, SCREEN_WIDTH/2, SCREEN_HEIGHT/2),
 	GEO_OPEN_NODE(),
 		GEO_ZBUFFER(0),
@@ -68,25 +68,25 @@ const GeoLayout essais_z3_geo[] = {
 			GEO_OPEN_NODE(),
 				GEO_CAMERA(CAMERA_MODE_FREE_ROAM, 0, 0, 0, 0, -100, 0, geo_camera_main),
 				GEO_OPEN_NODE(),
-					GEO_DISPLAY_LIST(LAYER_OPAQUE, essais_z3_dl),
+					GEO_DISPLAY_LIST(LAYER_OPAQUE, annexes_z3_dl),
 					GEO_RENDER_OBJ(),
 					GEO_ASM(ENVFX_MODE_NONE, geo_envfx_main),
 				GEO_CLOSE_NODE(),
 			GEO_CLOSE_NODE(),
 		GEO_CLOSE_NODE(),
-		GEO_DISPLAY_LIST(LAYER_OPAQUE, essais_dl_revert),
+		GEO_DISPLAY_LIST(LAYER_OPAQUE, annexes_dl_revert),
 	GEO_CLOSE_NODE(),
 	GEO_END(),
 };
 
-const GeoLayout essais_z4_geo[] = {
+const GeoLayout annexes_z4_geo[] = {
 	GEO_NODE_SCREEN_AREA(10, SCREEN_WIDTH/2, SCREEN_HEIGHT/2, SCREEN_WIDTH/2, SCREEN_HEIGHT/2),
 	GEO_OPEN_NODE(),
 		GEO_ZBUFFER(0),
 		GEO_OPEN_NODE(),
 			GEO_NODE_ORTHO(100.0000),
 			GEO_OPEN_NODE(),
-				GEO_BACKGROUND_COLOR(0x0001),
+				GEO_BACKGROUND(BACKGROUND_OCEAN_SKY, geo_skybox_main),
 			GEO_CLOSE_NODE(),
 		GEO_CLOSE_NODE(),
 		GEO_ZBUFFER(1),
@@ -95,13 +95,14 @@ const GeoLayout essais_z4_geo[] = {
 			GEO_OPEN_NODE(),
 				GEO_CAMERA(CAMERA_MODE_FREE_ROAM, 0, 0, 0, 0, -100, 0, geo_camera_main),
 				GEO_OPEN_NODE(),
-					GEO_DISPLAY_LIST(LAYER_OPAQUE, essais_z4_dl),
+					GEO_DISPLAY_LIST(LAYER_OPAQUE, annexes_z4_dl),
+					GEO_DISPLAY_LIST(LAYER_TRANSPARENT, annexes_z4_dl_eau),
 					GEO_RENDER_OBJ(),
 					GEO_ASM(ENVFX_MODE_NONE, geo_envfx_main),
 				GEO_CLOSE_NODE(),
 			GEO_CLOSE_NODE(),
 		GEO_CLOSE_NODE(),
-		GEO_DISPLAY_LIST(LAYER_OPAQUE, essais_dl_revert),
+		GEO_DISPLAY_LIST(LAYER_OPAQUE, annexes_dl_revert),
 	GEO_CLOSE_NODE(),
 	GEO_END(),
 };

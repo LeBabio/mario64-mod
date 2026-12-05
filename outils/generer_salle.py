@@ -60,7 +60,7 @@ TEX = {
 # WARP_NODE : le compilateur de niveaux de sm64coopdx plante. On écrit donc le numéro,
 # et main.lua corrige la destination si un autre mod a décalé les numéros.
 NUMEROS = {"LEVEL_SALLE_SECRETE": 50, "LEVEL_GALERIE": 51, "LEVEL_ILES": 52, "LEVEL_GLACIER": 53,
-           "LEVEL_FONTAINE": 54, "LEVEL_ESSAIS": 55}
+           "LEVEL_FONTAINE": 54, "LEVEL_ANNEXES": 55}
 
 
 def numero(niveau_lua):
@@ -267,8 +267,10 @@ def bloc(x0, x1, y0, y1, z0, z1, texture=None, dessous=False, surface="SURFACE_D
     return q
 
 
-def vide_mortel(x0, x1, z0, z1, y=-2000):
-    """Sol invisible qui tue Mario quand il tombe (sous les îles, au fond des crevasses)."""
+def vide_mortel(x0, x1, z0, z1, y=-4500):
+    """Sol invisible qui tue Mario quand il tombe (sous les îles, au fond des crevasses).
+    Attention : le jeu tue Mario dès qu'il est à moins de 2048 unités au-dessus de ce sol.
+    À -4500, Mario tombe donc jusqu'à environ -2450 : il a le temps de se rattraper au bord."""
     return [Quad([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], (0, 1, 0), TEX["sol"],
                  "SURFACE_DEATH_PLANE", visible=False)]
 
@@ -978,7 +980,7 @@ def glacier():
     # Plateau est, au-delà de la crevasse
     z.quads += bloc(1700, 2800, -600, 0, -2900, 2500, N, tex_cote=C)
     # Pour traverser : un seul rondin étroit et glissant au sud, ou des blocs de glace au nord
-    z.quads += bloc(1000, 1700, -50, 0, 960, 1040, TEX["rondins"], dessous=True, surface="SURFACE_ICE")
+    z.quads += bloc(1000, 1700, -50, 0, 945, 1055, TEX["rondins"], dessous=True, surface="SURFACE_ICE")
     for xc in (1170, 1350, 1530):
         z.quads += bloc(xc - 50, xc + 50, -250, 0, -350, -250, G, dessous=True, surface="SURFACE_ICE")
     # Corniche au fond de la crevasse (pièce rouge), et marches de glace pour remonter
@@ -1137,19 +1139,167 @@ def fontaine():
     ecrire_niveau("fontaine", "LEVEL_FONTAINE", [z])
 
 
-def essais():
-    """Salles d'essai vides, une par porte « d'essai » du château : elles servent seulement à
-    vérifier que l'emplacement d'une future pièce convient. Chaque salle a une porte au sud
-    (noeud 0x0A) qui ramène devant la porte du château."""
-    murs = [TEX["mur"], TEX["pierre"], TEX["brique"], TEX["roche"]]
-    zones = []
-    for i in range(4):
-        z = Zone(i + 1, spawn=(0, 0, 0, 180), warps_defaut=False)
-        z.quads += piece(-900, 900, 0, 800, -1800, 600, ouvertures=[("S", 0, 0)], tex_mur=murs[i])
+def dalles(x0, x1, z0, z1, y, texture, pas=2000, surface="SURFACE_DEFAULT"):
+    """Grand sol découpé en dalles (évite les triangles géants)."""
+    q = []
+    for xa in range(x0, x1, pas):
+        for za in range(z0, z1, pas):
+            q += rect("y", y, xa, min(xa + pas, x1), za, min(za + pas, z1), (0, 1, 0), texture, surface)
+    return q
+
+
+def arsenal():
+    """L'Arsenal des Bob-ombs (derrière la porte de la salle du tableau Bob-omb) : un grand
+    entrepôt de briques plein de Bob-ombs, d'étagères et de caisses. 5 caisses cachent chacune
+    un secret ; les 5 secrets font apparaître une étoile (cours « Aquarium secret », bit 5)."""
+    z = Zone(1, spawn=(0, 0, 0, 180), warps_defaut=False, musique="SEQ_LEVEL_GRASS",
+             ambiante=(0x70, 0x68, 0x60), diffuse=(0xFF, 0xF0, 0xD8))
+    z.warps += ["WARP_NODE(0xF0, LEVEL_CASTLE, 0x01, 0x03, WARP_NO_CHECKPOINT),",
+                "WARP_NODE(0xF1, LEVEL_CASTLE, 0x01, 0x03, WARP_NO_CHECKPOINT),"]
+    B, P, R = TEX["brique"], TEX["planches"], TEX["rondins"]
+    z.quads += piece(-1400, 1400, 0, 1400, -3000, 600, ouvertures=[("S", 0, 0)],
+                     tex_sol=TEX["dallage"], tex_mur=B, tex_plafond=TEX["plafond"])
+    z.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_DOOR_0_STARS", vers_salle=True)
+    z.warps.append(RETOUR_CHATEAU)
+    # Étagères en escalier le long des murs : ouest (250, 500), fond (750), est (1000)
+    etageres = [(-1400, -1100, 250, -600, -100), (-1400, -1100, 500, -1500, -900),
+                (-1400, -1100, 750, -2400, -1800), (-1100, 1100, 750, -3000, -2700),
+                (1100, 1400, 1000, -2400, -1800), (1100, 1400, 1000, -1500, -900)]
+    for (x0, x1, haut, z0, z1) in etageres:
+        z.quads += bloc(x0, x1, haut - 40, haut, z0, z1, P, dessous=True)
+    # Piliers de soutien sous les étagères
+    for (x, zc) in ((-1150, -350), (-1150, -1200), (-1150, -2100), (1150, -2100), (1150, -1200)):
+        z.quads += bloc(x - 40, x + 40, 0, 200, zc - 40, zc + 40, R)
+    # Caisses de bois (décor) et tonneaux, et un recoin caché derrière une pile de caisses
+    for (x0, x1, z0, z1, haut) in ((900, 1400, 200, 600, 300), (1000, 1400, -200, 200, 600),
+                                   (-1400, -1000, 300, 600, 200), (-300, 300, -2300, -2100, 150),
+                                   (500, 900, -2950, -2700, 400)):
+        z.quads += bloc(x0, x1, 0, haut, z0, z1, P)
+    z.quads += bloc(1050, 1400, 0, 900, -700, -400, P)                    # mur de caisses : le recoin est derrière
+    # Le canon de l'arsenal (décor) : un affût et un fût en pierre sombre
+    z.quads += bloc(-250, 250, 0, 120, -1350, -1050, R)
+    z.quads += bloc(-90, 90, 120, 300, -1500, -900, TEX["roche"])
+    z.objets += [
+        # Les 5 caisses : chacune cache un secret (on la casse d'un coup de poing)
+        obj("E_MODEL_BREAKABLE_BOX", 0, 0, -1900, "bhvBreakableBox"),          # au milieu des Bob-ombs
+        obj("E_MODEL_BREAKABLE_BOX", -1250, 500, -1200, "bhvBreakableBox"),    # 2e étagère ouest
+        obj("E_MODEL_BREAKABLE_BOX", 0, 750, -2850, "bhvBreakableBox"),        # étagère du fond
+        obj("E_MODEL_BREAKABLE_BOX", 1250, 1000, -1200, "bhvBreakableBox"),    # dernière étagère est
+        obj("E_MODEL_BREAKABLE_BOX", 1250, 0, -200, "bhvBreakableBox"),        # recoin caché
+        obj("MODEL_NONE", 0, 0, -1900, "bhvHiddenStarTrigger"),
+        obj("MODEL_NONE", -1250, 500, -1200, "bhvHiddenStarTrigger"),
+        obj("MODEL_NONE", 0, 750, -2850, "bhvHiddenStarTrigger"),
+        obj("MODEL_NONE", 1250, 1000, -1200, "bhvHiddenStarTrigger"),
+        obj("MODEL_NONE", 1250, 0, -200, "bhvHiddenStarTrigger"),
+        obj("MODEL_NONE", 0, 600, -1200, "bhvHiddenStar", 5 << 24),
+        obj("E_MODEL_1UP", 1250, 30, -300, "bhv1Up"),
+    ]
+    for (x, zc) in ((-700, -700), (700, -700), (-500, -1500), (500, -1500), (-800, -2300), (800, -2300),
+                    (0, -500), (-300, -2600), (300, -1800), (900, -1100)):
+        z.objets.append(obj("E_MODEL_BLACK_BOBOMB", x, 0, zc, "bhvBobomb"))
+    for (x, y, zc) in ((-1250, 310, -350), (-1250, 560, -1000), (-1250, 810, -2100), (-600, 810, -2850),
+                       (600, 810, -2850), (1250, 1060, -2100), (1250, 1060, -1400)):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", x, y, zc, "bhvYellowCoin"))
+    return z
+
+
+def route():
+    """L'extérieur du château, derrière la porte du fond de la cour : un chemin de terre entre les
+    prés, une rivière et son pont, des collines, et un portail au bout de la route."""
+    z = Zone(4, spawn=(0, 0, 0, 180), warps_defaut=False, musique="SEQ_LEVEL_GRASS",
+             fond="BACKGROUND_OCEAN_SKY", terrain="TERRAIN_GRASS",
+             ambiante=(0x80, 0x80, 0x80), diffuse=(0xFF, 0xFF, 0xF0))
+    z.warps += ["WARP_NODE(0xF0, LEVEL_CASTLE, 0x01, 0x03, WARP_NO_CHECKPOINT),",
+                "WARP_NODE(0xF1, LEVEL_CASTLE, 0x01, 0x03, WARP_NO_CHECKPOINT),"]
+    H, T, CO, BL = TEX["herbe"], TEX["terre"], TEX["corniche"], TEX["encadrement"]
+    X, Z0, Z1 = 3000, -7600, 600                    # le terrain : x ±X, z de Z0 à Z1 (rempart au sud)
+    RZ0, RZ1, FOND = -3600, -3000, -350             # la rivière
+    # Prés (avec la tranchée de la rivière) et chemin de terre
+    z.quads += dalles(-X, X, RZ1, Z1, 0, H) + dalles(-X, X, Z0, RZ0, 0, H)
+    z.quads += bloc(-200, 200, 0, 6, RZ1, 600, T) + bloc(-200, 200, 0, 6, Z0, RZ0, T)
+    # La rivière : berges, fond, eau
+    z.quads += rect("z", RZ1, -X, X, FOND, 0, (0, 0, -1), TEX["terre"])
+    z.quads += rect("z", RZ0, -X, X, FOND, 0, (0, 0, 1), TEX["terre"])
+    z.quads += dalles(-X, X, RZ0, RZ1, FOND, TEX["roche"])
+    for ny in (1, -1):
+        z.quads.append(Quad([(-X, -60, RZ0), (X, -60, RZ0), (X, -60, RZ1), (-X, -60, RZ1)], (0, ny, 0), TEX["eau"],
+                            solide=False, transparent=True))
+    z.eaux.append((-X, RZ0, X, RZ1, -60))
+    # Le pont de bois et ses rambardes
+    z.quads += bloc(-260, 260, -40, 30, RZ0 - 100, RZ1 + 100, TEX["planches"], dessous=True)
+    for x in (-250, 230):
+        z.quads += bloc(x, x + 20, 30, 130, RZ0 - 100, RZ1 + 100, TEX["rondins"])
+    # Le rempart du château, derrière la porte (avec créneaux et deux tours)
+    z.quads += surface_trouee("z", 600, -X, X, 0, 1200, (0, 0, -1), CO, [(-81, 81, 0, OUVERTURE_H)])
+    niche = _niche("S", 600, -81, 81, 0, CO, TEX["dallage"])      # passage sombre derrière la porte
+    for qq in niche:
+        qq.sombre = True
+    z.quads += niche
+    for x in range(-X, X, 300):
+        z.quads += bloc(x, x + 150, 1200, 1350, 560, 700, CO)
+    for xc in (-700, 700):
+        z.quads += bloc(xc - 250, xc + 250, 0, 1700, 350, 700, BL)
+        for k in range(4):
+            xa = xc - 250 + k * 140
+            z.quads += bloc(xa, xa + 80, 1700, 1820, 350, 430, BL)
+    z.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_DOOR_0_STARS", vers_salle=True)
+    z.warps.append(RETOUR_CHATEAU)
+    # Clôtures le long du chemin
+    for zc in list(range(400, RZ1 + 200, -500)) + list(range(RZ0 - 300, Z0 + 500, -500)):
+        for x in (-450, 450):
+            z.quads += bloc(x - 20, x + 20, 0, 140, zc - 20, zc + 20, TEX["rondins"])
+    # Collines qui ferment le paysage, et une colline à escalader (pièces au sommet)
+    # (en terrasses : trois gradins herbeux de plus en plus hauts, pour un paysage vallonné)
+    for k, haut in enumerate((300, 700, 1200)):
+        za = Z0 - 180 * k                                   # bord nord de ce gradin
+        z.quads += bloc(-X - 600 * (k + 1), -X - 600 * k, 0, haut, za - 180 * (3 - k), Z1, H, tex_cote=T)
+        z.quads += bloc(X + 600 * k, X + 600 * (k + 1), 0, haut, za - 180 * (3 - k), Z1, H, tex_cote=T)
+        z.quads += bloc(-X - 600 * k, X + 600 * k, 0, haut, za - 180, za, H, tex_cote=T)
+    for k, (x0, x1, z0, z1) in enumerate(((-2800, -1200, -6800, -5000), (-2600, -1500, -6500, -5300),
+                                          (-2400, -1800, -6200, -5600))):
+        z.quads += bloc(x0, x1, 0, 200 * (k + 1), z0, z1, H, tex_cote=T)
+    z.quads += bloc(1300, 2700, 0, 250, -2200, -800, H, tex_cote=T)
+    # Le portail au bout de la route
+    for x in (-420, 280):
+        z.quads += bloc(x, x + 140, 0, 600, -7300, -7160, BL)
+        z.quads += bloc(x - 20, x + 160, 600, 660, -7320, -7140, CO)
+    z.quads += bloc(-280, 280, 0, 300, -7260, -7200, TEX["rondins"])          # barrière fermée
+    z.objets += [
+        obj("E_MODEL_GOOMBA", 1200, 0, -1500, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -1500, 0, -2000, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 1500, 0, -5000, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -800, 0, -4500, "bhvGoomba", 0x00010000),
+        obj("E_MODEL_1UP", 0, 60, -7000, "bhv1Up"),
+        obj("E_MODEL_BUBBLY_TREE", -1200, 0, -400, "bhvTree"),
+        obj("E_MODEL_BUBBLY_TREE", 1600, 0, -300, "bhvTree"),
+        obj("E_MODEL_BUBBLY_TREE", -2200, 0, -2400, "bhvTree"),
+        obj("E_MODEL_BUBBLY_TREE", 900, 0, -4300, "bhvTree"),
+        obj("E_MODEL_BUBBLY_TREE", 2200, 0, -6000, "bhvTree"),
+        obj("E_MODEL_BUBBLY_TREE", -900, 0, -6400, "bhvTree"),
+        obj("E_MODEL_WOODEN_SIGNPOST", 330, 0, -7000, "bhvStaticObject"),
+    ]
+    for zc in range(-400, -7000, -600):
+        if not (RZ0 - 200 < zc < RZ1 + 200):
+            z.objets.append(obj("E_MODEL_YELLOW_COIN", 0, 60, zc, "bhvYellowCoin"))
+    for k in range(8):                                                       # couronne au sommet de la colline
+        a = k * math.pi / 4
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", int(-2100 + 200 * math.cos(a)), 660, int(-5900 + 200 * math.sin(a)), "bhvYellowCoin"))
+    return z
+
+
+def annexes():
+    """Les annexes du château, derrière les portes ajoutées hors de l'aile : l'Arsenal des Bob-ombs
+    (zone 1), deux salles d'essai vides pour valider des emplacements (zones 2 et 3) et la route
+    à l'extérieur du château (zone 4). Chaque porte ramène devant sa porte du château."""
+    zones = [arsenal()]
+    for i, mur in ((2, TEX["pierre"]), (3, TEX["roche"])):
+        z = Zone(i, spawn=(0, 0, 0, 180), warps_defaut=False)
+        z.quads += piece(-900, 900, 0, 800, -1800, 600, ouvertures=[("S", 0, 0)], tex_mur=mur)
         z.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_DOOR_0_STARS", vers_salle=True)
         z.warps.append(RETOUR_CHATEAU)
         zones.append(z)
-    ecrire_niveau("essais", "LEVEL_ESSAIS", zones)
+    zones.append(route())
+    ecrire_niveau("annexes", "LEVEL_ANNEXES", zones)
 
 
 def ecrire_acteur(nom, quads, rayon=600):
@@ -1198,7 +1348,7 @@ def acteurs():
     ecrire_acteur("cadre_porte", encadrement(fond_noir=True))
 
 
-NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, essais, acteurs]
+NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, annexes, acteurs]
 
 if __name__ == "__main__":
     for n in NIVEAUX:

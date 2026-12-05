@@ -6,7 +6,7 @@ LEVEL_GALERIE = 51
 LEVEL_ILES = 52
 LEVEL_GLACIER = 53
 LEVEL_FONTAINE = 54
-LEVEL_ESSAIS = 55
+LEVEL_ANNEXES = 55
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -153,10 +153,12 @@ ajouter("etoile n1 des Iles enregistree", function() return true end, bit_etoile
 ajouter("saut dans le tableau du Glacier", function() return placer(860, 260, -750, 0x4000) end, dans(LEVEL_GLACIER, 1))
 ajouter("vue Glacier : depart", function() return placer(0, 0, 2100, 0x8000, ACT_IDLE) end, nil, 60)
 ajouter("vue Glacier : lac", function() return placer(-1250, 0, 400, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("chute du bord : pas de mort immediate", function() return placer(-1500, 0, 2560, 0, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return gNetworkPlayers[0].currLevelNum == LEVEL_GLACIER and m.pos.y < -1200 end, 300)
 ajouter("chute dans la crevasse -> retour devant le tableau", function() return placer(1350, -500, 1250, 0) end,
     devant_galerie(650, -750), 900)
 
--- Salles d'essai : on entre par la porte du chateau, on ressort devant elle.
+-- Annexes (Arsenal, salles d'essai, route) : on entre par la porte du chateau, on ressort devant elle.
 local ESSAIS = {  -- { niveau, zone, x et z de l'objet porte, x et z ou Mario ressort }
     { LEVEL_CASTLE, 1, -4200, -1464, -4200, -1164 },
     { LEVEL_CASTLE, 2, -2553, 2483, -2293, 2333 },
@@ -164,11 +166,11 @@ local ESSAIS = {  -- { niveau, zone, x et z de l'objet porte, x et z ou Mario re
     { LEVEL_CASTLE_COURTYARD, 1, 0, -3819, 0, -3519 },
 }
 for i, e in ipairs(ESSAIS) do
-    ajouter("aller vers essai " .. i, function()
+    ajouter("aller vers annexe " .. i, function()
         warp_to_level(e[1], e[2], 0); return true end, dans(e[1], e[2]))
-    ajouter("porte essai " .. i, porte_pos(e[3], e[4]), dans(LEVEL_ESSAIS, i))
-    ajouter("essai " .. i .. " -> chateau", porte_noeud(0x0A), dans(e[1], e[2]))
-    ajouter("retour devant porte essai " .. i, function() return true end, pres_de(e[5], e[6], 60, e[1], e[2]), 200)
+    ajouter("porte annexe " .. i, porte_pos(e[3], e[4]), dans(LEVEL_ANNEXES, i))
+    ajouter("annexe " .. i .. " -> chateau", porte_noeud(0x0A), dans(e[1], e[2]))
+    ajouter("retour devant porte annexe " .. i, function() return true end, pres_de(e[5], e[6], 60, e[1], e[2]), 200)
 end
 
 -- La fontaine de la cour : pilonnage dans le bassin, etoile de la vasque, retour dans la cour.
