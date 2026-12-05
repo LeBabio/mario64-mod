@@ -376,7 +376,7 @@ local function envoyer_au_moteur()
         local p = lire_portail(0, c)
         if p ~= nil then
             portal_view_set(index - 1, true, p.pos.x, p.pos.y, p.pos.z, p.n.x, p.n.y, p.n.z, p.u.x, p.u.y, p.u.z,
-                DEMI_LARGEUR * 0.86, DEMI_HAUTEUR * 0.86)
+                DEMI_LARGEUR * 0.9, DEMI_HAUTEUR * 0.9)
         else
             portal_view_set(index - 1, false, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1)
         end

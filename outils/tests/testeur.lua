@@ -3,6 +3,8 @@
 
 LEVEL_SALLE_SECRETE = 50
 LEVEL_GALERIE = 51
+LEVEL_ILES = 52
+LEVEL_GLACIER = 53
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -106,6 +108,51 @@ for i, nom in ipairs({ "galerie", "lave", "arene", "labyrinthe", "tour" }) do
     ajouter("visite " .. nom, function() warp_to_warpnode(LEVEL_GALERIE, i, 0, 0x09); return true end, dans(LEVEL_GALERIE, i))
 end
 ajouter("salle secrete", function() warp_to_level(LEVEL_SALLE_SECRETE, 1, 0); return true end, function() return gNetworkPlayers[0].currLevelNum == LEVEL_SALLE_SECRETE end)
+
+-- Les tableaux de la Grande Galerie et les nouveaux niveaux
+local function placer(x, y, z, yaw, action)
+    local m = gMarioStates[0]
+    m.pos.x, m.pos.y, m.pos.z = x, y, z
+    vec3f_set(m.vel, 0, 0, 0)
+    m.forwardVel = 0
+    m.faceAngle.y = yaw or m.faceAngle.y
+    set_mario_action(m, action or ACT_FREEFALL, 0)
+    return true
+end
+local function devant_galerie(x, z)
+    return function()
+        local m = gMarioStates[0]
+        local l, a = niv()
+        return l == LEVEL_GALERIE and a == 1 and math.abs(m.pos.x - x) < 200 and math.abs(m.pos.z - z) < 200
+    end
+end
+local function bit_etoile(cours, bit)
+    return function() return save_file_get_star_flags(get_current_save_file_num() - 1, cours - 1) & (1 << bit) ~= 0 end
+end
+local function blocs_visibles()
+    local n, o = 0, obj_get_first_with_behavior_id(id_bhvHiddenObject)
+    while o ~= nil do
+        if o.oAction > 0 then n = n + 1 end
+        o = obj_get_next_with_same_behavior_id(o)
+    end
+    return n
+end
+
+ajouter("galerie (tableaux)", function() warp_to_warpnode(LEVEL_GALERIE, 1, 0, 0x09); return true end, dans(LEVEL_GALERIE, 1))
+ajouter("vue des tableaux", function() return placer(0, 0, 300, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("saut dans le tableau des Iles", function() return placer(-860, 260, -750, 0xC000) end, dans(LEVEL_ILES, 1))
+ajouter("vue Iles : depart", function() return placer(0, 0, 450, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("vue Iles : sommet", function() return placer(1400, 400, -1700, 0xA000, ACT_IDLE) end, nil, 60)
+ajouter("interrupteur violet", function() return placer(-2000, 150, 300, 0x8000) end, function() return blocs_visibles() >= 5 end, 200)
+ajouter("vue escalier cache", function() return placer(-2000, 0, -400, 0x8000, ACT_IDLE) end, nil, 40)
+ajouter("etoile du sommet -> retour devant le tableau", function() return placer(-400, 1700, -4350, 0) end,
+    devant_galerie(-650, -750), 900)
+ajouter("etoile n1 des Iles enregistree", function() return true end, bit_etoile(COURSE_VCUTM, 1), 30)
+ajouter("saut dans le tableau du Glacier", function() return placer(860, 260, -750, 0x4000) end, dans(LEVEL_GLACIER, 1))
+ajouter("vue Glacier : depart", function() return placer(0, 0, 2100, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("vue Glacier : lac", function() return placer(-1250, 0, 400, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("chute dans la crevasse -> retour devant le tableau", function() return placer(1350, -500, 1250, 0) end,
+    devant_galerie(650, -750), 900)
 
 local suiviL, suiviA, frame = -1, -1, 0
 hook_event(HOOK_ON_WARP, function(t, l, a, n, arg) log(string.format("  (warp type=%d niveau=%d zone=%d noeud=0x%X arg=%d)", t, l, a, n, arg)) end)

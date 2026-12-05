@@ -1,13 +1,13 @@
 -- name: Chateau Secret
--- description: Agrandit le château : une salle secrète et une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour), avec 6 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) et deux nouveaux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier). 12 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier
 
 ---------------------------------------------------------------------------
 -- Réglages
 ---------------------------------------------------------------------------
 
 -- Endroit secret dans le hall du château (zone 1 du niveau LEVEL_CASTLE).
-local SECRET_X      = 0        -- centre du grand hall (nouveau rez-de-chaussée)
-local SECRET_Z      = -4300
+local SECRET_X      = -1024    -- sur l'emblème au sol, au centre du hall
+local SECRET_Z      = 717
 local SECRET_RAYON  = 250
 local NB_FRAPPES    = 3
 local DELAI_FRAPPES = 150   -- frames (30 par seconde)
@@ -16,13 +16,12 @@ local DELAI_FRAPPES = 150   -- frames (30 par seconde)
 local ETOILE_BALCON = 5
 local ETOILE_ROUGES = 6
 
--- Portes vers la Grande Galerie et la Tour, au bout des deux couloirs du rez-de-chaussée
--- (couloir des portraits à l'ouest, couloir des armures à l'est).
+-- Nouvelles portes du hall, posées sur les deux murs diagonaux près de l'entrée.
 -- x, z : charnière de la porte ; angle : orientation (en degrés), porte tournée vers le hall.
 -- zone : salle de la Grande Galerie où mène la porte ; etoiles : étoiles nécessaires.
 local PORTES_HALL = {
-    { nom = "la Grande Galerie", x = -3385, z = -2998, angle = 90,  modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0,  zone = 1 },
-    { nom = "la Tour",           x = 3385,  z = -3152, angle = 270, modele = E_MODEL_CASTLE_METAL_DOOR,  etoiles = 10, zone = 5 },
+    { nom = "la Grande Galerie", x = -2056, z = 994, angle = 135, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0,  zone = 1 },
+    { nom = "la Tour",           x = 118,   z = 885, angle = 225, modele = E_MODEL_CASTLE_METAL_DOOR,  etoiles = 10, zone = 5 },
 }
 
 -- Portes verrouillées à l'intérieur de la galerie : [zone][noeud] = étoiles nécessaires.
@@ -39,6 +38,15 @@ local SALLES = {
     [5] = { nom = "La Tour",                etoile = 4 },
 }
 
+-- Nouveaux niveaux, dans les tableaux de la Grande Galerie (zone 1). On saute dans le tableau.
+-- mur : x du mur ; centre : z du milieu du tableau ; bas/haut : hauteur de l'image ; etoiles : étoiles
+-- nécessaires ; bits : étoiles du niveau dans son cours (le jeu d'origine n'y utilise que le bit 0).
+local TABLEAUX = {
+    { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 0 },
+    { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 2 },
+}
+local DEMI_LARGEUR_TABLEAU = 180
+
 -- Noeud de warp du château réutilisé par les nouvelles portes (redirigé plus bas).
 local NOEUD_HALL = 0x20
 
@@ -53,6 +61,16 @@ LEVEL_SALLE_SECRETE = level_register("level_salle_secrete_entry", COURSE_NONE,
 -- n'y utilise que l'étoile n°0, les n°1 à 4 sont donc libres et comptent dans le total.
 LEVEL_GALERIE = level_register("level_galerie_entry", COURSE_SA,
     "GRANDE GALERIE", "galerie", 20000, 0x28, 0x28, 0x28)
+
+-- Les niveaux des tableaux empruntent les cours des casquettes Vanish et Metal : le jeu
+-- d'origine n'y utilise que l'étoile n°0, les n°1 à 3 sont libres et comptent dans le total.
+LEVEL_ILES = level_register("level_iles_entry", COURSE_VCUTM,
+    "LES ILES DU CIEL", "iles", 28000, 0x08, 0x08, 0x08)
+LEVEL_GLACIER = level_register("level_glacier_entry", COURSE_COTMC,
+    "LE GLACIER", "glacier", 28000, 0x08, 0x08, 0x08)
+
+TABLEAUX[1].niveau, TABLEAUX[1].cours = LEVEL_ILES, COURSE_VCUTM
+TABLEAUX[2].niveau, TABLEAUX[2].cours = LEVEL_GLACIER, COURSE_COTMC
 
 ---------------------------------------------------------------------------
 -- Outils
@@ -95,6 +113,15 @@ local function etoiles_galerie()
     local n = 0
     for _, s in pairs(SALLES) do
         if s.etoile and a_le_bit(flags, s.etoile) then n = n + 1 end
+    end
+    return n
+end
+
+local function etoiles_tableau(tb)
+    local flags = save_file_get_star_flags(fichier(), tb.cours - 1)
+    local n = 0
+    for bit = 1, 3 do
+        if a_le_bit(flags, bit) then n = n + 1 end
     end
     return n
 end
@@ -165,7 +192,7 @@ local attenteRetour = 0
 
 -- Les scripts de niveau désignent nos niveaux par leur numéro attendu (voir NUMEROS dans
 -- outils/generer_salle.py). Si un autre mod a décalé les numéros, on corrige ici.
-local NUMEROS_PREVUS = { [50] = LEVEL_SALLE_SECRETE, [51] = LEVEL_GALERIE }
+local NUMEROS_PREVUS = { [50] = LEVEL_SALLE_SECRETE, [51] = LEVEL_GALERIE, [52] = LEVEL_ILES, [53] = LEVEL_GLACIER }
 for prevu, reel in pairs(NUMEROS_PREVUS) do
     if prevu ~= reel then
         log_to_console(string.format("Chateau Secret : niveau %d attendu, %d obtenu (corrige automatiquement)", prevu, reel))
@@ -175,9 +202,17 @@ end
 local function before_warp(destLevel, destArea, destWarpNode, arg)
     local niv, zone = niveau_actuel()
 
-    -- Passage interne à un de nos niveaux, dont le numéro a été décalé.
+    -- Sortie d'un niveau des tableaux (étoile ou chute) vers la Grande Galerie. Un warp normal ne
+    -- sait pas charger un niveau de mod : on passe par DynOS, et le warp normal devient un simple
+    -- déplacement sur place (DynOS l'annule en prenant la main).
+    if (niv == LEVEL_ILES or niv == LEVEL_GLACIER) and (destLevel == 51 or destLevel == LEVEL_GALERIE) then
+        warp_to_warpnode(LEVEL_GALERIE, destArea, 0, destWarpNode)
+        return { destLevel = niv, destArea = zone, destWarpNode = 0x0A }
+    end
+
+    -- Passage vers un de nos niveaux, dont le numéro a été décalé par un autre mod.
     local reel = NUMEROS_PREVUS[destLevel]
-    if reel ~= nil and reel ~= destLevel and niv == reel then
+    if reel ~= nil and reel ~= destLevel and (niv == reel or niv == LEVEL_GALERIE or niv == LEVEL_ILES or niv == LEVEL_GLACIER) then
         return { destLevel = reel, destArea = destArea, destWarpNode = destWarpNode }
     end
 
@@ -265,6 +300,53 @@ end
 hook_event(HOOK_ALLOW_INTERACT, allow_interact)
 
 ---------------------------------------------------------------------------
+-- Les tableaux de la Grande Galerie
+---------------------------------------------------------------------------
+
+local plongeon = nil   -- { tableau, t } pendant l'entrée dans un tableau
+
+local function tableau_touche(m)
+    for _, tb in ipairs(TABLEAUX) do
+        local devant = (m.pos.x - tb.mur) * tb.sens        -- distance au mur, côté salle
+        if devant > -20 and devant < 70
+            and math.abs(m.pos.z - tb.centre) < DEMI_LARGEUR_TABLEAU
+            and m.pos.y + 150 > tb.bas and m.pos.y < tb.haut then
+            return tb
+        end
+    end
+    return nil
+end
+
+local function tableaux(m)
+    if plongeon ~= nil then
+        plongeon.t = plongeon.t + 1
+        vec3f_set(m.vel, 0, 0, 0)
+        m.forwardVel = 0
+        if plongeon.t == 24 then
+            warp_to_warpnode(plongeon.tableau.niveau, 1, 0, 0x0A)
+        elseif plongeon.t > 90 then
+            plongeon = nil
+            set_mario_action(m, ACT_IDLE, 0)
+        end
+        return
+    end
+    local tb = tableau_touche(m)
+    if tb == nil then return end
+    if m.numStars < tb.etoiles then
+        if delaiMessage == 0 then
+            djui_popup_create(string.format("%s\nIl faut %d étoile%s pour entrer.", tb.nom, tb.etoiles, tb.etoiles > 1 and "s" or ""), 2)
+            son(m, SOUND_MENU_CAMERA_BUZZ)
+            delaiMessage = 150
+        end
+        return
+    end
+    plongeon = { tableau = tb, t = 0 }
+    son(m, SOUND_MENU_STAR_SOUND)
+    set_mario_action(m, ACT_DISAPPEARED, 0)
+    play_transition(WARP_TRANSITION_FADE_INTO_COLOR, 20, 0xFF, 0xFF, 0xFF)
+end
+
+---------------------------------------------------------------------------
 -- Boucle principale
 ---------------------------------------------------------------------------
 
@@ -306,6 +388,12 @@ end
 local function annoncer_salle(niv, zone)
     if niv == LEVEL_SALLE_SECRETE then
         djui_popup_create("Salle secrète\n" .. etoiles_salle_secrete() .. " / 2 étoiles trouvées", 2)
+    elseif niv == LEVEL_ILES or niv == LEVEL_GLACIER then
+        for _, tb in ipairs(TABLEAUX) do
+            if tb.niveau == niv then
+                djui_popup_create(tb.nom .. "\n" .. etoiles_tableau(tb) .. " / 3 étoiles trouvées", 2)
+            end
+        end
     elseif niv == LEVEL_GALERIE and SALLES[zone] ~= nil then
         local s = SALLES[zone]
         local texte = s.nom
@@ -328,6 +416,12 @@ local function mario_update(m)
         dernierNiveau, derniereZone = niv, zone
         verifPortes = 0
         annoncer_salle(niv, zone)
+    end
+
+    if niv == LEVEL_GALERIE and zone == 1 then
+        tableaux(m)
+    else
+        plongeon = nil
     end
 
     if ouverture ~= nil then
@@ -399,3 +493,14 @@ end
 
 hook_chat_command("secret", "[pos|go] Position de Mario, ou aller à la salle secrète", commande_secret)
 hook_chat_command("aile", "[1-5] Aller dans une salle de la nouvelle aile", commande_aile)
+
+hook_chat_command("niveau", "[iles|glacier] Aller dans un des nouveaux niveaux", function(msg)
+    for _, tb in ipairs(TABLEAUX) do
+        if msg == tb.cle then
+            warp_to_warpnode(tb.niveau, 1, 0, 0x0A)
+            return true
+        end
+    end
+    djui_chat_message_create("Utilisation : /niveau iles  ou  /niveau glacier")
+    return true
+end)

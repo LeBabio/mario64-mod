@@ -37,6 +37,8 @@ Un mod Lua ne peut pas dessiner la scène dans une texture, ni lire le clavier. 
 
 **Pour jouer sous Windows :** décompresse `sm64coopdx-portails-windows.zip` (fourni à part, pas dans le dépôt) et lance `Jouer (portails visibles).bat`. Les mods restent dans `%appdata%\sm64coopdx\mods\`. Le `.bat` force le rendu **OpenGL** ; avec DirectX, l'intérieur reste un vortex.
 
+**Version 2 :** la vue dans le portail ne tremble plus quand on bouge. La caméra inverse n'était pas lissée entre deux images, contrairement au reste de la scène, ce qui donnait un décalage de quelques unités une image sur deux. Le bord de l'ovale ne scintille plus non plus contre le mur.
+
 **Pour recompiler :** `moteur/compiler.sh linux` ou `moteur/compiler.sh windows` (compilation croisée depuis Linux). Le correctif est fait sur la version `8cd6e59` de sm64coopdx ; après une mise à jour officielle, il faudra peut-être l'adapter.
 
 **Limites :**
@@ -50,29 +52,9 @@ Le modèle des portails est généré par `outils/generer_portail.py`. Le test a
 
 ## Contenu
 
-### Le nouveau château (en cours)
-L'intérieur du château est en train d'être **redessiné à l'échelle de sa silhouette extérieure**. Le plan est dans `docs/plan_propose.png`, les captures dans `docs/rdc_captures.png`.
+Le **château d'origine est conservé tel quel** : mêmes salles, mêmes tableaux, mêmes portes. Le mod y **ajoute** des pièces, et des **nouveaux niveaux** à l'intérieur de ces pièces. Il reste donc compatible avec la progression normale du jeu.
 
-**Fait : le rez-de-chaussée**, généré par `outils/chateau.py` :
-- vestibule, grand hall avec escalier d'honneur et balcon ;
-- salle du trône (portes à 8 étoiles et trappe de Bowser) ;
-- couloir des portraits et couloir des armures ;
-- salle à manger (tableau Bob-omb), cuisine (Mont Frigo, 3 étoiles), office ;
-- bibliothèque (Whomp, 1 étoile), salon de l'aquarium (Baie des pirates et aquarium secret, 3 étoiles), salle des trophées (porte de la cour).
-
-Toutes les fonctions du jeu d'origine sont conservées :
-- les tableaux et les points de retour ;
-- les portes à étoiles et à clé ;
-- le toboggan de la princesse (un trou bas dans le mur du fond de l'office, il faut ramper) ;
-- l'aquarium, la trappe de Bowser et la tour des ailes (regarder le puits de lumière au début du grand hall, avec 10 étoiles).
-
-**Provisoire :**
-- l'étage et le sous-sol sont ceux du jeu d'origine, reliés par les portes à clé (balcon du hall et fond de l'office) ;
-- la Grande Galerie et la Tour sont au bout des deux couloirs ;
-- la salle secrète s'ouvre par 3 pilonnages au centre du grand hall.
-
-Ce mod remplace l'intérieur du château : il n'est pas compatible avec d'autres mods qui le remplacent aussi (Star Road, par exemple).
-
+> Une refonte complète de l'intérieur avait été commencée. Elle est mise de côté dans `outils/archive_nouveau_chateau/` (non utilisée par le mod).
 
 ### Le hall du château
 - **Deux nouvelles portes** sur les murs diagonaux, de part et d'autre de l'entrée :
@@ -95,6 +77,20 @@ Ce mod remplace l'intérieur du château : il n'est pas compatible avec d'autres
 
 Les étoiles de la nouvelle aile comptent dans le total du jeu. Techniquement, l'aile utilise les emplacements libres du cours « Aquarium secret » : le jeu d'origine n'y utilise que l'étoile n°0, et l'aile prend les n°1 à 4.
 
+### Les niveaux-tableaux de la Grande Galerie (6 étoiles)
+Deux grands tableaux sont accrochés dans la Grande Galerie. **Saute dedans** comme dans le jeu d'origine : la toile s'illumine et on part dans le niveau. Quand on prend une étoile ou qu'on perd une vie, on revient **devant le tableau**.
+
+| Tableau | Accès | Les 3 étoiles |
+|---|---|---|
+| **Les Îles du Ciel** (mur gauche) | libre | 1. Le sommet de la grande île, au-dessus des nuages · 2. Les 8 pièces rouges · 3. L'interrupteur violet de l'île ouest fait apparaître un escalier de blocs vers l'île dorée |
+| **Le Glacier** (mur droit) | 2 étoiles | 1. Le sommet de la pyramide de glace · 2. Les 8 pièces rouges · 3. Les 5 secrets autour du lac gelé |
+
+Ennemis : Goombas (dont un géant), Bob-ombs, Maskass volants et un Amp dans les îles ; Mr Blizzard, Bullies des glaces, Tourbillons et un pingouin sur le glacier. Il y a des pièces et un champignon 1-up dans chaque niveau.
+
+![Les tableaux et les deux niveaux](docs/niveaux_tableaux.png)
+
+Au total, le mod ajoute **12 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (tableaux). Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles) et « Casquette de métal » (Glacier) : le jeu d'origine n'y utilise que l'étoile n°0.
+
 ## Installation
 
 1. Télécharge **sm64coopdx** (Windows ou Linux) depuis la page *Releases* de son dépôt GitHub (`coop-deluxe/sm64coopdx`).
@@ -115,6 +111,7 @@ Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 | `/secret go` | Va directement dans la salle secrète |
 | `/secret pos` | Affiche la position et l'angle de Mario |
 | `/aile 1` à `/aile 5` | Va dans une salle de l'aile : 1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour |
+| `/niveau iles` ou `/niveau glacier` | Va directement dans un niveau-tableau |
 
 ## Modifier ou créer des salles
 
@@ -152,7 +149,11 @@ Recopie ensuite le dossier du mod dans le jeu.
 - roche sombre `fire_09005800` ;
 - lave `texture_waterbox_lava`.
 
-Le générateur ne gère que les textures 32×32. `inside_09000000`, `09001000`, `09002000`, `09007000`, `09009000`, `0900A000` et `0900B800` n'ont pas ce format.
+Les deux niveaux utilisent aussi les textures des niveaux herbe (`grass_*`) et neige (`snow_*`), avec un ciel (`fond=`) et de la neige qui tombe (`effets=`).
+
+**Images des tableaux :** remplace `levels/galerie/tableau_iles.rgba16.png` ou `tableau_glacier.rgba16.png` par n'importe quelle image PNG 64×64, puis relance le générateur. Les images actuelles sont des captures prises dans les niveaux.
+
+Le générateur ne gère que les textures 32×32 du jeu (plus ces images de tableaux). `inside_09000000`, `09001000`, `09002000`, `09007000`, `09009000`, `0900A000` et `0900B800` n'ont pas ce format.
 
 **Repères de taille :** Mario mesure environ 160 unités. Un saut simple monte d'environ 220 unités et un double saut d'environ 350.
 
@@ -163,22 +164,17 @@ mods/chateau-secret/
 ├── main.lua                 ← portes du hall, secrets, étoiles requises, commandes
 └── levels/
     ├── salle_secrete/       ← salle secrète (1 zone)
-    └── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
-outils/generer_salle.py      ← générateur de niveaux
+    ├── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
+    │                          + images des deux tableaux (tableau_*.rgba16.png, 64×64)
+    ├── iles/                ← niveau « Les Îles du Ciel »
+    └── glacier/             ← niveau « Le Glacier »
+outils/generer_salle.py      ← générateur de niveaux (toutes les salles et les deux niveaux)
+outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de côté
 ```
 
 ## Tests automatiques
 
-`outils/tests/testeur_chateau.lua` parcourt tout le nouveau rez-de-chaussée en 31 étapes et écrit `TEST: OK` ou `TEST: ECHEC` pour chacune dans la console :
-- l'entrée par le parc et la sortie ;
-- chaque porte, les verrous à étoiles et à clé ;
-- les 4 tableaux, le toboggan, l'aquarium et la trappe ;
-- l'étage, le sous-sol, la cour et la Galerie.
-
-`outils/tests/visite_chateau.lua` photographie chaque pièce.
-
-
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les deux tableaux, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 
