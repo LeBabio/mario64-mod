@@ -170,6 +170,9 @@ class Quad:
         self.uv = uv              # UV explicites (4 couples), sinon placage continu
         self.visible = visible    # dessiné à l'écran
         self.solide = solide      # présent dans les collisions
+        # dessiné en « décalque » (LAYER_OPAQUE_DECAL) : posé exactement sur un autre sol (chemin
+        # peint sur l'herbe) sans clignoter
+        self.decal = False
 
     def ordonnes(self):
         a, b, c, d = self.coins
@@ -545,9 +548,9 @@ def _listes_affichage(pz, quads, ambiante, diffuse):
     groupes = {}
     for q in quads:
         if q.visible:
-            groupes.setdefault((q.texture, q.sombre, q.transparent), []).append(q)
-    opaque, transp = [], []
-    for i, ((tex, sombre, transparent), liste) in enumerate(groupes.items()):
+            groupes.setdefault((q.texture, q.sombre, q.transparent, getattr(q, "decal", False)), []).append(q)
+    opaque, transp, decal = [], [], []
+    for i, ((tex, sombre, transparent, est_decal), liste) in enumerate(groupes.items()):
         vtx, tri, mat = "%s_vtx_%d" % (pz, i), "%s_tri_%d" % (pz, i), "mat_%s_%d" % (pz, i)
         sommets = []
         for q in liste:
@@ -578,8 +581,9 @@ def _listes_affichage(pz, quads, ambiante, diffuse):
             "\tgsSPEndDisplayList(),\n"
             "};\n" % (mat, (150 if transparent is True else int(transparent)) if transparent else 255, tex, l, h, mode_tex(tex), mode_tex(tex), _masque(l), _masque(h),
                        pz + ("_lights_sombre" if sombre else "_lights")))
-        (transp if transparent else opaque).extend(["\tgsSPDisplayList(%s)," % mat, "\tgsSPDisplayList(%s)," % tri])
-    return modele, opaque, transp
+        (transp if transparent else (decal if est_decal else opaque)).extend(
+            ["\tgsSPDisplayList(%s)," % mat, "\tgsSPDisplayList(%s)," % tri])
+    return modele, opaque, transp, decal
 
 
 # Texture du dessous d'un sol, quand elle diffère du dessus (l'herbe a de la terre dessous).
@@ -604,7 +608,7 @@ def dessous_auto(quads):
                 plats.setdefault(b[4], []).append(b)
     res = []
     for q in quads:
-        if not q.visible or q.transparent or q.normale[1] <= 0.2:
+        if not q.visible or q.transparent or q.normale[1] <= 0.2 or getattr(q, "decal", False):
             continue
         if frozenset(q.coins) in deja:
             continue
@@ -623,14 +627,23 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
     os.makedirs(dossier, exist_ok=True)
     modele, geo, aires = [], [], []
 
+    import verifier_niveau
+    dessins = []
     for z in zones:
+        verifier_niveau.poser_au_sol(z)     # arbres, ennemis, Toads : exactement sur le terrain
+        nd = verifier_niveau.decalques_auto(z.quads)   # faces dans le même plan -> décalques
+        if nd:
+            print("  Zone %d : %d face(s) superposée(s) passée(s) en décalque" % (z.index, nd))
         pz = "%s_z%d" % (nom, z.index)
         dessin = z.quads + (dessous_auto(z.quads) if z.dessous_auto else [])
-        lignes_modele, opaque, transp = _listes_affichage(pz, dessin, z.ambiante, z.diffuse)
+        dessins.append(dessin)
+        lignes_modele, opaque, transp, decal = _listes_affichage(pz, dessin, z.ambiante, z.diffuse)
         modele += lignes_modele
         modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (pz, "\n".join(opaque + ["\tgsSPEndDisplayList(),"])))
         if transp:
             modele.append("Gfx %s_dl_eau[] = {\n%s\n};\n" % (pz, "\n".join(transp + ["\tgsSPEndDisplayList(),"])))
+        if decal:
+            modele.append("Gfx %s_dl_decal[] = {\n%s\n};\n" % (pz, "\n".join(decal + ["\tgsSPEndDisplayList(),"])))
 
         # Collisions, regroupées par type de surface
         index, verts, groupes = {}, [], {}
@@ -663,7 +676,9 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
         _ecrire(os.path.join(d_area, "collision.inc.c"), "\n".join(c))
 
         fond = ("GEO_BACKGROUND(%s, geo_skybox_main)" % z.fond) if z.fond else "GEO_BACKGROUND_COLOR(0x0001)"
-        eau = ("\n\t\t\t\t\tGEO_DISPLAY_LIST(LAYER_TRANSPARENT, %s_dl_eau)," % pz) if any(q.transparent and q.visible for q in z.quads) else ""
+        eau = ("\n\t\t\t\t\tGEO_DISPLAY_LIST(LAYER_TRANSPARENT, %s_dl_eau)," % pz) if transp else ""
+        if decal:
+            eau = ("\n\t\t\t\t\tGEO_DISPLAY_LIST(LAYER_OPAQUE_DECAL, %s_dl_decal)," % pz) + eau
         geo.append(GEO_ZONE.format(p=pz, nom=nom, fond=fond, effets=z.effets, eau=eau, loin=getattr(z, "lointain", 20000)))
 
         sx, sy, sz, sa = z.spawn
@@ -707,6 +722,9 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
         os.remove(lvl)
     total = sum(len(z.quads) for z in zones)
     print("Niveau '%s' : %d zone(s), %d faces." % (nom, len(zones), total))
+    if os.environ.get("VERIFIER", "1") != "0":
+        import verifier_niveau
+        verifier_niveau.verifier(nom, zones, dessins)
 
 
 GEO_ZONE = """const GeoLayout {p}_geo[] = {{
@@ -1448,7 +1466,11 @@ def route():
     BUSE, VOUTE = 800, 260                          # longueur des buses, hauteur de leur voûte
     # Prés (avec la tranchée de la rivière) et chemin de terre
     z.quads += dalles(-X, X, RZ1, Z1, 0, H) + dalles(-X, X, Z0, RZ0, 0, H)
-    z.quads += bloc(-200, 200, 0, 6, RZ1, 600, T) + bloc(-200, 200, 0, 6, Z0, RZ0, T)
+    # le chemin : peint sur le pré, en décalque (une dalle de 6 de haut clignotait de loin)
+    for (za, zb) in ((RZ1, 600), (Z0, RZ0)):
+        for qq in rect("y", 0, -200, 200, za, zb, (0, 1, 0), T):
+            qq.solide, qq.decal = False, True
+            z.quads.append(qq)
     # La rivière : berges, fond, eau (jusqu'au bout des buses)
     z.quads += rect("z", RZ1, -X, X, FOND, 0, (0, 0, -1), TEX["terre"])
     z.quads += rect("z", RZ0, -X, X, FOND, 0, (0, 0, 1), TEX["terre"])
@@ -1494,7 +1516,9 @@ def route():
         return max(0, h)
     xs = sorted(set(range(-X - W, X + W + 1, 400)) | {-X, X, -X - BUSE, X + BUSE})
     zs = sorted(set(range(Z1, Z0 - W - 1, -400)) | {Z0, Z0 - W, RZ0, RZ1, RC - 700, RC + 700})
-    dans_pre = lambda cx, cz: abs(cx) < X and cz > Z0
+    # (le pré, et la tranchée de la route qui entre dans la colline au nord, jusqu'au tunnel)
+    TX, TZ = 400, -9000                             # demi-largeur de la tranchée, z de l'entrée du tunnel
+    dans_pre = lambda cx, cz: (abs(cx) < X and cz > Z0) or (abs(cx) < TX and cz > TZ)
     z.quads += relief(xs, zs, hauteur, lambda cx, cz: not dans_pre(cx, cz), H, raide=T, seuil=0.55)
     # Bords des collines contre le pré (là où elles ne partent pas de 0) : talus de terre
     def talus(p0, p1, bas0, bas1, normale):
@@ -1509,6 +1533,30 @@ def route():
         for za, zb in zip(zl, zl[1:]):
             bas = VOUTE if RZ0 <= za and zb <= RZ1 else 0
             z.quads += talus((sens * X, za), (sens * X, zb), bas, bas, (-sens, 0, 0))
+    # La tranchée : ses deux parois de terre, son sol d'herbe et la suite du chemin
+    zl = [v for v in zs if TZ <= v <= Z0]
+    for sens in (-1, 1):
+        for za, zb in zip(zl, zl[1:]):
+            z.quads += talus((sens * TX, za), (sens * TX, zb), 0, 0, (-sens, 0, 0))
+    z.quads += dalles(-TX, TX, TZ, Z0, 0, H)
+    for qq in rect("y", 0, -200, 200, TZ, Z0, (0, 1, 0), T):
+        qq.solide, qq.decal = False, True
+        z.quads.append(qq)
+    # Au bout, le mur de soutènement en pierre et l'entrée du tunnel de la Grand-Route
+    MUR, OX, OH = 1000, 220, 560                    # hauteur du mur, demi-largeur et hauteur du tunnel
+    z.quads += surface_trouee("z", TZ, -TX, TX, 0, MUR, (0, 0, 1), BL, [(-OX, OX, 0, OH)])
+    for (xa, xb) in ((-TX, 0), (0, TX)):            # au-dessus du mur, la colline (terre)
+        pts = [(xa, MUR, TZ), (xb, MUR, TZ), (xb, int(round(hauteur(xb, TZ))), TZ), (xa, int(round(hauteur(xa, TZ))), TZ)]
+        z.quads.append(Quad(pts, (0, 0, 1), T))
+    z.quads += bloc(-TX - 20, TX + 20, MUR, MUR + 50, TZ, TZ + 60, CO, dessous=True)        # corniche
+    for x in (-OX - 90, OX):                                                               # jambages
+        z.quads += bloc(x, x + 90, 0, OH, TZ, TZ + 40, CO)
+    z.quads += bloc(-OX - 90, OX + 90, OH, OH + 110, TZ, TZ + 40, CO, dessous=True)         # linteau
+    z.quads += bloc(-60, 60, OH - 20, OH + 150, TZ + 40, TZ + 70, CO, dessous=True)         # clé de voûte
+    tunnel = _niche("N", TZ, -OX, OX, 0, BL, TEX["dallage"], hauteur=OH, profondeur=700)
+    for qq in tunnel:
+        qq.sombre = True
+    z.quads += tunnel
     # Murs invisibles au bord extérieur des collines et au-dessus du rempart
     for (pts, n) in ((((-X - W, 0, Z0 - W), (-X - W, 0, Z1), (-X - W, 7000, Z1), (-X - W, 7000, Z0 - W)), (1, 0, 0)),
                      (((X + W, 0, Z0 - W), (X + W, 0, Z1), (X + W, 7000, Z1), (X + W, 7000, Z0 - W)), (-1, 0, 0)),
@@ -1572,16 +1620,14 @@ def route():
                                           (-2400, -1800, -6200, -5600))):
         z.quads += bloc(x0, x1, 0, 200 * (k + 1), z0, z1, H, tex_cote=T)
     z.quads += bloc(1300, 2700, 0, 250, -2200, -800, H, tex_cote=T)
-    # Le portail au bout de la route
-    for x in (-420, 280):
-        z.quads += bloc(x, x + 140, 0, 600, -7300, -7160, BL)
-        z.quads += bloc(x - 20, x + 160, 600, 660, -7320, -7140, CO)
-    # Le passage vers la Grand-Route (niveau 1 de l'aventure) : un voile sombre entre les piliers.
-    # Tant qu'on n'a pas 30 étoiles, main.lua / suite_aventure.lua pose une barrière (acteur) devant.
-    z.quads.append(Quad([(-280, 0, -7260), (280, 0, -7260), (280, 600, -7260), (-280, 600, -7260)], (0, 0, 1),
-                        TEX["rondins"], solide=False, sombre=True))
-    # Retour de la Grand-Route : devant le portail, tourné vers le château
-    z.objets.append(obj("MODEL_NONE", 0, 0, -6950, "bhvInstantActiveWarp", 0x22 << 16, 0))
+    # Deux piliers marquent l'entrée de la tranchée ; le passage vers la Grand-Route (niveau 1 de
+    # l'aventure) est le tunnel au bout. Tant qu'on n'a pas 30 étoiles, suite_aventure.lua pose une
+    # barrière (acteur) devant le tunnel.
+    for x in (-TX - 160, TX + 20):
+        z.quads += bloc(x, x + 140, 0, 600, Z0 - 70, Z0 + 70, BL)
+        z.quads += bloc(x - 20, x + 160, 600, 660, Z0 - 90, Z0 + 90, CO, dessous=True)
+    # Retour de la Grand-Route : dans la tranchée, devant le tunnel, tourné vers le château
+    z.objets.append(obj("MODEL_NONE", 0, 0, TZ + 400, "bhvInstantActiveWarp", 0x22 << 16, 0))
     z.warps.append("WARP_NODE(0x22, %s, 0x04, 0x22, WARP_NO_CHECKPOINT)," % numero("LEVEL_ANNEXES"))
     z.objets += [
         obj("E_MODEL_GOOMBA", 1200, 0, -1500, "bhvGoomba"),
@@ -1595,7 +1641,7 @@ def route():
         obj("E_MODEL_BUBBLY_TREE", 900, 0, -4300, "bhvTree"),
         obj("E_MODEL_BUBBLY_TREE", 2200, 0, -6000, "bhvTree"),
         obj("E_MODEL_BUBBLY_TREE", -900, 0, -6400, "bhvTree"),
-        obj("E_MODEL_WOODEN_SIGNPOST", 330, 0, -7000, "bhvStaticObject"),
+        obj("E_MODEL_WOODEN_SIGNPOST", 330, 0, -7300, "bhvStaticObject"),
     ]
     # Arbres au pied des collines
     for (x, zz) in ((-3500, -1200), (3600, -5200), (-3300, -6900), (2600, -8100), (-1500, -8000), (3400, -1500)):
@@ -2084,7 +2130,7 @@ def cale_epave():
     # Le grand mât : on l'escalade jusqu'en haut (poirier au sommet, on se tourne), puis on saute
     # sur la vergue qui mène à la porte haute de la cabine. La vergue reste à distance du mât pour
     # ne pas gêner la montée.
-    c.quads += bloc(-690, -610, -1500, W, -40, 40, NOIR)
+    c.quads += bloc(-690, -610, -1500, W, -40, 40, NOIR)[1:]          # (sans dessus : le haut du mât continue)
     for qq in bloc(-690, -610, W, H, -40, 40, NOIR):
         qq.solide = False
         c.quads.append(qq)
@@ -2522,7 +2568,7 @@ def bonbons():
         obj("E_MODEL_BULLY", 5200, 0, -5800, "bhvSmallBully"),
         obj("E_MODEL_BULLY", 6200, 0, 4100, "bhvSmallBully"),
         obj("E_MODEL_BULLY", 7600, 0, -800, "bhvSmallBully"),
-        obj("E_MODEL_FLYGUY", 2300, 900, 2900, "bhvFlyGuy"),
+        obj("E_MODEL_FLYGUY", 2300, 900, 3250, "bhvFlyGuy"),
         obj("E_MODEL_FLYGUY", 5200, 800, -1000, "bhvFlyGuy"),
         obj("E_MODEL_1UP", -4800, 220, -1650, "bhv1Up"),
         obj("E_MODEL_1UP", -1000, 1860, gz, "bhv1Up"),
@@ -3188,7 +3234,8 @@ def ecrire_acteur(nom, quads, rayon=600):
     du jeu d'origine (smlua_model_util_get_id("<nom>_geo"), smlua_collision_util_get("<nom>_collision"))."""
     dossier = os.path.join(DOSSIER_MOD, "actors", nom)
     os.makedirs(dossier, exist_ok=True)
-    modele, opaque, transp = _listes_affichage(nom, quads, (0x80, 0x80, 0x80), (0xFF, 0xFF, 0xFF))
+    modele, opaque, transp, decal = _listes_affichage(nom, quads, (0x80, 0x80, 0x80), (0xFF, 0xFF, 0xFF))
+    opaque = opaque + decal
     utilisees = sorted({q.texture for q in quads if q.visible and q.texture in TEXTURES_ACTEURS})
     modele[:0] = ["Texture %s[] = {\n#include \"actors/%s/%s.inc.c\"\n};\n" % ((t,) + TEXTURES_ACTEURS[t][:2])
                   for t in utilisees]

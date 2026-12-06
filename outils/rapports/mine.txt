@@ -1,0 +1,41 @@
+== mine, zone 1 : 4950 triangles (2978 solides)
+-- 0 faces superposées (clignotent)
+-- 24 faces retournées (le devant est dans un volume plein)
+   m_charbon  normale (0.00, 1.00, 0.00)  x -858..-818 y 80..80 z 2255..2325
+   m_charbon  normale (0.00, 1.00, 0.00)  x -858..-818 y 80..80 z 2255..2325
+   m_charbon  normale (0.00, 1.00, 0.00)  x -858..-818 y 80..80 z 2475..2545
+   m_charbon  normale (0.00, 1.00, 0.00)  x -858..-818 y 80..80 z 2475..2545
+   m_charbon  normale (0.00, 1.00, 0.00)  x -718..-678 y 80..80 z 2255..2325
+   m_charbon  normale (0.00, 1.00, 0.00)  x -718..-678 y 80..80 z 2255..2325
+   m_charbon  normale (0.00, 1.00, 0.00)  x -718..-678 y 80..80 z 2475..2545
+   m_charbon  normale (0.00, 1.00, 0.00)  x -718..-678 y 80..80 z 2475..2545
+   m_charbon  normale (0.00, 1.00, 0.00)  x -858..-818 y 80..80 z 155..225
+   m_charbon  normale (0.00, 1.00, 0.00)  x -858..-818 y 80..80 z 155..225
+   m_charbon  normale (0.00, 1.00, 0.00)  x -858..-818 y 80..80 z 375..445
+   m_charbon  normale (0.00, 1.00, 0.00)  x -858..-818 y 80..80 z 375..445
+   m_charbon  normale (0.00, 1.00, 0.00)  x -718..-678 y 80..80 z 155..225
+   m_charbon  normale (0.00, 1.00, 0.00)  x -718..-678 y 80..80 z 155..225
+   m_charbon  normale (0.00, 1.00, 0.00)  x -718..-678 y 80..80 z 375..445
+   m_charbon  normale (0.00, 1.00, 0.00)  x -718..-678 y 80..80 z 375..445
+   m_charbon  normale (0.00, 1.00, 0.00)  x 1460..1500 y 80..80 z 673..743
+   m_charbon  normale (0.00, 1.00, 0.00)  x 1460..1500 y 80..80 z 673..743
+   m_charbon  normale (0.00, 1.00, 0.00)  x 1460..1500 y 80..80 z 793..863
+   m_charbon  normale (0.00, 1.00, 0.00)  x 1460..1500 y 80..80 z 793..863
+   m_charbon  normale (0.00, 1.00, 0.00)  x 1700..1740 y 80..80 z 673..743
+   m_charbon  normale (0.00, 1.00, 0.00)  x 1700..1740 y 80..80 z 673..743
+   m_charbon  normale (0.00, 1.00, 0.00)  x 1700..1740 y 80..80 z 793..863
+   m_charbon  normale (0.00, 1.00, 0.00)  x 1700..1740 y 80..80 z 793..863
+-- 0 points où deux sols se chevauchent de peu
+-- 0 objets mal placés
+
+== mine, zone 2 : 3120 triangles (2282 solides)
+-- 0 faces superposées (clignotent)
+-- 6 faces retournées (le devant est dans un volume plein)
+   m_brique_four  normale (0.00, 1.00, 0.00)  x 4960..5040 y -403..-403 z 3160..3240
+   m_brique_four  normale (0.00, 1.00, 0.00)  x 4960..5040 y -403..-403 z 3160..3240
+   m_brique_four  normale (0.00, 1.00, 0.00)  x 5760..5840 y -833..-833 z 3160..3240
+   m_brique_four  normale (0.00, 1.00, 0.00)  x 5760..5840 y -833..-833 z 3160..3240
+   m_brique_four  normale (0.00, 1.00, 0.00)  x 6560..6640 y -1264..-1264 z 3160..3240
+   m_brique_four  normale (0.00, 1.00, 0.00)  x 6560..6640 y -1264..-1264 z 3160..3240
+-- 0 points où deux sols se chevauchent de peu
+-- 0 objets mal placés

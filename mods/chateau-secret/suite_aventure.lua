@@ -304,11 +304,12 @@ end)
 ---------------------------------------------------------------------------
 -- Le Roi Goomba de la clairière : trois vagues de Goombas, puis l'étoile
 ---------------------------------------------------------------------------
+-- (jamais DIALOG_076, 082 ni 083 : un Toad qui dit ces bulles-là donne une étoile du château)
 local DIALOGUES = {
     { DIALOG_137, "Defi du relais ! Tiens-toi\nsur la dalle au fanion, sans\nbouger : le chrono part.\nRejoins le sommet de la\ntour de guet en moins de\n1 min 30, et l'etoile est\na toi !" },
-    { DIALOG_076, "J'ai perdu mes 5 epis d'or\ndans les champs ! Un sur le\ntoit de la grange, un dans\nle silo, un sous\nl'epouvantail... et les\nautres ? Rapporte-les moi !" },
-    { DIALOG_083, "Attention, les gorges sont\nprofondes : on ne remonte\npas du torrent ! On dit\nqu'une grotte se cache\nderriere la cascade, a\nl'est. Des corniches de\nbois y descendent." },
-    { DIALOG_082, "Le col monte en lacets\njusqu'a Bourg-Champignon.\nGare aux Thwomps ! La\ngrande porte est fermee\npour l'instant... mais une\netoile brille tout en haut." },
+    { DIALOG_133, "J'ai perdu mes 5 epis d'or\ndans les champs ! Un sur le\ntoit de la grange, un dans\nle silo, un sous\nl'epouvantail... et les\nautres ? Rapporte-les moi !" },
+    { DIALOG_134, "Attention, les gorges sont\nprofondes : on ne remonte\npas du torrent ! On dit\nqu'une grotte se cache\nderriere la cascade, a\nl'est. Des corniches de\nbois y descendent." },
+    { DIALOG_135, "Le col monte en lacets\njusqu'a Bourg-Champignon.\nGare aux Thwomps ! La\ngrande porte est fermee\npour l'instant... mais une\netoile brille tout en haut." },
     { DIALOG_136, "Bienvenue au Champignon\nDore ! Ce tableau ? C'est\nle Verger Volant. On dit\nque ceux qui sautent dedans\nreviennent les poches\npleines de pommes d'or !" },
 }
 
@@ -441,7 +442,8 @@ local function rebonds(m, precedente)
     if (m.action & ACT_FLAG_INTANGIBLE) ~= 0 then return end
     local fort = precedente == ACT_GROUND_POUND or m.action == ACT_GROUND_POUND_LAND
     set_mario_action(m, ACT_TRIPLE_JUMP, 0)
-    m.vel.y = fort and 105 or 82
+    -- hauteur ≈ v² / 8 : 108 -> ~1 450, 135 (après une attaque au sol) -> ~2 280
+    m.vel.y = fort and 135 or 108
     son(m, SOUND_GENERAL_BOING1)
 end
 
@@ -485,7 +487,8 @@ local function passages(m, niv, zone)
             warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22)
         end
     elseif niv == LEVEL_ANNEXES and zone == 4 then
-        if m.pos.z < -7250 and m.pos.z > -7500 and math.abs(m.pos.x) < 280 and m.pos.y < 600 then
+        -- le tunnel au bout de la tranchée (entrée en z = -9000, voir generer_salle.route)
+        if m.pos.z < -9150 and m.pos.z > -9700 and math.abs(m.pos.x) < 220 and m.pos.y < 560 then
             passage = 60
             warp_to_warpnode(LEVEL_ROUTE, 1, 0, 0x0A)
         end
@@ -498,7 +501,7 @@ local function poser_objets(niv, zone)
         local o = obj_get_first_with_behavior_id(id_bhvBarriere)
         local ferme = total_etoiles() < ETOILES_PORTAIL_ROUTE
         if ferme and o == nil then
-            spawn_non_sync_object(id_bhvBarriere, E_MODEL_BARRIERE, 0, 0, -7230, nil)
+            spawn_non_sync_object(id_bhvBarriere, E_MODEL_BARRIERE, 0, 0, -8920, nil)
         elseif not ferme and o ~= nil then
             obj_mark_for_deletion(o)
         end

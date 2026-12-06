@@ -1,0 +1,5 @@
+== iles, zone 1 : 196 triangles (168 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 objets mal placés

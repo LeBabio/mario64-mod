@@ -69,6 +69,8 @@ XB = 8000                 # bord de la carte
 Z_SUD, Z_NORD = 15500, -21400
 ARRIVEE = (0, 0, 13800)
 PORTAIL_SUD = 14600       # l'arche du retour vers la route du château
+TUNNEL_SUD = 15100        # derrière l'arche, une courte tranchée finit sur ce tunnel (le passage)
+TRANCHEE_X = 500          # demi-largeur de la tranchée
 GORGE = (-2800, -1200)    # z nord, z sud des gorges
 FOND_GORGE = -2700
 RIVIERE_Y = -2400
@@ -145,8 +147,8 @@ def hauteur(x, z):
     if ax > XV:
         t = (ax - XV) / (XB - XV)
         h = pied + (4200 - pied) * _lisse(t) + 300 * _lisse(t) * math.sin(z / 900.0) * math.cos(x / 700.0)
-    if z > PORTAIL_SUD + 300:
-        t = (z - PORTAIL_SUD - 300) / (Z_SUD - PORTAIL_SUD - 300)
+    if z > PORTAIL_SUD + 100:
+        t = (z - PORTAIL_SUD - 100) / (Z_SUD - PORTAIL_SUD - 100)
         h = max(h, 3600 * _lisse(t))
     return h
 
@@ -285,8 +287,9 @@ def piquets(x0, z0, x1, z1, pas=400, h=150):
     return q
 
 
-def ruban_chemin(points, largeur, y=6, tex=None, pas=300):
-    """Le chemin dessiné sur le sol (sans collision : le terrain porte Mario)."""
+def ruban_chemin(points, largeur, y=0, tex=None, pas=300):
+    """Le chemin peint sur le sol (sans collision : le terrain porte Mario). Il est posé exactement à
+    la hauteur du sol, en décalque (LAYER_OPAQUE_DECAL) : il ne clignote pas, même de loin."""
     tex = tex or R("chemin")
     q = []
     for (a, b) in zip(points, points[1:]):
@@ -314,6 +317,8 @@ def ruban_chemin(points, largeur, y=6, tex=None, pas=300):
                 p = [(cx, y, cz)] + [(pts[(i + k) % 8][0], y, pts[(i + k) % 8][1]) for k in range(3)]
                 ref = (cx // 512 * 512, cz // 512 * 512)
                 q.append(Quad(p, (0, 1, 0), tex, uv=_uv_decale(p, (0, 1, 0), *ref), solide=False))
+    for qq in q:
+        qq.decal = True
     return q
 
 
@@ -356,6 +361,8 @@ def terrain(z):
             return False                                   # les gorges
         if abs(cx) < XV and cz < TERRASSES[0][0]:
             return False                                   # sous les terrasses du col
+        if abs(cx) < TRANCHEE_X and PORTAIL_SUD < cz < TUNNEL_SUD:
+            return False                                   # la tranchée derrière l'arche du sud
         return True
     z.quads += relief(xs, zs, hauteur, garder, R("herbe"), raide=R("falaise"), seuil=0.62)
     # Murs invisibles au bord de la carte (au-dessus des crêtes)
@@ -376,12 +383,32 @@ def relais(z):
     for x in (-460, 300):
         z.quads += bloc(x, x + 160, 0, 700, PORTAIL_SUD - 100, PORTAIL_SUD + 100, P)
     z.quads += bloc(-500, 500, 700, 820, PORTAIL_SUD - 120, PORTAIL_SUD + 120, P, dessous=True)
-    voile = Quad([(-300, 0, PORTAIL_SUD), (300, 0, PORTAIL_SUD), (300, 700, PORTAIL_SUD), (-300, 700, PORTAIL_SUD)],
-                 (0, 0, -1), R("bois"), solide=False, sombre=True)
-    z.quads.append(voile)
-    DONNEES["portail_sud"] = (0, PORTAIL_SUD)
+    # Derrière l'arche, une tranchée dans la colline mène au tunnel (le passage : on y entre,
+    # on se retrouve devant le tunnel de la route du château). Plus de voile noir qu'on contourne.
+    TX, TZ, F = TRANCHEE_X, TUNNEL_SUD, R("falaise")
+    z.quads += dalles(-TX, TX, PORTAIL_SUD, TZ, 0, R("paves"), pas=500)
+    for sens in (-1, 1):                     # les parois (jusqu'aux noeuds du relief)
+        x = sens * TX
+        h1 = max(2, int(round(hauteur(x, TZ))))
+        pts = [(x, 0, PORTAIL_SUD), (x, 0, TZ), (x, h1, TZ), (x, 1, PORTAIL_SUD)]
+        z.quads.append(Quad(pts, (-sens, 0, 0), F))
+    MUR, OX, OH = 1100, 240, 600
+    z.quads += surface_trouee("z", TZ, -TX, TX, 0, MUR, (0, 0, -1), P, [(-OX, OX, 0, OH)])
+    for (xa, xb) in ((-TX, 0), (0, TX)):     # au-dessus du mur, la colline
+        ha, hb = int(round(hauteur(xa, TZ))), int(round(hauteur(xb, TZ)))
+        if max(ha, hb) > MUR:
+            z.quads.append(Quad([(xb, MUR, TZ), (xa, MUR, TZ), (xa, max(ha, MUR + 1), TZ), (xb, max(hb, MUR + 1), TZ)], (0, 0, -1), F))
+    z.quads += bloc(-TX - 20, TX + 20, MUR, MUR + 50, TZ - 60, TZ, P, dessous=True)       # corniche
+    for x in (-OX - 100, OX):                                                          # jambages
+        z.quads += bloc(x, x + 100, 0, OH, TZ - 40, TZ, B_)
+    z.quads += bloc(-OX - 100, OX + 100, OH, OH + 100, TZ - 40, TZ, B_, dessous=True)  # linteau de bois
+    tunnel = G._niche("S", TZ, -OX, OX, 0, P, R("paves"), hauteur=OH, profondeur=380)
+    for qq in tunnel:
+        qq.sombre = True
+    z.quads += tunnel
+    DONNEES["portail_sud"] = (0, TUNNEL_SUD + 150)       # on passe en entrant dans le tunnel
     # La cour pavée devant l'auberge
-    z.quads += non_solide(dalles(-800, 800, 9600, 12400, 7, R("paves"), pas=800))
+    z.quads += non_solide(dalles(-800, 800, 9600, 12400, 0, R("paves"), pas=800))     # décalque (voir zone_route)
     # L'auberge (colombages, toit de tuiles, cheminée). Porte à l'est -> zone 2.
     AX0, AX1, AZ0, AZ1 = -2800, -800, 9800, 11800
     q = maison(AX0, AX1, AZ0, AZ1, 1100, 650, R("colombage"), R("tuiles"), faite="z", portes=())
@@ -453,7 +480,7 @@ def champs(z):
     z.quads += maison(-4200, -2700, 300, 1500, 650, 500, R("colombage"), R("chaume"), faite="x", portes=("E",))
     z.quads += bloc(-3800, -3550, 900, 1500, 600, 850, R("pierre"))                   # cheminée
     DONNEES["epi_cheminee"] = (-3675, 1560, 725)
-    z.objets.append(obj("E_MODEL_TOAD", -2300, 0, 900, "bhvToadMessage", 76 << 24, 90))   # le fermier
+    z.objets.append(obj("E_MODEL_TOAD", -2300, 0, 900, "bhvToadMessage", 133 << 24, 90))   # le fermier (pas 76/82/83 : ces Toads-là donnent une étoile)
     DONNEES["fermier"] = (-2300, 0, 900)
     # La grange rouge : faîte selon z, on monte sur le toit par les bottes de foin
     GX0, GX1, GZ0, GZ1 = 2600, 4200, 1400, 3600
@@ -566,7 +593,7 @@ def gorges(z):
                 z.objets.append(obj("E_MODEL_YELLOW_COIN", px, py, pz, "bhvYellowCoin"))
     z.objets.append(obj("E_MODEL_RED_COIN", 2700, -590, GN + 115, "bhvRedCoin"))      # rouge 4 : corniche
     # La cascade : un ruisseau sur le plateau nord, qui tombe devant la grotte
-    z.quads += non_solide(rect("y", 4, 3800, 4400, -5600, GN, (0, 1, 0), TEX["eau"]))
+    z.quads += non_solide(rect("y", 0, 3800, 4400, -5600, GN, (0, 1, 0), TEX["eau"]))     # décalque
     for qq in _deux_faces([(3800, RIVIERE_Y, GN + 260), (4400, RIVIERE_Y, GN + 260), (4400, 4, GN + 260), (3800, 4, GN + 260)],
                           TEX["eau"], (0, 0, 1)):
         qq.transparent = 170
@@ -605,7 +632,7 @@ def gorges(z):
         for x in (PX - 190, PX + 150):
             z.quads += bloc(x, x + 40, 0, 320, zz - 20, zz + 20, R("bois"))
     for (zz, za, zb) in ((GS, GS, GS + 300), (GN, GN - 300, GN)):
-        z.quads += bloc(PX - 150, PX + 150, -40, 0, za, zb, R("bois"))
+        z.quads += bloc(PX - 150, PX + 150, 0, 16, za, zb, R("bois"))       # au-dessus de l'herbe
     DONNEES["pont_suspendu"] = (PX, -20, (GN + GS) // 2, GS - GN)
     # La corniche sous le pont (étoile) et les marches pour remonter
     z.quads += bloc(PX - 300, PX + 300, -860, -800, GS - 260, GS, F, dessous=True)
@@ -615,7 +642,7 @@ def gorges(z):
         z.objets.append(obj("E_MODEL_YELLOW_COIN", (x0 + x1) // 2, y + 60, GS - 115, "bhvYellowCoin"))
     z.objets.append(obj("E_MODEL_WOODEN_SIGNPOST", 420, 0, GS + 300, "bhvStaticObject", 0, 180))
     DONNEES["panneau_gorges"] = (420, GS + 300)
-    z.objets.append(obj("E_MODEL_TOAD", -620, 0, GS + 400, "bhvToadMessage", 83 << 24, 180))   # le Toad du pont
+    z.objets.append(obj("E_MODEL_TOAD", -620, 0, GS + 400, "bhvToadMessage", 134 << 24, 180))   # le Toad du pont
     DONNEES["cascade_grotte"] = ((TX0 + TX1) // 2, TY0, -3000)
 
 
@@ -697,7 +724,9 @@ def tour_de_guet(z):
     z.quads += bloc(X0, xm - 130, BAS - 40, HAUT, Z1 - EP, Z1, P)
     z.quads += bloc(xm + 130, X1, BAS - 40, HAUT, Z1 - EP, Z1, P)
     z.quads += bloc(xm - 130, xm + 130, BAS + 300, HAUT, Z1 - EP, Z1, P)
-    z.quads += rect("y", BAS, X0 + EP, X1 - EP, Z0 + EP, Z1 - EP, (0, 1, 0), R("paves"))
+    # le pavé du rez-de-chaussée : une dalle de 12 au-dessus de la colline (au même niveau, l'herbe
+    # et le pavé clignotaient)
+    z.quads += bloc(X0 + EP, X1 - EP, BAS - 20, BAS + 12, Z0 + EP, Z1 - EP, R("paves"))
     # Le sommet : un plancher, des créneaux dont certains sont tombés
     z.quads += bloc(X0 + EP, X1 - EP, HAUT - 60, HAUT, Z0 + EP, Z1 - EP, R("bois"), dessous=True)
     rnd = random.Random(7)
@@ -760,9 +789,9 @@ def col(z):
         # parapet côté vide
         DONNEES["rampes"].append((xa, ya, xb, yb, (z0 + z1) // 2))
     # Le chemin sur les terrasses (dessin) : du haut de chaque rampe au bas de la suivante
-    z.quads += ruban_chemin([(-1600, TERRASSES[0][0] - 300), (-2600, TERRASSES[1][0] + 260)], 520, y=606)
-    z.quads += ruban_chemin([(1600, TERRASSES[1][0] - 300), (2600, TERRASSES[2][0] + 260)], 520, y=1206)
-    z.quads += ruban_chemin([(-1600, TERRASSES[2][0] - 300), (0, REMPART_Z + 300)], 520, y=1806)
+    z.quads += ruban_chemin([(-1600, TERRASSES[0][0] - 300), (-2600, TERRASSES[1][0] + 260)], 520, y=600)
+    z.quads += ruban_chemin([(1600, TERRASSES[1][0] - 300), (2600, TERRASSES[2][0] + 260)], 520, y=1200)
+    z.quads += ruban_chemin([(-1600, TERRASSES[2][0] - 300), (0, REMPART_Z + 300)], 520, y=1800)
     # Thwomps sur les terrasses, au-dessus du chemin
     z.objets += [obj("E_MODEL_THWOMP", -2100, 600 + 600, -16200, "bhvThwomp"),
                  obj("E_MODEL_THWOMP", 2100, 1200 + 600, -17700, "bhvThwomp"),
@@ -800,7 +829,7 @@ def col(z):
                          (-XB, 9000, REMPART_Z - 300)], (0, 0, 1), CO, visible=False))
     z.objets.append(obj("E_MODEL_WOODEN_SIGNPOST", 700, Y0, REMPART_Z + 700, "bhvStaticObject", 0, 180))
     DONNEES["panneau_porte"] = (700, REMPART_Z + 700)
-    z.objets.append(obj("E_MODEL_TOAD", 2600, 0, -14800, "bhvToadMessage", 82 << 24, 200))   # le Toad du col
+    z.objets.append(obj("E_MODEL_TOAD", 2600, 0, -14800, "bhvToadMessage", 135 << 24, 200))   # le Toad du col
     DONNEES["porte_village"] = (0, Y0, REMPART_Z)
     # Pièces le long des rampes
     for (xa, ya, xb, yb, zr) in DONNEES["rampes"]:
@@ -836,6 +865,12 @@ def zone_route():
             z.objets.append(obj("E_MODEL_YELLOW_COIN", int(x), 60, int(zz), "bhvYellowCoin"))
     z.objets.append(obj("E_MODEL_1UP", 0, 60, -14000, "bhv1Up"))
     z.objets.append(obj("E_MODEL_1UP", -5600, int(hauteur(-5600, -3400)) + 60, -3400, "bhv1Up"))
+    # Ce qui est posé à plat sur le terrain, à la même hauteur (cour pavée, seuils et sols des niches
+    # de porte) : dessiné en décalque, sinon il clignote avec l'herbe.
+    herbe = R("herbe")
+    for q in z.quads:
+        if q.visible and q.texture != herbe and q.normale[1] > 0.99 and all(c[1] == 0 for c in q.coins):
+            q.decal = True
     return z, porte
 
 
@@ -870,7 +905,7 @@ def auberge():
     # Le tableau du Verger Volant (mur nord)
     tb = TABLEAU_VERGER
     z.quads += G.tableau("N", tb["mur"], tb["centre"], tb["bas"], 360, tb["haut"] - tb["bas"], "tableau_verger")
-    z.objets.append(obj("E_MODEL_TOAD", -850, 0, 200, "bhvToadMessage", 136 << 24, 90))     # l'aubergiste
+    z.objets.append(obj("E_MODEL_TOAD", -600, 0, 200, "bhvToadMessage", 136 << 24, 90))     # l'aubergiste, devant son comptoir
     # porte vers la route (zone 1) : niche du mur est
     z.porte("E", 0, 0, X1, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
     # arrivée en sortant du tableau (devant le tableau)

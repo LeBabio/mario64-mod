@@ -2,6 +2,27 @@
 -- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces) et la Mine de Cristal (quatrième tableau, 25 étoiles : un grand niveau en deux parties, 7 étoiles en format libre, sans sélecteur). 31 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|mine|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3, /etage haut|bas|sous-sol|rdc|1|2
 
 ---------------------------------------------------------------------------
+-- Objets posés par le mod : le jeu les crée en copiant l'orientation de Mario
+-- (spawn_object(gMarioStates[0].marioObj, ...)). Le moulin, le pont, la cage de la mine… tournaient
+-- donc selon le sens où Mario regardait en arrivant. On les pose toujours à angle nul (la fonction de
+-- réglage de l'appelant peut ensuite donner son propre angle).
+---------------------------------------------------------------------------
+local function a_angle_nul(reglage)
+    return function(o)
+        o.oFaceAngleYaw, o.oFaceAnglePitch, o.oFaceAngleRoll = 0, 0, 0
+        o.oMoveAngleYaw, o.oMoveAnglePitch, o.oMoveAngleRoll = 0, 0, 0
+        if reglage ~= nil then reglage(o) end
+    end
+end
+local spawn_non_sync_object_jeu, spawn_sync_object_jeu = spawn_non_sync_object, spawn_sync_object
+function spawn_non_sync_object(comportement, modele, x, y, z, reglage)
+    return spawn_non_sync_object_jeu(comportement, modele, x, y, z, a_angle_nul(reglage))
+end
+function spawn_sync_object(comportement, modele, x, y, z, reglage)
+    return spawn_sync_object_jeu(comportement, modele, x, y, z, a_angle_nul(reglage))
+end
+
+---------------------------------------------------------------------------
 -- Réglages
 ---------------------------------------------------------------------------
 
@@ -1271,14 +1292,14 @@ local function caisses_arsenal(m)
 end
 
 local function panneau_route(m)
-    local d = (m.pos.x - 330) ^ 2 + (m.pos.z + 7000) ^ 2
+    local d = (m.pos.x - 330) ^ 2 + (m.pos.z + 7300) ^ 2
     if d < 250 * 250 then
         if not panneauLu then
             local n = save_file_get_total_star_count(fichier(), COURSE_MIN - 1, COURSE_MAX - 1)
             if n >= (ETOILES_PORTAIL_ROUTE or 30) then
-                djui_popup_create("LA GRAND-ROUTE\nPassez le portail : Bourg-Champignon est au bout de la route !", 4)
+                djui_popup_create("LA GRAND-ROUTE\nPrenez le tunnel : Bourg-Champignon est au bout de la route !", 4)
             else
-                djui_popup_create(string.format("LA GRAND-ROUTE\nLe portail s'ouvre à %d étoiles (vous en avez %d).", ETOILES_PORTAIL_ROUTE or 30, n), 4)
+                djui_popup_create(string.format("LA GRAND-ROUTE\nLe tunnel s'ouvre à %d étoiles (vous en avez %d).", ETOILES_PORTAIL_ROUTE or 30, n), 4)
             end
             panneauLu = true
         end

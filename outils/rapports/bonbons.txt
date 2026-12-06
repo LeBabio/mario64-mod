@@ -1,0 +1,31 @@
+== bonbons, zone 1 : 4618 triangles (3527 solides)
+-- 0 faces superposées (clignotent)
+-- 6 faces retournées (le devant est dans un volume plein)
+   b_sucre_orge  normale (0.00, 0.00, -1.00)  x -270..-250 y 21..131 z 4340..4340
+   b_sucre_orge  normale (0.00, 0.00, -1.00)  x -270..-250 y 150..260 z 4640..4640
+   b_sucre_orge  normale (0.00, 0.00, -1.00)  x -270..-250 y 278..388 z 4940..4940
+   b_sucre_orge  normale (0.00, 0.00, -1.00)  x 250..270 y 21..131 z 4340..4340
+   b_sucre_orge  normale (0.00, 0.00, -1.00)  x 250..270 y 150..260 z 4640..4640
+   b_sucre_orge  normale (0.00, 0.00, -1.00)  x 250..270 y 278..388 z 4940..4940
+-- 0 points où deux sols se chevauchent de peu
+-- 1 objets mal placés
+   E_MODEL_FLYGUY (bhvFlyGuy) en 2300 900 2900 : dans un volume plein
+
+== bonbons, zone 2 : 6404 triangles (2720 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 7 points où deux sols se chevauchent de peu
+   x -6000 z -2100 : b_glacage_rose à -439, b_sucre_orge à -438
+   x -500 z 4800 : b_glacage_rose à 1420, b_sucre_orge à 1421
+   x -300 z 400 : b_glacage_rose à 5998, b_gaufrette à 6000
+   x -200 z 400 : b_glacage_rose à 5999, b_gaufrette à 6000
+   x -100 z 400 : b_glacage_rose à 5999, b_gaufrette à 6000
+   x 1100 z 4800 : b_glacage_rose à 1674, b_sucre_orge à 1676
+   x 1100 z 5700 : b_glacage_rose à 1675, b_sucre_orge à 1676
+-- 0 objets mal placés
+
+== bonbons, zone 3 : 472 triangles (444 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 objets mal placés

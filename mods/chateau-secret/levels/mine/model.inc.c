@@ -10790,7 +10790,7 @@ Gfx mat_mine_z1_4[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_5[1224] = {
+Vtx mine_z1_vtx_5[1220] = {
 	{{{-2080, 560, -3330}, 0, {-8320, -13320}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-2000, 560, -3330}, 0, {-8000, -13320}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-2000, 560, -3410}, 0, {-8000, -13640}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -10851,10 +10851,6 @@ Vtx mine_z1_vtx_5[1224] = {
 	{{{-1480, 480, -3310}, 0, {-5920, -1920}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{-1480, 580, -3310}, 0, {-5920, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{-2120, 580, -3310}, 0, {-8480, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{-2120, 480, -3410}, 0, {-8480, -13640}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-1480, 480, -3410}, 0, {-5920, -13640}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-1480, 480, -3310}, 0, {-5920, -13240}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-2120, 480, -3310}, 0, {-8480, -13240}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{-310, 60, -1550}, 0, {-1240, -6200}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{310, 60, -1550}, 0, {1240, -6200}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{310, 60, -1610}, 0, {1240, -6440}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -12702,11 +12698,9 @@ Gfx mine_z1_tri_5[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_5 + 1216, 8, 0),
+	gsSPVertex(mine_z1_vtx_5 + 1216, 4, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
-	gsSP1Triangle(4, 5, 6, 0),
-	gsSP1Triangle(4, 6, 7, 0),
 	gsSPEndDisplayList(),
 };
 
@@ -12720,7 +12714,31 @@ Gfx mat_mine_z1_5[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_6[64] = {
+Vtx mine_z1_vtx_6[4] = {
+	{{{-2120, 480, -3410}, 0, {-8480, -13640}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-1480, 480, -3410}, 0, {-5920, -13640}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-1480, 480, -3310}, 0, {-5920, -13240}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-2120, 480, -3310}, 0, {-8480, -13240}, {0x00, 0x81, 0x00, 0xFF}}},
+};
+
+Gfx mine_z1_tri_6[] = {
+	gsSPVertex(mine_z1_vtx_6 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_mine_z1_6[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(m_poutre, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(mine_z1_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx mine_z1_vtx_7[64] = {
 	{{{-2056, 6, -2376}, 0, {0, -9504}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-1544, 6, -2376}, 0, {2048, -9504}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-1544, 6, -3400}, 0, {2048, -13600}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -12787,8 +12805,8 @@ Vtx mine_z1_vtx_6[64] = {
 	{{{-1024, 6, 4600}, 0, {0, 18400}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_6[] = {
-	gsSPVertex(mine_z1_vtx_6 + 0, 16, 0),
+Gfx mine_z1_tri_7[] = {
+	gsSPVertex(mine_z1_vtx_7 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -12797,7 +12815,7 @@ Gfx mine_z1_tri_6[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_6 + 16, 16, 0),
+	gsSPVertex(mine_z1_vtx_7 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -12806,7 +12824,7 @@ Gfx mine_z1_tri_6[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_6 + 32, 16, 0),
+	gsSPVertex(mine_z1_vtx_7 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -12815,7 +12833,7 @@ Gfx mine_z1_tri_6[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_6 + 48, 16, 0),
+	gsSPVertex(mine_z1_vtx_7 + 48, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -12827,7 +12845,7 @@ Gfx mine_z1_tri_6[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_6[] = {
+Gfx mat_mine_z1_7[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -12837,7 +12855,7 @@ Gfx mat_mine_z1_6[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_7[24] = {
+Vtx mine_z1_vtx_8[24] = {
 	{{{-250, -2600, -1550}, 0, {-1000, 10400}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{250, -2600, -1550}, 0, {1000, 10400}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{250, 0, -1550}, 0, {1000, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
@@ -12864,8 +12882,8 @@ Vtx mine_z1_vtx_7[24] = {
 	{{{-3600, -2600, 5800}, 0, {-14400, 23200}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_7[] = {
-	gsSPVertex(mine_z1_vtx_7 + 0, 16, 0),
+Gfx mine_z1_tri_8[] = {
+	gsSPVertex(mine_z1_vtx_8 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -12874,7 +12892,7 @@ Gfx mine_z1_tri_7[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_7 + 16, 8, 0),
+	gsSPVertex(mine_z1_vtx_8 + 16, 8, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -12882,7 +12900,7 @@ Gfx mine_z1_tri_7[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_7[] = {
+Gfx mat_mine_z1_8[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -12892,7 +12910,7 @@ Gfx mat_mine_z1_7[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_8[208] = {
+Vtx mine_z1_vtx_9[200] = {
 	{{{-700, 700, -1500}, 0, {-2800, -6000}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{500, 700, -1500}, 0, {2000, -6000}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{500, 700, -1800}, 0, {2000, -7200}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -12913,10 +12931,6 @@ Vtx mine_z1_vtx_8[208] = {
 	{{{500, 1900, -800}, 0, {2000, -3200}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{500, 1900, -1500}, 0, {2000, -6000}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{200, 1900, -1500}, 0, {800, -6000}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-560, 2500, -740}, 0, {-2240, -2960}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{560, 2500, -740}, 0, {2240, -2960}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{560, 2500, -1860}, 0, {2240, -7440}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-560, 2500, -1860}, 0, {-2240, -7440}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{630, 2020, -910}, 0, {2520, -3640}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{810, 2020, -910}, 0, {3240, -3640}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{810, 2020, -1090}, 0, {3240, -4360}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -13065,10 +13079,6 @@ Vtx mine_z1_vtx_8[208] = {
 	{{{500, 1900, -1500}, 0, {2000, -6000}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{500, 1900, -800}, 0, {2000, -3200}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{200, 1900, -800}, 0, {800, -3200}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-560, 2500, -1860}, 0, {-2240, -7440}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{560, 2500, -1860}, 0, {2240, -7440}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{560, 2500, -740}, 0, {2240, -2960}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-560, 2500, -740}, 0, {-2240, -2960}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{630, 2020, -1090}, 0, {2520, -4360}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{810, 2020, -1090}, 0, {3240, -4360}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{810, 2020, -910}, 0, {3240, -3640}, {0x00, 0x81, 0x00, 0xFF}}},
@@ -13103,8 +13113,8 @@ Vtx mine_z1_vtx_8[208] = {
 	{{{-3600, 0, 2092}, 0, {-14400, 8368}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_8[] = {
-	gsSPVertex(mine_z1_vtx_8 + 0, 16, 0),
+Gfx mine_z1_tri_9[] = {
+	gsSPVertex(mine_z1_vtx_9 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13113,7 +13123,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 16, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13122,7 +13132,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 32, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13131,7 +13141,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 48, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 48, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13140,7 +13150,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 64, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 64, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13149,7 +13159,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 80, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 80, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13158,7 +13168,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 96, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 96, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13167,7 +13177,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 112, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 112, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13176,7 +13186,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 128, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 128, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13185,7 +13195,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 144, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 144, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13194,7 +13204,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 160, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 160, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13203,7 +13213,7 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 176, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 176, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13212,19 +13222,15 @@ Gfx mine_z1_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_8 + 192, 16, 0),
+	gsSPVertex(mine_z1_vtx_9 + 192, 8, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
 	gsSP1Triangle(4, 6, 7, 0),
-	gsSP1Triangle(8, 9, 10, 0),
-	gsSP1Triangle(8, 10, 11, 0),
-	gsSP1Triangle(12, 13, 14, 0),
-	gsSP1Triangle(12, 14, 15, 0),
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_8[] = {
+Gfx mat_mine_z1_9[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -13234,7 +13240,31 @@ Gfx mat_mine_z1_8[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_9[96] = {
+Vtx mine_z1_vtx_10[4] = {
+	{{{-560, 2500, -740}, 0, {-2240, -2960}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{560, 2500, -740}, 0, {2240, -2960}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{560, 2500, -1860}, 0, {2240, -7440}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-560, 2500, -1860}, 0, {-2240, -7440}, {0x00, 0x7F, 0x00, 0xFF}}},
+};
+
+Gfx mine_z1_tri_10[] = {
+	gsSPVertex(mine_z1_vtx_10 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_mine_z1_10[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(m_planches, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(mine_z1_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx mine_z1_vtx_11[96] = {
 	{{{-2160, 660, 1300}, 0, {-8640, 5200}, {0x00, 0x72, 0xC7, 0xFF}}},
 	{{{-1040, 660, 1300}, 0, {-4160, 5200}, {0x00, 0x72, 0xC7, 0xFF}}},
 	{{{-1040, 430, 840}, 0, {-4160, 3360}, {0x00, 0x72, 0xC7, 0xFF}}},
@@ -13333,8 +13363,8 @@ Vtx mine_z1_vtx_9[96] = {
 	{{{-5860, 430, 2060}, 0, {-23440, 8240}, {0x00, 0x8B, 0xD0, 0xFF}}},
 };
 
-Gfx mine_z1_tri_9[] = {
-	gsSPVertex(mine_z1_vtx_9 + 0, 16, 0),
+Gfx mine_z1_tri_11[] = {
+	gsSPVertex(mine_z1_vtx_11 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13343,7 +13373,7 @@ Gfx mine_z1_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_9 + 16, 16, 0),
+	gsSPVertex(mine_z1_vtx_11 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13352,7 +13382,7 @@ Gfx mine_z1_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_9 + 32, 16, 0),
+	gsSPVertex(mine_z1_vtx_11 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13361,7 +13391,7 @@ Gfx mine_z1_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_9 + 48, 16, 0),
+	gsSPVertex(mine_z1_vtx_11 + 48, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13370,7 +13400,7 @@ Gfx mine_z1_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_9 + 64, 16, 0),
+	gsSPVertex(mine_z1_vtx_11 + 64, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13379,7 +13409,7 @@ Gfx mine_z1_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_9 + 80, 16, 0),
+	gsSPVertex(mine_z1_vtx_11 + 80, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13391,7 +13421,7 @@ Gfx mine_z1_tri_9[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_9[] = {
+Gfx mat_mine_z1_11[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -13401,7 +13431,7 @@ Gfx mat_mine_z1_9[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_10[48] = {
+Vtx mine_z1_vtx_12[48] = {
 	{{{-1680, 0, 1702}, 0, {-6720, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{-1520, 0, 1702}, 0, {-6080, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{-1520, 250, 1702}, 0, {-6080, -1000}, {0x00, 0x00, 0x7F, 0xFF}}},
@@ -13452,8 +13482,8 @@ Vtx mine_z1_vtx_10[48] = {
 	{{{-4698, 180, 1410}, 0, {5640, -720}, {0x7F, 0x00, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_10[] = {
-	gsSPVertex(mine_z1_vtx_10 + 0, 16, 0),
+Gfx mine_z1_tri_12[] = {
+	gsSPVertex(mine_z1_vtx_12 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13462,7 +13492,7 @@ Gfx mine_z1_tri_10[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_10 + 16, 16, 0),
+	gsSPVertex(mine_z1_vtx_12 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13471,7 +13501,7 @@ Gfx mine_z1_tri_10[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_10 + 32, 16, 0),
+	gsSPVertex(mine_z1_vtx_12 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13483,7 +13513,7 @@ Gfx mine_z1_tri_10[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_10[] = {
+Gfx mat_mine_z1_12[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -13493,7 +13523,7 @@ Gfx mat_mine_z1_10[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_11[180] = {
+Vtx mine_z1_vtx_13[180] = {
 	{{{1785, 1250, 3819}, 0, {7140, 15276}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{1933, 1250, 3733}, 0, {7732, 14932}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{2019, 1250, 3585}, 0, {8076, 14340}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -13676,8 +13706,8 @@ Vtx mine_z1_vtx_11[180] = {
 	{{{2019, 1250, 3585}, 0, {8076, 14340}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_11[] = {
-	gsSPVertex(mine_z1_vtx_11 + 0, 16, 0),
+Gfx mine_z1_tri_13[] = {
+	gsSPVertex(mine_z1_vtx_13 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13686,7 +13716,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 16, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13695,7 +13725,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 32, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13704,7 +13734,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 48, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 48, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13713,7 +13743,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 64, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 64, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13722,7 +13752,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 80, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 80, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13731,7 +13761,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 96, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 96, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13740,7 +13770,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 112, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 112, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13749,7 +13779,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 128, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 128, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13758,7 +13788,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 144, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 144, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13767,7 +13797,7 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 160, 16, 0),
+	gsSPVertex(mine_z1_vtx_13 + 160, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13776,13 +13806,13 @@ Gfx mine_z1_tri_11[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_11 + 176, 4, 0),
+	gsSPVertex(mine_z1_vtx_13 + 176, 4, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_11[] = {
+Gfx mat_mine_z1_13[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -13792,7 +13822,7 @@ Gfx mat_mine_z1_11[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_12[32] = {
+Vtx mine_z1_vtx_14[32] = {
 	{{{-512, 6, 1024}, 0, {-2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{512, 6, 1024}, 0, {2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{512, 6, 512}, 0, {2048, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -13827,8 +13857,8 @@ Vtx mine_z1_vtx_12[32] = {
 	{{{-3700, 6, 2048}, 0, {-14800, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_12[] = {
-	gsSPVertex(mine_z1_vtx_12 + 0, 16, 0),
+Gfx mine_z1_tri_14[] = {
+	gsSPVertex(mine_z1_vtx_14 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13837,7 +13867,7 @@ Gfx mine_z1_tri_12[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_12 + 16, 16, 0),
+	gsSPVertex(mine_z1_vtx_14 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -13849,7 +13879,7 @@ Gfx mine_z1_tri_12[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_12[] = {
+Gfx mat_mine_z1_14[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -13859,7 +13889,7 @@ Gfx mat_mine_z1_12[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_13[1072] = {
+Vtx mine_z1_vtx_15[1072] = {
 	{{{-878, 250, 2560}, 0, {-3512, 10240}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-658, 250, 2560}, 0, {-2632, 10240}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-658, 250, 2240}, 0, {-2632, 8960}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -14934,8 +14964,8 @@ Vtx mine_z1_vtx_13[1072] = {
 	{{{-4551, 800, 3940}, 0, {-18204, 15760}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_13[] = {
-	gsSPVertex(mine_z1_vtx_13 + 0, 16, 0),
+Gfx mine_z1_tri_15[] = {
+	gsSPVertex(mine_z1_vtx_15 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -14944,7 +14974,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 16, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -14953,7 +14983,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 32, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -14962,7 +14992,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 48, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 48, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -14971,7 +15001,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 64, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 64, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -14980,7 +15010,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 80, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 80, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -14989,7 +15019,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 96, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 96, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -14998,7 +15028,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 112, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 112, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15007,7 +15037,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 128, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 128, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15016,7 +15046,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 144, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 144, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15025,7 +15055,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 160, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 160, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15034,7 +15064,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 176, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 176, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15043,7 +15073,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 192, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 192, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15052,7 +15082,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 208, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 208, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15061,7 +15091,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 224, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 224, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15070,7 +15100,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 240, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 240, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15079,7 +15109,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 256, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 256, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15088,7 +15118,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 272, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 272, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15097,7 +15127,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 288, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 288, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15106,7 +15136,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 304, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 304, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15115,7 +15145,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 320, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 320, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15124,7 +15154,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 336, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 336, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15133,7 +15163,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 352, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 352, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15142,7 +15172,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 368, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 368, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15151,7 +15181,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 384, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 384, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15160,7 +15190,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 400, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 400, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15169,7 +15199,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 416, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 416, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15178,7 +15208,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 432, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 432, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15187,7 +15217,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 448, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 448, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15196,7 +15226,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 464, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 464, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15205,7 +15235,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 480, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 480, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15214,7 +15244,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 496, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 496, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15223,7 +15253,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 512, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 512, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15232,7 +15262,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 528, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 528, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15241,7 +15271,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 544, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 544, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15250,7 +15280,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 560, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 560, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15259,7 +15289,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 576, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 576, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15268,7 +15298,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 592, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 592, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15277,7 +15307,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 608, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 608, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15286,7 +15316,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 624, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 624, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15295,7 +15325,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 640, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 640, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15304,7 +15334,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 656, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 656, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15313,7 +15343,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 672, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 672, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15322,7 +15352,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 688, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 688, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15331,7 +15361,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 704, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 704, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15340,7 +15370,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 720, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 720, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15349,7 +15379,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 736, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 736, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15358,7 +15388,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 752, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 752, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15367,7 +15397,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 768, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 768, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15376,7 +15406,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 784, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 784, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15385,7 +15415,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 800, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 800, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15394,7 +15424,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 816, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 816, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15403,7 +15433,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 832, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 832, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15412,7 +15442,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 848, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 848, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15421,7 +15451,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 864, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 864, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15430,7 +15460,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 880, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 880, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15439,7 +15469,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 896, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 896, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15448,7 +15478,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 912, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 912, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15457,7 +15487,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 928, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 928, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15466,7 +15496,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 944, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 944, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15475,7 +15505,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 960, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 960, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15484,7 +15514,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 976, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 976, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15493,7 +15523,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 992, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 992, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15502,7 +15532,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 1008, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 1008, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15511,7 +15541,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 1024, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 1024, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15520,7 +15550,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 1040, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 1040, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15529,7 +15559,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_13 + 1056, 16, 0),
+	gsSPVertex(mine_z1_vtx_15 + 1056, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15541,7 +15571,7 @@ Gfx mine_z1_tri_13[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_13[] = {
+Gfx mat_mine_z1_15[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -15551,7 +15581,7 @@ Gfx mat_mine_z1_13[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_14[8] = {
+Vtx mine_z1_vtx_16[8] = {
 	{{{1440, 250, 878}, 0, {5760, 3512}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{1760, 250, 878}, 0, {7040, 3512}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{1760, 250, 658}, 0, {7040, 2632}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -15562,8 +15592,8 @@ Vtx mine_z1_vtx_14[8] = {
 	{{{1440, 250, 878}, 0, {5760, 3512}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_14[] = {
-	gsSPVertex(mine_z1_vtx_14 + 0, 8, 0),
+Gfx mine_z1_tri_16[] = {
+	gsSPVertex(mine_z1_vtx_16 + 0, 8, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15571,7 +15601,7 @@ Gfx mine_z1_tri_14[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_14[] = {
+Gfx mat_mine_z1_16[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -15581,7 +15611,7 @@ Gfx mat_mine_z1_14[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z1_vtx_15[144] = {
+Vtx mine_z1_vtx_17[144] = {
 	{{{2600, -400, -2800}, 0, {10400, 1600}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{5800, -400, -2800}, 0, {23200, 1600}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{5800, 0, -2800}, 0, {23200, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
@@ -15728,8 +15758,8 @@ Vtx mine_z1_vtx_15[144] = {
 	{{{4800, -1280, 2000}, 0, {8000, 5120}, {0x7F, 0x00, 0x00, 0xFF}}},
 };
 
-Gfx mine_z1_tri_15[] = {
-	gsSPVertex(mine_z1_vtx_15 + 0, 16, 0),
+Gfx mine_z1_tri_17[] = {
+	gsSPVertex(mine_z1_vtx_17 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15738,7 +15768,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_15 + 16, 16, 0),
+	gsSPVertex(mine_z1_vtx_17 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15747,7 +15777,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_15 + 32, 16, 0),
+	gsSPVertex(mine_z1_vtx_17 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15756,7 +15786,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_15 + 48, 16, 0),
+	gsSPVertex(mine_z1_vtx_17 + 48, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15765,7 +15795,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_15 + 64, 16, 0),
+	gsSPVertex(mine_z1_vtx_17 + 64, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15774,7 +15804,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_15 + 80, 16, 0),
+	gsSPVertex(mine_z1_vtx_17 + 80, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15783,7 +15813,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_15 + 96, 16, 0),
+	gsSPVertex(mine_z1_vtx_17 + 96, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15792,7 +15822,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_15 + 112, 16, 0),
+	gsSPVertex(mine_z1_vtx_17 + 112, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15801,7 +15831,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z1_vtx_15 + 128, 16, 0),
+	gsSPVertex(mine_z1_vtx_17 + 128, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -15813,7 +15843,7 @@ Gfx mine_z1_tri_15[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z1_15[] = {
+Gfx mat_mine_z1_17[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -15836,16 +15866,12 @@ Gfx mine_z1_dl[] = {
 	gsSPDisplayList(mine_z1_tri_4),
 	gsSPDisplayList(mat_mine_z1_5),
 	gsSPDisplayList(mine_z1_tri_5),
-	gsSPDisplayList(mat_mine_z1_6),
-	gsSPDisplayList(mine_z1_tri_6),
 	gsSPDisplayList(mat_mine_z1_7),
 	gsSPDisplayList(mine_z1_tri_7),
 	gsSPDisplayList(mat_mine_z1_8),
 	gsSPDisplayList(mine_z1_tri_8),
 	gsSPDisplayList(mat_mine_z1_9),
 	gsSPDisplayList(mine_z1_tri_9),
-	gsSPDisplayList(mat_mine_z1_10),
-	gsSPDisplayList(mine_z1_tri_10),
 	gsSPDisplayList(mat_mine_z1_11),
 	gsSPDisplayList(mine_z1_tri_11),
 	gsSPDisplayList(mat_mine_z1_12),
@@ -15856,6 +15882,18 @@ Gfx mine_z1_dl[] = {
 	gsSPDisplayList(mine_z1_tri_14),
 	gsSPDisplayList(mat_mine_z1_15),
 	gsSPDisplayList(mine_z1_tri_15),
+	gsSPDisplayList(mat_mine_z1_16),
+	gsSPDisplayList(mine_z1_tri_16),
+	gsSPDisplayList(mat_mine_z1_17),
+	gsSPDisplayList(mine_z1_tri_17),
+	gsSPEndDisplayList(),
+};
+
+Gfx mine_z1_dl_decal[] = {
+	gsSPDisplayList(mat_mine_z1_6),
+	gsSPDisplayList(mine_z1_tri_6),
+	gsSPDisplayList(mat_mine_z1_10),
+	gsSPDisplayList(mine_z1_tri_10),
 	gsSPEndDisplayList(),
 };
 
@@ -16184,7 +16222,7 @@ Gfx mat_mine_z2_0[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z2_vtx_1[392] = {
+Vtx mine_z2_vtx_1[388] = {
 	{{{-300, 600, 3600}, 0, {-1200, 14400}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{300, 600, 3600}, 0, {1200, 14400}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{300, 600, 6400}, 0, {1200, 25600}, {0x00, 0x81, 0x00, 0xFF}}},
@@ -16321,10 +16359,6 @@ Vtx mine_z2_vtx_1[392] = {
 	{{{-4600, -1000, 3600}, 0, {14400, 4000}, {0x81, 0x00, 0x00, 0xFF}}},
 	{{{-4600, 0, 3600}, 0, {14400, 0}, {0x81, 0x00, 0x00, 0xFF}}},
 	{{{-4600, 0, 1000}, 0, {4000, 0}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{-3600, 0, 1000}, 0, {4000, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-3600, 0, 3600}, 0, {14400, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-3600, -1000, 3600}, 0, {14400, 4000}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-3600, -1000, 1000}, 0, {4000, 4000}, {0x7F, 0x00, 0x00, 0xFF}}},
 	{{{-4600, 0, 1000}, 0, {-18400, 0}, {0x00, 0x00, 0x81, 0xFF}}},
 	{{{-3600, 0, 1000}, 0, {-14400, 0}, {0x00, 0x00, 0x81, 0xFF}}},
 	{{{-3600, -1000, 1000}, 0, {-14400, 4000}, {0x00, 0x00, 0x81, 0xFF}}},
@@ -16796,11 +16830,9 @@ Gfx mine_z2_tri_1[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_1 + 384, 8, 0),
+	gsSPVertex(mine_z2_vtx_1 + 384, 4, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
-	gsSP1Triangle(4, 5, 6, 0),
-	gsSP1Triangle(4, 6, 7, 0),
 	gsSPEndDisplayList(),
 };
 
@@ -18310,7 +18342,7 @@ Gfx mat_mine_z2_5[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z2_vtx_6[240] = {
+Vtx mine_z2_vtx_6[236] = {
 	{{{-3600, 2600, -2600}, 0, {-14400, -10400}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{3600, 2600, -2600}, 0, {14400, -10400}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{3600, 2600, 3600}, 0, {14400, 14400}, {0x00, 0x81, 0x00, 0xFF}}},
@@ -18351,10 +18383,6 @@ Vtx mine_z2_vtx_6[240] = {
 	{{{7600, 1400, 3600}, 0, {30400, -5600}, {0x00, 0x00, 0x81, 0xFF}}},
 	{{{7600, -1500, 3600}, 0, {30400, 6000}, {0x00, 0x00, 0x81, 0xFF}}},
 	{{{3600, -1500, 3600}, 0, {14400, 6000}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{3600, 1400, -2600}, 0, {-10400, -5600}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{3600, 1400, 2150}, 0, {8600, -5600}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{3600, -1500, 2150}, 0, {8600, 6000}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{3600, -1500, -2600}, 0, {-10400, 6000}, {0x7F, 0x00, 0x00, 0xFF}}},
 	{{{3600, 0, 2150}, 0, {8600, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
 	{{{3600, 0, 3050}, 0, {12200, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
 	{{{3600, -1500, 3050}, 0, {12200, 6000}, {0x7F, 0x00, 0x00, 0xFF}}},
@@ -18680,15 +18708,13 @@ Gfx mine_z2_tri_6[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_6 + 224, 16, 0),
+	gsSPVertex(mine_z2_vtx_6 + 224, 12, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
 	gsSP1Triangle(4, 6, 7, 0),
 	gsSP1Triangle(8, 9, 10, 0),
 	gsSP1Triangle(8, 10, 11, 0),
-	gsSP1Triangle(12, 13, 14, 0),
-	gsSP1Triangle(12, 14, 15, 0),
 	gsSPEndDisplayList(),
 };
 
@@ -27095,7 +27121,31 @@ Gfx mat_mine_z2_11[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z2_vtx_12[24] = {
+Vtx mine_z2_vtx_12[4] = {
+	{{{-3600, 0, 1000}, 0, {4000, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-3600, 0, 3600}, 0, {14400, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-3600, -1000, 3600}, 0, {14400, 4000}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-3600, -1000, 1000}, 0, {4000, 4000}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx mine_z2_tri_12[] = {
+	gsSPVertex(mine_z2_vtx_12 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_mine_z2_12[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(m_roche, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(mine_z2_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx mine_z2_vtx_13[24] = {
 	{{{-7200, -100, 500}, 0, {-28800, 2000}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-3600, -100, 500}, 0, {-14400, 2000}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-3600, -100, -2600}, 0, {-14400, -10400}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -27122,8 +27172,8 @@ Vtx mine_z2_vtx_12[24] = {
 	{{{-900, -1300, -3000}, 0, {-3600, -12000}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z2_tri_12[] = {
-	gsSPVertex(mine_z2_vtx_12 + 0, 16, 0),
+Gfx mine_z2_tri_13[] = {
+	gsSPVertex(mine_z2_vtx_13 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27132,7 +27182,7 @@ Gfx mine_z2_tri_12[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_12 + 16, 8, 0),
+	gsSPVertex(mine_z2_vtx_13 + 16, 8, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27140,7 +27190,7 @@ Gfx mine_z2_tri_12[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z2_12[] = {
+Gfx mat_mine_z2_13[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 150),
@@ -27150,21 +27200,21 @@ Gfx mat_mine_z2_12[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z2_vtx_13[4] = {
+Vtx mine_z2_vtx_14[4] = {
 	{{{3600, -1500, 3600}, 0, {14400, 14400}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{7600, -1500, 3600}, 0, {30400, 14400}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{7600, -1500, -2600}, 0, {30400, -10400}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{3600, -1500, -2600}, 0, {14400, -10400}, {0x00, 0x7F, 0x00, 0xFF}}},
 };
 
-Gfx mine_z2_tri_13[] = {
-	gsSPVertex(mine_z2_vtx_13 + 0, 4, 0),
+Gfx mine_z2_tri_14[] = {
+	gsSPVertex(mine_z2_vtx_14 + 0, 4, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z2_13[] = {
+Gfx mat_mine_z2_14[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -27174,7 +27224,31 @@ Gfx mat_mine_z2_13[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z2_vtx_14[44] = {
+Vtx mine_z2_vtx_15[4] = {
+	{{{3600, 1400, -2600}, 0, {-10400, -5600}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{3600, 1400, 2150}, 0, {8600, -5600}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{3600, -1500, 2150}, 0, {8600, 6000}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{3600, -1500, -2600}, 0, {-10400, 6000}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx mine_z2_tri_15[] = {
+	gsSPVertex(mine_z2_vtx_15 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_mine_z2_15[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(m_roche_sombre, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(mine_z2_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx mine_z2_vtx_16[44] = {
 	{{{3600, 0, 3400}, 0, {14400, 13600}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{4400, 0, 3400}, 0, {17600, 13600}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{4400, 0, 1800}, 0, {17600, 7200}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -27221,8 +27295,8 @@ Vtx mine_z2_vtx_14[44] = {
 	{{{6958, 220, -1191}, 0, {27832, -4764}, {0x00, 0x7F, 0x00, 0xFF}}},
 };
 
-Gfx mine_z2_tri_14[] = {
-	gsSPVertex(mine_z2_vtx_14 + 0, 16, 0),
+Gfx mine_z2_tri_16[] = {
+	gsSPVertex(mine_z2_vtx_16 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27231,7 +27305,7 @@ Gfx mine_z2_tri_14[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_14 + 16, 16, 0),
+	gsSPVertex(mine_z2_vtx_16 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27240,7 +27314,7 @@ Gfx mine_z2_tri_14[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_14 + 32, 12, 0),
+	gsSPVertex(mine_z2_vtx_16 + 32, 12, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27250,7 +27324,7 @@ Gfx mine_z2_tri_14[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z2_14[] = {
+Gfx mat_mine_z2_16[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -27260,7 +27334,7 @@ Gfx mat_mine_z2_14[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z2_vtx_15[348] = {
+Vtx mine_z2_vtx_17[348] = {
 	{{{3600, -1500, 1800}, 0, {7200, 6000}, {0x81, 0x00, 0x00, 0xFF}}},
 	{{{3600, -1500, 3400}, 0, {13600, 6000}, {0x81, 0x00, 0x00, 0xFF}}},
 	{{{3600, 0, 3400}, 0, {13600, 0}, {0x81, 0x00, 0x00, 0xFF}}},
@@ -27611,8 +27685,8 @@ Vtx mine_z2_vtx_15[348] = {
 	{{{6958, 160, -971}, 0, {27832, -3884}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z2_tri_15[] = {
-	gsSPVertex(mine_z2_vtx_15 + 0, 16, 0),
+Gfx mine_z2_tri_17[] = {
+	gsSPVertex(mine_z2_vtx_17 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27621,7 +27695,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 16, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27630,7 +27704,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 32, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27639,7 +27713,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 48, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 48, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27648,7 +27722,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 64, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 64, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27657,7 +27731,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 80, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 80, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27666,7 +27740,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 96, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 96, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27675,7 +27749,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 112, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 112, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27684,7 +27758,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 128, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 128, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27693,7 +27767,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 144, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 144, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27702,7 +27776,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 160, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 160, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27711,7 +27785,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 176, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 176, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27720,7 +27794,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 192, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 192, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27729,7 +27803,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 208, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 208, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27738,7 +27812,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 224, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 224, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27747,7 +27821,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 240, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 240, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27756,7 +27830,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 256, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 256, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27765,7 +27839,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 272, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 272, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27774,7 +27848,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 288, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 288, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27783,7 +27857,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 304, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 304, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27792,7 +27866,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 320, 16, 0),
+	gsSPVertex(mine_z2_vtx_17 + 320, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27801,7 +27875,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_15 + 336, 12, 0),
+	gsSPVertex(mine_z2_vtx_17 + 336, 12, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27811,7 +27885,7 @@ Gfx mine_z2_tri_15[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z2_15[] = {
+Gfx mat_mine_z2_17[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -27821,7 +27895,7 @@ Gfx mat_mine_z2_15[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx mine_z2_vtx_16[24] = {
+Vtx mine_z2_vtx_18[24] = {
 	{{{1300, 2000, -3700}, 0, {-14800, -8000}, {0x81, 0x00, 0x00, 0xFF}}},
 	{{{1300, 2000, -3400}, 0, {-13600, -8000}, {0x81, 0x00, 0x00, 0xFF}}},
 	{{{1300, 2350, -3400}, 0, {-13600, -9400}, {0x81, 0x00, 0x00, 0xFF}}},
@@ -27848,8 +27922,8 @@ Vtx mine_z2_vtx_16[24] = {
 	{{{-300, 2598, -3300}, 0, {-1200, -13200}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx mine_z2_tri_16[] = {
-	gsSPVertex(mine_z2_vtx_16 + 0, 16, 0),
+Gfx mine_z2_tri_18[] = {
+	gsSPVertex(mine_z2_vtx_18 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27858,7 +27932,7 @@ Gfx mine_z2_tri_16[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(mine_z2_vtx_16 + 16, 8, 0),
+	gsSPVertex(mine_z2_vtx_18 + 16, 8, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -27866,7 +27940,7 @@ Gfx mine_z2_tri_16[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_mine_z2_16[] = {
+Gfx mat_mine_z2_18[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -27901,20 +27975,28 @@ Gfx mine_z2_dl[] = {
 	gsSPDisplayList(mine_z2_tri_10),
 	gsSPDisplayList(mat_mine_z2_11),
 	gsSPDisplayList(mine_z2_tri_11),
-	gsSPDisplayList(mat_mine_z2_13),
-	gsSPDisplayList(mine_z2_tri_13),
 	gsSPDisplayList(mat_mine_z2_14),
 	gsSPDisplayList(mine_z2_tri_14),
-	gsSPDisplayList(mat_mine_z2_15),
-	gsSPDisplayList(mine_z2_tri_15),
 	gsSPDisplayList(mat_mine_z2_16),
 	gsSPDisplayList(mine_z2_tri_16),
+	gsSPDisplayList(mat_mine_z2_17),
+	gsSPDisplayList(mine_z2_tri_17),
+	gsSPDisplayList(mat_mine_z2_18),
+	gsSPDisplayList(mine_z2_tri_18),
 	gsSPEndDisplayList(),
 };
 
 Gfx mine_z2_dl_eau[] = {
+	gsSPDisplayList(mat_mine_z2_13),
+	gsSPDisplayList(mine_z2_tri_13),
+	gsSPEndDisplayList(),
+};
+
+Gfx mine_z2_dl_decal[] = {
 	gsSPDisplayList(mat_mine_z2_12),
 	gsSPDisplayList(mine_z2_tri_12),
+	gsSPDisplayList(mat_mine_z2_15),
+	gsSPDisplayList(mine_z2_tri_15),
 	gsSPEndDisplayList(),
 };
 

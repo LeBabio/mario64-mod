@@ -1,0 +1,22 @@
+== route, zone 1 : 15166 triangles (8368 solides)
+-- 0 faces superposées (clignotent)
+-- 5 faces retournées (le devant est dans un volume plein)
+   r_bois  normale (0.00, 1.00, 0.00)  x 870..930 y 600..600 z 10070..10130
+   r_bois  normale (0.00, 1.00, 0.00)  x 1270..1330 y 600..600 z 10070..10130
+   r_bois  normale (0.00, 1.00, 0.00)  x 1670..1730 y 600..600 z 10070..10130
+   r_bois  normale (0.00, 1.00, 0.00)  x 2070..2130 y 600..600 z 10070..10130
+   r_bois  normale (0.00, 1.00, 0.00)  x 2470..2530 y 600..600 z 10070..10130
+-- 0 points où deux sols se chevauchent de peu
+-- 0 objets mal placés
+
+== route, zone 2 : 324 triangles (282 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 objets mal placés
+
+== route, zone 3 : 1316 triangles (956 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 objets mal placés

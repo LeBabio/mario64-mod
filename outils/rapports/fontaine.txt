@@ -1,0 +1,6 @@
+== fontaine, zone 1 : 348 triangles (282 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 1 objets mal placés
+   E_MODEL_GOOMBA (bhvGoomba) en 2400 0 -2400 : sous le sol (300 dessous)

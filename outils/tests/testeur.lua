@@ -500,10 +500,10 @@ ajouter("route : on efface les etoiles de la route", function()
 ajouter("route : portail du chateau ferme sous 30 etoiles", function() warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22); return true end,
     function() return dans(LEVEL_ANNEXES, 4)() and #objets_modele(OBJ_LIST_SURFACE, "barriere_portail_geo") > 0 end, 600)
 ajouter("route : avec 30 etoiles, le portail mene a la Grand-Route", function()
-        return placer(0, 0, -7000, 0x8000, ACT_IDLE)
+        return placer(0, 0, -8700, 0x8000, ACT_IDLE)
     end, function()
         local m = gMarioStates[0]
-        if dans(LEVEL_ANNEXES, 4)() and m.pos.z > -7200 then placer(0, 0, -7300, 0x8000, ACT_WALKING) end
+        if dans(LEVEL_ANNEXES, 4)() and m.pos.z > -8800 then placer(0, 0, -9100, 0x8000, ACT_WALKING) end
         return dans_route(1)() and m.pos.z > 13000
     end, 600)
 ajouter("route : ailes, planches, pont et epis poses", function() return true end, function()
