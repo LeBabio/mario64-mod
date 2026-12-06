@@ -13,6 +13,25 @@ local VITESSE_MIN  = 12         -- vitesse minimale à la sortie
 local SANS_DEGATS_DE_CHUTE = true
 local PREMIERE_PERSONNE = true  -- vue à la première personne (commande /portails vue)
 
+-- Une cinématique est en cours (étoile qui apparaît et vole jusqu'à sa place, etc.) ? À la première
+-- personne, la caméra du jeu ne la joue pas : on repasse en vue normale le temps qu'elle dure.
+local function cinematique_en_cours(m)
+    if m.area ~= nil and m.area.camera ~= nil and m.area.camera.cutscene ~= 0 then return true end
+    local o = obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates)
+    while o ~= nil do
+        if o.oAction < 3 or (o.oAction == 3 and o.oTimer <= 20) then return true end
+        o = obj_get_next_with_same_behavior_id(o)
+    end
+    for _, id in ipairs({ id_bhvSpawnedStar, id_bhvSpawnedStarNoLevelExit }) do
+        o = obj_get_first_with_behavior_id(id)
+        while o ~= nil do
+            if o.oAction < 3 then return true end
+            o = obj_get_next_with_same_behavior_id(o)
+        end
+    end
+    return false
+end
+
 -- Touches du clavier (codes du jeu) : R et T. Lues seulement avec la version modifiée du jeu.
 local TOUCHE_BLEU   = 0x13      -- R
 local TOUCHE_ORANGE = 0x14      -- T
@@ -398,10 +417,6 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         visuels = {}
     end
 
-    -- Vue à la première personne
-    if PREMIERE_PERSONNE ~= gFirstPersonCamera.enabled then
-        set_first_person_enabled(PREMIERE_PERSONNE)
-    end
 
     local appuye = m.controller.buttonPressed
     local tenu = m.controller.buttonDown
@@ -464,4 +479,15 @@ hook_chat_command("portails", "[effacer|vue] Efface vos portails, ou bascule pre
     effacer_portails()
     djui_chat_message_create("Portails effaces.")
     return true
+end)
+
+-- Vue à la première personne, sauf pendant les cinématiques (apparition d'une étoile...).
+-- C'est fait à chaque image du jeu : pendant une cinématique, le jeu fige Mario et les crochets
+-- de mise à jour de Mario ne sont plus appelés.
+hook_event(HOOK_UPDATE, function()
+    local m = gMarioStates[0]
+    local voulu = PREMIERE_PERSONNE and not cinematique_en_cours(m)
+    if voulu ~= gFirstPersonCamera.enabled then
+        set_first_person_enabled(voulu)
+    end
 end)

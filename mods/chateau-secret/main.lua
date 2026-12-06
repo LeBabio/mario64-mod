@@ -595,6 +595,8 @@ local GAUFRETTES = {
     { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 4800, 0, 1000 }, b = { 4800, 0, 250 },  periode = 270, phase = 0.5 },   -- vers l'île du Bully
     { cle = "bonbons", zone = 1, modele = "gaufrette", a = { -1130, 1860, -4800 }, b = { -1130, 2460, -4800 }, periode = 240, phase = 0.0 }, -- ascenseur du gâteau
     { cle = "bonbons", zone = 1, modele = "gaufrette", a = { 3824, 2370, 1334 }, b = { 4426, 2370, 866 }, periode = 280, phase = 0.0 },  -- entre deux nuages
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { -3400, -60, -3800 }, b = { -4300, -60, -3800 }, periode = 240, phase = 0.0 },  -- lac, vers la fontaine
+    { cle = "bonbons", zone = 1, modele = "gaufrette", a = { -4800, -60, -4500 }, b = { -4800, -60, -3100 }, periode = 260, phase = 0.5 },  -- lac, au pied de la fontaine
     -- La Tour (galerie, zone 5)
     { cle = "galerie", zone = 5, modele = "plateau", a = { -800, 600, -550 }, b = { -800, 1500, -550 }, periode = 240, phase = 0.0 },  -- ascenseur 1
     { cle = "galerie", zone = 5, modele = "plateau", a = { 0, 1500, -600 },   b = { 0, 1500, 600 },    periode = 300, phase = 0.0 },  -- navette 1
@@ -694,17 +696,66 @@ end)
 local PANNEAUX_BONBONS = {
     { 450, 5550, "LES COLLINES SUCREES\nAu nord, le Grand Gâteau. À l'ouest, le lac de chocolat ;\nà l'est, la fosse de caramel." },
     { -450, 2350, "On raconte qu'une gelée violette, cachée parmi les sucettes,\nenvoie jusqu'aux nuages de barbe à papa..." },
-    { -2850, 3100, "Un bateau en biscuit a coulé dans le lac.\nSon mât dépasse encore de l'eau..." },
+    { -2850, 3100, "Un bateau en biscuit a coulé dans le lac.\nOn dit qu'on peut entrer dans sa cale par une brèche, au bas de la poupe...\nMais un courant de chocolat empêche d'en atteindre le fond." },
+    { -2800, -3300, "LA FONTAINE DE CHOCOLAT\nLes gaufrettes vous y mènent. Il faut des doubles sauts pour en atteindre le sommet." },
     { 2800, -400, "Le Gros Bully de l'île déteste le caramel brûlant.\nPousse-le dedans !" },
     { -1000, 1900, "Maison de Mamie Praline.\nEntrez donc ! (Et attention au toboggan du grenier.)" },
 }
+local framesDansZone = 0   -- images depuis l'arrivée dans la zone actuelle
+
+-- Les 8 pièces rouges : où elles sont (pour les indices du panneau de départ).
+local ROUGES = {
+    { -1400, 1100, "sur le toit de la maison de Mamie Praline" },
+    { 0, 4380, "sous le pont de gaufrette du départ" },
+    { -6400, -3900, "au sommet de la fontaine de chocolat" },
+    { 7100, -3000, "sur la grande sucette de l'est" },
+    { 4900, 500, "sur un nuage de barbe à papa" },
+    { -4800, -1500, "sur l'île de guimauve du lac" },
+    { 0, -6950, "derrière le Grand Gâteau" },
+    { -300, 7750, "derrière le biscuit de départ, en contrebas" },
+}
+local function rouges_restantes()
+    local reste = {}
+    local o = obj_get_first_with_behavior_id(id_bhvRedCoin)
+    while o ~= nil do
+        local meilleur, dmin = nil, 1e12
+        for _, r in ipairs(ROUGES) do
+            local d = (o.oPosX - r[1]) ^ 2 + (o.oPosZ - r[2]) ^ 2
+            if d < dmin then meilleur, dmin = r[3], d end
+        end
+        table.insert(reste, meilleur)
+        o = obj_get_next_with_same_behavior_id(o)
+    end
+    return reste
+end
+local function indices_pieces_rouges()
+    local reste = rouges_restantes()
+    if #reste == 0 then return "" end
+    if #reste > 3 then
+        return string.format("\n\nPièces rouges : il en reste %d. Quand il n'en restera que 3, ce panneau dira où elles sont.", #reste)
+    end
+    return "\n\nPièces rouges restantes : " .. table.concat(reste, " ; ") .. "."
+end
+local derniereRougeAnnoncee = 99
+local function annonce_rouges(m)
+    if framesDansZone < 60 then derniereRougeAnnoncee = 99; return end
+    if framesDansZone % 15 ~= 0 then return end
+    local reste = rouges_restantes()
+    if #reste < derniereRougeAnnoncee and #reste >= 1 and #reste <= 2 then
+        djui_popup_create("Encore " .. #reste .. (#reste > 1 and " pièces rouges : " or " pièce rouge : ") .. table.concat(reste, " ; ") .. ".", 4)
+    end
+    derniereRougeAnnoncee = #reste
+end
+
 local panneauBonbons = nil
 local function panneaux_bonbons(m)
     for i, p in ipairs(PANNEAUX_BONBONS) do
         local d = (m.pos.x - p[1]) ^ 2 + (m.pos.z - p[2]) ^ 2
         if d < 300 * 300 and m.pos.y < 600 and math.abs(m.pos.z - p[2]) < 300 then
             if panneauBonbons ~= i then
-                djui_popup_create(p[3], 3)
+                local texte = p[3]
+                if i == 1 then texte = texte .. indices_pieces_rouges() end
+                djui_popup_create(texte, i == 1 and 6 or 3)
                 panneauBonbons = i
             end
             return
@@ -723,15 +774,66 @@ local function cent_pieces(m)
     end
 end
 
--- Le Gros Bully de l'île de caramel : son étoile apparaît sur l'île (le jeu la met à une position
--- fixe, pensée pour la Lave lave land). On remet la position d'origine en sortant.
-local P_BULLY = gLevelValues.starPositions.BigBullyStarPos
-local BULLY_ORIGINE = { P_BULLY.x, P_BULLY.y, P_BULLY.z }
-local function position_etoile_bully(dans_bonbons)
-    if dans_bonbons then
-        P_BULLY.x, P_BULLY.y, P_BULLY.z = 5200, 350, -1000
+-- La cale de l'épave (zone 3 des Collines) : un courant de chocolat remonte du fond de la cale
+-- (on ne peut pas y nager), sauf pour Mario de métal, qui y marche. La casquette de métal est sur
+-- la table de la cabine du capitaine ; elle revient quand on l'a prise et que l'effet est fini.
+-- Voir cale_epave() dans le générateur (mêmes coordonnées).
+local CALE = { x0 = -1400, x1 = 1400, haut = 120, casquette = { -1875, 860, 0 } }
+local attenteCasquette = 0
+local function cale_epave(m)
+    local metal = (m.flags & MARIO_METAL_CAP) ~= 0
+    if not metal and obj_get_first_with_behavior_id(id_bhvMetalCap) == nil then
+        attenteCasquette = attenteCasquette + 1
+        if attenteCasquette >= 45 then
+            attenteCasquette = 0
+            local c = CALE.casquette
+            spawn_non_sync_object(id_bhvMetalCap, E_MODEL_MARIOS_METAL_CAP, c[1], c[2], c[3], nil)
+        end
     else
-        P_BULLY.x, P_BULLY.y, P_BULLY.z = BULLY_ORIGINE[1], BULLY_ORIGINE[2], BULLY_ORIGINE[3]
+        attenteCasquette = 0
+    end
+    local dans_cale = m.pos.x > CALE.x0 and m.pos.x < CALE.x1 and m.pos.y < CALE.haut
+    if not metal and dans_cale and (m.action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED then
+        m.pos.y = m.pos.y + 34
+        if m.vel.y < 0 then m.vel.y = 0 end
+    end
+    -- les bulles du courant
+    if framesDansZone % 4 == 0 then
+        spawn_non_sync_object(id_bhvObjectBubble, E_MODEL_BUBBLE, math.random(CALE.x0 + 100, CALE.x1 - 100), -1450,
+            math.random(-850, 850), nil)
+    end
+end
+
+-- Le toboggan (zone 2 des Collines) : si Mario tombe (trop longtemps en l'air, ou sous le
+-- toboggan), il revient en haut, dans le grenier.
+local enLairToboggan = 0
+local function toboggan(m)
+    if (m.action & ACT_FLAG_AIR) ~= 0 then enLairToboggan = enLairToboggan + 1 else enLairToboggan = 0 end
+    if enLairToboggan > 80 or m.pos.y < -2200 then
+        enLairToboggan = 0
+        m.pos.x, m.pos.y, m.pos.z = 0, 6000, 900
+        vec3f_set(m.vel, 0, 0, 0)
+        m.forwardVel = 0
+        m.faceAngle.y = 0x8000
+        set_mario_action(m, ACT_IDLE, 0)
+        reset_camera(m.area.camera)
+        djui_popup_create("Raté ! Retour en haut du toboggan.", 2)
+    end
+end
+
+-- Le Gros Bully de l'île de caramel : son étoile apparaît sur l'île. Le jeu la met à une position
+-- fixe, pensée pour la Lave lave land (et le Gros Bully seul prend celle du « trio ») : on la
+-- change le temps d'être dans les Collines, et on remet les positions d'origine en sortant.
+local P_BULLY = { gLevelValues.starPositions.BigBullyStarPos, gLevelValues.starPositions.BigBullyTrioStarPos }
+local BULLY_ORIGINE = {}
+for i, p in ipairs(P_BULLY) do BULLY_ORIGINE[i] = { p.x, p.y, p.z } end
+local function position_etoile_bully(dans_bonbons)
+    for i, p in ipairs(P_BULLY) do
+        if dans_bonbons then
+            p.x, p.y, p.z = 5200, 350, -1000
+        else
+            p.x, p.y, p.z = BULLY_ORIGINE[i][1], BULLY_ORIGINE[i][2], BULLY_ORIGINE[i][3]
+        end
     end
 end
 
@@ -791,7 +893,11 @@ end
 
 local function annoncer_bonbons(zone)
     if zone == 2 then
-        djui_popup_create("Le grenier de Mamie Praline\nAttention au toboggan !", 2)
+        djui_popup_create("Le grenier de Mamie Praline\nAttention au toboggan : si tu tombes, retour en haut !", 3)
+        return
+    end
+    if zone == 3 then
+        djui_popup_create("La cale de l'épave\nUn courant de chocolat remonte du fond...\nIl faudrait être bien plus lourd pour y descendre.", 4)
         return
     end
     local acte = gNetworkPlayers[0].currActNum
@@ -896,7 +1002,6 @@ local panneauLu = false
 -- Arsenal : une caisse cassée par une Bob-omb (ou par un autre joueur) compte aussi comme un
 -- secret trouvé. Le secret (bhvHiddenStarTrigger) est posé sous la caisse ; quand elle a disparu,
 -- on l'amène sur Mario, qui le « touche » comme s'il était passé dessus.
-local framesDansZone = 0
 local function caisses_arsenal(m)
     if framesDansZone < 30 then return end
     local t = obj_get_first_with_behavior_id(id_bhvHiddenStarTrigger)
@@ -987,7 +1092,9 @@ local function mario_update(m)
     if niv == LEVEL_BONBONS then
         gelees(m, actionPrecedente)
         cent_pieces(m)
-        if zone == 1 then panneaux_bonbons(m) end
+        if zone == 1 then panneaux_bonbons(m); annonce_rouges(m) end
+        if zone == 2 then toboggan(m) end
+        if zone == 3 then cale_epave(m) end
     else
         etoile100Posee = false
     end

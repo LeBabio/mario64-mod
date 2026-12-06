@@ -25,6 +25,7 @@ Les clics de la souris ne tirent pas. Les touches R et T et la **vue à travers 
 - **Pose** : les portails se posent sur les murs, les sols, les plafonds et les pentes. Si l'ovale dépasse d'un bord, il glisse pour tenir, sinon le tir échoue (petit nuage). Les portails ne tiennent pas sur la lave, le vent, les sables mouvants ni les objets mobiles, et deux portails ne peuvent pas se chevaucher.
 - **Traversée** : on garde son élan, converti dans l'orientation du portail de sortie, et la vue tourne avec. En tombant dans un portail au sol, on est projeté horizontalement par un portail mural : le « catapultage » de Portal. Un portail au sol en face d'un portail au plafond fait une chute infinie.
 - **Pas de dégâts de chute**, comme avec les bottes du jeu.
+- **Cinématiques** : pendant une cinématique (une étoile qui apparaît, par exemple), la vue repasse à la 3e personne le temps de la montrer, puis revient à la première personne.
 - **Changement de lieu** : les portails disparaissent quand on change de niveau ou de zone.
 - **Multijoueur** : chaque joueur a sa paire de portails, visible et utilisable par tous. Ce n'est pas encore testé à plusieurs.
 
@@ -132,20 +133,21 @@ Le niveau est **beaucoup plus grand** que la première version (toute la surface
 - **Le biscuit de départ** (sud), relié à la plaine par une **rampe de gaufrette** à rambardes de sucre d'orge.
 - **La plaine et le village** : la **maison de Mamie Praline** en pain d'épices (toit en chocolat sur lequel on peut marcher, marches pour y monter), une **forêt de sucettes**, des gelées qui font rebondir.
 - **Le Grand Gâteau** (nord), repère visible de partout : 5 étages et une cerise, **à gravir en spirale**. Chaque étage s'atteint d'un côté différent, avec une mécanique différente : marches de chocolat (sud), gelée (est), blocs gardés par un **Thwomp** (nord), **ascenseur de gaufrette** (ouest), bougies d'anniversaire (sud).
-- **Le lac de chocolat chaud** (ouest) : on y nage. Une île de guimauve, et le **mât d'une épave** qui dépasse de l'eau.
+- **Le lac de chocolat chaud** (ouest), agrandi : on y nage. Une île de guimauve, une **fontaine de chocolat** à étages, des gaufrettes qui flottent, et le **mât d'un bateau coulé** qui dépasse de l'eau.
 - **La fosse de caramel** (est) : le caramel **brûle**. Gaufrettes mobiles et piliers de chocolat mènent à l'île du **Gros Bully**.
 - **Le ciel de barbe à papa** : des nuages sur lesquels on marche, jusqu'à la **Sucette céleste**.
-- **Dans la maison** (zone à part) : un grenier, puis un **long toboggan** à trois virages, comme la glissade de la princesse.
+- **La cale du bateau** (zone à part) : on y entre par la brèche de la poupe. Il faut traverser au-dessus de l'eau jusqu'à la cabine du capitaine et sa **casquette de métal** : seul Mario de métal peut descendre au fond, contre le courant.
+- **Dans la maison** (zone à part) : un grenier, puis un **très long toboggan** : virages relevés, passage étroit sans bords, deux trous à sauter, une chicane et des obstacles. Si on tombe, on repart d'en haut.
 - Des **panneaux** donnent des indices quand on s'en approche.
 
 | Mission | Ce qu'il faut chercher |
 |---|---|
 | 1. La cerise sur le gâteau | escalader le Grand Gâteau en spirale |
 | 2. Le Gros Bully du caramel | rejoindre son île et le pousser dans le caramel brûlant |
-| 3. L'épave du lac de chocolat | trouver l'épave sous le mât, entrer par la brèche de la poupe |
+| 3. L'épave du lac de chocolat | trouver le bateau sous le mât, entrer dans la cale par la brèche de la poupe, prendre la casquette de métal dans la cabine et descendre au fond en Mario de métal |
 | 4. La sucette dans les nuages | trouver la **gelée violette** cachée dans la forêt de sucettes (un panneau en parle), puis suivre les nuages |
-| 5. Les 8 pièces rouges | faîte du toit, **sous le pont**, pont de l'épave, sommet de la grande sucette, un nuage, île de guimauve, derrière le gâteau, **derrière le biscuit de départ** ; l'étoile apparaît sur le biscuit |
-| 6. Le toboggan de la maison | entrer dans la maison, descendre le toboggan ; l'étoile est en bas, une porte ramène devant la maison |
+| 5. Les 8 pièces rouges | faîte du toit, **sous le pont**, sommet de la fontaine de chocolat, sommet de la grande sucette, un nuage, île de guimauve, derrière le gâteau, **derrière le biscuit de départ** ; l'étoile apparaît sur le biscuit. Le panneau du départ dit combien il en reste ; quand il en reste 1 ou 2, un message dit où |
+| 6. Le toboggan de la maison | entrer dans la maison, descendre le long toboggan sans tomber ; l'étoile est dans la salle d'arrivée, une porte ramène devant la maison |
 | 7. 100 pièces | pièces jaunes, rouges, **pièces bleues** (interrupteur caché derrière la maison) |
 
 Comme dans beaucoup de niveaux du jeu, toutes les étoiles sont prenables quelle que soit la mission choisie.
@@ -276,7 +278,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat et entre dans l'épave, descend le toboggan de la maison (et prend son étoile), active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 

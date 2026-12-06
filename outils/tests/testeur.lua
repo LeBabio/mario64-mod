@@ -225,10 +225,46 @@ ajouter("Gros Bully present sur l'ile", function() return placer(5200, 300, 0, 0
     function() return obj_get_first_with_behavior_id(id_bhvBigBully) ~= nil end, 60)
 ajouter("nage dans le lac de chocolat", function() return placer(-4300, -600, 1000, 0xC000, ACT_WATER_IDLE) end,
     function() return (gMarioStates[0].action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED end, 60)
-ajouter("dans l'epave", function() return placer(-5400, -1450, 1000, 0xC000, ACT_WATER_IDLE) end,
-    function() local m = gMarioStates[0]; return m.pos.y < -900 and m.pos.y > -1600 and m.floorHeight < -1500 end, 60)
--- La maison de Mamie Praline : la porte, le toboggan (tronçon par tronçon), la porte du retour.
+ajouter("fontaine de chocolat : on tient au sommet", function() return placer(-6400, 900, -3900, 0, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return au_sol() and m.pos.y > 740 end, 120)
+ajouter("gaufrette du lac : Mario est emporte", function()
+        suivie = gaufrette_proche(-3850, -3800)
+        if suivie == nil then log("ERREUR aucune gaufrette sur le lac"); return false end
+        depart = suivie.oPosX
+        return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
+    end,
+    function()
+        local m = gMarioStates[0]
+        return math.abs(suivie.oPosX - depart) > 300 and math.abs(m.pos.x - suivie.oPosX) < 150 and m.pos.y > -100
+    end, 300)
+-- L'épave et sa cale (zone 3)
+ajouter("breche de l'epave -> cale", function() return placer(-4700, -1580, 1000, 0xC000, ACT_WATER_IDLE) end,
+    dans(LEVEL_BONBONS, 3), 200)
+ajouter("cale : le courant empeche de nager au fond", function() return placer(0, -900, -100, 0, ACT_WATER_IDLE) end,
+    function() return gMarioStates[0].pos.y > 60 end, 150)
+ajouter("cale : la casquette de metal est sur la table", function() return placer(1800, 300, -700, 0, ACT_IDLE) end,
+    function()
+        local c = obj_get_first_with_behavior_id(id_bhvMetalCap)
+        return c ~= nil and math.abs(c.oPosX + 1875) < 200 and math.abs(c.oPosY - 830) < 80
+    end, 150)
+ajouter("cale : Mario prend la casquette", function()
+        local c = obj_get_first_with_behavior_id(id_bhvMetalCap)
+        if c == nil then log("ERREUR pas de casquette"); return false end
+        return placer(c.oPosX, c.oPosY + 20, c.oPosZ, 0, ACT_FREEFALL)
+    end,
+    function() return (gMarioStates[0].flags & MARIO_METAL_CAP) ~= 0 end, 90)
+ajouter("cale : Mario de metal descend au fond", function() return placer(400, 450, 200, 0x4000, ACT_FREEFALL) end,
+    function() return gMarioStates[0].pos.y < -1400 end, 300)
+ajouter("cale : etoile de l'epave -> retour devant le tableau", function() return placer(900, -1350, 450, 0) end,
+    devant_galerie(-650, -2500), 900)
+ajouter("etoile n3 (epave) enregistree", function() return true end, bit_etoile(COURSE_CAKE_END, 2), 30)
+ajouter("retour dans la cale", function()
+        gLevelValues.disableActs = 1; warp_to_warpnode(LEVEL_BONBONS, 3, 0, 0x0A); return true end, dans(LEVEL_BONBONS, 3), 600)
+ajouter("cale : sortie par le trou de la poupe", function() return placer(2400, -1480, 400, 0x4000, ACT_WATER_IDLE) end,
+    pres_de(-4000, 1000, 400, LEVEL_BONBONS, 1), 300)
+-- La maison de Mamie Praline : la porte, le toboggan (un robot le descend), la porte du retour.
 local function porte_maison()   -- on y va par dehors (le côté sud)
+    robot = nil
     local o = trouver_porte(0x0B)
     if o == nil then log("ERREUR porte de la maison introuvable"); return false end
     placer(o.oPosX, 0, o.oPosZ + 260, 0x8000, ACT_IDLE)
@@ -236,20 +272,22 @@ local function porte_maison()   -- on y va par dehors (le côté sud)
     return true
 end
 ajouter("porte de la maison -> grenier", porte_maison, dans(LEVEL_BONBONS, 2), 300)
-ajouter("vue du grenier", function() return placer(0, 4000, 1200, 0x8000, ACT_IDLE) end, nil, 60)
-local TRONCONS = {  -- départ (x, y, z, angle) et arrivée attendue
-    { 0, 3990, 200, 0x8000, function(m) return m.pos.z < -3000 end },
-    { 1000, 3010, -3300, 0x4000, function(m) return m.pos.x > 3900 end },
-    { 4200, 2010, -2900, 0x0000, function(m) return m.pos.z > 1800 end },
-    { 3800, 910, 2100, 0xC000, function(m) return m.pos.x < -1000 end },
-}
-for k, t in ipairs(TRONCONS) do
-    ajouter("toboggan : troncon " .. k, function() return placer(t[1], t[2], t[3], t[4], ACT_FREEFALL) end,
-        function() local m = gMarioStates[0]; return gNetworkPlayers[0].currAreaIndex == 2 and t[5](m) end, 600)
-end
+ajouter("vue du grenier", function() return placer(0, 6000, 1200, 0x8000, ACT_IDLE) end, nil, 60)
+local FIN = CHEMIN_TOBOGGAN[#CHEMIN_TOBOGGAN]
+ajouter("toboggan : le robot le descend jusqu'en bas", function()
+        robot = { i = 1, chutes = 0 }
+        return placer(0, 6000, 600, 0x8000, ACT_WALKING)
+    end,
+    function()
+        local m = gMarioStates[0]
+        local ok = gNetworkPlayers[0].currAreaIndex == 2 and math.abs(m.pos.x - FIN[1]) < 700 and m.pos.z < FIN[3] - 100
+            and m.pos.y < FIN[2] + 300
+        if ok then log(string.format("  toboggan descendu en %d images, %d chute(s)", robot.temps or 0, robot.chutes)); robot = nil end
+        return ok
+    end, 2400)
 ajouter("porte du bas -> devant la maison", porte_noeud(0x0C), pres_de(-1400, 1950, 300, LEVEL_BONBONS, 1), 300)
 ajouter("re-entree dans la maison", porte_maison, dans(LEVEL_BONBONS, 2), 300)
-ajouter("etoile du toboggan -> retour devant le tableau", function() return placer(-2200, 300, 2100, 0) end,
+ajouter("etoile du toboggan -> retour devant le tableau", function() return placer(FIN[1], FIN[2] + 250, FIN[3] - 1500, 0) end,
     devant_galerie(-650, -2500), 900)
 ajouter("etoile n6 (toboggan) enregistree", function() return true end, bit_etoile(COURSE_CAKE_END, 5), 30)
 ajouter("retour dans les Collines", entrer_collines, dans(LEVEL_BONBONS, 1), 900)
@@ -323,6 +361,31 @@ ajouter("etoile n3 de la fontaine enregistree", function() return true end, bit_
 local suiviL, suiviA, frame = -1, -1, 0
 hook_event(HOOK_ON_WARP, function(t, l, a, n, arg) log(string.format("  (warp type=%d niveau=%d zone=%d noeud=0x%X arg=%d)", t, l, a, n, arg)) end)
 hook_event(HOOK_BEFORE_WARP, function(l, a, n, arg) log(string.format("  (avant warp vers niveau=%d zone=%d noeud=0x%X arg=%d)", l, a, n, arg)); return nil end)
+
+-- Robot du toboggan : il vise un point du tracé un peu devant lui (CHEMIN_TOBOGGAN, généré).
+robot = nil
+hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
+    if m.playerIndex ~= 0 or robot == nil or gNetworkPlayers[0].currAreaIndex ~= 2 then return end
+    robot.temps = (robot.temps or 0) + 1
+    -- le point du tracé le plus proche (en cherchant autour du dernier)
+    local best, dmin = robot.i, 1e18
+    for j = math.max(1, robot.i - 10), math.min(#CHEMIN_TOBOGGAN, robot.i + 25) do
+        local p = CHEMIN_TOBOGGAN[j]
+        local d = (p[1] - m.pos.x) ^ 2 + (p[3] - m.pos.z) ^ 2 + ((p[2] - m.pos.y) * 2) ^ 2
+        if d < dmin then best, dmin = j, d end
+    end
+    if m.pos.y > 5900 and robot.i > 20 then robot.chutes = robot.chutes + 1; best = 1 end   -- remis en haut
+    robot.i = best
+    local cible = CHEMIN_TOBOGGAN[math.min(#CHEMIN_TOBOGGAN, best + 3)]
+    local yaw = atan2s((cible[6] or cible[3]) - m.pos.z, (cible[5] or cible[1]) - m.pos.x)
+    local r = (yaw - m.area.camera.yaw) * math.pi / 32768
+    m.controller.stickX = 64 * math.sin(r)
+    m.controller.stickY = -64 * math.cos(r)
+    m.controller.stickMag = 64
+    if robot.temps % 30 == 0 then
+        log(string.format("    robot i=%d X=%d Y=%d Z=%d v=%d action=0x%X", best, math.floor(m.pos.x), math.floor(m.pos.y), math.floor(m.pos.z), math.floor(m.forwardVel), m.action))
+    end
+end)
 
 local etoilesForcees = nil   -- nombre d'étoiles imposé à Mario (la sauvegarde de test en a 6)
 local debut = 0

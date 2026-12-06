@@ -1806,6 +1806,381 @@ def bougie(cx, cz, y0, haut, couleur):
     return q
 
 
+def _quad_uv(pts, texture, normale=None, solide=True, sombre=False, surface="SURFACE_DEFAULT", vers=None):
+    """Quad quelconque (même penché) avec des UV calculées dans son propre plan : la texture garde
+    sa taille, quelle que soit l'orientation. `vers` : un vecteur qui indique le côté visible."""
+    a, b, c, d = pts
+    n = normale
+    if n is None:
+        n = _cross(_sub(c, a), _sub(d, b))
+        l = math.sqrt(sum(v * v for v in n)) or 1.0
+        n = tuple(v / l for v in n)
+        if vers is not None and _dot(n, vers) < 0:
+            n = tuple(-v for v in n)
+    # axes du plan : u le long de a->b (ou a->d si a=b), v perpendiculaire
+    ab = _sub(b, a) if b != a else _sub(d, a)
+    lu = math.sqrt(sum(v * v for v in ab)) or 1.0
+    u = tuple(v / lu for v in ab)
+    w = _cross(n, u)
+    k = 1024 // TAILLE_TUILE
+    uv = []
+    for p in pts:
+        r = _sub(p, a)
+        uv.append((int(_dot(r, u) * k), int(-_dot(r, w) * k)))
+    return Quad(list(pts), n, texture, surface, uv=uv, solide=solide, sombre=sombre)
+
+
+def _deux_faces(pts, texture, vers):
+    """Une plaque fine visible des deux côtés (voile, drapeau) : pas de collision."""
+    q1 = _quad_uv(pts, texture, solide=False, vers=vers)
+    q2 = _quad_uv(pts, texture, solide=False, vers=tuple(-v for v in vers))
+    return [q1, q2]
+
+
+def bateau(xs, zc, fond, yd):
+    """Le bateau en biscuit coulé au fond du lac de chocolat : coque effilée (proue à l'ouest),
+    pont de gaufrette, bastingage, château arrière avec ses fenêtres, deux mâts de réglisse, une
+    voile déchirée et un nid-de-pie. La poupe (à l'est, x = xs) est percée d'une brèche sombre."""
+    coque, pont, bord = B("biscuit"), B("gaufrette"), B("chocolat")
+    # Couples : (distance depuis la poupe, demi-largeur au pont). La quille est plus étroite.
+    couples = [(0, 380), (400, 440), (1000, 460), (1600, 420), (2000, 300), (2300, 130), (2450, 0)]
+    QUILLE = 0.45
+    q = []
+    pts_pont, pts_quille = [], []
+    for i, (d, w) in enumerate(couples):
+        x = xs - d
+        xq = x + (230 if i == len(couples) - 1 else 0)    # l'étrave est inclinée
+        pts_pont.append((x, w))
+        pts_quille.append((xq, int(w * QUILLE) if i < len(couples) - 1 else 0))
+    for i in range(len(couples) - 1):
+        (x0, w0), (x1, w1) = pts_pont[i], pts_pont[i + 1]
+        (k0, v0), (k1, v1) = pts_quille[i], pts_quille[i + 1]
+        for s in (1, -1):
+            pts = [(x0, yd, zc + s * w0), (x1, yd, zc + s * w1), (k1, fond, zc + s * v1), (k0, fond, zc + s * v0)]
+            if pts[1] == pts[2]:
+                pts = [pts[0], pts[1], pts[3], pts[3]]
+            q.append(_quad_uv(pts, coque, vers=(0, 0, s)))
+            # bastingage (deux faces, avec collision côté pont)
+            haut = [(x0, yd, zc + s * w0), (x1, yd, zc + s * w1), (x1, yd + 110, zc + s * w1), (x0, yd + 110, zc + s * w0)]
+            q.append(_quad_uv(haut, bord, vers=(0, 0, s)))
+            q.append(_quad_uv(haut, bord, vers=(0, 0, -s)))
+        # pont
+        q.append(_quad_uv([(x0, yd, zc - w0), (x1, yd, zc - w1), (x1, yd, zc + w1), (x0, yd, zc + w0)], pont,
+                          vers=(0, 1, 0)))
+    # La poupe : un tableau arrière en trapèze, percé d'une brèche en bas
+    w0, v0 = couples[0][1], int(couples[0][1] * QUILLE)
+    TR = 110                                   # demi-largeur de la brèche
+    YH = fond + 260                            # haut de la brèche
+    wh = int(v0 + (w0 - v0) * (YH - fond) / (yd - fond))
+    E = (1, 0, 0)
+    q.append(_quad_uv([(xs, YH, zc - wh), (xs, YH, zc + wh), (xs, yd, zc + w0), (xs, yd, zc - w0)], coque, vers=E))
+    for s in (1, -1):
+        q.append(_quad_uv([(xs, fond, zc + s * v0), (xs, fond, zc + s * TR), (xs, YH, zc + s * TR), (xs, YH, zc + s * wh)],
+                          coque, vers=E))
+    trou = _niche("O", xs, zc - TR, zc + TR, fond, B("chocolat"), B("chocolat"), YH - fond, 320)
+    for qq in trou:
+        qq.sombre = True
+    q += trou
+    # bastingage de la poupe
+    for sens in (1, -1):
+        q.append(_quad_uv([(xs, yd, zc - w0), (xs, yd, zc + w0), (xs, yd + 110, zc + w0), (xs, yd + 110, zc - w0)], bord,
+                          vers=(sens, 0, 0)))
+    # Château arrière, avec deux fenêtres sombres de chaque côté et à la poupe
+    q += bloc(xs - 520, xs - 20, yd, yd + 280, zc - 330, zc + 330, pont, tex_cote=coque)
+    for (za, zb) in ((zc - 250, zc - 110), (zc + 110, zc + 250)):
+        q.append(Quad([(xs - 18, yd + 120, za), (xs - 18, yd + 120, zb), (xs - 18, yd + 230, zb), (xs - 18, yd + 230, za)],
+                      (1, 0, 0), bord, solide=False, sombre=True))
+    for s in (1, -1):
+        for (xa, xb) in ((xs - 460, xs - 330), (xs - 220, xs - 90)):
+            zf = zc + s * 332
+            q.append(Quad([(xa, yd + 120, zf), (xb, yd + 120, zf), (xb, yd + 230, zf), (xa, yd + 230, zf)],
+                          (0, 0, s), bord, solide=False, sombre=True))
+    # Hublots le long de la coque
+    for s in (1, -1):
+        for d in (700, 1100, 1500):
+            x = xs - d
+            w = 455 if d < 1600 else 420
+            zf = zc + s * (w + 3)
+            q.append(Quad([(x - 50, yd - 220, zf), (x + 50, yd - 220, zf), (x + 50, yd - 120, zf), (x - 50, yd - 120, zf)],
+                          (0, 0, s), bord, solide=False, sombre=True))
+    # Mâts, vergues, voile déchirée, nid-de-pie, drapeau
+    R = B("reglisse")
+    xm, xf = xs - 1100, xs - 1800
+    q += bloc(xm - 40, xm + 40, yd, 450, zc - 40, zc + 40, R)
+    q += bloc(xf - 35, xf + 35, yd, 120, zc - 35, zc + 35, R)
+    q += bloc(xm - 25, xm + 25, 230, 270, zc - 460, zc + 460, R)
+    q += bloc(xf - 25, xf + 25, -100, -60, zc - 380, zc + 380, R)
+    voile = [(xm + 45, -560, zc - 420), (xm + 45, -560, zc + 250), (xm + 45, 225, zc + 440), (xm + 45, 225, zc - 440)]
+    q += _deux_faces(voile, B("glacage_rose"), (1, 0, 0))
+    q += prisme(xm, zc, 150, 380, 440, B("gaufrette"), B("chocolat"), n=8, dessous=True)
+    q += _deux_faces([(xm, 450, zc), (xm, 450, zc + 220), (xm, 560, zc + 220), (xm, 560, zc)], B("glacage_rose"), (1, 0, 0))
+    # Beaupré (le mât de l'avant, incliné)
+    xb = xs - couples[-1][0]
+    q += [qq for qq in bloc(xb - 500, xb + 100, yd + 60, yd + 120, zc - 30, zc + 30, R)]
+    return q
+
+
+# La cale de l'épave (zone 3 des Collines) : main.lua y fait remonter un fort courant de
+# chocolat (on ne peut pas nager jusqu'au fond) et pose la casquette de métal dans la cabine.
+CALE_EAU = 200
+CALE_COURANT = (-1400, 1400)          # x de la cale où le courant remonte (sous y = 120)
+CALE_CASQUETTE = (-1875, 860, 0)      # sur la table de la cabine du capitaine
+
+
+def cale_epave():
+    """La cale de l'épave du lac (zone 3) : on arrive sous l'eau, au fond de la soute arrière, par
+    la brèche de la poupe. On remonte à la surface, on traverse la cale au-dessus de l'eau
+    (passerelle, caisses flottantes, le grand mât à escalader, la vergue) jusqu'à la cabine du
+    capitaine, où se trouve une casquette de métal. Un courant de chocolat empêche de nager
+    jusqu'au fond de la cale : seul Mario de métal peut y descendre, et l'étoile est au fond,
+    dans un enclos de caisses. Un trou au fond de la soute arrière ramène dans le lac."""
+    c = Zone(3, spawn=(1750, -1300, 300, 270), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_WATER",
+             terrain="TERRAIN_SPOOKY", ambiante=(0x5C, 0x48, 0x40), diffuse=(0xE8, 0xC8, 0xA8))
+    c.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x34, WARP_NO_CHECKPOINT)," % numero("LEVEL_GALERIE"),
+                "WARP_NODE(0xF1, %s, 0x01, 0x35, WARP_NO_CHECKPOINT)," % numero("LEVEL_GALERIE"),
+                "WARP_NODE(0x21, %s, 0x01, 0x21, WARP_NO_CHECKPOINT)," % numero("LEVEL_BONBONS")]
+    W = CALE_EAU
+    BOIS, SOL, PLAF, NOIR = B("genoise"), B("chocolat"), B("gaufrette"), B("reglisse")
+    # La coque vue de l'intérieur, avec le trou de sortie au bas de la poupe (est)
+    c.quads += piece(-2200, 2200, -1500, 1100, -900, 900, ouvertures=[("E", 400, -1500, 240, 260, 320, True)],
+                     tex_sol=SOL, tex_mur=BOIS, tex_plafond=PLAF)
+    c.objets.append(obj("MODEL_NONE", 2400, -1480, 400, "bhvWarp", (15 << 24) | (0x21 << 16)))
+    # Membrures (les côtes de la coque) le long des murs
+    for x in range(-1800, 2200, 600):
+        for (za, zb) in ((-900, -860), (860, 900)):
+            c.quads += bloc(x - 35, x + 35, -1500, 1100, za, zb, SOL)
+    # L'eau
+    for ny in (1, -1):
+        for (xa, xb) in ((-2200, 0), (0, 2200)):
+            c.quads.append(Quad([(xa, W, -900), (xb, W, -900), (xb, W, 900), (xa, W, 900)], (0, ny, 0),
+                                B("chocolat_chaud"), solide=False, transparent=200))
+    c.eaux.append((-2200, -900, 2600, 900, W))
+    # Soute arrière : cloison, quai au nord pour sortir de l'eau
+    c.quads += bloc(1400, 1450, -1500, 260, -900, 900, PLAF, tex_cote=SOL)
+    c.quads += bloc(1450, 2200, -1500, 260, -900, -450, PLAF, tex_cote=SOL)
+    # L'avant : la cabine du capitaine, en hauteur, ouverte sur la cale par une porte
+    c.quads += bloc(-2200, -1400, -1500, 700, -900, 900, PLAF, tex_cote=SOL)
+    c.quads += bloc(-1420, -1400, 700, 1100, -900, -300, BOIS)
+    c.quads += bloc(-1420, -1400, 700, 1100, 300, 900, BOIS)
+    c.quads += bloc(-1420, -1400, 1000, 1100, -300, 300, BOIS)
+    c.quads += bloc(-2050, -1700, 700, 830, -180, 180, SOL, tex_cote=BOIS)              # la table
+    for (bx, bz) in ((-2050, 650), (-2050, -650), (-1700, -700)):                     # tonneaux
+        c.quads += prisme(bx, bz, 110, 700, 900, PLAF, SOL, n=8)
+    # La traversée de la cale, au-dessus de l'eau
+    c.quads += bloc(300, 1400, W - 10, 250, -900, -660, PLAF, tex_cote=SOL, dessous=True)   # passerelle
+    c.quads += bloc(-50, 190, 220, 320, -560, -320, PLAF, tex_cote=BOIS, dessous=True)       # caisse 1
+    c.quads += bloc(-480, -240, 260, 380, -180, 60, PLAF, tex_cote=BOIS, dessous=True)       # caisse 2
+    # Le grand mât : on l'escalade jusqu'à la vergue qui mène à la cabine
+    c.quads += bloc(-690, -610, -1500, W, -40, 40, NOIR)
+    for qq in bloc(-690, -610, W, 1100, -40, 40, NOIR):
+        qq.solide = False
+        c.quads.append(qq)
+    c.objets.append(obj("MODEL_NONE", -650, W, 0, "bhvPoleGrabbing", (800 // 10) << 16))
+    c.quads += bloc(-1400, -700, 860, 900, -60, 60, NOIR, dessous=True)
+    # Le fond de la cale : caisses et tonneaux, et l'enclos de l'étoile
+    for (xa, xb, za, zb, h) in ((-900, -500, -700, -300, -1250), (-200, 200, 300, 800, -1200), (200, 500, -800, -400, -1300),
+                                (-1300, -1000, 400, 800, -1150)):
+        c.quads += bloc(xa, xb, -1500, h, za, zb, PLAF, tex_cote=BOIS)
+    for (xa, xb, za, zb) in ((600, 1200, 150, 210), (1150, 1210, 150, 750), (600, 1200, 690, 750), (600, 660, 450, 750)):
+        c.quads += bloc(xa, xb, -1500, -1150, za, zb, SOL, tex_cote=BOIS)
+    c.objets += [
+        obj("E_MODEL_STAR", 900, -1350, 450, "bhvStar", 2 << 24),                  # 3. l'épave
+        obj("E_MODEL_SWOOP", -1000, 1000, 300, "bhvSwoop"),
+        obj("E_MODEL_SWOOP", 300, 900, 400, "bhvSwoop"),
+        obj("E_MODEL_1UP", -2050, 760, 400, "bhv1Up"),
+    ]
+    pieces = [(1800, y, 300) for y in range(-1100, 150, 250)]                    # pour reprendre son souffle
+    pieces += [(x, 310, -780) for x in (500, 800, 1100)] + [(70, 380, -440), (-360, 440, -60)]
+    pieces += [(-1000, 960, 0), (-1200, 960, 0)]
+    pieces += [(-800, -1440, 0), (-400, -1440, -100), (0, -1440, -100), (400, -1440, -100), (800, -1440, -200)]  # au fond
+    for (x, y, zz) in pieces:
+        c.objets.append(obj("E_MODEL_YELLOW_COIN", x, y, zz, "bhvYellowCoin"))
+    return c
+
+
+# Le toboggan de la maison (zone 2 des Collines) : un tracé courbe (spline) qui descend de
+# 6 000 en spirale autour de la zone. Points de passage : (x, z, y, largeur du fond,
+# hauteur des bords relevés, hauteur des murs, particularités du tronçon qui part de ce point).
+TOBOGGAN_HAUT = 6000
+TOBOGGAN_POINTS = [
+    (0, 400, 6000, 700, 120, 400, ""),           # départ, droit, avec des murs
+    (0, -2200, 5500, 700, 140, 400, ""),
+    (1600, -4400, 5100, 700, 230, 420, ""),      # grand virage relevé
+    (4000, -5300, 4700, 650, 200, 380, ""),
+    (4900, -5300, 4500, 340, 0, 0, ""),          # passage étroit, sans bord ni mur
+    (5900, -5150, 4300, 340, 0, 0, ""),
+    (6600, -4600, 4100, 600, 240, 420, ""),      # virage relevé
+    (6800, -3500, 3850, 600, 240, 420, ""),
+    (6400, -2300, 3600, 600, 160, 300, ""),
+    (6200, -1300, 3350, 600, 160, 300, "trou"),  # premier saut, en ligne droite
+    (6050, -100, 3000, 600, 160, 300, ""),
+    (6450, 1300, 2750, 460, 130, 260, "pieces"), # chicane
+    (5800, 2700, 2500, 460, 130, 260, "pieces"),
+    (6000, 3800, 2250, 500, 160, 300, ""),
+    (5300, 5000, 1950, 650, 240, 420, ""),       # virage relevé
+    (3500, 5500, 1650, 650, 160, 300, ""),
+    (1500, 5250, 1300, 480, 0, 0, "obstacles"),  # étroit et droit, sans murs, sucres d'orge à éviter
+    (-700, 5250, 950, 480, 0, 0, "trou"),        # second saut, sans murs
+    (-2700, 5000, 620, 600, 160, 300, ""),
+    (-4700, 4000, 200, 650, 240, 420, ""),       # dernier virage
+    (-5500, 1700, -100, 700, 140, 400, ""),
+    (-5500, -200, -250, 700, 140, 400, ""),      # arrivée (salle de l'étoile)
+]
+TOBOGGAN_SAUT = 260          # le bord de réception est plus bas que le tremplin
+TROU = (0.38, 0.66)          # où est le trou dans un tronçon « trou »
+
+
+def _catmull(p0, p1, p2, p3, t):
+    return tuple(0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t ** 3)
+                 for a, b, c, d in zip(p0, p1, p2, p3))
+
+
+def chemin_toboggan(pas=200):
+    """Échantillons du tracé : liste de dicts (x, y, z, l, hb, hm, tronçon, t, dans_trou)."""
+    P = TOBOGGAN_POINTS
+    pts = [(p[0], p[2], p[1]) for p in P]          # (x, y, z)
+    ech = []
+    decalage = 0
+    for k in range(len(P) - 1):
+        p0, p1, p2, p3 = pts[max(k - 1, 0)], pts[k], pts[k + 1], pts[min(k + 2, len(P) - 1)]
+        longueur = math.dist(p1, p2)
+        n = max(3, int(longueur / pas))
+        for i in range(n):
+            t = i / n
+            x, y, zz = _catmull(p0, p1, p2, p3, t)
+            s = t * t * (3 - 2 * t)
+            l = P[k][3] + (P[k + 1][3] - P[k][3]) * s
+            hb = P[k][4] + (P[k + 1][4] - P[k][4]) * s
+            hm = P[k][5] + (P[k + 1][5] - P[k][5]) * s
+            trou = "trou" in P[k][6] and TROU[0] <= t < TROU[1]
+            if "trou" in P[k][6] and t >= TROU[1] and (i == 0 or (i - 1) / n < TROU[1]):
+                decalage += TOBOGGAN_SAUT
+            ech.append(dict(x=x, y=y - decalage, z=zz, l=l, hb=hb, hm=hm, k=k, t=t, trou=trou))
+    x, y, zz = pts[-1]
+    ech.append(dict(x=x, y=y - decalage, z=zz, l=P[-1][3], hb=P[-1][4], hm=P[-1][5], k=len(P) - 1, t=0, trou=False))
+    # Direction latérale (vers la gauche) de chaque échantillon
+    for i, e in enumerate(ech):
+        a, b = ech[max(i - 1, 0)], ech[min(i + 1, len(ech) - 1)]
+        dx, dz = b["x"] - a["x"], b["z"] - a["z"]
+        n = math.hypot(dx, dz) or 1.0
+        e["dx"], e["dz"] = dx / n, dz / n
+        e["lx"], e["lz"] = dz / n, -dx / n
+    # Vérification : un virage plus serré que la demi-largeur du toboggan (bords compris) ferait
+    # se croiser les bords côté intérieur (Mario s'y coince).
+    for i in range(1, len(ech) - 1):
+        a, b = ech[i - 1], ech[i + 1]
+        dth = abs(math.atan2(a["dx"] * b["dz"] - a["dz"] * b["dx"], a["dx"] * b["dx"] + a["dz"] * b["dz"]))
+        ds = math.hypot(b["x"] - a["x"], b["z"] - a["z"])
+        rayon = ds / dth if dth > 1e-6 else 1e9
+        mini = 1.4 * (ech[i]["l"] / 2 + 220)
+        if rayon < mini:
+            print("  ATTENTION toboggan : virage trop serré à l'échantillon %d (%d, %d) : rayon %d < %d"
+                  % (i, ech[i]["x"], ech[i]["z"], rayon, mini))
+    return ech
+
+
+def toboggan_quads(ech):
+    """Fond, bords relevés, murs (avec collision), dessous et côtés extérieurs (décor)."""
+    q = []
+    BORD = 220
+    sols = [B("glacage_rose"), B("creme")]
+    dist = 0.0
+    for i in range(len(ech) - 1):
+        a, b = ech[i], ech[i + 1]
+        seg = math.dist((a["x"], a["y"], a["z"]), (b["x"], b["y"], b["z"]))
+        if a["trou"]:
+            dist += seg
+            continue
+        v0 = int((dist % 512) * 4)
+        v1 = v0 + int(seg * 4)
+        dist += seg
+
+        def coupe(e):
+            h = e["l"] / 2
+            lb = BORD if e["hb"] > 1 else 0
+            c = (e["x"], e["y"], e["z"])
+            def pt(off, dy=0):
+                return (int(round(c[0] + e["lx"] * off)), int(round(c[1] + dy)), int(round(c[2] + e["lz"] * off)))
+            return dict(Lb=pt(h + lb, e["hb"]), Lf=pt(h), Rf=pt(-h), Rb=pt(-h - lb, e["hb"]), h=h, lb=lb,
+                        Lm=pt(h + lb, e["hb"] + e["hm"]), Rm=pt(-h - lb, e["hb"] + e["hm"]),
+                        Ld=pt(h + lb, -90), Rd=pt(-h - lb, -90))
+        A, Bc = coupe(a), coupe(b)
+        sol = sols[a["k"] % 2]
+        ha, hb_ = int(A["h"] * 4), int(Bc["h"] * 4)
+        q.append(Quad([A["Lf"], A["Rf"], Bc["Rf"], Bc["Lf"]], _normale(A["Lf"], A["Rf"], Bc["Rf"], Bc["Lf"]), sol,
+                      uv=[(ha, v0), (-ha, v0), (-hb_, v1), (hb_, v1)]))
+        for (bord, fond) in (("Lb", "Lf"), ("Rb", "Rf")):
+            if A["lb"] or Bc["lb"]:
+                pts = [A[bord], A[fond], Bc[fond], Bc[bord]]
+                q.append(Quad(pts, _normale(*pts), B("genoise"), uv=[(0, v0), (900, v0), (900, v1), (0, v1)]))
+        # murs (face intérieure avec collision, face extérieure en décor)
+        for (bord, mur, sens) in (("Lb", "Lm", 1), ("Rb", "Rm", -1)):
+            hmax = max(a["hm"], b["hm"])
+            if hmax > 1:
+                pts = [A[bord], Bc[bord], Bc[mur], A[mur]]
+                vers_dedans = (-a["lx"] * sens, 0, -a["lz"] * sens)
+                q.append(_quad_uv(pts, B("biscuit"), vers=vers_dedans))
+                q.append(_quad_uv(pts, B("biscuit"), vers=tuple(-v for v in vers_dedans), solide=False))
+        # dessous et côtés extérieurs (décor)
+        bas = [A["Ld"], A["Rd"], Bc["Rd"], Bc["Ld"]]
+        q.append(_quad_uv(bas, B("chocolat"), vers=(0, -1, 0), solide=False))
+        for (bord, d, sens) in (("Lb", "Ld", 1), ("Rb", "Rd", -1)):
+            pts = [A[d], Bc[d], Bc[bord], A[bord]]
+            q.append(_quad_uv(pts, B("chocolat"), vers=(a["lx"] * sens, 0, a["lz"] * sens), solide=False))
+        # bord avant de la réception d'un saut (on s'y cogne si on n'a pas assez d'élan)
+        if i > 0 and ech[i - 1]["trou"]:
+            pts = [A["Ld"], A["Rd"], A["Rb"], A["Lb"]]
+            q.append(_quad_uv(pts, B("chocolat"), vers=(-a["dx"], 0, -a["dz"])))
+        # bout du tremplin
+        if b["trou"] and not a["trou"]:
+            pts = [Bc["Ld"], Bc["Rd"], Bc["Rb"], Bc["Lb"]]
+            q.append(_quad_uv(pts, B("chocolat"), vers=(b["dx"], 0, b["dz"]), solide=False))
+    return q
+
+
+def toboggan_objets(ech):
+    """Pièces sur la trajectoire, au-dessus des trous, et sucres d'orge à éviter (un tous les 8
+    échantillons, de part et d'autre : la pièce est du côté libre). Remplit aussi e["cx"], e["cz"] :
+    la trajectoire idéale (pour le robot de test)."""
+    pieces, obstacles = [], []
+    for e in ech:
+        e["cx"], e["cz"] = e["x"], e["z"]
+    for i, e in enumerate(ech):
+        P = TOBOGGAN_POINTS[e["k"]]
+        if e["trou"]:
+            if i % 2 == 0:
+                pieces.append((e["x"], e["y"] + 160, e["z"]))
+            continue
+        if "obstacles" in P[6] and i % 8 == 4:
+            cote = 1 if (i // 8) % 2 else -1
+            off = cote * e["l"] * 0.22
+            obstacles.append((e["x"] + e["lx"] * off, e["y"], e["z"] + e["lz"] * off))
+            pieces.append((e["x"] - e["lx"] * off, e["y"] + 60, e["z"] - e["lz"] * off))
+            for j in range(max(0, i - 3), min(len(ech), i + 2)):
+                f = ech[j]
+                f["cx"], f["cz"] = f["x"] - f["lx"] * off, f["z"] - f["lz"] * off
+            continue
+        if "pieces" in P[6] and i % 2 == 0:
+            # la chicane : les pièces suivent la corde des virages
+            off = math.sin(e["t"] * math.pi) * e["l"] * 0.3 * (1 if e["k"] % 2 else -1)
+            pieces.append((e["x"] + e["lx"] * off, e["y"] + 60, e["z"] + e["lz"] * off))
+            continue
+        if i % 5 == 0 and i > 3:
+            pieces.append((e["x"], e["y"] + 60, e["z"]))
+    return [tuple(int(round(v)) for v in p) for p in pieces], [tuple(int(round(v)) for v in o) for o in obstacles]
+
+
+def ecrire_chemin_test(ech):
+    """Le tracé, pour le robot de test qui descend le toboggan (outils/tests/)."""
+    lignes = ["-- Généré par outils/generer_salle.py : le tracé du toboggan des Collines Sucrées.",
+              "CHEMIN_TOBOGGAN = {"]
+    for e in ech:
+        lignes.append("    { %d, %d, %d, %s, %d, %d }," % (e["x"], e["y"], e["z"], "true" if e["trou"] else "false",
+                                                         e.get("cx", e["x"]), e.get("cz", e["z"])))
+    lignes.append("}")
+    _ecrire(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "chemin_toboggan.lua"), "\n".join(lignes) + "\n")
+
+
 GATEAU = (0, -4800)
 
 
@@ -1888,36 +2263,41 @@ def bonbons():
         a = 2 * math.pi * (k + 0.5) / 8
         z.quads += bougie(int(gx + 2250 * math.cos(a)), int(gz + 2250 * math.sin(a)), 600, 900, "gelee_verte" if k % 2 else "gelee_orange")
 
-    # --- Le lac de chocolat chaud (ouest) et l'épave -------------------------
-    LX0, LX1, LZ0, LZ1, FOND, EAU = -7400, -3000, -5600, 3900, -1600, -150
+    # --- Le lac de chocolat chaud (ouest), sa fontaine et l'épave ---------------
+    LX0, LX1, LZ0, LZ1, FOND, EAU = -7700, -3000, -5900, 4100, -1600, -150
     z.quads += dalles(LX0, LX1, LZ0, LZ1, FOND, B("chocolat"))
-    for (x0, x1, z0_, z1_) in ((-7800, LX0, -6000, 4300), (LX0, -3000, -6000, LZ0), (LX0, -3000, LZ1, 4300)):
-        z.quads += plateau(x0, x1, -1700, 0, z0_, z1_, B("pate_amande"), B("biscuit"))
+    # Rives : falaises de biscuit à l'ouest et au nord (le bord du niveau), berge au sud
+    z.quads += bloc(-7900, LX0, -1700, 900, -6100, 4300, B("pate_amande"), tex_cote=B("biscuit"))
+    z.quads += bloc(LX0, -3000, -1700, 900, -6100, LZ0, B("pate_amande"), tex_cote=B("biscuit"))
+    z.quads += plateau(LX0, -3000, -1700, 0, LZ1, 4300, B("pate_amande"), B("biscuit"))
     z.quads += rect("x", -3000, LZ0, LZ1, FOND, -1300, (-1, 0, 0), B("biscuit"))   # bas de la rive est
     for ny in (1, -1):
-        for xa in range(LX0, LX1, 2200):
-            for za in range(LZ0, LZ1, 2400):
-                xb, zb = min(xa + 2200, LX1), min(za + 2400, LZ1)
+        for xa in range(LX0, LX1, 2400):
+            for za in range(LZ0, LZ1, 2500):
+                xb, zb = min(xa + 2400, LX1), min(za + 2500, LZ1)
                 z.quads.append(Quad([(xa, EAU, za), (xb, EAU, za), (xb, EAU, zb), (xa, EAU, zb)], (0, ny, 0),
                                     B("chocolat_chaud"), solide=False, transparent=215))
     z.eaux.append((LX0, LZ0, LX1, LZ1, EAU))
     z.quads += prisme(-4800, -1500, 500, FOND, 150, B("gelee_violette"), n=12)        # île de guimauve
     z.quads += bloc(-3400, -3000, FOND, -120, -200, 400, B("chocolat"))               # marches pour sortir
     z.quads += bloc(-3400, -3000, FOND, -120, 2900, 3500, B("chocolat"))
-    # L'épave : une coque de biscuit couchée au fond, une brèche à la poupe (est), le mât qui dépasse
-    EX0, EX1, EZ0, EZ1, EY = -6200, -4600, 600, 1400, -850
-    BR = (850, 1150, FOND, FOND + 320)                     # la brèche (z, y)
-    coque = B("gaufrette")
-    z.quads += rect("y", EY, EX0, EX1, EZ0, EZ1, (0, 1, 0), B("genoise"))           # pont
-    z.quads += rect("x", EX0, EZ0, EZ1, FOND, EY, (-1, 0, 0), coque)
-    z.quads += surface_trouee("x", EX1, EZ0, EZ1, FOND, EY, (1, 0, 0), coque, [BR])
-    z.quads += rect("z", EZ0, EX0, EX1, FOND, EY, (0, 0, -1), coque) + rect("z", EZ1, EX0, EX1, FOND, EY, (0, 0, 1), coque)
-    I = 60                                                  # épaisseur de la coque (vue de l'intérieur)
-    z.quads += piece(EX0 + I, EX1 - I, FOND, EY - I, EZ0 + I, EZ1 - I, sol=False, tex_mur=B("genoise"),
-                     tex_plafond=B("genoise"), ouvertures=[("E", 1000, FOND, BR[1] - BR[0], BR[3] - BR[2], I, False)])
-    z.quads += bloc(-5440, -5360, EY, 450, 960, 1040, B("reglisse"))                  # le mât
-    z.quads += bloc(-5440, -5360, 250, 300, 700, 1300, B("reglisse"))                 # la vergue
-    z.quads += bloc(-5420, -5380, 300, 440, 960, 1300, B("glacage_rose"))             # le drapeau
+    # La fontaine de chocolat (nord-ouest) : une vasque d'où l'on sort de l'eau, puis 3 étages
+    # de 260 (doubles sauts) le long desquels coule le chocolat. Deux gaufrettes y mènent depuis
+    # la rive est (main.lua). Une pièce rouge au sommet.
+    FC = (-6400, -3900)
+    z.quads += prisme(FC[0], FC[1], 1100, FOND, -80, B("biscuit"), B("chocolat"))
+    for (r, y0, y1) in ((650, -80, 180), (420, 180, 440), (230, 440, 700)):
+        z.quads += prisme(FC[0], FC[1], r, y0, y1, B("chocolat"), B("chocolat_chaud"))
+    z.quads += prisme(FC[0], FC[1], 90, 700, 760, B("creme"), B("chocolat_chaud"), n=8)
+    # L'épave : un vrai bateau en biscuit posé au fond, la poupe à l'est. Une brèche sombre au bas
+    # de la poupe mène dans la cale (zone 3).
+    ZC, XS, YD = 1000, -4500, -950
+    z.quads += bateau(XS, ZC, FOND, YD)
+    z.objets.append(obj("MODEL_NONE", XS - 200, FOND + 20, ZC, "bhvWarp", (15 << 24) | (0x20 << 16)))
+    z.warps.append("WARP_NODE(0x20, %s, 0x03, 0x0A, WARP_NO_CHECKPOINT)," % numero("LEVEL_BONBONS"))
+    # Retour de la cale : devant la poupe
+    z.warps.append("WARP_NODE(0x21, %s, 0x01, 0x21, WARP_NO_CHECKPOINT)," % numero("LEVEL_BONBONS"))
+    z.objets.append(obj("MODEL_NONE", XS + 500, FOND + 150, ZC, "bhvInstantActiveWarp", 0x21 << 16, 90))
 
     # --- La fosse de caramel (est) et l'île du Gros Bully ---------------------
     CX0, CX1, CZ0, CZ1, CARAMEL = 3000, 7400, -5600, 3900, -500
@@ -1945,16 +2325,19 @@ def bonbons():
     SC = (6650, -2950, 3050)
     z.quads += prisme(SC[0], SC[1], 600, SC[2] - 60, SC[2], B("sucette"), B("creme"), dessous=True, image_dessus=True)
     z.quads += bloc(SC[0] - 40, SC[0] + 40, SC[2] - 900, SC[2] - 60, SC[1] - 40, SC[1] + 40, B("sucre_orge"))
+    # Le bâton de la Sucette est planté dans un gros nuage (il ne flotte plus dans le vide)
+    z.quads += nuage_sucre(SC[0], SC[1], SC[2] - 870, rayon=560)
+    z.quads += nuage_sucre(SC[0] + 380, SC[1] + 260, SC[2] - 920, rayon=300)
+    z.quads += nuage_sucre(SC[0] - 360, SC[1] - 200, SC[2] - 930, rayon=280)
 
     # --- Étoiles ----------------------------------------------------------
     o += [
         obj("E_MODEL_STAR", gx, 3550, gz, "bhvStar", 0 << 24),                       # 1. la cerise
-        obj("E_MODEL_STAR", EX0 + 200, FOND + 200, 1000, "bhvStar", 2 << 24),         # 3. l'épave (proue)
         obj("E_MODEL_STAR", SC[0], SC[2] + 300, SC[1], "bhvStar", 3 << 24),           # 4. la Sucette céleste
         obj("MODEL_NONE", 0, 700, 5600, "bhvHiddenRedCoinStar", 4 << 24),             # 5. pièces rouges
         obj("E_MODEL_BULLY_BOSS", IB[0], 0, IB[1], "bhvBigBully", 1 << 24),           # 2. le Gros Bully
     ]
-    for (x, y, zz) in ((-1400, faite + 80, 1100), (0, -270, 4380), (-5150, EY + 60, 1000), (7100, 1260, -3000),
+    for (x, y, zz) in ((-1400, faite + 80, 1100), (0, -270, 4380), (FC[0], 820, FC[1]), (7100, 1260, -3000),
                        (4900, 2510, 500), (-4800, 210, -1500), (0, 660, gz - 2150), (-300, -40, 7750)):
         o.append(obj("E_MODEL_RED_COIN", x, y, zz, "bhvRedCoin"))
 
@@ -1970,14 +2353,16 @@ def bonbons():
         obj("E_MODEL_CHUCKYA", -400, 0, -200, "bhvChuckya"),
         obj("E_MODEL_GOOMBA", -1700, 600, gz - 900, "bhvGoomba"),
         obj("E_MODEL_GOOMBA", 1650, 600, gz + 1100, "bhvGoomba"),
-        obj("E_MODEL_POKEY_HEAD", -1150, 1200, gz + 1100, "bhvPokey"),
+        obj("E_MODEL_BULLY", -1150, 1200, gz + 1100, "bhvSmallBully"),
         obj("E_MODEL_THWOMP", 0, 1800, gz - face(900) - 250, "bhvThwomp"),
         obj("E_MODEL_FLYGUY", 1400, 2800, gz, "bhvFlyGuy"),
-        obj("E_MODEL_BUB", -5600, FOND + 150, 1050, "bhvBub"),
+        obj("E_MODEL_BUB", -6000, -1200, 2000, "bhvBub"),
+        obj("E_MODEL_BUB", -5800, -1000, -2500, "bhvBub"),
         obj("E_MODEL_BUB", -5000, -900, 300, "bhvBub"),
         obj("E_MODEL_BUB", -4200, -700, 1700, "bhvBub"),
         obj("E_MODEL_SKEETER", -5200, EAU, 2600, "bhvSkeeter"),
         obj("E_MODEL_SKEETER", -4300, EAU, -3500, "bhvSkeeter"),
+        obj("E_MODEL_SKEETER", -6200, EAU, -1500, "bhvSkeeter"),
         obj("E_MODEL_BULLY", 5200, 0, -5800, "bhvSmallBully"),
         obj("E_MODEL_BULLY", 6200, 0, 4100, "bhvSmallBully"),
         obj("E_MODEL_BULLY", 7600, 0, -800, "bhvSmallBully"),
@@ -1989,23 +2374,28 @@ def bonbons():
     ]
     # Panneaux (main.lua affiche leur texte quand on s'approche)
     for (x, y, zz, a) in ((450, 300, 5550, 180), (-450, 0, 2350, 180), (-2850, 0, 3100, 270), (2800, 0, -400, 90),
-                          (-1000, 0, 1900, 180)):
+                          (-1000, 0, 1900, 180), (-2800, 0, -3300, 270)):
         o.append(obj("E_MODEL_WOODEN_SIGNPOST", x, y, zz, "bhvStaticObject", 0, a))
 
     # --- Pièces jaunes (plus de 100 au total avec les rouges, les bleues et les ennemis) ---
     pieces += [(0, 360, 6500), (0, 360, 6000), (0, 60, 3800), (0, 60, 3200), (0, 60, 2600), (0, 60, 2000),
                (0, 60, 1400), (0, 60, 800), (0, 60, 200), (0, 60, -400), (0, 60, -1000), (0, 60, -1600)]
     pieces += [(900, 160, 2700), (-300, 160, -900), (SG[0], 260, SG[1])]
-    for i in range(12):                                     # couronne de l'étage 1
+    for i in range(12):                                     # couronne de l'étage 1 (sauf derrière : pièce rouge)
+        if i == 9:
+            continue
         a = 2 * math.pi * i / 12
         pieces.append((int(gx + 2150 * math.cos(a)), 660, int(gz + 2150 * math.sin(a))))
     for i in range(8):                                      # couronne de l'étage 3
         a = 2 * math.pi * i / 8
         pieces.append((int(gx + 1150 * math.cos(a)), 1860, int(gz + 1150 * math.sin(a))))
-    for i in range(8):                                      # anneau autour du mât
+    for i in range(8):                                      # anneau autour du grand mât
         a = 2 * math.pi * i / 8
-        pieces.append((int(-5400 + 500 * math.cos(a)), -500, int(1000 + 500 * math.sin(a))))
-    pieces += [(-5800, FOND + 100, 1000), (-5400, FOND + 100, 1000), (-5000, FOND + 100, 1000)]   # dans l'épave
+        pieces.append((int(XS - 1100 + 520 * math.cos(a)), -500, int(ZC + 520 * math.sin(a))))
+    pieces += [(XS - 700, YD + 60, ZC), (XS - 1500, YD + 60, ZC), (XS - 1900, YD + 60, ZC)]   # sur le pont de l'épave
+    for i in range(8):                                      # étage 1 de la fontaine
+        a = 2 * math.pi * (i + 0.5) / 8
+        pieces.append((int(FC[0] + 540 * math.cos(a)), 240, int(FC[1] + 540 * math.sin(a))))
     for i in range(6):                                      # autour de l'île de guimauve
         a = 2 * math.pi * i / 6
         pieces.append((int(-4800 + 700 * math.cos(a)), -60, int(-1500 + 700 * math.sin(a))))
@@ -2026,40 +2416,37 @@ def bonbons():
     o.append(obj("MODEL_NONE", -1400, 0, 1950, "bhvInstantActiveWarp", 0x0C << 16, 0))
 
     # =====================================================================
-    # Zone 2 : l'intérieur de la maison, un grenier puis un long toboggan (comme la glissade de
-    # la princesse : terrain « glissade », Mario glisse dès que le sol penche).
-    m = Zone(2, spawn=(0, 4000, 1000, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_SLIDE", fond="BACKGROUND_ABOVE_CLOUDS",
-             terrain="TERRAIN_SLIDE", ambiante=(0x80, 0x70, 0x68), diffuse=(0xFF, 0xEC, 0xD8))
+    # Zone 2 : l'intérieur de la maison, un grenier tout en haut puis un long toboggan courbe
+    # (comme la glissade de la princesse : terrain « glissade »). Voir TOBOGGAN_POINTS.
+    Y0 = TOBOGGAN_HAUT
+    m = Zone(2, spawn=(0, Y0, 1000, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_SLIDE",
+             fond="BACKGROUND_ABOVE_CLOUDS", terrain="TERRAIN_SLIDE", ambiante=(0x80, 0x70, 0x68), diffuse=(0xFF, 0xEC, 0xD8))
     m.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x34, WARP_NO_CHECKPOINT)," % numero("LEVEL_GALERIE"),
                 "WARP_NODE(0xF1, %s, 0x01, 0x35, WARP_NO_CHECKPOINT)," % numero("LEVEL_GALERIE")]
-    m.quads += vide_mortel(-7000, 7000, -7000, 7000)
-    SOL, MUR = B("glacage_rose"), B("genoise")
-    # Le grenier (départ) : porte au sud, ouverture au nord sur le toboggan
-    m.quads += piece(-700, 700, 4000, 4600, 400, 1600, tex_sol=B("gaufrette"), tex_mur=B("biscuit"),
-                     tex_plafond=B("chocolat"), ouvertures=[("S", 0, 4000), ("N", 0, 4000, 600, 450, 0)])
-    m.porte("S", 0, 4000, 1600, 0x0B, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
+    m.quads += vide_mortel(-8000, 8000, -8000, 8000, y=-7000)
+    # Le grenier (départ) : porte au sud, grande ouverture au nord sur le toboggan
+    m.quads += piece(-700, 700, Y0, Y0 + 650, 400, 1600, tex_sol=B("gaufrette"), tex_mur=B("biscuit"),
+                     tex_plafond=B("chocolat"), ouvertures=[("S", 0, Y0), ("N", 0, Y0, 1240, 600, 0)])
+    m.porte("S", 0, Y0, 1600, 0x0B, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
     relier("LEVEL_BONBONS", z, 0x0B, m, 0x0B)
-    # Le toboggan : 4 descentes et 3 virages
-    m.quads += canal("z", 400, -3000, -300, 300, 4000, 3000, SOL, MUR)
-    m.quads += palier(-300, 900, -3600, -3000, 3000, SOL, MUR, "NO")
-    m.quads += rect("z", -3000, 300, 900, 3000, 3450, (0, 0, -1), MUR)
-    m.quads += canal("x", 900, 3900, -3600, -3000, 3000, 2000, B("creme"), MUR)
-    m.quads += palier(3900, 4500, -3600, -3000, 2000, SOL, MUR, "NE")
-    m.quads += canal("z", -3000, 1800, 3900, 4500, 2000, 900, SOL, MUR)
-    m.quads += palier(3900, 4500, 1800, 2400, 900, SOL, MUR, "ES")
-    m.quads += canal("x", 3900, -1000, 1800, 2400, 900, 0, B("creme"), MUR)
+    ech = chemin_toboggan()
+    m.quads += toboggan_quads(ech)
+    pieces_tob, obstacles = toboggan_objets(ech)
+    ecrire_chemin_test(ech)
+    for (x, y, zz) in obstacles:
+        m.quads += bloc(x - 60, x + 60, y - 60, y + 280, zz - 60, zz + 60, B("sucre_orge"))
     # La salle d'arrivée : l'étoile, et une porte qui ramène devant la maison
-    m.quads += piece(-3000, -1000, 0, 900, 1200, 3000, tex_sol=B("gaufrette"), tex_mur=B("biscuit"),
-                     tex_plafond=B("chocolat"), ouvertures=[("E", 2100, 0, 600, 450, 0), ("O", 2100, 0)])
-    m.porte("O", 2100, 0, -3000, 0x0C, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
+    YF = int(round(ech[-1]["y"]))
+    XF, ZF = int(round(ech[-1]["x"])), int(round(ech[-1]["z"]))
+    m.quads += piece(XF - 1100, XF + 1100, YF, YF + 900, ZF - 2400, ZF, tex_sol=B("gaufrette"), tex_mur=B("biscuit"),
+                     tex_plafond=B("chocolat"), ouvertures=[("S", XF, YF, 1240, 700, 0), ("O", ZF - 1700, YF)])
+    m.porte("O", ZF - 1700, YF, XF - 1100, 0x0C, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
     m.warps.append("WARP_NODE(0x0C, %s, 0x01, 0x0C, WARP_NO_CHECKPOINT)," % numero("LEVEL_BONBONS"))
-    m.objets.append(obj("E_MODEL_STAR", -2200, 250, 2100, "bhvStar", 5 << 24))       # 6. le toboggan
-    for (x, y, zz) in ((0, 3880, -300), (0, 3530, -1500), (0, 3180, -2700), (1800, 2780, -3300), (2900, 2420, -3300),
-                       (4200, 1880, -2000), (4200, 1610, -500), (4200, 1330, 1000), (3000, 790, 2100), (1500, 520, 2100),
-                       (0, 240, 2100), (-1500, 60, 2100)):
+    m.objets.append(obj("E_MODEL_STAR", XF, YF + 250, ZF - 1500, "bhvStar", 5 << 24))       # 6. le toboggan
+    for (x, y, zz) in pieces_tob:
         m.objets.append(obj("E_MODEL_YELLOW_COIN", x, y, zz, "bhvYellowCoin"))
 
-    ecrire_niveau("bonbons", "LEVEL_BONBONS", [z, m])
+    ecrire_niveau("bonbons", "LEVEL_BONBONS", [z, m, cale_epave()])
 
 
 def gaufrette_mobile():

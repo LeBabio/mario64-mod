@@ -1,4 +1,4 @@
-# Les Collines Sucrées : conception du niveau (version 2)
+# Les Collines Sucrées : conception du niveau (version 2, revue après tes retours)
 
 ## Ce qui n'allait pas dans la version 1
 - **Trop petit et trop linéaire** : on voyait tout depuis le départ. Les 5 étoiles étaient « posées »
@@ -46,10 +46,10 @@
 |---|---|---|
 | 1 | **La cerise sur le gâteau** | Escalader le Grand Gâteau en spirale : marches de chocolat (sud), gelée (est), Thwomp sur les blocs (nord), ascenseur de gaufrette (ouest), bougies (sud). |
 | 2 | **Le Gros Bully du caramel** | Rejoindre l'île au milieu du caramel (gaufrettes mobiles, ou piliers par le sud) et pousser le Gros Bully dans le caramel brûlant. L'étoile apparaît sur l'île. |
-| 3 | **L'épave du lac de chocolat** | Un mât dépasse de l'eau : dessous, une épave de bateau en biscuit. On entre par la brèche de la poupe ; l'étoile est à la proue (avec des Bubs, et des pièces pour reprendre son souffle). |
+| 3 | **L'épave du lac de chocolat** | Le mât et la voile dépassent de l'eau : dessous, un vrai bateau en biscuit coulé (coque effilée, pont de gaufrette, château arrière, hublots, mâts de réglisse, nid-de-pie). La brèche de la poupe mène à **la cale** (une zone à part) : on remonte à la surface, on traverse au-dessus de l'eau (passerelle, caisses, on grimpe au grand mât, on suit la vergue) jusqu'à la cabine du capitaine, où attend une **casquette de métal**. Un courant de chocolat empêche de nager jusqu'au fond : seul **Mario de métal**, assez lourd, y descend. L'étoile est au fond, dans un enclos de caisses. Un trou au bas de la poupe ramène dans le lac. |
 | 4 | **La sucette dans les nuages** | Un panneau du village parle d'une « gelée violette cachée parmi les sucettes ». Dans la forêt de sucettes, une super-gelée envoie très haut, sur les nuages de barbe à papa. On suit les nuages jusqu'à la Sucette céleste. |
-| 5 | **Les 8 pièces rouges** | Dispersées dans tout le niveau, souvent dans des recoins : faîte du toit, sous le pont, épave, sommet de sucette, nuage, île de guimauve, derrière le gâteau, derrière le biscuit. L'étoile apparaît sur le biscuit de départ. |
-| 6 | **Le toboggan de la maison** | On entre dans la maison en pain d'épices (porte) : un grenier, puis un long toboggan sinueux. L'étoile est en bas. Une porte ramène devant la maison. |
+| 5 | **Les 8 pièces rouges** | Dispersées dans tout le niveau, souvent dans des recoins : faîte du toit, sous le pont, sommet de la fontaine de chocolat, sommet de sucette, nuage, île de guimauve, derrière le gâteau, derrière le biscuit. L'étoile apparaît sur le biscuit de départ. Le panneau du départ dit combien il en reste, et quand il en reste 1 ou 2, un message dit où les chercher. |
+| 6 | **Le toboggan de la maison** | On entre dans la maison en pain d'épices : un grenier tout en haut, puis un **long toboggan** (environ 6 000 de dénivelé) : virages relevés, un passage étroit sans bords, deux **trous à sauter**, une chicane, des blocs de sucre d'orge à éviter. Si on tombe, retour en haut. Les pièces suivent la bonne trajectoire. L'étoile est dans la salle d'arrivée ; une porte ramène devant la maison. |
 | 7 | **100 pièces** | Pièces jaunes, rouges, ennemis, et un interrupteur bleu caché qui fait apparaître des pièces bleues. |
 
 Les missions ne changent pas le niveau (comme beaucoup de niveaux du jeu, toutes les étoiles sont
@@ -58,8 +58,8 @@ les étoiles déjà trouvées.
 
 ## Ennemis (répartis par région, jamais sur un point d'arrivée)
 - Prairie : Goombas, Bob-ombs, un Chuckya près de la maison.
-- Gâteau : Goombas (étage 1), un Pokey (étage 2), un Thwomp (étage 3), un Maskass volant (étage 4).
-- Lac : Bubs dans l'épave, Skeeters à la surface.
+- Gâteau : Goombas (étage 1), un petit Bully (étage 2, à la place du Pokey qui s'affichait mal), un Thwomp (étage 3), un Maskass volant (étage 4).
+- Lac : Bubs autour de l'épave, Skeeters à la surface ; dans la cale, deux Swoops.
 - Caramel : petits Bullies sur les rives, le Gros Bully sur l'île.
 - Ciel : Maskass volants autour des nuages.
 
@@ -68,6 +68,27 @@ les étoiles déjà trouvées.
   7 étoiles libres (6 missions + 100 pièces). Les anciennes étoiles des Collines (cours « Tour de la
   casquette ailée », n°1 à 5) correspondent à l'ancien niveau ; elles sont retirées une fois de la sauvegarde.
 - Sélecteur : `HOOK_USE_ACT_SELECT` ; noms : `smlua_text_utils_act_name_replace`.
-- Étoile du Gros Bully : `gLevelValues.starPositions.BigBullyStarPos`.
+- Étoile du Gros Bully : le Gros Bully seul utilise `gLevelValues.starPositions.BigBullyTrioStarPos`
+  (la version « avec sbires » utilise `BigBullyStarPos`) : on change les deux le temps d'être dans les
+  Collines, et on remet les valeurs d'origine en sortant.
+- Lac : agrandi (x −7 700 à −3 000), falaises de biscuit, une **fontaine de chocolat** à étages
+  (pièces, pièce rouge au sommet) et deux gaufrettes mobiles sur l'eau.
+- Cale (zone 3) : le courant est fait dans `main.lua` (tant que Mario n'est pas en métal, il remonte) ;
+  la casquette de métal réapparaît sur la table si on la perd.
+- Toboggan : le tracé est une courbe (Catmull-Rom) passant par des points de contrôle dans
+  `outils/generer_salle.py` ; le générateur vérifie que les virages ne sont pas trop serrés et écrit
+  `outils/tests/chemin_toboggan.lua`, que le testeur utilise pour faire descendre Mario tout seul.
 - Étoile des 100 pièces : `bhv_spawn_star_no_level_exit(m.marioObj, 6, true)` quand on dépasse 100 pièces.
 - Toboggan : zone 2 au terrain `TERRAIN_SLIDE` (comme la glissade de la princesse).
+
+## Retours corrigés (après la version 2)
+- Bateau refait (il était mal fait, avec des textures cassées autour de la porte).
+- Étoile de l'épave plus difficile : la cale et Mario de métal (voir l'étoile 3).
+- Toboggan refait : beaucoup plus long, plus difficile, pièces mieux placées.
+- Nuage sous la Sucette céleste (elle ne flotte plus dans le vide).
+- Le Pokey du gâteau (affichage tout rouge) remplacé par un petit Bully.
+- La pièce jaune fusionnée avec une pièce rouge sur le gâteau retirée.
+- Aide pour la dernière pièce rouge (panneau du départ et messages).
+- Étoile qui « n'apparaît pas » : c'était le mode première personne du pistolet à portails, qui
+  empêchait la cinématique de l'étoile. Corrigé dans `pistolet-portails` (la première personne se
+  coupe le temps de la cinématique).
