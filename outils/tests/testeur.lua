@@ -458,10 +458,11 @@ ajouter("mine : le tunnel ramene au carreau", function() return placer(0, 50, 62
 ajouter("mine : chute dans le ravin -> on meurt (retour devant le tableau)", function() return placer(-3250, -1000, 3000, 0, ACT_FREEFALL) end,
     devant_galerie(650, -2500), 900)
 ajouter("retour dans la Mine (apres la chute)", entrer_mine, dans(LEVEL_MINE, 1), 900)
--- La corniche du ravin : du bord jusqu'à la traverse sous le pont (pièce rouge), aller et retour
-ajouter("mine : robot sur la corniche du ravin (piece rouge sous le pont)",
-    lancer_parcours("corniche du ravin", { { -2700, -100 }, { -3015, -100 }, { -3015, 1450 }, { -3150, 1650 }, { -3250, 1792 },
-        { -3015, 1550 }, { -3015, -120 }, { -2700, -120 } }), parcours_fini, 2000)
+-- La traverse sous le pont du ravin (pièce rouge) : l'échelle du bord est se pose dessus. On lâche
+-- Mario au pied de l'échelle : il doit atterrir sur la traverse (y = -460), pas dans la lave.
+ajouter("mine : la traverse du ravin est sous l'echelle (piece rouge)", function()
+        return placer(-3080, -250, 2150, 0, ACT_FREEFALL) end,
+    function() return au_sol() and math.abs(mario().pos.y + 460) < 5 and dans(LEVEL_MINE, 1)() end, 200)
 -- Les rampes de la carrière, de haut en bas puis de bas en haut
 local CARRIERE_ROBOT = { { 2750, 3300 }, { 2750, 3000 }, { 2750, 1800 }, { 2750, -2350 }, { 4200, -2350 }, { 5050, -2350 },
     { 5050, -700 }, { 5050, 2150 }, { 3700, 2150 } }
@@ -478,7 +479,13 @@ local function wagon_fou()
     end
     return nil
 end
-ajouter("mine : le Wagonnet Fou se reveille quand on entre dans l'arene", function() return placer(4200, -1550, -1500, 0x8000, ACT_FREEFALL) end,
+ajouter("mine : le Wagonnet Fou se reveille quand on entre dans l'arene", function()
+        -- le robot de la carrière finit au bord de l'arène et a pu le réveiller : on le rendort au milieu
+        local w = wagon_fou()
+        if w ~= nil then w.oPosX, w.oPosZ, w.oAction, w.oTimer, w.oForwardVel = 4200, 0, 0, 0, 0 end
+        if w ~= nil and w.oPosZ ~= 0 then return false end
+        return placer(4200, -1550, -1500, 0x8000, ACT_FREEFALL)
+    end,
     function() local w = wagon_fou(); return w ~= nil and w.oAction == 1 end, 300)
 for coup = 1, 3 do
     ajouter("mine : le Wagonnet Fou charge et percute la roche (" .. coup .. ")", function()

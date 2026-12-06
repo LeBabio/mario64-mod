@@ -165,7 +165,7 @@ Le **quatrième tableau** de la Grande Galerie (mur droit, au fond, en face des 
 
 **Format libre :** pas de sélecteur de missions. En sautant dans le tableau, on arrive directement dans la mine, où les 7 étoiles sont toutes présentes en même temps (celles déjà prises sont transparentes). Le menu Start et la liste du lieu donnent leur nom.
 
-- **Le carreau de la mine** (dehors) : le camp des mineurs (baraques, caisses, château d'eau, rails et wagonnets), le **chevalement**, une tour de poutres de 2 500 de haut au-dessus du puits, avec une **cage d'ascenseur** (elle part quand on monte dedans), un mât, une **navette** et des marches suspendues ; la **carrière** en gradins (rampes, Whomps, l'arène du **Wagonnet Fou** au fond) ; à l'ouest un **ravin** de lave franchi par un pont de rails (une corniche en pente descend sous le pont jusqu'à la dernière pièce rouge) et deux terrils de charbon ; au nord, l'**entrée des galeries** dans la falaise.
+- **Le carreau de la mine** (dehors) : le camp des mineurs (baraques, caisses, château d'eau, rails et wagonnets), le **chevalement**, une tour de poutres de 2 500 de haut au-dessus du puits, avec une **cage d'ascenseur** (elle part quand on monte dedans), un mât, une **navette** et des marches suspendues ; la **carrière** en gradins (rampes, Whomps, l'arène du **Wagonnet Fou** au fond) ; à l'ouest un **ravin** de lave franchi par un pont de rails (une échelle descend du bord jusqu'à la traverse sous le pont, où est la dernière pièce rouge) et deux terrils de charbon ; au nord, l'**entrée des galeries** dans la falaise.
 - **Les galeries** (sous la montagne) : un tunnel boisé, la **Grande Caverne** coupée par un gouffre (pont cassé, échafaudages, corniche), le **lac de cristal** et ses îles, la **fonderie** (lave, **wagonnets qui roulent** au-dessus, Thwomps, crache-feu, Bullies, le **haut fourneau** à escalader par un escalier de pierres en colimaçon), le **fond du puits** (un bassin bien plus bas que les galeries : on remonte par des marches de bois jusqu'au quai, où une cage remonte au carreau), et derrière un **mur fissuré**, la **géode** du filon secret.
 - **Le puits** : on peut sauter dedans depuis le chevalement, on tombe jusqu'au fond de la mine (dans l'eau), et il faut remonter. Le fond du ravin et du gouffre est une **coulée de lave** qu'on voit d'en haut : qui y tombe **meurt** (on ne passe plus à travers le sol).
 
@@ -320,13 +320,19 @@ Le générateur ne gère que les textures 32×32 du jeu (plus ces images de tabl
 
 **Repères de taille :** Mario mesure environ 160 unités. Un saut simple monte d'environ 220 unités et un double saut d'environ 350.
 
-**Vérificateur automatique (`outils/verifier_niveau.py`)** : à chaque génération, chaque zone est contrôlée avant d'être écrite, et le rapport va dans `outils/rapports/`. Il signale :
-- les **faces superposées** (deux faces visibles dans le même plan, qui clignotent) ; les décalques voulus (chemin de terre sur l'herbe…) sont repérés et légèrement surélevés tout seuls ;
-- les **faces retournées** (vues de dos, donc invisibles ou noires) ;
+**Vérification complète, en une commande :** `python3 outils/verifier_tout.py`. Elle régénère tous les niveaux en réparant tout seul ce qui peut l'être, puis liste ce qui reste, zone par zone (code de sortie 1 s'il reste quelque chose). `--sans-generer` relit seulement les derniers rapports.
+
+**Vérificateur automatique (`outils/verifier_niveau.py`)** : à chaque génération, chaque zone est contrôlée avant d'être écrite, et le rapport va dans `outils/rapports/` (avec les coordonnées de chaque défaut). Il signale :
+- les **faces superposées** (deux faces visibles dans le même plan, qui clignotent). Réparation automatique : si l'une recouvre entièrement l'autre, la plus petite devient un décalque (dessinée par-dessus sans clignoter) ; sinon elle est décollée de 2 unités. Un décalque qui dépasse de la face dessous laisserait voir à travers le mur : c'est pour ça qu'il faut un recouvrement complet ;
+- les **murs à une seule face** : une paroi d'épaisseur nulle (souvent entre deux salles, ou l'encadrement d'un passage). Vue de côté, elle disparaît, et Mario la traverse par derrière. Réparation automatique : le mur est épaissi (60 unités, moins s'il y a quelque chose plus près) avec une face arrière et des tranches ; si deux parois sont dos à dos, la face recouverte est découpée pour ne garder que ce qui dépasse ;
+- les **murs trop minces** (moins de 30 d'épaisseur : Mario passe à travers) ;
+- les **faces retournées** (le devant est enfoui dans un volume plein) ;
 - les **sols chevauchés** (deux sols presque à la même hauteur) ;
-- les **murs trop fins** et les objets enterrés ou dans le vide ;
+- les objets **enterrés, dans un mur ou dans le vide** (les pièces, caisses, etc. sont reposées au sol) ;
 - les **passages trop bas** : un sol où l'on marche avec un plafond solide à moins de 160 au-dessus (Mario s'y coince).
 - les **sols ignorés par le moteur** : le jeu ne prend pas le sol le plus haut sous Mario mais le premier de sa liste, triée par la hauteur du premier sommet de chaque triangle. Un sol caché sous une rampe pouvait passer avant elle, et Mario tombait à travers la rampe. Le générateur met maintenant le sommet le plus haut en premier, et le vérificateur simule ce choix partout.
+
+Les défauts restants après réparation sont surtout des faces cachées sans effet en jeu (dessus de poteaux enfouis sous un tablier, etc.). Les **tests en jeu** complètent la vérification : `outils/tests/testeur.lua` (parcours, robots, boss) et `outils/tests/monstres.lua` (chaque monstre apparaît bien, au sol et hors des murs).
 
 Les marches de plus de 30 de haut demandent un saut (Mario vérifie les murs à 30 et 60 au-dessus de ses pieds) : on utilise des rampes à la place. Un « robot » du testeur (`lancer_parcours`) suit aussi des chemins au stick, comme un joueur, et signale chaque endroit où il bloque, tombe de haut ou se cogne.
 

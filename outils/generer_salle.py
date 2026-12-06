@@ -17,6 +17,7 @@ hauteur. Les côtés d'une pièce : "N" (z minimum), "S" (z maximum),
 """
 
 import math
+import re
 import os
 from collections import deque
 
@@ -635,6 +636,11 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
     dessins = []
     for z in zones:
         verifier_niveau.poser_au_sol(z)     # arbres, ennemis, Toads : exactement sur le terrain
+        ne, rates = verifier_niveau.epaissir_murs(z.quads, Quad)   # murs à une face -> murs pleins
+        if ne:
+            print("  Zone %d : %d mur(s) à une seule face épaissi(s)" % (z.index, ne))
+        for q, libre in rates:
+            print("  Zone %d : ATTENTION mur à une face impossible à épaissir (%s, %d de libre)" % (z.index, q.texture, libre))
         nd = verifier_niveau.decalques_auto(z.quads)   # faces dans le même plan -> décalques
         if nd:
             print("  Zone %d : %d face(s) superposée(s) passée(s) en décalque" % (z.index, nd))
@@ -1575,7 +1581,7 @@ def route():
     # Le pont de bois et ses rambardes
     z.quads += bloc(-260, 260, -40, 30, RZ0 - 100, RZ1 + 100, TEX["planches"], dessous=True)
     for x in (-250, 230):
-        z.quads += bloc(x, x + 20, 30, 130, RZ0 - 100, RZ1 + 100, TEX["rondins"])
+        z.quads += bloc(x - 20, x + 40, 30, 130, RZ0 - 100, RZ1 + 100, TEX["rondins"])   # 60 d'épaisseur
     # Le rempart du château, derrière la porte (avec créneaux et quatre tours), sur toute la largeur.
     # Mêmes briques que les murs de la cour (de l'autre côté de la porte).
     BR = TEX["brique_chateau"]
@@ -2139,9 +2145,9 @@ def cale_epave():
     c.quads += bloc(1450, 2200, -1500, 260, -900, -450, PLAF, tex_cote=SOL)
     # L'avant : la cabine du capitaine, en hauteur, ouverte sur la cale par une porte
     c.quads += bloc(-2200, -1400, -1500, 700, -900, 900, PLAF, tex_cote=SOL)
-    c.quads += bloc(-1420, -1400, 700, H, -900, -300, BOIS)
-    c.quads += bloc(-1420, -1400, 700, H, 300, 900, BOIS)
-    c.quads += bloc(-1420, -1400, 1300, H, -300, 300, BOIS)                          # porte haute (on arrive de la vergue)
+    c.quads += bloc(-1460, -1400, 700, H, -900, -300, BOIS)                         # cloison de 60
+    c.quads += bloc(-1460, -1400, 700, H, 300, 900, BOIS)
+    c.quads += bloc(-1460, -1400, 1300, H, -300, 300, BOIS)                          # porte haute (on arrive de la vergue)
     c.quads += bloc(-2050, -1700, 700, 830, -180, 180, SOL, tex_cote=BOIS)              # la table
     for (bx, bz) in ((-2050, 650), (-2050, -650), (-1700, -700)):                     # tonneaux
         c.quads += prisme(bx, bz, 110, 700, 900, PLAF, SOL, n=8)
@@ -2423,10 +2429,11 @@ def bonbons():
     z.quads += plateau(-1500, 1500, -700, 300, 5000, 7600, B("biscuit"), B("genoise"))
     z.quads += rampe(-250, 250, 4300, 5000, 0, 300, "z", B("gaufrette"), B("genoise"))
     for x in (-270, 250):                                    # rambardes en sucre d'orge
-        z.quads += rampe(x, x + 20, 4300, 5000, 110, 410, "z", B("sucre_orge"), B("sucre_orge"), epaisseur=30)
+        xr = x - 20 if x < 0 else x                          # 40 d'épaisseur (20 se traversait)
+        z.quads += rampe(xr, xr + 40, 4300, 5000, 110, 410, "z", B("sucre_orge"), B("sucre_orge"), epaisseur=30)
         for zz in (4350, 4650, 4950):
             yb = int(300 * (zz - 4300) / 700)
-            z.quads += bloc(x, x + 20, yb, yb + 110, zz - 10, zz + 10, B("sucre_orge"))
+            z.quads += bloc(xr, xr + 40, yb, yb + 110, zz - 20, zz + 20, B("sucre_orge"))
     # Corniche cachée sous le pont (pièce rouge) et sucre d'orge pour remonter
     z.quads += bloc(-260, 520, -410, -330, 4300, 4460, B("chocolat"), dessous=True)
     poteau(z, 420, 4400, -330, 330)
@@ -2964,11 +2971,9 @@ def carreau_mine():
     for x in (RX0 + 120, RX1 - 120):                                         # tréteaux
         for zz in (bz - 260, bz + 260):
             z.quads += bloc(x - 30, x + 30, LAVE_RAVIN, -60, zz - 30, zz + 30, PB)
-    z.quads += bloc(RX0 + 90, RX1 - 90, -520, -460, bz - 290, bz + 290, PB, dessous=True)   # traverse sous le pont
-    # Pour descendre à la traverse (pièce rouge) : une corniche en pente douce taillée dans la paroi
-    # est, du bord du ravin jusqu'au bout de la traverse. Pleine jusqu'à la lave (pas de dessous).
-    z.quads += rampe(RX1 - 230, RX1, bz - 290 - 1700, bz - 290, 0, -460, "z", M("gravier"), M("roche"),
-                     epaisseur=-LAVE_RAVIN + 100)
+    # La traverse sous le pont (pièce rouge) : assez large pour que l'échelle, qui descend du bord
+    # est du ravin, s'y pose (on descend l'échelle, on marche sur la traverse, on remonte)
+    z.quads += bloc(RX0 + 90, RX1 - 60, -520, -460, bz - 290, bz + 420, PB, dessous=True)
     poteau_mine(z, RX1 - 120, bz + 330, -460, 460)
     # --- Les terrils (tas de charbon) à l'ouest
     for (tx, tz, r0) in ((-5000, -1600, 900), (-4700, 3900, 700)):
@@ -3244,8 +3249,6 @@ def galeries_mine():
         o.append(obj("MODEL_NONE", x, y + 20, zz, "bhvHiddenStarTrigger"))
     for (x, y, zz) in CRISTAUX_CHANTANTS[1:4]:
         g.quads += amas_cristaux(x + 150, zz + 120, y, M("cristal_vert"), 0.5, graine=50 + int(x), solide=False)
-    for (x, y, zz) in CRISTAUX_CHANTANTS:                     # une pièce au-dessus de chaque cristal chantant
-        pieces.append((x, y + 220, zz))
     for k in range(6):                                        # pièces bleues (interrupteur des caisses)
         o.append(obj("E_MODEL_BLUE_COIN", -2400 + 400 * k, 60, 2400, "bhvHiddenBlueCoin"))
     # Pièces jaunes
@@ -3269,6 +3272,16 @@ def galeries_mine():
     for k in range(8):                                        # géode
         a = k * math.pi / 4
         pieces.append((int(gx + 300 * math.cos(a)), 60, int(gz - 700 + 300 * math.sin(a))))
+    # Une pièce posée au sol sur chaque cristal chantant (elle signale le secret), sauf s'il y a déjà
+    # une pièce tout près (jaune, rouge ou bleue)
+    deja = list(pieces)
+    for t in o:
+        mo = re.search(r"OBJECT\((E_MODEL_\w*COIN\w*),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)", t)
+        if mo:
+            deja.append((int(mo.group(2)), int(mo.group(3)), int(mo.group(4))))
+    for (x, y, zz) in CRISTAUX_CHANTANTS:
+        if not any(abs(px - x) < 350 and abs(pz - zz) < 350 and abs(py - y) < 300 for (px, py, pz) in deja):
+            pieces.append((x, y + 60, zz))
     for (x, y, zz) in pieces:
         o.append(obj("E_MODEL_YELLOW_COIN", x, y, zz, "bhvYellowCoin"))
     return g

@@ -1,26 +1,19 @@
-== mine, zone 1 : 4986 triangles (3014 solides)
--- 0 faces superposées (clignotent)
--- 0 faces retournées (le devant est dans un volume plein)
--- 0 points où deux sols se chevauchent de peu
--- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
--- 11 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
-   x 3650 z 2000 : debout sur m_gravier à -1584, le moteur prend m_gravier à -1600
-   x 4000 z 2000 : debout sur m_gravier à -1477, le moteur prend m_gravier à -1600
-   x 4250 z 2000 : debout sur m_gravier à -1400, le moteur prend m_gravier à -1600
-   x 4400 z 2000 : debout sur m_gravier à -1354, le moteur prend m_gravier à -1600
-   x 4800 z 2000 : debout sur m_gravier à -1231, le moteur prend m_gravier à -1600
-   x 4900 z -2200 : debout sur m_gravier à -800, le moteur prend m_gravier à -1200
-   x 4900 z -2150 : debout sur m_gravier à -816, le moteur prend m_gravier à -1200
-   x 4900 z -2000 : debout sur m_gravier à -862, le moteur prend m_gravier à -1200
-   x 4900 z -1600 : debout sur m_gravier à -985, le moteur prend m_gravier à -1200
-   x 4900 z -1500 : debout sur m_gravier à -1016, le moteur prend m_gravier à -1200
-   x 4900 z -1200 : debout sur m_gravier à -1108, le moteur prend m_gravier à -1200
--- 0 objets mal placés
-
-== mine, zone 2 : 3332 triangles (2496 solides)
+== mine, zone 1 : 4966 triangles (3002 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
 -- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 objets mal placés
+
+== mine, zone 2 : 3534 triangles (2646 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 objets mal placés

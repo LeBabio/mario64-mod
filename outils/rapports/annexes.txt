@@ -7,6 +7,8 @@
 -- 1 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
    x -1150 z -350 : sol snow_09008000 à 200, plafond grass_09006800 à 210
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 objets mal placés
 
 == annexes, zone 2 : 82 triangles (82 solides)
@@ -15,6 +17,8 @@
 -- 0 points où deux sols se chevauchent de peu
 -- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 objets mal placés
 
 == annexes, zone 3 : 82 triangles (82 solides)
@@ -23,14 +27,18 @@
 -- 0 points où deux sols se chevauchent de peu
 -- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 objets mal placés
 
-== annexes, zone 4 : 4990 triangles (3342 solides)
+== annexes, zone 4 : 5012 triangles (3376 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
 -- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 objets mal placés
 
 == annexes, zone 5 : 204 triangles (200 solides)
@@ -41,4 +49,6 @@
    x -550 z -2750 : sol fire_09005800 à 0, plafond c_roche à 140
    x -400 z -2750 : sol fire_09005800 à 0, plafond c_roche à 140
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 objets mal placés

@@ -4,4 +4,6 @@
 -- 0 points où deux sols se chevauchent de peu
 -- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 objets mal placés
