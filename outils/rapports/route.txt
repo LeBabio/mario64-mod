@@ -1,4 +1,4 @@
-== route, zone 1 : 15006 triangles (8288 solides)
+== route, zone 1 : 15042 triangles (8318 solides)
 -- 0 faces superposées (clignotent)
 -- 5 faces retournées (le devant est dans un volume plein)
    r_bois  normale (0.00, 1.00, 0.00)  x 870..930 y 600..600 z 10070..10130

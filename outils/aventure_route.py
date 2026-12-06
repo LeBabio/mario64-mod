@@ -794,6 +794,10 @@ def col(z):
         x0, x1 = sorted((xa, xb))
         y0, y1 = (ya, yb) if xa < xb else (yb, ya)
         z.quads += rampe(x0, x1, z0, z1, y0, y1, "x", R("chemin"), R("pierre"), epaisseur=yb - ya + 40)
+        # palier plein au haut de la rampe : on y tourne vers la terrasse sans tomber du bout
+        # (avant, la rampe finissait en pointe à l'angle et Mario s'accrochait au rebord)
+        px0, px1 = (xb - 400, xb) if xb < xa else (xb, xb + 400)
+        z.quads += bloc(px0, px1, ya, yb, z0, z1, R("chemin"), tex_cote=R("pierre"))
         # parapet côté vide
         DONNEES["rampes"].append((xa, ya, xb, yb, (z0 + z1) // 2))
     # Le chemin sur les terrasses (dessin) : du haut de chaque rampe au bas de la suivante
