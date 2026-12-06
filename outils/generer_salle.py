@@ -2851,7 +2851,9 @@ def carreau_mine():
     z.quads += rect("x", RX1, Z0, Z1, -2600, 0, (-1, 0, 0), M("roche"))
     z.quads += rect("z", Z0, RX0, RX1, -2600, 0, (0, 0, 1), M("roche"))
     z.quads += rect("z", Z1, RX0, RX1, -2600, 0, (0, 0, -1), M("roche"))
-    z.quads += rect("y", -2600, RX0, RX1, Z0, Z1, (0, 1, 0), M("roche_sombre"))
+    for qq in rect("y", -2600, RX0, RX1, Z0, Z1, (0, 1, 0), M("roche_sombre")):   # le fond (décor) : on tombe, on meurt
+        qq.solide = False
+        z.quads.append(qq)
     bz = 1792
     z.quads += bloc(RX0, RX1, -60, 0, bz - 300, bz + 300, PL, tex_cote=PB, dessous=True)
     z.quads += voie(RX0 - 100, RX1 + 100, bz - 256, bz + 256, 0, "eo")
@@ -2867,7 +2869,7 @@ def carreau_mine():
 
     # --- Objets -------------------------------------------------------------------------
     o += [
-        obj("E_MODEL_STAR", px, 2650, pz + 280, "bhvStar", 1 << 24),                       # 1. le sommet du chevalement
+        obj("E_MODEL_STAR", px, 2650, pz + 360, "bhvStar", 1 << 24),                       # 1. le sommet du chevalement (devant la roue)
         obj("E_MODEL_WHOMP", (R3[0] + R3[1]) // 2, -1600, R3[2] + 1400, "bhvWhompKingBoss", 2 << 24),   # 2. le Roi Whomp
         obj("MODEL_NONE", 0, 300, 2600, "bhvHiddenRedCoinStar", 5 << 24),           # 5. les pépites rouges
         obj("E_MODEL_WOODEN_SIGNPOST", 450, 0, 5000, "bhvStaticObject", 0, 20),
@@ -2978,10 +2980,13 @@ def galeries_mine():
                                  ("N", 0, 0, 800, 700, 0), ("N", MUR_FISSURE[0], 0, 600, 600, 0)])
     g.quads += rect("y", 0, X0, X1, G1, Z1, (0, 1, 0), M("gravier"))
     g.quads += rect("y", 0, X0, X1, Z0, G0, (0, 1, 0), M("gravier"))
-    # Le gouffre : parois jusqu'à -3 000
+    # Le gouffre : parois jusqu'à -3 000 (sous le sol seulement : au-dessus, c'est le mur de la caverne,
+    # deux murs au même endroit clignoteraient). Le fond est un décor : on tombe, on meurt.
     g.quads += rect("z", G0, X0, X1, -3000, 0, (0, 0, 1), RS) + rect("z", G1, X0, X1, -3000, 0, (0, 0, -1), RS)
-    g.quads += rect("x", X0, G0, G1, -3000, 2600, (1, 0, 0), RS) + rect("x", X1, G0, G1, -3000, 2600, (-1, 0, 0), RS)
-    g.quads += rect("y", -3000, X0, X1, G0, G1, (0, 1, 0), RS)
+    g.quads += rect("x", X0, G0, G1, -3000, 0, (1, 0, 0), RS) + rect("x", X1, G0, G1, -3000, 0, (-1, 0, 0), RS)
+    for qq in rect("y", -3000, X0, X1, G0, G1, (0, 1, 0), RS):
+        qq.solide = False
+        g.quads.append(qq)
     # Le pont de rails, cassé au milieu, sur ses tréteaux
     for (za, zb) in ((G0, 700), (900, G1)):
         g.quads += bloc(-2048, -1536, -80, 0, za, zb, PL, tex_cote=PB, dessous=True)
@@ -3061,15 +3066,24 @@ def galeries_mine():
         g.quads += amas_cristaux(x, z_, -1400 if z_ < 0 else -1500, M("cristal_rose"), 0.8, graine=40)
 
     # --- Le fond du puits (nord) -------------------------------------------------------
-    g.quads += piece(-900, 900, -1000, 2600, -4400, Z0, ouvertures=[("S", 0, 0, 800, 700, 0), ("E", -3550, 2000, 300, 350, 400)],
+    # Le bassin est bien plus bas que les galeries (eau à -1 300) : qui tombe dans le puits doit
+    # remonter par les marches de bois du mur ouest jusqu'au quai (y = 0), où sont la cage et la
+    # sortie vers la caverne.
+    PUITS_EAU = -1300
+    g.quads += piece(-900, 900, -2200, 2600, -4400, Z0, ouvertures=[("S", 0, 0, 800, 700, 0), ("E", -3550, 2000, 300, 350, 400)],
                      tex_sol=RS, tex_mur=RS, tex_plafond=RS)
     g.quads.append(Quad([(-300, 2598, -3900), (300, 2598, -3900), (300, 2598, -3300), (-300, 2598, -3300)], (0, -1, 0), RS,
                         solide=False, sombre=True))                                   # l'ouverture du puits, là-haut
-    g.quads += bloc(-900, 900, -1000, 0, -3000, Z0, M("gravier"), tex_cote=RS)       # le quai
+    g.quads += bloc(-900, 900, -2200, 0, -3000, Z0, M("gravier"), tex_cote=RS)       # le quai
+    g.quads += bloc(-900, 900, -2200, PUITS_EAU + 100, -4400, -4150, M("gravier"), tex_cote=RS)   # la margelle du fond
+    for k in range(5):                                                                # les marches du mur ouest
+        za = -4100 + 200 * k
+        g.quads += bloc(-900, -560, -2200, -1000 + 200 * k, za, za + 180, PL, tex_cote=PB)
+        pieces.append((-730, -1000 + 200 * k + 40, za + 90))
     for ny in (1, -1):
-        g.quads.append(Quad([(-900, -60, -4400), (900, -60, -4400), (900, -60, -3000), (-900, -60, -3000)], (0, ny, 0),
-                            TEX["eau"], solide=False, transparent=True))
-    g.eaux.append((-900, -4400, 900, -3000, -60))
+        g.quads.append(Quad([(-900, PUITS_EAU, -4400), (900, PUITS_EAU, -4400), (900, PUITS_EAU, -3000), (-900, PUITS_EAU, -3000)],
+                            (0, ny, 0), TEX["eau"], solide=False, transparent=True))
+    g.eaux.append((-900, -4400, 900, -3000, PUITS_EAU))
     g.quads += bloc(300, 900, 1940, 2000, -3800, -3300, PL, tex_cote=PB, dessous=True)  # palier du haut (cage)
     o.append(obj("MODEL_NONE", 1200, 2000, -3550, "bhvWarp", (15 << 24) | (0x23 << 16)))
     o.append(obj("MODEL_NONE", 0, 2200, -3700, "bhvSpinAirborneWarp", 0x20 << 16, 180))

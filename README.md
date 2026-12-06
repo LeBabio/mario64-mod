@@ -163,15 +163,15 @@ Les textures dessinées pour ce niveau (chacune répétée 2 × 2) :
 ### La Mine de Cristal (7 étoiles) : un grand niveau en deux parties
 Le **quatrième tableau** de la Grande Galerie (mur droit, au fond, en face des Collines ; il faut **25 étoiles**) mène dans une vieille mine de cristal abandonnée, au pied d'une montagne. Toutes ses textures sont dessinées pour le mod (roche, gravier, poutres, planches, rails, tôle rouillée, tôle ondulée, charbon, filons dorés, cristaux bleus, roses et verts, roche fissurée, briques du haut fourneau, strates de la carrière). La conception complète est dans [`docs/mine_conception.md`](docs/mine_conception.md).
 
-**Le sélecteur de missions :** en sautant dans le tableau, un sélecteur dessiné par le mod s'ouvre (stick haut/bas ou croix, **A** pour choisir) avec les 7 étoiles et leur nom. Celui du jeu ne peut pas servir ici : il afficherait une étoile du jeu d'origine comme première mission.
+**Format libre :** pas de sélecteur de missions. En sautant dans le tableau, on arrive directement dans la mine, où les 7 étoiles sont toutes présentes en même temps (celles déjà prises sont transparentes). Le menu Start et la liste du lieu donnent leur nom.
 
 - **Le carreau de la mine** (dehors) : le camp des mineurs (baraques, caisses, château d'eau, rails et wagonnets), le **chevalement**, une tour de poutres de 2 500 de haut au-dessus du puits, avec une **cage d'ascenseur** (elle part quand on monte dedans), un mât, une **navette** et des marches suspendues ; la **carrière** en gradins (rampes, Whomps, le **Roi Whomp** au fond) ; à l'ouest un **ravin** franchi par un pont de rails et deux terrils de charbon ; au nord, l'**entrée des galeries** dans la falaise.
-- **Les galeries** (sous la montagne) : un tunnel boisé, la **Grande Caverne** coupée par un gouffre (pont cassé, échafaudages, corniche), le **lac de cristal** et ses îles, la **fonderie** (lave, **wagonnets qui roulent** au-dessus, Thwomps, crache-feu, Bullies, le **haut fourneau** à escalader), le **fond du puits** (un bassin, et une cage qui remonte au carreau), et derrière un **mur fissuré**, la **géode** du filon secret.
-- **Le puits** : on peut sauter dedans depuis le chevalement, on tombe jusqu'au fond de la mine (dans l'eau). Au fond du ravin ou du gouffre, on revient au bord en perdant un peu d'énergie.
+- **Les galeries** (sous la montagne) : un tunnel boisé, la **Grande Caverne** coupée par un gouffre (pont cassé, échafaudages, corniche), le **lac de cristal** et ses îles, la **fonderie** (lave, **wagonnets qui roulent** au-dessus, Thwomps, crache-feu, Bullies, le **haut fourneau** à escalader), le **fond du puits** (un bassin bien plus bas que les galeries : on remonte par des marches de bois jusqu'au quai, où une cage remonte au carreau), et derrière un **mur fissuré**, la **géode** du filon secret.
+- **Le puits** : on peut sauter dedans depuis le chevalement, on tombe jusqu'au fond de la mine (dans l'eau), et il faut remonter. Qui tombe dans le ravin ou dans le gouffre **meurt**, comme dans le jeu.
 
 | Mission | Où, et ce qu'il faut faire |
 |---|---|
-| 1. Le sommet du chevalement | cage d'ascenseur, mât, navette, marches suspendues ; l'étoile est sur le plancher du sommet, sous la grande roue de la poulie |
+| 1. Le sommet du chevalement | cage d'ascenseur, mât, navette, marches suspendues ; l'étoile est sur le plancher du sommet, devant la grande roue de la poulie |
 | 2. Le Roi Whomp de la carrière | descendre la carrière par les rampes et battre le Roi Whomp (pilonnage sur son dos) ; il parle français |
 | 3. Les cristaux chantants | 5 cristaux cachés dans les galeries (caverne, échafaudages, gouffre, lac, fonderie) ; l'étoile apparaît au-dessus du lac |
 | 4. Le haut fourneau | traverser la fonderie sur les wagonnets, passer les Thwomps, grimper le haut fourneau |

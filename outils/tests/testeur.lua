@@ -403,7 +403,11 @@ ajouter("mine : l'etoile n0 de BITFS n'est pas touchee", function() return true 
 ajouter("mine : chute dans le puits -> fond de la mine", function() return placer(0, 300, -1300, 0, ACT_FREEFALL) end,
     dans(LEVEL_MINE, 2), 600)
 ajouter("mine : on tombe dans l'eau du puits", function() return true end,
-    function() return (mario().action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED or (mario().pos.y < 10 and mario().pos.z < -3000) end, 400)
+    function() return (mario().action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED or (mario().pos.y < -1100 and mario().pos.z < -3000) end, 400)
+ajouter("mine : le fond du puits est bien plus bas que les galeries", function() return true end,
+    function() return mario().pos.y < -1000 end, 30)
+ajouter("mine : les marches du puits remontent au quai", function() return placer(-730, -100, -3210, 0, ACT_FREEFALL) end,
+    function() return au_sol() and math.abs(mario().pos.y + 200) < 5 end, 200)
 ajouter("mine : la cage du puits remonte Mario", function()
         local c = plateforme_proche("cage_mine_geo", 600, -3150)
         return placer(c.oPosX, c.oPosY + 60, c.oPosZ, 0, ACT_FREEFALL)
@@ -423,9 +427,10 @@ ajouter("etoile n6 (filon) enregistree", function() return true end, bit_etoile(
 ajouter("retour dans la Mine", entrer_mine, dans(LEVEL_MINE, 1), 900)
 ajouter("mine : galeries -> carreau par le tunnel", function() return placer(-1800, 50, -3950, 0x8000, ACT_FREEFALL) end, dans(LEVEL_MINE, 2), 400)
 ajouter("mine : le tunnel ramene au carreau", function() return placer(0, 50, 6200, 0, ACT_FREEFALL) end, dans(LEVEL_MINE, 1), 400)
-ajouter("mine : chute dans le ravin -> remonte au bord", function() return placer(-3250, -1000, 3000, 0, ACT_FREEFALL) end,
-    function() return dans(LEVEL_MINE, 1)() and mario().pos.y > -100 and mario().pos.x > -2800 end, 300)
-ajouter("mine : etoile du chevalement -> retour devant le tableau", function() return placer(0, 2650, -1020, 0) end,
+ajouter("mine : chute dans le ravin -> on meurt (retour devant le tableau)", function() return placer(-3250, -1000, 3000, 0, ACT_FREEFALL) end,
+    devant_galerie(650, -2500), 900)
+ajouter("retour dans la Mine (apres la chute)", entrer_mine, dans(LEVEL_MINE, 1), 900)
+ajouter("mine : etoile du chevalement -> retour devant le tableau", function() return placer(0, 2650, -940, 0) end,
     devant_galerie(650, -2500), 900)
 ajouter("etoile n1 (chevalement) enregistree", function() return true end, bit_etoile(COURSE_BITFS, 1), 30)
 -- Easter egg : le couloir de Bowser. Saut en longueur par-dessus la trappe, à travers le mur

@@ -2,8 +2,8 @@
 
 Le quatrième tableau de la Grande Galerie (mur est, en face des Collines Sucrées, **25 étoiles**).
 Un grand niveau en deux parties : **le carreau de la mine**, dehors, au pied de la montagne, et **les
-galeries**, sous la montagne. Comme les Collines Sucrées : un sélecteur de missions, 6 missions et une
-7ᵉ étoile pour les 100 pièces.
+galeries**, sous la montagne. En **format libre** : pas de sélecteur de missions, les 7 étoiles (dont celle des
+100 pièces) sont là en même temps ; celles déjà prises sont transparentes.
 
 ## L'idée
 Une vieille mine de cristal abandonnée. Dehors, le camp des mineurs : baraques, rails, wagonnets, une
@@ -94,8 +94,7 @@ Chaque région a sa mécanique, et plusieurs sont nouvelles dans le mod :
 | 6 | **Le filon secret** | Un panneau parle d'un filon de cristal « derrière la roche fissurée ». Il faut prendre une Bob-omb et la lancer contre le mur fissuré : il saute, et derrière, l'étoile brille au fond d'une géode. |
 | 7 | **100 pièces** | Pièces jaunes, rouges, ennemis, et des pièces bleues (interrupteur caché dans la galerie d'entrée). |
 
-Comme dans les Collines, toutes les étoiles sont prenables quelle que soit la mission choisie : le
-sélecteur sert à choisir son objectif et à voir les étoiles déjà trouvées.
+Toutes les étoiles sont prenables à chaque visite, dans l'ordre qu'on veut.
 
 ## Ennemis
 - Carreau : Goombas et Bob-ombs dans le camp, Fly Guys autour du chevalement, Whomps sur les
@@ -114,9 +113,8 @@ mod.
   Les six missions prennent les étoiles n°1 à 6 du cours « Bowser dans la lave » (BITFS), dont le
   jeu d'origine n'utilise que l'étoile n°0 ; l'étoile des 100 pièces prend l'étoile n°1 du cours
   « Bowser dans le monde des ténèbres » (BITDW). Toutes comptent dans le total.
-- **Le sélecteur** : celui du jeu afficherait l'étoile n°0 du cours (celle de Bowser) comme
-  première mission ; la mine a donc son propre sélecteur (dessiné par le mod, même principe :
-  les 7 étoiles, le nom des missions, on choisit avec le stick et A).
+- **Pas de sélecteur** : la mine est en format libre (comme les futurs niveaux de l'aventure). On
+  y entre directement, avec toutes ses étoiles.
 - **Les mécaniques** : cage d'ascenseur, wagonnets et mur fissuré sont des objets du mod (avec
   collision), comme les gaufrettes mobiles des Collines. Le mur saute quand une explosion a lieu
   près de lui. Les cristaux chantants sont les « secrets » du jeu (comme les 5 caisses de l'Arsenal).
