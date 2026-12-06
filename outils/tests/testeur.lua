@@ -8,6 +8,7 @@ LEVEL_GLACIER = 53
 LEVEL_FONTAINE = 54
 LEVEL_ANNEXES = 55
 LEVEL_BONBONS = 56
+LEVEL_MINE = 57
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -357,6 +358,60 @@ ajouter("fontaine : poche d'air de la grotte", function() return placer(200, -10
 ajouter("fontaine : etoile de la grotte -> cour", function() return placer(720, -945, -2840, 0, ACT_IDLE) end,
     dans(LEVEL_CASTLE_COURTYARD, 1), 900)
 ajouter("etoile n3 de la fontaine enregistree", function() return true end, bit_etoile(COURSE_WMOTR, 3), 30)
+
+-- La Mine de Cristal (quatrieme tableau, mur est de la galerie). Le selecteur de la mine est coupe
+-- (disableActs). Ses etoiles : n1 a 6 de BITFS, et n1 de BITDW pour les 100 pieces.
+local function entrer_mine() return placer(860, 260, -2500, 0x4000) end
+local function mario() return gMarioStates[0] end
+ajouter("galerie (quatrieme tableau)", function() warp_to_warpnode(LEVEL_GALERIE, 1, 0, 0x09); return true end, dans(LEVEL_GALERIE, 1))
+ajouter("saut dans le tableau de la Mine", entrer_mine, dans(LEVEL_MINE, 1), 900)
+ajouter("mine : cage et navette posees", function() return true end, function()
+        return plateforme_proche("cage_mine_geo", 700, -1300) ~= nil and plateforme_proche("plateau_tour_geo", -350, -2000) ~= nil end, 120)
+ajouter("mine : position de l'etoile du Roi Whomp", function() return true end,
+    function() return gLevelValues.starPositions.KingWhompStarPos.x == 4200 end, 60)
+ajouter("mine : la cage monte Mario au palier 1", function()
+        local c = plateforme_proche("cage_mine_geo", 700, -1300)
+        return placer(c.oPosX, c.oPosY + 60, c.oPosZ, 0, ACT_FREEFALL)
+    end, function() return mario().pos.y > 680 and math.abs(mario().pos.x - 700) < 200 and au_sol() end, 400)
+ajouter("mine : la navette du chevalement monte au palier 3", function()
+        local c = plateforme_proche("plateau_tour_geo", -350, -2000)
+        return placer(c.oPosX, c.oPosY + 50, c.oPosZ, 0, ACT_FREEFALL)
+    end, function() return mario().pos.y > 1850 and math.abs(mario().pos.z + 2000) < 200 and au_sol() end, 400)
+ajouter("mine : 100 pieces -> etoile (sans sortir)", function() mario().numCoins = 100; return true end, function()
+        local e = obj_get_first_with_behavior_id(id_bhvSpawnedStarNoLevelExit)
+        if e ~= nil and e.oTimer > 60 then placer(e.oPosX, e.oPosY, e.oPosZ, 0, ACT_FREEFALL) end
+        return bit_etoile(COURSE_BITDW, 1)() and gNetworkPlayers[0].currLevelNum == LEVEL_MINE
+    end, 900)
+ajouter("mine : l'etoile n0 de BITFS n'est pas touchee", function() return true end,
+    function() return not bit_etoile(COURSE_BITFS, 0)() end, 30)
+ajouter("mine : chute dans le puits -> fond de la mine", function() return placer(0, 300, -1300, 0, ACT_FREEFALL) end,
+    dans(LEVEL_MINE, 2), 600)
+ajouter("mine : on tombe dans l'eau du puits", function() return true end,
+    function() return (mario().action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED or (mario().pos.y < 10 and mario().pos.z < -3000) end, 400)
+ajouter("mine : la cage du puits remonte Mario", function()
+        local c = plateforme_proche("cage_mine_geo", 600, -3150)
+        return placer(c.oPosX, c.oPosY + 60, c.oPosZ, 0, ACT_FREEFALL)
+    end, function() return mario().pos.y > 1980 and au_sol() end, 500)
+ajouter("mine : sortie du haut du puits -> carreau", function() return placer(1150, 2050, -3550, 0x4000, ACT_FREEFALL) end,
+    function() return dans(LEVEL_MINE, 1)() and math.abs(mario().pos.z + 400) < 400 end, 400)
+ajouter("mine : entree des galeries", function() return placer(-1800, 50, -3950, 0x8000, ACT_FREEFALL) end, dans(LEVEL_MINE, 2), 400)
+ajouter("mine : le mur fissure ferme le filon", function() return placer(-2300, 50, -2200, 0x8000, ACT_IDLE) end,
+    function() return plateforme_proche("mur_fissure_geo", -2300, -2600) ~= nil end, 120)
+ajouter("mine : une explosion fait sauter le mur", function()
+        spawn_non_sync_object(id_bhvExplosion, E_MODEL_EXPLOSION, -2300, 150, -2400, nil)
+        return true
+    end, function() return plateforme_proche("mur_fissure_geo", -2300, -2600) == nil end, 200)
+ajouter("mine : etoile du filon -> retour devant le tableau", function() return placer(-2300, 260, -3300, 0) end,
+    devant_galerie(650, -2500), 900)
+ajouter("etoile n6 (filon) enregistree", function() return true end, bit_etoile(COURSE_BITFS, 6), 30)
+ajouter("retour dans la Mine", entrer_mine, dans(LEVEL_MINE, 1), 900)
+ajouter("mine : galeries -> carreau par le tunnel", function() return placer(-1800, 50, -3950, 0x8000, ACT_FREEFALL) end, dans(LEVEL_MINE, 2), 400)
+ajouter("mine : le tunnel ramene au carreau", function() return placer(0, 50, 6200, 0, ACT_FREEFALL) end, dans(LEVEL_MINE, 1), 400)
+ajouter("mine : chute dans le ravin -> remonte au bord", function() return placer(-3250, -1000, 3000, 0, ACT_FREEFALL) end,
+    function() return dans(LEVEL_MINE, 1)() and mario().pos.y > -100 and mario().pos.x > -2800 end, 300)
+ajouter("mine : etoile du chevalement -> retour devant le tableau", function() return placer(0, 2650, -1020, 0) end,
+    devant_galerie(650, -2500), 900)
+ajouter("etoile n1 (chevalement) enregistree", function() return true end, bit_etoile(COURSE_BITFS, 1), 30)
 
 local suiviL, suiviA, frame = -1, -1, 0
 hook_event(HOOK_ON_WARP, function(t, l, a, n, arg) log(string.format("  (warp type=%d niveau=%d zone=%d noeud=0x%X arg=%d)", t, l, a, n, arg)) end)

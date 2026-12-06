@@ -90,6 +90,22 @@ Texture tableau_iles_3[] = {
 #include "levels/galerie/tableau_iles_3.rgba16.inc.c"
 };
 
+Texture tableau_mine_0[] = {
+#include "levels/galerie/tableau_mine_0.rgba16.inc.c"
+};
+
+Texture tableau_mine_1[] = {
+#include "levels/galerie/tableau_mine_1.rgba16.inc.c"
+};
+
+Texture tableau_mine_2[] = {
+#include "levels/galerie/tableau_mine_2.rgba16.inc.c"
+};
+
+Texture tableau_mine_3[] = {
+#include "levels/galerie/tableau_mine_3.rgba16.inc.c"
+};
+
 Lights1 galerie_z1_lights = gdSPDefLights1(
 	0x7F, 0x7F, 0x7F,
 	0xFE, 0xFE, 0xFE, 0x28, 0x28, 0x28);
@@ -1464,7 +1480,7 @@ Gfx mat_galerie_z1_11[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx galerie_z1_vtx_12[192] = {
+Vtx galerie_z1_vtx_12[256] = {
 	{{{-900, 610, -540}, 0, {-3600, -2160}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-876, 610, -540}, 0, {-3504, -2160}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-876, 610, -960}, 0, {-3504, -3840}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -1657,6 +1673,70 @@ Vtx galerie_z1_vtx_12[192] = {
 	{{{-876, 220, -2290}, 0, {-3504, -880}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{-876, 580, -2290}, 0, {-3504, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{-900, 580, -2290}, 0, {-3600, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{876, 610, -2290}, 0, {3504, -9160}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{900, 610, -2290}, 0, {3600, -9160}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{900, 610, -2710}, 0, {3600, -10840}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{876, 610, -2710}, 0, {3504, -10840}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{876, 580, -2710}, 0, {-10840, -2320}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 580, -2290}, 0, {-9160, -2320}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 610, -2290}, 0, {-9160, -2440}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 610, -2710}, 0, {-10840, -2440}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 610, -2710}, 0, {3504, -2440}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{900, 610, -2710}, 0, {3600, -2440}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{900, 580, -2710}, 0, {3600, -2320}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{876, 580, -2710}, 0, {3504, -2320}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{876, 580, -2290}, 0, {3504, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{900, 580, -2290}, 0, {3600, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{900, 610, -2290}, 0, {3600, -2440}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{876, 610, -2290}, 0, {3504, -2440}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{876, 220, -2290}, 0, {3504, -9160}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{900, 220, -2290}, 0, {3600, -9160}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{900, 220, -2710}, 0, {3600, -10840}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{876, 220, -2710}, 0, {3504, -10840}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{876, 190, -2710}, 0, {-10840, -760}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 190, -2290}, 0, {-9160, -760}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 220, -2290}, 0, {-9160, -880}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 220, -2710}, 0, {-10840, -880}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 220, -2710}, 0, {3504, -880}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{900, 220, -2710}, 0, {3600, -880}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{900, 190, -2710}, 0, {3600, -760}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{876, 190, -2710}, 0, {3504, -760}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{876, 190, -2290}, 0, {3504, -760}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{900, 190, -2290}, 0, {3600, -760}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{900, 220, -2290}, 0, {3600, -880}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{876, 220, -2290}, 0, {3504, -880}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{876, 580, -2680}, 0, {3504, -10720}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{900, 580, -2680}, 0, {3600, -10720}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{900, 580, -2710}, 0, {3600, -10840}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{876, 580, -2710}, 0, {3504, -10840}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{876, 220, -2710}, 0, {-10840, -880}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 220, -2680}, 0, {-10720, -880}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 580, -2680}, 0, {-10720, -2320}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 580, -2710}, 0, {-10840, -2320}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 580, -2710}, 0, {3504, -2320}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{900, 580, -2710}, 0, {3600, -2320}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{900, 220, -2710}, 0, {3600, -880}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{876, 220, -2710}, 0, {3504, -880}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{876, 220, -2680}, 0, {3504, -880}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{900, 220, -2680}, 0, {3600, -880}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{900, 580, -2680}, 0, {3600, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{876, 580, -2680}, 0, {3504, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{876, 580, -2290}, 0, {3504, -9160}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{900, 580, -2290}, 0, {3600, -9160}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{900, 580, -2320}, 0, {3600, -9280}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{876, 580, -2320}, 0, {3504, -9280}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{876, 220, -2320}, 0, {-9280, -880}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 220, -2290}, 0, {-9160, -880}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 580, -2290}, 0, {-9160, -2320}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 580, -2320}, 0, {-9280, -2320}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{876, 580, -2320}, 0, {3504, -2320}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{900, 580, -2320}, 0, {3600, -2320}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{900, 220, -2320}, 0, {3600, -880}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{876, 220, -2320}, 0, {3504, -880}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{876, 220, -2290}, 0, {3504, -880}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{900, 220, -2290}, 0, {3600, -880}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{900, 580, -2290}, 0, {3600, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{876, 580, -2290}, 0, {3504, -2320}, {0x00, 0x00, 0x7F, 0xFF}}},
 };
 
 Gfx galerie_z1_tri_12[] = {
@@ -1760,6 +1840,42 @@ Gfx galerie_z1_tri_12[] = {
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
 	gsSPVertex(galerie_z1_vtx_12 + 176, 16, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSP1Triangle(8, 9, 10, 0),
+	gsSP1Triangle(8, 10, 11, 0),
+	gsSP1Triangle(12, 13, 14, 0),
+	gsSP1Triangle(12, 14, 15, 0),
+	gsSPVertex(galerie_z1_vtx_12 + 192, 16, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSP1Triangle(8, 9, 10, 0),
+	gsSP1Triangle(8, 10, 11, 0),
+	gsSP1Triangle(12, 13, 14, 0),
+	gsSP1Triangle(12, 14, 15, 0),
+	gsSPVertex(galerie_z1_vtx_12 + 208, 16, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSP1Triangle(8, 9, 10, 0),
+	gsSP1Triangle(8, 10, 11, 0),
+	gsSP1Triangle(12, 13, 14, 0),
+	gsSP1Triangle(12, 14, 15, 0),
+	gsSPVertex(galerie_z1_vtx_12 + 224, 16, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSP1Triangle(8, 9, 10, 0),
+	gsSP1Triangle(8, 10, 11, 0),
+	gsSP1Triangle(12, 13, 14, 0),
+	gsSP1Triangle(12, 14, 15, 0),
+	gsSPVertex(galerie_z1_vtx_12 + 240, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -1973,6 +2089,102 @@ Gfx mat_galerie_z1_20[] = {
 	gsSPEndDisplayList(),
 };
 
+Vtx galerie_z1_vtx_21[4] = {
+	{{{898, 400, -2680}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 400, -2500}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 580, -2500}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 580, -2680}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx galerie_z1_tri_21[] = {
+	gsSPVertex(galerie_z1_vtx_21 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_galerie_z1_21[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_mine_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(galerie_z1_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx galerie_z1_vtx_22[4] = {
+	{{{898, 400, -2500}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 400, -2320}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 580, -2320}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 580, -2500}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx galerie_z1_tri_22[] = {
+	gsSPVertex(galerie_z1_vtx_22 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_galerie_z1_22[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_mine_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(galerie_z1_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx galerie_z1_vtx_23[4] = {
+	{{{898, 220, -2680}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 220, -2500}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 400, -2500}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 400, -2680}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx galerie_z1_tri_23[] = {
+	gsSPVertex(galerie_z1_vtx_23 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_galerie_z1_23[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_mine_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(galerie_z1_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx galerie_z1_vtx_24[4] = {
+	{{{898, 220, -2500}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 220, -2320}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 400, -2320}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{898, 400, -2500}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx galerie_z1_tri_24[] = {
+	gsSPVertex(galerie_z1_vtx_24 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_galerie_z1_24[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_mine_3, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(galerie_z1_lights),
+	gsSPEndDisplayList(),
+};
+
 Gfx galerie_z1_dl[] = {
 	gsSPDisplayList(mat_galerie_z1_0),
 	gsSPDisplayList(galerie_z1_tri_0),
@@ -2016,6 +2228,14 @@ Gfx galerie_z1_dl[] = {
 	gsSPDisplayList(galerie_z1_tri_19),
 	gsSPDisplayList(mat_galerie_z1_20),
 	gsSPDisplayList(galerie_z1_tri_20),
+	gsSPDisplayList(mat_galerie_z1_21),
+	gsSPDisplayList(galerie_z1_tri_21),
+	gsSPDisplayList(mat_galerie_z1_22),
+	gsSPDisplayList(galerie_z1_tri_22),
+	gsSPDisplayList(mat_galerie_z1_23),
+	gsSPDisplayList(galerie_z1_tri_23),
+	gsSPDisplayList(mat_galerie_z1_24),
+	gsSPDisplayList(galerie_z1_tri_24),
 	gsSPEndDisplayList(),
 };
 

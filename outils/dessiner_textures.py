@@ -728,7 +728,9 @@ CHATEAU = {
 DOSSIER_CHATEAU = os.path.join(RACINE, "levels", "galerie")
 
 # Textures copiées dans le dossier d'un acteur (les plateformes mobiles en ont besoin).
-ACTEURS = {"gaufrette_mobile": ["gaufrette", "genoise"], "plateau_tour": ["c_planches", "c_tour"]}
+ACTEURS = {"gaufrette_mobile": ["gaufrette", "genoise"], "plateau_tour": ["c_planches", "c_tour"],
+           "cage_mine": ["m_tole", "m_poutre"], "wagonnet": ["m_tole", "m_charbon"],
+           "roue_poulie": ["m_poutre", "m_tole"], "mur_fissure": ["m_fissure"]}
 
 
 def planche(images, chemin):

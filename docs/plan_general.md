@@ -19,7 +19,7 @@ Les portes de retour (à l'intérieur des salles) sont toutes des portes de bois
 2e étage ......... (prévu) un grand niveau-tableau de fin, ~60 étoiles
 1er étage ........ salle d'essai 2 (salle ronde) → (prévu) un niveau, ~40 étoiles
 Rez-de-chaussée .. Grande Galerie (3 tableaux + 4 salles), Tour, Arsenal, salle secrète
-                   4e tableau de la galerie : la Mine de Cristal (25 étoiles, en construction)
+                   4e tableau de la galerie : la Mine de Cristal (25 étoiles)
 Sous-sol ......... salle d'essai 3 (salle de l'est) → (prévu) un niveau, ~30 étoiles
 Cour ............. Fontaine aux étoiles, route du château (et sa grotte)
                    (prévu) au bout de la route, le portail fermé → un niveau, ~80 étoiles

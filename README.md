@@ -160,7 +160,32 @@ Les textures dessinées pour ce niveau (chacune répétée 2 × 2) :
 
 ![Textures des Collines Sucrées](docs/textures_bonbons.png)
 
-Au total, le mod ajoute **24 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière).
+### La Mine de Cristal (7 étoiles) : un grand niveau en deux parties
+Le **quatrième tableau** de la Grande Galerie (mur droit, au fond, en face des Collines ; il faut **25 étoiles**) mène dans une vieille mine de cristal abandonnée, au pied d'une montagne. Toutes ses textures sont dessinées pour le mod (roche, gravier, poutres, planches, rails, tôle rouillée, tôle ondulée, charbon, filons dorés, cristaux bleus, roses et verts, roche fissurée, briques du haut fourneau, strates de la carrière). La conception complète est dans [`docs/mine_conception.md`](docs/mine_conception.md).
+
+**Le sélecteur de missions :** en sautant dans le tableau, un sélecteur dessiné par le mod s'ouvre (stick haut/bas ou croix, **A** pour choisir) avec les 7 étoiles et leur nom. Celui du jeu ne peut pas servir ici : il afficherait une étoile du jeu d'origine comme première mission.
+
+- **Le carreau de la mine** (dehors) : le camp des mineurs (baraques, caisses, château d'eau, rails et wagonnets), le **chevalement**, une tour de poutres de 2 500 de haut au-dessus du puits, avec une **cage d'ascenseur** (elle part quand on monte dedans), un mât, une **navette** et des marches suspendues ; la **carrière** en gradins (rampes, Whomps, le **Roi Whomp** au fond) ; à l'ouest un **ravin** franchi par un pont de rails et deux terrils de charbon ; au nord, l'**entrée des galeries** dans la falaise.
+- **Les galeries** (sous la montagne) : un tunnel boisé, la **Grande Caverne** coupée par un gouffre (pont cassé, échafaudages, corniche), le **lac de cristal** et ses îles, la **fonderie** (lave, **wagonnets qui roulent** au-dessus, Thwomps, crache-feu, Bullies, le **haut fourneau** à escalader), le **fond du puits** (un bassin, et une cage qui remonte au carreau), et derrière un **mur fissuré**, la **géode** du filon secret.
+- **Le puits** : on peut sauter dedans depuis le chevalement, on tombe jusqu'au fond de la mine (dans l'eau). Au fond du ravin ou du gouffre, on revient au bord en perdant un peu d'énergie.
+
+| Mission | Où, et ce qu'il faut faire |
+|---|---|
+| 1. Le sommet du chevalement | cage d'ascenseur, mât, navette, marches suspendues ; l'étoile est sur le plancher du sommet, sous la grande roue de la poulie |
+| 2. Le Roi Whomp de la carrière | descendre la carrière par les rampes et battre le Roi Whomp (pilonnage sur son dos) ; il parle français |
+| 3. Les cristaux chantants | 5 cristaux cachés dans les galeries (caverne, échafaudages, gouffre, lac, fonderie) ; l'étoile apparaît au-dessus du lac |
+| 4. Le haut fourneau | traverser la fonderie sur les wagonnets, passer les Thwomps, grimper le haut fourneau |
+| 5. Les 8 pépites rouges | 8 pièces rouges dans le carreau (le panneau de départ donne les dernières) |
+| 6. Le filon secret | lancer une **Bob-omb** contre le mur fissuré : il saute, l'étoile est au fond de la géode |
+| 7. 100 pièces | pièces jaunes, rouges, ennemis et **pièces bleues** (interrupteur dans une niche du tunnel) |
+
+Les six missions utilisent les étoiles n°1 à 6 du cours « Bowser dans la lave », et celle des 100 pièces l'étoile n°1 de « Bowser dans les ténèbres » : le jeu d'origine n'utilise pas ces emplacements. Toutes comptent dans le total.
+
+![La Mine de Cristal : le carreau, le chevalement, la carrière du Roi Whomp, le ravin, la galerie d'entrée, la Grande Caverne, le lac de cristal, la géode du filon et le haut fourneau](docs/mine.jpg)
+
+Au total, le mod ajoute **31 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière).
+
+**Dessous des niveaux :** dans les niveaux en plein air, le dessous des sols est texturé (terre sous l'herbe, roche sous la neige…) : on le voit quand on tombe.
 
 **Noms des étoiles :** en entrant dans un niveau ou une salle, la liste de ses étoiles s'affiche (« Étoile : ??? » tant qu'elle n'est pas trouvée, son nom ensuite), et le nom s'affiche quand on prend une étoile.
 
@@ -186,6 +211,7 @@ Le plan complet (progression, niveaux prévus, où) est dans [`docs/plan_general
 | 12 | Route du château |
 | 15 | Collines Sucrées |
 | 20 | La Tour |
+| 25 | Mine de Cristal |
 
 ## Installation
 
@@ -267,9 +293,11 @@ mods/chateau-secret/
     │                          + tableaux peints (tableau_*_0..3.rgba16.png) et textures du château (c_*.rgba16.png)
     ├── iles/                ← niveau « Les Îles du Ciel »
     ├── glacier/             ← niveau « Le Glacier »
-    └── bonbons/             ← niveau « Les Collines Sucrées » + ses textures dessinées (*.rgba16.png, 64×64)
+    ├── bonbons/             ← niveau « Les Collines Sucrées » + ses textures dessinées (*.rgba16.png, 64×64)
+    └── mine/                ← niveau « La Mine de Cristal » + ses textures (m_*.rgba16.png)
 actors/gaufrette_mobile/     ← la gaufrette mobile (modèle, collision, textures)
 actors/plateau_tour/         ← le plateau mobile de la Tour
+actors/cage_mine/, wagonnet/, roue_poulie/, mur_fissure/ ← les objets de la mine
 outils/generer_salle.py      ← générateur de niveaux (toutes les salles et tous les niveaux)
 outils/dessiner_textures.py  ← dessine les textures (Collines Sucrées et château) ; `python3 outils/dessiner_textures.py docs/` refait les planches
 outils/peindre_tableaux.py   ← peint les trois tableaux de la galerie
@@ -278,7 +306,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 

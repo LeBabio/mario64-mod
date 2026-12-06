@@ -72,7 +72,7 @@ TEX = {
 # WARP_NODE : le compilateur de niveaux de sm64coopdx plante. On écrit donc le numéro,
 # et main.lua corrige la destination si un autre mod a décalé les numéros.
 NUMEROS = {"LEVEL_SALLE_SECRETE": 50, "LEVEL_GALERIE": 51, "LEVEL_ILES": 52, "LEVEL_GLACIER": 53,
-           "LEVEL_FONTAINE": 54, "LEVEL_ANNEXES": 55, "LEVEL_BONBONS": 56}
+           "LEVEL_FONTAINE": 54, "LEVEL_ANNEXES": 55, "LEVEL_BONBONS": 56, "LEVEL_MINE": 57}
 
 
 def numero(niveau_lua):
@@ -93,9 +93,15 @@ TEXTURES_BONBONS = ["biscuit", "chocolat", "glacage_rose", "creme", "sucre_orge"
 for _n in TEXTURES_BONBONS:
     TEXTURES_PERSO["b_" + _n] = ("levels/bonbons/%s.rgba16" % _n, 64, 64)
 # Les tableaux peints (outils/peindre_tableaux.py) : 128 x 128, en 4 carreaux de 64 x 64.
-for _n in ["iles", "glacier", "bonbons"]:
+for _n in ["iles", "glacier", "bonbons", "mine"]:
     for _i in range(4):
         TEXTURES_PERSO["tableau_%s_%d" % (_n, _i)] = ("levels/galerie/tableau_%s_%d.rgba16" % (_n, _i), 64, 64)
+# La Mine de Cristal : textures dessinées par outils/dessiner_textures.py (64x64).
+TEXTURES_MINE = ["roche", "roche_sombre", "gravier", "herbe", "poutre", "planches", "rails_ns", "rails_eo", "tole",
+                 "tole_ondulee", "charbon", "filon", "cristal_bleu", "cristal_rose", "cristal_vert", "fissure",
+                 "brique_four", "strates"]
+for _n in TEXTURES_MINE:
+    TEXTURES_PERSO["m_" + _n] = ("levels/mine/m_%s.rgba16" % _n, 64, 64)
 # Les salles du château : textures dessinées, rangées avec la galerie (utilisables par tous les niveaux).
 for _n in ["c_pierre", "c_tour", "c_brique", "c_marbre", "c_tapis", "c_boiserie", "c_planches", "c_roche",
            "c_lave", "c_dalles", "c_haie", "c_sable", "c_vitrail"]:
@@ -106,6 +112,13 @@ TEXTURES_ACTEURS = {
     "act_genoise":   ("gaufrette_mobile", "genoise.rgba16", 64, 64),
     "act_planches":  ("plateau_tour", "c_planches.rgba16", 64, 64),
     "act_tour":      ("plateau_tour", "c_tour.rgba16", 64, 64),
+    "act_cage_tole":   ("cage_mine", "m_tole.rgba16", 64, 64),
+    "act_cage_poutre": ("cage_mine", "m_poutre.rgba16", 64, 64),
+    "act_wag_tole":    ("wagonnet", "m_tole.rgba16", 64, 64),
+    "act_wag_charbon": ("wagonnet", "m_charbon.rgba16", 64, 64),
+    "act_roue_poutre": ("roue_poulie", "m_poutre.rgba16", 64, 64),
+    "act_roue_tole":   ("roue_poulie", "m_tole.rgba16", 64, 64),
+    "act_fissure":     ("mur_fissure", "m_fissure.rgba16", 64, 64),
 }
 for _nom, (_chemin, _l, _h) in TEXTURES_PERSO.items():
     TAILLES_TEX[_nom] = (_l, _h)
@@ -873,7 +886,8 @@ def galerie():
     for (cote, plan, centre, tex, x_retour, angle, n_etoile, n_mort) in (
             ("O", -900, -750, "tableau_iles", -650, 90, 0x30, 0x31),
             ("E", 900, -750, "tableau_glacier", 650, 270, 0x32, 0x33),
-            ("O", -900, -2500, "tableau_bonbons", -650, 90, 0x34, 0x35)):
+            ("O", -900, -2500, "tableau_bonbons", -650, 90, 0x34, 0x35),
+            ("E", 900, -2500, "tableau_mine", 650, 270, 0x36, 0x37)):
         hub.quads += tableau(cote, plan, centre, 220, 360, 360, tex)
         for (noeud, comportement) in ((n_etoile, "bhvPaintingStarCollectWarp"), (n_mort, "bhvPaintingDeathWarp")):
             hub.warps.append("WARP_NODE(0x%02X, %s, 0x01, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud, numero(L), noeud))
@@ -2509,6 +2523,551 @@ def bonbons():
     ecrire_niveau("bonbons", "LEVEL_BONBONS", [z, m, cale_epave()])
 
 
+# ---------------------------------------------------------------------------
+# La Mine de Cristal (quatrième tableau de la Grande Galerie) : voir docs/mine_conception.md
+# ---------------------------------------------------------------------------
+
+def M(nom):
+    """Texture dessinée pour la Mine de Cristal (voir outils/dessiner_textures.py)."""
+    return "m_" + nom
+
+
+def voie(x0, x1, z0, z1, y, sens="ns"):
+    """Voie ferrée sur son ballast (6 de haut). Les rails suivent z (« ns ») ou x (« eo ») ;
+    la voie fait 512 de large, une largeur de texture : les UV sont posées à la main."""
+    q = bloc(x0, x1, y, y + 6, z0, z1, M("gravier"))[1:]
+    k = 4
+    if sens == "ns":
+        for za in range(z0, z1, 1024):
+            zb = min(z1, za + 1024)
+            pts = [(x0, y + 6, za), (x1, y + 6, za), (x1, y + 6, zb), (x0, y + 6, zb)]
+            q.append(Quad(pts, (0, 1, 0), M("rails_ns"), uv=[(0, za * k), (2048, za * k), (2048, zb * k), (0, zb * k)]))
+    else:
+        for xa in range(x0, x1, 1024):
+            xb = min(x1, xa + 1024)
+            pts = [(xa, y + 6, z0), (xb, y + 6, z0), (xb, y + 6, z1), (xa, y + 6, z1)]
+            q.append(Quad(pts, (0, 1, 0), M("rails_eo"), uv=[(xa * k, 0), (xb * k, 0), (xb * k, 2048), (xa * k, 2048)]))
+    return q
+
+
+def pignon(x, z0, z1, y0, y1, nx, tex):
+    """Pignon triangulaire d'un toit à deux pentes (le faîte suit x)."""
+    zc = (z0 + z1) // 2
+    return [_quad_uv([(x, y0, z0), (x, y0, z1), (x, y1, zc), (x, y1, zc)], tex, normale=(nx, 0, 0))]
+
+
+def cabane(x0, x1, z0, z1, h=460, toit=200, porte="S"):
+    """Baraque de mineurs : murs de planches, toit de tôle ondulée à deux pentes (on peut monter
+    dessus), une porte et des fenêtres sombres."""
+    P, T = M("planches"), M("tole_ondulee")
+    q = bloc(x0, x1, 0, h, z0, z1, P, tex_cote=P)[1:]
+    zc = (z0 + z1) // 2
+    d = 60
+    for (za, zb, ya, yb) in ((z0 - d, zc, h - 30, h + toit), (zc, z1 + d, h + toit, h - 30)):
+        q += plan_incline(x0 - d, x1 + d, za, zb, ya, yb, "z", T)
+        q += plan_incline(x0 - d, x1 + d, za, zb, ya - 1, yb - 1, "z", T, sous=True)
+    q += pignon(x0, z0, z1, h, h + toit, -1, P) + pignon(x1, z0, z1, h, h + toit, 1, P)
+    # Porte et fenêtres (sombres, juste devant le mur)
+    xm = (x0 + x1) // 2
+    if porte == "S":
+        q.append(Quad([(xm - 80, 0, z1 + 2), (xm + 80, 0, z1 + 2), (xm + 80, 250, z1 + 2), (xm - 80, 250, z1 + 2)],
+                      (0, 0, 1), P, solide=False, sombre=True))
+    else:
+        q.append(Quad([(xm - 80, 0, z0 - 2), (xm + 80, 0, z0 - 2), (xm + 80, 250, z0 - 2), (xm - 80, 250, z0 - 2)],
+                      (0, 0, -1), P, solide=False, sombre=True))
+    for (x, nx) in ((x0 - 2, -1), (x1 + 2, 1)):
+        q.append(Quad([(x, 180, zc - 90), (x, 180, zc + 90), (x, 300, zc + 90), (x, 300, zc - 90)],
+                      (nx, 0, 0), P, solide=False, sombre=True))
+    return q
+
+
+def wagonnet_fixe(cx, cz, y=0, sens="ns", charge="charbon"):
+    """Wagonnet à l'arrêt sur une voie, plein de charbon (ou de cristaux) : on peut monter dessus."""
+    lx, lz = (110, 160) if sens == "ns" else (160, 110)
+    q = bloc(cx - lx, cx + lx, y + 70, y + 250, cz - lz, cz + lz, M(charge), tex_cote=M("tole"), dessous=True)
+    for (dx, dz) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+        wx, wz = cx + dx * (lx - 40), cz + dz * (lz - 50)
+        q += bloc(wx - 20, wx + 20, y, y + 80, wz - 35, wz + 35, M("charbon"))
+    return q
+
+
+def cristal_pointe(cx, cz, y, r, h, tex, solide=True):
+    """Un cristal : prisme à 6 faces terminé en pointe."""
+    pts = polygone(cx, cz, r, 6)
+    pointe = (cx, y + h + int(r * 1.3), cz)
+    q = []
+    for i in range(6):
+        a, b = pts[i], pts[(i + 1) % 6]
+        mx, mz = (a[0] + b[0]) / 2 - cx, (a[1] + b[1]) / 2 - cz
+        q.append(_quad_uv([(a[0], y, a[1]), (b[0], y, b[1]), (b[0], y + h, b[1]), (a[0], y + h, a[1])], tex,
+                          solide=solide, vers=(mx, 0, mz)))
+        q.append(_quad_uv([(a[0], y + h, a[1]), (b[0], y + h, b[1]), pointe, pointe], tex, solide=False,
+                          vers=(mx, r * 0.8, mz)))
+    return q
+
+
+def amas_cristaux(cx, cz, y, tex, taille=1.0, graine=0, solide=True):
+    """Grappe de cristaux de tailles différentes."""
+    import random
+    rnd = random.Random(graine)
+    q = cristal_pointe(cx, cz, y, int(70 * taille), int(320 * taille), tex, solide)
+    for k in range(4):
+        a = k * math.pi / 2 + rnd.uniform(-0.4, 0.4)
+        d = 110 * taille
+        q += cristal_pointe(int(cx + d * math.cos(a)), int(cz + d * math.sin(a)), y,
+                            int((35 + rnd.random() * 25) * taille), int((90 + rnd.random() * 160) * taille), tex, solide)
+    return q
+
+
+# Le carreau (zone 1)
+PLAINE = (-6200, 6200, -3400, 5800)          # zone plate (y = 0) ; montagnes autour, falaise au nord
+PUITS = (0, -1300)                           # centre du puits (sous le chevalement)
+PUITS_DEMI = 250
+CARRIERE = (2600, 5800, -2800, 3200)         # bord de la carrière
+CARR_PAS, CARR_H = 300, 400                  # largeur des gradins, hauteur des marches (3 gradins + fond)
+RAVIN = (-3600, -2900)                       # le ravin, du nord au sud
+ENTREE_MINE = -1800                          # x de l'entrée de la mine (falaise nord)
+
+
+def carreau_mine():
+    """Le carreau de la mine (zone 1, dehors) : camp, chevalement, carrière, ravin, terrils."""
+    z = Zone(1, spawn=(0, 0, 5200, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_HOT",
+             fond="BACKGROUND_GREEN_SKY", terrain="TERRAIN_STONE", arrivee="bhvSpinAirborneWarp",
+             ambiante=(0x84, 0x78, 0x6C), diffuse=(0xFF, 0xEC, 0xD4))
+    sortie_vers_tableau(z, 0x36, 0x37)
+    z.quads += vide_mortel(-7900, 7900, -7900, 7900, y=-4000)
+    o = z.objets
+    pieces = []
+    X0, X1, Z0, Z1 = PLAINE
+    CX0, CX1, CZ0, CZ1 = -2400, 2400, -2400, 4600            # le camp (gravier)
+    px, pz = PUITS
+    trou_puits = (px - PUITS_DEMI, px + PUITS_DEMI, pz - PUITS_DEMI, pz + PUITS_DEMI)
+    # --- Le sol : herbe sèche autour, gravier au camp ; trous du puits, de la carrière, du ravin
+    QX0, QX1, QZ0, QZ1 = CARRIERE
+    z.quads += surface_trouee("y", 0, X0, X1, Z0, Z1, (0, 1, 0), M("herbe"),
+                              [(CX0, CX1, CZ0, CZ1), (QX0, QX1, QZ0, QZ1), (RAVIN[0], RAVIN[1], Z0, Z1)])
+    z.quads += surface_trouee("y", 0, CX0, CX1, CZ0, CZ1, (0, 1, 0), M("gravier"), [trou_puits])
+    # --- Montagnes : elles montent autour de la plaine ; au nord, une falaise de 2 400
+    def hauteur(x, zz):
+        dx = max(0, X0 - x, x - X1)
+        dz = max(0, Z0 - zz, zz - Z1)
+        nord = zz <= Z0                   # le haut de la falaise nord est à 2 400
+        if dx == 0 and dz == 0 and not nord:
+            return 0
+        t = min(1.0, math.hypot(dx, dz) / 2000.0)
+        base = 2400 if nord else 0
+        h = base + (3800 - base) * t * t * (3 - 2 * t) + 220 * t * math.sin(x / 650.0) * math.cos(zz / 800.0)
+        return max(0, h)
+    xs = sorted(set(range(X0 - 2400, X1 + 2401, 400)) | {X0, X1})
+    zs = sorted(set(range(Z0 - 2400, Z1 + 2401, 400)) | {Z0, Z1})
+    dedans = lambda cx, cz: X0 < cx < X1 and Z0 < cz < Z1
+    z.quads += relief(xs, zs, hauteur, lambda cx, cz: not dedans(cx, cz), M("herbe"), raide=M("roche"), seuil=0.6)
+    # Falaise nord, avec l'entrée de la mine
+    z.quads += surface_trouee("z", Z0, X0, X1, 0, 2400, (0, 0, 1), M("roche"),
+                              [(ENTREE_MINE - 220, ENTREE_MINE + 220, 0, 480)])
+    # Murs invisibles au bord des montagnes
+    E = 7000
+    for (pts, n) in ((((X0 - 2400, 0, -E), (X0 - 2400, 0, E), (X0 - 2400, 9000, E), (X0 - 2400, 9000, -E)), (1, 0, 0)),
+                     (((X1 + 2400, 0, -E), (X1 + 2400, 0, E), (X1 + 2400, 9000, E), (X1 + 2400, 9000, -E)), (-1, 0, 0)),
+                     (((-E - 2000, 0, Z0 - 2400), (E + 2000, 0, Z0 - 2400), (E + 2000, 9000, Z0 - 2400), (-E - 2000, 9000, Z0 - 2400)), (0, 0, 1)),
+                     (((-E - 2000, 0, Z1 + 2400), (E + 2000, 0, Z1 + 2400), (E + 2000, 9000, Z1 + 2400), (-E - 2000, 9000, Z1 + 2400)), (0, 0, -1))):
+        z.quads.append(Quad(list(pts), n, M("roche"), visible=False))
+
+    # --- L'entrée de la mine : boisage et galerie sombre (elle mène aux galeries, zone 2)
+    ex = ENTREE_MINE
+    tunnel = _niche("N", Z0, ex - 220, ex + 220, 0, M("roche"), M("gravier"), 480, 700)
+    for qq in tunnel:
+        qq.sombre = True
+    z.quads += tunnel
+    z.quads += bloc(ex - 280, ex - 200, 0, 560, Z0 - 10, Z0 + 70, M("poutre"))
+    z.quads += bloc(ex + 200, ex + 280, 0, 560, Z0 - 10, Z0 + 70, M("poutre"))
+    z.quads += bloc(ex - 320, ex + 320, 480, 580, Z0 - 10, Z0 + 90, M("poutre"), dessous=True)
+    z.quads += voie(ex - 256, ex + 256, Z0, Z0 + 1400, 0, "ns")
+    o.append(obj("MODEL_NONE", ex, 0, Z0 - 600, "bhvWarp", (20 << 24) | (0x21 << 16)))
+    z.warps.append("WARP_NODE(0x21, %s, 0x02, 0x21, WARP_NO_CHECKPOINT)," % numero("LEVEL_MINE"))
+    z.warps.append("WARP_NODE(0x22, %s, 0x01, 0x22, WARP_NO_CHECKPOINT)," % numero("LEVEL_MINE"))
+    o.append(obj("MODEL_NONE", ex, 0, Z0 + 400, "bhvInstantActiveWarp", 0x22 << 16, 0))
+    # Retour du fond du puits (par la cage) : devant le chevalement
+    z.warps.append("WARP_NODE(0x23, %s, 0x01, 0x23, WARP_NO_CHECKPOINT)," % numero("LEVEL_MINE"))
+    o.append(obj("MODEL_NONE", 0, 0, -400, "bhvInstantActiveWarp", 0x23 << 16, 0))
+    # La chute dans le puits : main.lua emmène Mario au fond (zone 2, noeud 0x20)
+    z.warps.append("WARP_NODE(0x20, %s, 0x02, 0x20, WARP_NO_CHECKPOINT)," % numero("LEVEL_MINE"))
+
+    # --- Le puits et le chevalement ---------------------------------------------
+    D = PUITS_DEMI
+    for (pts, n) in ((("z", pz - D, px - D, px + D), (0, 0, 1)), (("z", pz + D, px - D, px + D), (0, 0, -1)),
+                     (("x", px - D, pz - D, pz + D), (1, 0, 0)), (("x", px + D, pz - D, pz + D), (-1, 0, 0))):
+        z.quads += rect(pts[0], pts[1], pts[2], pts[3], -2600, 0, n, M("roche_sombre"))
+    for (xa, xb, za, zb) in ((px - D - 60, px + D + 60, pz - D - 60, pz - D), (px - D - 60, px + D + 60, pz + D, pz + D + 60),
+                             (px - D - 60, px - D, pz - D, pz + D), (px + D, px + D + 60, pz - D, pz + D)):
+        z.quads += bloc(xa, xb, 0, 60, za, zb, M("poutre"))                   # margelle
+    L = 500                                                                   # demi-largeur de la tour
+    PB = M("poutre")
+    for (sx, sz) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):                    # 4 montants
+        z.quads += bloc(px + sx * L - 40, px + sx * L + 40, 0, 2500, pz + sz * L - 40, pz + sz * L + 40, PB)
+    for y in (700, 1300, 1900):                                               # ceintures de poutres
+        for (xa, xb, za, zb) in ((px - L, px + L, pz - L - 30, pz - L + 30), (px - L, px + L, pz + L - 30, pz + L + 30),
+                                 (px - L - 30, px - L + 30, pz - L, pz + L), (px + L - 30, px + L + 30, pz - L, pz + L)):
+            z.quads += bloc(xa, xb, y - 70, y - 10, za, zb, PB, dessous=True)
+    PL = M("planches")
+    # Palier 1 (700) : en L au nord et à l'est, avec un balcon à l'ouest (pour le mât)
+    z.quads += bloc(px - 700, px + L, 640, 700, pz - L, pz - L + 300, PL, tex_cote=PB, dessous=True)
+    z.quads += bloc(px + L - 300, px + L, 640, 700, pz - L + 300, pz + L, PL, tex_cote=PB, dessous=True)
+    # Palier 2 (1300) : à l'ouest
+    z.quads += bloc(px - L, px - L + 300, 1240, 1300, pz - L, pz + L, PL, tex_cote=PB, dessous=True)
+    # Palier 3 (1900) : au nord et à l'est
+    z.quads += bloc(px - L, px + L, 1840, 1900, pz - L, pz - L + 300, PL, tex_cote=PB, dessous=True)
+    z.quads += bloc(px + L - 300, px + L, 1840, 1900, pz - L + 300, pz + L, PL, tex_cote=PB, dessous=True)
+    # Le sommet (2500) : plancher plein, et le portique de la grande roue
+    z.quads += bloc(px - L - 60, px + L + 60, 2440, 2500, pz - L - 60, pz + L + 60, PL, tex_cote=PB, dessous=True)
+    for sx in (-1, 1):
+        z.quads += bloc(px + sx * 120 - 30, px + sx * 120 + 30, 2500, 3000, pz - 30, pz + 30, PB)
+    z.quads += bloc(px - 150, px + 150, 3000, 3060, pz - 40, pz + 40, PB, dessous=True)
+    # Montées : mât à l'ouest (palier 1 -> 2), marches suspendues au sud-est (3 -> sommet)
+    poteau_mine(z, px - 620, pz - L + 150, 700, 700)
+    for k, (dx, dz, y) in enumerate(((L + 220, 300, 2020), (L + 220, 650, 2150), (L - 100, 820, 2280), (L - 450, 820, 2410))):
+        z.quads += bloc(px + dx - 90, px + dx + 90, y - 40, y, pz + dz - 90, pz + dz + 90, PL, tex_cote=PB, dessous=True)
+    # --- Le camp ------------------------------------------------------------------
+    z.quads += cabane(-2100, -1100, 900, 1700)
+    z.quads += cabane(1000, 2000, 1300, 2100, porte="N")
+    z.quads += cabane(-2100, -1300, 2800, 3500)
+    z.quads += cabane(-5800, -4700, 1000, 2000)                              # le dépôt d'outils, derrière le ravin
+    # Caisses pour monter sur la première baraque
+    z.quads += bloc(-1700, -1500, 0, 380, 1760, 1960, PL, tex_cote=PB)
+    z.quads += bloc(-1700, -1500, 0, 200, 1960, 2160, PL, tex_cote=PB)
+    # Château d'eau : 4 pieds, une citerne, un mât pour y grimper
+    wx, wz = 1700, 3500
+    for (sx, sz) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+        z.quads += bloc(wx + sx * 220 - 30, wx + sx * 220 + 30, 0, 850, wz + sz * 220 - 30, wz + sz * 220 + 30, PB)
+    z.quads += prisme(wx, wz, 330, 850, 1250, M("tole"), M("tole"), n=12, dessous=True)
+    poteau_mine(z, wx + 420, wz, 0, 1330)
+    # Voies ferrées : du camp au chevalement (nord-sud), et vers la carrière (est-ouest)
+    z.quads += voie(-1024, -512, -800, 4600, 0, "ns")
+    z.quads += voie(-512, 2560, 512, 1024, 0, "eo")
+    z.quads += wagonnet_fixe(-768, 2400)
+    z.quads += wagonnet_fixe(-768, 300)
+    z.quads += wagonnet_fixe(1600, 768, sens="eo", charge="cristal_bleu")
+    # --- La carrière : 3 gradins et le fond, reliés par des rampes en spirale
+    def rect_k(k):
+        i = k * CARR_PAS
+        return (QX0 + i, QX1 - i, QZ0 + i, QZ1 - i)
+    for k in range(4):                    # le mur sous le bord du rectangle k (de y_(k+1) à y_k)
+        x0, x1, z0, z1 = rect_k(k)
+        yh, yb = -k * CARR_H, -(k + 1) * CARR_H
+        z.quads += rect("z", z0, x0, x1, yb, yh, (0, 0, 1), M("strates"))
+        z.quads += rect("z", z1, x0, x1, yb, yh, (0, 0, -1), M("strates"))
+        z.quads += rect("x", x0, z0, z1, yb, yh, (1, 0, 0), M("strates"))
+        z.quads += rect("x", x1, z0, z1, yb, yh, (-1, 0, 0), M("strates"))
+        if k < 3:                         # le gradin k+1 : anneau entre les rectangles k et k+1
+            a, b = rect_k(k + 1)[:2], rect_k(k + 1)[2:]
+            z.quads += surface_trouee("y", yb, x0, x1, z0, z1, (0, 1, 0), M("gravier"), [(a[0], a[1], b[0], b[1])])
+        else:
+            z.quads += rect("y", yb, x0, x1, z0, z1, (0, 1, 0), M("gravier"))
+    R1, R2, R3 = rect_k(1), rect_k(2), rect_k(3)
+    z.quads += rampe(QX0, R1[0], QZ1 - 1400, QZ1 - 200, -400, 0, "z", M("gravier"), M("strates"))
+    z.quads += rampe(R1[0] + 100, R1[0] + 1300, R1[2], R2[2], -400, -800, "x", M("gravier"), M("strates"))
+    z.quads += rampe(R3[1], R2[1], R2[2] + 300, R2[2] + 1500, -800, -1200, "z", M("gravier"), M("strates"))
+    z.quads += rampe(R3[0] + 100, R3[0] + 1300, R3[3] - CARR_PAS, R3[3], -1600, -1200, "x", M("gravier"), M("strates"))
+    # Échafaudage et treuil au bord de la carrière (pièce rouge) ; rochers dans l'arène
+    z.quads += bloc(QX0 - 300, QX0 - 60, 0, 500, QZ0 + 600, QZ0 + 840, PB)
+    z.quads += bloc(QX0 - 340, QX0 + 120, 500, 560, QZ0 + 560, QZ0 + 880, PL, tex_cote=PB, dessous=True)
+    for (bx, bz, r, h) in ((R3[0] + 250, R3[2] + 400, 160, 220), (R3[1] - 260, R3[3] - 900, 180, 260)):
+        z.quads += prisme(bx, bz, r, -1600, -1600 + h, M("roche"), M("roche"), n=8)
+    # --- Le ravin et son pont de rails --------------------------------------------
+    RX0, RX1 = RAVIN
+    z.quads += rect("x", RX0, Z0, Z1, -2600, 0, (1, 0, 0), M("roche"))
+    z.quads += rect("x", RX1, Z0, Z1, -2600, 0, (-1, 0, 0), M("roche"))
+    z.quads += rect("z", Z0, RX0, RX1, -2600, 0, (0, 0, 1), M("roche"))
+    z.quads += rect("z", Z1, RX0, RX1, -2600, 0, (0, 0, -1), M("roche"))
+    z.quads += rect("y", -2600, RX0, RX1, Z0, Z1, (0, 1, 0), M("roche_sombre"))
+    bz = 1792
+    z.quads += bloc(RX0, RX1, -60, 0, bz - 300, bz + 300, PL, tex_cote=PB, dessous=True)
+    z.quads += voie(RX0 - 100, RX1 + 100, bz - 256, bz + 256, 0, "eo")
+    for x in (RX0 + 120, RX1 - 120):                                         # tréteaux
+        for zz in (bz - 260, bz + 260):
+            z.quads += bloc(x - 30, x + 30, -1800, -60, zz - 30, zz + 30, PB)
+    z.quads += bloc(RX0 + 90, RX1 - 90, -520, -460, bz - 290, bz + 290, PB, dessous=True)   # traverse sous le pont
+    poteau_mine(z, RX1 - 120, bz + 330, -460, 460)
+    # --- Les terrils (tas de charbon) à l'ouest
+    for (tx, tz, r0) in ((-5000, -1600, 900), (-4700, 3900, 700)):
+        for k, f in enumerate((1.0, 0.72, 0.46, 0.22)):
+            z.quads += prisme(tx, tz, int(r0 * f), k * 200, (k + 1) * 200, M("charbon"), M("charbon"), n=12)
+
+    # --- Objets -------------------------------------------------------------------------
+    o += [
+        obj("E_MODEL_STAR", px, 2650, pz + 280, "bhvStar", 1 << 24),                       # 1. le sommet du chevalement
+        obj("E_MODEL_WHOMP", (R3[0] + R3[1]) // 2, -1600, R3[2] + 1400, "bhvWhompKingBoss", 2 << 24),   # 2. le Roi Whomp
+        obj("MODEL_NONE", 0, 300, 2600, "bhvHiddenRedCoinStar", 5 << 24),           # 5. les pépites rouges
+        obj("E_MODEL_WOODEN_SIGNPOST", 450, 0, 5000, "bhvStaticObject", 0, 200),
+        obj("E_MODEL_WOODEN_SIGNPOST", ex + 450, 0, Z0 + 500, "bhvStaticObject", 0, 180),
+        obj("E_MODEL_WOODEN_SIGNPOST", QX0 - 250, 0, 0, "bhvStaticObject", 0, 270),
+        # Ennemis
+        obj("E_MODEL_GOOMBA", 700, 0, 3000, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -300, 0, 2000, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", 1500, 0, 300, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -5200, 0, 2600, "bhvGoomba"),
+        obj("E_MODEL_BLACK_BOBOMB", 1200, 0, 3800, "bhvBobomb"),
+        obj("E_MODEL_BLACK_BOBOMB", -1500, 0, -300, "bhvBobomb"),
+        obj("E_MODEL_FLYGUY", px + 900, 1600, pz, "bhvFlyGuy"),
+        obj("E_MODEL_FLYGUY", px - 900, 2200, pz + 300, "bhvFlyGuy"),
+        obj("E_MODEL_WHOMP", QX0 + 150, -400, QZ0 + 2500, "bhvSmallWhomp"),
+        obj("E_MODEL_WHOMP", R2[1] + 150, -800, 600, "bhvSmallWhomp"),
+        # Bonus
+        obj("E_MODEL_1UP", -4700, 860, 3900, "bhv1Up"),
+        obj("E_MODEL_BREAKABLE_BOX", 900, 0, 2600, "bhvBreakableBox"),
+        obj("E_MODEL_BREAKABLE_BOX", -2400, 0, 300, "bhvBreakableBox"),
+    ]
+    # Pièces rouges (8)
+    for (x, y, zz) in ((-1600, 760, 1300),                    # toit de la première baraque
+                       (wx, 1310, wz),                        # citerne du château d'eau
+                       (1600, 310, 768),                      # dans le wagonnet de cristaux
+                       ((RX0 + RX1) // 2, -400, bz),          # sous le pont du ravin
+                       (-5000, 860, -1600),                   # sommet du grand terril
+                       (R2[1] + 150, -740, -1500),            # un gradin de la carrière
+                       (px - 600, 760, pz - L + 150),         # balcon du chevalement
+                       (ex, 640, Z0 + 40)):                   # sur le linteau de l'entrée de la mine
+        o.append(obj("E_MODEL_RED_COIN", x, y, zz, "bhvRedCoin"))
+    # Pièces jaunes
+    for zc in range(5000, 1000, -500):
+        pieces.append((0, 60, zc))
+    for k in range(8):                                        # couronne autour du puits
+        a = k * math.pi / 4
+        pieces.append((int(px + 700 * math.cos(a)), 60, int(pz + 700 * math.sin(a))))
+    for (x, y, zz) in ((px + L - 150, 760, pz), (px - L + 150, 1360, pz), (px, 1960, pz - L + 150),
+                       (px + L + 220, 2080, pz + 300), (px + L - 100, 2340, pz + 820)):
+        pieces.append((x, y, zz))
+    for k in range(6):                                        # le long des rampes de la carrière
+        f = (k + 0.5) / 6
+        pieces.append((QX0 + 150, int(-400 * f) + 60, QZ1 - 200 - int(1200 * f)))
+        pieces.append((R1[0] + 100 + int(1200 * f), int(-400 - 400 * f) + 60, R1[2] + 150))
+        pieces.append((R3[1] + 150, int(-800 - 400 * f) + 60, R2[2] + 300 + int(1200 * f)))
+        pieces.append((R3[0] + 1300 - int(1200 * f), int(-1200 - 400 * f) + 60, R3[3] - 150))
+    for x in range(RX0 - 500, RX1 + 600, 250):                # sur le pont
+        pieces.append((x, 60, bz))
+    for (tx, tz, r0) in ((-5000, -1600, 900), (-4700, 3900, 700)):
+        for k in range(4):
+            a = k * math.pi / 2
+            pieces.append((int(tx + 0.6 * r0 * math.cos(a)), 460, int(tz + 0.6 * r0 * math.sin(a))))
+    for (x, y, zz) in pieces:
+        o.append(obj("E_MODEL_YELLOW_COIN", x, y, zz, "bhvYellowCoin"))
+    return z
+
+
+def poteau_mine(zone, x, z, y0, hauteur):
+    """Échelle de bois où Mario peut grimper (comme un mât) : dessin seul, la prise est un objet."""
+    for q in bloc(x - 30, x + 30, y0, y0 + hauteur, z - 30, z + 30, M("poutre")):
+        q.solide = False
+        zone.quads.append(q)
+    zone.objets.append(obj("MODEL_NONE", x, y0, z, "bhvPoleGrabbing", (hauteur // 10) << 16))
+
+
+# Les galeries (zone 2)
+CAVERNE = (-3600, 3600, -2600, 3600)        # la Grande Caverne (sol à 0, plafond à 2 600)
+GOUFFRE = (200, 1400)                        # z du gouffre qui la coupe d'est en ouest
+MUR_FISSURE = (-2300, -2600)                 # le mur fissuré (main.lua y pose l'objet qui saute)
+CRISTAUX_CHANTANTS = [(3350, 900, -1800), (-6300, 150, -1200), (800, -400, 320), (7200, -1400, 300), (-600, 450, -1500)]
+CAGES_MINE = [(700, 40, -1300, 700), (600, 0, -3150, 2000)]   # zone 1 puis zone 2 : x, y bas, z, y haut
+
+
+def galeries_mine():
+    """Les galeries sous la montagne (zone 2) : tunnel d'entrée, Grande Caverne et son gouffre,
+    lac de cristal, géode secrète, fonderie dans la lave, fond du puits."""
+    g = Zone(2, spawn=(0, 0, 5800, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_UNDERGROUND",
+             terrain="TERRAIN_STONE", ambiante=(0x58, 0x56, 0x64), diffuse=(0xD8, 0xD4, 0xE8))
+    sortie_vers_tableau(g, 0x36, 0x37)
+    g.quads += vide_mortel(-7900, 7900, -7900, 7900, y=-4500)
+    o = g.objets
+    pieces = []
+    RO, RS, PB, PL = M("roche"), M("roche_sombre"), M("poutre"), M("planches")
+    mine = numero("LEVEL_MINE")
+    g.warps += ["WARP_NODE(0x21, %s, 0x02, 0x21, WARP_NO_CHECKPOINT)," % mine,
+                "WARP_NODE(0x22, %s, 0x01, 0x22, WARP_NO_CHECKPOINT)," % mine,
+                "WARP_NODE(0x20, %s, 0x02, 0x20, WARP_NO_CHECKPOINT)," % mine,
+                "WARP_NODE(0x23, %s, 0x01, 0x23, WARP_NO_CHECKPOINT)," % mine]
+
+    # --- Le tunnel d'entrée (sud), boisé, avec ses rails ----------------------------
+    g.quads += piece(-300, 300, 0, 600, 3600, 6400, ouvertures=[("N", 0, 0, 600, 600, 0), ("E", 5000, 0, 240, 280, 300)],
+                     tex_sol=M("gravier"), tex_mur=RO, tex_plafond=RO)
+    g.quads.append(Quad([(-300, 0, 6390), (300, 0, 6390), (300, 600, 6390), (-300, 600, 6390)], (0, 0, -1), RO,
+                        solide=False, sombre=True))
+    g.quads += voie(-256, 256, 3600, 6400, 0, "ns")
+    for zf in range(3800, 6400, 400):
+        g.quads += bloc(-300, -250, 0, 600, zf - 30, zf + 30, PB) + bloc(250, 300, 0, 600, zf - 30, zf + 30, PB)
+        g.quads += bloc(-300, 300, 540, 600, zf - 30, zf + 30, PB, dessous=True)
+    o.append(obj("MODEL_NONE", 0, 0, 6250, "bhvWarp", (15 << 24) | (0x22 << 16)))
+    o.append(obj("MODEL_NONE", 0, 0, 5800, "bhvInstantActiveWarp", 0x21 << 16, 180))
+    o.append(obj("E_MODEL_BLUE_COIN_SWITCH", 430, 0, 5000, "bhvBlueCoinSwitch"))      # dans la niche est
+
+    # --- La Grande Caverne ------------------------------------------------------------
+    X0, X1, Z0, Z1 = CAVERNE
+    G0, G1 = GOUFFRE
+    g.quads += piece(X0, X1, 0, 2600, Z0, Z1, sol=False, tex_mur=RO, tex_plafond=RS,
+                     ouvertures=[("S", 0, 0, 600, 600, 0), ("O", 2600, 0, 900, 700, 0), ("E", 2600, 0, 900, 700, 0),
+                                 ("N", 0, 0, 800, 700, 0), ("N", MUR_FISSURE[0], 0, 600, 600, 0)])
+    g.quads += rect("y", 0, X0, X1, G1, Z1, (0, 1, 0), M("gravier"))
+    g.quads += rect("y", 0, X0, X1, Z0, G0, (0, 1, 0), M("gravier"))
+    # Le gouffre : parois jusqu'à -3 000
+    g.quads += rect("z", G0, X0, X1, -3000, 0, (0, 0, 1), RS) + rect("z", G1, X0, X1, -3000, 0, (0, 0, -1), RS)
+    g.quads += rect("x", X0, G0, G1, -3000, 2600, (1, 0, 0), RS) + rect("x", X1, G0, G1, -3000, 2600, (-1, 0, 0), RS)
+    g.quads += rect("y", -3000, X0, X1, G0, G1, (0, 1, 0), RS)
+    # Le pont de rails, cassé au milieu, sur ses tréteaux
+    for (za, zb) in ((G0, 700), (900, G1)):
+        g.quads += bloc(-2048, -1536, -80, 0, za, zb, PL, tex_cote=PB, dessous=True)
+        g.quads += voie(-2048, -1536, za, zb, 0, "ns")
+    for zz in (450, 1150):
+        for x in (-2000, -1584):
+            g.quads += bloc(x - 30, x + 30, -2200, -80, zz - 30, zz + 30, PB)
+    # Corniche dans le gouffre (cristal chantant) et échelle pour remonter
+    g.quads += bloc(500, 1100, -460, -400, G0, G0 + 240, RO, dessous=True)
+    poteau_mine(g, 1000, G0 + 190, -400, 430)
+    # Échafaudages contre la paroi est (cristal chantant en haut)
+    for (za, zb, h) in ((-800, -400, 300), (-1400, -1000, 600), (-2000, -1600, 900)):
+        g.quads += bloc(3100, X1, h - 60, h, za, zb, PL, tex_cote=PB, dessous=True)
+        for (x, zz) in ((3130, za + 30), (3130, zb - 30)):
+            g.quads += bloc(x - 25, x + 25, 0, h - 60, zz - 25, zz + 25, PB)
+    # La colonne de cristal (cristal chantant au sommet)
+    g.quads += prisme(-600, -1500, 220, 0, 450, M("cristal_bleu"), M("cristal_bleu"), n=6)
+    # Grappes de cristaux le long des parois
+    for k, (cx, cz, tex) in enumerate(((-3300, 3300, "cristal_bleu"), (3300, 3300, "cristal_rose"), (-3300, -2300, "cristal_vert"),
+                                       (2600, -2300, "cristal_bleu"), (-3300, 1700, "cristal_rose"), (3300, 1700, "cristal_vert"),
+                                       (-1000, -2300, "cristal_rose"), (1500, 3300, "cristal_bleu"), (-1500, 3300, "cristal_vert"))):
+        g.quads += amas_cristaux(cx, cz, 0, M(tex), 1.2, graine=k)
+    # Le mur fissuré (objet de main.lua) et la géode du filon secret, derrière
+    gx, gz = MUR_FISSURE
+    g.quads += piece(gx - 600, gx + 600, 0, 900, gz - 1200, gz, ouvertures=[("S", gx, 0, 600, 600, 0)],
+                     tex_sol=M("filon"), tex_mur=M("cristal_rose"), tex_plafond=M("cristal_bleu"))
+    for k, (dx, dz, tex) in enumerate(((-450, -1050, "cristal_bleu"), (450, -1050, "cristal_vert"), (-450, -400, "cristal_vert"),
+                                       (450, -400, "cristal_bleu"))):
+        g.quads += amas_cristaux(gx + dx, gz + dz, 0, M(tex), 0.9, graine=20 + k)
+    g.quads += bloc(gx - 160, gx + 160, 0, 120, gz - 860, gz - 540, M("filon"))
+
+    # --- Le lac de cristal (ouest) ---------------------------------------------------
+    LX0 = -7200
+    g.quads += piece(LX0, X0, -1000, 1800, Z0, Z1, ouvertures=[("E", 2600, 0, 900, 700, 0)],
+                     tex_sol=RS, tex_mur=RO, tex_plafond=RS)
+    g.quads += bloc(-4600, X0, -1000, 0, 1000, Z1, M("gravier"), tex_cote=RO)          # la rive
+    for ny in (1, -1):
+        for (za, zb) in ((Z0, 500), (500, Z1)):
+            g.quads.append(Quad([(LX0, -100, za), (X0, -100, za), (X0, -100, zb), (LX0, -100, zb)], (0, ny, 0),
+                                TEX["eau"], solide=False, transparent=True))
+    g.eaux.append((LX0, Z0, X0, Z1, -100))
+    iles = [(-5000, 1800, 350, 0), (-5800, 900, 300, 60), (-5300, -200, 300, 120), (-6300, -1200, 350, 150),
+            (-4600, -1600, 280, 80), (-6500, 2300, 300, 40)]
+    for k, (ix, iz, r, h) in enumerate(iles):
+        g.quads += prisme(ix, iz, r, -1000, h, M("gravier"), RO, n=10)
+        if k in (1, 3, 5):
+            g.quads += amas_cristaux(ix + r // 3, iz - r // 3, h, M(("cristal_bleu", "cristal_rose", "cristal_vert")[k // 2]),
+                                     0.6, graine=30 + k)
+    for (cx, cz, tex) in ((-6700, 3100, "cristal_bleu"), (-4300, -2200, "cristal_rose"), (-6900, 100, "cristal_vert"),
+                          (-6000, -2200, "cristal_bleu")):
+        g.quads += prisme(cx, cz, 160, -1000, 1800, M(tex), M(tex), n=6)            # colonnes de cristal
+
+    # --- La fonderie (est, en contrebas) ---------------------------------------------
+    FX1 = 7600
+    g.quads += piece(X1, FX1, -1500, 1400, Z0, Z1, ouvertures=[("O", 2600, 0, 900, 700, 0)],
+                     tex_sol=TEX["lave"], surface_sol="SURFACE_BURNING", tex_mur=RS, tex_plafond=RO)
+    TO, BF = M("tole"), M("brique_four")
+    g.quads += bloc(X1, 4400, -1500, 0, 1800, 3400, TO, tex_cote=BF)                  # balcon d'arrivée
+    g.quads += rampe(4400, 7000, 3000, 3400, 0, -1400, "x", TO, BF)                   # rampe le long du mur sud
+    for x in (5000, 5800, 6600):
+        yb = int(-1400 * (x - 4400) / 2600)
+        g.quads += bloc(x - 40, x + 40, -1500, yb - 80, 3160, 3240, BF)
+    g.quads += bloc(6400, FX1, -1500, -1400, 1800, Z1, RS)                            # quai du bas
+    g.quads += bloc(6000, 7400, -1500, -1400, -300, 500, RS)                          # île 1
+    g.quads += bloc(4400, 6000, -1500, -1400, -100, 100, RS)                          # passage étroit (Thwomps)
+    g.quads += bloc(3800, 4400, -1500, -1400, -900, 300, RS)                          # île 2
+    g.quads += bloc(3800, FX1, -1500, -1400, Z0, -2200, RS)                           # quai du haut fourneau
+    # Le haut fourneau, et ses marches tout autour
+    hx, hz, hr = 6700, -1700, 600
+    g.quads += prisme(hx, hz, hr, -1500, 300, BF, BF, n=12)
+    for k in range(9):
+        a = math.pi * 0.75 + k * 0.62
+        sx, sz = int(hx + (hr + 120) * math.cos(a)), int(hz + (hr + 120) * math.sin(a))
+        y = -1220 + 180 * k
+        g.quads += bloc(sx - 110, sx + 110, y - 60, y, sz - 110, sz + 110, TO, tex_cote=BF, dessous=True)
+    for (x, z_) in ((4100, -2400), (5000, 1000)):
+        g.quads += amas_cristaux(x, z_, -1400 if z_ < 0 else -1500, M("cristal_rose"), 0.8, graine=40)
+
+    # --- Le fond du puits (nord) -------------------------------------------------------
+    g.quads += piece(-900, 900, -1000, 2600, -4400, Z0, ouvertures=[("S", 0, 0, 800, 700, 0), ("E", -3550, 2000, 300, 350, 400)],
+                     tex_sol=RS, tex_mur=RS, tex_plafond=RS)
+    g.quads.append(Quad([(-300, 2598, -3900), (300, 2598, -3900), (300, 2598, -3300), (-300, 2598, -3300)], (0, -1, 0), RS,
+                        solide=False, sombre=True))                                   # l'ouverture du puits, là-haut
+    g.quads += bloc(-900, 900, -1000, 0, -3000, Z0, M("gravier"), tex_cote=RS)       # le quai
+    for ny in (1, -1):
+        g.quads.append(Quad([(-900, -60, -4400), (900, -60, -4400), (900, -60, -3000), (-900, -60, -3000)], (0, ny, 0),
+                            TEX["eau"], solide=False, transparent=True))
+    g.eaux.append((-900, -4400, 900, -3000, -60))
+    g.quads += bloc(300, 900, 1940, 2000, -3800, -3300, PL, tex_cote=PB, dessous=True)  # palier du haut (cage)
+    o.append(obj("MODEL_NONE", 1200, 2000, -3550, "bhvWarp", (15 << 24) | (0x23 << 16)))
+    o.append(obj("MODEL_NONE", 0, 2200, -3700, "bhvSpinAirborneWarp", 0x20 << 16, 180))
+
+    # --- Objets --------------------------------------------------------------------------
+    o += [
+        obj("E_MODEL_STAR", gx, 250, gz - 700, "bhvStar", 6 << 24),                 # 6. le filon secret
+        obj("E_MODEL_STAR", hx, 450, hz, "bhvStar", 4 << 24),                       # 4. le haut fourneau
+        obj("MODEL_NONE", -5300, 350, -200, "bhvHiddenStar", 3 << 24),              # 3. les cristaux chantants
+        obj("E_MODEL_WOODEN_SIGNPOST", 400, 0, 3300, "bhvStaticObject", 0, 200),
+        obj("E_MODEL_WOODEN_SIGNPOST", gx + 650, 0, gz + 300, "bhvStaticObject", 0, 160),
+        obj("E_MODEL_WOODEN_SIGNPOST", 4200, 0, 2500, "bhvStaticObject", 0, 270),
+        # Ennemis
+        obj("E_MODEL_SWOOP", -1000, 1400, 2400, "bhvSwoop"),
+        obj("E_MODEL_SWOOP", 1500, 1500, -1000, "bhvSwoop"),
+        obj("E_MODEL_SWOOP", 0, 1300, 800, "bhvSwoop"),
+        obj("E_MODEL_SWOOP", -5600, 1200, 1000, "bhvSwoop"),
+        obj("E_MODEL_SCUTTLEBUG", -4100, 0, 1600, "bhvScuttlebug"),
+        obj("E_MODEL_SCUTTLEBUG", -4200, 0, 3000, "bhvScuttlebug"),
+        obj("E_MODEL_SCUTTLEBUG", 1800, 0, -1200, "bhvScuttlebug"),
+        obj("E_MODEL_BLACK_BOBOMB", -1500, 0, -1800, "bhvBobomb"),
+        obj("E_MODEL_BLACK_BOBOMB", -1100, 0, -2200, "bhvBobomb"),
+        obj("E_MODEL_BLACK_BOBOMB", -2900, 0, -1400, "bhvBobomb"),
+        obj("E_MODEL_THWOMP", 5500, -900, 0, "bhvThwomp"),
+        obj("E_MODEL_THWOMP", 4900, -900, 0, "bhvThwomp"),
+        obj("E_MODEL_BULLY", 6500, -1400, 100, "bhvSmallBully"),
+        obj("E_MODEL_BULLY", 5200, -1400, -2400, "bhvSmallBully"),
+        obj("MODEL_NONE", 5200, -1380, -400, "bhvFlamethrower", 0, 0),
+        obj("MODEL_NONE", 6900, -1380, 2400, "bhvFlamethrower", 0, 270),
+        obj("E_MODEL_1UP", 1000, -340, G0 + 120, "bhv1Up"),
+        obj("E_MODEL_1UP", -6500, 120, 2300, "bhv1Up"),
+    ]
+    for (x, y, zz) in CRISTAUX_CHANTANTS:                     # les cristaux chantants (secrets du jeu)
+        o.append(obj("MODEL_NONE", x, y + 20, zz, "bhvHiddenStarTrigger"))
+    for (x, y, zz) in CRISTAUX_CHANTANTS[1:4]:
+        g.quads += amas_cristaux(x + 150, zz + 120, y, M("cristal_vert"), 0.5, graine=50 + int(x), solide=False)
+    for k in range(6):                                        # pièces bleues (interrupteur du tunnel)
+        o.append(obj("E_MODEL_BLUE_COIN", -2400 + 400 * k, 60, 2400, "bhvHiddenBlueCoin"))
+    # Pièces jaunes
+    for zc in range(5600, 3700, -400):
+        pieces.append((0, 60, zc))
+    for x in range(-2800, 2900, 700):
+        pieces.append((x, 60, -800))
+    for zz in (300, 500, 1100, 1300):                         # sur le pont
+        pieces.append((-1792, 60, zz))
+    for (za, h) in ((-600, 300), (-1200, 600), (-1800, 900)):  # échafaudages
+        pieces.append((3350, h + 60, za))
+    for (ix, iz, r, h) in iles:
+        pieces.append((ix, h + 60, iz))
+    for x in range(4600, 6900, 500):                          # rampe de la fonderie
+        pieces.append((x, int(-1400 * (x - 4400) / 2600) + 60, 3200))
+    for x in (4600, 5200, 5800):                              # passage étroit
+        pieces.append((x, -1340, 0))
+    for k in range(9):                                        # marches du haut fourneau
+        a = math.pi * 0.75 + k * 0.62
+        pieces.append((int(hx + (hr + 120) * math.cos(a)), -1160 + 180 * k, int(hz + (hr + 120) * math.sin(a))))
+    for k in range(8):                                        # géode
+        a = k * math.pi / 4
+        pieces.append((int(gx + 300 * math.cos(a)), 60, int(gz - 700 + 300 * math.sin(a))))
+    for (x, y, zz) in pieces:
+        o.append(obj("E_MODEL_YELLOW_COIN", x, y, zz, "bhvYellowCoin"))
+    return g
+
+
+def mine():
+    """La Mine de Cristal (voir docs/mine_conception.md) : 6 missions (étoiles n°1 à 6 du cours
+    « Bowser dans la lave », qu'aucune étoile du jeu n'utilise) et 100 pièces (main.lua)."""
+    ecrire_niveau("mine", "LEVEL_MINE", [carreau_mine(), galeries_mine()])
+
+
 def gaufrette_mobile():
     """La gaufrette qui sert de plateforme mobile (posée et animée par main.lua)."""
     ecrire_acteur("gaufrette_mobile", bloc(-200, 200, -60, 0, -200, 200, "act_gaufrette", tex_cote="act_genoise",
@@ -2564,15 +3123,62 @@ def ecrire_acteur(nom, quads, rayon=600):
     print("Acteur '%s' : %d faces." % (nom, len(quads)))
 
 
+def acteurs_mine():
+    """Les objets mobiles de la Mine de Cristal (posés et animés par main.lua)."""
+    # La cage d'ascenseur : plancher de tôle, quatre montants, un toit (sans collision)
+    q = bloc(-150, 150, -40, 0, -150, 150, "act_cage_tole", dessous=True)
+    for (sx, sz) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+        for qq in bloc(sx * 135 - 15, sx * 135 + 15, 0, 320, sz * 135 - 15, sz * 135 + 15, "act_cage_poutre"):
+            qq.solide = False
+            q.append(qq)
+    for qq in bloc(-160, 160, 320, 340, -160, 160, "act_cage_tole", dessous=True):
+        qq.solide = False
+        q.append(qq)
+    ecrire_acteur("cage_mine", q, rayon=500)
+    # Le wagonnet (on se tient sur son chargement de charbon) : il roule selon z
+    q = bloc(-110, 110, -200, 0, -160, 160, "act_wag_charbon", tex_cote="act_wag_tole", dessous=True)
+    for (sx, sz) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+        for qq in bloc(sx * 90 - 20, sx * 90 + 20, -270, -190, sz * 110 - 35, sz * 110 + 35, "act_wag_charbon"):
+            qq.solide = False
+            q.append(qq)
+    ecrire_acteur("wagonnet", q, rayon=500)
+    # La grande roue de la poulie (décor, elle tourne autour de l'axe x)
+    q = []
+    n, R, r = 16, 260, 215
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        pts = lambda rr, a: (0, int(rr * math.sin(a)), int(rr * math.cos(a)))
+        for x in (-22, 22):
+            p = [pts(R, a0), pts(R, a1), pts(r, a1), pts(r, a0)]
+            q += _deux_faces([(x, c[1], c[2]) for c in p], "act_roue_tole", (1, 0, 0))
+        for (rr, sens) in ((R, 1), (r, -1)):
+            p0, p1 = pts(rr, a0), pts(rr, a1)
+            q += _deux_faces([(-22, p0[1], p0[2]), (22, p0[1], p0[2]), (22, p1[1], p1[2]), (-22, p1[1], p1[2])], "act_roue_tole",
+                             (0, sens * math.sin((a0 + a1) / 2), sens * math.cos((a0 + a1) / 2)))
+    for k in range(4):
+        a = k * math.pi / 4
+        c, s_ = math.cos(a), math.sin(a)
+        for (dx, v) in ((-12, (-1, 0, 0)), (12, (1, 0, 0))):
+            q += _deux_faces([(dx, int(-r * s_ - 14 * c), int(-r * c + 14 * s_)), (dx, int(r * s_ - 14 * c), int(r * c + 14 * s_)),
+                              (dx, int(r * s_ + 14 * c), int(r * c - 14 * s_)), (dx, int(-r * s_ + 14 * c), int(-r * c - 14 * s_))],
+                             "act_roue_poutre", v)
+    for qq in q:
+        qq.solide = False
+    ecrire_acteur("roue_poulie", q, rayon=600)
+    # Le mur fissuré, qui saute quand une Bob-omb explose contre lui
+    ecrire_acteur("mur_fissure", bloc(-300, 300, 0, 600, -60, 60, "act_fissure", dessous=True), rayon=700)
+
+
 def acteurs():
     """Encadrement posé autour des nouvelles portes dans le château d'origine (avec un fond noir :
     ces portes sont contre un mur plein)."""
     ecrire_acteur("cadre_porte", encadrement(fond_noir=True))
     gaufrette_mobile()
     plateau_tour()
+    acteurs_mine()
 
 
-NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, annexes, bonbons, acteurs]
+NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, annexes, bonbons, mine, acteurs]
 
 if __name__ == "__main__":
     for n in NIVEAUX:

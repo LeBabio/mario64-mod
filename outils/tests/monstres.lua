@@ -5,12 +5,13 @@ local LIEUX = {  -- { niveau, zone, noeud d'arrivée, nom }
     { 51, 1, 0x09, "galerie" }, { 51, 2, 0x09, "lave" }, { 51, 3, 0x09, "arene" }, { 51, 4, 0x09, "labyrinthe" },
     { 51, 5, 0x09, "tour" }, { 52, 1, 0x0A, "iles" }, { 53, 1, 0x0A, "glacier" }, { 54, 1, 0x0A, "fontaine" },
     { 55, 1, 0x09, "arsenal" }, { 55, 4, 0x09, "route" }, { 55, 5, 0x0A, "grotte" }, { 56, 1, 0x0A, "bonbons" },
+    { 57, 1, 0x0A, "mine (carreau)" }, { 57, 2, 0x21, "mine (galeries)" },
 }
 local ENNEMIS = {
     bhvGoomba = true, bhvBobomb = true, bhvFlyGuy = true, bhvCirclingAmp = true, bhvSmallBully = true, bhvBigBully = true,
     bhvMrBlizzard = true, bhvSmallPenguin = true, bhvTweester = true, bhvSpindrift = true, bhvBub = true, bhvChuckya = true,
     bhvKoopa = true, bhvMontyMole = true, bhvSkeeter = true, bhvSmallChillBully = true, bhvChillBully = true,
-    bhvBobombBuddy = true, bhvHomingAmp = true, bhvScuttlebug = true, bhvSnufit = true, bhvMoneybag = true, bhvSwoop = true,
+    bhvBobombBuddy = true, bhvHomingAmp = true, bhvScuttlebug = true, bhvSnufit = true, bhvMoneybag = true, bhvSwoop = true, bhvSmallWhomp = true, bhvWhompKingBoss = true,
 }
 
 local function s(v) return math.floor(v) end

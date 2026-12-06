@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), et les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces). 24 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3, /etage haut|bas|sous-sol|rdc|1|2
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces) et la Mine de Cristal (quatrième tableau, 25 étoiles : un grand niveau en deux parties, 6 missions et 100 pièces). 31 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|mine|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3, /etage haut|bas|sous-sol|rdc|1|2
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -38,6 +38,8 @@ local TABLEAUX = {
     { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 8 },
     { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 15,
       premier = 0, nb = 7 },
+    { nom = "La Mine de Cristal", cle = "mine", mur = 900, sens = -1, centre = -2500, bas = 220, haut = 580, etoiles = 25,
+      premier = 1, nb = 6 },
 }
 local DEMI_LARGEUR_TABLEAU = 180
 
@@ -101,6 +103,20 @@ for i, nom in ipairs(MISSIONS_BONBONS) do
 end
 smlua_text_utils_act_name_replace(COURS_BONBONS, 7, "100 pieces")
 
+-- La Mine de Cristal (quatrième tableau, mur est de la galerie). Plus aucun cours n'est entièrement
+-- libre : les 6 missions prennent les étoiles n°1 à 6 du cours « Bowser dans la lave » (BITFS, dont le
+-- jeu n'utilise que l'étoile n°0), et l'étoile des 100 pièces l'étoile n°1 de « Bowser dans les
+-- ténèbres » (BITDW). Le sélecteur du jeu montrerait l'étoile n°0 (celle du jeu) comme première
+-- mission : la mine a son propre sélecteur (plus bas). Voir docs/mine_conception.md.
+COURS_MINE = COURSE_BITFS
+COURS_MINE_100 = COURSE_BITDW
+ETOILE_MINE_100 = 1
+LEVEL_MINE = level_register("level_mine_entry", COURS_MINE,
+    "LA MINE DE CRISTAL", "mine", 28000, 0x28, 0x28, 0x28)
+TABLEAUX[4].niveau, TABLEAUX[4].cours = LEVEL_MINE, COURS_MINE
+MISSIONS_MINE = { "Le sommet du chevalement", "Le Roi Whomp de la carrière", "Les cristaux chantants",
+                  "Le haut fourneau", "Les 8 pépites rouges", "Le filon secret", "100 pièces" }
+
 -- Le nom de chaque étoile : affiché quand on la prend, puis dans la liste du lieu (« ??? » tant
 -- qu'elle n'est pas trouvée). [cours][numéro de l'étoile] ; COURSE_NONE : étoiles secrètes du château.
 NOMS_ETOILES = {
@@ -114,6 +130,10 @@ NOMS_ETOILES = {
     [COURSE_CAKE_END] = { [0] = "La cerise sur le gâteau", [1] = "Le Gros Bully du caramel",
                           [2] = "L'épave du lac de chocolat", [3] = "La sucette dans les nuages",
                           [4] = "Les 8 pièces rouges", [5] = "Le toboggan de la maison", [6] = "100 pièces" },
+    [COURSE_BITFS] = { [1] = "Le sommet du chevalement", [2] = "Le Roi Whomp de la carrière",
+                       [3] = "Les cristaux chantants", [4] = "Le haut fourneau",
+                       [5] = "Les 8 pépites rouges", [6] = "Le filon secret" },
+    [COURSE_BITDW] = { [1] = "Les 100 pièces de la mine" },
 }
 
 ---------------------------------------------------------------------------
@@ -362,7 +382,8 @@ local arrivee = nil       -- { niveau, zone } : Mario doit ressortir de la porte
 -- Les scripts de niveau désignent nos niveaux par leur numéro attendu (voir NUMEROS dans
 -- outils/generer_salle.py). Si un autre mod a décalé les numéros, on corrige ici.
 local NUMEROS_PREVUS = { [50] = LEVEL_SALLE_SECRETE, [51] = LEVEL_GALERIE, [52] = LEVEL_ILES, [53] = LEVEL_GLACIER,
-                         [54] = LEVEL_FONTAINE, [55] = LEVEL_ANNEXES, [56] = LEVEL_BONBONS }
+                         [54] = LEVEL_FONTAINE, [55] = LEVEL_ANNEXES, [56] = LEVEL_BONBONS,
+                         [57] = LEVEL_MINE }
 local NOS_NIVEAUX = {}
 for prevu, reel in pairs(NUMEROS_PREVUS) do
     NOS_NIVEAUX[reel] = true
@@ -544,6 +565,9 @@ end
 local function entrer_tableau(tb)
     if tb.niveau == LEVEL_BONBONS and gLevelValues.disableActs == 0 then
         initiate_warp(LEVEL_BONBONS, 1, 0x0A, 0)
+    elseif tb.niveau == LEVEL_MINE then
+        selecteurMine = gLevelValues.disableActs == 0     -- le sélecteur de la mine s'ouvre à l'arrivée
+        warp_to_warpnode(tb.niveau, 1, 0, 0x0A)
     else
         warp_to_warpnode(tb.niveau, 1, 0, 0x0A)
     end
@@ -588,6 +612,7 @@ end
 local MODELES_PLATEFORME = {
     gaufrette = { smlua_model_util_get_id("gaufrette_mobile_geo"), smlua_collision_util_get("gaufrette_mobile_collision") },
     plateau = { smlua_model_util_get_id("plateau_tour_geo"), smlua_collision_util_get("plateau_tour_collision") },
+    wagonnet = { smlua_model_util_get_id("wagonnet_geo"), smlua_collision_util_get("wagonnet_collision") },
 }
 -- niveau et zone sont remplis plus bas (les numéros de niveau ne sont connus qu'après level_register).
 local GAUFRETTES = {
@@ -602,6 +627,10 @@ local GAUFRETTES = {
     { cle = "galerie", zone = 5, modele = "plateau", a = { 0, 1500, -600 },   b = { 0, 1500, 600 },    periode = 300, phase = 0.0 },  -- navette 1
     { cle = "galerie", zone = 5, modele = "plateau", a = { -700, 2600, -100 }, b = { 600, 2600, -100 }, periode = 300, phase = 0.25 }, -- navette 2
     { cle = "galerie", zone = 5, modele = "plateau", a = { 450, 2800, 550 },  b = { 450, 3400, 550 },  periode = 210, phase = 0.5 },  -- ascenseur 2
+    -- La Mine de Cristal : la navette du chevalement (palier 2 -> palier 3), les wagonnets de la fonderie
+    { cle = "mine", zone = 1, modele = "plateau", a = { -350, 1300, -2000 }, b = { -350, 1900, -2000 }, periode = 240, phase = 0.0 },
+    { cle = "mine", zone = 2, modele = "wagonnet", a = { 6800, -1400, 1650 }, b = { 6800, -1400, 650 }, periode = 240, phase = 0.0 },
+    { cle = "mine", zone = 2, modele = "wagonnet", a = { 4100, -1400, -1050 }, b = { 4100, -1400, -2050 }, periode = 220, phase = 0.5 },
 }
 
 local function position_gaufrette(g, t)
@@ -669,6 +698,7 @@ acteBonbons = 0            -- la mission choisie dans le sélecteur
 -- pour les 15 niveaux principaux). On cache le numéro du niveau (25) et le record de pièces (le jeu
 -- ne garde les records que pour les 15 niveaux). gLevelValues.disableActs le coupe (tests).
 hook_event(HOOK_USE_ACT_SELECT, function(niv)
+    if niv == LEVEL_MINE then return false end     -- la mine a son propre sélecteur
     if niv ~= LEVEL_BONBONS then
         act_select_hud_show(ACT_SELECT_HUD_COURSE_NUM | ACT_SELECT_HUD_SCORE)
         return nil
@@ -714,12 +744,13 @@ local ROUGES = {
     { 0, -6950, "derrière le Grand Gâteau" },
     { -300, 7750, "derrière le biscuit de départ, en contrebas" },
 }
-local function rouges_restantes()
+local function rouges_restantes(liste)
+    liste = liste or ROUGES
     local reste = {}
     local o = obj_get_first_with_behavior_id(id_bhvRedCoin)
     while o ~= nil do
         local meilleur, dmin = nil, 1e12
-        for _, r in ipairs(ROUGES) do
+        for _, r in ipairs(liste) do
             local d = (o.oPosX - r[1]) ^ 2 + (o.oPosZ - r[2]) ^ 2
             if d < dmin then meilleur, dmin = r[3], d end
         end
@@ -728,8 +759,8 @@ local function rouges_restantes()
     end
     return reste
 end
-local function indices_pieces_rouges()
-    local reste = rouges_restantes()
+local function indices_pieces_rouges(liste)
+    local reste = rouges_restantes(liste)
     if #reste == 0 then return "" end
     if #reste > 3 then
         return string.format("\n\nPièces rouges : il en reste %d. Quand il n'en restera que 3, ce panneau dira où elles sont.", #reste)
@@ -737,10 +768,10 @@ local function indices_pieces_rouges()
     return "\n\nPièces rouges restantes : " .. table.concat(reste, " ; ") .. "."
 end
 local derniereRougeAnnoncee = 99
-local function annonce_rouges(m)
+local function annonce_rouges(m, liste)
     if framesDansZone < 60 then derniereRougeAnnoncee = 99; return end
     if framesDansZone % 15 ~= 0 then return end
-    local reste = rouges_restantes()
+    local reste = rouges_restantes(liste)
     if #reste < derniereRougeAnnoncee and #reste >= 1 and #reste <= 2 then
         djui_popup_create("Encore " .. #reste .. (#reste > 1 and " pièces rouges : " or " pièce rouge : ") .. table.concat(reste, " ; ") .. ".", 4)
     end
@@ -852,6 +883,370 @@ local function migrer_anciennes_etoiles()
 end
 
 ---------------------------------------------------------------------------
+-- La Mine de Cristal
+---------------------------------------------------------------------------
+-- Coordonnées : voir carreau_mine() et galeries_mine() dans outils/generer_salle.py.
+
+selecteurMine = false   -- vrai entre l'entrée dans le tableau et l'ouverture du sélecteur de la mine
+acteMine = 0            -- la mission choisie (1 à 7)
+
+local CAGES_MINE = { [1] = { 700, 40, -1300, 700 }, [2] = { 600, 0, -3150, 2000 } }   -- par zone : x, y bas, z, y haut
+local MUR_FISSURE = { -2300, 0, -2600 }
+local ROUE_POULIE = { 0, 2730, -1300 }
+local PUITS_MINE = { x = 0, z = -1300, demi = 250 }
+
+local E_MODEL_CAGE_MINE = smlua_model_util_get_id("cage_mine_geo")
+local COL_CAGE_MINE = smlua_collision_util_get("cage_mine_collision")
+local E_MODEL_ROUE_POULIE = smlua_model_util_get_id("roue_poulie_geo")
+local E_MODEL_MUR_FISSURE = smlua_model_util_get_id("mur_fissure_geo")
+local COL_MUR_FISSURE = smlua_collision_util_get("mur_fissure_collision")
+
+local function mission_mine_trouvee(i)
+    if i == 7 then
+        return a_le_bit(save_file_get_star_flags(fichier(), COURS_MINE_100 - 1), ETOILE_MINE_100)
+    end
+    return a_le_bit(save_file_get_star_flags(fichier(), COURS_MINE - 1), i)
+end
+
+local function etoiles_mine()
+    local n = 0
+    for i = 1, 7 do if mission_mine_trouvee(i) then n = n + 1 end end
+    return n
+end
+
+-- La cage d'ascenseur : elle part quand Mario monte dedans (il doit en être descendu depuis son
+-- arrivée), et redescend toute seule si on la laisse en haut.
+local etatCage = { etat = 0, arme = true, attente = 0, retour = 0 }
+
+local function cage_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.collisionData = COL_CAGE_MINE
+    o.oCollisionDistance = 1200
+    o.oDrawingDistance = 20000
+end
+
+local function cage_boucle(o)
+    local c = CAGES_MINE[o.oBehParams2ndByte]
+    if c == nil then return end
+    local m = gMarioStates[0]
+    local dessus = m.marioObj.platform == o
+    local e = etatCage
+    local vy = 0
+    if e.etat == 0 or e.etat == 2 then
+        if not dessus then e.arme = true end
+        if dessus and e.arme then
+            e.attente = e.attente + 1
+            if e.attente > 10 then
+                e.etat, e.attente, e.arme, e.retour = e.etat + 1, 0, false, 0
+                cur_obj_play_sound_2(SOUND_GENERAL_METAL_POUND)
+            end
+        else
+            e.attente = 0
+        end
+        if e.etat == 2 and not dessus then
+            e.retour = e.retour + 1
+            if e.retour > 150 then e.etat, e.retour = 3, 0 end
+        else
+            e.retour = 0
+        end
+    elseif e.etat == 1 then
+        vy = math.min(14, c[4] - o.oPosY)
+        if o.oPosY + vy >= c[4] then e.etat = 2 end
+    else
+        vy = math.max(-14, c[2] - o.oPosY)
+        if o.oPosY + vy <= c[2] then e.etat = 0 end
+    end
+    o.oVelX, o.oVelY, o.oVelZ = 0, vy, 0
+    o.oPosY = o.oPosY + vy
+    if vy ~= 0 then cur_obj_play_sound_1(SOUND_ENV_ELEVATOR1) end
+    load_object_collision_model()
+end
+
+local id_bhvCageMine = hook_behavior(nil, OBJ_LIST_SURFACE, true, cage_init, cage_boucle, "bhvChateauCageMine")
+
+-- La grande roue de la poulie, en haut du chevalement (décor).
+local function roue_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.oDrawingDistance = 20000
+end
+local function roue_boucle(o)
+    o.oFaceAnglePitch = (o.oFaceAnglePitch + 0x120) & 0xFFFF
+end
+local id_bhvRouePoulie = hook_behavior(nil, OBJ_LIST_DEFAULT, true, roue_init, roue_boucle, "bhvChateauRouePoulie")
+
+-- Le mur fissuré devant le filon secret : il saute quand une explosion a lieu tout près.
+local murSaute = false
+local function mur_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.collisionData = COL_MUR_FISSURE
+    o.oCollisionDistance = 1000
+    o.oDrawingDistance = 20000
+end
+local function mur_boucle(o)
+    local ex = obj_get_nearest_object_with_behavior_id(o, id_bhvExplosion)
+    if ex ~= nil and math.abs(ex.oPosX - o.oPosX) < 650 and math.abs(ex.oPosZ - o.oPosZ) < 450 and ex.oPosY < o.oPosY + 900 then
+        murSaute = true
+        spawn_mist_particles()
+        cur_obj_shake_screen(SHAKE_POS_MEDIUM)
+        play_sound(SOUND_GENERAL_WALL_EXPLOSION, gMarioStates[0].marioObj.header.gfx.cameraToObject)
+        play_puzzle_jingle()
+        obj_mark_for_deletion(o)
+        djui_popup_create("BOUM ! La roche fissurée a sauté.\nDerrière, une géode pleine de cristal...", 3)
+        return
+    end
+    load_object_collision_model()
+end
+local id_bhvMurFissure = hook_behavior(nil, OBJ_LIST_SURFACE, true, mur_init, mur_boucle, "bhvChateauMurFissure")
+
+local function poser_objets_mine(niv, zone)
+    if niv ~= LEVEL_MINE then return end
+    local c = CAGES_MINE[zone]
+    if c ~= nil and obj_get_first_with_behavior_id(id_bhvCageMine) == nil then
+        etatCage = { etat = 0, arme = true, attente = 0, retour = 0 }
+        spawn_non_sync_object(id_bhvCageMine, E_MODEL_CAGE_MINE, c[1], c[2], c[3], function(o)
+            o.oBehParams2ndByte = zone
+            o.oBehParams = zone << 16
+        end)
+    end
+    if zone == 1 and obj_get_first_with_behavior_id(id_bhvRouePoulie) == nil then
+        spawn_non_sync_object(id_bhvRouePoulie, E_MODEL_ROUE_POULIE, ROUE_POULIE[1], ROUE_POULIE[2], ROUE_POULIE[3], nil)
+    end
+    if zone == 2 and not murSaute and obj_get_first_with_behavior_id(id_bhvMurFissure) == nil then
+        spawn_non_sync_object(id_bhvMurFissure, E_MODEL_MUR_FISSURE, MUR_FISSURE[1], MUR_FISSURE[2], MUR_FISSURE[3], nil)
+    end
+end
+
+-- Le Roi Whomp de la carrière : son étoile apparaît au milieu de l'arène (le jeu la met à une
+-- position fixe, pensée pour la forteresse de Whomp). Ses dialogues sont changés le temps d'être ici.
+local P_WHOMP = gLevelValues.starPositions.KingWhompStarPos
+local WHOMP_ORIGINE = { P_WHOMP.x, P_WHOMP.y, P_WHOMP.z }
+local dialoguesMine = false
+local function roi_whomp(dans_mine)
+    if dans_mine then
+        P_WHOMP.x, P_WHOMP.y, P_WHOMP.z = 4200, -1300, 300
+    else
+        P_WHOMP.x, P_WHOMP.y, P_WHOMP.z = WHOMP_ORIGINE[1], WHOMP_ORIGINE[2], WHOMP_ORIGINE[3]
+    end
+    if dans_mine and not dialoguesMine then
+        dialoguesMine = true
+        smlua_text_utils_dialog_replace(gBehaviorValues.dialogs.KingWhompDialog, 1, 5, 95, 200,
+            "Grrr ! Les mineurs ont\ncreuse MA carriere,\ngradin par gradin, avec\nleurs pioches et leur\ndynamite !\nEt toi, tu viens encore\nme marcher dessus ?\nJe vais t'aplatir comme\nune galette de charbon !")
+        smlua_text_utils_dialog_replace(gBehaviorValues.dialogs.KingWhompDefeatDialog, 1, 5, 95, 200,
+            "Aie... aie... Tu m'as\nbattu, petit mineur.\nLa carriere est a toi.\nPrends cette etoile et\nlaisse-moi dormir au\nfond de mon trou...")
+    elseif not dans_mine and dialoguesMine then
+        dialoguesMine = false
+        smlua_text_utils_dialog_restore(gBehaviorValues.dialogs.KingWhompDialog)
+        smlua_text_utils_dialog_restore(gBehaviorValues.dialogs.KingWhompDefeatDialog)
+    end
+end
+
+-- L'étoile des 100 pièces : le jeu la rangerait dans le cours de la mine (BITFS), à la place d'une
+-- étoile du jeu. On la fait apparaître comme étoile n°0 puis, quand on la prend, on remet l'étoile
+-- n°0 comme avant et on coche l'étoile n°1 de BITDW.
+local etoile100Mine = false
+local avant100 = nil
+local function est_etoile_100_mine(o)
+    return gNetworkPlayers[0].currLevelNum == LEVEL_MINE and get_id_from_behavior(o.behavior) == id_bhvSpawnedStarNoLevelExit
+        and (o.oBehParams >> 24) & 0xFF == 0
+end
+local function cent_pieces_mine(m)
+    if not etoile100Mine and m.numCoins >= 100 then
+        etoile100Mine = true
+        bhv_spawn_star_no_level_exit(m.marioObj, 0, true)
+    end
+    local o = obj_get_first_with_behavior_id(id_bhvSpawnedStarNoLevelExit)
+    while o ~= nil do
+        if (o.oBehParams >> 24) & 0xFF == 0 then
+            obj_set_model_extended(o, mission_mine_trouvee(7) and E_MODEL_TRANSPARENT_STAR or E_MODEL_STAR)
+        end
+        o = obj_get_next_with_same_behavior_id(o)
+    end
+end
+hook_event(HOOK_ALLOW_INTERACT, function(m, o, typeInteraction)
+    if m.playerIndex == 0 and typeInteraction == INTERACT_STAR_OR_KEY and est_etoile_100_mine(o) then
+        avant100 = save_file_get_star_flags(fichier(), COURS_MINE - 1)
+    end
+    -- (pas de valeur de retour : le jeu garde la réponse du dernier crochet, celui des portes compte)
+end)
+hook_event(HOOK_ON_INTERACT, function(m, o, typeInteraction, valeur)
+    if m.playerIndex ~= 0 or typeInteraction ~= INTERACT_STAR_OR_KEY or avant100 == nil then return end
+    if not a_le_bit(avant100, 0) then
+        save_file_remove_star_flags(fichier(), COURS_MINE - 1, 1)
+    end
+    avant100 = nil
+    save_file_set_star_flags(fichier(), COURS_MINE_100 - 1, 1 << ETOILE_MINE_100)
+    save_file_do_save(fichier(), true)
+    m.numStars = save_file_get_total_star_count(fichier(), COURSE_MIN - 1, COURSE_MAX - 1)
+    djui_popup_create("Étoile trouvée !\n" .. NOMS_ETOILES[COURS_MINE_100][ETOILE_MINE_100], 2)
+end)
+
+-- Les chutes : dans le puits du chevalement, on tombe jusqu'au fond de la mine (dans l'eau) ; au
+-- fond du ravin ou du gouffre, on revient au bord en perdant un peu d'énergie.
+local chuteMine = 0
+local function chutes_mine(m, zone)
+    if chuteMine > 0 then chuteMine = chuteMine - 1 return end
+    if zone == 1 and math.abs(m.pos.x - PUITS_MINE.x) < PUITS_MINE.demi + 60
+        and math.abs(m.pos.z - PUITS_MINE.z) < PUITS_MINE.demi + 60 and m.pos.y < -700 then
+        chuteMine = 90
+        djui_popup_create("Plouf ! Tu es tombé dans le puits...\njusqu'au fond de la mine !", 2)
+        warp_to_warpnode(LEVEL_MINE, 2, 0, 0x20)
+        return
+    end
+    local retour = nil
+    if zone == 1 and m.pos.x > -3600 and m.pos.x < -2900 and m.pos.y < -1500 then
+        retour = { -2650, 0, m.pos.z > 1792 and 1950 or 1650 }          -- le ravin : au bout du pont
+    elseif zone == 2 and m.pos.x > -3600 and m.pos.x < 3600 and m.pos.z > 200 and m.pos.z < 1400 and m.pos.y < -1500 then
+        retour = { m.pos.x, 0, 1650 }                                    -- le gouffre : au bord sud
+        if m.pos.x > -2048 and m.pos.x < -1536 then retour[1] = -1200 end
+    end
+    if retour ~= nil then
+        chuteMine = 30
+        m.pos.x, m.pos.y, m.pos.z = retour[1], retour[2] + 200, retour[3]
+        vec3f_set(m.vel, 0, 0, 0)
+        m.forwardVel = 0
+        m.hurtCounter = m.hurtCounter + 12
+        set_mario_action(m, ACT_FREEFALL, 0)
+        reset_camera(m.area.camera)
+        djui_popup_create("Aïe ! Tu es remonté au bord.", 2)
+    end
+end
+
+-- Les panneaux de la mine (le texte s'affiche quand on s'approche).
+local PANNEAUX_MINE = {
+    [1] = {
+        { 450, 5000, "LA MINE DE CRISTAL\nAu nord, le chevalement et l'entrée des galeries. À l'est, la carrière ;\nà l'ouest, le ravin et les terrils. La cage d'ascenseur part quand on monte dedans." },
+        { -1350, -2900, "L'ENTRÉE DES GALERIES\nAttention : Bob-ombs, chauves-souris et lave.\nOn dit que le puits du chevalement descend jusqu'au fond de la mine..." },
+        { 2350, 0, "LA CARRIÈRE\nUn Roi Whomp s'est installé tout au fond.\nIl déteste qu'on lui marche sur le dos..." },
+    },
+    [2] = {
+        { 400, 3300, "LES GALERIES\nÀ l'ouest, le lac de cristal ; à l'est, la fonderie ; au nord, le fond du puits.\nCinq cristaux cachés chantent quand on les touche..." },
+        { -1650, -2300, "DANGER : DYNAMITE !\nDerrière cette roche fissurée, les mineurs ont trouvé un filon de cristal.\nIl faudrait une bonne explosion pour passer..." },
+        { 4200, 2500, "LA FONDERIE\nLes wagonnets traversent la lave : sautez de l'un à l'autre.\nAu fond, le haut fourneau. Ne traînez pas sous les Thwomps !" },
+    },
+}
+-- Les 8 pépites rouges (indices du panneau de départ).
+local ROUGES_MINE = {
+    { -1600, 1300, "sur le toit d'une baraque" },
+    { 1700, 3500, "sur le château d'eau" },
+    { 1600, 768, "dans le wagonnet de cristaux" },
+    { -3250, 1792, "sous le pont du ravin" },
+    { -5000, -1600, "au sommet du grand terril" },
+    { 5350, -1500, "sur un gradin de la carrière" },
+    { -600, -1650, "sur un balcon du chevalement" },
+    { -1800, -3360, "sur le linteau de l'entrée de la mine" },
+}
+local panneauMine = nil
+local function panneaux_mine(m, zone)
+    for i, p in ipairs(PANNEAUX_MINE[zone] or {}) do
+        local d = (m.pos.x - p[1]) ^ 2 + (m.pos.z - p[2]) ^ 2
+        if d < 300 * 300 and math.abs(m.pos.y) < 400 then
+            if panneauMine ~= i then
+                local texte = p[3]
+                if zone == 1 and i == 1 then texte = texte .. indices_pieces_rouges(ROUGES_MINE) end
+                djui_popup_create(texte, 4)
+                panneauMine = i
+            end
+            return
+        elseif panneauMine == i and d > 700 * 700 then
+            panneauMine = nil
+        end
+    end
+end
+
+local function annoncer_mine(zone)
+    if zone == 2 then
+        djui_popup_create("Les galeries de la mine\n" .. etoiles_mine() .. " / 7 étoiles", 2)
+        return
+    end
+    if selecteurMine then return end     -- le sélecteur s'ouvre : il dit déjà tout
+    local texte = "La Mine de Cristal\n" .. etoiles_mine() .. " / 7 étoiles"
+    if acteMine >= 1 and acteMine <= 7 then texte = texte .. "\nMission : " .. MISSIONS_MINE[acteMine] end
+    djui_popup_create(texte, 3)
+end
+
+-- Le sélecteur de missions de la mine (dessiné par le mod) : stick haut/bas, A pour choisir.
+local selMine = nil
+local function ouvrir_selecteur_mine()
+    local choix = 1
+    for i = 1, 6 do
+        if not mission_mine_trouvee(i) then choix = i break end
+    end
+    selMine = { choix = choix, t = 0, relache = false }
+end
+
+hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
+    if m.playerIndex ~= 0 or selMine == nil then return end
+    local c = m.controller
+    local s = selMine
+    s.t = s.t + 1
+    if s.t > 10 then
+        local haut = c.stickY > 50 or (c.buttonPressed & U_JPAD) ~= 0
+        local bas = c.stickY < -50 or (c.buttonPressed & D_JPAD) ~= 0
+        if (haut or bas) and s.relache then
+            s.choix = (s.choix - 1 + (haut and -1 or 1)) % 7 + 1
+            s.relache = false
+            son(m, SOUND_MENU_CHANGE_SELECT)
+        elseif math.abs(c.stickY) < 25 and (c.buttonDown & (U_JPAD | D_JPAD)) == 0 then
+            s.relache = true
+        end
+        if (c.buttonPressed & (A_BUTTON | B_BUTTON)) ~= 0 then
+            acteMine = s.choix
+            selMine = nil
+            son(m, SOUND_MENU_STAR_SOUND)
+            djui_popup_create("La Mine de Cristal\nMission : " .. MISSIONS_MINE[acteMine], 3)
+        end
+    end
+    c.buttonPressed, c.buttonDown = 0, 0
+    c.stickX, c.stickY, c.stickMag = 0, 0, 0
+end)
+
+hook_event(HOOK_ON_HUD_RENDER, function()
+    if selMine == nil then return end
+    djui_hud_set_resolution(RESOLUTION_DJUI)
+    djui_hud_set_font(FONT_NORMAL)
+    local W, H = djui_hud_get_screen_width(), djui_hud_get_screen_height()
+    local bw, bh = 820, 600
+    local x0, y0 = (W - bw) / 2, (H - bh) / 2
+    djui_hud_set_color(10, 8, 20, 200)
+    djui_hud_render_rect(x0, y0, bw, bh)
+    djui_hud_set_color(120, 200, 255, 255)
+    djui_hud_render_rect(x0, y0, bw, 4)
+    djui_hud_render_rect(x0, y0 + bh - 4, bw, 4)
+    local titre = "LA MINE DE CRISTAL"
+    local tw = djui_hud_measure_text(titre) * 1.4
+    djui_hud_set_color(255, 255, 255, 255)
+    djui_hud_print_text(titre, (W - tw) / 2, y0 + 22, 1.4)
+    local sous = etoiles_mine() .. " / 7 étoiles  -  choisis ta mission"
+    local sw = djui_hud_measure_text(sous) * 0.8
+    djui_hud_set_color(200, 200, 220, 255)
+    djui_hud_print_text(sous, (W - sw) / 2, y0 + 80, 0.8)
+    for i, nom in ipairs(MISSIONS_MINE) do
+        local y = y0 + 130 + (i - 1) * 62
+        if i == selMine.choix then
+            djui_hud_set_color(120, 200, 255, 70)
+            djui_hud_render_rect(x0 + 30, y - 6, bw - 60, 56)
+        end
+        local trouvee = mission_mine_trouvee(i)
+        if trouvee then djui_hud_set_color(255, 255, 255, 255) else djui_hud_set_color(40, 40, 60, 255) end
+        djui_hud_render_texture(gTextures.star, x0 + 50, y, 2.6, 2.6)
+        if i == selMine.choix then djui_hud_set_color(255, 230, 120, 255) else djui_hud_set_color(230, 230, 230, 255) end
+        djui_hud_print_text(i .. ". " .. nom, x0 + 110, y + 2, 1.0)
+    end
+end)
+
+local function mine_par_image(m, zone)
+    poser_objets_mine(LEVEL_MINE, zone)
+    if selecteurMine and zone == 1 and framesDansZone > 5 then
+        selecteurMine = false
+        ouvrir_selecteur_mine()
+    end
+    cent_pieces_mine(m)
+    chutes_mine(m, zone)
+    panneaux_mine(m, zone)
+    if zone == 1 then annonce_rouges(m, ROUGES_MINE) end
+end
+
+---------------------------------------------------------------------------
 -- Boucle principale
 ---------------------------------------------------------------------------
 
@@ -918,6 +1313,8 @@ local function annoncer_salle(niv, zone)
         annonce("Salle secrète", COURSE_NONE, { ETOILE_BALCON, ETOILE_ROUGES })
     elseif niv == LEVEL_BONBONS then
         annoncer_bonbons(zone)
+    elseif niv == LEVEL_MINE then
+        annoncer_mine(zone)
     elseif est_tableau(niv) ~= nil then
         local tb = est_tableau(niv)
         local bits = {}
@@ -1081,7 +1478,7 @@ local function mario_update(m)
     end
 
     if verifPortes == 29 then
-        CLES_NIVEAU.bonbons, CLES_NIVEAU.galerie = LEVEL_BONBONS, LEVEL_GALERIE
+        CLES_NIVEAU.bonbons, CLES_NIVEAU.galerie, CLES_NIVEAU.mine = LEVEL_BONBONS, LEVEL_GALERIE, LEVEL_MINE
         poser_gaufrettes(niv, zone)
         if not migrationFaite then
             migrationFaite = true
@@ -1089,6 +1486,12 @@ local function mario_update(m)
         end
     end
     position_etoile_bully(niv == LEVEL_BONBONS)
+    roi_whomp(niv == LEVEL_MINE)
+    if niv == LEVEL_MINE then
+        mine_par_image(m, zone)
+    else
+        etoile100Mine, murSaute, selMine = false, false, nil
+    end
     if niv == LEVEL_BONBONS then
         gelees(m, actionPrecedente)
         cent_pieces(m)
@@ -1145,7 +1548,7 @@ end
 hook_chat_command("secret", "[pos|go] Position de Mario, ou aller à la salle secrète", commande_secret)
 hook_chat_command("aile", "[1-5] Aller dans une salle de la nouvelle aile", commande_aile)
 
-hook_chat_command("niveau", "[iles|glacier|bonbons|fontaine] Aller dans un des nouveaux niveaux", function(msg)
+hook_chat_command("niveau", "[iles|glacier|bonbons|mine|fontaine] Aller dans un des nouveaux niveaux", function(msg)
     for _, tb in ipairs(TABLEAUX) do
         if msg == tb.cle then
             entrer_tableau(tb)
@@ -1156,7 +1559,7 @@ hook_chat_command("niveau", "[iles|glacier|bonbons|fontaine] Aller dans un des n
         warp_to_warpnode(LEVEL_FONTAINE, 1, 0, 0x0A)
         return true
     end
-    djui_chat_message_create("Utilisation : /niveau iles, glacier, bonbons ou fontaine")
+    djui_chat_message_create("Utilisation : /niveau iles, glacier, bonbons, mine ou fontaine")
     return true
 end)
 
