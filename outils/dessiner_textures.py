@@ -474,6 +474,242 @@ def vitrail():
     return image(tab)
 
 
+# ---------------------------------------------------------------------------
+# La Mine de Cristal
+# ---------------------------------------------------------------------------
+
+def _fissures(d1, d2, largeur):
+    return np.clip(1 - (d2 - d1) / largeur, 0, 1)[..., None]
+
+
+def roche_mine():
+    """Roche brune et grise des galeries, en blocs fracturés."""
+    d1, d2, cell = voronoi(70, 12)
+    n = bruit(71, 8, 4)
+    rng = np.random.default_rng(70)
+    tab = teinte((116, 98, 82), 26, n) + rng.normal(0, 9, 12)[cell][..., None]
+    tab += (d1[..., None] / 12.0) * -14          # relief : les bords des blocs sont plus clairs
+    f = _fissures(d1, d2, 1.8)
+    return image(tab * (1 - f) + np.array([44, 36, 32.0]) * f)
+
+
+def roche_sombre():
+    """Roche bleu-gris des profondeurs, humide."""
+    d1, d2, cell = voronoi(72, 9)
+    n = bruit(73, 8, 4)
+    rng = np.random.default_rng(72)
+    tab = teinte((70, 74, 88), 20, n) + rng.normal(0, 7, 9)[cell][..., None]
+    f = _fissures(d1, d2, 1.6)
+    tab = tab * (1 - f) + np.array([26, 28, 36.0]) * f
+    rng2 = np.random.default_rng(74)
+    for _ in range(40):                           # reflets d'humidité
+        x, y = rng2.integers(T), rng2.integers(T)
+        tab[y, x] += 40
+    return image(tab)
+
+
+def gravier():
+    """Gravier du carreau de la mine."""
+    d1, d2, cell = voronoi(75, 60)
+    rng = np.random.default_rng(75)
+    t = rng.normal(0, 22, 60)[cell]
+    n = bruit(76, 16, 2)
+    tab = teinte((132, 120, 104), 10, n) + t[..., None]
+    tab += (6 - np.minimum(d1, 6))[..., None] * 3
+    tab[(d2 - d1) < 1.0] = (70, 62, 54)
+    return image(tab)
+
+
+def herbe_seche():
+    """Herbe rase et sèche de montagne."""
+    n = bruit(77, 16, 3)
+    m = bruit(78, 4, 2)
+    tab = teinte((120, 128, 60), 26, 0.6 * n + 0.4 * m)
+    rng = np.random.default_rng(79)
+    for _ in range(160):
+        x, y = rng.integers(T), rng.integers(T)
+        c = rng.choice([0, 1])
+        tab[y, x] = (176, 164, 84) if c else (70, 82, 36)
+        tab[(y + 1) % T, x] = tab[y, x] * 0.85
+    return image(tab)
+
+
+def poutre():
+    """Poutre de bois brut (boisage des galeries, chevalement) : fil du bois dans la longueur."""
+    n = bruit(80, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    fil = np.sin(ys * 0.5 + 2.5 * n + 0.8 * np.sin(xs * 0.4))
+    tab = teinte((122, 82, 46), 14, 0.5 + 0.3 * fil + 0.3 * (bruit(97, 16, 2) - 0.5))
+    tab[:, ::16] = tab[:, ::16] * 0.6             # fentes entre les madriers
+    rng = np.random.default_rng(81)
+    for _ in range(4):                            # noeuds du bois
+        disque_periodique(tab, rng.integers(T), rng.integers(T), 2.5, (70, 44, 24))
+    return image(tab)
+
+
+def planches_mine():
+    """Plancher de planches usées, clouées."""
+    n = bruit(82, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    rng = np.random.default_rng(82)
+    lame = ys // 16
+    t = rng.normal(0, 12, 4)[lame]
+    fil = np.sin(xs * 0.45 + 5 * np.sin(ys * 0.5) + 7 * n)
+    tab = teinte((150, 108, 66), 16, 0.5 + 0.3 * fil) + t[..., None]
+    tab[ys % 16 == 0] = (58, 38, 22)
+    tab[ys % 16 == 1] += 12
+    for k in range(4):
+        for cx in (6, 38):
+            x = (cx + 13 * k) % T
+            tab[k * 16 + 7:k * 16 + 9, x:x + 2] = (54, 54, 60)
+    return image(tab)
+
+
+def rails(sens):
+    """Voie ferrée : traverses de bois et deux rails d'acier (« ns » : rails selon z, « eo » : selon x)."""
+    gr = gravier()
+    tab = np.asarray(gr, dtype=float).copy() * 0.8
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(83, 4, 2)
+    trav = (ys % 16) < 8
+    tab[trav & (xs > 3) & (xs < 61)] = teinte((104, 70, 40), 14, n)[trav & (xs > 3) & (xs < 61)]
+    tab[trav & ((ys % 16) == 0)] *= 1.15
+    for r in (14, 48):
+        tab[:, r - 2:r + 2] = (150, 150, 158)
+        tab[:, r - 2] = (196, 196, 204)
+        tab[:, r + 1] = (80, 80, 90)
+    if sens == "eo":
+        tab = np.transpose(tab, (1, 0, 2))
+    return image(tab)
+
+
+def tole():
+    """Tôle d'acier rouillée, rivetée."""
+    n = bruit(84, 8, 4)
+    m = bruit(85, 4, 3)
+    tab = teinte((120, 124, 128), 14, n)
+    rouille = np.clip((m - 0.45) * 3, 0, 1)[..., None]
+    tab = tab * (1 - rouille) + teinte((150, 76, 36), 22, n) * rouille
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab[(xs % 32 == 0) | (ys % 32 == 0)] *= 0.6
+    for cx in (4, 28, 36, 60):
+        for cy in (4, 28, 36, 60):
+            disque_periodique(tab, cx, cy, 1.6, (180, 180, 184))
+    return image(tab)
+
+
+def tole_ondulee():
+    """Toit de tôle ondulée."""
+    n = bruit(86, 8, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    onde = 0.5 + 0.5 * np.sin(xs * 2 * math.pi / 8)
+    tab = teinte((132, 136, 140), 10, n) * (0.7 + 0.4 * onde[..., None])
+    rouille = np.clip((bruit(87, 4, 3) - 0.55) * 3, 0, 1)[..., None]
+    tab = tab * (1 - rouille) + np.array([140, 74, 40.0]) * (0.7 + 0.4 * onde[..., None]) * rouille
+    return image(tab)
+
+
+def charbon():
+    """Tas de charbon : morceaux noirs et brillants."""
+    d1, d2, cell = voronoi(88, 30)
+    rng = np.random.default_rng(88)
+    tab = np.full((T, T, 3), 26.0) + rng.normal(0, 6, 30)[cell][..., None]
+    tab += np.clip(6 - d1, 0, 6)[..., None] * 4
+    reflet = (d1 < 1.5) & (rng.random(30)[cell] > 0.5)
+    tab[reflet] = (120, 124, 140)
+    tab[(d2 - d1) < 0.8] = (8, 8, 10)
+    return image(tab)
+
+
+def filon():
+    """Roche traversée de filons d'or."""
+    tab = np.asarray(roche_mine(), dtype=float).copy()
+    n = bruit(89, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    v = np.abs(np.sin((xs + ys * 0.6) * 2 * math.pi / 64 * 2 + 5 * n))
+    veine = np.clip((0.12 - v) * 12, 0, 1)[..., None]
+    tab = tab * (1 - veine) + np.array([250, 200, 60.0]) * veine
+    rng = np.random.default_rng(90)
+    for _ in range(18):
+        x, y = rng.integers(T), rng.integers(T)
+        if veine[y, x, 0] > 0.3:
+            tab[y, x] = (255, 250, 200)
+    return image(tab)
+
+
+def cristal(couleur, graine):
+    """Cristal lumineux : facettes claires et sombres, éclats blancs."""
+    d1, d2, cell = voronoi(graine, 7)
+    rng = np.random.default_rng(graine)
+    c = np.array(couleur, dtype=float)
+    lum = rng.uniform(0.55, 1.15, 7)[cell]
+    ys, xs = np.mgrid[0:T, 0:T]
+    grad = 0.85 + 0.25 * np.sin((xs - ys) * 2 * math.pi / 64)
+    tab = c[None, None, :] * (lum * grad)[..., None]
+    tab += (np.clip(1 - d1 / 20, 0, 1) ** 2)[..., None] * 70      # coeur plus clair
+    tab[(d2 - d1) < 1.2] = c * 0.45 + 120                          # arêtes claires
+    for _ in range(10):
+        x, y = rng.integers(T), rng.integers(T)
+        tab[y, x] = (255, 255, 255)
+        tab[y, (x + 1) % T] = (230, 240, 255)
+        tab[(y + 1) % T, x] = (230, 240, 255)
+    return image(tab)
+
+
+def mur_fissure():
+    """Roche fendue (le mur qu'on peut faire sauter) : de grandes fissures sombres."""
+    tab = np.asarray(roche_mine(), dtype=float).copy() * 1.05
+    im = Image.fromarray(np.clip(tab, 0, 255).astype(np.uint8), "RGB")
+    d = ImageDraw.Draw(im)
+    for (pts, l) in (([(30, 0), (26, 14), (34, 26), (28, 40), (36, 52), (32, 64)], 3),
+                     ([(26, 14), (12, 20), (0, 18)], 2), ([(34, 26), (50, 30), (64, 26)], 2),
+                     ([(28, 40), (16, 48), (8, 62)], 2), ([(36, 52), (52, 56), (60, 64)], 2)):
+        d.line(pts, fill=(18, 14, 12), width=l)
+    return im
+
+
+def brique_four():
+    """Briques du haut fourneau, noircies par la suie."""
+    tab = appareil(91, (120, 52, 40), (50, 40, 36), 8, 16, variation=12)
+    suie = bruit(92, 4, 3)[..., None]
+    tab = tab * (0.55 + 0.5 * suie)
+    return image(tab)
+
+
+def strates():
+    """Paroi de la carrière : strates de terre et de roche."""
+    n = bruit(93, 8, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    couche = (ys + 6 * n * 4) % 64
+    couleurs = np.array([[176, 120, 72], [150, 96, 60], [196, 150, 96], [128, 100, 84], [170, 112, 64]], float)
+    k = (couche // 13).astype(int) % len(couleurs)
+    tab = couleurs[k] + (n[..., None] - 0.5) * 30
+    tab[(couche % 13) == 0] *= 0.75
+    return image(tab)
+
+
+MINE = {
+    "m_roche": roche_mine,
+    "m_roche_sombre": roche_sombre,
+    "m_gravier": gravier,
+    "m_herbe": herbe_seche,
+    "m_poutre": poutre,
+    "m_planches": planches_mine,
+    "m_rails_ns": lambda: rails("ns"),
+    "m_rails_eo": lambda: rails("eo"),
+    "m_tole": tole,
+    "m_tole_ondulee": tole_ondulee,
+    "m_charbon": charbon,
+    "m_filon": filon,
+    "m_cristal_bleu": lambda: cristal((70, 150, 255), 94),
+    "m_cristal_rose": lambda: cristal((250, 90, 190), 95),
+    "m_cristal_vert": lambda: cristal((60, 230, 140), 96),
+    "m_fissure": mur_fissure,
+    "m_brique_four": brique_four,
+    "m_strates": strates,
+}
+DOSSIER_MINE = os.path.join(RACINE, "levels", "mine")
+
 CHATEAU = {
     "c_pierre": pierre_chateau,
     "c_tour": pierre_tour,
@@ -512,7 +748,7 @@ def planche(images, chemin):
 
 def main():
     images = {}
-    for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU)):
+    for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE)):
         os.makedirs(dossier, exist_ok=True)
         for nom, f in jeu.items():
             im = f()
@@ -528,6 +764,7 @@ def main():
     if len(sys.argv) > 1:   # dossier des planches d'aperçu
         planche({n: images[n] for n in TEXTURES}, os.path.join(sys.argv[1], "textures_bonbons.png"))
         planche({n: images[n] for n in CHATEAU}, os.path.join(sys.argv[1], "textures_chateau.png"))
+        planche({n: images[n] for n in MINE}, os.path.join(sys.argv[1], "textures_mine.png"))
 
 
 if __name__ == "__main__":

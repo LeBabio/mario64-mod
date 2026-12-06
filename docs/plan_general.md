@@ -19,7 +19,7 @@ Les portes de retour (à l'intérieur des salles) sont toutes des portes de bois
 2e étage ......... (prévu) un grand niveau-tableau de fin, ~60 étoiles
 1er étage ........ salle d'essai 2 (salle ronde) → (prévu) un niveau, ~40 étoiles
 Rez-de-chaussée .. Grande Galerie (3 tableaux + 4 salles), Tour, Arsenal, salle secrète
-                   (prévu) 4e tableau de la galerie, ~25 étoiles
+                   4e tableau de la galerie : la Mine de Cristal (25 étoiles, en construction)
 Sous-sol ......... salle d'essai 3 (salle de l'est) → (prévu) un niveau, ~30 étoiles
 Cour ............. Fontaine aux étoiles, route du château (et sa grotte)
                    (prévu) au bout de la route, le portail fermé → un niveau, ~80 étoiles
@@ -39,7 +39,7 @@ qu'il y ait toujours quelque chose de nouveau à ouvrir.
 | **12** | **Route du château** (porte du fond de la cour) | |
 | **15** | tableau des **Collines Sucrées** (le grand niveau à 7 étoiles) | |
 | **20** | **La Tour** (porte de métal du hall) | |
-| ~25 | *(prévu)* 4e tableau de la galerie, mur est | |
+| **25** | tableau de la **Mine de Cristal** (4e tableau de la galerie, mur est ; 7 étoiles) | |
 | ~30 | *(prévu)* niveau du sous-sol | Bowser 2 (30★) |
 | ~40 | *(prévu)* niveau du 1er étage | |
 | ~60 | *(prévu)* niveau-tableau du 2e étage | 3e étage (50★) |
@@ -48,13 +48,33 @@ qu'il y ait toujours quelque chose de nouveau à ouvrir.
 ## Les niveaux prévus
 | Où | Idée | Taille | Étoiles |
 |---|---|---|---|
-| 4e tableau de la galerie (mur est, en face des Collines) | un niveau souterrain : mine, wagonnets, cristaux | niveau moyen | 3 |
+| 4e tableau de la galerie (mur est, en face des Collines) | **la Mine de Cristal** : carreau de la mine dehors, galeries dessous ; voir [`mine_conception.md`](mine_conception.md) | grand niveau, sélecteur de missions | 7 |
 | Sous-sol (salle d'essai 3) | un niveau aquatique ou des égouts du château | grand niveau, sélecteur d'étoiles | 7 |
 | 1er étage (salle d'essai 2, salle ronde) | une horlogerie, ou une bibliothèque géante | grand niveau, sélecteur d'étoiles | 7 |
 | 2e étage | un niveau de fin dans le ciel (la suite de la Tour) | grand niveau, sélecteur d'étoiles | 7 |
 | Bout de la route (portail) | le village au pied du château | niveau moyen | 3 à 5 |
 
-Avec ces niveaux, le mod passerait de **24 à environ 50 étoiles**.
+Avec ces niveaux, le mod passerait de **24 à environ 55 étoiles** (31 avec la mine).
+
+## Où ranger les étoiles
+La sauvegarde du jeu a 7 places d'étoiles par cours. Les places libres (que le jeu d'origine
+n'utilise pas) sont partagées entre les niveaux du mod :
+
+| Cours du jeu | Places | Utilisées par |
+|---|---|---|
+| The End (n°25) | 0 à 6 | Collines Sucrées |
+| Aquarium secret | 1 à 6 | salles de la galerie, Arsenal, grotte de la rivière |
+| Château (étoiles secrètes) | 5 et 6 | salle secrète |
+| Casquette d'invisibilité | 1 à 3 (4 à 6 libres) | Îles du ciel |
+| Casquette de métal | 1 à 3 (4 à 6 libres) | Glacier |
+| Arc-en-ciel | 1 à 3 (4 à 6 libres) | Fontaine aux étoiles |
+| Bowser dans la lave | 1 à 6 | Mine de Cristal (missions) |
+| Bowser dans les ténèbres | 1 (2 à 6 libres) | Mine de Cristal (100 pièces) |
+| Bowser dans le ciel | 1 à 6 libres | |
+| Tour de la casquette ailée | 1 à 6 libres | |
+| Glissade de la princesse | 2 à 6 libres | |
+
+Il reste donc **31 places** pour les niveaux suivants (assez pour quatre niveaux de 7 étoiles).
 
 Les deux salles d'essai attendent toujours ta validation : leur emplacement deviendra l'entrée des
 niveaux du sous-sol et du 1er étage.

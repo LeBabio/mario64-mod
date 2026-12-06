@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Peint les trois tableaux de la Grande Galerie (Îles du ciel, Glacier, Collines Sucrées).
+"""Peint les tableaux de la Grande Galerie (Îles du ciel, Glacier, Collines Sucrées, Mine de Cristal).
 
 Chaque tableau est peint en 512 x 512 (formes simples + coups de pinceau), réduit en 128 x 128,
 puis découpé en 4 carreaux de 64 x 64 (tableau_<nom>_0 à _3 : haut-gauche, haut-droite,
@@ -223,7 +223,50 @@ def bonbons():
     return finir(im, 3)
 
 
-TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons}
+def mine():
+    """La Mine de Cristal : montagne au crépuscule, chevalement, entrée de mine, wagonnet de cristaux."""
+    im = degrade((70, 90, 150), (240, 170, 110))
+    d = ImageDraw.Draw(im)
+    nuage(d, 110, 90, 120, couleur=(250, 210, 190), ombre=(220, 160, 150))
+    # montagnes
+    d.polygon([(-40, 360), (130, 120), (250, 250), (360, 90), (560, 360)], fill=(110, 100, 110))
+    d.polygon([(360, 90), (330, 150), (365, 140), (395, 160)], fill=(235, 235, 245))   # neige au sommet
+    d.polygon([(130, 120), (110, 160), (135, 150), (155, 170)], fill=(235, 235, 245))
+    d.polygon([(-40, 520), (-40, 330), (200, 280), (420, 300), (560, 340), (560, 520)], fill=(126, 104, 82))
+    # entrée de la mine : trou sombre et boisage
+    d.rectangle([300, 300, 400, 400], fill=(20, 16, 14))
+    d.rectangle([292, 292, 408, 306], fill=(130, 86, 46))
+    d.rectangle([292, 300, 306, 404], fill=(130, 86, 46))
+    d.rectangle([394, 300, 408, 404], fill=(130, 86, 46))
+    for (x, y, c) in ((330, 350, (90, 170, 255)), (360, 370, (250, 100, 200)), (345, 385, (80, 230, 150))):
+        d.polygon([(x, y - 14), (x + 7, y), (x, y + 8), (x - 7, y)], fill=c)        # cristaux qui luisent
+    # chevalement (tour en bois en treillis) à gauche
+    for (x0, x1) in ((60, 92), (180, 148)):
+        d.line([(x0, 420), (x1, 170)], fill=(90, 58, 30), width=7)
+    for y in range(190, 420, 40):
+        t = (y - 170) / 250
+        xa, xb = 92 - 32 * t, 148 + 32 * t
+        d.line([(xa, y), (xb, y)], fill=(90, 58, 30), width=4)
+        d.line([(xa, y), (xb, y + 40)], fill=(110, 72, 38), width=2)
+    d.ellipse([92, 140, 148, 196], outline=(60, 60, 70), width=6)                        # roue de la poulie
+    d.line([(120, 140), (120, 196)], fill=(60, 60, 70), width=3)
+    d.line([(92, 168), (148, 168)], fill=(60, 60, 70), width=3)
+    # rails et wagonnet de cristaux au premier plan
+    d.polygon([(150, 512), (230, 430), (260, 430), (230, 512)], fill=(96, 70, 50))
+    d.line([(165, 512), (238, 430)], fill=(190, 190, 200), width=4)
+    d.line([(215, 512), (254, 430)], fill=(190, 190, 200), width=4)
+    d.polygon([(250, 430), (430, 430), (410, 500), (270, 500)], fill=(120, 120, 128))
+    d.rectangle([250, 422, 430, 434], fill=(80, 80, 90))
+    for (x, c) in ((290, (90, 170, 255)), (330, (250, 100, 200)), (370, (80, 230, 150)), (405, (90, 170, 255))):
+        d.polygon([(x, 380), (x + 16, 425), (x - 16, 425)], fill=c)
+        d.line([(x, 386), (x - 6, 420)], fill=(255, 255, 255), width=2)
+    for x in (285, 395):
+        d.ellipse([x - 16, 488, x + 16, 520], fill=(50, 50, 56))
+    etoile(im, 420, 200, 40)
+    return finir(im, 7)
+
+
+TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons, "mine": mine}
 
 
 def main():
@@ -235,7 +278,7 @@ def main():
         apercus.append(im)
     print("%d tableaux peints (4 carreaux chacun) dans levels/galerie" % len(apercus))
     if len(sys.argv) > 1:
-        planche = Image.new("RGB", (3 * 256 + 4 * 16, 256 + 32), (40, 30, 25))
+        planche = Image.new("RGB", (len(apercus) * 272 + 16, 256 + 32), (40, 30, 25))
         for i, im in enumerate(apercus):
             planche.paste(im.resize((256, 256), Image.NEAREST), (16 + i * 272, 16))
         planche.save(os.path.join(sys.argv[1], "tableaux.png"))

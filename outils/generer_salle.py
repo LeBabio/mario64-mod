@@ -447,6 +447,10 @@ class Zone:
         self.noeud_test = noeud_test
         # False : pas de noeuds 0xF0/0xF1 vers le hall (le château définit les siens)
         self.warps_defaut = warps_defaut
+        # Dessous automatique : chaque sol reçoit une face tournée vers le bas (vue seulement), pour
+        # que le niveau ne soit pas transparent quand on le voit d'en dessous (en tombant).
+        # Seulement dehors (zones avec un ciel) : dans les salles, un plafond pourrait être au même niveau.
+        self.dessous_auto = fond is not None
         self.quads = []
         self.objets = []
         self.eaux = []            # boîtes d'eau : (x0, z0, x1, z1, hauteur de la surface)
@@ -554,6 +558,41 @@ def _listes_affichage(pz, quads, ambiante, diffuse):
     return modele, opaque, transp
 
 
+# Texture du dessous d'un sol, quand elle diffère du dessus (l'herbe a de la terre dessous).
+TEX_DESSOUS = {TEX["herbe"]: TEX["terre"], TEX["neige"]: TEX["roche_givre"]}
+
+
+def dessous_auto(quads):
+    """Faces du dessous des sols (normale vers le haut) : même forme, tournées vers le bas,
+    dessinées mais sans collision. Un sol qui a déjà sa face du dessous n'est pas doublé."""
+    deja = {frozenset(q.coins) for q in quads if q.visible and q.normale[1] < 0}
+
+    def boite(q):
+        xs, ys, zs = zip(*q.coins)
+        return min(xs), max(xs), min(zs), max(zs), min(ys), max(ys)
+    # Dessous plats existants, rangés par hauteur : un nouveau dessous à la même hauteur qui les
+    # recouvre clignoterait (le bout d'un poteau sous un disque, par exemple).
+    plats = {}
+    for q in quads:
+        if q.visible and q.normale[1] < -0.2:
+            b = boite(q)
+            if b[4] == b[5]:
+                plats.setdefault(b[4], []).append(b)
+    res = []
+    for q in quads:
+        if not q.visible or q.transparent or q.normale[1] <= 0.2:
+            continue
+        if frozenset(q.coins) in deja:
+            continue
+        b = boite(q)
+        if b[4] == b[5] and any(c[0] < b[1] and b[0] < c[1] and c[2] < b[3] and b[2] < c[3] for c in plats.get(b[4], ())):
+            continue
+        n = tuple(-c for c in q.normale)
+        res.append(Quad(list(q.coins), n, TEX_DESSOUS.get(q.texture, q.texture), uv=q.uv, solide=False,
+                        sombre=q.sombre))
+    return res
+
+
 def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_supp=""):
     """Écrit levels/<nom>/ : model.inc.c, geo.inc.c, script.c, area_N/*."""
     dossier = os.path.join(DOSSIER_MOD, "levels", nom)
@@ -562,7 +601,8 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
 
     for z in zones:
         pz = "%s_z%d" % (nom, z.index)
-        lignes_modele, opaque, transp = _listes_affichage(pz, z.quads, z.ambiante, z.diffuse)
+        dessin = z.quads + (dessous_auto(z.quads) if z.dessous_auto else [])
+        lignes_modele, opaque, transp = _listes_affichage(pz, dessin, z.ambiante, z.diffuse)
         modele += lignes_modele
         modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (pz, "\n".join(opaque + ["\tgsSPEndDisplayList(),"])))
         if transp:
@@ -1466,16 +1506,36 @@ def route():
     for qq in niche:
         qq.sombre = True
     z.quads += niche
-    for xa in range(-X - W, X + W, 1400):                         # chemin de ronde (le haut du mur)
-        z.quads += rect("y", 1200, xa, min(X + W, xa + 1400), Z1, Z1 + 150, (0, 1, 0), CO)
-    for x in range(-X - W, X + W, 300):
-        z.quads += bloc(x, x + 150, 1200, 1350, Z1 - 40, Z1 + 100, BR)
+    # Le rempart a une vraie épaisseur (EP) : face arrière, chemin de ronde entre deux rangées de
+    # créneaux, bouts fermés, et le sol de la cour derrière. Sans cela, vu d'en haut (des collines),
+    # le mur n'était qu'une façade et ses créneaux semblaient flotter dans le vide.
+    EP = 400
+    XW = X + W
+    for xa in range(-XW, XW, 1400):
+        xb = min(XW, xa + 1400)
+        z.quads += rect("z", Z1 + EP, xa, xb, 0, 1200, (0, 0, 1), BR)            # face arrière
+        z.quads += rect("y", 1200, xa, xb, Z1, Z1 + EP, (0, 1, 0), CO)           # chemin de ronde
+    for sens in (-1, 1):                                                         # bouts du mur
+        z.quads += rect("x", sens * XW, Z1, Z1 + EP, 0, 1350, (sens, 0, 0), BR)
+    for x in range(-XW, XW, 300):                                                # créneaux, devant et derrière
+        z.quads += bloc(x, x + 150, 1200, 1350, Z1 - 40, Z1 + 60, BR)
+        z.quads += bloc(x, x + 150, 1200, 1350, Z1 + EP - 60, Z1 + EP + 40, BR)
+    z.quads += bloc(-XW, XW, 1200, 1250, Z1 - 40, Z1, BR)                        # parapets bas entre les créneaux
+    z.quads += bloc(-XW, XW, 1200, 1250, Z1 + EP, Z1 + EP + 40, BR)
+    z.quads += dalles(-XW, XW, Z1 + EP, Z1 + EP + 4000, 0, TEX["dallage"])      # la cour, derrière
+    z.quads.append(Quad([(-XW, 1200, Z1 + EP - 60), (XW, 1200, Z1 + EP - 60), (XW, 7000, Z1 + EP - 60),
+                         (-XW, 7000, Z1 + EP - 60)], (0, 0, -1), H, visible=False))   # on ne passe pas derrière
     for xc in (-700, 700, -X - 900, X + 900):
-        z.quads += bloc(xc - 250, xc + 250, 0, 1700, Z1 - 250, Z1 + 100, BR)
-        z.quads += bloc(xc - 270, xc + 270, 1700, 1740, Z1 - 270, Z1 + 100, BL)
+        z.quads += bloc(xc - 250, xc + 250, 0, 1700, Z1 - 250, Z1 + EP + 150, BR)
+        z.quads += bloc(xc - 270, xc + 270, 1700, 1740, Z1 - 270, Z1 + EP + 170, BL, dessous=True)
         for k in range(4):
             xa = xc - 250 + k * 140
             z.quads += bloc(xa, xa + 80, 1740, 1860, Z1 - 250, Z1 - 170, BR)
+            z.quads += bloc(xa, xa + 80, 1740, 1860, Z1 + EP + 70, Z1 + EP + 150, BR)
+        for k in range(1, 4):
+            za = Z1 - 250 + k * (EP + 400) // 4
+            for xa in (xc - 250, xc + 170):
+                z.quads += bloc(xa, xa + 80, 1740, 1860, za - 40, za + 40, BR)
     z.porte("S", 0, 0, Z1, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
     z.warps.append(RETOUR_CHATEAU)
     # Clôtures le long du chemin
