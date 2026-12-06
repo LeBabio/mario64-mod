@@ -723,6 +723,10 @@ hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
     if m.playerIndex ~= 0 or parcours == nil or parcours.fini then return end
     local P = parcours
     P.t = P.t + 1
+    if TRACE_ROBOT and P.t % 4 == 0 then
+        log(string.format("    trace %s t=%d pt=%d X=%d Y=%d Z=%d v=%d action=0x%X sol=%d", P.nom, P.t, P.i, math.floor(m.pos.x),
+            math.floor(m.pos.y), math.floor(m.pos.z), math.floor(m.forwardVel), m.action, math.floor(m.floorHeight)))
+    end
     m.invincTimer = math.max(m.invincTimer, 2)
     local c = P.pts[P.i]
     local dx, dz = c[1] - m.pos.x, c[2] - m.pos.z

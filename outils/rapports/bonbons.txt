@@ -24,6 +24,7 @@
    x -4800 z 750 : sol b_chocolat à -1600, plafond b_biscuit à -1443
    x -4800 z 800 : sol b_chocolat à -1600, plafond b_biscuit à -1578
    x -4800 z 1200 : sol b_chocolat à -1600, plafond b_biscuit à -1571
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
 -- 0 objets mal placés
 
 == bonbons, zone 2 : 6404 triangles (2720 solides)
@@ -39,6 +40,7 @@
    x 1100 z 5700 : b_glacage_rose à 1675, b_sucre_orge à 1676
 -- 1 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
    x -4800 z -1750 : sol b_sucre_orge à -438, plafond b_chocolat à -433
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
 -- 0 objets mal placés
 
 == bonbons, zone 3 : 472 triangles (444 solides)
@@ -46,4 +48,5 @@
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
 -- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
 -- 0 objets mal placés

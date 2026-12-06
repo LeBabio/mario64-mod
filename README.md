@@ -326,6 +326,7 @@ Le générateur ne gère que les textures 32×32 du jeu (plus ces images de tabl
 - les **sols chevauchés** (deux sols presque à la même hauteur) ;
 - les **murs trop fins** et les objets enterrés ou dans le vide ;
 - les **passages trop bas** : un sol où l'on marche avec un plafond solide à moins de 160 au-dessus (Mario s'y coince).
+- les **sols ignorés par le moteur** : le jeu ne prend pas le sol le plus haut sous Mario mais le premier de sa liste, triée par la hauteur du premier sommet de chaque triangle. Un sol caché sous une rampe pouvait passer avant elle, et Mario tombait à travers la rampe. Le générateur met maintenant le sommet le plus haut en premier, et le vérificateur simule ce choix partout.
 
 Les marches de plus de 30 de haut demandent un saut (Mario vérifie les murs à 30 et 60 au-dessus de ses pieds) : on utilise des rampes à la place. Un « robot » du testeur (`lancer_parcours`) suit aussi des chemins au stick, comme un joueur, et signale chaque endroit où il bloque, tombe de haut ou se cogne.
 

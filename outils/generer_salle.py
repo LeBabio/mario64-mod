@@ -656,6 +656,7 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
                 continue
             a_, b_, c_, d_ = q.ordonnes()
             for t in ((a_, b_, c_), (a_, c_, d_)):
+                t = _ordre_moteur(t)
                 ids = []
                 for p in t:
                     if p not in index:
@@ -1843,6 +1844,20 @@ def plan_incline(x0, x1, z0, z1, y_a, y_b, axe, texture, surface="SURFACE_DEFAUL
     if sous:
         n = tuple(-v for v in n)
     return [Quad(pts, n, texture, surface)]
+
+
+def _ordre_moteur(t):
+    """Fait tourner un triangle de collision (sans changer son sens) pour que le moteur le range
+    bien : il trie les sols par la hauteur de leur PREMIER sommet (du plus haut au plus bas), les
+    plafonds du plus bas au plus haut, et prend le premier sol qui convient sous Mario, pas le plus
+    haut. Sans ça, un sol caché sous une rampe (même premier sommet) pouvait passer avant la rampe :
+    Mario tombait à travers. On met donc en tête le sommet le plus haut (sol) ou le plus bas (plafond)."""
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = t
+    ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az)
+    if ny == 0:
+        return t                                           # mur : l'ordre ne compte pas
+    k = max(range(3), key=lambda i: t[i][1]) if ny > 0 else min(range(3), key=lambda i: t[i][1])
+    return t[k:] + t[:k]
 
 
 def rampe(x0, x1, z0, z1, y_a, y_b, axe, dessus, cote, epaisseur=80):
@@ -3301,6 +3316,7 @@ def ecrire_acteur(nom, quads, rayon=600):
             continue
         a_, b_, c_, d_ = q.ordonnes()
         for t in ((a_, b_, c_), (a_, c_, d_)):
+            t = _ordre_moteur(t)
             ids = []
             for pt in t:
                 if pt not in index:

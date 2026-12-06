@@ -355,6 +355,43 @@ def passages_bas(tris, pas=50, hauteur_mario=160):
     return res
 
 
+def sols_ignores(tris, index, pas=50):
+    """Simule le choix du sol par le moteur : il range les sols par la hauteur de leur premier sommet
+    (le générateur y met le plus haut), du plus haut au plus bas, et prend le PREMIER qui n'est pas
+    à plus de 78 au-dessus de Mario, pas le plus haut. Signale les points où Mario, debout sur un sol,
+    se verrait attribuer un sol plus bas : il tomberait à travers (rampe posée sur un gradin…)."""
+    sols = [t for t in tris if t.q.solide and t.n[1] > 0.01]
+    idx = Index(sols)
+    xs = [v for t in sols for v in (t.bb[0], t.bb[1])]
+    zs = [v for t in sols for v in (t.bb[4], t.bb[5])]
+    if not xs:
+        return []
+    res, vus = [], set()
+    for x in range(int(min(xs)) // pas * pas, int(max(xs)) + 1, pas):
+        for z in range(int(min(zs)) // pas * pas, int(max(zs)) + 1, pas):
+            px, pz = x + 0.5, z + 0.5
+            hs = []
+            for t in idx.colonne(px, pz):
+                if t.bb[0] > px or t.bb[1] < px or t.bb[4] > pz or t.bb[5] < pz:
+                    continue
+                h = _hauteur_dans(t, px, pz)
+                if h is not None:
+                    hs.append((h, t))
+            if len(hs) < 2:
+                continue
+            ordre = sorted(hs, key=lambda v: (-v[1].bb[3], v[1].id))
+            for h0, t0 in hs:
+                if t0.n[1] < 0.7 or not _a_l_air(index, px, h0 + 20, pz):
+                    continue
+                choisi = next(((h, t) for h, t in ordre if h0 >= h - 78), None)
+                if choisi is not None and choisi[0] < h0 - 5:
+                    cle = (t0.q.texture, choisi[1].q.texture, int(h0) // 200, x // 400, z // 400)
+                    if cle not in vus:
+                        vus.add(cle)
+                        res.append((x, z, h0, choisi[0], t0.q.texture, choisi[1].q.texture))
+    return res
+
+
 RE_OBJ = re.compile(r"OBJECT\(([A-Z0-9_]+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),.*?,\s*(\w+)\),")
 
 
@@ -400,6 +437,7 @@ def verifier_zone(nom, z, quads):
     ret = faces_retournees(tris, index, propres)
     chev = sols_chevauches(tris, index)
     bas = passages_bas(tris)
+    ign = sols_ignores(tris, index)
     objs = objets_mal_places(z.objets, index_solide)
     lignes = ["== %s, zone %d : %d triangles (%d solides)" % (nom, z.index, len(tris), len(solides))]
     lignes.append("-- %d faces superposées (clignotent)" % len(sup))
@@ -414,13 +452,16 @@ def verifier_zone(nom, z, quads):
     lignes.append("-- %d passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)" % len(bas))
     for (x, zz, h0, h1, t0, t1) in bas:
         lignes.append("   x %d z %d : sol %s à %.0f, plafond %s à %.0f" % (x, zz, t0, h0, t1, h1))
+    lignes.append("-- %d sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)" % len(ign))
+    for (x, zz, h0, h1, t0, t1) in ign:
+        lignes.append("   x %d z %d : debout sur %s à %.0f, le moteur prend %s à %.0f" % (x, zz, t0, h0, t1, h1))
     lignes.append("-- %d objets mal placés" % len(objs))
     for (mo, co, x, y, zz, quoi) in objs:
         lignes.append("   %s (%s) en %d %d %d : %s" % (mo, co, x, y, zz, quoi))
-    resume = "%s zone %d : %d superposées, %d retournées, %d chevauchements, %d passages bas, %d objets mal placés" % (
-        nom, z.index, len(sup), len(ret), len(chev), len(bas), len(objs))
+    resume = "%s zone %d : %d superposées, %d retournées, %d chevauchements, %d passages bas, %d sols ignorés, %d objets mal placés" % (
+        nom, z.index, len(sup), len(ret), len(chev), len(bas), len(ign), len(objs))
     carte(nom, z, tris, sup, ret, chev, objs)
-    return lignes, resume, (len(sup), len(ret), len(chev), len(bas), len(objs))
+    return lignes, resume, (len(sup), len(ret), len(chev), len(bas), len(ign), len(objs))
 
 
 def carte(nom, z, tris, sup, ret, chev, objs):
