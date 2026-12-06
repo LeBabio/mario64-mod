@@ -243,13 +243,29 @@ ajouter("breche de l'epave -> cale", function() return placer(-4700, -1580, 1000
     dans(LEVEL_BONBONS, 3), 200)
 ajouter("cale : le courant empeche de nager au fond", function() return placer(0, -900, -100, 0, ACT_WATER_IDLE) end,
     function() return gMarioStates[0].pos.y > 60 end, 150)
-ajouter("cale : la casquette de metal est sur la table", function() return placer(1800, 300, -700, 0, ACT_IDLE) end,
+ajouter("cale : Mario grimpe en haut du mat", function() pousser = { haut = true }; return placer(-650, 500, 0, 0xC000, ACT_FREEFALL) end,
+    function() return gMarioStates[0].action == ACT_TOP_OF_POLE end, 400)
+ajouter("cale : du sommet du mat, saut sur la vergue", function()
+        pousser = { yaw = 0xC000, a = 3 }; gMarioStates[0].faceAngle.y = 0xC000; return true end,
     function()
-        local c = obj_get_first_with_behavior_id(id_bhvMetalCap)
-        return c ~= nil and math.abs(c.oPosX + 1875) < 200 and math.abs(c.oPosY - 830) < 80
-    end, 150)
+        local m = gMarioStates[0]
+        return (m.action & ACT_FLAG_AIR) == 0 and m.pos.x < -820 and m.pos.y > 690 and m.action ~= ACT_TOP_OF_POLE
+    end, 200)
+-- (le bloc suit le minuteur réseau de la zone, qui avance en temps réel : le jeu de test tourne plus vite,
+-- alors on attend que le bloc soit « réveillé » avant de sauter)
+ajouter("cale : un coup de tete dans le bloc vert -> casquette de metal", function()
+        pousser = nil; return placer(-1875, 840, 0, 0, ACT_IDLE) end,
+    function()
+        local m = gMarioStates[0]
+        if obj_get_first_with_behavior_id(id_bhvMetalCap) ~= nil or (m.flags & MARIO_METAL_CAP) ~= 0 then return true end
+        local b = obj_get_first_with_behavior_id(id_bhvExclamationBox)
+        if b == nil or b.areaTimer > 0x7FFFFFFF then return false end
+        if (m.action & ACT_FLAG_AIR) == 0 then placer(-1875, 840, 0, 0, ACT_JUMP) end
+        return false
+    end, 6000)
 ajouter("cale : Mario prend la casquette", function()
         local c = obj_get_first_with_behavior_id(id_bhvMetalCap)
+        if c == nil and (gMarioStates[0].flags & MARIO_METAL_CAP) ~= 0 then return true end
         if c == nil then log("ERREUR pas de casquette"); return false end
         return placer(c.oPosX, c.oPosY + 20, c.oPosZ, 0, ACT_FREEFALL)
     end,
@@ -412,10 +428,53 @@ ajouter("mine : chute dans le ravin -> remonte au bord", function() return place
 ajouter("mine : etoile du chevalement -> retour devant le tableau", function() return placer(0, 2650, -1020, 0) end,
     devant_galerie(650, -2500), 900)
 ajouter("etoile n1 (chevalement) enregistree", function() return true end, bit_etoile(COURSE_BITFS, 1), 30)
+-- Easter egg : le couloir de Bowser. Saut en longueur par-dessus la trappe, à travers le mur
+-- invisible, puis le tableau du fond mène au combat contre Bowser.
+ajouter("couloir de Bowser : retour au chateau", function() pousser = nil; warp_to_level(LEVEL_CASTLE, 1, 0); return true end,
+    dans(LEVEL_CASTLE, 1), 600)
+ajouter("couloir de Bowser : saut en longueur par-dessus la trappe, a travers le mur", function()
+        local m = gMarioStates[0]
+        placer(-5513 + 320, 717, -4324 + 320, 0xA000, ACT_WALKING)
+        m.forwardVel = 32
+        set_mario_action(m, ACT_LONG_JUMP, 0)
+        return true
+    end,
+    function()
+        local m = gMarioStates[0]
+        return (m.action & ACT_FLAG_AIR) == 0 and m.pos.y > 700 and m.pos.x + m.pos.z < -10400
+    end, 200)
+ajouter("couloir de Bowser : le tableau du fond -> combat de Bowser", function() pousser = { yaw = 0xA000 }; return true end,
+    dans(LEVEL_BOWSER_1, 1), 900)
+ajouter("retour au chateau apres Bowser", function() pousser = nil; warp_to_level(LEVEL_CASTLE, 1, 0); return true end,
+    dans(LEVEL_CASTLE, 1), 600)
 
 local suiviL, suiviA, frame = -1, -1, 0
 hook_event(HOOK_ON_WARP, function(t, l, a, n, arg) log(string.format("  (warp type=%d niveau=%d zone=%d noeud=0x%X arg=%d)", t, l, a, n, arg)) end)
 hook_event(HOOK_BEFORE_WARP, function(l, a, n, arg) log(string.format("  (avant warp vers niveau=%d zone=%d noeud=0x%X arg=%d)", l, a, n, arg)); return nil end)
+
+-- Commandes forcées pour un test : pousser = { haut = true } (stick vers le haut : grimper),
+-- ou { yaw = direction du stick (absolue), a = nombre d'images où A est pressé }.
+pousser = nil
+hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
+    if m.playerIndex ~= 0 or pousser == nil then return end
+    if pousser.haut then
+        -- au sommet, il faut relâcher puis repousser le stick pour passer en poirier (comme au jeu)
+        pousser.t = (pousser.t or 0) + 1
+        local relache = m.action == ACT_CLIMBING_POLE and m.pos.y > m.usedObj.oPosY + m.usedObj.hitboxHeight - 110
+            and pousser.t % 20 < 6
+        m.controller.stickX, m.controller.stickY, m.controller.stickMag = 0, relache and 0 or 64, relache and 0 or 64
+    elseif pousser.yaw then
+        local r = (pousser.yaw - m.area.camera.yaw) * math.pi / 32768
+        m.controller.stickX = 64 * math.sin(r)
+        m.controller.stickY = -64 * math.cos(r)
+        m.controller.stickMag = 64
+    end
+    if (pousser.a or 0) > 0 then
+        pousser.a = pousser.a - 1
+        m.controller.buttonPressed = m.controller.buttonPressed | A_BUTTON
+        m.controller.buttonDown = m.controller.buttonDown | A_BUTTON
+    end
+end)
 
 -- Robot du toboggan : il vise un point du tracé un peu devant lui (CHEMIN_TOBOGGAN, généré).
 robot = nil

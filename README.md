@@ -136,17 +136,17 @@ Le niveau est **beaucoup plus grand** que la première version (toute la surface
 - **Le lac de chocolat chaud** (ouest), agrandi : on y nage. Une île de guimauve, une **fontaine de chocolat** à étages, des gaufrettes qui flottent, et le **mât d'un bateau coulé** qui dépasse de l'eau.
 - **La fosse de caramel** (est) : le caramel **brûle**. Gaufrettes mobiles et piliers de chocolat mènent à l'île du **Gros Bully**.
 - **Le ciel de barbe à papa** : des nuages sur lesquels on marche, jusqu'à la **Sucette céleste**.
-- **La cale du bateau** (zone à part) : on y entre par la brèche de la poupe. Il faut traverser au-dessus de l'eau jusqu'à la cabine du capitaine et sa **casquette de métal** : seul Mario de métal peut descendre au fond, contre le courant.
-- **Dans la maison** (zone à part) : un grenier, puis un **très long toboggan** : virages relevés, passage étroit sans bords, deux trous à sauter, une chicane et des obstacles. Si on tombe, on repart d'en haut.
-- Des **panneaux** donnent des indices quand on s'en approche.
+- **La cale du bateau** (zone à part) : on y entre par la brèche de la poupe. Il faut traverser au-dessus de l'eau (passerelle, caisses à moitié dans l'eau, puis le **grand mât** : on grimpe jusqu'en haut, on se met en poirier et on saute sur la vergue) jusqu'à la cabine du capitaine, où un **bloc vert** contient la **casquette de métal** : seul Mario de métal peut descendre au fond, contre le courant.
+- **Dans la maison** (zone à part) : un grenier, puis un **très long toboggan couvert** (un tunnel avec un vrai toit : impossible d'en sortir par le haut) : virages relevés, passage étroit sans bords, deux trous à sauter, une chicane, des obstacles et, vers la fin, une section sans murs avec des **bonbons rebondissants** qui envoient vers le vide. Si on tombe, on repart d'en haut.
+- Des **panneaux** (tournés vers celui qui arrive) donnent des indices quand on s'en approche.
 
 | Mission | Ce qu'il faut chercher |
 |---|---|
 | 1. La cerise sur le gâteau | escalader le Grand Gâteau en spirale |
 | 2. Le Gros Bully du caramel | rejoindre son île et le pousser dans le caramel brûlant |
-| 3. L'épave du lac de chocolat | trouver le bateau sous le mât, entrer dans la cale par la brèche de la poupe, prendre la casquette de métal dans la cabine et descendre au fond en Mario de métal |
+| 3. L'épave du lac de chocolat | trouver le bateau sous le mât, entrer dans la cale par la brèche de la poupe, casser le bloc vert de la cabine pour la casquette de métal et descendre au fond en Mario de métal |
 | 4. La sucette dans les nuages | trouver la **gelée violette** cachée dans la forêt de sucettes (un panneau en parle), puis suivre les nuages |
-| 5. Les 8 pièces rouges | faîte du toit, **sous le pont**, sommet de la fontaine de chocolat, sommet de la grande sucette, un nuage, île de guimauve, derrière le gâteau, **derrière le biscuit de départ** ; l'étoile apparaît sur le biscuit. Le panneau du départ dit combien il en reste ; quand il en reste 1 ou 2, un message dit où |
+| 5. Les 8 pièces rouges | faîte du toit, **sous le pont**, sommet de la fontaine de chocolat, sommet de la grande sucette, un nuage, île de guimauve, derrière le gâteau, **derrière le biscuit de départ** ; l'étoile apparaît sur le biscuit. Le nuage de la pièce rouge, comme les autres barbes à papa, est planté sur son bâton |
 | 6. Le toboggan de la maison | entrer dans la maison, descendre le long toboggan sans tomber ; l'étoile est dans la salle d'arrivée, une porte ramène devant la maison |
 | 7. 100 pièces | pièces jaunes, rouges, **pièces bleues** (interrupteur caché derrière la maison) |
 
@@ -175,7 +175,7 @@ Le **quatrième tableau** de la Grande Galerie (mur droit, au fond, en face des 
 | 2. Le Roi Whomp de la carrière | descendre la carrière par les rampes et battre le Roi Whomp (pilonnage sur son dos) ; il parle français |
 | 3. Les cristaux chantants | 5 cristaux cachés dans les galeries (caverne, échafaudages, gouffre, lac, fonderie) ; l'étoile apparaît au-dessus du lac |
 | 4. Le haut fourneau | traverser la fonderie sur les wagonnets, passer les Thwomps, grimper le haut fourneau |
-| 5. Les 8 pépites rouges | 8 pièces rouges dans le carreau (le panneau de départ donne les dernières) |
+| 5. Les 8 pépites rouges | 8 pièces rouges dans le carreau |
 | 6. Le filon secret | lancer une **Bob-omb** contre le mur fissuré : il saute, l'étoile est au fond de la géode |
 | 7. 100 pièces | pièces jaunes, rouges, ennemis et **pièces bleues** (interrupteur dans une niche du tunnel) |
 
@@ -194,6 +194,10 @@ Au total, le mod ajoute **31 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îl
 ![Textures du château](docs/textures_chateau.png)
 
 ![Les trois tableaux](docs/tableaux.png) Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles), « Casquette de métal » (Glacier) : le jeu d'origine n'y utilise que l'étoile n°0. Les Collines Sucrées utilisent l'emplacement du cours n°25 (« The End »), qu'aucune étoile du jeu n'utilise : 7 étoiles libres. Les étoiles de l'ancienne version des Collines (rangées dans le cours « Tour de la casquette ailée ») sont retirées une seule fois de la sauvegarde.
+
+### Easter egg : le couloir de Bowser
+
+Derrière la porte à 8 étoiles, le long couloir rouge mène au tableau de Bowser, avec sa trappe qui fait tomber dans « Bowser dans les ténèbres ». Dans le jeu d'origine, un mur invisible empêche d'aller plus loin que la trappe. Ici, il n'arrête plus personne : celui qui passe la trappe d'un **saut en longueur** traverse le couloir jusqu'au bout, et le **tableau de Bowser** l'envoie **directement au combat** contre Bowser, sans passer par le niveau.
 
 ## Progression et portes
 
@@ -306,7 +310,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 

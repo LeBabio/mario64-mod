@@ -733,51 +733,6 @@ local PANNEAUX_BONBONS = {
 }
 local framesDansZone = 0   -- images depuis l'arrivée dans la zone actuelle
 
--- Les 8 pièces rouges : où elles sont (pour les indices du panneau de départ).
-local ROUGES = {
-    { -1400, 1100, "sur le toit de la maison de Mamie Praline" },
-    { 0, 4380, "sous le pont de gaufrette du départ" },
-    { -6400, -3900, "au sommet de la fontaine de chocolat" },
-    { 7100, -3000, "sur la grande sucette de l'est" },
-    { 4900, 500, "sur un nuage de barbe à papa" },
-    { -4800, -1500, "sur l'île de guimauve du lac" },
-    { 0, -6950, "derrière le Grand Gâteau" },
-    { -300, 7750, "derrière le biscuit de départ, en contrebas" },
-}
-local function rouges_restantes(liste)
-    liste = liste or ROUGES
-    local reste = {}
-    local o = obj_get_first_with_behavior_id(id_bhvRedCoin)
-    while o ~= nil do
-        local meilleur, dmin = nil, 1e12
-        for _, r in ipairs(liste) do
-            local d = (o.oPosX - r[1]) ^ 2 + (o.oPosZ - r[2]) ^ 2
-            if d < dmin then meilleur, dmin = r[3], d end
-        end
-        table.insert(reste, meilleur)
-        o = obj_get_next_with_same_behavior_id(o)
-    end
-    return reste
-end
-local function indices_pieces_rouges(liste)
-    local reste = rouges_restantes(liste)
-    if #reste == 0 then return "" end
-    if #reste > 3 then
-        return string.format("\n\nPièces rouges : il en reste %d. Quand il n'en restera que 3, ce panneau dira où elles sont.", #reste)
-    end
-    return "\n\nPièces rouges restantes : " .. table.concat(reste, " ; ") .. "."
-end
-local derniereRougeAnnoncee = 99
-local function annonce_rouges(m, liste)
-    if framesDansZone < 60 then derniereRougeAnnoncee = 99; return end
-    if framesDansZone % 15 ~= 0 then return end
-    local reste = rouges_restantes(liste)
-    if #reste < derniereRougeAnnoncee and #reste >= 1 and #reste <= 2 then
-        djui_popup_create("Encore " .. #reste .. (#reste > 1 and " pièces rouges : " or " pièce rouge : ") .. table.concat(reste, " ; ") .. ".", 4)
-    end
-    derniereRougeAnnoncee = #reste
-end
-
 local panneauBonbons = nil
 local function panneaux_bonbons(m)
     for i, p in ipairs(PANNEAUX_BONBONS) do
@@ -785,8 +740,7 @@ local function panneaux_bonbons(m)
         if d < 300 * 300 and m.pos.y < 600 and math.abs(m.pos.z - p[2]) < 300 then
             if panneauBonbons ~= i then
                 local texte = p[3]
-                if i == 1 then texte = texte .. indices_pieces_rouges() end
-                djui_popup_create(texte, i == 1 and 6 or 3)
+                djui_popup_create(texte, i == 1 and 4 or 3)
                 panneauBonbons = i
             end
             return
@@ -806,23 +760,12 @@ local function cent_pieces(m)
 end
 
 -- La cale de l'épave (zone 3 des Collines) : un courant de chocolat remonte du fond de la cale
--- (on ne peut pas y nager), sauf pour Mario de métal, qui y marche. La casquette de métal est sur
--- la table de la cabine du capitaine ; elle revient quand on l'a prise et que l'effet est fini.
+-- (on ne peut pas y nager), sauf pour Mario de métal, qui y marche. La casquette de métal est dans
+-- le bloc vert au-dessus de la table de la cabine du capitaine (le bloc revient tout seul).
 -- Voir cale_epave() dans le générateur (mêmes coordonnées).
-local CALE = { x0 = -1400, x1 = 1400, haut = 120, casquette = { -1875, 860, 0 } }
-local attenteCasquette = 0
+local CALE = { x0 = -1400, x1 = 1400, haut = 120 }
 local function cale_epave(m)
     local metal = (m.flags & MARIO_METAL_CAP) ~= 0
-    if not metal and obj_get_first_with_behavior_id(id_bhvMetalCap) == nil then
-        attenteCasquette = attenteCasquette + 1
-        if attenteCasquette >= 45 then
-            attenteCasquette = 0
-            local c = CALE.casquette
-            spawn_non_sync_object(id_bhvMetalCap, E_MODEL_MARIOS_METAL_CAP, c[1], c[2], c[3], nil)
-        end
-    else
-        attenteCasquette = 0
-    end
     local dans_cale = m.pos.x > CALE.x0 and m.pos.x < CALE.x1 and m.pos.y < CALE.haut
     if not metal and dans_cale and (m.action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED then
         m.pos.y = m.pos.y + 34
@@ -838,9 +781,36 @@ end
 -- Le toboggan (zone 2 des Collines) : si Mario tombe (trop longtemps en l'air, ou sous le
 -- toboggan), il revient en haut, dans le grenier.
 local enLairToboggan = 0
+local rebondToboggan = 0
+
+-- Les bonbons rebondissants du toboggan (côtés en gelée, SURFACE_NOISE_DEFAULT) : Mario qui s'y cogne
+-- est renvoyé de côté (là où il n'y a pas de murs : gare au vide !).
+local function rebonds_toboggan(m)
+    if rebondToboggan > 0 then rebondToboggan = rebondToboggan - 1 return end
+    local w = m.wall
+    if w == nil or w.type ~= SURFACE_NOISE_DEFAULT then return end
+    local nx, nz = w.normal.x, w.normal.z
+    local l = math.sqrt(nx * nx + nz * nz)
+    if l < 0.1 then return end
+    nx, nz = nx / l, nz / l
+    local vx, vz = m.vel.x, m.vel.z
+    local v = math.sqrt(vx * vx + vz * vz)
+    local fx, fz = 0, 0
+    if v > 1 then fx, fz = vx / v, vz / v end
+    -- de côté (le long de la normale du bonbon) et vers l'avant : on file vers le bord
+    local dx, dz = 0.5 * nx + fx, 0.5 * nz + fz
+    m.faceAngle.y = atan2s(dz, dx)
+    set_mario_action(m, ACT_FREEFALL, 0)
+    m.vel.y = 24
+    m.forwardVel = math.min(55, math.max(30, v * 0.6))
+    son(m, SOUND_GENERAL_BOING1)
+    rebondToboggan = 12
+end
+
 local function toboggan(m)
+    rebonds_toboggan(m)
     if (m.action & ACT_FLAG_AIR) ~= 0 then enLairToboggan = enLairToboggan + 1 else enLairToboggan = 0 end
-    if enLairToboggan > 80 or m.pos.y < -2200 then
+    if enLairToboggan > 80 or m.pos.y < -2600 then
         enLairToboggan = 0
         m.pos.x, m.pos.y, m.pos.z = 0, 6000, 900
         vec3f_set(m.vel, 0, 0, 0)
@@ -1124,17 +1094,6 @@ local PANNEAUX_MINE = {
         { 4200, 2500, "LA FONDERIE\nLes wagonnets traversent la lave : sautez de l'un à l'autre.\nAu fond, le haut fourneau. Ne traînez pas sous les Thwomps !" },
     },
 }
--- Les 8 pépites rouges (indices du panneau de départ).
-local ROUGES_MINE = {
-    { -1600, 1300, "sur le toit d'une baraque" },
-    { 1700, 3500, "sur le château d'eau" },
-    { 1600, 768, "dans le wagonnet de cristaux" },
-    { -3250, 1792, "sous le pont du ravin" },
-    { -5000, -1600, "au sommet du grand terril" },
-    { 5350, -1500, "sur un gradin de la carrière" },
-    { -600, -1650, "sur un balcon du chevalement" },
-    { -1800, -3360, "sur le linteau de l'entrée de la mine" },
-}
 local panneauMine = nil
 local function panneaux_mine(m, zone)
     for i, p in ipairs(PANNEAUX_MINE[zone] or {}) do
@@ -1142,7 +1101,6 @@ local function panneaux_mine(m, zone)
         if d < 300 * 300 and math.abs(m.pos.y) < 400 then
             if panneauMine ~= i then
                 local texte = p[3]
-                if zone == 1 and i == 1 then texte = texte .. indices_pieces_rouges(ROUGES_MINE) end
                 djui_popup_create(texte, 4)
                 panneauMine = i
             end
@@ -1243,7 +1201,6 @@ local function mine_par_image(m, zone)
     cent_pieces_mine(m)
     chutes_mine(m, zone)
     panneaux_mine(m, zone)
-    if zone == 1 then annonce_rouges(m, ROUGES_MINE) end
 end
 
 ---------------------------------------------------------------------------
@@ -1424,6 +1381,51 @@ local function panneau_route(m)
     end
 end
 
+---------------------------------------------------------------------------
+-- Easter egg : le couloir de Bowser (derrière la porte à 8 étoiles du hall). Dans le jeu, un mur
+-- invisible coupe le couloir au-dessus de la trappe : on ne peut pas atteindre le tableau de Bowser
+-- au fond. Ici, celui qui saute par-dessus la trappe (saut en longueur) passe à travers ce mur, et
+-- le tableau du fond l'envoie directement au combat contre Bowser.
+-- Le couloir suit la diagonale : u = (x + z) / √2 (le long, vers le hall), v = x - z (en travers).
+---------------------------------------------------------------------------
+local RAC2 = math.sqrt(2)
+local COULOIR = {
+    v0 = -1696, v1 = -682,           -- les deux murs du couloir (v = x - z)
+    mur = -10270 / RAC2,             -- le mur invisible (x + z = -10270), au-dessus de la trappe
+    fond = -13166 / RAC2,            -- le mur du fond, avec le tableau de Bowser
+    sol = 717,
+}
+local tableauBowser = false
+
+local function dans_couloir(m)
+    local v = m.pos.x - m.pos.z
+    return gNetworkPlayers[0].currLevelNum == LEVEL_CASTLE and gNetworkPlayers[0].currAreaIndex == 1
+        and v > COULOIR.v0 and v < COULOIR.v1 and m.pos.y > COULOIR.sol - 150 and m.pos.y < COULOIR.sol + 900
+end
+
+-- Avant chaque pas de physique : si Mario (au-dessus du sol du couloir, pas tombé dans la trappe) va
+-- traverser le mur invisible vers le tableau, on le pose de l'autre côté (sa vitesse ne change pas).
+hook_event(HOOK_BEFORE_PHYS_STEP, function(m, typePas)
+    if m.playerIndex ~= 0 or not dans_couloir(m) or m.pos.y < COULOIR.sol - 60 then return end
+    local u = (m.pos.x + m.pos.z) / RAC2
+    local du = (m.vel.x + m.vel.z) / RAC2
+    if du < -1 and u > COULOIR.mur and u + du < COULOIR.mur + 70 then
+        local saut = (COULOIR.mur - 70) - u
+        m.pos.x = m.pos.x + saut / RAC2
+        m.pos.z = m.pos.z + saut / RAC2
+    end
+end)
+
+local function couloir_bowser(m)
+    if not dans_couloir(m) then tableauBowser = false return end
+    local u = (m.pos.x + m.pos.z) / RAC2
+    if u < COULOIR.fond + 130 and not tableauBowser and m.pos.y < COULOIR.sol + 700 then
+        tableauBowser = true
+        son(m, SOUND_MENU_ENTER_HOLE)
+        warp_to_level(LEVEL_BOWSER_1, 1, 0)
+    end
+end
+
 local function mario_update(m)
     if m.playerIndex ~= 0 then return end
     if delaiMessage > 0 then delaiMessage = delaiMessage - 1 end
@@ -1495,7 +1497,7 @@ local function mario_update(m)
     if niv == LEVEL_BONBONS then
         gelees(m, actionPrecedente)
         cent_pieces(m)
-        if zone == 1 then panneaux_bonbons(m); annonce_rouges(m) end
+        if zone == 1 then panneaux_bonbons(m) end
         if zone == 2 then toboggan(m) end
         if zone == 3 then cale_epave(m) end
     else
@@ -1504,6 +1506,7 @@ local function mario_update(m)
 
     if dans_le_hall() then
         secret_du_hall(m)
+        couloir_bowser(m)
     elseif niv == LEVEL_CASTLE_COURTYARD then
         fontaine(m)
     else
