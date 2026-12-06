@@ -471,10 +471,6 @@ local function tableau_verger(m)
     end
 end
 
--- Total d'étoiles (comme les portes du jeu)
-local function total_etoiles()
-    return save_file_get_total_star_count(fichier(), COURSE_MIN - 1, COURSE_MAX - 1)
-end
 ETOILES_PORTAIL_ROUTE = 30
 
 local passage = 0
@@ -499,7 +495,7 @@ end
 local function poser_objets(niv, zone)
     if niv == LEVEL_ANNEXES and zone == 4 then
         local o = obj_get_first_with_behavior_id(id_bhvBarriere)
-        local ferme = total_etoiles() < ETOILES_PORTAIL_ROUTE
+        local ferme = gMarioStates[0].numStars < ETOILES_PORTAIL_ROUTE   -- comme les portes à étoiles du jeu
         if ferme and o == nil then
             spawn_non_sync_object(id_bhvBarriere, E_MODEL_BARRIERE, 0, 0, -8920, nil)
         elseif not ferme and o ~= nil then

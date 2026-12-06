@@ -576,7 +576,7 @@ ajouter("route : on efface les etoiles de la route", function()
         save_file_remove_star_flags(f, COURSE_PSS - 1, 0x04)
         return true
     end, function() return true end, 5)
-ajouter("route : portail du chateau ferme sous 30 etoiles", function() warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22); return true end,
+ajouter("route : portail du chateau ferme avec peu d'etoiles", function() etoilesForcees = 5; warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22); return true end,
     function() return dans(LEVEL_ANNEXES, 4)() and #objets_modele(OBJ_LIST_SURFACE, "barriere_portail_geo") > 0 end, 600)
 ajouter("route : avec 30 etoiles, le portail mene a la Grand-Route", function()
         return placer(0, 0, -8700, 0x8000, ACT_IDLE)
@@ -801,7 +801,7 @@ hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
     end
 end)
 
-local etoilesForcees = nil   -- nombre d'étoiles imposé à Mario (la sauvegarde de test en a 6)
+etoilesForcees = nil   -- global : certaines étapes le règlent elles-mêmes   -- nombre d'étoiles imposé à Mario (la sauvegarde de test en a 6)
 local debut = 0
 
 hook_event(HOOK_MARIO_UPDATE, function(m)
@@ -839,6 +839,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     local e = etapes[etape]
 
     if timer == 1 then
+        parcours = nil              -- un robot d'une étape précédente ne pilote plus Mario
         log(string.format("ETAPE %d : %s", etape, e.nom))
         if e.nom == "verrou lave (1 etoile)" then etoilesForcees = 1 end
         if e.nom == "donner 20 etoiles" or e.nom:find("30 etoiles", 1, true) then etoilesForcees = 30 end
