@@ -4,28 +4,36 @@
    snow_09008000  normale (0.00, 1.00, 0.00)  x -1190..-1110 y 200..200 z -390..-310
    snow_09008000  normale (0.00, 1.00, 0.00)  x -1190..-1110 y 200..200 z -390..-310
 -- 0 points où deux sols se chevauchent de peu
+-- 1 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+   x -1150 z -350 : sol snow_09008000 à 200, plafond grass_09006800 à 210
 -- 0 objets mal placés
 
 == annexes, zone 2 : 82 triangles (82 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 objets mal placés
 
 == annexes, zone 3 : 82 triangles (82 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 objets mal placés
 
 == annexes, zone 4 : 4990 triangles (3342 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 objets mal placés
 
 == annexes, zone 5 : 204 triangles (200 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
+-- 2 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+   x -550 z -2750 : sol fire_09005800 à 0, plafond c_roche à 140
+   x -400 z -2750 : sol fire_09005800 à 0, plafond c_roche à 140
 -- 0 objets mal placés

@@ -165,23 +165,23 @@ Le **quatrième tableau** de la Grande Galerie (mur droit, au fond, en face des 
 
 **Format libre :** pas de sélecteur de missions. En sautant dans le tableau, on arrive directement dans la mine, où les 7 étoiles sont toutes présentes en même temps (celles déjà prises sont transparentes). Le menu Start et la liste du lieu donnent leur nom.
 
-- **Le carreau de la mine** (dehors) : le camp des mineurs (baraques, caisses, château d'eau, rails et wagonnets), le **chevalement**, une tour de poutres de 2 500 de haut au-dessus du puits, avec une **cage d'ascenseur** (elle part quand on monte dedans), un mât, une **navette** et des marches suspendues ; la **carrière** en gradins (rampes, Whomps, le **Roi Whomp** au fond) ; à l'ouest un **ravin** franchi par un pont de rails et deux terrils de charbon ; au nord, l'**entrée des galeries** dans la falaise.
-- **Les galeries** (sous la montagne) : un tunnel boisé, la **Grande Caverne** coupée par un gouffre (pont cassé, échafaudages, corniche), le **lac de cristal** et ses îles, la **fonderie** (lave, **wagonnets qui roulent** au-dessus, Thwomps, crache-feu, Bullies, le **haut fourneau** à escalader), le **fond du puits** (un bassin bien plus bas que les galeries : on remonte par des marches de bois jusqu'au quai, où une cage remonte au carreau), et derrière un **mur fissuré**, la **géode** du filon secret.
-- **Le puits** : on peut sauter dedans depuis le chevalement, on tombe jusqu'au fond de la mine (dans l'eau), et il faut remonter. Qui tombe dans le ravin ou dans le gouffre **meurt**, comme dans le jeu.
+- **Le carreau de la mine** (dehors) : le camp des mineurs (baraques, caisses, château d'eau, rails et wagonnets), le **chevalement**, une tour de poutres de 2 500 de haut au-dessus du puits, avec une **cage d'ascenseur** (elle part quand on monte dedans), un mât, une **navette** et des marches suspendues ; la **carrière** en gradins (rampes, Whomps, l'arène du **Wagonnet Fou** au fond) ; à l'ouest un **ravin** de lave franchi par un pont de rails (une corniche en pente descend sous le pont jusqu'à la dernière pièce rouge) et deux terrils de charbon ; au nord, l'**entrée des galeries** dans la falaise.
+- **Les galeries** (sous la montagne) : un tunnel boisé, la **Grande Caverne** coupée par un gouffre (pont cassé, échafaudages, corniche), le **lac de cristal** et ses îles, la **fonderie** (lave, **wagonnets qui roulent** au-dessus, Thwomps, crache-feu, Bullies, le **haut fourneau** à escalader par un escalier de pierres en colimaçon), le **fond du puits** (un bassin bien plus bas que les galeries : on remonte par des marches de bois jusqu'au quai, où une cage remonte au carreau), et derrière un **mur fissuré**, la **géode** du filon secret.
+- **Le puits** : on peut sauter dedans depuis le chevalement, on tombe jusqu'au fond de la mine (dans l'eau), et il faut remonter. Le fond du ravin et du gouffre est une **coulée de lave** qu'on voit d'en haut : qui y tombe **meurt** (on ne passe plus à travers le sol).
 
 | Mission | Où, et ce qu'il faut faire |
 |---|---|
 | 1. Le sommet du chevalement | cage d'ascenseur, mât, navette, marches suspendues ; l'étoile est sur le plancher du sommet, devant la grande roue de la poulie |
-| 2. Le Roi Whomp de la carrière | descendre la carrière par les rampes et battre le Roi Whomp (pilonnage sur son dos) ; il parle français |
-| 3. Les cristaux chantants | 5 cristaux cachés dans les galeries (caverne, échafaudages, gouffre, lac, fonderie) ; l'étoile apparaît au-dessus du lac |
+| 2. Le Wagonnet Fou de la carrière | un boss fait pour le mod : un gros wagonnet à yeux de lanterne, chargé de cristaux. Il vise Mario puis **charge** ; il faut l'esquiver pour qu'il percute la paroi ou un rocher, puis, pendant qu'il est **sonné**, lui sauter dessus et faire un **pilonnage** sur son chargement. Trois coups, et il charge de plus en plus vite |
+| 3. Les cristaux chantants | 5 cristaux cachés dans les galeries (caverne, échafaudages, gouffre, lac, fonderie), chacun signalé par une pièce ; l'étoile apparaît au-dessus du lac |
 | 4. Le haut fourneau | traverser la fonderie sur les wagonnets, passer les Thwomps, grimper le haut fourneau |
 | 5. Les 8 pépites rouges | 8 pièces rouges dans le carreau |
 | 6. Le filon secret | lancer une **Bob-omb** contre le mur fissuré : il saute, l'étoile est au fond de la géode |
-| 7. 100 pièces | pièces jaunes, rouges, ennemis et **pièces bleues** (interrupteur dans une niche du tunnel) |
+| 7. 100 pièces | pièces jaunes, rouges, ennemis et **pièces bleues** (interrupteur posé sur des caisses à l'entrée du tunnel) |
 
 Les six missions utilisent les étoiles n°1 à 6 du cours « Bowser dans la lave », et celle des 100 pièces l'étoile n°1 de « Bowser dans les ténèbres » : le jeu d'origine n'utilise pas ces emplacements. Toutes comptent dans le total.
 
-![La Mine de Cristal : le carreau, le chevalement, la carrière du Roi Whomp, le ravin, la galerie d'entrée, la Grande Caverne, le lac de cristal, la géode du filon et le haut fourneau](docs/mine.jpg)
+![La Mine de Cristal : le carreau, le chevalement, la carrière, le ravin, la galerie d'entrée, la Grande Caverne, le lac de cristal, la géode du filon et le haut fourneau](docs/mine.jpg)
 
 ### La Grand-Route (11 étoiles + 2 dans un tableau) : l'aventure commence
 Avec **30 étoiles**, la barrière du portail au bout de la route du château disparaît : on passe, et on arrive au sud de **la Grand-Route**, le premier niveau de l'aventure, un long voyage de 37 000 de long à travers la campagne, jusqu'à la porte de **Bourg-Champignon** (le prochain niveau, fermée pour l'instant). Toutes ses textures sont dessinées pour le mod (herbe, chemin, pavés, blé, chaume, tuiles, crépi, colombages, grange rouge, écorce, feuillage, champignons, falaises…). La conception complète est dans [`docs/aventure_conception.md`](docs/aventure_conception.md).
@@ -319,6 +319,15 @@ Les deux niveaux utilisent aussi les textures des niveaux herbe (`grass_*`) et n
 Le générateur ne gère que les textures 32×32 du jeu (plus ces images de tableaux). `inside_09000000`, `09001000`, `09002000`, `09007000`, `09009000`, `0900A000` et `0900B800` n'ont pas ce format.
 
 **Repères de taille :** Mario mesure environ 160 unités. Un saut simple monte d'environ 220 unités et un double saut d'environ 350.
+
+**Vérificateur automatique (`outils/verifier_niveau.py`)** : à chaque génération, chaque zone est contrôlée avant d'être écrite, et le rapport va dans `outils/rapports/`. Il signale :
+- les **faces superposées** (deux faces visibles dans le même plan, qui clignotent) ; les décalques voulus (chemin de terre sur l'herbe…) sont repérés et légèrement surélevés tout seuls ;
+- les **faces retournées** (vues de dos, donc invisibles ou noires) ;
+- les **sols chevauchés** (deux sols presque à la même hauteur) ;
+- les **murs trop fins** et les objets enterrés ou dans le vide ;
+- les **passages trop bas** : un sol où l'on marche avec un plafond solide à moins de 160 au-dessus (Mario s'y coince).
+
+Les marches de plus de 30 de haut demandent un saut (Mario vérifie les murs à 30 et 60 au-dessus de ses pieds) : on utilise des rampes à la place. Un « robot » du testeur (`lancer_parcours`) suit aussi des chemins au stick, comme un joueur, et signale chaque endroit où il bloque, tombe de haut ou se cogne.
 
 ## Structure
 

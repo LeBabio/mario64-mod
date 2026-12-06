@@ -8,8 +8,23 @@
    b_sucre_orge  normale (0.00, 0.00, -1.00)  x 250..270 y 150..260 z 4640..4640
    b_sucre_orge  normale (0.00, 0.00, -1.00)  x 250..270 y 278..388 z 4940..4940
 -- 0 points où deux sols se chevauchent de peu
--- 1 objets mal placés
-   E_MODEL_FLYGUY (bhvFlyGuy) en 2300 900 2900 : dans un volume plein
+-- 15 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+   x -6800 z 950 : sol b_chocolat à -1600, plafond b_biscuit à -1568
+   x -6400 z 1150 : sol b_chocolat à -1600, plafond b_biscuit à -1595
+   x -6400 z 1200 : sol b_chocolat à -1600, plafond b_biscuit à -1454
+   x -6000 z 800 : sol b_chocolat à -1600, plafond b_biscuit à -1579
+   x -6000 z 1200 : sol b_chocolat à -1600, plafond b_biscuit à -1578
+   x -5950 z 750 : sol b_chocolat à -1600, plafond b_biscuit à -1442
+   x -5600 z 750 : sol b_chocolat à -1600, plafond b_biscuit à -1474
+   x -5600 z 900 : sol b_reglisse à 270, plafond b_chocolat à 380
+   x -5600 z 1250 : sol b_chocolat à -1600, plafond b_biscuit à -1481
+   x -5200 z 750 : sol b_chocolat à -1600, plafond b_biscuit à -1479
+   x -5200 z 1250 : sol b_chocolat à -1600, plafond b_biscuit à -1471
+   x -4850 z 800 : sol b_chocolat à -1600, plafond b_biscuit à -1587
+   x -4800 z 750 : sol b_chocolat à -1600, plafond b_biscuit à -1443
+   x -4800 z 800 : sol b_chocolat à -1600, plafond b_biscuit à -1578
+   x -4800 z 1200 : sol b_chocolat à -1600, plafond b_biscuit à -1571
+-- 0 objets mal placés
 
 == bonbons, zone 2 : 6404 triangles (2720 solides)
 -- 0 faces superposées (clignotent)
@@ -22,10 +37,13 @@
    x -100 z 400 : b_glacage_rose à 5999, b_gaufrette à 6000
    x 1100 z 4800 : b_glacage_rose à 1674, b_sucre_orge à 1676
    x 1100 z 5700 : b_glacage_rose à 1675, b_sucre_orge à 1676
+-- 1 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+   x -4800 z -1750 : sol b_sucre_orge à -438, plafond b_chocolat à -433
 -- 0 objets mal placés
 
 == bonbons, zone 3 : 472 triangles (444 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 objets mal placés

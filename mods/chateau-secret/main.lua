@@ -135,7 +135,7 @@ ETOILE_MINE_100 = 1
 LEVEL_MINE = level_register("level_mine_entry", COURS_MINE,
     "LA MINE DE CRISTAL", "mine", 28000, 0x28, 0x28, 0x28)
 TABLEAUX[4].niveau, TABLEAUX[4].cours = LEVEL_MINE, COURS_MINE
-MISSIONS_MINE = { "Le sommet du chevalement", "Le Roi Whomp de la carrière", "Les cristaux chantants",
+MISSIONS_MINE = { "Le sommet du chevalement", "Le Wagonnet Fou de la carrière", "Les cristaux chantants",
                   "Le haut fourneau", "Les 8 pépites rouges", "Le filon secret", "100 pièces" }
 
 -- Le nom de chaque étoile : affiché quand on la prend, puis dans la liste du lieu (« ??? » tant
@@ -151,7 +151,7 @@ NOMS_ETOILES = {
     [COURSE_CAKE_END] = { [0] = "La cerise sur le gâteau", [1] = "Le Gros Bully du caramel",
                           [2] = "L'épave du lac de chocolat", [3] = "La sucette dans les nuages",
                           [4] = "Les 8 pièces rouges", [5] = "Le toboggan de la maison", [6] = "100 pièces" },
-    [COURSE_BITFS] = { [1] = "Le sommet du chevalement", [2] = "Le Roi Whomp de la carrière",
+    [COURSE_BITFS] = { [1] = "Le sommet du chevalement", [2] = "Le Wagonnet Fou de la carrière",
                        [3] = "Les cristaux chantants", [4] = "Le haut fourneau",
                        [5] = "Les 8 pépites rouges", [6] = "Le filon secret" },
     [COURSE_BITDW] = { [1] = "Les 100 pièces de la mine" },
@@ -984,6 +984,167 @@ local function mur_boucle(o)
 end
 local id_bhvMurFissure = hook_behavior(nil, OBJ_LIST_SURFACE, true, mur_init, mur_boucle, "bhvChateauMurFissure")
 
+---------------------------------------------------------------------------
+-- Le Wagonnet Fou : le boss de la carrière (étoile n°2 de la mine). Un gros wagonnet de tôle
+-- chargé de cristal (acteur « wagon_fou », généré par outils/generer_salle.py) qui vise Mario
+-- puis fonce droit devant. S'il percute la roche (un bord de l'arène ou un rocher), il reste
+-- sonné quelques secondes : il faut alors lui pilonner le dessus. Trois fois. À chaque coup, il
+-- charge plus vite. Il est à la taille de l'arène (le Roi Whomp, lui, était trop grand).
+---------------------------------------------------------------------------
+local E_MODEL_WAGON_FOU = smlua_model_util_get_id("wagon_fou_geo")
+local COL_WAGON_FOU = smlua_collision_util_get("wagon_fou_collision")
+-- l'arène : le fond de la carrière (R3 du générateur, sans la rampe du sud), ses deux rochers
+local ARENE = { x0 = 3500, x1 = 4900, z0 = -1900, z1 = 2000, y = -1600, cx = 4200, cz = 0 }
+local ROCHERS_ARENE = { { 3750, -1500, 160 }, { 4640, 1400, 180 } }
+local FOU_RAYON, FOU_HAUT, FOU_PV = 250, 290, 3
+local FOU_DORT, FOU_VISE, FOU_CHARGE, FOU_SONNE, FOU_RECULE, FOU_FIN = 0, 1, 2, 3, 4, 5
+local fouBattu = false          -- pendant la visite
+local fouExplique = false
+
+local function dans_arene(m)
+    return m.pos.x > ARENE.x0 and m.pos.x < ARENE.x1 and m.pos.z > ARENE.z0 and m.pos.z < ARENE.z1 + 300
+        and m.pos.y < ARENE.y + 700
+end
+
+local function fou_bloque(x, z)
+    local r = FOU_RAYON
+    if x < ARENE.x0 + r or x > ARENE.x1 - r or z < ARENE.z0 + r or z > ARENE.z1 - r then return true end
+    for _, k in ipairs(ROCHERS_ARENE) do
+        if (x - k[1]) ^ 2 + (z - k[2]) ^ 2 < (k[3] + r) ^ 2 then return true end
+    end
+    return false
+end
+
+local function fou_blesse_mario(m, o)
+    m.hurtCounter = m.hurtCounter + 8          -- deux quartiers de vie
+    m.invincTimer = 60
+    m.faceAngle.y = obj_angle_to_object(m.marioObj, o)
+    set_mario_action(m, ACT_HARD_BACKWARD_AIR_KB, 0)
+    m.forwardVel, m.vel.y = -45, 30
+    play_sound(SOUND_MARIO_ATTACKED, m.marioObj.header.gfx.cameraToObject)
+end
+
+local function fou_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.collisionData = COL_WAGON_FOU
+    o.oCollisionDistance = 900
+    o.oDrawingDistance = 20000
+    o.oAction = FOU_DORT
+    o.oHealth = FOU_PV
+    o.oBehParams = 2 << 24                     -- spawn_default_star : l'étoile n°2 du cours de la mine
+    o.oFaceAngleYaw, o.oMoveAngleYaw = 0x8000, 0x8000
+end
+
+local function fou_action(o, a)
+    o.oAction, o.oTimer, o.oForwardVel = a, 0, 0
+end
+
+local function fou_boucle(o)
+    local m = gMarioStates[0]
+    local x0, z0, yaw0 = o.oPosX, o.oPosZ, o.oFaceAngleYaw
+    local perdus = FOU_PV - o.oHealth
+    if o.oAction == FOU_DORT then
+        if dans_arene(m) then
+            fou_action(o, FOU_VISE)
+            cur_obj_play_sound_2(SOUND_OBJ_KING_BOBOMB)
+            if not fouExplique then
+                fouExplique = true
+                djui_popup_create("LE WAGONNET FOU !\nIl fonce droit devant : fais-le percuter la roche,\npuis pilonne son chargement de cristal.", 5)
+            end
+        end
+    elseif o.oAction == FOU_VISE then
+        o.oFaceAngleYaw = approach_s16_symmetric(o.oFaceAngleYaw, obj_angle_to_object(o, m.marioObj), 0x600)
+        o.oPosY = ARENE.y + ((o.oTimer % 4 < 2) and 4 or 0)              -- il tremble, moteur emballé
+        if o.oTimer % 10 == 0 then cur_obj_play_sound_2(SOUND_ENV_METAL_BOX_PUSH) end
+        if not dans_arene(m) and o.oTimer > 60 then
+            fou_action(o, FOU_RECULE)
+        elseif o.oTimer > 40 - 8 * perdus then
+            fou_action(o, FOU_CHARGE)
+            cur_obj_play_sound_2(SOUND_OBJ_BOWSER_WALK)
+        end
+    elseif o.oAction == FOU_CHARGE then
+        o.oPosY = ARENE.y
+        o.oForwardVel = math.min(38 + 9 * perdus, o.oForwardVel + 3)
+        local nx = o.oPosX + sins(o.oFaceAngleYaw) * o.oForwardVel
+        local nz = o.oPosZ + coss(o.oFaceAngleYaw) * o.oForwardVel
+        if fou_bloque(nx, nz) then
+            if o.oTimer > 10 then                  -- il avait pris de l'élan : le voilà sonné
+                fou_action(o, FOU_SONNE)
+                cur_obj_shake_screen(SHAKE_POS_SMALL)
+                cur_obj_play_sound_2(SOUND_GENERAL_BIG_POUND)
+                spawn_mist_particles()
+            else
+                fou_action(o, FOU_VISE)
+            end
+        else
+            o.oPosX, o.oPosZ = nx, nz
+            if o.oTimer % 6 == 0 then cur_obj_play_sound_2(SOUND_AIR_ROUGH_SLIDE) end
+        end
+        if o.oTimer > 150 then fou_action(o, FOU_VISE) end
+        -- percuté de face ou de côté (pas quand on est dessus)
+        local dx, dz = m.pos.x - o.oPosX, m.pos.z - o.oPosZ
+        local c, s_ = coss(o.oFaceAngleYaw), sins(o.oFaceAngleYaw)
+        local lx, lz = dx * c - dz * s_, dx * s_ + dz * c
+        if o.oForwardVel > 12 and math.abs(lx) < 230 and math.abs(lz) < 330 and m.pos.y < o.oPosY + FOU_HAUT - 40
+            and m.invincTimer == 0 and m.marioObj.platform ~= o then
+            fou_blesse_mario(m, o)
+        end
+    elseif o.oAction == FOU_SONNE then
+        o.oFaceAnglePitch = (o.oTimer < 24) and math.floor(500 * math.sin(o.oTimer * 0.6)) or 0
+        if o.oTimer % 30 == 1 then cur_obj_play_sound_2(SOUND_GENERAL_POUND_ROCK) end
+        if o.oTimer == 20 and o.oHealth == FOU_PV and perdus == 0 then
+            djui_popup_create("Il est sonné : vite, saute dessus et pilonne-le !", 2)
+        end
+        if m.marioObj.platform == o and m.action == ACT_GROUND_POUND_LAND then
+            o.oHealth = o.oHealth - 1
+            cur_obj_play_sound_2(SOUND_OBJ2_KING_BOBOMB_DAMAGE)
+            cur_obj_shake_screen(SHAKE_POS_SMALL)
+            set_mario_action(m, ACT_DOUBLE_JUMP, 0)
+            m.vel.y, m.forwardVel = 52, -10
+            o.oFaceAnglePitch = 0
+            if o.oHealth <= 0 then
+                fou_action(o, FOU_FIN)
+                cur_obj_play_sound_2(SOUND_OBJ_KING_WHOMP_DEATH)
+            else
+                fou_action(o, FOU_RECULE)
+            end
+        elseif o.oTimer > 170 then
+            o.oFaceAnglePitch = 0
+            fou_action(o, FOU_RECULE)
+        end
+    elseif o.oAction == FOU_RECULE then
+        -- il retourne vers le milieu de l'arène (en marche arrière), puis vise de nouveau
+        local vers = atan2s(ARENE.cz - o.oPosZ, ARENE.cx - o.oPosX)
+        local d = math.sqrt((ARENE.cx - o.oPosX) ^ 2 + (ARENE.cz - o.oPosZ) ^ 2)
+        if d > 60 and o.oTimer < 120 then
+            local nx, nz = o.oPosX + sins(vers) * 14, o.oPosZ + coss(vers) * 14
+            if not fou_bloque(nx, nz) or fou_bloque(o.oPosX, o.oPosZ) then o.oPosX, o.oPosZ = nx, nz end
+        elseif dans_arene(m) then
+            fou_action(o, FOU_VISE)
+        elseif o.oTimer > 120 then
+            o.oAction = FOU_DORT
+        end
+    elseif o.oAction == FOU_FIN then
+        obj_scale(o, math.max(0.05, 1 - o.oTimer / 30))
+        if o.oTimer % 6 == 0 then spawn_mist_particles() end
+        if o.oTimer == 30 then
+            cur_obj_play_sound_2(SOUND_GENERAL2_BOBOMB_EXPLOSION)
+            spawn_default_star(ARENE.cx, ARENE.y + 300, ARENE.cz)
+            fouBattu = true
+            obj_mark_for_deletion(o)
+            return
+        end
+    end
+    -- la vitesse (et la rotation) servent au jeu à emporter Mario quand il est dessus
+    o.oVelX, o.oVelY, o.oVelZ = o.oPosX - x0, 0, o.oPosZ - z0
+    local dyaw = o.oFaceAngleYaw - yaw0
+    if dyaw > 0x7FFF then dyaw = dyaw - 0x10000 elseif dyaw < -0x8000 then dyaw = dyaw + 0x10000 end
+    o.oAngleVelYaw = dyaw
+    o.oMoveAngleYaw = o.oFaceAngleYaw
+    load_object_collision_model()
+end
+local id_bhvWagonFou = hook_behavior(nil, OBJ_LIST_SURFACE, true, fou_init, fou_boucle, "bhvChateauWagonFou")
+
 local function poser_objets_mine(niv, zone)
     if niv ~= LEVEL_MINE then return end
     local c = CAGES_MINE[zone]
@@ -994,6 +1155,9 @@ local function poser_objets_mine(niv, zone)
             o.oBehParams = zone << 16
         end)
     end
+    if zone == 1 and not fouBattu and obj_get_first_with_behavior_id(id_bhvWagonFou) == nil then
+        spawn_non_sync_object(id_bhvWagonFou, E_MODEL_WAGON_FOU, ARENE.cx, ARENE.y, ARENE.cz, nil)
+    end
     if zone == 1 and obj_get_first_with_behavior_id(id_bhvRouePoulie) == nil then
         spawn_non_sync_object(id_bhvRouePoulie, E_MODEL_ROUE_POULIE, ROUE_POULIE[1], ROUE_POULIE[2], ROUE_POULIE[3], nil)
     end
@@ -1002,29 +1166,6 @@ local function poser_objets_mine(niv, zone)
     end
 end
 
--- Le Roi Whomp de la carrière : son étoile apparaît au milieu de l'arène (le jeu la met à une
--- position fixe, pensée pour la forteresse de Whomp). Ses dialogues sont changés le temps d'être ici.
-local P_WHOMP = gLevelValues.starPositions.KingWhompStarPos
-local WHOMP_ORIGINE = { P_WHOMP.x, P_WHOMP.y, P_WHOMP.z }
-local dialoguesMine = false
-local function roi_whomp(dans_mine)
-    if dans_mine then
-        P_WHOMP.x, P_WHOMP.y, P_WHOMP.z = 4200, -1300, 300
-    else
-        P_WHOMP.x, P_WHOMP.y, P_WHOMP.z = WHOMP_ORIGINE[1], WHOMP_ORIGINE[2], WHOMP_ORIGINE[3]
-    end
-    if dans_mine and not dialoguesMine then
-        dialoguesMine = true
-        smlua_text_utils_dialog_replace(gBehaviorValues.dialogs.KingWhompDialog, 1, 5, 95, 200,
-            "Grrr ! Les mineurs ont\ncreuse MA carriere,\ngradin par gradin, avec\nleurs pioches et leur\ndynamite !\nEt toi, tu viens encore\nme marcher dessus ?\nJe vais t'aplatir comme\nune galette de charbon !")
-        smlua_text_utils_dialog_replace(gBehaviorValues.dialogs.KingWhompDefeatDialog, 1, 5, 95, 200,
-            "Aie... aie... Tu m'as\nbattu, petit mineur.\nLa carriere est a toi.\nPrends cette etoile et\nlaisse-moi dormir au\nfond de mon trou...")
-    elseif not dans_mine and dialoguesMine then
-        dialoguesMine = false
-        smlua_text_utils_dialog_restore(gBehaviorValues.dialogs.KingWhompDialog)
-        smlua_text_utils_dialog_restore(gBehaviorValues.dialogs.KingWhompDefeatDialog)
-    end
-end
 
 -- L'étoile des 100 pièces : le jeu la rangerait dans le cours de la mine (BITFS), à la place d'une
 -- étoile du jeu. On la fait apparaître comme étoile n°0 puis, quand on la prend, on remet l'étoile
@@ -1067,11 +1208,29 @@ hook_event(HOOK_ON_INTERACT, function(m, o, typeInteraction, valeur)
 end)
 
 -- Les chutes : dans le puits du chevalement, on tombe jusqu'au fond de la mine (dans l'eau, bien
--- plus bas que les galeries : il faut remonter). Au fond du ravin ou du gouffre, on meurt (le vide
--- mortel du générateur, comme dans le jeu).
+-- plus bas que les galeries : il faut remonter). Au fond du ravin ou du gouffre : la lave, qui tue.
 local chuteMine = 0
+-- Les failles : de la lave au fond (le ravin dehors, le gouffre de la caverne). La toucher tue.
+local FAILLES_MINE = {
+    [1] = { x0 = -3600, x1 = -2900, z0 = -3400, z1 = 5800, lave = -1300 },   -- RAVIN, RAVIN_LAVE
+    [2] = { x0 = -3600, x1 = 3600, z0 = 200, z1 = 1400, lave = -1500 },      -- GOUFFRE, GOUFFRE_LAVE
+}
+local function lave_mine(m, zone)
+    local f = FAILLES_MINE[zone]
+    if f == nil or m.pos.y > f.lave + 40 or m.health < 0x100 then return end
+    if m.pos.x < f.x0 or m.pos.x > f.x1 or m.pos.z < f.z0 or m.pos.z > f.z1 then return end
+    chuteMine = 90
+    m.health = 0xFF
+    m.hurtCounter = 0
+    m.particleFlags = m.particleFlags | PARTICLE_FIRE
+    play_sound(SOUND_MARIO_ON_FIRE, m.marioObj.header.gfx.cameraToObject)
+    set_mario_action(m, ACT_LAVA_BOOST, 0)      -- le saut du derrière brûlé, pendant le fondu
+    level_trigger_warp(m, WARP_OP_DEATH)
+end
 local function chutes_mine(m, zone)
     if chuteMine > 0 then chuteMine = chuteMine - 1 return end
+    lave_mine(m, zone)
+    if chuteMine > 0 then return end
     if zone == 1 and math.abs(m.pos.x - PUITS_MINE.x) < PUITS_MINE.demi + 60
         and math.abs(m.pos.z - PUITS_MINE.z) < PUITS_MINE.demi + 60 and m.pos.y < -700 then
         chuteMine = 90
@@ -1085,7 +1244,7 @@ local PANNEAUX_MINE = {
     [1] = {
         { 450, 5000, "LA MINE DE CRISTAL\nAu nord, le chevalement et l'entrée des galeries. À l'est, la carrière ;\nà l'ouest, le ravin et les terrils. La cage d'ascenseur part quand on monte dedans." },
         { -1350, -2900, "L'ENTRÉE DES GALERIES\nAttention : Bob-ombs, chauves-souris et lave.\nOn dit que le puits du chevalement descend jusqu'au fond de la mine..." },
-        { 2350, 0, "LA CARRIÈRE\nUn Roi Whomp s'est installé tout au fond.\nIl déteste qu'on lui marche sur le dos..." },
+        { 2350, 0, "LA CARRIÈRE\nAu fond, un wagonnet s'est emballé : il fonce sur tout ce qui bouge !\nQuand il percute la roche, il reste sonné un moment..." },
     },
     [2] = {
         { 400, 3300, "LES GALERIES\nÀ l'ouest, le lac de cristal ; à l'est, la fonderie ; au nord, le fond du puits.\nCinq cristaux cachés chantent quand on les touche..." },
@@ -1415,11 +1574,10 @@ local function mario_update(m)
         end
     end
     position_etoile_bully(niv == LEVEL_BONBONS)
-    roi_whomp(niv == LEVEL_MINE)
     if niv == LEVEL_MINE then
         mine_par_image(m, zone)
     else
-        etoile100Mine, murSaute = false, false
+        etoile100Mine, murSaute, fouBattu = false, false, false
     end
     if niv == LEVEL_BONBONS then
         gelees(m, actionPrecedente)

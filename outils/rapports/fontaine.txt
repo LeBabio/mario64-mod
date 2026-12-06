@@ -2,5 +2,6 @@
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 1 objets mal placés
    E_MODEL_GOOMBA (bhvGoomba) en 2400 0 -2400 : sous le sol (300 dessous)

@@ -75,7 +75,12 @@ local delai_max = 0
 
 -- FILTRE_TESTS (global, posé avant ce fichier) : ne garder que les étapes dont le nom le contient.
 local function ajouter(nom, action, condition, limite)
-    if FILTRE_TESTS ~= nil and not nom:find(FILTRE_TESTS, 1, true) then return end
+    if type(FILTRE_TESTS) == "string" and not nom:find(FILTRE_TESTS, 1, true) then return end
+    if type(FILTRE_TESTS) == "table" then      -- plusieurs morceaux de nom : il suffit d'un
+        local garde = false
+        for _, f in ipairs(FILTRE_TESTS) do garde = garde or nom:find(f, 1, true) ~= nil end
+        if not garde then return end
+    end
     table.insert(etapes, { nom = nom, action = action, condition = condition, limite = limite or 600 })
 end
 
@@ -101,6 +106,28 @@ local function placer(x, y, z, yaw, action)
     m.forwardVel = 0
     m.faceAngle.y = yaw or m.faceAngle.y
     set_mario_action(m, action or ACT_FREEFALL, 0)
+    return true
+end
+-- Robot marcheur : il suit une liste de points (x, z) au stick, comme un joueur, et signale
+-- (ALERTE) chaque endroit où il reste bloqué, tombe de haut ou se cogne. Sert à trouver les
+-- collisions ratées des rampes et des chemins. Il est invincible pendant le parcours.
+parcours = nil
+local function lancer_parcours(nom, pts, depart_y)
+    return function()
+        parcours = { nom = nom, pts = pts, i = 1, t = 0, incidents = 0, fini = false }
+        local p = pts[1]
+        local y = depart_y or find_floor_height(p[1], 9000, p[2])
+        placer(p[1], y + 30, p[2], 0, ACT_FREEFALL)
+        return true
+    end
+end
+local function parcours_fini()
+    if parcours == nil or not parcours.fini then return false end
+    if parcours.incidents > 0 then
+        log(string.format("ECHEC robot %s : %d incident(s) (voir les ALERTE)", parcours.nom, parcours.incidents))
+    else
+        log(string.format("  robot %s : parcours propre en %d images", parcours.nom, parcours.t))
+    end
     return true
 end
 local suivie, depart = nil, nil
@@ -386,8 +413,6 @@ ajouter("galerie (quatrieme tableau)", function() warp_to_warpnode(LEVEL_GALERIE
 ajouter("saut dans le tableau de la Mine", entrer_mine, dans(LEVEL_MINE, 1), 900)
 ajouter("mine : cage et navette posees", function() return true end, function()
         return plateforme_proche("cage_mine_geo", 700, -1300) ~= nil and plateforme_proche("plateau_tour_geo", -350, -2000) ~= nil end, 120)
-ajouter("mine : position de l'etoile du Roi Whomp", function() return true end,
-    function() return gLevelValues.starPositions.KingWhompStarPos.x == 4200 end, 60)
 ajouter("mine : la cage monte Mario au palier 1", function()
         local c = plateforme_proche("cage_mine_geo", 700, -1300)
         return placer(c.oPosX, c.oPosY + 60, c.oPosZ, 0, ACT_FREEFALL)
@@ -433,6 +458,60 @@ ajouter("mine : le tunnel ramene au carreau", function() return placer(0, 50, 62
 ajouter("mine : chute dans le ravin -> on meurt (retour devant le tableau)", function() return placer(-3250, -1000, 3000, 0, ACT_FREEFALL) end,
     devant_galerie(650, -2500), 900)
 ajouter("retour dans la Mine (apres la chute)", entrer_mine, dans(LEVEL_MINE, 1), 900)
+-- La corniche du ravin : du bord jusqu'à la traverse sous le pont (pièce rouge), aller et retour
+ajouter("mine : robot sur la corniche du ravin (piece rouge sous le pont)",
+    lancer_parcours("corniche du ravin", { { -2700, -100 }, { -3015, -100 }, { -3015, 1450 }, { -3150, 1650 }, { -3250, 1792 },
+        { -3015, 1550 }, { -3015, -120 }, { -2700, -120 } }), parcours_fini, 2000)
+-- Les rampes de la carrière, de haut en bas puis de bas en haut
+local CARRIERE_ROBOT = { { 2750, 3300 }, { 2750, 3000 }, { 2750, 1800 }, { 2750, -2350 }, { 4200, -2350 }, { 5050, -2350 },
+    { 5050, -700 }, { 5050, 2150 }, { 3700, 2150 } }
+local CARRIERE_RETOUR = {}
+for i = #CARRIERE_ROBOT, 1, -1 do table.insert(CARRIERE_RETOUR, CARRIERE_ROBOT[i]) end
+ajouter("mine : robot qui descend les rampes de la carriere", lancer_parcours("descente de la carriere", CARRIERE_ROBOT), parcours_fini, 3000)
+ajouter("mine : robot qui remonte les rampes de la carriere", lancer_parcours("montee de la carriere", CARRIERE_RETOUR), parcours_fini, 3000)
+-- Le Wagonnet Fou : il charge, percute la roche, reste sonné ; trois pilonnages, puis l'étoile.
+local function wagon_fou()
+    local modele, o = smlua_model_util_get_id("wagon_fou_geo"), obj_get_first(OBJ_LIST_SURFACE)
+    while o ~= nil do
+        if obj_has_model_extended(o, modele) ~= 0 then return o end
+        o = obj_get_next(o)
+    end
+    return nil
+end
+ajouter("mine : le Wagonnet Fou se reveille quand on entre dans l'arene", function() return placer(4200, -1550, -1500, 0x8000, ACT_FREEFALL) end,
+    function() local w = wagon_fou(); return w ~= nil and w.oAction == 1 end, 300)
+for coup = 1, 3 do
+    ajouter("mine : le Wagonnet Fou charge et percute la roche (" .. coup .. ")", function()
+            return placer(4200, -1550, -1650, 0x8000, ACT_IDLE)
+        end, function()
+            local w = wagon_fou()
+            if w == nil then return false end
+            local m = mario()
+            if w.oAction == 2 and w.oForwardVel > 20 and math.abs(m.pos.x - 4650) > 50 then placer(4650, -1550, -400, 0, ACT_IDLE) end
+            return w.oAction == 3
+        end, 600)
+    ajouter("mine : pilonnage du Wagonnet Fou (" .. coup .. ")", function()
+            local w = wagon_fou()
+            if w == nil then return false end
+            return placer(w.oPosX, w.oPosY + 700, w.oPosZ, 0, ACT_GROUND_POUND)
+        end, function() local w = wagon_fou(); return w == nil or w.oHealth == 3 - coup end, 200)
+end
+local etoileFouPrise = false
+ajouter("mine : etoile du Wagonnet Fou -> retour devant le tableau", function() etoileFouPrise = false; return true end, function()
+        local e = obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates)
+        if e ~= nil and e.oTimer > 80 and not etoileFouPrise then     -- une seule fois : sinon on casse la danse
+            etoileFouPrise = true
+            placer(e.oPosX, e.oPosY, e.oPosZ, 0, ACT_FREEFALL)
+        end
+        return devant_galerie(650, -2500)()
+    end, 900)
+ajouter("etoile n2 (Wagonnet Fou) enregistree", function() return true end, bit_etoile(COURSE_BITFS, 2), 30)
+ajouter("retour dans la Mine (apres le boss)", entrer_mine, dans(LEVEL_MINE, 1), 900)
+ajouter("mine : galeries (pour le gouffre)", function() return placer(-1800, 50, -3950, 0x8000, ACT_FREEFALL) end, dans(LEVEL_MINE, 2), 400)
+ajouter("mine : on ne passe pas a travers la lave du gouffre", function() return placer(2500, -1000, 800, 0, ACT_FREEFALL) end,
+    function() return mario().action == ACT_LAVA_BOOST and mario().pos.y > -1520 end, 200)
+ajouter("mine : la lave du gouffre tue (retour devant le tableau)", function() return true end, devant_galerie(650, -2500), 900)
+ajouter("retour dans la Mine (apres le gouffre)", entrer_mine, dans(LEVEL_MINE, 1), 900)
 ajouter("mine : etoile du chevalement -> retour devant le tableau", function() return placer(0, 2650, -940, 0) end,
     devant_galerie(650, -2500), 900)
 ajouter("etoile n1 (chevalement) enregistree", function() return true end, bit_etoile(COURSE_BITFS, 1), 30)
@@ -506,6 +585,18 @@ ajouter("route : avec 30 etoiles, le portail mene a la Grand-Route", function()
         if dans(LEVEL_ANNEXES, 4)() and m.pos.z > -8800 then placer(0, 0, -9100, 0x8000, ACT_WALKING) end
         return dans_route(1)() and m.pos.z > 13000
     end, 600)
+-- Le robot parcourt tout le chemin de la Grand-Route, du Relais au rempart de Bourg-Champignon,
+-- avec les trois rampes du col (en évitant les Thwomps) : il signale chaque collision ratée.
+ajouter("route : robot sur tout le chemin, jusqu'au rempart", lancer_parcours("chemin de la Grand-Route", {
+        { 0, 13800 }, { 0, 12500 }, { 250, 9500 }, { -200, 6500 }, { 300, 3500 }, { 0, 600 }, { 0, -1200 }, { 0, -2800 },
+        { 250, -4200 }, { -500, -6200 }, { 300, -8200 }, { -300, -10200 }, { 500, -11800 }, { 1600, -13200 }, { 2000, -14600 },
+        { 3200, -14600 }, { 3200, -15240 }, { -1600, -15240 }, { -1600, -15800 }, { -3000, -15900 }, { -3000, -16740 }, { 1600, -16740 },
+        { 1600, -17300 }, { 3000, -17300 }, { 3000, -18240 }, { -1600, -18240 }, { -1600, -18800 }, { -1600, -20300 },
+        { 0, -20500 } }), parcours_fini, 4500)
+ajouter("route : robot qui redescend les rampes du col", lancer_parcours("descente du col", {
+        { 0, -20500 }, { -1600, -20300 }, { -1600, -18800 }, { -1600, -18240 }, { 3000, -18240 }, { 3000, -17300 }, { 1600, -17300 },
+        { 1600, -16740 }, { -3000, -16740 }, { -3000, -15900 }, { -1600, -15800 }, { -1600, -15240 }, { 3200, -15240 }, { 3200, -14600 }, { 2000, -14600 } }),
+    parcours_fini, 2500)
 ajouter("route : ailes, planches, pont et epis poses", function() return true end, function()
         return #objets_modele(OBJ_LIST_SURFACE, "planche_moulin_geo") >= 4 and #objets_modele(OBJ_LIST_SURFACE, "pont_suspendu_geo") == 1
             and #objets_modele(OBJ_LIST_LEVEL, "epi_or_geo") == 5
@@ -626,6 +717,59 @@ hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
         m.controller.buttonPressed = m.controller.buttonPressed | A_BUTTON
         m.controller.buttonDown = m.controller.buttonDown | A_BUTTON
     end
+end)
+
+hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
+    if m.playerIndex ~= 0 or parcours == nil or parcours.fini then return end
+    local P = parcours
+    P.t = P.t + 1
+    m.invincTimer = math.max(m.invincTimer, 2)
+    local c = P.pts[P.i]
+    local dx, dz = c[1] - m.pos.x, c[2] - m.pos.z
+    local d = math.sqrt(dx * dx + dz * dz)
+    if d < 90 then
+        P.i, P.meilleure = P.i + 1, nil
+        if P.i > #P.pts then
+            P.fini = true
+            m.controller.stickX, m.controller.stickY, m.controller.stickMag = 0, 0, 0
+            return
+        end
+        c = P.pts[P.i]
+        dx, dz = c[1] - m.pos.x, c[2] - m.pos.z
+        d = math.sqrt(dx * dx + dz * dz)
+    end
+    if P.meilleure == nil or d < P.meilleure - 20 then P.meilleure, P.tprog = d, P.t end
+    local function alerte(quoi)
+        P.incidents = P.incidents + 1
+        log(string.format("  ALERTE robot %s : %s, vers le point %d (%d, %d) ; X=%d Y=%d Z=%d action=0x%X sol=%s",
+            P.nom, quoi, P.i, c[1], c[2], math.floor(m.pos.x), math.floor(m.pos.y), math.floor(m.pos.z), m.action,
+            m.floor and string.format("%d (n.y %.2f)", math.floor(m.floorHeight), m.floor.normal.y) or "aucun"))
+    end
+    if P.t - P.tprog > 75 then
+        alerte("bloque")
+        local y = find_floor_height(c[1], m.pos.y + 1500, c[2])
+        placer(c[1], y + 30, c[2], m.faceAngle.y, ACT_FREEFALL)
+        P.tprog, P.meilleure = P.t, nil
+        return
+    end
+    if (m.action & ACT_FLAG_AIR) ~= 0 then
+        if (P.air or 0) == 0 then P.yair = m.pos.y end
+        P.air = (P.air or 0) + 1
+    else
+        if (P.air or 0) > 0 and P.yair - m.pos.y > 350 then alerte(string.format("chute de %d", math.floor(P.yair - m.pos.y))) end
+        P.air = 0
+    end
+    local a = m.action
+    if (a == ACT_GROUND_BONK or a == ACT_BACKWARD_GROUND_KB or a == ACT_SOFT_BONK or a == ACT_SQUISHED or a == ACT_LEDGE_GRAB)
+        and P.derniere ~= a then
+        alerte(string.format("action 0x%X (choc, coincé ou rebord)", a))
+    end
+    P.derniere = a
+    local yaw = atan2s(dz, dx)
+    local r = (yaw - m.area.camera.yaw) * math.pi / 32768
+    m.controller.stickX = 64 * math.sin(r)
+    m.controller.stickY = -64 * math.cos(r)
+    m.controller.stickMag = 64
 end)
 
 -- Robot du toboggan : il vise un point du tracé un peu devant lui (CHEMIN_TOBOGGAN, généré).

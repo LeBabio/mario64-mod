@@ -8,7 +8,7 @@ galeries**, sous la montagne. En **format libre** : pas de sélecteur de mission
 ## L'idée
 Une vieille mine de cristal abandonnée. Dehors, le camp des mineurs : baraques, rails, wagonnets, une
 grande tour d'extraction en bois (le **chevalement**) au-dessus du puits, et une **carrière** creusée
-en gradins où s'est installé le **Roi Whomp**. Dedans, des galeries boisées qui débouchent sur une
+en gradins où rôde le **Wagonnet Fou**. Dedans, des galeries boisées qui débouchent sur une
 **caverne immense**, un **lac souterrain** plein de cristaux, et tout au fond une **fonderie** dans
 la lave.
 
@@ -31,7 +31,7 @@ Chaque région a sa mécanique, et plusieurs sont nouvelles dans le mod :
       │  tréteaux    │   │  (tour en bois │   │  en gradins, │ │
       │  au-dessus   │   │   sur le puits)│   │  rampe en    │ │
       │  du ravin    │   └────────────────┘   │  spirale,    │ │
-      │              │                         │  Roi Whomp   │ │
+      │              │                         │ Wagonnet Fou │ │
       │  dépôt       │   le camp : baraques,   │  au fond     │ │
       │  d'outils    │   rails, wagonnets,     └──────────────┘ │
       │              │   château d'eau                          │
@@ -45,7 +45,7 @@ Chaque région a sa mécanique, et plusieurs sont nouvelles dans le mod :
   des échelles (poteaux), une **cage d'ascenseur** qui monte au premier palier, puis une escalade
   de plus en plus aérienne (poutres étroites, Fly Guys). En haut, la grande roue de la poulie.
 - **La carrière** (est) : une fosse en gradins de 1 500 de profondeur, une rampe en spirale qui
-  descend le long des parois, des Whomps qui gardent les gradins. Au fond, l'arène du **Roi Whomp**.
+  descend le long des parois, des Whomps qui gardent les gradins. Au fond, l'arène du **Wagonnet Fou**.
 - **Les terrils et le ravin** (ouest) : des collines de charbon, un ravin franchi par un pont de
   rails sur tréteaux, et un dépôt d'outils de l'autre côté.
 - **L'entrée de la mine** (nord) : un portail de bois dans la falaise : on entre dans les galeries.
@@ -87,7 +87,7 @@ Chaque région a sa mécanique, et plusieurs sont nouvelles dans le mod :
 | # | Mission | Où, et ce qu'il faut faire |
 |---|---|---|
 | 1 | **Le sommet du chevalement** | Prendre la cage d'ascenseur jusqu'au premier palier, puis escalader la tour : échelles, poutres étroites, plateformes, Fly Guys. L'étoile est en haut, près de la grande roue. |
-| 2 | **Le Roi Whomp de la carrière** | Descendre la carrière par la rampe en spirale (Whomps sur les gradins) et battre le Roi Whomp au fond (trois pilonnages sur son dos). L'étoile apparaît au milieu de l'arène. |
+| 2 | **Le Wagonnet Fou de la carrière** | Descendre la carrière par les rampes (Whomps sur les gradins) et battre le Wagonnet Fou au fond : il charge, on l'esquive, il percute la paroi ou un rocher et reste sonné ; on le pilonne alors sur son chargement (trois fois, il charge de plus en plus vite). L'étoile apparaît au milieu de l'arène. |
 | 3 | **Les cristaux chantants** | Cinq cristaux cachés dans les galeries (un dans la caverne, un sur une île du lac, un en haut des échafaudages, un au bord du gouffre, un dans la fonderie). Chacun joue une note ; au cinquième, l'étoile apparaît au-dessus du lac. |
 | 4 | **Le haut fourneau** | Descendre dans la fonderie, traverser la lave sur les wagonnets en marche, passer sous les Thwomps, et grimper au sommet du haut fourneau. |
 | 5 | **Les 8 pépites rouges** | Huit pièces rouges dans le carreau : toit d'une baraque, château d'eau, dans un wagonnet, sous le pont du ravin, sommet d'un terril, un gradin de la carrière, palier du chevalement, derrière le portail de la mine. L'étoile apparaît au milieu du camp. |
@@ -98,7 +98,7 @@ Toutes les étoiles sont prenables à chaque visite, dans l'ordre qu'on veut.
 
 ## Ennemis
 - Carreau : Goombas et Bob-ombs dans le camp, Fly Guys autour du chevalement, Whomps sur les
-  gradins de la carrière, le **Roi Whomp** au fond.
+  gradins de la carrière, le **Wagonnet Fou** au fond (boss du mod, à la taille de l'arène).
 - Galeries : Swoops (chauves-souris) dans la caverne, Scuttlebugs (araignées) autour du lac,
   Bob-ombs près du mur fissuré, Thwomps, crache-feu et Bullies dans la fonderie.
 
@@ -118,5 +118,8 @@ mod.
 - **Les mécaniques** : cage d'ascenseur, wagonnets et mur fissuré sont des objets du mod (avec
   collision), comme les gaufrettes mobiles des Collines. Le mur saute quand une explosion a lieu
   près de lui. Les cristaux chantants sont les « secrets » du jeu (comme les 5 caisses de l'Arsenal).
-- **L'étoile du Roi Whomp** : `gLevelValues.starPositions.KingWhompStarPos`, changée le temps
-  d'être dans la mine (comme celle du Gros Bully dans les Collines).
+- **Le Wagonnet Fou** : un objet du mod (`bhvChateauWagonFou`, modèle `wagon_fou`) avec sa
+  collision ; il remplace le Roi Whomp, trop grand pour l'arène et déjà dans le jeu. Son étoile
+  sort par `spawn_default_star` au milieu de l'arène.
+- **La lave** : le fond du ravin (y -1300) et du gouffre (y -1500) est une vraie surface de lave
+  qui tue (au lieu d'un vide qu'on traversait).

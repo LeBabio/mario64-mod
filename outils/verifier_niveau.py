@@ -324,6 +324,37 @@ def sols_chevauches(tris, index, pas=100, ecart=(0.5, 2.5)):
     return res
 
 
+def passages_bas(tris, pas=50, hauteur_mario=160):
+    """Points où un sol praticable (solide, pas trop raide) a, juste au-dessus, un plafond solide à
+    moins de la taille de Mario : un recoin où il se coince (sous une rampe trop mince, sous une
+    planche posée trop bas, dans un mur qui n'a qu'une face...)."""
+    sol = [t for t in tris if t.q.solide and (t.n[1] > 0.7 or t.n[1] < -0.01)]
+    idx = Index(sol)
+    xs = [v for t in sol for v in (t.bb[0], t.bb[1])]
+    zs = [v for t in sol for v in (t.bb[4], t.bb[5])]
+    if not xs:
+        return []
+    res, vus = [], set()
+    for x in range(int(min(xs)) // pas * pas, int(max(xs)) + 1, pas):
+        for z in range(int(min(zs)) // pas * pas, int(max(zs)) + 1, pas):
+            hs = []
+            for t in idx.colonne(x + 0.5, z + 0.5):
+                if t.bb[0] > x + 0.5 or t.bb[1] < x + 0.5 or t.bb[4] > z + 0.5 or t.bb[5] < z + 0.5:
+                    continue
+                h = _hauteur_dans(t, x + 0.5, z + 0.5)
+                if h is not None:
+                    hs.append((h, t))
+            hs.sort(key=lambda v: v[0])
+            for (h0, t0), (h1, t1) in zip(hs, hs[1:]):
+                if t0.n[1] > 0.7 and t1.n[1] < -0.01 and 5 < h1 - h0 < hauteur_mario:
+                    cle = (t0.q.texture, t1.q.texture, int(h0) // 200, x // 400, z // 400)
+                    if cle in vus:
+                        continue
+                    vus.add(cle)
+                    res.append((x, z, h0, h1, t0.q.texture, t1.q.texture))
+    return res
+
+
 RE_OBJ = re.compile(r"OBJECT\(([A-Z0-9_]+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),.*?,\s*(\w+)\),")
 
 
@@ -368,6 +399,7 @@ def verifier_zone(nom, z, quads):
     sup = faces_superposees(tris, index=index)
     ret = faces_retournees(tris, index, propres)
     chev = sols_chevauches(tris, index)
+    bas = passages_bas(tris)
     objs = objets_mal_places(z.objets, index_solide)
     lignes = ["== %s, zone %d : %d triangles (%d solides)" % (nom, z.index, len(tris), len(solides))]
     lignes.append("-- %d faces superposées (clignotent)" % len(sup))
@@ -379,13 +411,16 @@ def verifier_zone(nom, z, quads):
     lignes.append("-- %d points où deux sols se chevauchent de peu" % len(chev))
     for (x, zz, h0, h1, t0, t1) in chev:
         lignes.append("   x %d z %d : %s à %.0f, %s à %.0f" % (x, zz, t0, h0, t1, h1))
+    lignes.append("-- %d passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)" % len(bas))
+    for (x, zz, h0, h1, t0, t1) in bas:
+        lignes.append("   x %d z %d : sol %s à %.0f, plafond %s à %.0f" % (x, zz, t0, h0, t1, h1))
     lignes.append("-- %d objets mal placés" % len(objs))
     for (mo, co, x, y, zz, quoi) in objs:
         lignes.append("   %s (%s) en %d %d %d : %s" % (mo, co, x, y, zz, quoi))
-    resume = "%s zone %d : %d superposées, %d retournées, %d chevauchements, %d objets mal placés" % (
-        nom, z.index, len(sup), len(ret), len(chev), len(objs))
+    resume = "%s zone %d : %d superposées, %d retournées, %d chevauchements, %d passages bas, %d objets mal placés" % (
+        nom, z.index, len(sup), len(ret), len(chev), len(bas), len(objs))
     carte(nom, z, tris, sup, ret, chev, objs)
-    return lignes, resume, (len(sup), len(ret), len(chev), len(objs))
+    return lignes, resume, (len(sup), len(ret), len(chev), len(bas), len(objs))
 
 
 def carte(nom, z, tris, sup, ret, chev, objs):

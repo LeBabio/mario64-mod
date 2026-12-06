@@ -658,8 +658,14 @@ def foret(z):
     z.quads += champignon(-2650, -6000, 0, 380, 280)                                  # M1 (sol)
     z.quads += bloc(-3500, -1950, 1440, 1500, -6600, -6400, R("bois"), dessous=True)   # la branche B1
     z.quads += champignon(-2150, -6500, 1500, 1720, 230)                              # M2 (au bout de la branche)
-    z.quads += bloc(-2900, -2600, 2640, 2700, -7600, -7300, R("bois"), dessous=True)   # marche 1
-    z.quads += bloc(-2650, -2350, 2880, 2940, -7900, -7600, R("bois"), dessous=True)   # marche 2
+    # Des marches de la couronne 2 à la couronne 3, toutes en dehors de la couronne 3 (une marche
+    # glissée dessous laissait 60 de haut entre elle et la couronne : Mario s'y coinçait)
+    (c2x, c2z), (c3x, c3z) = (-3900, -6500), (-2000, -8300)
+    ux, uz = c2x - c3x, c2z - c3z
+    l = math.hypot(ux, uz)
+    for (d, y) in ((1300, 2780), (1090, 2980)):         # deux marches qui ne se chevauchent pas
+        mx, mz = int(c3x + ux / l * d), int(c3z + uz / l * d)
+        z.quads += bloc(mx - 80, mx + 80, y - 60, y, mz - 80, mz + 80, R("bois"), dessous=True)
     # La cabane dans l'arbre 3 (au sommet : 3000 + épaisseur de la couronne)
     CY = 3000 + 180
     HX, HZ = -2000, -8300
@@ -774,8 +780,10 @@ def col(z):
     """Le Col : trois terrasses reliées par des rampes en lacets, Thwomps, rochers qui roulent ;
     au bout, le rempart de Bourg-Champignon et sa grande porte (fermée pour l'instant)."""
     F, H_ = R("falaise"), R("herbe")
-    for (zm, y) in TERRASSES:
-        z.quads += dalles(-XV, XV, REMPART_Z - 400, zm, y, H_, pas=1500)
+    for k, (zm, y) in enumerate(TERRASSES):
+        # chaque terrasse s'arrête au pied du mur de la suivante (pas de sols empilés sous les terrasses)
+        fin = TERRASSES[k + 1][0] if k + 1 < len(TERRASSES) else REMPART_Z - 400
+        z.quads += dalles(-XV, XV, fin, zm, y, H_, pas=1500)
         z.quads += rect("z", zm, -XV, XV, y - 600, y, (0, 0, 1), F)
     # Les rampes, contre chaque mur de terrasse (en lacets : est -> ouest, ouest -> est, est -> ouest)
     RAMPES = [((2600, -1600), TERRASSES[0][0], 0, 600), ((-2600, 1600), TERRASSES[1][0], 600, 1200),
