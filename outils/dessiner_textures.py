@@ -710,6 +710,235 @@ MINE = {
 }
 DOSSIER_MINE = os.path.join(RACINE, "levels", "mine")
 
+
+# ---------------------------------------------------------------------------
+# La Grand-Route (préfixe r_) : campagne, ferme, gorges, forêt, tour en ruine
+# ---------------------------------------------------------------------------
+
+def r_herbe():
+    """Herbe grasse des prés, avec quelques fleurs."""
+    n = bruit(200, 16, 3)
+    m = bruit(201, 4, 2)
+    tab = teinte((84, 150, 58), 26, 0.6 * n + 0.4 * m)
+    rng = np.random.default_rng(202)
+    for _ in range(200):
+        x, y = rng.integers(T), rng.integers(T)
+        tab[y, x] = (130, 196, 86) if rng.random() < 0.5 else (50, 104, 36)
+        tab[(y + 1) % T, x] = tab[y, x] * 0.85
+    for _ in range(5):                                  # fleurs
+        x, y = rng.integers(T), rng.integers(T)
+        c = [(250, 250, 240), (250, 220, 70), (240, 120, 160)][rng.integers(3)]
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1)):
+            tab[(y + dy) % T, (x + dx) % T] = c
+    return image(tab)
+
+
+def r_chemin():
+    """Chemin de terre battue, cailloux et ornières."""
+    n = bruit(203, 8, 4)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((168, 128, 84), 18, n)
+    ornieres = (np.abs(((xs + 3 * np.sin(ys * 0.2)) % 32) - 16) < 2)
+    tab[ornieres] -= 16
+    rng = np.random.default_rng(204)
+    for _ in range(26):
+        x, y = rng.integers(T), rng.integers(T)
+        g = rng.integers(140, 200)
+        disque_periodique(tab, x, y, 1.4 + rng.random(), (g, g - 8, g - 20))
+    return image(tab)
+
+
+def r_paves():
+    """Pavés de pierre arrondis (cour du relais, ponts)."""
+    d1, d2, cell = voronoi(205, 22)
+    n = bruit(206, 8, 3)
+    rng = np.random.default_rng(205)
+    tab = teinte((140, 136, 128), 14, n) + rng.normal(0, 12, 22)[cell][..., None]
+    tab -= (d1[..., None] / 7.0) * 10
+    tab[(d2 - d1) < 1.8] = (80, 74, 66)
+    return image(tab)
+
+
+def r_ble():
+    """Champ de blé mûr vu de près : épis dorés serrés."""
+    n = bruit(207, 16, 2)
+    tab = teinte((214, 172, 70), 22, n)
+    rng = np.random.default_rng(208)
+    for _ in range(140):
+        x, y = rng.integers(T), rng.integers(T)
+        for k in range(4):
+            tab[(y + k) % T, x] = (240, 206, 110) if k < 2 else (170, 126, 46)
+    return image(tab)
+
+
+def r_chaume():
+    """Toit de chaume : brins de paille en rangs."""
+    n = bruit(209, 8, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    rng = np.random.default_rng(209)
+    brins = rng.random(T)[(xs + (ys // 16) * 7) % T]
+    tab = teinte((176, 146, 82), 34, 0.7 * brins + 0.3 * n)
+    tab -= ((ys % 16) / 16.0)[..., None] * 30     # chaque rang de paille recouvre le suivant
+    tab[(ys % 16) < 1] -= 30
+    return image(tab)
+
+
+def r_tuiles():
+    """Tuiles rouges en écailles (maisons, auberge)."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(210, 8, 3)
+    tab = teinte((176, 70, 46), 18, n)
+    rangee = ys // 8
+    u = (xs + (rangee % 2) * 8) % 16
+    v = ys % 8
+    arrondi = (u - 8) ** 2 / 64.0 + (v / 8.0) ** 2
+    tab[arrondi > 1.0] -= 40
+    tab[v == 7] = (96, 36, 26)
+    return image(tab)
+
+
+def r_crepi():
+    """Crépi blanc cassé des murs."""
+    n = bruit(211, 16, 4)
+    tab = teinte((228, 218, 196), 14, n)
+    rng = np.random.default_rng(212)
+    for _ in range(60):
+        x, y = rng.integers(T), rng.integers(T)
+        tab[y, x] -= 22
+    return image(tab)
+
+
+def r_colombage():
+    """Colombages : crépi entre des poutres sombres (cadre et croix de Saint-André)."""
+    tab = np.array(r_crepi(), dtype=float)
+    ys, xs = np.mgrid[0:T, 0:T]
+    bois = (xs < 5) | (ys < 5) | (np.abs(xs - ys) < 3) | (np.abs(xs + ys - T) < 3)
+    n = bruit(213, 4, 2)
+    poutre = teinte((92, 58, 34), 10, n)
+    tab[bois] = poutre[bois]
+    return image(tab)
+
+
+def r_grange():
+    """Planches verticales peintes en rouge (grange, moulin)."""
+    n = bruit(214, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    rng = np.random.default_rng(214)
+    t = rng.normal(0, 10, 4)[xs // 16]
+    fil = np.sin(ys * 0.4 + 5 * np.sin(xs * 0.5) + 7 * n)
+    tab = teinte((166, 52, 40), 12, 0.5 + 0.25 * fil) + t[..., None]
+    tab[xs % 16 == 0] = (70, 24, 20)
+    tab[xs % 16 == 1] += 14
+    return image(tab)
+
+
+def r_bois():
+    """Planches de bois brut (ponts, cabane, palissades)."""
+    n = bruit(215, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    rng = np.random.default_rng(215)
+    t = rng.normal(0, 12, 4)[ys // 16]
+    fil = np.sin(xs * 0.45 + 5 * np.sin(ys * 0.5) + 7 * n)
+    tab = teinte((146, 104, 62), 14, 0.5 + 0.3 * fil) + t[..., None]
+    tab[ys % 16 == 0] = (56, 36, 20)
+    tab[ys % 16 == 1] += 12
+    return image(tab)
+
+
+def r_ecorce():
+    """Écorce des arbres géants : sillons verticaux."""
+    n = bruit(216, 8, 4)
+    ys, xs = np.mgrid[0:T, 0:T]
+    sillon = np.abs(np.sin(xs * 0.4 + 2.2 * np.sin(ys * 0.1) + 6 * n))
+    tab = teinte((110, 80, 56), 16, n) - (sillon < 0.25)[..., None] * 40
+    return image(tab)
+
+
+def r_feuillage():
+    """Feuillage dense (couronnes des arbres, haies)."""
+    d1, d2, cell = voronoi(217, 30)
+    n = bruit(218, 16, 3)
+    rng = np.random.default_rng(217)
+    tab = teinte((56, 120, 44), 22, n) + rng.normal(0, 12, 30)[cell][..., None]
+    tab -= (d1[..., None] / 6.0) * 16
+    tab[(d2 - d1) < 1.2] = (26, 60, 22)
+    return image(tab)
+
+
+def r_champignon():
+    """Chapeau de champignon rouge à pois blancs (champignons rebondissants)."""
+    n = bruit(219, 8, 2)
+    tab = teinte((214, 40, 40), 14, n)
+    for (cx, cy, r) in ((14, 14, 7), (46, 22, 6), (30, 46, 8), (58, 54, 5), (4, 40, 4)):
+        disque_periodique(tab, cx, cy, r, (248, 244, 236))
+    return image(tab)
+
+
+def r_pied():
+    """Pied de champignon, crème."""
+    n = bruit(220, 8, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((232, 218, 188), 12, n) - (np.sin(xs * 0.6) > 0.8)[..., None] * 14
+    return image(tab)
+
+
+def r_falaise():
+    """Falaise des gorges : strates de roche ocre et grise."""
+    n = bruit(221, 8, 4)
+    ys, xs = np.mgrid[0:T, 0:T]
+    couche = np.sin(ys * 0.35 + 2.5 * n) * 0.5 + 0.5
+    tab = teinte((150, 120, 92), 20, 0.6 * couche + 0.4 * n)
+    d1, d2, _ = voronoi(222, 24)
+    tab[(d2 - d1) < 1.0] -= 36
+    return image(tab)
+
+
+def r_pierre():
+    """Vieux moellons gris moussus (tour de guet, pont de pierre, puits)."""
+    tab = appareil(223, (138, 134, 124), (84, 80, 74), 16, 24, variation=14)
+    m = bruit(224, 8, 3)
+    mousse = (m > 0.62)[..., None]
+    tab = np.where(mousse, tab * 0.55 + np.array([60, 110, 40.0]) * 0.45, tab)
+    return image(tab)
+
+
+def r_toile():
+    """Toile des ailes du moulin, tendue sur un treillis de bois."""
+    n = bruit(225, 8, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((230, 220, 196), 12, n)
+    treillis = (xs % 32 < 3) | (ys % 21 < 3)
+    tab[treillis] = (110, 76, 44)
+    return image(tab)
+
+
+def r_foin():
+    """Botte de foin."""
+    n = bruit(226, 16, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    brins = np.sin(xs * 1.1 + ys * 0.3 + 9 * n) * 0.5 + 0.5
+    tab = teinte((206, 176, 92), 22, 0.5 * brins + 0.5 * n)
+    tab[(ys % 32) < 2] = (140, 100, 44)
+    return image(tab)
+
+
+def r_or():
+    """Or (épis d'or, ornements)."""
+    n = bruit(227, 8, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    reflet = np.sin((xs + ys) * 0.2) * 0.5 + 0.5
+    return image(teinte((236, 186, 40), 30, 0.6 * reflet + 0.4 * n))
+
+
+ROUTE = {
+    "r_herbe": r_herbe, "r_chemin": r_chemin, "r_paves": r_paves, "r_ble": r_ble, "r_chaume": r_chaume,
+    "r_tuiles": r_tuiles, "r_crepi": r_crepi, "r_colombage": r_colombage, "r_grange": r_grange,
+    "r_bois": r_bois, "r_ecorce": r_ecorce, "r_feuillage": r_feuillage, "r_champignon": r_champignon,
+    "r_pied": r_pied, "r_falaise": r_falaise, "r_pierre": r_pierre, "r_toile": r_toile, "r_foin": r_foin,
+    "r_or": r_or,
+}
+DOSSIER_ROUTE = os.path.join(RACINE, "levels", "route")
+
 CHATEAU = {
     "c_pierre": pierre_chateau,
     "c_tour": pierre_tour,
@@ -750,7 +979,7 @@ def planche(images, chemin):
 
 def main():
     images = {}
-    for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE)):
+    for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE), (ROUTE, DOSSIER_ROUTE)):
         os.makedirs(dossier, exist_ok=True)
         for nom, f in jeu.items():
             im = f()
@@ -767,6 +996,7 @@ def main():
         planche({n: images[n] for n in TEXTURES}, os.path.join(sys.argv[1], "textures_bonbons.png"))
         planche({n: images[n] for n in CHATEAU}, os.path.join(sys.argv[1], "textures_chateau.png"))
         planche({n: images[n] for n in MINE}, os.path.join(sys.argv[1], "textures_mine.png"))
+        planche({n: images[n] for n in ROUTE}, os.path.join(sys.argv[1], "textures_route.png"))
 
 
 if __name__ == "__main__":

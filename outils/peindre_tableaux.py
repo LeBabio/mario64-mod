@@ -266,7 +266,45 @@ def mine():
     return finir(im, 7)
 
 
-TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons, "mine": mine}
+def verger():
+    """Le Verger Volant (tableau de l'auberge de la Grand-Route) : îles-pommiers dans le ciel."""
+    im = degrade((110, 170, 240), (250, 225, 190))
+    d = ImageDraw.Draw(im)
+    for i in range(9):
+        nuage(d, -20 + i * 70, 480 + (i % 2) * 12, 140)
+    d.rectangle([0, 490, G, G], fill=(255, 255, 255))
+    nuage(d, 380, 130, 110)
+    nuage(d, 90, 230, 80)
+    # îles en escalier vers le grand pommier
+    ile_flottante(d, 120, 400, 170, 120)
+    ile_flottante(d, 300, 330, 130, 100)
+    ile_flottante(d, 420, 250, 110, 90)
+    ile_flottante(d, 250, 190, 120, 95)
+    # feuilles-plateformes entre les îles
+    for (x, y) in ((205, 365), (365, 290), (335, 215)):
+        d.ellipse([x - 22, y - 8, x + 22, y + 8], fill=(70, 150, 60), outline=(40, 100, 40))
+    # pommiers (pommes rouges et dorées)
+    rnd = random.Random(11)
+    for (x, y, h) in ((110, 395, 60), (300, 325, 55), (420, 245, 50), (250, 185, 120)):
+        d.rectangle([x - 5, y - h, x + 5, y], fill=(110, 70, 40))
+        r = 30 if h < 100 else 48
+        d.ellipse([x - r, y - h - r, x + r, y - h + r // 2], fill=(55, 140, 60))
+        d.ellipse([x - r // 2, y - h - r + 6, x + r // 3, y - h], fill=(95, 180, 80))
+        for _ in range(5):
+            ax, ay = x + rnd.randint(-r + 8, r - 8), y - h + rnd.randint(-r + 10, 6)
+            c = (235, 190, 50) if rnd.random() < 0.4 else (220, 50, 40)
+            d.ellipse([ax - 5, ay - 5, ax + 5, ay + 5], fill=c)
+    # un Fly Guy
+    d.ellipse([150, 120, 178, 150], fill=(200, 40, 50))
+    d.ellipse([157, 128, 171, 142], fill=(250, 250, 250))
+    d.line([(164, 120), (164, 108)], fill=(90, 90, 90), width=2)
+    d.line([(150, 108), (178, 108)], fill=(230, 200, 60), width=3)
+    etoile(im, 250, 70, 40)
+    return finir(im, 13)
+
+
+TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons, "mine": mine, "verger": verger}
+DOSSIERS = {"verger": os.path.join(RACINE, "levels", "route")}
 
 
 def main():
@@ -274,7 +312,9 @@ def main():
     for nom, f in TABLEAUX.items():
         im = f()
         for i, (x, y) in enumerate(((0, 0), (64, 0), (0, 64), (64, 64))):
-            im.crop((x, y, x + 64, y + 64)).save(os.path.join(DOSSIER, "tableau_%s_%d.rgba16.png" % (nom, i)))
+            dossier = DOSSIERS.get(nom, DOSSIER)
+            os.makedirs(dossier, exist_ok=True)
+            im.crop((x, y, x + 64, y + 64)).save(os.path.join(dossier, "tableau_%s_%d.rgba16.png" % (nom, i)))
         apercus.append(im)
     print("%d tableaux peints (4 carreaux chacun) dans levels/galerie" % len(apercus))
     if len(sys.argv) > 1:

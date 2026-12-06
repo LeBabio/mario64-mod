@@ -72,7 +72,7 @@ Dans la **salle du tableau Bob-omb** (rez-de-chaussée, aile ouest), une nouvell
 - Les 5 secrets font apparaître l'étoile au-dessus du canon. Elle utilise l'emplacement n°5 du cours « Aquarium secret ».
 
 ### La route du château
-La porte du fond de la **cour** (derrière la fontaine, **12 étoiles**) mène **hors du château** : on sort par une porte du rempart, en **briques rouges comme les murs de la cour**, avec chemin de ronde, créneaux et quatre tours, sur un chemin de terre bordé de clôtures, entre les prés. La route traverse une rivière sur un pont de bois et s'arrête à un portail fermé (« Route du Royaume Champignon, fermée pour travaux »). Le vallon est fermé par **de hautes collines en pente** : on ne voit plus l'extérieur. Il y a des Goombas, des pièces le long du chemin, une couronne de pièces au sommet d'une butte et un 1-up au portail.
+La porte du fond de la **cour** (derrière la fontaine, **12 étoiles**) mène **hors du château** : on sort par une porte du rempart, en **briques rouges comme les murs de la cour**, avec chemin de ronde, créneaux et quatre tours, sur un chemin de terre bordé de clôtures, entre les prés. La route traverse une rivière sur un pont de bois et s'arrête à un grand portail, fermé par une barrière tant qu'on n'a pas **30 étoiles** : au-delà commence **la Grand-Route** (voir plus bas). Le vallon est fermé par **de hautes collines en pente** : on ne voit plus l'extérieur. Il y a des Goombas, des pièces le long du chemin, une couronne de pièces au sommet d'une butte et un 1-up au portail.
 
 **Le secret de la rivière (1 étoile) :** la rivière entre et sort sous les collines par deux **buses voûtées**. Nage au fond de la **buse de gauche** (ouest) : un trou sombre, au bas du mur du fond, mène à **la grotte de la rivière**, un lac souterrain à traverser sur des pierres puis une colonne de roche à gravir en spirale, gardée par des Swoops. L'étoile est au sommet. Un tuyau ramène sur la berge.
 
@@ -183,7 +183,40 @@ Les six missions utilisent les étoiles n°1 à 6 du cours « Bowser dans la lav
 
 ![La Mine de Cristal : le carreau, le chevalement, la carrière du Roi Whomp, le ravin, la galerie d'entrée, la Grande Caverne, le lac de cristal, la géode du filon et le haut fourneau](docs/mine.jpg)
 
-Au total, le mod ajoute **31 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière).
+### La Grand-Route (11 étoiles + 2 dans un tableau) : l'aventure commence
+Avec **30 étoiles**, la barrière du portail au bout de la route du château disparaît : on passe, et on arrive au sud de **la Grand-Route**, le premier niveau de l'aventure, un long voyage de 37 000 de long à travers la campagne, jusqu'à la porte de **Bourg-Champignon** (le prochain niveau, fermée pour l'instant). Toutes ses textures sont dessinées pour le mod (herbe, chemin, pavés, blé, chaume, tuiles, crépi, colombages, grange rouge, écorce, feuillage, champignons, falaises…). La conception complète est dans [`docs/aventure_conception.md`](docs/aventure_conception.md).
+
+**Comme dans Mario Odyssey :** pas de sélecteur, toutes les étoiles sont là en même temps (celles déjà prises sont transparentes), et **on reste dans le niveau** quand on prend une étoile : petite danse, sauvegarde, et on continue (sans bulle « Wow! Another Power Star! »). On ne sort que par l'arche du sud (retour au château), ou en mourant (retour au relais).
+
+Du sud au nord :
+- **Le Relais** : l'auberge « Au Champignon Doré » (on entre), l'écurie, le puits, des Toads qui parlent français.
+- **Les Champs** : blé, ferme, grange rouge, silo (on y monte par le mât), épouvantail, Goombas, et le **moulin à vent**, dont les ailes tournent avec des planches au bout : on monte dessus.
+- **Les Gorges** : une rivière au fond d'un ravin profond (on y meurt), un pont de pierre, des corniches de bois, une **cascade** avec une grotte derrière, un **pont suspendu** qui oscille.
+- **La Forêt des Murmures** : arbres géants, **champignons rebondissants**, une cabane dans les arbres, des plantes Piranhas, Ukiki, et **la clairière du Roi Goomba**.
+- **La Tour de guet** en ruine sur sa colline, qu'on escalade par l'extérieur.
+- **Le Col** : des terrasses et des rampes sous les Thwomps, jusqu'au rempart et à la grande porte du village.
+
+| Étoile | Ce qu'il faut faire |
+|---|---|
+| Le sommet du moulin | monter sur les planches des ailes qui tournent |
+| Les épis d'or du fermier | une quête : retrouver ses 5 épis d'or dans les champs et les lui rapporter |
+| La course du relais | rester immobile sur la dalle au fanion : le chrono part ; le sommet de la tour de guet en 1 min 30 |
+| Le trésor de la cascade | la grotte derrière la cascade, au fond des gorges |
+| Le pont suspendu | une corniche sous le pont qui oscille |
+| La cabane dans les arbres | de branche en branche, avec les champignons |
+| Le sommet de la tour de guet | l'escalade de la tour en ruine |
+| Les 8 pièces rouges | sur tout le trajet |
+| Le col | tout en haut, au-dessus de la porte du village |
+| 100 pièces | les pièces se gardent tant qu'on reste dans le niveau |
+| Le Roi Goomba de la clairière | trois vagues de Goombas, puis le Roi, énorme |
+
+**Le tableau de l'auberge : le Verger Volant (2 étoiles).** Dans la salle de l'auberge, on saute dans le tableau : des îles-pommiers qui flottent dans le ciel, des feuilles en guise de plateformes, des Fly Guys. Une étoile au sommet du grand pommier, une pour les 8 pommes d'or (pièces rouges). Qui tombe revient devant le tableau.
+
+Les étoiles de la Grand-Route utilisent les places libres des cours « Tour de la casquette ailée » (n°1 à 6) et « Bowser dans le ciel » (n°1 à 6), celles du Verger la n°2 de « Glissade de la princesse ».
+
+![La Grand-Route : le relais, les champs et le moulin, les gorges et la cascade, la forêt, la tour de guet, le col, l'auberge et le Verger Volant](docs/grand_route.jpg)
+
+Au total, le mod ajoute **44 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 13 (Grand-Route et Verger Volant).
 
 **Dessous des niveaux :** dans les niveaux en plein air, le dessous des sols est texturé (terre sous l'herbe, roche sous la neige…) : on le voit quand on tombe.
 
@@ -216,6 +249,7 @@ Le plan complet (progression, niveaux prévus, où) est dans [`docs/plan_general
 | 15 | Collines Sucrées |
 | 20 | La Tour |
 | 25 | Mine de Cristal |
+| 30 | Le portail de la route du château : la Grand-Route |
 
 ## Installation
 
@@ -291,6 +325,8 @@ Le générateur ne gère que les textures 32×32 du jeu (plus ces images de tabl
 ```
 mods/chateau-secret/
 ├── main.lua                 ← portes du hall, secrets, étoiles requises, commandes
+├── suite_aventure.lua       ← l'aventure : la Grand-Route (étoiles sans sortie, quêtes, moulin, pont, Roi Goomba…)
+├── route_donnees.lua        ← positions de la Grand-Route (écrit par outils/aventure_route.py)
 └── levels/
     ├── salle_secrete/       ← salle secrète (1 zone)
     ├── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
@@ -298,11 +334,14 @@ mods/chateau-secret/
     ├── iles/                ← niveau « Les Îles du Ciel »
     ├── glacier/             ← niveau « Le Glacier »
     ├── bonbons/             ← niveau « Les Collines Sucrées » + ses textures dessinées (*.rgba16.png, 64×64)
-    └── mine/                ← niveau « La Mine de Cristal » + ses textures (m_*.rgba16.png)
+    ├── mine/                ← niveau « La Mine de Cristal » + ses textures (m_*.rgba16.png)
+    └── route/               ← niveau « La Grand-Route » (relais, auberge, Verger Volant) + ses textures (r_*.rgba16.png)
 actors/gaufrette_mobile/     ← la gaufrette mobile (modèle, collision, textures)
 actors/plateau_tour/         ← le plateau mobile de la Tour
 actors/cage_mine/, wagonnet/, roue_poulie/, mur_fissure/ ← les objets de la mine
+actors/ailes_moulin/, planche_moulin/, pont_suspendu/, epi_or/, barriere_portail/ ← les objets de la Grand-Route
 outils/generer_salle.py      ← générateur de niveaux (toutes les salles et tous les niveaux)
+outils/aventure_route.py     ← la Grand-Route (utilise le générateur)
 outils/dessiner_textures.py  ← dessine les textures (Collines Sucrées et château) ; `python3 outils/dessiner_textures.py docs/` refait les planches
 outils/peindre_tableaux.py   ← peint les trois tableaux de la galerie
 outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de côté
@@ -310,7 +349,9 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route (fermé sous 30 étoiles), monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 13 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+
+Pour ne lancer qu'une partie des étapes, mets `FILTRE_TESTS = "route : "` (par exemple) au début du fichier.
 
 Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `chateau-secret`, active-le, puis lance une partie. Désactive-le pour jouer normalement.
 
@@ -325,6 +366,10 @@ Pour l'utiliser, copie le fichier dans le dossier `mods` du jeu à côté de `ch
 - **Plateformes mobiles** : un objet Lua de la liste `OBJ_LIST_SURFACE` avec un modèle et une collision d'acteur. Il recalcule sa position à chaque image à partir du temps global (même position pour tous les joueurs) et met le déplacement dans `oVelX/oVelZ` : c'est ce que le jeu utilise pour emporter Mario.
 - **L'ordre des `level_register` donne les numéros de niveaux** : un nouveau niveau se déclare toujours en dernier.
 - **Les warps de DynOS (`warp_to_warpnode`) n'appellent pas toujours `HOOK_ON_WARP`**, et pendant ce hook `gNetworkPlayers` n'est pas encore à jour : `main.lua` vérifie donc aussi l'arrivée à chaque image.
+
+- **Étoiles sans sortie** : le jeu montre une bulle « Wow! Another Power Star! » (avec la question de la sauvegarde) et les bulles de paliers du château (« la grande porte s'ouvre… »). Dans la Grand-Route, `gBehaviorValues.ShowStarDialog` et `ShowStarMilestones` sont coupés, et le mod sauvegarde lui-même. Pendant la danse de l'étoile, le jeu fige les objets.
+- **Les ennemis que le jeu fait apparaître eux-mêmes** (les anneaux du Wiggler, par exemple) utilisent des modèles et des animations que les niveaux de mod ne chargent pas : ils s'affichent en morceaux. On choisit des ennemis complets (Goombas, Thwomps, Chuckya…).
+- **`spawn_no_exit_star` prend le numéro de l'étoile dans l'objet qui l'appelle** : il faut l'appeler depuis le comportement d'un objet (ici, un « donneur » invisible), pas depuis un crochet de Mario.
 
 ## En cas de problème
 

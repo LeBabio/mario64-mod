@@ -1274,7 +1274,12 @@ local function panneau_route(m)
     local d = (m.pos.x - 330) ^ 2 + (m.pos.z + 7000) ^ 2
     if d < 250 * 250 then
         if not panneauLu then
-            djui_popup_create("ROUTE DU ROYAUME CHAMPIGNON\nFermée pour travaux.\nRevenez plus tard !", 4)
+            local n = save_file_get_total_star_count(fichier(), COURSE_MIN - 1, COURSE_MAX - 1)
+            if n >= (ETOILES_PORTAIL_ROUTE or 30) then
+                djui_popup_create("LA GRAND-ROUTE\nPassez le portail : Bourg-Champignon est au bout de la route !", 4)
+            else
+                djui_popup_create(string.format("LA GRAND-ROUTE\nLe portail s'ouvre à %d étoiles (vous en avez %d).", ETOILES_PORTAIL_ROUTE or 30, n), 4)
+            end
             panneauLu = true
         end
     elseif d > 600 * 600 then

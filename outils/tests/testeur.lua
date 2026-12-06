@@ -9,6 +9,7 @@ LEVEL_FONTAINE = 54
 LEVEL_ANNEXES = 55
 LEVEL_BONBONS = 56
 LEVEL_MINE = 57
+LEVEL_ROUTE = 58
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -72,7 +73,9 @@ local etape, timer = 1, 0
 local attente = nil      -- function() -> true quand l'etape est validee
 local delai_max = 0
 
+-- FILTRE_TESTS (global, posé avant ce fichier) : ne garder que les étapes dont le nom le contient.
 local function ajouter(nom, action, condition, limite)
+    if FILTRE_TESTS ~= nil and not nom:find(FILTRE_TESTS, 1, true) then return end
     table.insert(etapes, { nom = nom, action = action, condition = condition, limite = limite or 600 })
 end
 
@@ -433,6 +436,150 @@ ajouter("retour dans la Mine (apres la chute)", entrer_mine, dans(LEVEL_MINE, 1)
 ajouter("mine : etoile du chevalement -> retour devant le tableau", function() return placer(0, 2650, -940, 0) end,
     devant_galerie(650, -2500), 900)
 ajouter("etoile n1 (chevalement) enregistree", function() return true end, bit_etoile(COURSE_BITFS, 1), 30)
+
+-- La Grand-Route (niveau 1 de l'aventure) : portail, étoiles sans sortie, quêtes, auberge, Verger.
+local function objets_modele(liste, nom)
+    local modele, t = smlua_model_util_get_id(nom), {}
+    local o = obj_get_first(liste)
+    while o ~= nil do
+        if obj_has_model_extended(o, modele) ~= 0 then table.insert(t, o) end
+        o = obj_get_next(o)
+    end
+    return t
+end
+-- (le jeu fige les objets pendant la danse de l'étoile : on attend qu'elle finisse)
+local function danse_finie()
+    local a = gMarioStates[0].action
+    return a ~= ACT_STAR_DANCE_NO_EXIT and a ~= ACT_STAR_DANCE_WATER and a ~= ACT_STAR_DANCE_EXIT and a ~= ACT_FALL_AFTER_STAR_GRAB
+end
+local function dans_route(zone) return function() local l, a = niv(); return l == LEVEL_ROUTE and a == zone end end
+-- Va sur l'étoile qui vient d'apparaître (après son vol) ; vrai quand la bonne place est cochée,
+-- sans être sorti du niveau.
+local function prendre_etoile_apparue(cours, bit)
+    return function()
+        for _, b in ipairs({ id_bhvSpawnedStarNoLevelExit, id_bhvStarSpawnCoordinates, id_bhvStar }) do
+            local e = obj_get_first_with_behavior_id(b)
+            if e ~= nil and e.oTimer > 70 and (b ~= id_bhvStar or (e.oBehParams >> 24) == 7 or (e.oBehParams >> 24) == 12) then
+                placer(e.oPosX, e.oPosY, e.oPosZ, 0, ACT_FREEFALL)
+            end
+        end
+        return bit_etoile(cours, bit)() and gNetworkPlayers[0].currLevelNum == LEVEL_ROUTE and danse_finie()
+    end
+end
+local function etoile_route(nom, x, y, z, cours, bit)
+    ajouter("route : etoile " .. nom .. " (on reste dans le niveau)", function() return placer(x, y, z, 0, ACT_FREEFALL) end,
+        function() return bit_etoile(cours, bit)() and gNetworkPlayers[0].currLevelNum == LEVEL_ROUTE and danse_finie() end, 400)
+end
+local suiteObjets = nil
+local function pieces_rouges()
+    local t, o = {}, obj_get_first_with_behavior_id(id_bhvRedCoin)
+    while o ~= nil do table.insert(t, o); o = obj_get_next_with_same_behavior_id(o) end
+    return t
+end
+local function epis() return objets_modele(OBJ_LIST_LEVEL, "epi_or_geo") end
+local function ramasser(liste_objets, apres)   -- va sur chaque objet de la liste, un par un
+    return function()
+        if suiteObjets == nil then suiteObjets = liste_objets() end
+        if #suiteObjets > 0 and timer % 20 == 0 then
+            local o = table.remove(suiteObjets, 1)
+            placer(o.oPosX, o.oPosY + 20, o.oPosZ, 0, ACT_FREEFALL)
+            if #suiteObjets == 0 then suiteObjets.fin = timer + 30 end
+        end
+        if #suiteObjets == 0 and timer > (suiteObjets.fin or 0) then return apres() end
+        return false
+    end
+end
+
+ajouter("route : on efface les etoiles de la route", function()
+        local f = get_current_save_file_num() - 1
+        save_file_remove_star_flags(f, COURSE_TOTWC - 1, 0x7E)
+        save_file_remove_star_flags(f, COURSE_BITS - 1, 0x7E)
+        save_file_remove_star_flags(f, COURSE_PSS - 1, 0x04)
+        return true
+    end, function() return true end, 5)
+ajouter("route : portail du chateau ferme sous 30 etoiles", function() warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22); return true end,
+    function() return dans(LEVEL_ANNEXES, 4)() and #objets_modele(OBJ_LIST_SURFACE, "barriere_portail_geo") > 0 end, 600)
+ajouter("route : avec 30 etoiles, le portail mene a la Grand-Route", function()
+        return placer(0, 0, -7000, 0x8000, ACT_IDLE)
+    end, function()
+        local m = gMarioStates[0]
+        if dans(LEVEL_ANNEXES, 4)() and m.pos.z > -7200 then placer(0, 0, -7300, 0x8000, ACT_WALKING) end
+        return dans_route(1)() and m.pos.z > 13000
+    end, 600)
+ajouter("route : ailes, planches, pont et epis poses", function() return true end, function()
+        return #objets_modele(OBJ_LIST_SURFACE, "planche_moulin_geo") >= 4 and #objets_modele(OBJ_LIST_SURFACE, "pont_suspendu_geo") == 1
+            and #objets_modele(OBJ_LIST_LEVEL, "epi_or_geo") == 5
+    end, 120)
+ajouter("route : une planche du moulin monte Mario", function()
+        local bas, ymin = nil, 1e9
+        for _, o in ipairs(objets_modele(OBJ_LIST_SURFACE, "planche_moulin_geo")) do
+            if o.oPosY < ymin and o.oVelY > 0 then bas, ymin = o, o.oPosY end
+        end
+        if bas == nil then return false end
+        depart = bas.oPosY
+        return placer(bas.oPosX, bas.oPosY + 60, bas.oPosZ, 0, ACT_FREEFALL)
+    end, function() local m = gMarioStates[0]; return au_sol() and m.pos.y > depart + 500 end, 300)
+etoile_route("du moulin", 5760, 2400, 6000, COURSE_TOTWC, 1)
+ajouter("route : les 5 epis d'or puis le fermier -> etoile", function() suiteObjets = nil; return true end,
+    ramasser(epis, function()
+        local m = gMarioStates[0]
+        if math.abs(m.pos.x + 2300) > 300 then placer(-2100, 0, 900, 0, ACT_IDLE) end
+        return prendre_etoile_apparue(COURSE_TOTWC, 2)()
+    end), 1200)
+ajouter("route : course du relais -> etoile", function() return placer(950, 40, 11500, 0, ACT_IDLE) end, function()
+        local m = gMarioStates[0]
+        if timer == 90 then placer(-2600, 4050, -12600, 0, ACT_FREEFALL) end
+        if timer < 90 then if m.action ~= ACT_IDLE then set_mario_action(m, ACT_IDLE, 0) end; return false end
+        return prendre_etoile_apparue(COURSE_TOTWC, 3)()
+    end, 900)
+etoile_route("de la cascade", 4450, -1790, -4850, COURSE_TOTWC, 4)
+etoile_route("du pont suspendu", -4500, -660, -1330, COURSE_TOTWC, 5)
+etoile_route("de la cabane", -2000, 3300, -8350, COURSE_TOTWC, 6)
+etoile_route("de la tour", -3000, 4160, -13000, COURSE_BITS, 1)
+etoile_route("du col", 0, 3600, -20850, COURSE_BITS, 3)
+ajouter("route : le Roi Goomba (3 vagues) -> etoile", function() return placer(3900, 0, -8000, 0, ACT_IDLE) end, function()
+        -- le test écrase les Goombas de la clairière
+        local o = obj_get_first_with_behavior_id(id_bhvGoomba)
+        while o ~= nil do
+            if timer % 40 == 0 and (o.oPosX - 3900) ^ 2 + (o.oPosZ + 8000) ^ 2 < 1800 * 1800 then obj_mark_for_deletion(o) end
+            o = obj_get_next_with_same_behavior_id(o)
+        end
+        return prendre_etoile_apparue(COURSE_BITS, 5)()
+    end, 1500)
+ajouter("route : les 8 pieces rouges -> etoile", function() suiteObjets = nil; return true end,
+    ramasser(pieces_rouges, function() return prendre_etoile_apparue(COURSE_BITS, 2)() end), 1200)
+ajouter("route : 100 pieces -> etoile", function() gMarioStates[0].numCoins = 100; return true end,
+    prendre_etoile_apparue(COURSE_BITS, 4), 600)
+ajouter("route : chute dans les gorges -> retour au relais, avec de la vie", function()
+        return placer(-3000, -1500, -2000, 0, ACT_FREEFALL)
+    end, function() local m = gMarioStates[0]; return dans_route(1)() and m.pos.z > 13000 and m.health >= 0x100 end, 900)
+ajouter("route : porte de l'auberge", function() return placer(-650, 0, 10800, 0xC000, ACT_IDLE) end, function()
+        local m = gMarioStates[0]
+        if dans_route(1)() and timer == 30 then local o = trouver_porte(0x0B); if o then aller_vers(o) end end
+        return dans_route(2)()
+    end, 600)
+ajouter("route : plongeon dans le tableau du Verger", function() return placer(0, 300, -850, 0x8000, ACT_FREEFALL) end, dans_route(3), 400)
+etoile_route("du grand pommier", -1200, 2950, -3000, COURSE_BITS, 6)
+ajouter("route : 8 pommes d'or -> etoile du Verger", function() suiteObjets = nil; return true end,
+    ramasser(pieces_rouges, function() return prendre_etoile_apparue(COURSE_PSS, 2)() end), 1200)
+ajouter("route : chute du Verger -> retour a l'auberge", function() return placer(0, -2000, 2300, 0, ACT_FREEFALL) end,
+    dans_route(2), 900)
+ajouter("route : auberge -> dehors", porte_noeud(0x0A), dans_route(1), 600)
+ajouter("route : 11 + 2 etoiles comptees", function() return true end, function()
+        local f = get_current_save_file_num() - 1
+        local n = 0
+        for _, c in ipairs({ { COURSE_TOTWC, 0x7E }, { COURSE_BITS, 0x7E }, { COURSE_PSS, 0x04 } }) do
+            local b = save_file_get_star_flags(f, c[1] - 1) & c[2]
+            while b ~= 0 do n = n + (b & 1); b = b >> 1 end
+        end
+        return n == 13
+    end, 30)
+ajouter("route : l'arche du sud ramene a la route du chateau", function() return placer(0, 0, 14400, 0, ACT_WALKING) end, function()
+        local m = gMarioStates[0]
+        if dans_route(1)() and m.action ~= ACT_WALKING then set_mario_action(m, ACT_WALKING, 0); m.forwardVel = 20 end
+        if dans_route(1)() then m.faceAngle.y = 0; m.forwardVel = 20 end
+        return dans(LEVEL_ANNEXES, 4)()
+    end, 600)
 -- Easter egg : le couloir de Bowser. Saut en longueur par-dessus la trappe, à travers le mur
 -- invisible, puis le tableau du fond mène au combat contre Bowser.
 ajouter("couloir de Bowser : retour au chateau", function() pousser = nil; warp_to_level(LEVEL_CASTLE, 1, 0); return true end,
@@ -546,7 +693,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     if timer == 1 then
         log(string.format("ETAPE %d : %s", etape, e.nom))
         if e.nom == "verrou lave (1 etoile)" then etoilesForcees = 1 end
-        if e.nom == "donner 20 etoiles" then etoilesForcees = 30 end
+        if e.nom == "donner 20 etoiles" or e.nom:find("30 etoiles", 1, true) then etoilesForcees = 30 end
         if not e.action() then log("ECHEC (action) " .. e.nom); etape = etape + 1; timer = 0; marche = nil end
         return
     end

@@ -25,9 +25,9 @@ arrive au début de la Grand-Route. On peut revenir au château par le même che
 
 ---
 
-## Niveau 1 : la Grand-Route (≈ 11 étoiles)
-Une seule grande zone extérieure de **~ 40 000 de long** (Bob-omb Battlefield en fait 16 000), et
-quelques intérieurs. La route serpente du sud (le portail du château) au nord (la porte du village) ;
+## Niveau 1 : la Grand-Route (11 étoiles + 2 dans le tableau) : construit
+Une seule grande zone extérieure de **~ 37 000 de long** (Bob-omb Battlefield en fait 16 000), et
+deux intérieurs (l'auberge, le Verger Volant). La route serpente du sud (le portail du château) au nord (la porte du village) ;
 on peut la suivre tranquillement, mais les étoiles sont dans les détours.
 
 ```
@@ -58,13 +58,13 @@ on peut la suivre tranquillement, mais les étoiles sont dans les détours.
    donne des conseils. Dans la salle de l'auberge, un **tableau** (petit niveau, voir plus bas).
 2. **Les Champs** : champs de blé (on s'y cache), une ferme, une grange (on monte sur le toit), un
    silo, un épouvantail, des Goombas, et le **moulin à vent** : ses ailes tournent et on s'en sert de
-   plateformes pour monter au sommet. Le lapin **Mips** se cache dans les champs.
+   plateformes pour monter au sommet.
 3. **Les Gorges** : la route longe une rivière qui creuse des gorges profondes (on tombe : on meurt).
    Un pont de pierre, un **pont suspendu** qui oscille, des radeaux sur la rivière, une **cascade**
    avec une grotte derrière.
 4. **La Forêt des Murmures** : des arbres géants avec des plateformes dans les branches, des ponts de
    cordes de tronc en tronc, une **cabane dans les arbres**, des **champignons rebondissants**, des
-   plantes Piranhas, et Ukiki qui vole la casquette.
+   plantes Piranhas, Ukiki qui vole la casquette, et à l'est **la clairière du Roi Goomba**.
 5. **La Tour de guet** : une tour en ruine sur une colline, qu'on escalade de l'extérieur (corniches,
    murs écroulés, Chuckyas). D'en haut, on voit toute la route.
 6. **Le Col** : la route monte en lacets jusqu'à la grande porte de Bourg-Champignon. Des Thwomps
@@ -73,17 +73,22 @@ on peut la suivre tranquillement, mais les étoiles sont dans les détours.
 ### Les étoiles de la Grand-Route
 | # | Étoile | Ce qu'il faut faire |
 |---|---|---|
-| 1 | **Le sommet du moulin** | monter sur les ailes qui tournent, de pale en pale, jusqu'au toit du moulin |
-| 2 | **Les épis d'or du fermier** (quête) | le fermier a perdu 5 épis d'or dans ses champs (sur le toit de la grange, dans le silo, sous l'épouvantail…) ; on les retrouve, il donne l'étoile |
-| 3 | **Mips le lapin** | attraper Mips, qui file entre les meules de foin |
-| 4 | **La course de Koopa le Rapide** (quête) | du relais au sommet de la tour de guet, le plus vite possible |
-| 5 | **Le trésor de la cascade** | trouver le passage derrière la cascade et la grotte, sous l'eau |
-| 6 | **Le pont suspendu** | une étoile sur une corniche sous le pont, au-dessus des gorges |
-| 7 | **La cabane dans les arbres** | monter de branche en branche (champignons rebondissants) jusqu'à la cabane |
-| 8 | **Le sommet de la tour de guet** | escalader la tour en ruine |
-| 9 | **Les 8 pièces rouges de la route** | réparties sur tout le trajet |
-| 10 | **Le col** | traverser le col sous les Thwomps et les rochers, l'étoile est au sommet, au-dessus de la porte du village |
-| 11 | **100 pièces** | |
+| 1 | **Le sommet du moulin** | monter sur les planches des ailes qui tournent jusqu'à la galerie du moulin |
+| 2 | **Les épis d'or du fermier** (quête) | 5 épis d'or perdus (toit de la grange, silo, épouvantail, cheminée de la ferme, foin de l'écurie) ; les rapporter au fermier |
+| 3 | **La course du relais** (quête) | rester immobile sur la dalle au fanion du relais : le chrono part ; atteindre le sommet de la tour de guet en 1 min 30 |
+| 4 | **Le trésor de la cascade** | descendre les corniches de bois des gorges, trouver la grotte derrière la cascade |
+| 5 | **Le pont suspendu** | une étoile sur une corniche sous le pont qui oscille, au-dessus des gorges |
+| 6 | **La cabane dans les arbres** | monter de branche en branche (champignons rebondissants) jusqu'à la cabane |
+| 7 | **Le sommet de la tour de guet** | escalader la tour en ruine par ses corniches (un Chuckya garde le sommet) |
+| 8 | **Les 8 pièces rouges de la route** | réparties sur tout le trajet |
+| 9 | **Le col** | monter les terrasses sous les Thwomps, l'étoile est au-dessus de la porte du village |
+| 10 | **100 pièces** | |
+| 11 | **Le Roi Goomba de la clairière** | entrer dans la clairière : trois vagues de Goombas (gardes, gardes géants, puis le Roi, énorme) ; l'étoile apparaît quand la clairière est vide |
+
+> Changements par rapport au premier plan : Mips (le lapin) et la course contre Koopa ne sont pas
+> faisables proprement dans un niveau de mod (ils dépendent du château et des niveaux d'origine) :
+> la course est contre la montre, et Mips est remplacé par le combat du Roi Goomba. Un Wiggler avait
+> été essayé, mais son corps utilise des animations que les niveaux de mod ne chargent pas.
 
 ### Le tableau de l'auberge : « Le Verger Volant » (2 étoiles)
 Un petit niveau dans le ciel : des îles-pommiers qui flottent, des feuilles qui servent de

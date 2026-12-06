@@ -10596,7 +10596,7 @@ Gfx mat_annexes_z4_7[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx annexes_z4_vtx_8[744] = {
+Vtx annexes_z4_vtx_8[720] = {
 	{{{-250, 130, -2900}, 0, {-1000, -11600}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-230, 130, -2900}, 0, {-920, -11600}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-230, 130, -3700}, 0, {-920, -14800}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -11197,26 +11197,6 @@ Vtx annexes_z4_vtx_8[744] = {
 	{{{470, 0, -6880}, 0, {1880, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{470, 140, -6880}, 0, {1880, -560}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{430, 140, -6880}, 0, {1720, -560}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{-280, 300, -7200}, 0, {-1120, -28800}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{280, 300, -7200}, 0, {1120, -28800}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{280, 300, -7260}, 0, {1120, -29040}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-280, 300, -7260}, 0, {-1120, -29040}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-280, 0, -7260}, 0, {-29040, 0}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{-280, 0, -7200}, 0, {-28800, 0}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{-280, 300, -7200}, 0, {-28800, -1200}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{-280, 300, -7260}, 0, {-29040, -1200}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{280, 300, -7260}, 0, {-29040, -1200}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{280, 300, -7200}, 0, {-28800, -1200}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{280, 0, -7200}, 0, {-28800, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{280, 0, -7260}, 0, {-29040, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-280, 300, -7260}, 0, {-1120, -1200}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{280, 300, -7260}, 0, {1120, -1200}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{280, 0, -7260}, 0, {1120, 0}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{-280, 0, -7260}, 0, {-1120, 0}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{-280, 0, -7200}, 0, {-1120, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{280, 0, -7200}, 0, {1120, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{280, 300, -7200}, 0, {1120, -1200}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{-280, 300, -7200}, 0, {-1120, -1200}, {0x00, 0x00, 0x7F, 0xFF}}},
 	{{{-250, 130, -3700}, 0, {-1000, -14800}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{-230, 130, -3700}, 0, {-920, -14800}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{-230, 130, -2900}, 0, {-920, -11600}, {0x00, 0x81, 0x00, 0xFF}}},
@@ -11337,10 +11317,6 @@ Vtx annexes_z4_vtx_8[744] = {
 	{{{470, 140, -6920}, 0, {1880, -27680}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{470, 140, -6880}, 0, {1880, -27520}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{430, 140, -6880}, 0, {1720, -27520}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-280, 300, -7260}, 0, {-1120, -29040}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{280, 300, -7260}, 0, {1120, -29040}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{280, 300, -7200}, 0, {1120, -28800}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-280, 300, -7200}, 0, {-1120, -28800}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
 Gfx annexes_z4_tri_8[] = {
@@ -11749,20 +11725,6 @@ Gfx annexes_z4_tri_8[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(annexes_z4_vtx_8 + 720, 16, 0),
-	gsSP1Triangle(0, 1, 2, 0),
-	gsSP1Triangle(0, 2, 3, 0),
-	gsSP1Triangle(4, 5, 6, 0),
-	gsSP1Triangle(4, 6, 7, 0),
-	gsSP1Triangle(8, 9, 10, 0),
-	gsSP1Triangle(8, 10, 11, 0),
-	gsSP1Triangle(12, 13, 14, 0),
-	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(annexes_z4_vtx_8 + 736, 8, 0),
-	gsSP1Triangle(0, 1, 2, 0),
-	gsSP1Triangle(0, 2, 3, 0),
-	gsSP1Triangle(4, 5, 6, 0),
-	gsSP1Triangle(4, 6, 7, 0),
 	gsSPEndDisplayList(),
 };
 
@@ -17606,6 +17568,30 @@ Gfx mat_annexes_z4_13[] = {
 	gsSPEndDisplayList(),
 };
 
+Vtx annexes_z4_vtx_14[4] = {
+	{{{-280, 0, -7260}, 0, {-1120, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{280, 0, -7260}, 0, {1120, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{280, 600, -7260}, 0, {1120, -2400}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{-280, 600, -7260}, 0, {-1120, -2400}, {0x00, 0x00, 0x7F, 0xFF}}},
+};
+
+Gfx annexes_z4_tri_14[] = {
+	gsSPVertex(annexes_z4_vtx_14 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_annexes_z4_14[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(snow_09008000, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(annexes_z4_lights_sombre),
+	gsSPEndDisplayList(),
+};
+
 Gfx annexes_z4_dl[] = {
 	gsSPDisplayList(mat_annexes_z4_0),
 	gsSPDisplayList(annexes_z4_tri_0),
@@ -17633,6 +17619,8 @@ Gfx annexes_z4_dl[] = {
 	gsSPDisplayList(annexes_z4_tri_12),
 	gsSPDisplayList(mat_annexes_z4_13),
 	gsSPDisplayList(annexes_z4_tri_13),
+	gsSPDisplayList(mat_annexes_z4_14),
+	gsSPDisplayList(annexes_z4_tri_14),
 	gsSPEndDisplayList(),
 };
 

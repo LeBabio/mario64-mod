@@ -181,7 +181,18 @@ class Quad:
     def uvs(self):
         pts = self.ordonnes()
         if self.uv is None:
-            return [_uv(p, self.normale) for p in pts]
+            uv = [_uv(p, self.normale, verifier=False) for p in pts]
+            if all(-32768 <= c <= 32767 for st in uv for c in st):
+                return uv
+            # Loin du centre : on décale d'un nombre entier de répétitions de la texture
+            l, h = taille_tex(self.texture)
+            ps, pt = l * 32, h * 32
+            ds = (min(st[0] for st in uv) // ps) * ps
+            dt = (min(st[1] for st in uv) // pt) * pt
+            uv = [(st[0] - ds, st[1] - dt) for st in uv]
+            if not all(-32768 <= c <= 32767 for st in uv for c in st):
+                raise ValueError("Face trop grande pour les coordonnées de texture : %s" % (pts,))
+            return uv
         # UV explicites : donnés dans l'ordre des coins d'origine
         return [self.uv[self.coins.index(p)] for p in pts]
 
@@ -509,7 +520,7 @@ def _u8(v):
     return "0x%02X" % (int(round(v)) & 0xFF)
 
 
-def _uv(p, n):
+def _uv(p, n, verifier=True):
     k = 1024 // TAILLE_TUILE  # 32 px x 32 (format 10.5) = 1024 par répétition
     if n[1] != 0:
         s, t = p[0], p[2]
@@ -518,7 +529,7 @@ def _uv(p, n):
     else:
         s, t = p[0], -p[1]
     s, t = s * k, t * k
-    if not (-32768 <= s <= 32767 and -32768 <= t <= 32767):
+    if verifier and not (-32768 <= s <= 32767 and -32768 <= t <= 32767):
         raise ValueError("Zone trop grande pour les coordonnées de texture : %s" % (p,))
     return s, t
 
@@ -653,7 +664,7 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
 
         fond = ("GEO_BACKGROUND(%s, geo_skybox_main)" % z.fond) if z.fond else "GEO_BACKGROUND_COLOR(0x0001)"
         eau = ("\n\t\t\t\t\tGEO_DISPLAY_LIST(LAYER_TRANSPARENT, %s_dl_eau)," % pz) if any(q.transparent and q.visible for q in z.quads) else ""
-        geo.append(GEO_ZONE.format(p=pz, nom=nom, fond=fond, effets=z.effets, eau=eau))
+        geo.append(GEO_ZONE.format(p=pz, nom=nom, fond=fond, effets=z.effets, eau=eau, loin=getattr(z, "lointain", 20000)))
 
         sx, sy, sz, sa = z.spawn
         lignes = ["\tAREA(%d, %s_geo)," % (z.index, pz)]
@@ -710,7 +721,7 @@ GEO_ZONE = """const GeoLayout {p}_geo[] = {{
 \t\tGEO_CLOSE_NODE(),
 \t\tGEO_ZBUFFER(1),
 \t\tGEO_OPEN_NODE(),
-\t\t\tGEO_CAMERA_FRUSTUM_WITH_FUNC(45.0000, 100, 20000, geo_camera_fov),
+\t\t\tGEO_CAMERA_FRUSTUM_WITH_FUNC(45.0000, 100, {loin}, geo_camera_fov),
 \t\t\tGEO_OPEN_NODE(),
 \t\t\t\tGEO_CAMERA(CAMERA_MODE_FREE_ROAM, 0, 0, 0, 0, -100, 0, geo_camera_main),
 \t\t\t\tGEO_OPEN_NODE(),
@@ -1565,7 +1576,13 @@ def route():
     for x in (-420, 280):
         z.quads += bloc(x, x + 140, 0, 600, -7300, -7160, BL)
         z.quads += bloc(x - 20, x + 160, 600, 660, -7320, -7140, CO)
-    z.quads += bloc(-280, 280, 0, 300, -7260, -7200, TEX["rondins"])          # barrière fermée
+    # Le passage vers la Grand-Route (niveau 1 de l'aventure) : un voile sombre entre les piliers.
+    # Tant qu'on n'a pas 30 étoiles, main.lua / suite_aventure.lua pose une barrière (acteur) devant.
+    z.quads.append(Quad([(-280, 0, -7260), (280, 0, -7260), (280, 600, -7260), (-280, 600, -7260)], (0, 0, 1),
+                        TEX["rondins"], solide=False, sombre=True))
+    # Retour de la Grand-Route : devant le portail, tourné vers le château
+    z.objets.append(obj("MODEL_NONE", 0, 0, -6950, "bhvInstantActiveWarp", 0x22 << 16, 0))
+    z.warps.append("WARP_NODE(0x22, %s, 0x04, 0x22, WARP_NO_CHECKPOINT)," % numero("LEVEL_ANNEXES"))
     z.objets += [
         obj("E_MODEL_GOOMBA", 1200, 0, -1500, "bhvGoomba"),
         obj("E_MODEL_GOOMBA", -1500, 0, -2000, "bhvGoomba"),
@@ -3267,5 +3284,6 @@ def acteurs():
 NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, annexes, bonbons, mine, acteurs]
 
 if __name__ == "__main__":
-    for n in NIVEAUX:
+    import aventure_route          # la Grand-Route (niveau 1 de l'aventure), dans son propre fichier
+    for n in NIVEAUX + [aventure_route.grand_route]:
         n()
