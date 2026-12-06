@@ -579,10 +579,11 @@ ajouter("route : on efface les etoiles de la route", function()
 ajouter("route : portail du chateau ferme avec peu d'etoiles", function() etoilesForcees = 5; warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22); return true end,
     function() return dans(LEVEL_ANNEXES, 4)() and #objets_modele(OBJ_LIST_SURFACE, "barriere_portail_geo") > 0 end, 600)
 ajouter("route : avec 30 etoiles, le portail mene a la Grand-Route", function()
-        return placer(0, 0, -8700, 0x8000, ACT_IDLE)
+        pousser = { yaw = 0x8000 }          -- on marche vers le sud : la barrière doit avoir disparu
+        return placer(0, 0, -8600, 0x8000, ACT_IDLE)
     end, function()
         local m = gMarioStates[0]
-        if dans(LEVEL_ANNEXES, 4)() and m.pos.z > -8800 then placer(0, 0, -9100, 0x8000, ACT_WALKING) end
+        if dans_route(1)() then pousser = nil end
         return dans_route(1)() and m.pos.z > 13000
     end, 600)
 -- Le robot parcourt tout le chemin de la Grand-Route, du Relais au rempart de Bourg-Champignon,
