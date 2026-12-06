@@ -658,6 +658,9 @@ local function gelees(m, precedente)
     son(m, SOUND_GENERAL_BOING1)
 end
 
+selecteurBonbons = false   -- vrai entre le sélecteur d'étoiles des Collines et l'arrivée dans le niveau
+acteBonbons = 0            -- la mission choisie dans le sélecteur
+
 -- Le sélecteur d'étoiles du jeu, pour les Collines Sucrées (le jeu ne l'affiche d'habitude que
 -- pour les 15 niveaux principaux). On cache le numéro du niveau (25) et le record de pièces (le jeu
 -- ne garde les records que pour les 15 niveaux). gLevelValues.disableActs le coupe (tests).
@@ -668,7 +671,21 @@ hook_event(HOOK_USE_ACT_SELECT, function(niv)
     end
     act_select_hud_hide(ACT_SELECT_HUD_COURSE_NUM | ACT_SELECT_HUD_SCORE)
     if gLevelValues.disableActs ~= 0 then return false end
+    selecteurBonbons = true
     return true
+end)
+
+-- Après le choix de l'étoile, le moteur ne sait pas charger un niveau ajouté par un mod : il
+-- retombe sur le début du jeu (devant le château). On repart alors aussitôt dans les Collines
+-- Sucrées (le sélecteur ne s'affiche pas pour les autres niveaux, donc pas de confusion possible).
+hook_event(HOOK_ON_LEVEL_INIT, function()
+    if not selecteurBonbons then return end
+    selecteurBonbons = false
+    local np = gNetworkPlayers[0]
+    if np.currLevelNum ~= LEVEL_BONBONS then
+        if np.currActNum >= 1 and np.currActNum <= 7 then acteBonbons = np.currActNum end
+        warp_to_warpnode(LEVEL_BONBONS, 1, 0, 0x0A)
+    end
 end)
 
 -- Les panneaux des Collines Sucrées (le texte s'affiche quand on s'approche).
@@ -776,6 +793,8 @@ local function annoncer_bonbons(zone)
         return
     end
     local acte = gNetworkPlayers[0].currActNum
+    if acte < 1 then acte = acteBonbons end
+    acteBonbons = 0
     local flags = save_file_get_star_flags(fichier(), COURS_BONBONS - 1)
     local n = 0
     for b = 0, 6 do if a_le_bit(flags, b) then n = n + 1 end end
