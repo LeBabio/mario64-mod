@@ -60,18 +60,18 @@ Le **château d'origine est conservé tel quel** : mêmes salles, mêmes tableau
 
 ### Le hall du château
 - **Deux nouvelles portes** sur les murs diagonaux, de part et d'autre de l'entrée :
-  - à gauche : **la Grande Galerie**, en accès libre ;
-  - à droite : **la Tour**, une porte de métal qui demande **10 étoiles**.
+  - à gauche : **la Grande Galerie**, une porte à étoile qui demande **1 étoile** ;
+  - à droite : **la Tour**, une vieille porte de métal rouillée qui demande **20 étoiles**.
 - Les nouvelles portes sont posées dans un **encadrement de pierre blanche** (montants, linteau, corniche, clé de voûte, socles). Elles s'ouvrent vers un passage sombre, et on en ressort comme d'une porte du jeu d'origine : Mario apparaît devant la porte, qui se referme derrière lui.
 - **Le secret :** au centre du hall, sur l'emblème au sol, fais **3 pilonnages de suite**.
 
 ### L'Arsenal des Bob-ombs (1 étoile)
 Dans la **salle du tableau Bob-omb** (rez-de-chaussée, aile ouest), une nouvelle porte mène à un entrepôt de briques plein de Bob-ombs, d'étagères, de caisses, de tonneaux et d'un vieux canon.
-- **5 caisses en liège** cachent chacune un secret : casse-les d'un coup de poing. Une est au milieu des Bob-ombs, trois sont sur les étagères (il faut les escalader), et une est cachée dans un **recoin derrière un mur de caisses**, avec un champignon 1-up.
+- **5 caisses en liège** cachent chacune un secret : casse-les d'un coup de poing, ou fais-les exploser avec une Bob-omb (ça compte aussi). Une est au milieu des Bob-ombs, trois sont sur les étagères (il faut les escalader), et une est cachée dans un **recoin derrière un mur de caisses**, avec un champignon 1-up.
 - Les 5 secrets font apparaître l'étoile au-dessus du canon. Elle utilise l'emplacement n°5 du cours « Aquarium secret ».
 
 ### La route du château
-La porte du fond de la **cour** (derrière la fontaine) mène **hors du château** : on sort par une porte du rempart (créneaux et quatre tours) sur un chemin de terre bordé de clôtures, entre les prés. La route traverse une rivière sur un pont de bois et s'arrête à un portail fermé (« Route du Royaume Champignon, fermée pour travaux »). Le vallon est fermé par **de hautes collines en pente** : on ne voit plus l'extérieur. Il y a des Goombas, des pièces le long du chemin, une couronne de pièces au sommet d'une butte et un 1-up au portail.
+La porte du fond de la **cour** (derrière la fontaine, **12 étoiles**) mène **hors du château** : on sort par une porte du rempart, en **briques rouges comme les murs de la cour**, avec chemin de ronde, créneaux et quatre tours, sur un chemin de terre bordé de clôtures, entre les prés. La route traverse une rivière sur un pont de bois et s'arrête à un portail fermé (« Route du Royaume Champignon, fermée pour travaux »). Le vallon est fermé par **de hautes collines en pente** : on ne voit plus l'extérieur. Il y a des Goombas, des pièces le long du chemin, une couronne de pièces au sommet d'une butte et un 1-up au portail.
 
 **Le secret de la rivière (1 étoile) :** la rivière entre et sort sous les collines par deux **buses voûtées**. Nage au fond de la **buse de gauche** (ouest) : un trou sombre, au bas du mur du fond, mène à **la grotte de la rivière**, un lac souterrain à traverser sur des pierres puis une colonne de roche à gravir en spirale, gardée par des Swoops. L'étoile est au sommet. Un tuyau ramène sur la berge.
 
@@ -83,10 +83,10 @@ Deux portes mènent encore à des **salles vides**, pour choisir l'emplacement d
 ![L'Arsenal des Bob-ombs et la route du château](docs/arsenal_route.png)
 
 ### La Fontaine aux étoiles (3 étoiles)
-Dans la cour du château, **fais un pilonnage dans l'eau de la fontaine** (ou plonge jusqu'au fond) : on est aspiré dans un nouveau niveau, un jardin clos autour d'un immense bassin.
+Dans la cour du château, avec **5 étoiles**, **fais un pilonnage dans l'eau de la fontaine** (ou plonge jusqu'au fond) : on est aspiré dans un nouveau niveau, un jardin clos autour d'un immense bassin.
 1. **Le sommet de la vasque** : 4 étages de 260 (il faut des doubles sauts), avec un Amp qui tourne et des Maskass volants. On sort de l'eau par les nénuphars.
 2. **Les 8 pièces rouges** : 3 au fond du bassin, 2 sur la vasque, 3 sur les haies du jardin.
-3. **La grotte engloutie** : son entrée est **cachée derrière un rocher**, au pied de la paroi nord du bassin. Un tunnel noyé (couloir, puits, couloir) mène à une grotte avec une poche d'air, gardée par des Bubs. L'étoile est sur une corniche au-dessus de l'eau : il faut sortir de l'eau sur un rocher, puis sauter.
+3. **La grotte engloutie** : son entrée est une **petite ouverture sombre**, au pied de la paroi nord du bassin. Un tunnel noyé (couloir, puits, couloir) mène à une grotte avec une poche d'air, gardée par des Bubs. L'étoile est sur une corniche au-dessus de l'eau : il faut sortir de l'eau sur un rocher, puis sauter.
 
 Quand on prend une étoile ou qu'on perd une vie, on revient dans la cour, devant la fontaine. Les étoiles utilisent les emplacements libres du cours « Mario ailé sur l'arc-en-ciel » (n°1 à 3).
 
@@ -99,11 +99,11 @@ Quand on prend une étoile ou qu'on perd une vie, on revient dans la cour, devan
 ### La nouvelle aile (4 étoiles)
 | Salle | Accès | Étoile |
 |---|---|---|
-| **Grande Galerie** | porte gauche du hall | aucune ; elle dessert les autres salles |
-| **Salle de lave** | porte gauche de la galerie (1 étoile) | au bout d'un parcours de piliers au-dessus de la lave, gardée par un Bruto |
+| **Grande Galerie** | porte gauche du hall (1 étoile) | aucune ; elle dessert les autres salles. Salle propre : marbre, colonnes de pierre blanche |
+| **Salle de lave** | porte gauche de la galerie (3 étoiles) | au bout d'un parcours de piliers au-dessus de la lave, gardée par un Bruto |
 | **Arène des Goombas** | porte droite de la galerie | en haut d'un escalier de blocs, avec des Goombas (dont un géant) et des Bob-ombs |
-| **Labyrinthe aux secrets** | porte du fond de la galerie (3 étoiles) | trouve les **5 secrets** cachés dans les impasses pour faire apparaître l'étoile au centre |
-| **La Tour** | porte droite du hall (10 étoiles) | au sommet : consoles de bois, deux **ascenseurs** et deux **navettes** (plateaux mobiles), sous des vitraux |
+| **Labyrinthe aux secrets** | porte du fond de la galerie (8 étoiles) ; murs de briques grises, comme avant | trouve les **5 secrets** cachés dans les impasses pour faire apparaître l'étoile au centre |
+| **La Tour** | porte de métal du hall (20 étoiles) | au sommet : consoles de bois, deux **ascenseurs** et deux **navettes** (plateaux mobiles). Les fenêtres sont celles de l'extérieur du château, dans un encadrement de pierre blanche |
 
 Les étoiles de la nouvelle aile comptent dans le total du jeu. Techniquement, l'aile utilise les emplacements libres du cours « Aquarium secret » : le jeu d'origine n'y utilise que l'étoile n°0, et l'aile prend les n°1 à 4.
 
@@ -112,8 +112,8 @@ Trois grands tableaux sont accrochés dans la Grande Galerie (le troisième, les
 
 | Tableau | Accès | Les 3 étoiles |
 |---|---|---|
-| **Les Îles du Ciel** (mur gauche) | libre | 1. Le sommet de la grande île, au-dessus des nuages · 2. Les 8 pièces rouges · 3. L'interrupteur violet de l'île ouest fait apparaître 4 blocs **espacés** (il faut sauter de l'un à l'autre avant qu'ils disparaissent) vers l'île dorée, plus haute et plus loin |
-| **Le Glacier** (mur droit) | 2 étoiles | 1. Une **aiguille de glace** au sommet de la pyramide : 4 gradins de 280 (double saut obligatoire), étroits et **glissants** · 2. Les 8 pièces rouges, dont une sur un îlot flottant, une au fond de la crevasse et une au sommet d'un pilier de neige · 3. Les 5 secrets, dans des endroits difficiles (pilier, crevasse, blocs de glace, dernier gradin) |
+| **Les Îles du Ciel** (mur gauche) | 1 étoile (celle de la porte) | 1. Le sommet de la grande île, au-dessus des nuages · 2. Les 8 pièces rouges · 3. L'interrupteur violet de l'île ouest fait apparaître 4 blocs **espacés** (il faut sauter de l'un à l'autre avant qu'ils disparaissent) vers l'île dorée, plus haute et plus loin |
+| **Le Glacier** (mur droit) | 8 étoiles | 1. Une **aiguille de glace** au sommet de la pyramide : 4 gradins de 280 (double saut obligatoire), étroits et **glissants** · 2. Les 8 pièces rouges, dont une sur un îlot flottant, une au fond de la crevasse et une au sommet d'un pilier de neige · 3. Les 5 secrets, dans des endroits difficiles (pilier, crevasse, blocs de glace, dernier gradin) |
 
 **Tomber dans le vide :** on a le temps de se rattraper au bord (Mario s'accroche et remonte), et on ne perd une vie qu'après une vraie chute. Avant, le jeu tuait Mario dès qu'il dépassait le bord, parce que le « sol de la mort » était trop près des plateformes : le jeu tue Mario dès qu'il est à moins de 2048 unités au-dessus de ce sol.
 
@@ -124,7 +124,7 @@ Ennemis : Goombas (dont un géant), Bob-ombs, Maskass volants et un Amp dans les
 ![Les tableaux et les deux niveaux](docs/niveaux_tableaux.png)
 
 ### Les Collines Sucrées (7 étoiles) : un vrai niveau, en bonbons
-Le **troisième tableau** de la Grande Galerie (mur gauche, au fond, entre les deux colonnes ; il faut **3 étoiles**) mène dans un pays en confiserie. C'est un thème qui n'existe pas dans le jeu d'origine, et **toutes ses textures sont dessinées pour le mod** (`outils/dessiner_textures.py`) : biscuit aux pépites, tablette de chocolat, glaçage rose à vermicelles, chantilly, sucre d'orge, gelées, gaufrette, caramel, chocolat chaud, génoise à la confiture, pâte d'amande, sucettes, barbe à papa, cerise…
+Le **troisième tableau** de la Grande Galerie (mur gauche, au fond, entre les deux colonnes ; il faut **15 étoiles**) mène dans un pays en confiserie. C'est un thème qui n'existe pas dans le jeu d'origine, et **toutes ses textures sont dessinées pour le mod** (`outils/dessiner_textures.py`) : biscuit aux pépites, tablette de chocolat, glaçage rose à vermicelles, chantilly, sucre d'orge, gelées, gaufrette, caramel, chocolat chaud, génoise à la confiture, pâte d'amande, sucettes, barbe à papa, cerise…
 
 **Comme un niveau du jeu :** en sautant dans le tableau, on arrive sur le **sélecteur d'étoiles** du jeu, avec les 6 étoiles et le nom de chaque mission. Il y a aussi une **7ᵉ étoile pour les 100 pièces**. La conception du niveau (principes, plan, missions) est décrite dans [`docs/collines_sucrees_conception.md`](docs/collines_sucrees_conception.md).
 
@@ -162,11 +162,28 @@ Au total, le mod ajoute **24 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îl
 
 **Noms des étoiles :** en entrant dans un niveau ou une salle, la liste de ses étoiles s'affiche (« Étoile : ??? » tant qu'elle n'est pas trouvée, son nom ensuite), et le nom s'affiche quand on prend une étoile.
 
-**Textures du château :** les salles ajoutées utilisent des textures dessinées pour le mod (`outils/dessiner_textures.py`, préfixe `c_`) : pierre de taille, pierre bleutée de la Tour, briques, damier de marbre, tapis royal, boiseries, planches, roche volcanique, lave, dalles, haie (labyrinthe), sable (arène), vitraux. Les trois tableaux de la galerie sont de **vraies peintures** (`outils/peindre_tableaux.py`, 128×128 en 4 carreaux).
+**Textures du château :** les salles ajoutées utilisent des textures dessinées pour le mod (`outils/dessiner_textures.py`, préfixe `c_`) : pierre de taille, pierre bleutée de la Tour, briques, damier de marbre, tapis royal, boiseries, planches, roche volcanique, lave, dalles, sable (arène). Le labyrinthe reprend les briques grises du château d'origine, et la Tour ses fenêtres. Les trois tableaux de la galerie sont de **vraies peintures** (`outils/peindre_tableaux.py`, 128×128 en 4 carreaux).
 
 ![Textures du château](docs/textures_chateau.png)
 
 ![Les trois tableaux](docs/tableaux.png) Les étoiles des tableaux utilisent les emplacements libres des cours bonus « Casquette d'invisibilité » (Îles), « Casquette de métal » (Glacier) : le jeu d'origine n'y utilise que l'étoile n°0. Les Collines Sucrées utilisent l'emplacement du cours n°25 (« The End »), qu'aucune étoile du jeu n'utilise : 7 étoiles libres. Les étoiles de l'ancienne version des Collines (rangées dans le cours « Tour de la casquette ailée ») sont retirées une seule fois de la sauvegarde.
+
+## Progression et portes
+
+Le plan complet (progression, niveaux prévus, où) est dans [`docs/plan_general.md`](docs/plan_general.md).
+
+**Les portes suivent la règle du jeu :** porte de bois = libre ; porte à étoile = il faut des étoiles (le nombre s'affiche en essayant d'entrer) ; porte de métal = la Tour. Les portes de retour, à l'intérieur des salles, sont des portes de bois.
+
+| Étoiles | Ce qui s'ouvre |
+|---|---|
+| 0 | Arsenal des Bob-ombs, salle secrète du hall |
+| 1 | Grande Galerie (avec l'arène des Goombas, en accès libre dedans), tableau des Îles du ciel |
+| 3 | Salle de lave |
+| 5 | Fontaine aux étoiles |
+| 8 | Labyrinthe aux secrets, tableau du Glacier |
+| 12 | Route du château |
+| 15 | Collines Sucrées |
+| 20 | La Tour |
 
 ## Installation
 
@@ -190,6 +207,8 @@ Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 | `/aile 1` à `/aile 5` | Va dans une salle de l'aile : 1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour |
 | `/niveau iles`, `/niveau glacier`, `/niveau bonbons` ou `/niveau fontaine` | Va directement dans un des nouveaux niveaux |
 | `/porte galerie`, `/porte tour`, `/porte arsenal`, `/porte route`, `/porte essai2`, `/porte essai3` | Va devant une des nouvelles portes du château |
+| `/etage haut`, `/etage bas` | Monte ou descend d'un étage du château |
+| `/etage sous-sol`, `/etage rdc`, `/etage 1`, `/etage 2` | Va directement à un étage du château |
 
 ## Modifier ou créer des salles
 

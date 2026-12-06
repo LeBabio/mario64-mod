@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), et les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces). 24 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), et les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces). 24 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3, /etage haut|bas|sous-sol|rdc|1|2
 
 ---------------------------------------------------------------------------
 -- Réglages
@@ -18,7 +18,7 @@ local ETOILE_ROUGES = 6
 
 -- Portes verrouillées à l'intérieur de la galerie : [zone][noeud] = étoiles nécessaires.
 local PORTES_GALERIE = {
-    [1] = { [0x0B] = 1, [0x0D] = 3 },
+    [1] = { [0x0B] = 3, [0x0D] = 8 },
 }
 
 -- Salles de la galerie : nom affiché et étoile (bit du cours « Aquarium secret »).
@@ -34,9 +34,9 @@ local SALLES = {
 -- mur : x du mur ; centre : z du milieu du tableau ; bas/haut : hauteur de l'image ; etoiles : étoiles
 -- nécessaires ; bits : étoiles du niveau dans son cours (le jeu d'origine n'y utilise que le bit 0).
 local TABLEAUX = {
-    { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 0 },
-    { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 2 },
-    { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 3,
+    { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 1 },
+    { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 8 },
+    { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 15,
       premier = 0, nb = 7 },
 }
 local DEMI_LARGEUR_TABLEAU = 180
@@ -122,20 +122,22 @@ NOMS_ETOILES = {
 -- x, y, z : milieu du bas de la porte, contre le mur ; angle : direction vers la pièce (degrés).
 -- La porte est posée dans un encadrement de pierre (actors/cadre_porte) avec un fond noir.
 -- vers : niveau et zone du mod où mène la porte ; etoiles : étoiles nécessaires.
+-- Règle des portes (comme dans le jeu) : porte de bois = libre ; porte à étoile = il faut des
+-- étoiles (le chiffre est affiché quand le jeu a le modèle : 1 ou 3) ; porte de métal = la Tour.
 -- Les salles d'essai sont vides : elles servent à choisir l'emplacement de futures pièces.
 PORTES = {
     { cle = "galerie", nom = "la Grande Galerie", niveau = LEVEL_CASTLE, zone = 1, x = -2120, y = 0, z = 950, angle = 135,
-      modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_GALERIE, 1 } },
+      modele = E_MODEL_CASTLE_DOOR_1_STAR, etoiles = 1, vers = { LEVEL_GALERIE, 1 } },
     { cle = "tour", nom = "la Tour", niveau = LEVEL_CASTLE, zone = 1, x = 72, y = 0, z = 951, angle = 225,
-      modele = E_MODEL_CASTLE_METAL_DOOR, etoiles = 10, vers = { LEVEL_GALERIE, 5 } },
+      modele = E_MODEL_CASTLE_METAL_DOOR, etoiles = 20, vers = { LEVEL_GALERIE, 5 } },
     { cle = "arsenal", nom = "L'Arsenal des Bob-ombs", niveau = LEVEL_CASTLE, zone = 1,
-      x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ANNEXES, 1 } },
+      x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 1 } },
     { cle = "essai2", nom = "Salle d'essai 2 : étage, salle ronde", niveau = LEVEL_CASTLE, zone = 2,
-      x = -2570, y = 1203, z = 2493, angle = 120, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ANNEXES, 2 } },
+      x = -2570, y = 1203, z = 2493, angle = 120, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 2 } },
     { cle = "essai3", nom = "Salle d'essai 3 : sous-sol, salle de l'est", niveau = LEVEL_CASTLE, zone = 3,
-      x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ANNEXES, 3 } },
+      x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 3 } },
     { cle = "route", nom = "La route du château", niveau = LEVEL_CASTLE_COURTYARD, zone = 1,
-      x = 0, y = 0, z = -3839, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 0, vers = { LEVEL_ANNEXES, 4 } },
+      x = 0, y = 0, z = -3839, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 12, vers = { LEVEL_ANNEXES, 4 } },
 }
 
 -- Pour revenir dans le château d'origine, on arrive par une de ses portes (transition en cercle),
@@ -146,7 +148,7 @@ local NOEUD_ARRIVEE = {
 }
 
 -- La fontaine de la cour : un pilonnage dans l'eau du bassin mène au niveau.
-local FONTAINE = { x = 0, z = -1740, rayon = 560 }
+local FONTAINE = { x = 0, z = -1740, rayon = 560, etoiles = 5 }
 
 ---------------------------------------------------------------------------
 -- Outils
@@ -865,6 +867,13 @@ local function fontaine(m)
     local pilonnage = (m.action == ACT_GROUND_POUND_LAND and actionPrecedente ~= ACT_GROUND_POUND_LAND)
         or (sous_eau and actionPrecedente == ACT_GROUND_POUND)
         or (sous_eau and m.pos.y - m.floorHeight < 25)
+    if dans_bassin and pilonnage and m.numStars < FONTAINE.etoiles then
+        if delaiMessage == 0 then
+            djui_popup_create(string.format("Le fond de la fontaine scintille...\nIl faut %d étoiles pour plonger.", FONTAINE.etoiles), 2)
+            delaiMessage = 150
+        end
+        dans_bassin = false
+    end
     if dans_bassin and pilonnage then
         plongeonFontaine = 1
         son(m, SOUND_MENU_STAR_SOUND)
@@ -884,6 +893,23 @@ end
 
 -- Le panneau au bout de la route (on lit le message en s'approchant)
 local panneauLu = false
+-- Arsenal : une caisse cassée par une Bob-omb (ou par un autre joueur) compte aussi comme un
+-- secret trouvé. Le secret (bhvHiddenStarTrigger) est posé sous la caisse ; quand elle a disparu,
+-- on l'amène sur Mario, qui le « touche » comme s'il était passé dessus.
+local framesDansZone = 0
+local function caisses_arsenal(m)
+    if framesDansZone < 30 then return end
+    local t = obj_get_first_with_behavior_id(id_bhvHiddenStarTrigger)
+    while t ~= nil do
+        local suivant = obj_get_next_with_same_behavior_id(t)
+        local caisse = obj_get_nearest_object_with_behavior_id(t, id_bhvBreakableBox)
+        if caisse == nil or dist_between_objects(t, caisse) > 80 then
+            t.oPosX, t.oPosY, t.oPosZ = m.pos.x, m.pos.y + 20, m.pos.z
+        end
+        t = suivant
+    end
+end
+
 local function panneau_route(m)
     local d = (m.pos.x - 330) ^ 2 + (m.pos.z + 7000) ^ 2
     if d < 250 * 250 then
@@ -903,6 +929,7 @@ local function mario_update(m)
     local niv, zone = niveau_actuel()
     if niv ~= dernierNiveau or zone ~= derniereZone then
         dernierNiveau, derniereZone = niv, zone
+        framesDansZone = 0
         verifPortes = 0
         ouverture = nil
         annoncer_salle(niv, zone)
@@ -933,8 +960,11 @@ local function mario_update(m)
     end
     verifPortes = verifPortes - 1
 
+    framesDansZone = framesDansZone + 1
     if niv == LEVEL_ANNEXES and zone == 4 then
         panneau_route(m)
+    elseif niv == LEVEL_ANNEXES and zone == 1 then
+        caisses_arsenal(m)
     end
 
     -- Les Bullies des glaces meurent sous une hauteur fixe, pensée pour leur niveau d'origine
@@ -1034,4 +1064,61 @@ hook_chat_command("porte", "[galerie|tour|arsenal|route|essai2|essai3] Aller dev
     end
     djui_chat_message_create("Utilisation : /porte galerie, tour, arsenal, route, essai2 ou essai3")
     return true
+end)
+
+-- /etage : aller à un étage du château (sous-sol, rez-de-chaussée, 1er, 2e), ou monter / descendre
+-- d'un étage. Mario arrive au milieu de l'étage.
+local ETAGES = {
+    [-1] = { nom = "le sous-sol",        zone = 3, x = 0,     y = -1177, z = 0 },
+    [0]  = { nom = "le rez-de-chaussée", zone = 1 },
+    [1]  = { nom = "le 1er étage",       zone = 2, x = 0,     y = 1203,  z = 1000 },
+    [2]  = { nom = "le 2e étage",        zone = 2, x = -1000, y = 2970,  z = 4250 },
+}
+local NOMS_ETAGES = { ["sous-sol"] = -1, ["-1"] = -1, ["rdc"] = 0, ["0"] = 0, ["1"] = 1, ["2"] = 2 }
+local etageCible = nil
+local etageAttente = 0
+
+local function etage_actuel()
+    local niv, zone = niveau_actuel()
+    if niv ~= LEVEL_CASTLE then return 0 end
+    if zone == 3 then return -1 end
+    if zone == 2 then return gMarioStates[0].pos.y > 2500 and 2 or 1 end
+    return 0
+end
+
+hook_chat_command("etage", "[haut|bas|sous-sol|rdc|1|2] Aller à un étage du château", function(msg)
+    local cible = NOMS_ETAGES[msg]
+    if msg == "haut" then cible = math.min(2, etage_actuel() + 1) end
+    if msg == "bas" then cible = math.max(-1, etage_actuel() - 1) end
+    if cible == nil then
+        djui_chat_message_create("Utilisation : /etage haut, bas, sous-sol, rdc, 1 ou 2")
+        return true
+    end
+    local e = ETAGES[cible]
+    local niv, zone = niveau_actuel()
+    if e.x == nil then
+        warp_to_level(LEVEL_CASTLE, 1, 0)
+    elseif niv == LEVEL_CASTLE and zone == e.zone then
+        etageCible = e; etageAttente = 0          -- même zone : pas besoin de warp
+    else
+        warp_to_warpnode(LEVEL_CASTLE, e.zone, 0, 0x00)
+        etageCible = e; etageAttente = 5          -- on laisse le warp finir avant de placer Mario
+    end
+    djui_chat_message_create("En route pour " .. e.nom .. ".")
+    return true
+end)
+
+-- Une fois dans la bonne zone du château, on pose Mario au milieu de l'étage demandé.
+hook_event(HOOK_MARIO_UPDATE, function(m)
+    if m.playerIndex ~= 0 or etageCible == nil then return end
+    local np = gNetworkPlayers[0]
+    if np.currLevelNum == LEVEL_CASTLE and np.currAreaIndex == etageCible.zone and (m.action & ACT_GROUP_MASK) ~= ACT_GROUP_CUTSCENE then
+        if etageAttente > 0 then etageAttente = etageAttente - 1; return end
+        m.pos.x, m.pos.y, m.pos.z = etageCible.x, etageCible.y, etageCible.z
+        vec3f_set(m.vel, 0, 0, 0)
+        m.forwardVel = 0
+        set_mario_action(m, ACT_IDLE, 0)
+        reset_camera(m.area.camera)
+        etageCible = nil
+    end
 end)

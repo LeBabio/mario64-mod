@@ -112,25 +112,25 @@ def iles():
     d.rectangle([0, 480, G, G], fill=(255, 255, 255))
     nuage(d, 110, 160, 120)
     nuage(d, 300, 330, 90)
-    # îles : petite à gauche, grande au centre avec une tour, petite à droite
+    # îles : petite à gauche, grande au centre, petite à droite, et deux îlots qui montent
+    # en escalier vers l'étoile (le sommet de l'archipel, comme dans le niveau)
     ile_flottante(d, 90, 300, 130, 110)
     ile_flottante(d, 430, 250, 120, 100)
     ile_flottante(d, 255, 380, 300, 170)
-    # tour de pierre sur la grande île
-    d.rectangle([220, 230, 285, 370], fill=(200, 185, 150))
-    d.rectangle([220, 230, 240, 370], fill=(170, 155, 125))
-    for i in range(4):
-        d.rectangle([217 + i * 18, 214, 229 + i * 18, 232], fill=(200, 185, 150))
-    d.rectangle([243, 290, 262, 330], fill=(60, 45, 40))
-    d.polygon([(214, 214), (291, 214), (252, 165)], fill=(200, 60, 50))
-    # pont de planches
+    ile_flottante(d, 300, 255, 120, 90)
+    ile_flottante(d, 245, 175, 80, 65)
+    # blocs dorés (l'escalier secret) entre la petite île de gauche et la grande
+    for (x, y) in ((150, 250), (185, 225), (215, 200)):
+        d.rectangle([x - 11, y - 11, x + 11, y + 11], fill=(235, 190, 60), outline=(170, 120, 30), width=3)
+    # ponts de planches
     d.line([(150, 305), (190, 340)], fill=(150, 100, 50), width=8)
+    d.line([(320, 360), (330, 270)], fill=(150, 100, 50), width=7)
     # arbres
-    for (x, y) in ((140, 360), (340, 355), (80, 290), (450, 240)):
+    for (x, y) in ((140, 360), (370, 355), (80, 290), (450, 240), (300, 245)):
         d.rectangle([x - 4, y - 18, x + 4, y + 4], fill=(110, 70, 40))
         d.ellipse([x - 20, y - 50, x + 20, y - 12], fill=(55, 140, 60))
         d.ellipse([x - 12, y - 46, x + 8, y - 26], fill=(95, 180, 80))
-    etoile(im, 252, 105, 48)
+    etoile(im, 245, 95, 46)
     return finir(im, 1)
 
 

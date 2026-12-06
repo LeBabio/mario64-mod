@@ -100,12 +100,12 @@ local function placer(x, y, z, yaw, action)
     return true
 end
 local suivie, depart = nil, nil
-local function plateforme_proche(nom, x, z)
+local function plateforme_proche(nom, x, z, y)
     local modele = smlua_model_util_get_id(nom)
     local o, meilleure, dmin = obj_get_first(OBJ_LIST_SURFACE), nil, 1e9
     while o ~= nil do
         if obj_has_model_extended(o, modele) ~= 0 then
-            local d = (o.oPosX - x) ^ 2 + (o.oPosZ - z) ^ 2
+            local d = (o.oPosX - x) ^ 2 + (o.oPosZ - z) ^ 2 + (y and (o.oPosY - y) ^ 2 or 0)
             if d < dmin then meilleure, dmin = o, d end
         end
         o = obj_get_next(o)
@@ -117,7 +117,7 @@ end
 ajouter("aller au hall", function() warp_to_level(LEVEL_CASTLE, 1, 0); return true end, dans(LEVEL_CASTLE, 1))
 ajouter("verrou Tour (0 etoile)", porte_pos(58, 937), nil, 240)        -- doit rester dans le hall
 ajouter("porte Galerie", porte_pos(-2106, 936), dans(LEVEL_GALERIE, 1))
-ajouter("verrou lave (0 etoile)", porte_noeud(0x0B), nil, 240)
+ajouter("verrou lave (1 etoile)", porte_noeud(0x0B), nil, 240)
 ajouter("donner 20 etoiles", function() return true end, function() return true end, 5)
 ajouter("galerie -> lave", porte_noeud(0x0B), dans(LEVEL_GALERIE, 2))
 ajouter("lave -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
@@ -137,7 +137,7 @@ ajouter("Tour : l'ascenseur monte Mario a la corniche", function()
     end,
     function() local m = gMarioStates[0]; return m.pos.y > 1400 and math.abs(m.pos.z + 550) < 200 end, 400)
 ajouter("Tour : la navette emporte Mario", function()
-        suivie = plateforme_proche("plateau_tour_geo", 0, 0)
+        suivie = plateforme_proche("plateau_tour_geo", 0, 0, 1500)
         depart = suivie.oPosZ
         return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
     end,
@@ -271,6 +271,19 @@ for i, e in ipairs(ESSAIS) do
     ajouter("aller vers annexe " .. i, function()
         warp_to_level(e[1], e[2], 0); return true end, dans(e[1], e[2]))
     ajouter("porte annexe " .. i, porte_pos(e[3], e[4]), dans(LEVEL_ANNEXES, i))
+    if i == 1 then
+        -- Une caisse détruite sans que Mario passe dessus (par une Bob-omb) compte comme un secret.
+        ajouter("arsenal : caisse cassee par une bombe = secret", function()
+                local c = obj_get_first_with_behavior_id(id_bhvBreakableBox)
+                if c == nil then log("ERREUR aucune caisse"); return false end
+                obj_mark_for_deletion(c)
+                return placer(0, 0, 300, 0x8000, ACT_IDLE)
+            end,
+            function()
+                local h = obj_get_first_with_behavior_id(id_bhvHiddenStar)
+                return h ~= nil and h.oHiddenStarTriggerCounter >= 1
+            end, 150)
+    end
     if i == 4 then
         -- La route : le trou au fond de la buse ouest mène à la grotte ; le tuyau ramène sur la berge.
         ajouter("route : nage dans la buse ouest", function() return placer(-3500, -200, -3300, 0xC000, ACT_WATER_IDLE) end,
@@ -311,7 +324,7 @@ local suiviL, suiviA, frame = -1, -1, 0
 hook_event(HOOK_ON_WARP, function(t, l, a, n, arg) log(string.format("  (warp type=%d niveau=%d zone=%d noeud=0x%X arg=%d)", t, l, a, n, arg)) end)
 hook_event(HOOK_BEFORE_WARP, function(l, a, n, arg) log(string.format("  (avant warp vers niveau=%d zone=%d noeud=0x%X arg=%d)", l, a, n, arg)); return nil end)
 
-local etoilesDonnees = false
+local etoilesForcees = nil   -- nombre d'étoiles imposé à Mario (la sauvegarde de test en a 6)
 local debut = 0
 
 hook_event(HOOK_MARIO_UPDATE, function(m)
@@ -324,7 +337,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     end
     debut = debut + 1
     if debut < 150 then return end
-    if etoilesDonnees then m.numStars = 20 end
+    if etoilesForcees then m.numStars = etoilesForcees end
 
     -- Marche automatique vers la porte visee
     if marche ~= nil then
@@ -350,7 +363,8 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
 
     if timer == 1 then
         log(string.format("ETAPE %d : %s", etape, e.nom))
-        if e.nom == "donner 20 etoiles" then etoilesDonnees = true end
+        if e.nom == "verrou lave (1 etoile)" then etoilesForcees = 1 end
+        if e.nom == "donner 20 etoiles" then etoilesForcees = 30 end
         if not e.action() then log("ECHEC (action) " .. e.nom); etape = etape + 1; timer = 0; marche = nil end
         return
     end
