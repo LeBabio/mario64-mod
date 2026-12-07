@@ -827,16 +827,17 @@ end
 
 local function toboggan(m)
     rebonds_toboggan(m)
-    if (m.action & ACT_FLAG_AIR) ~= 0 then enLairToboggan = enLairToboggan + 1 else enLairToboggan = 0 end
-    if enLairToboggan > 80 or m.pos.y < -2600 then
+    -- En l'air au-dessus du vide (plus de toboggan sous Mario) : il est tombé, il meurt.
+    if (m.action & ACT_FLAG_AIR) ~= 0 and m.floorHeight < -6000 then
+        enLairToboggan = enLairToboggan + 1
+    else
         enLairToboggan = 0
-        m.pos.x, m.pos.y, m.pos.z = 0, 6000, 900
-        vec3f_set(m.vel, 0, 0, 0)
-        m.forwardVel = 0
-        m.faceAngle.y = 0x8000
-        set_mario_action(m, ACT_IDLE, 0)
-        reset_camera(m.area.camera)
-        djui_popup_create("Raté ! Retour en haut du toboggan.", 2)
+    end
+    if (enLairToboggan > 45 or m.pos.y < -2600) and m.health > 0xFF then
+        enLairToboggan = 0
+        m.health = 0xFF
+        m.hurtCounter = 0
+        level_trigger_warp(m, WARP_OP_DEATH)
     end
 end
 
@@ -1235,7 +1236,9 @@ local function chutes_mine(m, zone)
         and math.abs(m.pos.z - PUITS_MINE.z) < PUITS_MINE.demi + 60 and m.pos.y < -700 then
         chuteMine = 90
         djui_popup_create("Plouf ! Tu es tombé dans le puits...\njusqu'au fond de la mine !", 2)
-        warp_to_warpnode(LEVEL_MINE, 2, 0, 0x20)
+        -- changement de zone dans le même niveau (comme le tunnel) : on garde ses pièces
+        -- (warp_to_warpnode recharge tout le niveau, et remettait le compteur à zéro)
+        initiate_warp(LEVEL_MINE, 2, 0x20, 0)
     end
 end
 

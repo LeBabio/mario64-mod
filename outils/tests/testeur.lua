@@ -428,8 +428,10 @@ ajouter("mine : 100 pieces -> etoile (sans sortir)", function() mario().numCoins
     end, 900)
 ajouter("mine : l'etoile n0 de BITFS n'est pas touchee", function() return true end,
     function() return not bit_etoile(COURSE_BITFS, 0)() end, 30)
-ajouter("mine : chute dans le puits -> fond de la mine", function() return placer(0, 300, -1300, 0, ACT_FREEFALL) end,
+ajouter("mine : chute dans le puits -> fond de la mine", function() mario().numCoins = 37; return placer(0, 300, -1300, 0, ACT_FREEFALL) end,
     dans(LEVEL_MINE, 2), 600)
+ajouter("mine : on garde ses pieces en tombant dans le puits", function() return true end,
+    function() return mario().numCoins >= 37 end, 30)
 ajouter("mine : on tombe dans l'eau du puits", function() return true end,
     function() return (mario().action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED or (mario().pos.y < -1100 and mario().pos.z < -3000) end, 400)
 ajouter("mine : le fond du puits est bien plus bas que les galeries", function() return true end,

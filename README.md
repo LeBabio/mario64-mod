@@ -146,7 +146,7 @@ Le niveau est **beaucoup plus grand** que la première version (toute la surface
 | 2. Le Gros Bully du caramel | rejoindre son île et le pousser dans le caramel brûlant |
 | 3. L'épave du lac de chocolat | trouver le bateau sous le mât, entrer dans la cale par la brèche de la poupe, casser le bloc vert de la cabine pour la casquette de métal et descendre au fond en Mario de métal |
 | 4. La sucette dans les nuages | trouver la **gelée violette** cachée dans la forêt de sucettes (un panneau en parle), puis suivre les nuages |
-| 5. Les 8 pièces rouges | faîte du toit, **sous le pont**, sommet de la fontaine de chocolat, sommet de la grande sucette, un nuage, île de guimauve, derrière le gâteau, **derrière le biscuit de départ** ; l'étoile apparaît sur le biscuit. Le nuage de la pièce rouge, comme les autres barbes à papa, est planté sur son bâton |
+| 5. Les 8 pièces rouges | faîte du toit, **sous le pont**, sommet de la fontaine de chocolat, sommet de la grande sucette, un nuage, île de guimauve, derrière le gâteau, **derrière le biscuit de départ** ; l'étoile apparaît sur le biscuit. Les nuages de barbe à papa flottent (sans bâton) |
 | 6. Le toboggan de la maison | entrer dans la maison, descendre le long toboggan sans tomber ; l'étoile est dans la salle d'arrivée, une porte ramène devant la maison |
 | 7. 100 pièces | pièces jaunes, rouges, **pièces bleues** (interrupteur caché derrière la maison) |
 

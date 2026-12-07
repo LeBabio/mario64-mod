@@ -1923,6 +1923,12 @@ def maison_pain_epices(z, x0, x1, z0, z1, haut=700, pente=0.58, debord=100):
         for qq in dessous:
             qq.solide = False
         q += dessous
+        # les tranches du pan (bas du toit et pignons) : le toit a une épaisseur, pas une feuille
+        ze = za                                    # le bas du pan (l'avant-toit)
+        q.append(_quad_uv([(x0 - debord, ya - 20, ze), (x1 + debord, ya - 20, ze), (x1 + debord, ya, ze), (x0 - debord, ya, ze)],
+                          toit, vers=(0, 0, 1 if za > zb else -1), solide=False))
+        for (x, nx) in ((x0 - debord, -1), (x1 + debord, 1)):
+            q.append(_quad_uv([(x, ya - 20, za), (x, yb - 20, zb), (x, yb, zb), (x, ya, za)], toit, vers=(nx, 0, 0), solide=False))
     # Bordure de crème au faîte, cheminée, fenêtres en sucre d'orge (gelée orange)
     q += bloc(x0 - debord, x1 + debord, faite - 10, faite + 30, zc - 40, zc + 40, B("creme"))
     q += bloc(x0 + 250, x0 + 400, faite - 200, faite + 350, zc - 300, zc - 150, B("chocolat"), tex_cote=B("biscuit"))
@@ -2035,10 +2041,14 @@ def bateau(xs, zc, fond, yd):
             if pts[1] == pts[2]:
                 pts = [pts[0], pts[1], pts[3], pts[3]]
             q.append(_quad_uv(pts, coque, vers=(0, 0, s)))
-            # bastingage (deux faces, avec collision côté pont)
+            # bastingage épais de 40 (face extérieure, face intérieure avec collision, dessus)
+            wi0, wi1 = max(w0 - 40, 0), max(w1 - 40, 0)
             haut = [(x0, yd, zc + s * w0), (x1, yd, zc + s * w1), (x1, yd + 110, zc + s * w1), (x0, yd + 110, zc + s * w0)]
             q.append(_quad_uv(haut, bord, vers=(0, 0, s)))
-            q.append(_quad_uv(haut, bord, vers=(0, 0, -s)))
+            dedans = [(x0, yd, zc + s * wi0), (x1, yd, zc + s * wi1), (x1, yd + 110, zc + s * wi1), (x0, yd + 110, zc + s * wi0)]
+            q.append(_quad_uv(dedans, bord, vers=(0, 0, -s)))
+            q.append(_quad_uv([(x0, yd + 110, zc + s * w0), (x1, yd + 110, zc + s * w1), (x1, yd + 110, zc + s * wi1),
+                               (x0, yd + 110, zc + s * wi0)], bord, vers=(0, 1, 0)))
         # pont
         q.append(_quad_uv([(x0, yd, zc - w0), (x1, yd, zc - w1), (x1, yd, zc + w1), (x0, yd, zc + w0)], pont,
                           vers=(0, 1, 0)))
@@ -2053,13 +2063,17 @@ def bateau(xs, zc, fond, yd):
         q.append(_quad_uv([(xs, fond, zc + s * v0), (xs, fond, zc + s * TR), (xs, YH, zc + s * TR), (xs, YH, zc + s * wh)],
                           coque, vers=E))
     trou = _niche("O", xs, zc - TR, zc + TR, fond, B("chocolat"), B("chocolat"), YH - fond, 320)
+    # pas de sol propre à la brèche : il serait collé au fond du lac (deux textures au même endroit)
+    trou = [qq for qq in trou if not all(abs(p[1] - fond) < 1 for p in qq.coins)]
     for qq in trou:
         qq.sombre = True
     q += trou
     # bastingage de la poupe
-    for sens in (1, -1):
-        q.append(_quad_uv([(xs, yd, zc - w0), (xs, yd, zc + w0), (xs, yd + 110, zc + w0), (xs, yd + 110, zc - w0)], bord,
+    for (x, sens) in ((xs, 1), (xs - 32, -1)):
+        q.append(_quad_uv([(x, yd, zc - w0), (x, yd, zc + w0), (x, yd + 110, zc + w0), (x, yd + 110, zc - w0)], bord,
                           vers=(sens, 0, 0)))
+    q.append(_quad_uv([(xs - 32, yd + 110, zc - w0), (xs, yd + 110, zc - w0), (xs, yd + 110, zc + w0), (xs - 32, yd + 110, zc + w0)],
+                      bord, vers=(0, 1, 0)))
     # Château arrière, avec deux fenêtres sombres de chaque côté et à la poupe
     q += bloc(xs - 520, xs - 20, yd, yd + 280, zc - 330, zc + 330, pont, tex_cote=coque)
     for (za, zb) in ((zc - 250, zc - 110), (zc + 110, zc + 250)):
@@ -2264,6 +2278,10 @@ def chemin_toboggan(pas=200):
         n = math.hypot(dx, dz) or 1.0
         e["dx"], e["dz"] = dx / n, dz / n
         e["lx"], e["lz"] = dz / n, -dx / n
+    # Les deux bouts entrent dans une salle par un mur nord-sud : la section y est exactement
+    # perpendiculaire (sinon elle traverse le mur de biais et laisse des fentes)
+    for e in (ech[0], ech[-1]):
+        e["dx"], e["dz"], e["lx"], e["lz"] = 0.0, -1.0, -1.0, 0.0
     # Vérification : un virage plus serré que la demi-largeur du toboggan (bords compris) ferait
     # se croiser les bords côté intérieur (Mario s'y coince).
     for i in range(1, len(ech) - 1):
@@ -2284,73 +2302,106 @@ def toit_toboggan(e):
 
 
 def toboggan_quads(ech):
-    """Fond, bords relevés, murs (avec collision), dessous et côtés extérieurs (décor)."""
+    """Le toboggan, en volume fermé : fond et bords relevés (avec collision), murs épais de EP_TOB
+    (face intérieure avec collision, face extérieure en décor), plafond et toit là où il y a des
+    murs ; dessous et côtés extérieurs en décor. Là où il n'y a pas de murs, ni toit ni piliers :
+    on voit le ciel (et qui tombe meurt). À chaque changement (trou, début ou fin des murs), un
+    bouchon ferme la tranche : aucune feuille d'épaisseur nulle n'est visible."""
     q = []
-    BORD = 220
+    BORD, EP, DESSOUS = 220, 50, -90
     sols = [B("glacage_rose"), B("creme")]
+
+    def section(e):
+        h = e["l"] / 2
+        wi = h + (BORD if e["hb"] > 1 else 0)
+        return dict(h=h, wi=wi, wo=wi + EP, hb=e["hb"] if e["hb"] > 1 else 0, H=toit_toboggan(e))
+
+    def P(e, off, dy):
+        return (int(round(e["x"] + e["lx"] * off)), int(round(e["y"] + dy)), int(round(e["z"] + e["lz"] * off)))
+
+    def murs(i):
+        return max(ech[i]["hm"], ech[i + 1]["hm"]) > 1
+
     dist = 0.0
-    for i in range(len(ech) - 1):
+    n = len(ech)
+    for i in range(n - 1):
         a, b = ech[i], ech[i + 1]
+        A, Bs = section(a), section(b)
         seg = math.dist((a["x"], a["y"], a["z"]), (b["x"], b["y"], b["z"]))
         v0 = int((dist % 512) * 4)
         v1 = v0 + int(seg * 4)
         dist += seg
-
-        def coupe(e):
-            h = e["l"] / 2
-            lb = BORD if e["hb"] > 1 else 0
-            c = (e["x"], e["y"], e["z"])
-            def pt(off, dy=0):
-                return (int(round(c[0] + e["lx"] * off)), int(round(c[1] + dy)), int(round(c[2] + e["lz"] * off)))
-            return dict(Lb=pt(h + lb, e["hb"]), Lf=pt(h), Rf=pt(-h), Rb=pt(-h - lb, e["hb"]), h=h, lb=lb,
-                        Lm=pt(h + lb, toit_toboggan(e)), Rm=pt(-h - lb, toit_toboggan(e)),
-                        Ld=pt(h + lb, -90), Rd=pt(-h - lb, -90))
-        A, Bc = coupe(a), coupe(b)
-        # Le toit (tout le long, même au-dessus des sauts) : on ne peut plus sauter hors du toboggan
-        HA, HB = toit_toboggan(a), toit_toboggan(b)
-        def bord_toit(e, H, sens):
-            off = sens * (e["l"] / 2 + BORD + 60)
-            return (int(round(e["x"] + e["lx"] * off)), int(round(e["y"] + H)), int(round(e["z"] + e["lz"] * off)))
-        toit = [bord_toit(a, HA, 1), bord_toit(a, HA, -1), bord_toit(b, HB, -1), bord_toit(b, HB, 1)]
-        q.append(_quad_uv(toit, B("chocolat"), vers=(0, -1, 0)))
-        q.append(_quad_uv(toit, B("glacage_rose"), vers=(0, 1, 0), solide=False))
-        if i % 4 == 0 and max(a["hm"], b["hm"]) <= 1:      # sans murs : des piliers de sucre d'orge tiennent le toit
+        trou, avec_murs = a["trou"], murs(i)
+        cote = lambda sens: (a["lx"] * sens, 0, a["lz"] * sens)
+        if not trou:
+            sol = sols[a["k"] % 2]
+            ha, hb_ = int(A["h"] * 4), int(Bs["h"] * 4)
+            pts = [P(a, A["h"], 0), P(a, -A["h"], 0), P(b, -Bs["h"], 0), P(b, Bs["h"], 0)]
+            q.append(Quad(pts, _normale(*pts), sol, uv=[(ha, v0), (-ha, v0), (-hb_, v1), (hb_, v1)]))
             for sens in (1, -1):
-                off = sens * (a["l"] / 2 + BORD)
-                px, pz = a["x"] + a["lx"] * off, a["z"] + a["lz"] * off
-                q += bloc(int(px - 30), int(px + 30), int(a["y"] - 120), int(a["y"] + HA), int(pz - 30), int(pz + 30), B("sucre_orge"))
-        if a["trou"]:
-            continue
-        sol = sols[a["k"] % 2]
-        ha, hb_ = int(A["h"] * 4), int(Bc["h"] * 4)
-        q.append(Quad([A["Lf"], A["Rf"], Bc["Rf"], Bc["Lf"]], _normale(A["Lf"], A["Rf"], Bc["Rf"], Bc["Lf"]), sol,
-                      uv=[(ha, v0), (-ha, v0), (-hb_, v1), (hb_, v1)]))
-        for (bord, fond) in (("Lb", "Lf"), ("Rb", "Rf")):
-            if A["lb"] or Bc["lb"]:
-                pts = [A[bord], A[fond], Bc[fond], Bc[bord]]
-                q.append(Quad(pts, _normale(*pts), B("genoise"), uv=[(0, v0), (900, v0), (900, v1), (0, v1)]))
-        # murs (face intérieure avec collision, face extérieure en décor)
-        for (bord, mur, sens) in (("Lb", "Lm", 1), ("Rb", "Rm", -1)):
-            hmax = max(a["hm"], b["hm"])
-            if hmax > 1:
-                pts = [A[bord], Bc[bord], Bc[mur], A[mur]]
-                vers_dedans = (-a["lx"] * sens, 0, -a["lz"] * sens)
-                q.append(_quad_uv(pts, B("biscuit"), vers=vers_dedans))
-                q.append(_quad_uv(pts, B("biscuit"), vers=tuple(-v for v in vers_dedans), solide=False))
-        # dessous et côtés extérieurs (décor)
-        bas = [A["Ld"], A["Rd"], Bc["Rd"], Bc["Ld"]]
-        q.append(_quad_uv(bas, B("chocolat"), vers=(0, -1, 0), solide=False))
-        for (bord, d, sens) in (("Lb", "Ld", 1), ("Rb", "Rd", -1)):
-            pts = [A[d], Bc[d], Bc[bord], A[bord]]
-            q.append(_quad_uv(pts, B("chocolat"), vers=(a["lx"] * sens, 0, a["lz"] * sens), solide=False))
-        # bord avant de la réception d'un saut (on s'y cogne si on n'a pas assez d'élan)
-        if i > 0 and ech[i - 1]["trou"]:
-            pts = [A["Ld"], A["Rd"], A["Rb"], A["Lb"]]
-            q.append(_quad_uv(pts, B("chocolat"), vers=(-a["dx"], 0, -a["dz"])))
-        # bout du tremplin
-        if b["trou"] and not a["trou"]:
-            pts = [Bc["Ld"], Bc["Rd"], Bc["Rb"], Bc["Lb"]]
-            q.append(_quad_uv(pts, B("chocolat"), vers=(b["dx"], 0, b["dz"]), solide=False))
+                if A["wi"] > A["h"] or Bs["wi"] > Bs["h"]:            # bords relevés
+                    pts = [P(a, sens * A["wi"], A["hb"]), P(a, sens * A["h"], 0), P(b, sens * Bs["h"], 0), P(b, sens * Bs["wi"], Bs["hb"])]
+                    q.append(Quad(pts, _normale(*pts), B("genoise"), uv=[(0, v0), (900, v0), (900, v1), (0, v1)]))
+                if not avec_murs:                                      # le rebord plat, au sommet du bord
+                    pts = [P(a, sens * A["wi"], A["hb"]), P(a, sens * A["wo"], A["hb"]), P(b, sens * Bs["wo"], Bs["hb"]), P(b, sens * Bs["wi"], Bs["hb"])]
+                    q.append(_quad_uv(pts, B("genoise"), vers=(0, 1, 0)))
+                # côté extérieur, du dessous jusqu'au rebord
+                pts = [P(a, sens * A["wo"], DESSOUS), P(b, sens * Bs["wo"], DESSOUS), P(b, sens * Bs["wo"], Bs["hb"]), P(a, sens * A["wo"], A["hb"])]
+                q.append(_quad_uv(pts, B("chocolat"), vers=cote(sens), solide=False))
+            pts = [P(a, A["wo"], DESSOUS), P(a, -A["wo"], DESSOUS), P(b, -Bs["wo"], DESSOUS), P(b, Bs["wo"], DESSOUS)]
+            q.append(_quad_uv(pts, B("chocolat"), vers=(0, -1, 0), solide=False))
+        if avec_murs:
+            for sens in (1, -1):
+                # face intérieure (collision), face extérieure (décor), et dessous du mur au-dessus d'un trou
+                pts = [P(a, sens * A["wi"], A["hb"]), P(b, sens * Bs["wi"], Bs["hb"]), P(b, sens * Bs["wi"], Bs["H"]), P(a, sens * A["wi"], A["H"])]
+                q.append(_quad_uv(pts, B("biscuit"), vers=tuple(-v for v in cote(sens))))
+                pts = [P(a, sens * A["wo"], A["hb"]), P(b, sens * Bs["wo"], Bs["hb"]), P(b, sens * Bs["wo"], Bs["H"] + EP), P(a, sens * A["wo"], A["H"] + EP)]
+                q.append(_quad_uv(pts, B("biscuit"), vers=cote(sens), solide=False))
+                if trou:
+                    pts = [P(a, sens * A["wi"], A["hb"]), P(a, sens * A["wo"], A["hb"]), P(b, sens * Bs["wo"], Bs["hb"]), P(b, sens * Bs["wi"], Bs["hb"])]
+                    q.append(_quad_uv(pts, B("chocolat"), vers=(0, -1, 0), solide=False))
+            pts = [P(a, A["wi"], A["H"]), P(a, -A["wi"], A["H"]), P(b, -Bs["wi"], Bs["H"]), P(b, Bs["wi"], Bs["H"])]
+            q.append(_quad_uv(pts, B("chocolat"), vers=(0, -1, 0)))                     # plafond
+            pts = [P(a, A["wo"], A["H"] + EP), P(a, -A["wo"], A["H"] + EP), P(b, -Bs["wo"], Bs["H"] + EP), P(b, Bs["wo"], Bs["H"] + EP)]
+            q.append(_quad_uv(pts, B("glacage_rose"), vers=(0, 1, 0), solide=False))  # toit
+
+    # Les bouchons : à chaque échantillon (sauf le premier et le dernier, collés aux salles), une
+    # partie de la section qui existe d'un côté et pas de l'autre est fermée par une face.
+    for i in range(1, n - 1):
+        e = ech[i]
+        S = section(e)
+        av, ap = i - 1, i
+        d = (e["dx"], 0, e["dz"])
+        def bouchon(pts, present_avant, texture, solide=False):
+            vers = d if present_avant else tuple(-v for v in d)
+            q.append(_quad_uv(pts, texture, vers=vers, solide=solide))
+        sol_av, sol_ap = not ech[av]["trou"], not ech[ap]["trou"]
+        if sol_av != sol_ap:                    # bout d'un tremplin ou bord d'une réception
+            solide = sol_ap                     # on se cogne au bord de la réception
+            bouchon([P(e, S["h"], DESSOUS), P(e, -S["h"], DESSOUS), P(e, -S["h"], 0), P(e, S["h"], 0)], sol_av, B("chocolat"), solide)
+            for sens in (1, -1):
+                if S["wi"] > S["h"]:
+                    bouchon([P(e, sens * S["h"], DESSOUS), P(e, sens * S["wi"], DESSOUS), P(e, sens * S["wi"], S["hb"]), P(e, sens * S["h"], 0)],
+                            sol_av, B("chocolat"), solide)
+                bouchon([P(e, sens * S["wi"], DESSOUS), P(e, sens * S["wo"], DESSOUS), P(e, sens * S["wo"], S["hb"]), P(e, sens * S["wi"], S["hb"])],
+                        sol_av, B("chocolat"), solide)
+        m_av, m_ap = murs(av), murs(ap)
+        if m_av != m_ap:                        # entrée ou sortie du tunnel
+            for sens in (1, -1):
+                bouchon([P(e, sens * S["wi"], S["hb"]), P(e, sens * S["wo"], S["hb"]), P(e, sens * S["wo"], S["H"] + EP), P(e, sens * S["wi"], S["H"] + EP)],
+                        m_av, B("biscuit"))
+            bouchon([P(e, S["wi"], S["H"]), P(e, -S["wi"], S["H"]), P(e, -S["wi"], S["H"] + EP), P(e, S["wi"], S["H"] + EP)], m_av, B("chocolat"))
+    # Aux deux bouts, la salle couvre l'ouverture (du sol au plafond) : on ferme ce qui dépasse, le
+    # corps du toboggan sous le sol de la salle et l'épaisseur du toit au-dessus de son plafond
+    for e, dedans in ((ech[0], True), (ech[-1], False)):
+        S = section(e)
+        vers = (e["dx"], 0, e["dz"]) if not dedans else (-e["dx"], 0, -e["dz"])
+        q.append(_quad_uv([P(e, S["wo"], DESSOUS), P(e, -S["wo"], DESSOUS), P(e, -S["wo"], 0), P(e, S["wo"], 0)], B("chocolat"), vers=vers, solide=False))
+        q.append(_quad_uv([P(e, S["wo"], S["H"]), P(e, -S["wo"], S["H"]), P(e, -S["wo"], S["H"] + EP), P(e, S["wo"], S["H"] + EP)], B("chocolat"), vers=vers, solide=False))
+        if S["wi"] > S["h"]:                    # le bout des bords relevés (triangle au-dessus du sol)
+            for sens in (1, -1):
+                q.append(_quad_uv([P(e, sens * S["h"], 0), P(e, sens * S["wi"], 0), P(e, sens * S["wi"], S["hb"]), P(e, sens * S["h"], 0)],
+                                  B("genoise"), vers=vers, solide=False))
     return q
 
 
@@ -2482,8 +2533,9 @@ def bonbons():
     z.quads += bloc(300, 600, 1200, 1400, zn - 170, zn + 170, B("chocolat"))
     z.quads += bloc(-150, 150, 1200, 1600, zn - 170, zn + 170, B("chocolat"))
     # Étage 4 (ouest) : ascenseur de gaufrette (posé par main.lua) ; étage 5 (sud) : bougies
-    for (bx, bz, h, c) in ((-480, gz + 700, 2600, "gelee_verte"), (-80, gz + 730, 2800, "gelee_orange"),
-                           (330, gz + 660, 3000, "gelee_violette")):
+    # (sur l'étage 4, entre l'étage 5 et le bord : aucune ne dépasse dans le vide)
+    for (ang, h, c) in ((125, 2600, "gelee_verte"), (95, 2800, "gelee_orange"), (62, 3000, "gelee_violette")):
+        bx, bz = int(gx + 680 * math.cos(math.radians(ang))), int(gz + 680 * math.sin(math.radians(ang)))
         z.quads += bougie(bx, bz, 2400, h, c)
     # Bougies décoratives au bord de l'étage 1
     for k in range(8):
@@ -2538,7 +2590,8 @@ def bonbons():
                         (5450, 450, 50)):
         z.quads += bloc(px - 220, px + 220, CARAMEL - 100, h, pz - 220, pz + 220, B("chocolat"))
     # La grande sucette de l'est (bâton à grimper, disque au sommet)
-    poteau(z, 7100, -3000, 0, 1100)
+    # (le bâton part du caramel et touche le disque : ni dans le vide, ni sous un disque qui flotte)
+    poteau(z, 7100, -3000, CARAMEL, 1140 - CARAMEL)
     z.quads += prisme(7100, -3000, 450, 1140, 1200, B("sucette"), B("creme"), dessous=True, image_dessus=True)
     for (sx, sz, h) in ((7500, -1300, 650), (7500, 1500, 700), (3800, -5800, 760)):
         z.quads += sucette_debout(sx, sz, h)
@@ -2547,11 +2600,7 @@ def bonbons():
     NUAGES = [(2700, 2250, 2200), (3350, 1700, 2300), (4900, 500, 2450), (5700, -300, 2550), (6400, -1150, 2600),
               (6950, -2150, 2600)]
     for (cx, cz, h) in NUAGES:
-        z.quads += nuage_sucre(cx, cz, h)
-        # Chaque nuage est une barbe à papa sur son bâton, planté dans le sol ou dans le caramel
-        dans_caramel = CX0 <= cx <= CX1 and CZ0 <= cz <= CZ1 and math.hypot(cx - IB[0], cz - IB[1]) > 1000
-        bas = CARAMEL - 100 if dans_caramel else 0
-        z.quads += bloc(cx - 35, cx + 35, bas, h - 120, cz - 35, cz + 35, B("sucre_orge"))
+        z.quads += nuage_sucre(cx, cz, h)            # des nuages : ils flottent, sans bâton
     z.quads += gelee(6950, -2150, 2600, 140, "gelee_verte")                           # pour remonter à la Sucette
     SC = (6650, -2950, 3050)
     z.quads += prisme(SC[0], SC[1], 600, SC[2] - 60, SC[2], B("sucette"), B("creme"), dessous=True, image_dessus=True)
@@ -2658,7 +2707,7 @@ def bonbons():
     m.quads += vide_mortel(-8000, 8000, -8000, 8000, y=-7000)
     # Le grenier (départ) : porte au sud, grande ouverture au nord sur le toboggan
     m.quads += piece(-700, 700, Y0, Y0 + TOBOGGAN_TOIT, 400, 1600, tex_sol=B("gaufrette"), tex_mur=B("biscuit"),
-                     tex_plafond=B("chocolat"), ouvertures=[("S", 0, Y0), ("N", 0, Y0, 1240, 600, 0)])
+                     tex_plafond=B("chocolat"), ouvertures=[("S", 0, Y0), ("N", 0, Y0, 1140, TOBOGGAN_TOIT, 0)])
     m.porte("S", 0, Y0, 1600, 0x0B, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
     relier("LEVEL_BONBONS", z, 0x0B, m, 0x0B)
     ech = chemin_toboggan()
@@ -2669,7 +2718,7 @@ def bonbons():
         m.quads += bloc(x - 60, x + 60, y - 60, y + 280, zz - 60, zz + 60, B("sucre_orge"))
     # Les bonbons rebondissants : leurs côtés sont en gelée (SOL_GELEE) ; main.lua renvoie Mario de côté
     for (x, y, zz) in rebonds:
-        bonbon = prisme(x, zz, 130, y - 80, y + 240, B("gelee_violette"), B("gelee_orange"), n=8, surface=SOL_GELEE)
+        bonbon = prisme(x, zz, 130, y - 80, y + 240, B("gelee_violette"), B("gelee_orange"), n=8, surface=SOL_GELEE, dessous=True)
         for qq in bonbon:
             qq.surface = SOL_GELEE
         m.quads += bonbon
@@ -2677,7 +2726,7 @@ def bonbons():
     YF = int(round(ech[-1]["y"]))
     XF, ZF = int(round(ech[-1]["x"])), int(round(ech[-1]["z"]))
     m.quads += piece(XF - 1100, XF + 1100, YF, YF + 900, ZF - 2400, ZF, tex_sol=B("gaufrette"), tex_mur=B("biscuit"),
-                     tex_plafond=B("chocolat"), ouvertures=[("S", XF, YF, 1240, 700, 0), ("O", ZF - 1700, YF)])
+                     tex_plafond=B("chocolat"), ouvertures=[("S", XF, YF, 1140, TOBOGGAN_TOIT, 0), ("O", ZF - 1700, YF)])
     m.porte("O", ZF - 1700, YF, XF - 1100, 0x0C, "E_MODEL_HMC_WOODEN_DOOR", vers_salle=True)
     m.warps.append("WARP_NODE(0x0C, %s, 0x01, 0x0C, WARP_NO_CHECKPOINT)," % numero("LEVEL_BONBONS"))
     m.objets.append(obj("E_MODEL_STAR", XF, YF + 250, ZF - 1500, "bhvStar", 5 << 24))       # 6. le toboggan
@@ -2973,8 +3022,9 @@ def carreau_mine():
             z.quads += bloc(x - 30, x + 30, LAVE_RAVIN, -60, zz - 30, zz + 30, PB)
     # La traverse sous le pont (pièce rouge) : assez large pour que l'échelle, qui descend du bord
     # est du ravin, s'y pose (on descend l'échelle, on marche sur la traverse, on remonte)
-    z.quads += bloc(RX0 + 90, RX1 - 60, -520, -460, bz - 290, bz + 420, PB, dessous=True)
-    poteau_mine(z, RX1 - 120, bz + 330, -460, 460)
+    # (l'échelle est à 250 du pont et de ses tréteaux, pas collée contre eux)
+    z.quads += bloc(RX0 + 90, RX1 - 60, -520, -460, bz - 290, bz + 680, PB, dessous=True)
+    poteau_mine(z, RX1 - 120, bz + 560, -460, 460)
     # --- Les terrils (tas de charbon) à l'ouest
     for (tx, tz, r0) in ((-5000, -1600, 900), (-4700, 3900, 700)):
         for k, f in enumerate((1.0, 0.72, 0.46, 0.22)):
@@ -3070,6 +3120,22 @@ CRISTAUX_CHANTANTS = [(3350, 900, -1800), (-6300, 150, -1200), (800, -400, 320),
 CAGES_MINE = [(700, 40, -1300, 700), (600, 0, -3150, 2000)]   # zone 1 puis zone 2 : x, y bas, z, y haut
 
 
+EP_PASSAGE = 200       # épaisseur de roche entre deux salles des galeries (le passage est un vrai tunnel)
+
+
+def tunnel(axe, a, b, c, l, base, h, tm, ts):
+    """Le revêtement d'un passage percé dans un mur épais : tunnel le long de `axe` ("x" ou "z")
+    entre les plans a et b, centré en c (sur l'autre axe horizontal), large de l, haut de h. Une
+    seule texture pour les parois et le plafond (tm), le sol en ts."""
+    a, b = min(a, b), max(a, b)
+    c0, c1 = c - l // 2, c + l // 2
+    if axe == "x":
+        return (rect("z", c0, a, b, base, base + h, (0, 0, 1), tm) + rect("z", c1, a, b, base, base + h, (0, 0, -1), tm)
+                + rect("y", base, a, b, c0, c1, (0, 1, 0), ts) + rect("y", base + h, a, b, c0, c1, (0, -1, 0), tm))
+    return (rect("x", c0, a, b, base, base + h, (1, 0, 0), tm) + rect("x", c1, a, b, base, base + h, (-1, 0, 0), tm)
+            + rect("y", base, c0, c1, a, b, (0, 1, 0), ts) + rect("y", base + h, c0, c1, a, b, (0, -1, 0), tm))
+
+
 def galeries_mine():
     """Les galeries sous la montagne (zone 2) : tunnel d'entrée, Grande Caverne et son gouffre,
     lac de cristal, géode secrète, fonderie dans la lave, fond du puits."""
@@ -3087,8 +3153,9 @@ def galeries_mine():
                 "WARP_NODE(0x23, %s, 0x01, 0x23, WARP_NO_CHECKPOINT)," % mine]
 
     # --- Le tunnel d'entrée (sud), boisé, avec ses rails ----------------------------
-    g.quads += piece(-300, 300, 0, 600, 3600, 6400, ouvertures=[("N", 0, 0, 600, 600, 0)],
+    g.quads += piece(-300, 300, 0, 600, 3600 + EP_PASSAGE, 6400, ouvertures=[("N", 0, 0, 600, 600, 0)],
                      tex_sol=M("gravier"), tex_mur=RO, tex_plafond=RO)
+    g.quads += tunnel("z", 3600, 3600 + EP_PASSAGE, 0, 600, 0, 600, RO, M("gravier"))
     g.quads.append(Quad([(-300, 0, 6390), (300, 0, 6390), (300, 600, 6390), (-300, 600, 6390)], (0, 0, -1), RO,
                         solide=False, sombre=True))
     g.quads += voie(-256, 256, 3600, 6400, 0, "ns")
@@ -3141,8 +3208,9 @@ def galeries_mine():
         g.quads += amas_cristaux(cx, cz, 0, M(tex), 1.2, graine=k)
     # Le mur fissuré (objet de main.lua) et la géode du filon secret, derrière
     gx, gz = MUR_FISSURE
-    g.quads += piece(gx - 600, gx + 600, 0, 900, gz - 1200, gz, ouvertures=[("S", gx, 0, 600, 600, 0)],
+    g.quads += piece(gx - 600, gx + 600, 0, 900, gz - 1200 - EP_PASSAGE, gz - EP_PASSAGE, ouvertures=[("S", gx, 0, 600, 600, 0)],
                      tex_sol=M("filon"), tex_mur=M("cristal_rose"), tex_plafond=M("cristal_bleu"))
+    g.quads += tunnel("z", gz - EP_PASSAGE, gz, gx, 600, 0, 600, RO, M("gravier"))
     for k, (dx, dz, tex) in enumerate(((-450, -1050, "cristal_bleu"), (450, -1050, "cristal_vert"), (-450, -400, "cristal_vert"),
                                        (450, -400, "cristal_bleu"))):
         g.quads += amas_cristaux(gx + dx, gz + dz, 0, M(tex), 0.9, graine=20 + k)
@@ -3150,14 +3218,16 @@ def galeries_mine():
 
     # --- Le lac de cristal (ouest) ---------------------------------------------------
     LX0 = -7200
-    g.quads += piece(LX0, X0, -1000, 1800, Z0, Z1, ouvertures=[("E", 2600, 0, 900, 700, 0)],
+    LX1 = X0 - EP_PASSAGE                     # entre le lac et la caverne : un mur de roche épais
+    g.quads += piece(LX0, LX1, -1000, 1800, Z0, Z1, ouvertures=[("E", 2600, 0, 900, 700, 0)],
                      tex_sol=RS, tex_mur=RO, tex_plafond=RS)
-    g.quads += bloc(-4600, X0, -1000, 0, 1000, Z1, M("gravier"), tex_cote=RO)          # la rive
+    g.quads += tunnel("x", LX1, X0, 2600, 900, 0, 700, RO, M("gravier"))
+    g.quads += bloc(-4600, LX1, -1000, 0, 1000, Z1, M("gravier"), tex_cote=RO)          # la rive
     for ny in (1, -1):
         for (za, zb) in ((Z0, 500), (500, Z1)):
-            g.quads.append(Quad([(LX0, -100, za), (X0, -100, za), (X0, -100, zb), (LX0, -100, zb)], (0, ny, 0),
+            g.quads.append(Quad([(LX0, -100, za), (LX1, -100, za), (LX1, -100, zb), (LX0, -100, zb)], (0, ny, 0),
                                 TEX["eau"], solide=False, transparent=True))
-    g.eaux.append((LX0, Z0, X0, Z1, -100))
+    g.eaux.append((LX0, Z0, LX1, Z1, -100))
     iles = [(-5000, 1800, 350, 0), (-5800, 900, 300, 60), (-5300, -200, 300, 120), (-6300, -1200, 350, 150),
             (-4600, -1600, 280, 80), (-6500, 2300, 300, 40)]
     for k, (ix, iz, r, h) in enumerate(iles):
@@ -3171,10 +3241,12 @@ def galeries_mine():
 
     # --- La fonderie (est, en contrebas) ---------------------------------------------
     FX1 = 7600
-    g.quads += piece(X1, FX1, -1500, 1400, Z0, Z1, ouvertures=[("O", 2600, 0, 900, 700, 0)],
+    FX0 = X1 + EP_PASSAGE                     # entre la caverne et la fonderie : un mur de roche épais
+    g.quads += piece(FX0, FX1, -1500, 1400, Z0, Z1, ouvertures=[("O", 2600, 0, 900, 700, 0)],
                      tex_sol=TEX["lave"], surface_sol="SURFACE_BURNING", tex_mur=RS, tex_plafond=RO)
+    g.quads += tunnel("x", X1, FX0, 2600, 900, 0, 700, RO, M("gravier"))
     TO, BF = M("tole"), M("brique_four")
-    g.quads += bloc(X1, 4400, -1500, 0, 1800, 3400, TO, tex_cote=BF)                  # balcon d'arrivée
+    g.quads += bloc(FX0, 4400, -1500, 0, 1800, 3400, TO, tex_cote=BF)                 # balcon d'arrivée
     # rampe le long du mur sud : pleine jusqu'à la lave (une rampe mince, Mario passait dessous)
     g.quads += rampe(4400, 7000, 3000, 3400, 0, -1400, "x", TO, BF, epaisseur=1560)
     g.quads += bloc(6400, FX1, -1500, -1400, 1800, Z1, RS)                            # quai du bas
@@ -3198,11 +3270,13 @@ def galeries_mine():
     # remonter par les marches de bois du mur ouest jusqu'au quai (y = 0), où sont la cage et la
     # sortie vers la caverne.
     PUITS_EAU = -1300
-    g.quads += piece(-900, 900, -2200, 2600, -4400, Z0, ouvertures=[("S", 0, 0, 800, 700, 0), ("E", -3550, 2000, 300, 350, 400)],
+    PZ1 = Z0 - EP_PASSAGE                     # entre le puits et la caverne : un mur de roche épais
+    g.quads += piece(-900, 900, -2200, 2600, -4400, PZ1, ouvertures=[("S", 0, 0, 800, 700, 0), ("E", -3550, 2000, 300, 350, 400)],
                      tex_sol=RS, tex_mur=RS, tex_plafond=RS)
+    g.quads += tunnel("z", PZ1, Z0, 0, 800, 0, 700, RO, M("gravier"))
     g.quads.append(Quad([(-300, 2598, -3900), (300, 2598, -3900), (300, 2598, -3300), (-300, 2598, -3300)], (0, -1, 0), RS,
                         solide=False, sombre=True))                                   # l'ouverture du puits, là-haut
-    g.quads += bloc(-900, 900, -2200, 0, -3000, Z0, M("gravier"), tex_cote=RS)       # le quai
+    g.quads += bloc(-900, 900, -2200, 0, -3000, PZ1, M("gravier"), tex_cote=RS)      # le quai
     g.quads += bloc(-900, 900, -2200, PUITS_EAU + 100, -4400, -4150, M("gravier"), tex_cote=RS)   # la margelle du fond
     for k in range(5):                                       # les marches du mur ouest, jointives,
         za = -4100 + 220 * k                                 # la dernière collée au quai (z = -3000)

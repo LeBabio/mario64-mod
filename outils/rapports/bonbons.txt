@@ -1,4 +1,4 @@
-== bonbons, zone 1 : 4704 triangles (3597 solides)
+== bonbons, zone 1 : 4623 triangles (3499 solides)
 -- 0 faces superposées (clignotent)
 -- 6 faces retournées (le devant est dans un volume plein)
    b_sucre_orge  normale (0.00, 0.00, -1.00)  x -290..-250 y 21..131 z 4330..4330
@@ -25,27 +25,38 @@
    x -4800 z 800 : sol b_chocolat à -1600, plafond b_biscuit à -1578
    x -4800 z 1200 : sol b_chocolat à -1600, plafond b_biscuit à -1571
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
--- 1 murs à une seule face (Mario les traverse par derrière)
-   b_chocolat  x -6950..-6800 y -950..-840 z 1000..1130  (8 points, 21 de libre derrière)
--- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 1 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+   b_chocolat  x -6950..-6800 y -950..-840 z 1000..1090  (épaisseur 11)
+-- 17 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+   b_biscuit  x -7900..-7900 y -1700..900 z -6100..4300  (10399 de bord nu, vers -7900 -1700 -5926)
+   b_biscuit  x -7700..-3000 y -1700..900 z -6100..-6100  (4699 de bord nu, vers -7621 -1700 -6100)
+   b_glacage_rose  x -5555..-5555 y -560..225 z 560..1440  (2325 de bord nu, vers -5555 -560 600)
+   b_glacage_rose  x -5555..-5555 y -560..225 z 560..1440  (2162 de bord nu, vers -5555 -560 600)
+   b_glacage_rose  x -5600..-5600 y 450..560 z 1000..1220  (462 de bord nu, vers -5600 450 1066)
+   b_glacage_rose  x -5600..-5600 y 450..560 z 1000..1220  (462 de bord nu, vers -5600 450 1066)
+   b_chocolat  x -6050..-5950 y -1170..-1070 z 609..651  (360 de bord nu, vers -6025 -1170 649)
+   b_biscuit  x -7700..-7700 y -1700..900 z -6100..4300  (346 de bord nu, vers -7700 -1700 -5926)
+   b_biscuit  x -7900..-7700 y -1700..900 z -6100..-6100  (200 de bord nu, vers -7880 -1700 -6100)
+   b_biscuit  x -7900..-7700 y -1700..900 z 4300..4300  (200 de bord nu, vers -7880 -1700 4300)
+   b_biscuit  x -7700..-7700 y -1700..900 z -6100..-5900  (200 de bord nu, vers -7700 -1700 -6080)
+   b_biscuit  x -3000..-3000 y -1700..900 z -6100..-5900  (200 de bord nu, vers -3000 -1700 -6080)
+   b_chocolat  x -5650..-5550 y -1170..-1070 z 585..629  (157 de bord nu, vers -5625 -1170 627)
+   b_biscuit  x -1850..-1850 y 790..1340 z 800..950  (150 de bord nu, vers -1850 790 825)
+   b_biscuit  x -1700..-1700 y 790..1340 z 800..950  (150 de bord nu, vers -1700 790 825)
+   b_biscuit  x -1850..-1700 y 790..1340 z 800..800  (150 de bord nu, vers -1825 790 800)
+   b_biscuit  x -1850..-1700 y 790..1340 z 950..950  (150 de bord nu, vers -1825 790 950)
 -- 0 objets mal placés
 
-== bonbons, zone 2 : 6428 triangles (2740 solides)
+== bonbons, zone 2 : 6854 triangles (2676 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
--- 7 points où deux sols se chevauchent de peu
-   x -6000 z -2100 : b_glacage_rose à -439, b_sucre_orge à -438
-   x -500 z 4800 : b_glacage_rose à 1420, b_sucre_orge à 1421
-   x -300 z 400 : b_glacage_rose à 5998, b_gaufrette à 6000
-   x -200 z 400 : b_glacage_rose à 5999, b_gaufrette à 6000
-   x -100 z 400 : b_glacage_rose à 5999, b_gaufrette à 6000
-   x 1100 z 4800 : b_glacage_rose à 1674, b_sucre_orge à 1676
-   x 1100 z 5700 : b_glacage_rose à 1675, b_sucre_orge à 1676
--- 1 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
-   x -4800 z -1750 : sol b_sucre_orge à -438, plafond b_chocolat à -433
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
 -- 0 murs à une seule face (Mario les traverse par derrière)
 -- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
 -- 0 objets mal placés
 
 == bonbons, zone 3 : 472 triangles (444 solides)
@@ -56,4 +67,9 @@
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
 -- 0 murs à une seule face (Mario les traverse par derrière)
 -- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 4 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+   b_genoise  x -1460..-1460 y 1300..1800 z -300..300  (600 de bord nu, vers -1460 1300 -280)
+   b_genoise  x -1400..-1400 y 1300..1800 z -300..300  (600 de bord nu, vers -1400 1300 -280)
+   b_genoise  x -1460..-1400 y 1300..1800 z -300..-300  (60 de bord nu, vers -1430 1300 -300)
+   b_genoise  x -1460..-1400 y 1300..1800 z 300..300  (60 de bord nu, vers -1430 1300 300)
 -- 0 objets mal placés

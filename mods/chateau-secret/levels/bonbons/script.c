@@ -38,7 +38,7 @@ const LevelScript level_bonbons_entry[] = {
 		OBJECT(E_MODEL_BLUE_COIN, -350, 60, 300, 0, 0, 0, 0x00000000, bhvHiddenBlueCoin),
 		OBJECT(MODEL_NONE, -4700, -1580, 1000, 0, 0, 0, 0x0F200000, bhvWarp),
 		OBJECT(MODEL_NONE, -4000, -1450, 1000, 0, 90, 0, 0x00210000, bhvInstantActiveWarp),
-		OBJECT(MODEL_NONE, 7100, 0, -3000, 0, 0, 0, 0x006E0000, bhvPoleGrabbing),
+		OBJECT(MODEL_NONE, 7100, -500, -3000, 0, 0, 0, 0x00A40000, bhvPoleGrabbing),
 		OBJECT(E_MODEL_STAR, 0, 3550, -4800, 0, 0, 0, 0x00000000, bhvStar),
 		OBJECT(E_MODEL_STAR, 6650, 3350, -2950, 0, 0, 0, 0x03000000, bhvStar),
 		OBJECT(MODEL_NONE, 0, 700, 5600, 0, 0, 0, 0x04000000, bhvHiddenRedCoinStar),

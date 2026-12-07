@@ -32,7 +32,7 @@ const LevelScript level_mine_entry[] = {
 		OBJECT(MODEL_NONE, 0, 0, -400, 0, 0, 0, 0x00230000, bhvInstantActiveWarp),
 		OBJECT(MODEL_NONE, -620, 700, -1650, 0, 0, 0, 0x00460000, bhvPoleGrabbing),
 		OBJECT(MODEL_NONE, 2120, 0, 3500, 0, 0, 0, 0x00850000, bhvPoleGrabbing),
-		OBJECT(MODEL_NONE, -3020, -460, 2122, 0, 0, 0, 0x002E0000, bhvPoleGrabbing),
+		OBJECT(MODEL_NONE, -3020, -460, 2352, 0, 0, 0, 0x002E0000, bhvPoleGrabbing),
 		OBJECT(E_MODEL_STAR, 0, 2650, -940, 0, 0, 0, 0x01000000, bhvStar),
 		OBJECT(MODEL_NONE, 0, 300, 2600, 0, 0, 0, 0x05000000, bhvHiddenRedCoinStar),
 		OBJECT(E_MODEL_WOODEN_SIGNPOST, 450, 0, 5000, 0, 20, 0, 0x00000000, bhvStaticObject),

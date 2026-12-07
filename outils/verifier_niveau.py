@@ -670,6 +670,100 @@ def _epaissir_une_passe(quads, Quad):
                                   sombre=o.sombre))
     return faits, rates
 
+def _sur_triangle(t, p, tol=1.5):
+    """Vrai si le point p est sur le triangle t (à tol près, bords compris)."""
+    if abs(_dot(t.n, p) - t.d) > tol:
+        return False
+    bb = t.bb
+    if (p[0] < bb[0] - tol or p[0] > bb[1] + tol or p[1] < bb[2] - tol or p[1] > bb[3] + tol
+            or p[2] < bb[4] - tol or p[2] > bb[5] + tol):
+        return False
+    ax = max(range(3), key=lambda i: abs(t.n[i]))
+    u, v = [i for i in range(3) if i != ax]
+    sg = 1.0 if _signe_tri(t, u, v) > 0 else -1.0
+    a, b, c = t.p
+    for (p0, p1) in ((a, b), (b, c), (c, a)):
+        e0, e1 = p1[u] - p0[u], p1[v] - p0[v]
+        l = math.hypot(e0, e1) or 1.0
+        if sg * (e0 * (p[v] - p0[v]) - e1 * (p[u] - p0[u])) / l < -tol:   # distance signée au bord
+            return False
+    return True
+
+
+def _signe_tri(t, u, v):
+    a, b, c = t.p
+    return (b[u] - a[u]) * (c[v] - a[v]) - (b[v] - a[v]) * (c[u] - a[u])
+
+
+def bords_sans_epaisseur(tris, index, pas=40, longueur_min=60):
+    """Bords de faces visibles où rien n'est attaché : une feuille d'épaisseur nulle vue par la
+    tranche (le haut d'un mur qui ne touche aucun plafond, l'encadrement d'un passage percé dans
+    une paroi de 0, une plateforme sans côtés...). Une face dos à dos dans le même plan ne compte
+    pas comme attache (c'est toujours 0 d'épaisseur). Le bord est caché s'il s'enfonce dans un
+    volume plein. Renvoie [(quad, longueur nue, point)]."""
+    vus = {}
+    for t in tris:
+        q = t.q
+        if q.visible and not q.transparent and not getattr(q, "decal", False):
+            vus.setdefault(id(q), q)
+    res = []
+    for q in vus.values():
+        n = _normale_unite(q.normale)
+        coins = list(q.coins)
+        cx = sum(c[0] for c in coins) / 4.0
+        cy = sum(c[1] for c in coins) / 4.0
+        cz = sum(c[2] for c in coins) / 4.0
+        nu, ex = 0.0, None
+        for i in range(4):
+            a, b = coins[i], coins[(i + 1) % 4]
+            e = _sub(b, a)
+            l = math.sqrt(_dot(e, e))
+            if l < 1:
+                continue
+            m = _normale_unite(_cross(e, n))
+            mil = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0, (a[2] + b[2]) / 2.0)
+            if _dot(m, _sub(mil, (cx, cy, cz))) < 0:
+                m = (-m[0], -m[1], -m[2])
+            k = max(1, min(30, int(l // pas)))
+            for j in range(k):
+                f = (j + 0.5) / k
+                pt = (a[0] + e[0] * f, a[1] + e[1] * f, a[2] + e[2] * f)
+                attache = False
+                for t2 in index.colonne(pt[0], pt[2]):
+                    if t2.q is q or not t2.q.visible:
+                        continue
+                    c = _dot(t2.n, n)
+                    if c < -0.99 and abs(_dot(t2.n, pt) - t2.d) < 2:
+                        continue                  # dos à dos dans le même plan : pas une épaisseur
+                    if _sur_triangle(t2, pt):
+                        attache = True
+                        break
+                if not attache:
+                    sonde = (pt[0] + m[0] * 4 - n[0] * 4, pt[1] + m[1] * 4 - n[1] * 4, pt[2] + m[2] * 4 - n[2] * 4)
+                    if _dans_le_plein(index, *sonde):
+                        attache = True
+                    else:
+                        # sous le sol (le premier dessus au-dessus est le dessus d'un terrain, tout
+                        # près) : le bord est enterré, on ne le voit pas
+                        for so in (sonde, (pt[0] + m[0] * 4 + n[0] * 4, pt[1] + m[1] * 4 + n[1] * 4, pt[2] + m[2] * 4 + n[2] * 4)):
+                            haut, _ = _coupes_verticales(index, so[0], so[1], so[2])
+                            if haut is not None and haut[1].n[1] > 0.01 and haut[0] - so[1] < 400 and haut[1].q is not q:
+                                attache = True
+                if not attache:
+                    # un « autocollant » (fenêtre, panneau peint) posé juste devant un mur ou un sol
+                    dos = (pt[0] - n[0] * 3, pt[1] - n[1] * 3, pt[2] - n[2] * 3)
+                    for t2 in index.colonne(dos[0], dos[2]):
+                        if t2.q is not q and _dot(t2.n, n) > 0.99 and _sur_triangle(t2, dos, 2.5):
+                            attache = True
+                            break
+                if not attache:
+                    nu += l / k
+                    ex = ex or pt
+        if nu >= longueur_min:
+            res.append((q, nu, ex))
+    return res
+
+
 RE_OBJ = re.compile(r"OBJECT\(([A-Z0-9_]+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),.*?,\s*(\w+)\),")
 
 
@@ -722,6 +816,7 @@ def verifier_zone(nom, z, quads):
     bas = passages_bas(tris)
     ign = sols_ignores(tris, index)
     une_face, minces = murs_minces(tris)
+    nus = bords_sans_epaisseur(tris, Index(tris))
     objs = objets_mal_places(z.objets, index_solide)
     lignes = ["== %s, zone %d : %d triangles (%d solides)" % (nom, z.index, len(tris), len(solides))]
     lignes.append("-- %d faces superposées (clignotent)" % len(sup))
@@ -745,13 +840,16 @@ def verifier_zone(nom, z, quads):
     lignes.append("-- %d murs trop minces (moins de %d d'épaisseur : on passe à travers)" % (len(minces), EP_MIN))
     for pts in minces.values():
         lignes.append("   %s  %s  (épaisseur %d)" % (pts[0][2].texture, _lieu_q(pts[0][2]), min(e[1] for e in pts)))
+    lignes.append("-- %d faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)" % len(nus))
+    for (q, l, pt) in sorted(nus, key=lambda v: -v[1]):
+        lignes.append("   %s  %s  (%d de bord nu, vers %d %d %d)" % (q.texture, _lieu_q(q), l, pt[0], pt[1], pt[2]))
     lignes.append("-- %d objets mal placés" % len(objs))
     for (mo, co, x, y, zz, quoi) in objs:
         lignes.append("   %s (%s) en %d %d %d : %s" % (mo, co, x, y, zz, quoi))
-    resume = "%s zone %d : %d superposées, %d retournées, %d chevauchements, %d passages bas, %d sols ignorés, %d murs à une face, %d murs minces, %d objets mal placés" % (
-        nom, z.index, len(sup), len(ret), len(chev), len(bas), len(ign), len(une_face), len(minces), len(objs))
+    resume = "%s zone %d : %d superposées, %d retournées, %d chevauchements, %d passages bas, %d sols ignorés, %d murs à une face, %d murs minces, %d bords nus, %d objets mal placés" % (
+        nom, z.index, len(sup), len(ret), len(chev), len(bas), len(ign), len(une_face), len(minces), len(nus), len(objs))
     carte(nom, z, tris, sup, ret, chev, objs)
-    return lignes, resume, (len(sup), len(ret), len(chev), len(bas), len(ign), len(une_face), len(minces), len(objs))
+    return lignes, resume, (len(sup), len(ret), len(chev), len(bas), len(ign), len(une_face), len(minces), len(nus), len(objs))
 
 
 def carte(nom, z, tris, sup, ret, chev, objs):
