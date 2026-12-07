@@ -139,7 +139,9 @@ end
 local id_bhvAilesMoulin = hook_behavior(nil, OBJ_LIST_DEFAULT, true, ailes_init, ailes_boucle, "bhvRouteAilesMoulin")
 
 local function position_planche(k, t)
-    local a = angle_moulin(t) + k * math.pi / 2
+    -- Le moteur tourne le modèle des ailes de -angle (tangage : (0, 0, r) va en (0, -r sin, r cos)) :
+    -- l'aile k est donc à l'angle k.pi/2 - angle. Avant, les planches tournaient dans l'autre sens.
+    local a = k * math.pi / 2 - angle_moulin(t)
     return MOULIN.moyeu[1] + DECALAGE_PLANCHES, MOULIN.moyeu[2] + MOULIN.rayon * math.sin(a),
            MOULIN.moyeu[3] + MOULIN.rayon * math.cos(a)
 end
@@ -419,6 +421,37 @@ local PANNEAUX = {
     { D.panneau_porte, "BOURG-CHAMPIGNON\nLa grande porte est fermée.\n(La suite de l'aventure, bientôt !)" },
 }
 local panneauLu = nil
+-- Le torrent des gorges : le courant emporte Mario vers l'est, dans le tunnel noir, qui le
+-- recrache au relais (on ne remonte pas des gorges).
+local torrent = 0
+local function torrent_update(m)
+    local T = D.torrent
+    if torrent > 0 then
+        torrent = torrent + 1
+        vec3f_set(m.vel, 0, 0, 0)
+        if torrent == 22 then
+            vec3f_set(m.pos, T.retour[1], T.retour[2], T.retour[3])
+            m.faceAngle.y = 0x8000
+            m.health = 0x880
+            set_mario_action(m, ACT_IDLE, 0)
+            reset_camera(m.area.camera)
+            play_transition(WARP_TRANSITION_FADE_FROM_COLOR, 20, 0, 0, 0)
+            djui_popup_create("Le torrent t'a ramené au relais.", 2)
+        elseif torrent > 40 then
+            torrent = 0
+        end
+        return
+    end
+    if m.pos.z < T.zn or m.pos.z > T.zs or m.pos.y > T.y + 60 then return end
+    m.pos.x = m.pos.x + 30
+    if m.pos.x > T.x_fin then
+        torrent = 1
+        set_mario_action(m, ACT_DISAPPEARED, 0)
+        play_transition(WARP_TRANSITION_FADE_INTO_COLOR, 20, 0, 0, 0)
+        son(m, SOUND_ACTION_UNKNOWN430)
+    end
+end
+
 local function panneaux(m)
     for i, p in ipairs(PANNEAUX) do
         local d = (m.pos.x - p[1][1]) ^ 2 + (m.pos.z - p[1][2]) ^ 2
@@ -590,6 +623,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         quete_fermier(m)
         course_update(m)
         clairiere(m)
+        torrent_update(m)
     elseif zone == 2 then
         tableau_verger(m)
     end

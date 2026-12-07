@@ -1,4 +1,4 @@
-== route, zone 1 : 15218 triangles (8320 solides)
+== route, zone 1 : 15444 triangles (8520 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu

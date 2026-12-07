@@ -600,18 +600,37 @@ def gorges(z):
     corniches jusqu'à la cascade et sa grotte."""
     GN, GS = GORGE
     F, P = R("falaise"), R("pierre")
-    # Murs des gorges ; le mur nord est percé par la grotte de la cascade
+    # Murs des gorges ; le mur nord est percé par la grotte de la cascade, le mur est par le
+    # tunnel où s'engouffre le torrent
     TROU = (3850, 4350, -1000, -650)
+    TUN = (GN + 300, GS - 300, FOND_GORGE, RIVIERE_Y + 450)        # z0, z1, y0, y1 du tunnel du torrent
+    TL = 900                                                        # longueur du tunnel
     z.quads += surface_trouee("z", GN, -XV, XV, FOND_GORGE, 0, (0, 0, 1), F, [TROU])
     z.quads += surface_trouee("z", GS, -XV, XV, FOND_GORGE, 0, (0, 0, -1), F, [])
     z.quads += rect("x", -XV, GN, GS, FOND_GORGE, 0, (1, 0, 0), F)
-    z.quads += rect("x", XV, GN, GS, FOND_GORGE, 0, (-1, 0, 0), F)
-    # Le torrent : on le voit au fond, mais on meurt avant de l'atteindre (vide mortel)
-    z.quads += non_solide(rect("y", FOND_GORGE, -XV, XV, GN, GS, (0, 1, 0), TEX["roche_jeu"]))
+    z.quads += surface_trouee("x", XV, GN, GS, FOND_GORGE, 0, (-1, 0, 0), F, [TUN])
+    # Le torrent : un vrai cours d'eau (on y nage), au lit de roche ; le courant file vers l'est
+    z.quads += rect("y", FOND_GORGE, -XV, XV, GN, GS, (0, 1, 0), TEX["roche_jeu"])
+    z.quads += rect("y", FOND_GORGE, XV, XV + TL, TUN[0], TUN[1], (0, 1, 0), TEX["roche_jeu"])
     for ny in (1, -1):
-        z.quads.append(Quad([(-XV, RIVIERE_Y, GN), (XV, RIVIERE_Y, GN), (XV, RIVIERE_Y, GS), (-XV, RIVIERE_Y, GS)],
-                            (0, ny, 0), TEX["eau"], solide=False, transparent=True))
-    z.quads += vide_mortel(-XV, XV, GN, GS, -4600)
+        for (xa, xb, za, zb) in ((-XV, XV, GN, GS), (XV, XV + TL, TUN[0], TUN[1])):
+            z.quads.append(Quad([(xa, RIVIERE_Y, za), (xb, RIVIERE_Y, za), (xb, RIVIERE_Y, zb), (xa, RIVIERE_Y, zb)],
+                                (0, ny, 0), TEX["eau"], solide=False, transparent=True))
+    z.eaux.append((-XV, GN, XV + TL, GS, RIVIERE_Y))
+    # Le tunnel du torrent : il plonge dans le noir (le courant y ramène Mario au relais)
+    tz0, tz1, ty0, ty1 = TUN
+    z.quads += rect("z", tz0, XV, XV + TL, ty0, ty1, (0, 0, 1), F)
+    z.quads += rect("z", tz1, XV, XV + TL, ty0, ty1, (0, 0, -1), F)
+    z.quads += rect("y", ty1, XV, XV + TL, tz0, tz1, (0, -1, 0), F)
+    for qq in rect("x", XV + TL, tz0, tz1, ty0, ty1, (-1, 0, 0), F):
+        qq.sombre = True
+        z.quads.append(qq)
+    for qq in rect("x", XV + 450, tz0, tz1, ty0, ty1, (-1, 0, 0), F):      # le fond paraît noir
+        qq.sombre, qq.solide = True, False
+        z.quads.append(qq)
+    z.quads += bloc(XV - 60, XV, ty1, ty1 + 90, tz0 - 60, tz1 + 60, P, dessous=True)   # une arche de pierre
+    DONNEES["torrent"] = {"zn": GN, "zs": GS, "y": RIVIERE_Y, "x_fin": XV + 250,
+                          "retour": (ARRIVEE[0], ARRIVEE[1], ARRIVEE[2] - 300)}
     # Le pont de pierre du chemin (parapets ; une brèche au nord-est pour descendre aux corniches)
     z.quads += bloc(-350, 350, -100, 0, GN, GS, R("paves"), tex_cote=P, dessous=True)
     z.quads += bloc(-350, -290, 0, 130, GN, GS, P)
@@ -629,12 +648,25 @@ def gorges(z):
             for (px, py, pz) in pieces_ligne_xyz:
                 z.objets.append(obj("E_MODEL_YELLOW_COIN", px, py, pz, "bhvYellowCoin"))
     z.objets.append(obj("E_MODEL_RED_COIN", 2700, -590, GN + 115, "bhvRedCoin"))      # rouge 4 : corniche
-    # La cascade : un ruisseau sur le plateau nord, qui tombe devant la grotte
-    z.quads += non_solide(rect("y", 0, 3800, 4400, -5600, GN, (0, 1, 0), TEX["eau"]))     # décalque
-    for qq in _deux_faces([(3800, RIVIERE_Y, GN + 260), (4400, RIVIERE_Y, GN + 260), (4400, 4, GN + 260), (3800, 4, GN + 260)],
-                          TEX["eau"], (0, 0, 1)):
-        qq.transparent = 170
-        z.quads.append(qq)
+    # La cascade : un ruisseau sur le plateau nord, bordé de pierres, qui bascule par-dessus le bord
+    # (une lèvre arrondie) et tombe en deux voiles devant la grotte
+    CX0, CX1 = 3800, 4400
+    z.quads += non_solide(rect("y", 0, CX0, CX1, -5600, GN, (0, 1, 0), TEX["eau"]))     # décalque
+    for (x, w) in ((CX0 - 70, 70), (CX1, 70)):                          # berges de pierre
+        for k, zz in enumerate(range(-5600, GN, 400)):
+            h = 50 + 25 * (k % 3)
+            z.quads += bloc(x, x + w, 0, h, zz, min(zz + 380, GN), P, dessous=True)
+    z.quads += prisme(4100, -5650, 0, 160, 260, P, n=7, dessous=True)    # la source : un rocher
+    LEVRE = [(0, GN), (-60, GN + 120), (-180, GN + 230), (-260, GN + 260)]
+    for (ya, za), (yb, zb) in zip(LEVRE, LEVRE[1:]):
+        for qq in _deux_faces([(CX0, yb, zb), (CX1, yb, zb), (CX1, ya, za), (CX0, ya, za)], TEX["eau"], (0, 1, 1)):
+            qq.transparent = 200
+            z.quads.append(qq)
+    for (dz, dx, alpha) in ((260, 0, 180), (300, 60, 120)):
+        for qq in _deux_faces([(CX0 + dx, RIVIERE_Y, GN + dz), (CX1 - dx, RIVIERE_Y, GN + dz),
+                               (CX1 - dx, -260, GN + dz), (CX0 + dx, -260, GN + dz)], TEX["eau"], (0, 0, 1)):
+            qq.transparent = alpha
+            z.quads.append(qq)
     # La grotte derrière la cascade : tunnel puis salle avec un bassin profond (étoile au fond)
     TX0, TX1, TY0, TY1 = TROU
     z.quads += rect("y", TY0, TX0, TX1, -3600, GN, (0, 1, 0), F)
@@ -1060,8 +1092,9 @@ def acteurs_route():
     # Le tablier du pont suspendu : planches avec des jours entre elles, cordes (sans collision)
     q = []
     L = 1600
+    q += bloc(-120, 120, -40, -14, -L // 2, L // 2, "act_r_bois", dessous=True)     # longerons : pas de jour
     for zz in range(-L // 2, L // 2, 160):
-        q += bloc(-130, 130, -30, 0, zz + 20, zz + 140, "act_r_bois", dessous=True)
+        q += bloc(-130, 130, -14, 0, zz + 6, zz + 154, "act_r_bois", dessous=True)
     for x in (-150, 150):
         q += non_solide(bloc(x - 6, x + 6, 110, 130, -L // 2, L // 2, "act_r_bois"))
         for zz in range(-L // 2, L // 2 + 1, 400):
