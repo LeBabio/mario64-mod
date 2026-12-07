@@ -1,4 +1,4 @@
-== bonbons, zone 1 : 4623 triangles (3499 solides)
+== bonbons, zone 1 : 4627 triangles (3499 solides)
 -- 0 faces superposées (clignotent)
 -- 6 faces retournées (le devant est dans un volume plein)
    b_sucre_orge  normale (0.00, 0.00, -1.00)  x -290..-250 y 21..131 z 4330..4330
@@ -28,24 +28,18 @@
 -- 0 murs à une seule face (Mario les traverse par derrière)
 -- 1 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
    b_chocolat  x -6950..-6800 y -950..-840 z 1000..1090  (épaisseur 11)
--- 17 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
-   b_biscuit  x -7900..-7900 y -1700..900 z -6100..4300  (10399 de bord nu, vers -7900 -1700 -5926)
-   b_biscuit  x -7700..-3000 y -1700..900 z -6100..-6100  (4699 de bord nu, vers -7621 -1700 -6100)
-   b_glacage_rose  x -5555..-5555 y -560..225 z 560..1440  (2325 de bord nu, vers -5555 -560 600)
-   b_glacage_rose  x -5555..-5555 y -560..225 z 560..1440  (2162 de bord nu, vers -5555 -560 600)
+-- 10 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+   b_glacage_rose  x -5555..-5555 y -560..225 z 560..1440  (1655 de bord nu, vers -5555 -147 1349)
+   b_glacage_rose  x -5555..-5555 y -560..225 z 560..1440  (1575 de bord nu, vers -5555 -147 1349)
    b_glacage_rose  x -5600..-5600 y 450..560 z 1000..1220  (462 de bord nu, vers -5600 450 1066)
    b_glacage_rose  x -5600..-5600 y 450..560 z 1000..1220  (462 de bord nu, vers -5600 450 1066)
    b_chocolat  x -6050..-5950 y -1170..-1070 z 609..651  (360 de bord nu, vers -6025 -1170 649)
-   b_biscuit  x -7700..-7700 y -1700..900 z -6100..4300  (346 de bord nu, vers -7700 -1700 -5926)
-   b_biscuit  x -7900..-7700 y -1700..900 z -6100..-6100  (200 de bord nu, vers -7880 -1700 -6100)
-   b_biscuit  x -7900..-7700 y -1700..900 z 4300..4300  (200 de bord nu, vers -7880 -1700 4300)
-   b_biscuit  x -7700..-7700 y -1700..900 z -6100..-5900  (200 de bord nu, vers -7700 -1700 -6080)
-   b_biscuit  x -3000..-3000 y -1700..900 z -6100..-5900  (200 de bord nu, vers -3000 -1700 -6080)
    b_chocolat  x -5650..-5550 y -1170..-1070 z 585..629  (157 de bord nu, vers -5625 -1170 627)
    b_biscuit  x -1850..-1850 y 790..1340 z 800..950  (150 de bord nu, vers -1850 790 825)
    b_biscuit  x -1700..-1700 y 790..1340 z 800..950  (150 de bord nu, vers -1700 790 825)
    b_biscuit  x -1850..-1700 y 790..1340 z 800..800  (150 de bord nu, vers -1825 790 800)
    b_biscuit  x -1850..-1700 y 790..1340 z 950..950  (150 de bord nu, vers -1825 790 950)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
 == bonbons, zone 2 : 6854 triangles (2676 solides)
@@ -57,9 +51,10 @@
 -- 0 murs à une seule face (Mario les traverse par derrière)
 -- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== bonbons, zone 3 : 472 triangles (444 solides)
+== bonbons, zone 3 : 474 triangles (444 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
@@ -72,4 +67,5 @@
    b_genoise  x -1400..-1400 y 1300..1800 z -300..300  (600 de bord nu, vers -1400 1300 -280)
    b_genoise  x -1460..-1400 y 1300..1800 z -300..-300  (60 de bord nu, vers -1430 1300 -300)
    b_genoise  x -1460..-1400 y 1300..1800 z 300..300  (60 de bord nu, vers -1430 1300 300)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés

@@ -216,7 +216,7 @@ const Collision annexes_z1_collision[] = {
 	COL_VERTEX(-90, 120, -900),
 	COL_VERTEX(90, 120, -900),
 	COL_VERTEX(90, 120, -1500),
-	COL_TRI_INIT(SURFACE_DEFAULT, 284),
+	COL_TRI_INIT(SURFACE_DEFAULT, 286),
 	COL_TRI(0, 1, 2),
 	COL_TRI(0, 2, 3),
 	COL_TRI(4, 5, 6),
@@ -501,6 +501,8 @@ const Collision annexes_z1_collision[] = {
 	COL_TRI(210, 214, 211),
 	COL_TRI(212, 213, 208),
 	COL_TRI(212, 208, 207),
+	COL_TRI(211, 214, 213),
+	COL_TRI(211, 213, 212),
 	COL_TRI_STOP(),
 	COL_END()
 };

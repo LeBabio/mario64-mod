@@ -45,7 +45,7 @@ def main():
             attente = []
         elif "ATTENTION" in l:
             attente.append((attention, l.strip()))
-        elif "épaissi" in l or "décalque" in l or "décollée" in l:
+        elif "épaissi" in l or "décalque" in l or "décollée" in l or "fermé" in l:
             attente.append((corrige, l.strip()))
     if not lignes:              # --sans-generer : on relit les rapports
         for f in sorted(os.listdir(os.path.join(ICI, "rapports"))):

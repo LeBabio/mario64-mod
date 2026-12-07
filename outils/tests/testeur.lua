@@ -627,7 +627,7 @@ ajouter("route : les 5 epis d'or puis le fermier -> etoile", function() suiteObj
         if math.abs(m.pos.x + 2300) > 300 then placer(-2100, 0, 900, 0, ACT_IDLE) end
         return prendre_etoile_apparue(COURSE_TOTWC, 2)()
     end), 1200)
-ajouter("route : course du relais -> etoile", function() return placer(950, 40, 11500, 0, ACT_IDLE) end, function()
+ajouter("route : course du relais -> etoile", function() return placer(450, 40, 11850, 0, ACT_IDLE) end, function()   -- la dalle de départ (route_donnees.lua)
         local m = gMarioStates[0]
         if timer == 90 then placer(-2600, 4050, -12600, 0, ACT_FREEFALL) end
         if timer < 90 then if m.action ~= ACT_IDLE then set_mario_action(m, ACT_IDLE, 0) end; return false end

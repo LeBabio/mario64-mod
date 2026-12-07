@@ -422,13 +422,18 @@ def encadrement(fond_noir=False):
     q = []
     q += bloc(-a - 44, -a, 0, h, 0, p, T)                 # montant gauche
     q += bloc(a, a + 44, 0, h, 0, p, T)                   # montant droit
-    q += bloc(-a - 44, a + 44, h, h + 40, 0, p, T)        # linteau
-    q += bloc(-a - 62, a + 62, h + 40, h + 62, 0, p + 14, C)   # corniche
-    q += bloc(-22, 22, h - 6, h + 48, 0, p + 8, C)        # clé de voûte
+    q += bloc(-a - 44, a + 44, h, h + 40, 0, p, T, dessous=True)        # linteau
+    q += bloc(-a - 62, a + 62, h + 40, h + 62, 0, p + 14, C, dessous=True)   # corniche
+    q += bloc(-22, 22, h - 6, h + 48, 0, p + 8, C, dessous=True)        # clé de voûte
     q += bloc(-a - 52, -a + 2, 0, 36, 0, p + 10, C)       # socles
     q += bloc(a - 2, a + 52, 0, 36, 0, p + 10, C)
     # On ne garde pas les faces collées au mur (w = 0) ni celles posées au sol (v = 0).
     q = [qq for qq in q if not (qq.normale == (0, 0, -1) or (qq.normale == (0, -1, 0) and qq.coins[0][1] == 0))]
+    # les dessous (linteau, corniche, clé) : du décor, sans collision (en plafond, ils gênaient
+    # l'approche de la porte du hall)
+    for qq in q:
+        if qq.normale == (0, -1, 0):
+            qq.solide = False
     if fond_noir:
         q += [Quad([(-a, 0, 1), (a, 0, 1), (a, h, 1), (-a, h, 1)], (0, 0, 1), T, sombre=True)]
     return q
@@ -641,6 +646,9 @@ def ecrire_niveau(nom, niveau_lua, zones, entete="", scripts_locaux="", aires_su
             print("  Zone %d : %d mur(s) à une seule face épaissi(s)" % (z.index, ne))
         for q, libre in rates:
             print("  Zone %d : ATTENTION mur à une face impossible à épaissir (%s, %d de libre)" % (z.index, q.texture, libre))
+        nf = verifier_niveau.fermer_dessous(z.quads, Quad)   # volumes ouverts par en dessous -> fermés
+        if nf:
+            print("  Zone %d : %d dessous de volume(s) fermé(s) (on voyait le ciel au travers)" % (z.index, nf))
         nd = verifier_niveau.decalques_auto(z.quads)   # faces dans le même plan -> décalques
         if nd:
             print("  Zone %d : %d face(s) superposée(s) passée(s) en décalque" % (z.index, nd))
@@ -1397,7 +1405,7 @@ def arsenal():
     z.quads += bloc(1050, 1400, 0, 900, -700, -400, P)                    # mur de caisses : le recoin est derrière
     # Le canon de l'arsenal (décor) : un affût et un fût en pierre sombre
     z.quads += bloc(-250, 250, 0, 120, -1350, -1050, R)
-    z.quads += bloc(-90, 90, 120, 300, -1500, -900, TEX["roche_jeu"])
+    z.quads += bloc(-90, 90, 120, 300, -1500, -900, TEX["roche_jeu"], dessous=True)   # le fût dépasse de l'affût
     z.objets += [
         # Les 5 caisses : chacune cache un secret (on la casse d'un coup de poing)
         obj("E_MODEL_BREAKABLE_BOX", 0, 0, -1900, "bhvBreakableBox"),          # au milieu des Bob-ombs
@@ -1562,6 +1570,7 @@ def route():
     for (xa, xb) in ((-TX, 0), (0, TX)):            # au-dessus du mur, la colline (terre)
         pts = [(xa, MUR, TZ), (xb, MUR, TZ), (xb, int(round(hauteur(xb, TZ))), TZ), (xa, int(round(hauteur(xa, TZ))), TZ)]
         z.quads.append(Quad(pts, (0, 0, 1), T))
+    z.quads += rect("y", MUR, -TX, TX, TZ - 100, TZ, (0, 1, 0), T)                          # dessus du mur, sous la colline
     z.quads += bloc(-TX - 20, TX + 20, MUR, MUR + 50, TZ, TZ + 60, CO, dessous=True)        # corniche
     for x in (-OX - 90, OX):                                                               # jambages
         z.quads += bloc(x, x + 90, 0, OH, TZ, TZ + 40, CO)
@@ -1580,7 +1589,7 @@ def route():
 
     # Le pont de bois et ses rambardes
     z.quads += bloc(-260, 260, -40, 30, RZ0 - 100, RZ1 + 100, TEX["planches"], dessous=True)
-    for x in (-250, 230):
+    for x in (-240, 220):                           # sur le tablier (-260..260), sans déborder
         z.quads += bloc(x - 20, x + 40, 30, 130, RZ0 - 100, RZ1 + 100, TEX["rondins"])   # 60 d'épaisseur
     # Le rempart du château, derrière la porte (avec créneaux et quatre tours), sur toute la largeur.
     # Mêmes briques que les murs de la cour (de l'autre côté de la porte).
@@ -1604,11 +1613,17 @@ def route():
         z.quads += rect("y", 1200, xa, xb, Z1, Z1 + EP, (0, 1, 0), CO)           # chemin de ronde
     for sens in (-1, 1):                                                         # bouts du mur
         z.quads += rect("x", sens * XW, Z1, Z1 + EP, 0, 1350, (sens, 0, 0), BR)
-    for x in range(-XW, XW, 300):                                                # créneaux, devant et derrière
+    for x in range(-XW, XW - 150 + 1, 300):                                      # créneaux, devant et derrière
         z.quads += bloc(x, x + 150, 1200, 1350, Z1 - 40, Z1 + 60, BR)
         z.quads += bloc(x, x + 150, 1200, 1350, Z1 + EP - 60, Z1 + EP + 40, BR)
     z.quads += bloc(-XW, XW, 1200, 1250, Z1 - 40, Z1, BR)                        # parapets bas entre les créneaux
     z.quads += bloc(-XW, XW, 1200, 1250, Z1 + EP, Z1 + EP + 40, BR)
+    # créneaux et parapets débordent de 40 devant et derrière : on ferme leur dessous (sinon on voit
+    # le ciel au travers, d'en bas, et ils ne tiennent sur rien)
+    for xa in range(-XW, XW, 1400):
+        xb = min(XW, xa + 1400)
+        z.quads += rect("y", 1200, xa, xb, Z1 - 40, Z1, (0, -1, 0), BR)
+        z.quads += rect("y", 1200, xa, xb, Z1 + EP, Z1 + EP + 40, (0, -1, 0), BR)
     z.quads += dalles(-XW, XW, Z1 + EP, Z1 + EP + 4000, 0, TEX["dallage"])      # la cour, derrière
     z.quads.append(Quad([(-XW, 1200, Z1 + EP - 60), (XW, 1200, Z1 + EP - 60), (XW, 7000, Z1 + EP - 60),
                          (-XW, 7000, Z1 + EP - 60)], (0, 0, -1), H, visible=False))   # on ne passe pas derrière
@@ -1850,6 +1865,31 @@ def plan_incline(x0, x1, z0, z1, y_a, y_b, axe, texture, surface="SURFACE_DEFAUL
     if sous:
         n = tuple(-v for v in n)
     return [Quad(pts, n, texture, surface)]
+
+
+def pan_epais(x0, x1, z0, z1, y_a, y_b, axe, texture, ep=16, faite=True, surface="SURFACE_DEFAULT"):
+    """Un pan de toit avec une vraie épaisseur : le dessus (on marche dessus), le dessous (sans
+    collision) `ep` plus bas, et les rives sur les bords (sans elles, vu par la tranche, le toit
+    n'était qu'une feuille de 0). faite=True : pas de rive au bord le plus haut (l'autre pan s'y
+    colle)."""
+    q = plan_incline(x0, x1, z0, z1, y_a, y_b, axe, texture, surface)
+    q += [setattr(d, "solide", False) or d for d in plan_incline(x0, x1, z0, z1, y_a - ep, y_b - ep, axe, texture, sous=True)]
+    if axe == "x":
+        for (zz, nz) in ((z0, -1), (z1, 1)):
+            q.append(_quad_uv([(x0, y_a - ep, zz), (x1, y_b - ep, zz), (x1, y_b, zz), (x0, y_a, zz)], texture, vers=(0, 0, nz), solide=False))
+        bords = ((x0, y_a, -1), (x1, y_b, 1))
+        for (xx, y, nx) in bords:
+            if faite and y == max(y_a, y_b):
+                continue
+            q.append(_quad_uv([(xx, y - ep, z0), (xx, y - ep, z1), (xx, y, z1), (xx, y, z0)], texture, vers=(nx, 0, 0), solide=False))
+    else:
+        for (xx, nx) in ((x0, -1), (x1, 1)):
+            q.append(_quad_uv([(xx, y_a - ep, z0), (xx, y_b - ep, z1), (xx, y_b, z1), (xx, y_a, z0)], texture, vers=(nx, 0, 0), solide=False))
+        for (zz, y, nz) in ((z0, y_a, -1), (z1, y_b, 1)):
+            if faite and y == max(y_a, y_b):
+                continue
+            q.append(_quad_uv([(x0, y - ep, zz), (x1, y - ep, zz), (x1, y, zz), (x0, y, zz)], texture, vers=(0, 0, nz), solide=False))
+    return q
 
 
 def _ordre_moteur(t):
@@ -2776,9 +2816,18 @@ def cabane(x0, x1, z0, z1, h=460, toit=200, porte="S"):
     q = bloc(x0, x1, 0, h, z0, z1, P, tex_cote=P)[1:]
     zc = (z0 + z1) // 2
     d = 60
-    for (za, zb, ya, yb) in ((z0 - d, zc, h - 30, h + toit), (zc, z1 + d, h + toit, h - 30)):
+    E = 16                                   # épaisseur de la tôle (avec ses rives, pas une feuille de 0)
+    # hauteur de l'égout pour que le dessous de la tôle passe juste sur le haut des murs (avant, le
+    # haut des murs et des pignons dépassait un peu de la tôle)
+    k = d / (zc - z0 + d)
+    ye = int(round((h + E - (h + toit) * k) / (1 - k)))
+    for (za, zb, ya, yb) in ((z0 - d, zc, ye, h + toit), (zc, z1 + d, h + toit, ye)):
         q += plan_incline(x0 - d, x1 + d, za, zb, ya, yb, "z", T)
-        q += plan_incline(x0 - d, x1 + d, za, zb, ya - 1, yb - 1, "z", T, sous=True)
+        q += plan_incline(x0 - d, x1 + d, za, zb, ya - E, yb - E, "z", T, sous=True)
+        for (x, nx) in ((x0 - d, -1), (x1 + d, 1)):          # rives des pignons
+            q.append(_quad_uv([(x, ya - E, za), (x, yb - E, zb), (x, yb, zb), (x, ya, za)], T, vers=(nx, 0, 0), solide=False))
+        ze, ye, nz = (za, ya, -1) if ya < yb else (zb, yb, 1)  # l'égout (le bas du pan)
+        q.append(_quad_uv([(x0 - d, ye - E, ze), (x1 + d, ye - E, ze), (x1 + d, ye, ze), (x0 - d, ye, ze)], T, vers=(0, 0, nz), solide=False))
     q += pignon(x0, z0, z1, h, h + toit, -1, P) + pignon(x1, z0, z1, h, h + toit, 1, P)
     # Porte et fenêtres (sombres, juste devant le mur)
     xm = (x0 + x1) // 2
@@ -2802,7 +2851,7 @@ def wagonnet_fixe(cx, cz, y=0, sens="ns", charge="charbon"):
     q += bloc(cx - lx + 30, cx + lx - 30, y, y + 70, cz - lz + 30, cz + lz - 30, M("charbon"))[1:]
     for (dx, dz) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
         wx, wz = cx + dx * (lx - 40), cz + dz * (lz - 50)
-        q += bloc(wx - 20, wx + 20, y, y + 80, wz - 35, wz + 35, M("charbon"))
+        q += bloc(wx - 20, wx + 20, y, y + 70, wz - 35, wz + 35, M("charbon"))   # jusque sous la caisse
     return q
 
 

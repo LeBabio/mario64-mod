@@ -7,4 +7,5 @@
 -- 0 murs à une seule face (Mario les traverse par derrière)
 -- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
 -- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés

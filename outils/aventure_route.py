@@ -19,7 +19,7 @@ import random
 
 import generer_salle as G
 from generer_salle import (Quad, Zone, rect, bloc, prisme, polygone, piece, obj, vide_mortel, relief, _quad_uv,
-                           _deux_faces, plan_incline, rampe, pignon, surface_trouee, dalles, ecrire_niveau,
+                           _deux_faces, plan_incline, pan_epais, rampe, pignon, surface_trouee, dalles, ecrire_niveau,
                            ecrire_acteur, relier, numero, _uv_decale, _normale, TEX)
 
 # ---------------------------------------------------------------------------
@@ -108,6 +108,31 @@ def _dist_segment(px, pz, a, b):
 
 def dist_chemin(x, z):
     return min(_dist_segment(x, z, a, b) for a, b in zip(CHEMIN, CHEMIN[1:]))
+
+
+def panneau(x, y, zz, recul=900):
+    """Un panneau en bois au bord du chemin, tourné vers celui qui arrive : son devant (qui regarde
+    vers +z à l'angle 0) vise le point du chemin situé `recul` avant lui, en venant du sud."""
+    best = None
+    cumul = 0.0
+    for a, b in zip(CHEMIN, CHEMIN[1:]):
+        l = math.dist(a, b)
+        t = 0 if l == 0 else max(0, min(1, ((x - a[0]) * (b[0] - a[0]) + (zz - a[1]) * (b[1] - a[1])) / (l * l)))
+        d = math.hypot(x - a[0] - t * (b[0] - a[0]), zz - a[1] - t * (b[1] - a[1]))
+        if best is None or d < best[0]:
+            best = (d, cumul + t * l)
+        cumul += l
+    cible = max(0.0, best[1] - recul)
+    cumul = 0.0
+    for a, b in zip(CHEMIN, CHEMIN[1:]):
+        l = math.dist(a, b)
+        if cumul + l >= cible:
+            t = (cible - cumul) / l if l else 0
+            px, pz = a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
+            break
+        cumul += l
+    angle = int(round(math.degrees(math.atan2(px - x, pz - zz)))) % 360
+    return obj("E_MODEL_WOODEN_SIGNPOST", x, y, zz, "bhvStaticObject", 0, angle)
 
 
 def _lisse(t):
@@ -200,17 +225,24 @@ def toit_deux_pans(x0, x1, z0, z1, y, haut, tex, mur, faite="x", debord=80):
     On peut marcher dessus (pente douce) ; dessous dessiné."""
     q = []
     d = debord
+    E = 16                       # épaisseur du toit (pan_epais)
+
+    def egout(demi):
+        # hauteur du bas du pan pour que son dessous passe juste sur le haut des murs (sinon un jour
+        # entre le mur et le toit, ou le mur qui perce le toit)
+        k = d / (demi + d)
+        return int(round((y + E - (y + haut) * k) / (1 - k)))
     if faite == "x":
         zc = (z0 + z1) // 2
-        for (za, zb, ya, yb) in ((z0 - d, zc, y - 20, y + haut), (zc, z1 + d, y + haut, y - 20)):
-            q += plan_incline(x0 - d, x1 + d, za, zb, ya, yb, "z", tex)
-            q += non_solide(plan_incline(x0 - d, x1 + d, za, zb, ya - 2, yb - 2, "z", tex, sous=True))
+        ye = egout(zc - z0)
+        for (za, zb, ya, yb) in ((z0 - d, zc, ye, y + haut), (zc, z1 + d, y + haut, ye)):
+            q += pan_epais(x0 - d, x1 + d, za, zb, ya, yb, "z", tex)
         q += pignon(x0, z0, z1, y, y + haut, -1, mur) + pignon(x1, z0, z1, y, y + haut, 1, mur)
     else:
         xc = (x0 + x1) // 2
-        for (xa, xb, ya, yb) in ((x0 - d, xc, y - 20, y + haut), (xc, x1 + d, y + haut, y - 20)):
-            q += plan_incline(xa, xb, z0 - d, z1 + d, ya, yb, "x", tex)
-            q += non_solide(plan_incline(xa, xb, z0 - d, z1 + d, ya - 2, yb - 2, "x", tex, sous=True))
+        ye = egout(xc - x0)
+        for (xa, xb, ya, yb) in ((x0 - d, xc, ye, y + haut), (xc, x1 + d, y + haut, ye)):
+            q += pan_epais(xa, xb, z0 - d, z1 + d, ya, yb, "x", tex)
         for (zz, nz) in ((z0, -1), (z1, 1)):
             q.append(_quad_uv([(x0, y, zz), (x1, y, zz), (xc, y + haut, zz), (xc, y + haut, zz)], mur, normale=(0, 0, nz)))
     return q
@@ -433,21 +465,24 @@ def relais(z):
     EX0, EX1, EZ0, EZ1 = 900, 2500, 10100, 11500
     z.quads += bloc(EX0, EX1, 0, 600, EZ1 - 80, EZ1, B_)                  # mur du fond
     for x in range(EX0, EX1 + 1, 400):
-        z.quads += bloc(x - 30, x + 30, 0, 600, EZ0 - 30, EZ0 + 30, B_)
-    z.quads += plan_incline(EX0 - 60, EX1 + 60, EZ0 - 120, EZ1 + 40, 600, 760, "z", R("chaume"))
-    z.quads += non_solide(plan_incline(EX0 - 60, EX1 + 60, EZ0 - 120, EZ1 + 40, 597, 757, "z", R("chaume"), sous=True))
+        z.quads += bloc(x - 30, x + 30, 0, 590, EZ0 - 30, EZ0 + 30, B_)        # jusque sous le toit (épais)
+    z.quads += pan_epais(EX0 - 60, EX1 + 60, EZ0 - 120, EZ1 + 40, 600, 760, "z", R("chaume"), faite=False)
     for (x, y0, y1) in ((1150, 0, 160), (1500, 0, 160), (1500, 160, 320), (2200, 0, 160)):
         z.quads += bloc(x - 160, x + 160, y0, y1, 10700, 11000, R("foin"))
     # Le puits
     z.quads += cylindre(1000, 12800, 220, 0, 160, P, n=10, epaisseur=50)
-    z.quads += non_solide(rect("y", 40, 820, 1180, 12620, 12980, (0, 1, 0), TEX["eau"]))
+    # l'eau : le même polygone que l'intérieur du puits (un carré dépassait par les côtés)
+    pi_ = polygone(1000, 12800, 220 - 50, 10)
+    for i in range(10):
+        a, b = pi_[i], pi_[(i + 1) % 10]
+        z.quads += non_solide([Quad([(a[0], 40, a[1]), (b[0], 40, b[1]), (1000, 40, 12800), (1000, 40, 12800)], (0, 1, 0), TEX["eau"])])
     for x in (800, 1170):
         z.quads += bloc(x, x + 30, 160, 520, 12785, 12815, B_)
     z.quads += toit_deux_pans(780, 1220, 12600, 13000, 520, 120, R("tuiles"), B_, faite="x", debord=20)
     # Clôtures le long du chemin
     z.quads += piquets(-700, 12600, -700, 14200) + piquets(700, 13200, 700, 14200)
     z.objets += [
-        obj("E_MODEL_WOODEN_SIGNPOST", 420, 0, 13300, "bhvStaticObject", 0, 200),
+        panneau(420, 0, 13300),
         obj("E_MODEL_TOAD", 600, 0, 11000, "bhvToadMessage", 137 << 24, 270),      # le Toad de la course
         obj("E_MODEL_BUBBLY_TREE", -1600, 0, 13300, "bhvTree"),
         obj("E_MODEL_BUBBLY_TREE", 2300, 0, 12800, "bhvTree"),
@@ -455,9 +490,11 @@ def relais(z):
         obj("E_MODEL_BUBBLY_TREE", 2800, 0, 9400, "bhvTree"),
     ]
     # Le départ de la course contre la montre : une dalle ronde avec un fanion, à côté du Toad
-    z.quads += prisme(950, 11500, 150, 0, 24, R("paves"), n=10)
-    z.objets.append(obj("E_MODEL_KOOPA_FLAG", 1120, 24, 11500, "bhvStaticObject"))
-    DONNEES["depart_course"] = (950, 24, 11500)
+    # (devant l'écurie, pas sous son mur du fond)
+    DX, DZ = 450, 11850
+    z.quads += prisme(DX, DZ, 150, 0, 24, R("paves"), n=10)
+    z.objets.append(obj("E_MODEL_KOOPA_FLAG", DX + 170, 24, DZ, "bhvKoopaFlag"))
+    DONNEES["depart_course"] = (DX, 24, DZ)
     DONNEES["panneau_relais"] = (420, 13300)
     DONNEES["toad_course"] = (600, 11000)
     # pièces : une sur chaque botte de foin, couronne autour du puits, toit de l'écurie
@@ -547,7 +584,7 @@ def champs(z):
         obj("E_MODEL_BUBBLY_TREE", 4600, 0, 8200, "bhvTree"),
         obj("E_MODEL_BUBBLY_TREE", -1200, 0, -600, "bhvTree"),
         obj("E_MODEL_BUBBLY_TREE", 1500, 0, 600, "bhvTree"),
-        obj("E_MODEL_WOODEN_SIGNPOST", -500, 0, 1400, "bhvStaticObject", 0, 90),
+        panneau(-500, 0, 1400),
     ]
     DONNEES["panneau_ferme"] = (-500, 1400)
     # pièces : sur le toit de la grange, au sommet du silo, dans le blé
@@ -640,7 +677,7 @@ def gorges(z):
     for (x0, x1, y) in ((PX - 750, PX - 470, -600), (PX - 1180, PX - 920, -400), (PX - 760, PX - 520, -200)):
         z.quads += bloc(x0, x1, y - 60, y, GS - 230, GS, F, dessous=True)
         z.objets.append(obj("E_MODEL_YELLOW_COIN", (x0 + x1) // 2, y + 60, GS - 115, "bhvYellowCoin"))
-    z.objets.append(obj("E_MODEL_WOODEN_SIGNPOST", 420, 0, GS + 300, "bhvStaticObject", 0, 180))
+    z.objets.append(panneau(420, 0, GS + 300))
     DONNEES["panneau_gorges"] = (420, GS + 300)
     z.objets.append(obj("E_MODEL_TOAD", -620, 0, GS + 400, "bhvToadMessage", 134 << 24, 180))   # le Toad du pont
     DONNEES["cascade_grotte"] = ((TX0 + TX1) // 2, TY0, -3000)
@@ -703,7 +740,7 @@ def foret(z):
         obj("E_MODEL_GOOMBA", 1400, 0, -6400, "bhvGoomba"),
         obj("E_MODEL_GOOMBA", -900, 0, -9000, "bhvGoomba"),
         obj("E_MODEL_GOOMBA", 1700, 0, -10400, "bhvGoomba", 0x00010000),
-        obj("E_MODEL_WOODEN_SIGNPOST", 750, 0, -3600, "bhvStaticObject", 0, 160),
+        panneau(750, 0, -3600),
     ]
     DONNEES["panneau_foret"] = (750, -3600)
     for (x, zz) in ((-5600, -6000), (4900, -4000), (5000, -10600), (-5500, -11300), (-3200, -11200), (3300, -11800),
@@ -729,7 +766,7 @@ def tour_de_guet(z):
     xm = (X0 + X1) // 2
     z.quads += bloc(X0, xm - 130, BAS - 40, HAUT, Z1 - EP, Z1, P)
     z.quads += bloc(xm + 130, X1, BAS - 40, HAUT, Z1 - EP, Z1, P)
-    z.quads += bloc(xm - 130, xm + 130, BAS + 300, HAUT, Z1 - EP, Z1, P)
+    z.quads += bloc(xm - 130, xm + 130, BAS + 300, HAUT, Z1 - EP, Z1, P, dessous=True)   # au-dessus de la porte
     # le pavé du rez-de-chaussée : une dalle de 12 au-dessus de la colline (au même niveau, l'herbe
     # et le pavé clignotaient)
     z.quads += bloc(X0 + EP, X1 - EP, BAS - 20, BAS + 12, Z0 + EP, Z1 - EP, R("paves"))
@@ -770,7 +807,7 @@ def tour_de_guet(z):
     DONNEES["arrivee_course"] = ((X0 + X1) // 2 + 300, HAUT, (Z0 + Z1) // 2 + 300)
     DONNEES["tour"] = {"x0": X0, "x1": X1, "z0": Z0, "z1": Z1, "haut": HAUT}
     # drapeau de la course au sommet
-    z.objets.append(obj("E_MODEL_KOOPA_FLAG", (X0 + X1) // 2 + 300, HAUT, (Z0 + Z1) // 2 + 300, "bhvStaticObject"))
+    z.objets.append(obj("E_MODEL_KOOPA_FLAG", (X0 + X1) // 2 + 300, HAUT, (Z0 + Z1) // 2 + 300, "bhvKoopaFlag"))
     # le petit sentier de la colline : quelques pièces
     pieces_ligne(z, (-1200, -12000), (-2000, -12200), 4)
     return corniches
@@ -839,7 +876,7 @@ def col(z):
     # Mur invisible au-dessus du rempart (on ne passe pas de l'autre côté)
     z.quads.append(Quad([(-XB, HR, REMPART_Z - 300), (XB, HR, REMPART_Z - 300), (XB, 9000, REMPART_Z - 300),
                          (-XB, 9000, REMPART_Z - 300)], (0, 0, 1), CO, visible=False))
-    z.objets.append(obj("E_MODEL_WOODEN_SIGNPOST", 700, Y0, REMPART_Z + 700, "bhvStaticObject", 0, 180))
+    z.objets.append(panneau(700, Y0, REMPART_Z + 700))
     DONNEES["panneau_porte"] = (700, REMPART_Z + 700)
     z.objets.append(obj("E_MODEL_TOAD", 2600, 0, -14800, "bhvToadMessage", 135 << 24, 200))   # le Toad du col
     DONNEES["porte_village"] = (0, Y0, REMPART_Z)
@@ -903,7 +940,7 @@ def auberge():
                      tex_plafond=R("bois"))
     # poutres au plafond, comptoir, tables et tabourets, cheminée
     for x in range(-900, 1000, 450):
-        z.quads += bloc(x - 40, x + 40, 820, 900, Z0, Z1, R("bois"))
+        z.quads += bloc(x - 40, x + 40, 820, 900, Z0, Z1, R("bois"), dessous=True)
     z.quads += bloc(-1100, -700, 0, 230, -300, 700, R("bois"))                       # le comptoir
     z.quads += bloc(-1100, -1000, 230, 700, -300, 700, R("bois"))                    # étagères
     for (x, zz) in ((200, 450), (-200, -350), (650, -400)):

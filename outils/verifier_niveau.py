@@ -311,7 +311,10 @@ def faces_retournees(tris, index, propres=None):
         # (devant et derrière dans le plein : une face cachée, sans importance)
         sauf = cy if abs(t.n[1]) > 0.5 else None      # face à plat : on ignore son plan
         av = _dans_le_plein(index, cx + t.n[0] * 12, cy + t.n[1] * 12, cz + t.n[2] * 12, sauf)
-        if av and _a_l_air(index, cx - t.n[0] * 12, cy - t.n[1] * 12, cz - t.n[2] * 12, sauf):
+        # (et encore dans le plein 30 plus loin : le haut d'un poteau caché dans l'épaisseur d'un toit
+        # n'est pas une face retournée)
+        if av and _dans_le_plein(index, cx + t.n[0] * 30, cy + t.n[1] * 30, cz + t.n[2] * 30, sauf) \
+                and _a_l_air(index, cx - t.n[0] * 12, cy - t.n[1] * 12, cz - t.n[2] * 12, sauf):
             res.append(t)
     return res
 
@@ -583,7 +586,7 @@ def _epaissir_une_passe(quads, Quad):
         # le dos se voit depuis l'autre côté : s'il y avait là une face (dos à dos, même plan, une
         # paroi entre deux salles), on garde sa texture
         tex_dos = _texture_dos(tris, q, n) or q.texture
-        neuf = [Quad(list(reversed(dos)), arr, tex_dos, surface=q.surface, sombre=q.sombre)]
+        neuf = [Quad(list(reversed(dos)), arr, tex_dos, surface=q.surface, sombre=q.sombre, visible=q.visible)]
         cx = sum(c[0] for c in coins) / 4.0
         cy = sum(c[1] for c in coins) / 4.0
         cz = sum(c[2] for c in coins) / 4.0
@@ -629,7 +632,10 @@ def _epaissir_une_passe(quads, Quad):
                     if y != a[1]:
                         d = y - a[1]
                         a, b, a2, b2 = [(c[0], c[1] + d, c[2]) for c in (a, b, a2, b2)]
-            neuf.append(Quad([a, b, b2, a2], tuple(round(v, 4) for v in m), q.texture, surface=q.surface, sombre=q.sombre))
+            # un mur invisible (limite du niveau) reste invisible une fois épaissi : sinon ses tranches
+            # se voyaient dans le ciel comme deux fils
+            neuf.append(Quad([a, b, b2, a2], tuple(round(v, 4) for v in m), q.texture, surface=q.surface, sombre=q.sombre,
+                             visible=q.visible))
         quads.extend(neuf)
         faits += 1
         # la face dos à dos que ce mur recouvre est maintenant dans son épaisseur : invisible
@@ -706,6 +712,11 @@ def bords_sans_epaisseur(tris, index, pas=40, longueur_min=60):
         q = t.q
         if q.visible and not q.transparent and not getattr(q, "decal", False):
             vus.setdefault(id(q), q)
+    # le bord de la carte (le haut des collines qui ferment le niveau) : on ne le voit jamais
+    bx0 = min(t.bb[0] for t in tris if t.q.visible) if tris else 0
+    bx1 = max(t.bb[1] for t in tris if t.q.visible) if tris else 0
+    bz0 = min(t.bb[4] for t in tris if t.q.visible) if tris else 0
+    bz1 = max(t.bb[5] for t in tris if t.q.visible) if tris else 0
     res = []
     for q in vus.values():
         n = _normale_unite(q.normale)
@@ -728,6 +739,8 @@ def bords_sans_epaisseur(tris, index, pas=40, longueur_min=60):
             for j in range(k):
                 f = (j + 0.5) / k
                 pt = (a[0] + e[0] * f, a[1] + e[1] * f, a[2] + e[2] * f)
+                if min(abs(pt[0] - bx0), abs(pt[0] - bx1), abs(pt[2] - bz0), abs(pt[2] - bz1)) < 2:
+                    continue
                 attache = False
                 for t2 in index.colonne(pt[0], pt[2]):
                     if t2.q is q or not t2.q.visible:
@@ -747,8 +760,13 @@ def bords_sans_epaisseur(tris, index, pas=40, longueur_min=60):
                         # près) : le bord est enterré, on ne le voit pas
                         for so in (sonde, (pt[0] + m[0] * 4 + n[0] * 4, pt[1] + m[1] * 4 + n[1] * 4, pt[2] + m[2] * 4 + n[2] * 4)):
                             haut, _ = _coupes_verticales(index, so[0], so[1], so[2])
-                            if haut is not None and haut[1].n[1] > 0.01 and haut[0] - so[1] < 400 and haut[1].q is not q:
+                            if haut is not None and haut[1].n[1] > 0.01 and haut[0] - so[1] < 3000 and haut[1].q is not q:
                                 attache = True
+                if not attache and abs(n[1]) < 0.1:
+                    # le bas d'un mur posé sur un sol (le sol est juste devant, à la même hauteur)
+                    _, sol = _coupes_verticales(index, pt[0] + n[0] * 4, pt[1] + 1, pt[2] + n[2] * 4)
+                    if sol is not None and sol[1].n[1] > 0.5 and pt[1] + 1 - sol[0] <= 3:
+                        attache = True
                 if not attache:
                     # un « autocollant » (fenêtre, panneau peint) posé juste devant un mur ou un sol
                     dos = (pt[0] - n[0] * 3, pt[1] - n[1] * 3, pt[2] - n[2] * 3)
@@ -762,6 +780,92 @@ def bords_sans_epaisseur(tris, index, pas=40, longueur_min=60):
         if nu >= longueur_min:
             res.append((q, nu, ex))
     return res
+
+
+def dessous_ouverts(tris, index, pas=40, longueur_min=60, jeu=8, dessus=None):
+    """Volumes ouverts par en dessous : un bloc (créneau, corniche, parapet...) qui déborde dans le
+    vide sans face de dessous. Vu d'en bas, on voit le ciel à travers : le morceau « ne tient sur
+    rien ». On prend le bas de chaque face verticale visible ; juste derrière elle (dans le volume,
+    sous son dessus), la première face en dessous doit être son propre dessous ou un appui tout
+    près. Renvoie [(quad, longueur ouverte, point)].
+    dessus : un dict rempli avec {id(quad du dessus): (quad du dessus, hauteur du bas, quad de côté)}
+    pour chaque volume ouvert (de quoi le fermer)."""
+    vus = {}
+    index_vu = Index([t for t in tris if t.q.visible])     # le sol d'où l'on regarde : un vrai sol, pas le vide
+    for t in tris:
+        q = t.q
+        if q.visible and not q.transparent and not getattr(q, "decal", False) and abs(t.n[1]) < 0.1:
+            vus.setdefault(id(q), q)
+    res = []
+    for q in vus.values():
+        n = _normale_unite(q.normale)
+        coins = list(q.coins)
+        ymin = min(c[1] for c in coins)
+        ymax = max(c[1] for c in coins)
+        # une fenêtre peinte, un panneau collé contre un mur : pas un volume
+        cx = sum(c[0] for c in coins) / 4.0
+        cy = sum(c[1] for c in coins) / 4.0
+        cz = sum(c[2] for c in coins) / 4.0
+        dos = (cx - n[0] * 3, cy, cz - n[2] * 3)
+        if any(t2.q is not q and _dot(t2.n, n) > 0.99 and _sur_triangle(t2, dos, 2.5) for t2 in index_vu.colonne(dos[0], dos[2])):
+            continue
+        # une feuille à deux faces (voile, drapeau) : ce n'est pas un volume (les bords nus s'en occupent)
+        dos0 = (cx, cy, cz)
+        if any(t2.q is not q and _dot(t2.n, n) < -0.99 and _sur_triangle(t2, dos0, 1.0) for t2 in index_vu.colonne(cx, cz)):
+            continue
+        ouvert, ex = 0.0, None
+        for i in range(4):
+            a, b = coins[i], coins[(i + 1) % 4]
+            if abs(a[1] - ymin) > 0.5 or abs(b[1] - ymin) > 0.5:
+                continue
+            e = _sub(b, a)
+            l = math.sqrt(_dot(e, e))
+            if l < 1:
+                continue
+            k = max(1, min(30, int(l // pas)))
+            for j in range(k):
+                f = (j + 0.5) / k
+                # le mur continue plus bas (face découpée en morceaux) : ce n'est pas son bas
+                sous = (a[0] + e[0] * f, ymin - 2, a[2] + e[2] * f)
+                if any(t2.q is not q and t2.q.visible and _dot(t2.n, n) > 0.99 and _sur_triangle(t2, sous)
+                       for t2 in index_vu.colonne(sous[0], sous[2])):
+                    continue
+                o = (a[0] + e[0] * f - n[0] * 4, ymin + 1, a[2] + e[2] * f - n[2] * 4)
+                haut, bas = _coupes_verticales(index, o[0], o[1], o[2])
+                if haut is None or haut[1].n[1] <= 0.01 or haut[0] > ymax + 2:
+                    continue                    # pas sous le dessus de ce volume (une paroi de salle...)
+                if bas is not None and (bas[1].n[1] < -0.01 or o[1] - bas[0] <= jeu):
+                    continue                    # son dessous, ou posé sur quelque chose
+                # et on peut regarder ce trou d'en bas : devant la face, sous son bas, de l'air
+                # puis un sol (sinon, le bas est au ras du sol ou sous le terrain)
+                _, sol = _coupes_verticales(index_vu, o[0] + n[0] * 8, ymin - 1, o[2] + n[2] * 8)
+                if sol is None or sol[1].n[1] < 0.01 or ymin - sol[0] <= jeu:
+                    continue
+                ouvert += l / k
+                ex = ex or o
+                if dessus is not None and haut[1].n[1] > 0.7 and abs(haut[0] - ymax) < 3:
+                    # (seulement un dessus à plat, au ras du haut de la face : un vrai bloc ; une roue
+                    # couchée ou un toit en pente restent signalés, à corriger à la main)
+                    tq = haut[1].q
+                    if id(tq) not in dessus or dessus[id(tq)][1] > ymin:
+                        dessus[id(tq)] = (tq, ymin, q)
+        if ouvert >= longueur_min:
+            res.append((q, ouvert, ex))
+    return res
+
+
+def fermer_dessous(quads, Quad):
+    """Correction automatique des volumes ouverts par en dessous : on ajoute sous chacun la copie
+    de son dessus, posée à la hauteur de son bas et tournée vers le bas (texture des côtés).
+    Renvoie le nombre de dessous ajoutés."""
+    tris = _triangles(quads)
+    dessus = {}
+    dessous_ouverts(tris, Index(tris), longueur_min=0, dessus=dessus)
+    for (tq, y, cote) in dessus.values():
+        coins = [(c[0], y, c[2]) for c in reversed(list(tq.coins))]
+        # sans collision : on ne change rien au jeu (et pas de faux « passage bas » sous une rambarde)
+        quads.append(Quad(coins, (0, -1, 0), cote.texture, solide=False, sombre=cote.sombre))
+    return len(dessus)
 
 
 RE_OBJ = re.compile(r"OBJECT\(([A-Z0-9_]+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),.*?,\s*(\w+)\),")
@@ -816,7 +920,9 @@ def verifier_zone(nom, z, quads):
     bas = passages_bas(tris)
     ign = sols_ignores(tris, index)
     une_face, minces = murs_minces(tris)
-    nus = bords_sans_epaisseur(tris, Index(tris))
+    index_tous = Index(tris)
+    nus = bords_sans_epaisseur(tris, index_tous)
+    ouverts = dessous_ouverts(tris, index_tous)
     objs = objets_mal_places(z.objets, index_solide)
     lignes = ["== %s, zone %d : %d triangles (%d solides)" % (nom, z.index, len(tris), len(solides))]
     lignes.append("-- %d faces superposées (clignotent)" % len(sup))
@@ -843,13 +949,16 @@ def verifier_zone(nom, z, quads):
     lignes.append("-- %d faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)" % len(nus))
     for (q, l, pt) in sorted(nus, key=lambda v: -v[1]):
         lignes.append("   %s  %s  (%d de bord nu, vers %d %d %d)" % (q.texture, _lieu_q(q), l, pt[0], pt[1], pt[2]))
+    lignes.append("-- %d volumes ouverts par en dessous (on voit le ciel au travers)" % len(ouverts))
+    for (q, l, pt) in sorted(ouverts, key=lambda v: -v[1]):
+        lignes.append("   %s  %s  (%d de bas ouvert, vers %d %d %d)" % (q.texture, _lieu_q(q), l, pt[0], pt[1], pt[2]))
     lignes.append("-- %d objets mal placés" % len(objs))
     for (mo, co, x, y, zz, quoi) in objs:
         lignes.append("   %s (%s) en %d %d %d : %s" % (mo, co, x, y, zz, quoi))
-    resume = "%s zone %d : %d superposées, %d retournées, %d chevauchements, %d passages bas, %d sols ignorés, %d murs à une face, %d murs minces, %d bords nus, %d objets mal placés" % (
-        nom, z.index, len(sup), len(ret), len(chev), len(bas), len(ign), len(une_face), len(minces), len(nus), len(objs))
+    resume = "%s zone %d : %d superposées, %d retournées, %d chevauchements, %d passages bas, %d sols ignorés, %d murs à une face, %d murs minces, %d bords nus, %d dessous ouverts, %d objets mal placés" % (
+        nom, z.index, len(sup), len(ret), len(chev), len(bas), len(ign), len(une_face), len(minces), len(nus), len(ouverts), len(objs))
     carte(nom, z, tris, sup, ret, chev, objs)
-    return lignes, resume, (len(sup), len(ret), len(chev), len(bas), len(ign), len(une_face), len(minces), len(nus), len(objs))
+    return lignes, resume, (len(sup), len(ret), len(chev), len(bas), len(ign), len(une_face), len(minces), len(nus), len(ouverts), len(objs))
 
 
 def carte(nom, z, tris, sup, ret, chev, objs):
