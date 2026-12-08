@@ -17,7 +17,8 @@ Les portes de retour (à l'intérieur des salles) sont toutes des portes de bois
 ## Le château, étage par étage
 ```
 2e étage ......... (prévu) un grand niveau-tableau de fin, ~60 étoiles
-1er étage ........ salle d'essai 2 (salle ronde) → (prévu) un niveau, ~40 étoiles
+1er étage ........ Salon des Voyageurs (salle ronde) : relié au village par un tableau
+                   (prévu) un niveau, ~40 étoiles, par un tableau du salon
 Rez-de-chaussée .. Grande Galerie (3 tableaux + 4 salles), Tour, Arsenal, salle secrète
                    4e tableau de la galerie : la Mine de Cristal (25 étoiles)
 Sous-sol ......... salle d'essai 3 (salle de l'est) → (prévu) un niveau, ~30 étoiles
@@ -50,7 +51,7 @@ qu'il y ait toujours quelque chose de nouveau à ouvrir.
 |---|---|---|---|
 | 4e tableau de la galerie (mur est, en face des Collines) | **la Mine de Cristal** : carreau de la mine dehors, galeries dessous ; voir [`mine_conception.md`](mine_conception.md) | grand niveau, sélecteur de missions | 7 |
 | Sous-sol (salle d'essai 3) | un niveau aquatique ou des égouts du château | grand niveau, sélecteur d'étoiles | 7 |
-| 1er étage (salle d'essai 2, salle ronde) | une horlogerie, ou une bibliothèque géante | grand niveau, sélecteur d'étoiles | 7 |
+| 1er étage (Salon des Voyageurs, salle ronde) | une horlogerie, ou une bibliothèque géante | grand niveau, sélecteur d'étoiles | 7 |
 | 2e étage | un niveau de fin dans le ciel (la suite de la Tour) | grand niveau, sélecteur d'étoiles | 7 |
 | Bout de la route (portail) | le village au pied du château | niveau moyen | 3 à 5 |
 
@@ -81,5 +82,5 @@ niveaux du sous-sol et du 1er étage.
 
 ## Commandes utiles
 - `/etage haut`, `/etage bas` : monter ou descendre d'un étage ; `/etage sous-sol`, `rdc`, `1`, `2` : aller à un étage.
-- `/porte galerie|tour|arsenal|route|essai2|essai3` : aller devant une des nouvelles portes.
+- `/porte galerie|tour|arsenal|route|salon|essai3` : aller devant une des nouvelles portes.
 - `/niveau iles|glacier|bonbons|fontaine` : aller dans un niveau.

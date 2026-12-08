@@ -246,7 +246,8 @@ end
 
 -- Les tableaux de la mairie
 local VERS_MAIRIE = {
-    chateau = function() warp_to_level(LEVEL_CASTLE, 1, 0) end,
+    -- le tableau du château mène au Salon des Voyageurs (annexes, zone 2), devant son tableau du village
+    chateau = function() warp_to_warpnode(LEVEL_ANNEXES, 2, 0, 0x0B) end,
     fete = function() warp_to_warpnode(LEVEL_FETE, 1, 0, 0x0A) end,
     labyrinthe = function() warp_to_warpnode(LEVEL_LABYRINTHE, 1, 0, 0x0A) end,
 }
@@ -263,6 +264,15 @@ local function tableaux_mairie(m)
             plonger(m, VERS_MAIRIE[t.nom])
             return
         end
+    end
+end
+
+-- Le tableau du village, au fond du Salon des Voyageurs (SALON dans outils/generer_salle.py) :
+-- il ramène dans la mairie, devant le tableau du château.
+local TABLEAU_SALON = { axe = "z", plan = -2000, sens = 1, u0 = -280, u1 = 280, v0 = 250, v1 = 930, mode = "mur" }
+local function tableau_salon(m)
+    if touche_tableau(m, TABLEAU_SALON) then
+        plonger(m, function() warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0B) end)
     end
 end
 
@@ -784,6 +794,8 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     if plongeon_update(m) then return end
     if niv == LEVEL_VILLAGE and zone == 3 then
         tableaux_mairie(m)
+    elseif niv == LEVEL_ANNEXES and zone == 2 then
+        tableau_salon(m)
     elseif fete then
         poser_fete()
         regler_etoiles(ETOILES_FETE)

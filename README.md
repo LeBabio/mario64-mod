@@ -78,8 +78,15 @@ La porte du fond de la **cour** (derrière la fontaine, **12 étoiles**) mène *
 
 ![La route, ses collines, la buse ouest, la grotte de la rivière et les tableaux peints](docs/route_grotte.jpg)
 
-### Les salles d'essai (portes à valider)
-Deux portes mènent encore à des **salles vides**, pour choisir l'emplacement de futures pièces : `/porte essai2` (1er étage, salle ronde aux nuages, à droite du tableau) et `/porte essai3` (sous-sol, salle de l'est, près du bassin).
+### Le Salon des Voyageurs (1er étage, salle ronde)
+Dans la salle ronde aux nuages du 1er étage, à droite du tableau, une porte de bois reste **fermée de l'autre côté** (« on entend un feu crépiter derrière... »). Pour l'ouvrir, il faut venir **du village** : le tableau **« Le Château de Peach »** de la mairie de Bourg-Champignon mène dans ce salon. Dès qu'on y est arrivé une fois, la porte du château est déverrouillée pour de bon (une fois par fichier de sauvegarde).
+
+Le salon : parquet et tapis royal, une cheminée où crépite un feu, deux fauteuils, des étagères de bois qu'on peut escalader, et au fond, entre deux colonnes, le grand tableau de **Bourg-Champignon** vu du lac (cadre doré). On saute dedans pour **revenir dans la mairie**, devant le tableau du château. La porte ramène dans la salle ronde du château.
+
+![Le Salon des Voyageurs](docs/salon_voyageurs.jpg)
+
+### La salle d'essai (porte à valider)
+Une porte mène encore à une **salle vide**, pour choisir l'emplacement d'une future pièce : `/porte essai3` (sous-sol, salle de l'est, près du bassin).
 
 ![L'Arsenal des Bob-ombs et la route du château](docs/arsenal_route.png)
 
@@ -245,7 +252,7 @@ Ces étoiles utilisent les places libres de « Bowser des ténèbres » (n°2 à
 ### Les tableaux de la mairie (13 étoiles)
 Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur tableau. On saute dedans, comme au château :
 
-- **« Le Château de Peach »** ramène dans le hall du château.
+- **« Le Château de Peach »** mène au **Salon des Voyageurs**, au 1er étage du château (voir plus haut) : c'est la seule façon d'ouvrir sa porte. Le tableau du village, au fond du salon, ramène à la mairie.
 - **« La Fête Foraine »** (8 étoiles) : une fête au crépuscule, dans un enclos de palissades. L'arche du sud ramène à la mairie. Une étoile par attraction, chacune avec une façon différente de la gagner :
 
 | Étoile | Comment |
@@ -336,7 +343,7 @@ Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 | `/secret pos` | Affiche la position et l'angle de Mario |
 | `/aile 1` à `/aile 5` | Va dans une salle de l'aile : 1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour |
 | `/niveau iles`, `/niveau glacier`, `/niveau bonbons` ou `/niveau fontaine` | Va directement dans un des nouveaux niveaux |
-| `/porte galerie`, `/porte tour`, `/porte arsenal`, `/porte route`, `/porte essai2`, `/porte essai3` | Va devant une des nouvelles portes du château |
+| `/porte galerie`, `/porte tour`, `/porte arsenal`, `/porte route`, `/porte salon`, `/porte essai3` | Va devant une des nouvelles portes du château |
 | `/etage haut`, `/etage bas` | Monte ou descend d'un étage du château |
 | `/etage sous-sol`, `/etage rdc`, `/etage 1`, `/etage 2` | Va directement à un étage du château |
 
@@ -443,7 +450,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, les salles d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route (fermé sous 30 étoiles), monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 13 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, le Salon des Voyageurs (porte fermée, puis ouverte après l'arrivée par le tableau du village), la salle d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route (fermé sous 30 étoiles), monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 13 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour ne lancer qu'une partie des étapes, mets `FILTRE_TESTS = "route : "` (par exemple) au début du fichier.
 

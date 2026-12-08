@@ -94,7 +94,7 @@ TEXTURES_BONBONS = ["biscuit", "chocolat", "glacage_rose", "creme", "sucre_orge"
 for _n in TEXTURES_BONBONS:
     TEXTURES_PERSO["b_" + _n] = ("levels/bonbons/%s.rgba16" % _n, 64, 64)
 # Les tableaux peints (outils/peindre_tableaux.py) : 128 x 128, en 4 carreaux de 64 x 64.
-for _n in ["iles", "glacier", "bonbons", "mine"]:
+for _n in ["iles", "glacier", "bonbons", "mine", "village"]:
     for _i in range(4):
         TEXTURES_PERSO["tableau_%s_%d" % (_n, _i)] = ("levels/galerie/tableau_%s_%d.rgba16" % (_n, _i), 64, 64)
 # La Mine de Cristal : textures dessinées par outils/dessiner_textures.py (64x64).
@@ -1745,17 +1745,78 @@ def grotte_riviere():
     return z
 
 
+# Le Salon des Voyageurs (annexes, zone 2) : on y arrive par le tableau « château » de la mairie
+# du village. Sa porte du château (étage, salle ronde) reste fermée tant qu'on n'est pas venu du
+# village ; le grand tableau du village, au fond, y ramène (main.lua, village_tableaux.lua).
+SALON = {"x0": -1100, "x1": 1100, "z0": -2000, "z1": 600, "haut": 1000,
+         "tableau": (0, 250, 560, 680)}          # centre, bas, largeur, hauteur (mur nord)
+NOEUD_SALON = 0x0B                               # arrivée devant le tableau
+
+
+def salon_voyageurs():
+    """Un petit salon chaleureux : parquet et tapis, cheminée qui crépite, fauteuils, étagères,
+    et le grand tableau de Bourg-Champignon (cadre doré) sur le mur du fond."""
+    s = SALON
+    z = Zone(2, spawn=(0, 0, 0, 180), warps_defaut=False, musique="SEQ_LEVEL_INSIDE_CASTLE",
+             ambiante=(0x78, 0x6A, 0x5C), diffuse=(0xFF, 0xEC, 0xD0))
+    BOIS, PL, TAP, BRI, COR, OR = TEX["plafond"], TEX["planches_tour"], TEX["tapis"], TEX["brique"], TEX["corniche"], "r_or"
+    z.quads += piece(s["x0"], s["x1"], 0, s["haut"], s["z0"], s["z1"], ouvertures=[("S", 0, 0)],
+                     tex_sol=PL, tex_mur=TEX["mur"], tex_plafond=BOIS)
+    z.porte("S", 0, 0, s["z1"], 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
+    z.warps.append(RETOUR_CHATEAU)
+    # Lambris bas tout autour (décor collé aux murs, non solide)
+    for q in (bloc(s["x0"], s["x1"], 0, 160, s["z0"], s["z0"] + 12, BOIS),
+              bloc(s["x0"], s["x0"] + 12, 0, 160, s["z0"], s["z1"], BOIS),
+              bloc(s["x1"] - 12, s["x1"], 0, 160, s["z0"], s["z1"], BOIS)):
+        for qq in q:
+            qq.solide = False
+        z.quads += q
+    # Le grand tableau du village
+    c, b, l, h = s["tableau"]
+    z.quads += tableau("N", s["z0"], c, b, l, h, "tableau_village", cadre=OR)
+    # Tapis royal au centre (plat, collé au sol)
+    z.quads += bloc(-450, 450, 0, 6, -1500, 100, TAP)
+    # Cheminée contre le mur est : deux jambages, un manteau, une hotte ; une grille basse devant le feu
+    zc = -700
+    z.quads += bloc(s["x1"] - 220, s["x1"], 0, 520, zc - 300, zc - 200, BRI)
+    z.quads += bloc(s["x1"] - 220, s["x1"], 0, 520, zc + 200, zc + 300, BRI)
+    z.quads += bloc(s["x1"] - 250, s["x1"], 520, 590, zc - 330, zc + 330, COR, dessous=True)
+    z.quads += bloc(s["x1"] - 180, s["x1"], 590, s["haut"], zc - 260, zc + 260, BRI)
+    z.quads += bloc(s["x1"] - 240, s["x1"] - 200, 0, 90, zc - 200, zc + 200, OR)
+    z.objets.append(obj("E_MODEL_RED_FLAME", s["x1"] - 90, 0, zc, "bhvFlame"))
+    # Deux fauteuils tournés vers la cheminée, et un guéridon entre eux
+    for fz in (zc - 330, zc + 330):
+        z.quads += bloc(420, 640, 0, 130, fz - 110, fz + 110, TAP)                  # assise
+        z.quads += bloc(420, 470, 130, 330, fz - 110, fz + 110, TAP)                # dossier
+        z.quads += bloc(470, 640, 130, 200, fz - 110, fz - 80, BOIS)                # accoudoirs
+        z.quads += bloc(470, 640, 130, 200, fz + 80, fz + 110, BOIS)
+    z.quads += bloc(560, 700, 0, 160, zc - 70, zc + 70, BOIS)
+    # Étagères contre le mur ouest (on peut grimper de l'une à l'autre)
+    for (za, zb, haut) in ((-1800, -1400, 500), (-1250, -850, 700), (-700, -300, 500)):
+        z.quads += bloc(s["x0"], s["x0"] + 160, 0, haut, za, zb, PL)
+        for y in range(150, haut, 150):                                           # tablettes
+            z.quads += [qq for qq in bloc(s["x0"] + 160, s["x0"] + 180, y - 12, y, za, zb, BOIS, dessous=True)
+                        if qq.normale != (-1, 0, 0)]
+    # Deux colonnes de part et d'autre du tableau
+    for x in (-500, 500):
+        z.quads += bloc(x - 60, x + 60, 0, s["haut"], s["z0"], s["z0"] + 120, TEX["pierre"])
+    # Arrivée depuis la mairie : devant le tableau, dos à lui
+    z.warps.append("WARP_NODE(0x%02X, %s, 0x02, 0x%02X, WARP_NO_CHECKPOINT),"
+                   % (NOEUD_SALON, numero("LEVEL_ANNEXES"), NOEUD_SALON))
+    z.objets.append(obj("MODEL_NONE", 0, 0, s["z0"] + 500, "bhvInstantActiveWarp", NOEUD_SALON << 16, 0))
+    return z
+
+
 def annexes():
     """Les annexes du château, derrière les portes ajoutées hors de l'aile : l'Arsenal des Bob-ombs
-    (zone 1), deux salles d'essai vides pour valider des emplacements (zones 2 et 3), la route
+    (zone 1), le Salon des Voyageurs (zone 2), une salle d'essai vide (zone 3), la route
     à l'extérieur du château (zone 4) et la grotte secrète de la rivière (zone 5). Chaque porte ramène devant sa porte du château."""
-    zones = [arsenal()]
-    for i, mur in ((2, TEX["pierre"]), (3, TEX["roche"])):
-        z = Zone(i, spawn=(0, 0, 0, 180), warps_defaut=False)
-        z.quads += piece(-900, 900, 0, 800, -1800, 600, ouvertures=[("S", 0, 0)], tex_mur=mur)
-        z.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
-        z.warps.append(RETOUR_CHATEAU)
-        zones.append(z)
+    zones = [arsenal(), salon_voyageurs()]
+    z = Zone(3, spawn=(0, 0, 0, 180), warps_defaut=False)
+    z.quads += piece(-900, 900, 0, 800, -1800, 600, ouvertures=[("S", 0, 0)], tex_mur=TEX["roche"])
+    z.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
+    z.warps.append(RETOUR_CHATEAU)
+    zones.append(z)
     zones.append(route())
     zones.append(grotte_riviere())
     ecrire_niveau("annexes", "LEVEL_ANNEXES", zones)

@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces) et la Mine de Cristal (quatrième tableau, 25 étoiles : un grand niveau en deux parties, 7 étoiles en format libre, sans sélecteur). 31 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|mine|fontaine, /porte galerie|tour|arsenal|route|essai2|essai3, /etage haut|bas|sous-sol|rdc|1|2
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces) et la Mine de Cristal (quatrième tableau, 25 étoiles : un grand niveau en deux parties, 7 étoiles en format libre, sans sélecteur). 31 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|mine|fontaine, /porte galerie|tour|arsenal|route|salon|essai3, /etage haut|bas|sous-sol|rdc|1|2
 
 ---------------------------------------------------------------------------
 -- Objets posés par le mod : le jeu les crée en copiant l'orientation de Mario
@@ -173,7 +173,8 @@ PORTES = {
       modele = E_MODEL_CASTLE_METAL_DOOR, etoiles = 20, vers = { LEVEL_GALERIE, 5 } },
     { cle = "arsenal", nom = "L'Arsenal des Bob-ombs", niveau = LEVEL_CASTLE, zone = 1,
       x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 1 } },
-    { cle = "essai2", nom = "Salle d'essai 2 : étage, salle ronde", niveau = LEVEL_CASTLE, zone = 2,
+    -- Le Salon des Voyageurs : fermé de l'intérieur tant qu'on n'y est pas arrivé par le tableau du village.
+    { cle = "salon", nom = "le Salon des Voyageurs", niveau = LEVEL_CASTLE, zone = 2, verrou = true,
       x = -2570, y = 1203, z = 2493, angle = 120, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 2 } },
     { cle = "essai3", nom = "Salle d'essai 3 : sous-sol, salle de l'est", niveau = LEVEL_CASTLE, zone = 3,
       x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 3 } },
@@ -216,6 +217,11 @@ end
 
 local function fichier()
     return get_current_save_file_num() - 1
+end
+
+-- Le Salon des Voyageurs est ouvert (on y est arrivé une fois par le tableau de la mairie).
+local function salon_ouvert()
+    return mod_storage_load("salon_voyageurs_" .. fichier()) == "1"
 end
 
 local function a_le_bit(flags, bit)
@@ -515,6 +521,14 @@ local function allow_interact(m, o, interactType)
         return false
     end
     local p = porte_de(o)
+    if p ~= nil and p.verrou and not salon_ouvert() then
+        if delaiMessage == 0 then
+            djui_popup_create("La porte est fermée de l'autre côté.\nOn entend un feu crépiter derrière...", 2)
+            son(m, SOUND_MENU_CAMERA_BUZZ)
+            delaiMessage = 150
+        end
+        return false
+    end
     if p ~= nil then
         if ouverture == nil then
             ouverture = { porte = p, obj = o, t = 0 }
@@ -1373,6 +1387,13 @@ local function annoncer_salle(niv, zone)
             djui_popup_create("La route du château" .. ((not trouvee) and "\nLa rivière cache un secret..." or ""), 3)
         elseif zone == 5 then
             annonce("La grotte de la rivière", COURSE_SA, { ETOILE_GROTTE })
+        elseif zone == 2 then
+            if not salon_ouvert() then
+                mod_storage_save("salon_voyageurs_" .. fichier(), "1")
+                djui_popup_create("Le Salon des Voyageurs\nTu as déverrouillé la porte du château !", 4)
+            else
+                djui_popup_create("Le Salon des Voyageurs", 2)
+            end
         else
             djui_popup_create((p and p.nom or "Salle d'essai") .. "\n(salle vide : emplacement à valider)", 3)
         end
@@ -1655,7 +1676,7 @@ hook_chat_command("niveau", "[iles|glacier|bonbons|mine|fontaine] Aller dans un 
 end)
 
 -- Aller devant une des nouvelles portes du château (pour vérifier leur emplacement).
-hook_chat_command("porte", "[galerie|tour|arsenal|route|essai2|essai3] Aller devant une des nouvelles portes du château", function(msg)
+hook_chat_command("porte", "[galerie|tour|arsenal|route|salon|essai3] Aller devant une des nouvelles portes du château", function(msg)
     for _, p in ipairs(PORTES) do
         if msg == p.cle then
             retour = p
@@ -1663,7 +1684,7 @@ hook_chat_command("porte", "[galerie|tour|arsenal|route|essai2|essai3] Aller dev
             return true
         end
     end
-    djui_chat_message_create("Utilisation : /porte galerie, tour, arsenal, route, essai2 ou essai3")
+    djui_chat_message_create("Utilisation : /porte galerie, tour, arsenal, route, salon ou essai3")
     return true
 end)
 

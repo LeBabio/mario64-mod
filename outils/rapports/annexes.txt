@@ -17,7 +17,7 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== annexes, zone 2 : 88 triangles (82 solides)
+== annexes, zone 2 : 464 triangles (384 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu

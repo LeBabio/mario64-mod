@@ -576,10 +576,58 @@ def l_mairie():
     return finir(im, 39)
 
 
+def village():
+    """Bourg-Champignon vu du lac : les remparts, les maisons colorées, le clocher, le moulin à eau
+    (le tableau du Salon des Voyageurs, au château, qui ramène à la mairie du village)."""
+    im = degrade((95, 165, 240), (215, 238, 255))
+    d = ImageDraw.Draw(im)
+    nuage(d, 110, 80, 100)
+    nuage(d, 390, 120, 80)
+    # les collines, puis le lac au premier plan
+    d.ellipse([-220, 250, 320, 560], fill=(100, 175, 80))
+    d.ellipse([200, 240, 760, 560], fill=(85, 160, 70))
+    # les remparts et la porte
+    d.rectangle([20, 300, 492, 400], fill=(205, 195, 175))
+    for x in range(24, 492, 30):
+        d.rectangle([x, 288, x + 16, 302], fill=(205, 195, 175))
+    d.rectangle([20, 380, 492, 400], fill=(175, 165, 148))
+    # les maisons (crépi rose, jaune, bleu, vert ; toits d'ardoise et de tuiles)
+    maisons = ((60, 250, (235, 170, 170), (80, 90, 120)), (120, 240, (240, 215, 130), (190, 80, 60)),
+               (300, 245, (160, 190, 230), (80, 90, 120)), (360, 235, (170, 215, 160), (190, 80, 60)),
+               (420, 250, (240, 215, 130), (80, 90, 120)))
+    for (x, y, mur, toit) in maisons:
+        d.rectangle([x - 26, y, x + 26, 300], fill=mur)
+        d.polygon([(x - 34, y + 2), (x + 34, y + 2), (x, y - 34)], fill=toit)
+        d.rectangle([x - 8, y + 18, x + 8, y + 34], fill=(70, 90, 140))
+    # le clocher (et son cadran), la mairie
+    d.rectangle([210, 110, 262, 300], fill=(225, 215, 195))
+    d.rectangle([250, 110, 262, 300], fill=(195, 185, 165))
+    d.polygon([(200, 112), (272, 112), (236, 30)], fill=(80, 90, 120))
+    d.ellipse([220, 140, 252, 172], fill=(250, 245, 230), outline=(120, 100, 60), width=3)
+    d.line([(236, 156), (236, 144)], fill=(40, 40, 40), width=2)
+    d.line([(236, 156), (246, 156)], fill=(40, 40, 40), width=2)
+    d.line([(236, 30), (236, 10)], fill=(90, 90, 90), width=2)
+    d.polygon([(236, 10), (262, 16), (236, 22)], fill=(220, 50, 50))
+    # le lac, le moulin à eau et sa roue
+    d.rectangle([0, 400, G, G], fill=(70, 130, 210))
+    for y in range(415, G, 22):
+        d.line([(30 + (y * 7) % 60, y), (120 + (y * 7) % 60, y)], fill=(150, 195, 245), width=2)
+        d.line([(300 + (y * 5) % 80, y), (400 + (y * 5) % 80, y)], fill=(150, 195, 245), width=2)
+    d.rectangle([420, 330, 500, 410], fill=(150, 100, 60))
+    d.polygon([(412, 332), (508, 332), (460, 290)], fill=(190, 80, 60))
+    d.ellipse([370, 340, 450, 420], outline=(110, 70, 40), width=8)
+    for k in range(8):
+        a = k * math.pi / 4
+        d.line([(410, 380), (410 + 40 * math.cos(a), 380 + 40 * math.sin(a))], fill=(110, 70, 40), width=4)
+    # une barque
+    d.polygon([(130, 460), (220, 460), (205, 478), (145, 478)], fill=(140, 90, 50))
+    return finir(im, 40)
+
+
 TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons, "mine": mine, "verger": verger,
             "chateau": chateau, "fete": fete, "labyrinthe": labyrinthe,
             "l_vestibule": l_vestibule, "l_marine": l_marine, "l_dunes": l_dunes, "l_cimes": l_cimes, "l_nuit": l_nuit,
-            "l_atelier": l_atelier, "l_chef": l_chef, "l_crypte": l_crypte, "l_mairie": l_mairie}
+            "l_atelier": l_atelier, "l_chef": l_chef, "l_crypte": l_crypte, "l_mairie": l_mairie, "village": village}
 DOSSIERS = {"verger": os.path.join(RACINE, "levels", "route")}
 for _n in ("chateau", "fete", "labyrinthe"):
     DOSSIERS[_n] = os.path.join(RACINE, "levels", "village")

@@ -358,6 +358,17 @@ local ESSAIS = {  -- { niveau, zone, x et z de l'objet porte, x et z ou Mario re
 for i, e in ipairs(ESSAIS) do
     ajouter("aller vers annexe " .. i, function()
         warp_to_level(e[1], e[2], 0); return true end, dans(e[1], e[2]))
+    if i == 2 then
+        -- Le Salon des Voyageurs : fermé tant qu'on n'y est pas arrivé par le tableau de la mairie.
+        ajouter("salon : la porte du chateau est fermee avant la visite", porte_pos(e[3], e[4]),
+            function() return timer > 150 and dans(LEVEL_CASTLE, 2)() end, 300)
+        ajouter("salon : arrivee par le tableau de la mairie", function() warp_to_warpnode(LEVEL_ANNEXES, 2, 0, 0x0B); return true end,
+            function() return dans(LEVEL_ANNEXES, 2)() and math.abs(gMarioStates[0].pos.z + 1500) < 200 end, 600)
+        ajouter("salon : vue", function() return placer(0, 0, 0, 0x8000, ACT_IDLE) end, nil, 60)
+        ajouter("salon : le tableau du village ramene a la mairie", function() return placer(0, 400, -1960, 0, ACT_FREEFALL) end,
+            pres_de(-1300, -700, 300, LEVEL_VILLAGE, 3), 400)
+        ajouter("salon : retour au chateau", function() warp_to_level(e[1], e[2], 0); return true end, dans(e[1], e[2]))
+    end
     ajouter("porte annexe " .. i, porte_pos(e[3], e[4]), dans(LEVEL_ANNEXES, i))
     if i == 1 then
         -- Une caisse détruite sans que Mario passe dessus (par une Bob-omb) compte comme un secret.
@@ -977,7 +988,8 @@ ajouter("fete : l'arche du sud ramene a la mairie", function() return placer(0, 
         if dans_fete() then m.faceAngle.y = 0; if m.action ~= ACT_WALKING then set_mario_action(m, ACT_WALKING, 0) end; m.forwardVel = 20 end
         return dans_village(3)() and math.abs(m.pos.x + 1300) < 300 and math.abs(m.pos.z - 700) < 300
     end, 600)
-sauter_dans("tableaux : le tableau du chateau ramene au hall", -1740, 400, -700, LEVEL_CASTLE, 1)
+sauter_dans("tableaux : le tableau du chateau mene au Salon des Voyageurs", -1740, 400, -700, LEVEL_ANNEXES, 2)
+ajouter("tableaux : le salon s'ouvre sur le chateau", porte_noeud(0x0A), dans(LEVEL_CASTLE, 2), 600)
 ajouter("tableaux : retour a la mairie, devant la Galerie sans fin", function() warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0D); return true end,
     function() return dans_village(3)() and math.abs(gMarioStates[0].pos.x - 1300) < 200 end, 600)
 sauter_dans("tableaux : la mairie, tableau de la Galerie sans fin", 1740, 400, -700, LEVEL_LABYRINTHE, 1)
