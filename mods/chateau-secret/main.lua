@@ -178,7 +178,8 @@ PORTES = {
       x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 1 } },
     -- Le Salon des Voyageurs : fermé de l'intérieur tant qu'on n'y est pas arrivé par le tableau du village.
     { cle = "salon", nom = "le Salon des Voyageurs", niveau = LEVEL_CASTLE, zone = 2, verrou = true,
-      x = -2644, y = 1203, z = 2150, angle = 90, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 2 } },
+      -- (sur le pan de mur nu du nord-ouest de la salle ronde, loin de la porte à étoile du couloir ouest)
+      x = -2408, y = 1203, z = 896, angle = 60, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 2 } },
     { cle = "essai3", nom = "Salle d'essai 3 : sous-sol, salle de l'est", niveau = LEVEL_CASTLE, zone = 3,
       x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 3 } },
     { cle = "route", nom = "La route du château", niveau = LEVEL_CASTLE_COURTYARD, zone = 1,
@@ -967,19 +968,8 @@ local function position_etoile_bully(dans_bonbons)
     end
 end
 
--- Les anciennes Collines Sucrées (version 1) rangeaient leurs 5 étoiles dans le cours de la tour de
--- la casquette ailée (n°1 à 5). Ce niveau-là n'existe plus : on retire une fois ces étoiles orphelines.
-local migrationFaite = false
-local function migrer_anciennes_etoiles()
-    local cle = "migration_bonbons_v2_" .. fichier()
-    if mod_storage_load(cle) == "1" then return end
-    local flags = save_file_get_star_flags(fichier(), COURSE_TOTWC - 1)
-    if flags & 0x3E ~= 0 then
-        save_file_remove_star_flags(fichier(), COURSE_TOTWC - 1, 0x3E)
-        save_file_do_save(fichier(), true)
-    end
-    mod_storage_save(cle, "1")
-end
+-- (Il y avait ici une migration des anciennes Collines Sucrées, qui effaçait les étoiles n°1 à 5 de la
+-- tour de la casquette ailée. Ces places sont aujourd'hui celles de la Grand-Route : elle est retirée.)
 
 ---------------------------------------------------------------------------
 -- La Mine de Cristal
@@ -1486,6 +1476,7 @@ local function annoncer_salle(niv, zone)
         elseif zone == 2 then
             if not salon_ouvert() then
                 mod_storage_save("salon_voyageurs_" .. fichier(), "1")
+                save_file_set_flags(SAVE_FLAG_FILE_EXISTS)
                 djui_popup_create("Le Salon des Voyageurs\nTu as déverrouillé la porte du château !", 4)
             else
                 djui_popup_create("Le Salon des Voyageurs", 2)
@@ -1651,6 +1642,8 @@ local function mario_update(m)
     if verifPortes <= 0 then
         poser_portes()
         verifPortes = 30
+        -- un fichier de sauvegarde vide (effacé dans le menu) : le Salon redevient fermé
+        if fichier_vide() and salon_ouvert() then mod_storage_save("salon_voyageurs_" .. fichier(), "0") end
     end
     verifPortes = verifPortes - 1
 
@@ -1672,10 +1665,6 @@ local function mario_update(m)
     if verifPortes == 29 then
         CLES_NIVEAU.bonbons, CLES_NIVEAU.galerie, CLES_NIVEAU.mine = LEVEL_BONBONS, LEVEL_GALERIE, LEVEL_MINE
         poser_gaufrettes(niv, zone)
-        if not migrationFaite then
-            migrationFaite = true
-            migrer_anciennes_etoiles()
-        end
     end
     position_etoile_bully(niv == LEVEL_BONBONS)
     if niv == LEVEL_MINE then

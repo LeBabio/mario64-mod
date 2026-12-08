@@ -68,18 +68,14 @@ local function pres(m, p, r, dy)
     return dy == nil or math.abs(m.pos.y - p[2]) < dy
 end
 
--- Toutes les étoiles du niveau : sans sortie, et transparentes si elles sont déjà trouvées.
+-- Toutes les étoiles du niveau : sans sortie.
 local COMPORTEMENTS_ETOILE = { id_bhvStar, id_bhvStarSpawnCoordinates, id_bhvSpawnedStarNoLevelExit }
 local function regler_etoiles()
     for _, bhv in ipairs(COMPORTEMENTS_ETOILE) do
         local o = obj_get_first_with_behavior_id(bhv)
         while o ~= nil do
             o.oInteractionSubtype = o.oInteractionSubtype | INT_SUBTYPE_NO_EXIT
-            local idx = (o.oBehParams >> 24) & 0xFF
-            if ETOILES_VILLAGE[idx] ~= nil then
-                local voulu = etoile_village_trouvee(idx) and E_MODEL_TRANSPARENT_STAR or E_MODEL_STAR
-                if obj_has_model_extended(o, voulu) == 0 then obj_set_model_extended(o, voulu) end
-            end
+            -- (la couleur, dorée ou bleue : etoiles.lua)
             o = obj_get_next_with_same_behavior_id(o)
         end
     end

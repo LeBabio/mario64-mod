@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
 """
-Les deux tableaux du 1er étage du château (le château d'origine) :
+Les deux tableaux du 1er étage du château (le château d'origine). Une seule étoile chacun :
 
   - « La Nuit étoilée » (niveau 62) : le tableau aux étoiles du mur de briques, au pied de l'escalier
-    du 2e étage. Un ciel de nuit sur une mer de nuages bleus, comme sur la toile. 3 étoiles :
-      0. Sur le croissant de lune (au bout de l'escalier d'étoiles, au nord) ;
-      1. Les étoiles filantes (des étoiles qui vont et viennent, à l'ouest) ;
-      2. Les 8 pièces rouges.
+    du 2e étage. Un ciel de nuit sur une mer de nuages bleus. Sur le nuage d'arrivée, l'autel de la
+    casquette ailée et le tremplin en étoile (il ne lance que Mario ailé) ; dans le ciel, les sept
+    anneaux de la constellation de la Couronne, à traverser d'un seul vol, dans l'ordre. L'étoile se
+    pose alors sur le croissant de lune (voute_celeste.lua).
   - « La Mer de nuages » (niveau 63) : les deux tableaux de nuages qui encadrent celui de
-    Trempe-Sèche. On arrive à l'ouest par le tableau de gauche, à l'est par celui de droite, et le
-    ciel n'est pas tout à fait le même : par la gauche, un arc-en-ciel mène à l'île du couchant ; par
-    la droite, des nuages-ascenseurs montent à l'île du levant (posés par le Lua, voute_celeste.lua).
-    4 étoiles :
-      0. Au sommet de la tour de nuages ;
-      1. L'étoile du couchant (entrer par le tableau de gauche) ;
-      2. L'étoile du levant (entrer par le tableau de droite) ;
-      3. Les 8 pièces rouges.
+    Trempe-Sèche. Par la gauche (ouest) : l'arc-en-ciel, l'île du couchant, les nuages fondants et
+    l'autel du soleil (rallumer le soleil dissipe l'orage de la tour). Par la droite (est) : les
+    nuages-ascenseurs, l'île du levant, le pont des rafales et l'autel du vent (réveiller le vent fait
+    monter un courant d'air au sommet de la tour). Les deux ensemble : le courant d'air mène au jardin
+    des vents, et à l'étoile.
 Les positions utiles au Lua sont écrites dans donnees_ciel.lua. Repère : le nord est vers les z négatifs.
 """
 
@@ -29,7 +26,8 @@ from generer_salle import (Quad, Zone, rect, bloc, prisme, obj, _quad_uv, ecrire
                            vide_mortel)
 from aventure_route import non_solide, decouper
 
-TEXTURES_CIEL = ["nuage_nuit", "nuage_bleu", "nuage_blanc", "ciel", "etoile", "lune", "arc"]
+TEXTURES_CIEL = ["nuage_nuit", "nuage_bleu", "nuage_blanc", "ciel", "etoile", "lune", "arc", "orage", "couchant",
+                 "soleil"]
 for _n in TEXTURES_CIEL:
     G.TEXTURES_PERSO["n_" + _n] = ("levels/nuit/n_%s.rgba16" % _n, 64, 64)
     G.TAILLES_TEX["n_" + _n] = (64, 64)
@@ -206,20 +204,21 @@ def etoiles_decor(rnd, nombre, garder, tex):
 
 
 # ---------------------------------------------------------------------------
-# La Nuit étoilée
+# La Nuit étoilée : « La constellation endormie »
 # ---------------------------------------------------------------------------
+# Sur le grand nuage du milieu : un autel où flotte la casquette ailée, et le tremplin des étoiles,
+# qui ne lance que Mario ailé (comme un canon). Dans le ciel, sept anneaux d'étoiles dessinent une
+# couronne autour de la lune : il faut les traverser dans l'ordre, en volant, sans se poser (se poser
+# éteint la constellation). Quand elle brille, c'est pour de bon : l'étoile apparaît sur le croissant
+# de lune, qu'on n'atteint qu'en volant (et en se posant dessus).
 HUB = (0, 0, 240, 750)                     # le grand nuage du milieu (x, z, dessus, rayon)
-ESCALIER = [(0, -1150, 420), (450, -1700, 600), (0, -2250, 780), (-450, -2800, 960), (0, -3350, 1140),
-            (450, -3900, 1320)]
-LUNE = (0, -5250, 1500)
-FILANTES = [  # les étoiles filantes (centre, axe, amplitude, période, phase)
-    {"centre": (-1350, 300, 0), "axe": "z", "amplitude": 500, "periode": 200, "phase": 0.0},
-    {"centre": (-2150, 420, 0), "axe": "y", "amplitude": 200, "periode": 160, "phase": 0.25},
-    {"centre": (-2950, 540, 0), "axe": "z", "amplitude": 600, "periode": 220, "phase": 0.5},
-]
-COUCHANT_NUIT = (-4100, 0, 640, 600)
-NUAGES_EST = [(1350, 0, 330, 320), (2050, -600, 460, 320), (2350, -1450, 600, 340), (1900, -2250, 740, 320),
-              (1300, -2950, 880, 300)]
+TREMPLIN = (0, 300, 0, 300)                # x, y du dessus, z, rayon
+CASQUETTE = (0, 330, 480)                  # l'autel de la casquette ailée (x, y du dessus, z)
+ANNEAUX = [(0, 1600, -2000), (-2200, 1450, -3400), (-2600, 1250, -5600), (-600, 1400, -6800),
+           (1600, 1200, -5800), (2600, 1050, -3600), (1400, 900, -1800)]
+RAYON_ANNEAU = 450
+LUNE = (0, -4200, 1300)                     # x, z, y du dessus
+NUAGES_EST = [(1350, 0, 330, 320), (2050, -600, 460, 320), (2350, -1450, 600, 340)]
 
 
 def zone_nuit():
@@ -239,39 +238,45 @@ def zone_nuit():
     hx, hz, hy, hr = HUB
     z.quads += nuage(hx, hz, hy, hr, B, Nn, graine=4)
 
-    # au nord : l'escalier d'étoiles, puis la lune
-    for (k, (x, zz, y)) in enumerate(ESCALIER):
-        z.quads += etoile_plate(x, zz, 270, y - 60, y, E, angle=0.3 * k)
+    # le tremplin des étoiles (au milieu) et l'autel de la casquette ailée
+    tx, ty, tz, tr = TREMPLIN
+    z.quads += etoile_plate(tx, tz, tr, hy - 20, ty, E, angle=0.0)
+    cx, cy, cz = CASQUETTE
+    z.quads += etoile_plate(cx, cz, 160, hy - 20, cy, L, angle=0.6)
+    DONNEES["tremplin"] = {"x": tx, "y": ty, "z": tz, "r": tr - 60}
+    DONNEES["casquette"] = (cx, cy + 90, cz)
+
+    # les sept anneaux de la constellation (posés par le Lua), et des pièces qui guident d'un anneau
+    # au suivant
+    anneaux, prec = [], (tx, ty + 600, tz)
+    for (x, y, zz) in ANNEAUX:
+        yaw = int(math.degrees(math.atan2(x - prec[0], zz - prec[2]))) % 360    # dans le sens du vol
+        anneaux.append({"x": x, "y": y, "z": zz, "yaw": yaw})
+        for t in (0.3, 0.55, 0.8):
+            piece_j(z, prec[0] + (x - prec[0]) * t, prec[1] + (y - prec[1]) * t, prec[2] + (zz - prec[2]) * t)
+        prec = (x, y, zz)
+    DONNEES["anneaux"] = anneaux
+    DONNEES["rayon_anneau"] = RAYON_ANNEAU
+
+    # la lune, au milieu de la couronne : l'étoile y apparaît (le Lua la pose quand la constellation
+    # brille). On n'y arrive qu'en volant.
     lx, lz, ly = LUNE
-    z.quads += croissant(lx, lz, ly - 250, ly, 1000, 800, 420, L)
-    etoile(z, "nuit", 0, lx, ly + 200, lz + 690)                    # 0. sur le croissant de lune
-    z.objets.append(obj("E_MODEL_1UP", lx + 560, ly + 60, lz - 520, "bhv1Up"))
+    z.quads += croissant(lx, lz, ly - 250, ly, 900, 720, 380, L)
+    ETOILES["nuit"][0] = (lx, ly + 200, lz + 620)
+    z.objets.append(obj("E_MODEL_1UP", lx - 500, ly + 60, lz + 450, "bhv1Up"))
 
-    # à l'ouest : les étoiles filantes (acteurs du Lua) jusqu'au nuage du couchant
-    DONNEES["filantes"] = FILANTES
-    cx, cz, cy, cr = COUCHANT_NUIT
-    z.quads += nuage(cx, cz, cy, cr, B, Nn, graine=5)
-    etoile(z, "nuit", 1, cx, cy + 200, cz)                          # 1. les étoiles filantes
-
-    # à l'est : les nuages bleu nuit des pièces rouges
+    # à l'est, quelques nuages bleu nuit : des pièces et un champignon
     for (k, (x, zz, y, r)) in enumerate(NUAGES_EST):
         z.quads += nuage(x, zz, y, r, Nn, Nn, graine=10 + k)
-        rouge(z, x, y + 60, zz)
-    rouge(z, -200, 140, 2050)
-    rouge(z, ESCALIER[2][0], ESCALIER[2][2] + 60, ESCALIER[2][1])
-    rouge(z, cx + 350, cy + 60, cz - 300)
-    z.objets.append(obj("MODEL_NONE", hx, hy + 260, hz, "bhvHiddenRedCoinStar", 2 << 24))   # 2. les pièces rouges
-    ETOILES["nuit"][2] = (hx, hy + 260, hz)
+        cercle_pieces(z, x, y + 60, zz, 180, 5)
+    z.objets.append(obj("E_MODEL_1UP", 2350, 660, -1450, "bhv1Up"))
 
     # pièces, habitants
     cercle_pieces(z, 0, 60, 3300, 420, 8)
     ligne_pieces(z, (-200, 140, 2050), (350, 220, 1250), 3)
-    cercle_pieces(z, hx, hy + 60, hz, 480, 8)
-    for (x, zz, y) in ESCALIER[1::2]:
-        piece_j(z, x, y + 60, zz)
-    for (x, y, zz) in ((-300, hy, -300), (300, hy, 350), (2350, 600, -1450)):
-        z.objets.append(obj("E_MODEL_BOO", x, y + 40, zz, "bhvBoo"))
-    z.objets.append(obj("E_MODEL_FLYGUY", 400, 1100, -2600, "bhvFlyGuy"))
+    cercle_pieces(z, hx, hy + 60, hz, 560, 8)
+    z.objets.append(obj("E_MODEL_BOO", 300, hy + 40, 2050, "bhvBoo"))
+    z.objets.append(obj("E_MODEL_BOO", 2050, 500, -600, "bhvBoo"))
 
     # le décor : la voûte étoilée, la mer de nuages en bas, les nuages bleu nuit à l'horizon
     z.quads += voute(-10000, 10000, -10000, 10000, -4000, 8000, N("ciel"))
@@ -284,16 +289,27 @@ def zone_nuit():
     for k in range(24):
         x, zz = rnd.uniform(-8000, 8000), rnd.uniform(-8000, 8000)
         z.quads += nuage_decor(x, rnd.uniform(-1600, -1100), zz, rnd.uniform(1200, 2000), B, graine=100 + k)
-    z.quads += etoiles_decor(rnd, 70, lambda x, y, zz: abs(x) > 4500 or abs(zz + 2000) > 4500 or y > 4000, E)
+    z.quads += etoiles_decor(rnd, 70, lambda x, y, zz: abs(x) > 4500 or abs(zz + 4000) > 4500 or y > 4000, E)
     return z
 
 
 # ---------------------------------------------------------------------------
-# La Mer de nuages
+# La Mer de nuages : « Le soleil et le vent »
 # ---------------------------------------------------------------------------
+# Une seule étoile, tout en haut, dans le jardin des vents. Pour y monter :
+#   - par le tableau de gauche (on arrive à l'ouest) : l'arc-en-ciel mène à l'île du couchant, puis des
+#     nuages roses qui fondent sous les pieds mènent à l'autel du soleil. Une attaque au sol sur son
+#     bouton rallume le soleil couchant, pour de bon : le nuage d'orage qui coiffe la tour se dissipe ;
+#   - par le tableau de droite (on arrive à l'est) : les nuages-ascenseurs mènent à l'île du levant, puis
+#     un pont de nuages balayé par des rafales (on s'abrite derrière les piliers) mène à l'autel du
+#     vent. Une attaque au sol sur son bouton réveille le vent, pour de bon : la girouette tourne, et un
+#     courant d'air monte du sommet de la tour.
+# Les deux faits, le courant d'air emporte Mario au-dessus de la tour, jusqu'au jardin des vents :
+# des nuages qui bougent, et l'étoile au bout.
 PLACE = (0, 1200, 0, 900)
 GAUCHE, DROITE = (-3400, 1400, 100, 700), (3400, 1400, 100, 700)
 TOUR = (0, -1400)
+SOMMET_TOUR = 1560
 COUCHANT = (-4200, -2300, 900, 600)
 LEVANT = (4200, -2300, 1100, 600)
 # l'arc-en-ciel (tableau de gauche) : du nuage de gauche à l'île du couchant
@@ -304,6 +320,21 @@ ASCENSEURS = [
     {"centre": (3900, 700, -700), "axe": "x", "amplitude": 400, "periode": 220, "phase": 0.3},
     {"centre": (4100, 900, -1450), "axe": "y", "amplitude": 250, "periode": 160, "phase": 0.6},
 ]
+FONDANTS = [(-4400, 960, -3350), (-4000, 1030, -3950), (-4450, 1100, -4550), (-4050, 1170, -5150)]
+AUTEL_SOLEIL = (-4300, -5950, 1240, 450)
+SOLEIL = (-6600, 3000, -6600, 700)          # le soleil couchant, dans le ciel (x, y, z, rayon)
+PONT = {"x0": 4180, "x1": 4420, "z0": -5450, "z1": -2900, "y": 1100,
+        "trous": [(-3820, -3600), (-5020, -4800)], "piliers": [-3250, -4200, -5200], "pilier_x": 4510}
+AUTEL_VENT = (4300, -5900, 1100, 450)
+ORAGE = (0, 2000, -1400)
+COLONNE = {"x": 0, "z": -1400, "r": 230, "y0": SOMMET_TOUR - 100, "y1": 3800}
+JARDIN = (0, -2200, 3600, 350)
+MOBILES_JARDIN = [
+    {"centre": (700, 3650, -2700), "axe": "x", "amplitude": 350, "periode": 200, "phase": 0.0},
+    {"centre": (1500, 3750, -3300), "axe": "z", "amplitude": 300, "periode": 240, "phase": 0.4},
+    {"centre": (2150, 3850, -3900), "axe": "y", "amplitude": 150, "periode": 160, "phase": 0.7},
+]
+NUAGE_ETOILE = (2700, -4500, 3950, 380)
 
 
 def zone_nuages():
@@ -319,19 +350,17 @@ def zone_nuages():
     z.quads += vide_mortel(-11000, 11000, -11000, 11000)
     W = N("nuage_blanc")
 
+    # la place, les deux nuages d'arrivée et leurs marchepieds
     px, pz, py, pr = PLACE
     z.quads += nuage(px, pz, py, pr, W, graine=20)
     for (sx, (x, zz, y, r)) in ((-1, GAUCHE), (1, DROITE)):
         z.quads += nuage(x, zz, y, r, W, graine=21 + sx)
-        # les marchepieds vers la place
         for (k, (mx, mz, my, mr)) in enumerate(((2350, 1250, 60, 260), (1700, 1150, 30, 260), (1150, 1200, 15, 200))):
             z.quads += nuage(sx * mx, mz, my, mr, W, bosses=4, graine=30 + k + sx)
-        rouge(z, sx * 1700, 90, 1150)
         ligne_pieces(z, (sx * 2900, 160, 1400), (sx * 1150, 75, 1200), 4)
 
     # la tour de nuages, au nord de la place : un escalier en spirale jusqu'au sommet
     z.quads += nuage(0, 0, 100, 250, W, bosses=4, graine=40)
-    rouge(z, 0, 160, 0)
     tx, tz = TOUR
     marches = []
     for k in range(8):
@@ -339,27 +368,60 @@ def zone_nuages():
         x, zz, y = int(tx + 600 * math.sin(a)), int(tz + 600 * math.cos(a)), 200 + 170 * k
         z.quads += nuage(x, zz, y, 230, W, bosses=4, graine=50 + k)
         marches.append((x, y, zz))
-    for k in (2, 5):
-        x, y, zz = marches[k]
-        rouge(z, x, y + 60, zz)
-    for k in (1, 3, 4, 6, 7):
-        x, y, zz = marches[k]
+    for (x, y, zz) in marches[1::2]:
         piece_j(z, x, y + 60, zz)
-    z.quads += nuage(tx, tz, 1560, 330, W, graine=60)
-    etoile(z, "nuages", 0, tx, 1760, tz)                          # 0. au sommet de la tour
-    rouge(z, tx + 180, 1620, tz + 150)
-    rouge(z, px - 450, 60, pz)
-    rouge(z, px + 450, 60, pz + 300)
-    z.objets.append(obj("MODEL_NONE", px, 420, pz + 300, "bhvHiddenRedCoinStar", 3 << 24))   # 3. pièces rouges
-    ETOILES["nuages"][3] = (px, 420, pz + 300)
+    z.quads += nuage(tx, tz, SOMMET_TOUR, 330, W, graine=60)
+    z.objets.append(obj("E_MODEL_1UP", tx - 200, SOMMET_TOUR + 60, tz - 120, "bhv1Up"))
+    DONNEES["orage"] = ORAGE
+    DONNEES["colonne"] = COLONNE
 
-    # les deux îles des bouts du ciel (on n'y arrive que par un côté)
-    for (k, (x, zz, y, r)) in ((1, COUCHANT), (2, LEVANT)):
-        z.quads += nuage(x, zz, y, r, W, graine=70 + k)
-        etoile(z, "nuages", k, x, y + 200, zz)                   # 1. couchant ; 2. levant
-        cercle_pieces(z, x, y + 60, zz, 380, 6)
+    # à l'ouest (par la gauche) : l'arc-en-ciel, l'île du couchant, les nuages qui fondent, l'autel du soleil
+    x, zz, y, r = COUCHANT
+    z.quads += nuage(x, zz, y, r, W, graine=71)
+    cercle_pieces(z, x, y + 60, zz, 380, 6)
     DONNEES["arc"] = ARC
+    DONNEES["fondants"] = FONDANTS
+    for (fx, fy, fz) in FONDANTS:
+        piece_j(z, fx, fy + 60, fz)
+    ax, az, ay, ar = AUTEL_SOLEIL
+    z.quads += nuage(ax, az, ay, ar, N("couchant"), W, graine=73)
+    DONNEES["bouton_soleil"] = (ax, ay, az)
+    DONNEES["soleil"] = SOLEIL
+
+    # à l'est (par la droite) : les nuages-ascenseurs, l'île du levant, le pont des rafales, l'autel du vent
+    x, zz, y, r = LEVANT
+    z.quads += nuage(x, zz, y, r, W, graine=72)
+    cercle_pieces(z, x, y + 60, zz, 380, 6)
     DONNEES["ascenseurs"] = ASCENSEURS
+    p = PONT
+    bords = [p["z0"]]
+    for (a, b) in sorted(p["trous"]):
+        bords += [a, b]
+    bords.append(p["z1"])
+    for k in range(0, len(bords), 2):
+        z.quads += bloc(p["x0"], p["x1"], p["y"] - 120, p["y"], bords[k], bords[k + 1], W, dessous=True)
+    for pz_ in p["piliers"]:
+        z.quads += bloc(p["x1"], p["x1"] + 180, p["y"] - 120, p["y"] + 380, pz_ - 110, pz_ + 110, W, dessous=True)
+    for k in range(1, 6):
+        piece_j(z, (p["x0"] + p["x1"]) / 2, p["y"] + 60, p["z1"] - k * 420)
+    DONNEES["pont"] = p
+    ax, az, ay, ar = AUTEL_VENT
+    z.quads += nuage(ax, az, ay, ar, W, graine=74)
+    z.quads += bloc(ax + 230, ax + 290, ay, ay + 650, az - 30, az + 30, N("etoile"))       # le mât de la girouette
+    DONNEES["bouton_vent"] = (ax, ay, az)
+    DONNEES["girouette"] = (ax + 260, ay + 700, az)
+
+    # tout en haut : le jardin des vents (où l'on arrive par le courant d'air) et l'étoile
+    jx, jz, jy, jr = JARDIN
+    z.quads += nuage(jx, jz, jy, jr, W, graine=80)
+    DONNEES["mobiles_jardin"] = MOBILES_JARDIN
+    for m in MOBILES_JARDIN:
+        cx, cy, cz = m["centre"]
+        piece_j(z, cx, cy + 60, cz)
+    x, zz, y, r = NUAGE_ETOILE
+    z.quads += nuage(x, zz, y, r, W, graine=81)
+    ETOILES["nuages"][0] = (x, y + 200, zz)
+    cercle_pieces(z, x, y + 60, zz, 260, 6)
 
     # habitants, pièces
     cercle_pieces(z, px, 60, pz, 600, 8)
@@ -367,7 +429,6 @@ def zone_nuages():
         z.objets.append(obj("E_MODEL_GOOMBA", x, 0, zz, "bhvGoomba"))
     z.objets.append(obj("E_MODEL_FLYGUY", 500, 1100, -1400, "bhvFlyGuy"))
     z.objets.append(obj("E_MODEL_ENEMY_LAKITU", 0, 900, 1500, "bhvEnemyLakitu"))
-    z.objets.append(obj("E_MODEL_1UP", tx - 200, 1620, tz - 120, "bhv1Up"))
 
     # le décor : la mer de nuages en dessous, de gros nuages au loin
     rnd = random.Random(63)
@@ -385,9 +446,60 @@ def zone_nuages():
 # ---------------------------------------------------------------------------
 # Les acteurs
 # ---------------------------------------------------------------------------
+def anneau(tex, R=RAYON_ANNEAU, largeur=80, ep=24, n=20):
+    """Un anneau d'étoiles, debout, face à +z (le Lua le tourne) : sans collision."""
+    q = []
+    r = R - largeur
+
+    def p(rr, k, zz):
+        a = 2 * math.pi * k / n
+        return (int(rr * math.cos(a)), int(rr * math.sin(a)), zz)
+
+    for k in range(n):
+        for (zz, nz) in ((ep, 1), (-ep, -1)):
+            q.append(_quad_uv([p(r, k, zz), p(R, k, zz), p(R, k + 1, zz), p(r, k + 1, zz)], tex, normale=(0, 0, nz),
+                              solide=False))
+        a = 2 * math.pi * (k + 0.5) / n
+        for (rr, s) in ((R, 1), (r, -1)):
+            q.append(_quad_uv([p(rr, k, -ep), p(rr, k + 1, -ep), p(rr, k + 1, ep), p(rr, k, ep)], tex, solide=False,
+                              vers=(s * math.cos(a), s * math.sin(a), 0)))
+    # cinq petites pointes, pour que l'anneau ressemble à une étoile
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + math.pi / 2
+        bx, by = R * math.cos(a), R * math.sin(a)
+        ux, uy = math.cos(a), math.sin(a)
+        vx, vy = -uy, ux
+        pts = [(bx + vx * 60, by + vy * 60), (bx + ux * 130, by + uy * 130), (bx - vx * 60, by - vy * 60)]
+        for (zz, nz) in ((ep, 1), (-ep, -1)):
+            c = [(int(x), int(y), zz) for (x, y) in pts]
+            q.append(_quad_uv([c[0], c[1], c[2], c[2]], tex, normale=(0, 0, nz), solide=False))
+    return q
+
+
+def boule(R, tex, n=9):
+    """Une boule (le soleil) : des disques empilés, sans collision."""
+    q = []
+    for k in range(n):
+        y0 = -R + 2 * R * k / n
+        y1 = -R + 2 * R * (k + 1) / n
+        ym = (y0 + y1) / 2
+        r = math.sqrt(max(R * R - ym * ym, 1))
+        q += prisme(0, 0, int(r), int(y0), int(y1), tex, n=16, dessous=(k == 0))
+    return non_solide(q)
+
+
 def acteurs_ciel():
-    acteur("etoile_filante", etoile_plate(0, 0, 280, -60, 0, "act_n_etoile"), rayon=500)
     acteur("nuage_mobile", nuage(0, 0, 0, 300, "act_n_nuage_blanc", bosses=5, graine=90), rayon=600)
+    acteur("nuage_fondant", nuage(0, 0, 0, 240, "act_n_couchant", bosses=4, graine=92), rayon=500)
+    acteur("nuage_orage", nuage(0, 0, 0, 650, "act_n_orage", ep=260, bosses=7, graine=91), rayon=1100)
+    acteur("bouton_ciel", prisme(0, 0, 200, -40, 0, "act_n_etoile", "act_n_soleil", n=16), rayon=400)
+    acteur("soleil_eteint", boule(SOLEIL[3], "act_n_orage"), rayon=1500)
+    acteur("soleil_allume", boule(SOLEIL[3], "act_n_soleil"), rayon=1500)
+    girouette = (bloc(-300, 300, -15, 15, -15, 15, "act_n_etoile") + bloc(300, 400, -55, 55, -15, 15, "act_n_soleil")
+                 + bloc(-380, -280, -100, 100, -6, 6, "act_n_etoile") + bloc(-20, 20, -60, 15, -20, 20, "act_n_etoile"))
+    acteur("girouette", non_solide(girouette), rayon=700)
+    acteur("anneau_eteint", anneau("act_n_nuage_bleu"), rayon=700)
+    acteur("anneau_allume", anneau("act_n_etoile"), rayon=700)
     # l'arc-en-ciel : une bande qui monte en arc, posée à son point de départ
     a, b = ARC["depart"], ARC["arrivee"]
     dx, dy, dz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
@@ -412,7 +524,6 @@ def acteurs_ciel():
             q.append(_quad_uv([u, v, (v[0], v[1] - 50, v[2]), (u[0], u[1] - 50, u[2])], "act_n_arc",
                               vers=(u[0] - (g0[0] + d0[0]) / 2, 0, u[2] - (g0[2] + d0[2]) / 2)))
     acteur("arc_en_ciel", q, rayon=3000)
-
 
 def ecrire_donnees():
     def lua(v):

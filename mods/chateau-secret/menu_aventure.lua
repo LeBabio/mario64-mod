@@ -4,13 +4,8 @@
 -- Les noms viennent des tables des autres fichiers (NOMS_ETOILES, ETOILES_ROUTE, ETOILES_VILLAGE,
 -- ETOILES_FETE, ETOILES_LABYRINTHE, TABLEAUX_CARNET) : on construit la liste au premier affichage.
 
-local function fichier() return get_current_save_file_num() - 1 end
-
 -- e = { cours, numéro, nom } (sauvegarde) ou { nil, bit du carnet, nom }
-local function trouvee(e)
-    if e[1] == nil then return carnet_a ~= nil and carnet_a(e[2]) end
-    return save_file_get_star_flags(fichier(), e[1] - 1) & (1 << e[2]) ~= 0
-end
+local function trouvee(e) return etoile_est_trouvee(e) end
 
 -- étoiles d'une table indexée { [i] = { cours, numéro, nom } }, dans l'ordre des index
 local function depuis_table(t)

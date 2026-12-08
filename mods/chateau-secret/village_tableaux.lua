@@ -62,6 +62,7 @@ local function cocher(nom, bit)
     local v = lire(nom) | (1 << bit)
     cacheCarnet[cle] = v
     mod_storage_save(cle, tostring(v))
+    save_file_set_flags(SAVE_FLAG_FILE_EXISTS)     -- (le fichier est commencé : le carnet n'est plus effacé)
 end
 local function compter(v)
     local n = 0
@@ -73,7 +74,39 @@ local function compter(v)
 end
 
 function carnet_a(bit) return lire("carnet") & (1 << bit) ~= 0 end
-function carnet_nombre() return compter(lire("carnet")) end
+-- (pour les autres fichiers : les mécanismes permanents de la Mer de nuages, voute_celeste.lua)
+function carnet_lire(nom) return lire(nom) end
+function carnet_cocher(nom, bit) cocher(nom, bit) end
+
+-- Les bits du carnet qui sont vraiment des étoiles (d'anciennes versions du mod en utilisaient d'autres :
+-- la Nuit étoilée et la Mer de nuages avaient 7 étoiles, bits 6 à 12. Ils ne comptent plus).
+local function bits_etoiles()
+    local masque = 0
+    local tables = { ETOILES_FETE, ETOILES_LABYRINTHE }
+    for _, c in pairs(TABLEAUX_CARNET) do table.insert(tables, c.etoiles) end
+    for _, t in ipairs(tables) do
+        for _, e in pairs(t) do
+            if e[1] == nil then masque = masque | (1 << e[2]) end
+        end
+    end
+    return masque
+end
+function carnet_nombre() return compter(lire("carnet") & bits_etoiles()) end
+
+-- Le carnet est rangé à part (mod_storage), par numéro de fichier. Quand ce fichier de sauvegarde
+-- n'existe pas (jamais commencé, ou effacé dans le menu du jeu), on efface aussi son carnet : sinon
+-- une nouvelle partie hériterait des étoiles de l'ancienne (elles s'affichaient bleues sans avoir
+-- été prises).
+CLES_CARNET = { "carnet", "pinceaux", "ciel" }
+local function oublier_si_fichier_vide()
+    if not fichier_vide() then return end
+    for _, nom in ipairs(CLES_CARNET) do
+        if lire(nom) ~= 0 then
+            cacheCarnet[nom .. "_" .. get_current_save_file_num()] = 0
+            mod_storage_save(nom .. "_" .. get_current_save_file_num(), "0")
+        end
+    end
+end
 local function pinceau_trouve(k) return lire("pinceaux") & (1 << k) ~= 0 end
 local function pinceaux_nombre() return compter(lire("pinceaux")) end
 
@@ -98,7 +131,7 @@ ETOILES_FETE = {
     [3] = { COURSE_WMOTR, 4, "Le roi du tape-taupe" },
     [4] = { COURSE_WMOTR, 5, "Le grand huit" },
     [5] = { COURSE_WMOTR, 6, "Le palais des glaces" },
-    [6] = { COURSE_SA, 6, "Les 8 pièces rouges de la fête" },
+    [6] = { COURSE_TOTWC, 5, "Les 8 pièces rouges de la fête" },     -- (avant : SA 6, la place de la grotte)
     [7] = { nil, 0, "100 pièces à la fête" },
 }
 ETOILES_LABYRINTHE = {
@@ -121,10 +154,7 @@ local function table_etoiles(niv)
     return c and c.etoiles or nil
 end
 
-local function etoile_trouvee(e)
-    if e[1] == nil then return carnet_a(e[2]) end
-    return save_file_get_star_flags(fichier(), e[1] - 1) & (1 << e[2]) ~= 0
-end
+local function etoile_trouvee(e) return etoile_est_trouvee(e) end
 
 function etoiles_trouvees(niv)
     local t, n = table_etoiles(niv), 0
@@ -145,11 +175,7 @@ function regler_etoiles_carnet(t, sortie)
             else
                 o.oInteractionSubtype = o.oInteractionSubtype | INT_SUBTYPE_NO_EXIT
             end
-            local e = t[(o.oBehParams >> 24) & 0xFF]
-            if e ~= nil then
-                local voulu = etoile_trouvee(e) and E_MODEL_TRANSPARENT_STAR or E_MODEL_STAR
-                if obj_has_model_extended(o, voulu) == 0 then obj_set_model_extended(o, voulu) end
-            end
+            -- (la couleur, dorée ou bleue : etoiles.lua)
             o = obj_get_next_with_same_behavior_id(o)
         end
     end
@@ -803,6 +829,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         end
         if (fete or laby) and m.health < 0x100 then m.health = 0x880 end
     end
+    oublier_si_fichier_vide()
     compteur_etoiles(m)
     dialogues(fete and DIALOGUES_FETE or (laby and DIALOGUES_LABYRINTHE or nil))
     if plongeon_en_cours() then return end

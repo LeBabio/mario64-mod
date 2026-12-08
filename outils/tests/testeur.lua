@@ -369,7 +369,7 @@ ajouter("chute dans le vide -> retour devant le tableau", function() return plac
 -- Annexes (Arsenal, salles d'essai, route) : on entre par la porte du chateau, on ressort devant elle.
 local ESSAIS = {  -- { niveau, zone, x et z de l'objet porte, x et z ou Mario ressort }
     { LEVEL_CASTLE, 1, -4200, -1464, -4200, -1164 },
-    { LEVEL_CASTLE, 2, -2624, 2150, -2344, 2150 },
+    { LEVEL_CASTLE, 2, -2391, 906, -2148, 1046 },
     { LEVEL_CASTLE, 3, 900, 134, 900, -166 },
     { LEVEL_CASTLE_COURTYARD, 1, 0, -3819, 0, -3519 },
 }
@@ -1225,43 +1225,145 @@ ajouter("ciel : le 1er etage du chateau", function() pousser = nil; warp_to_leve
     dans(LEVEL_CASTLE, 2), 600)
 ajouter("ciel : on saute dans la nuit etoilee (mur de briques)", function() return placer(-400, 1450, 1587, 0xC000, ACT_FREEFALL) end,
     function() return dans(LEVEL_NUIT, 1)() and timer > 60 end, 400)
-ajouter("nuit : 3 etoiles filantes", function() return true end,
-    function() return #objets_modele(OBJ_LIST_SURFACE, "etoile_filante_geo") == 3 end, 60)
-ajouter("nuit : une etoile filante emporte Mario", plateforme_porte("etoile_filante_geo"), sur_modele("etoile_filante_geo"), 300)
-etoile_ciel("nuit : etoile sur le croissant de lune", LEVEL_NUIT, 0, 1700, -4560)
-etoile_ciel("nuit : etoile au bout des etoiles filantes", LEVEL_NUIT, -4100, 840, 0)
-ajouter("nuit : 8 pieces rouges -> etoile", function() pousser = nil; suiteObjets = nil; retenir_compteur(); return true end,
-    ramasser(pieces_rouges, prendre_etoile_carnet(LEVEL_NUIT)), 1200)
+-- (CIEL_DONNEES : donnees_ciel.lua, concaténé avant ce fichier ; CielTests : exporté par voute_celeste.lua)
+local DC = CIEL_DONNEES
+local function ciel_mecanisme(b) return _G.CielTests.mecanisme(b) end
+local function nuit_anneau_suivant() return _G.CielTests.anneau() end
+local function rafale_en_cours() return _G.CielTests.rafale() end
+local function bit_ciel(b) return function() return ciel_mecanisme(b) end end
+local function etoile_niveau()
+    return obj_get_first_with_behavior_id(id_bhvStar)
+end
+local lance = false
+ajouter("nuit : 7 anneaux et la casquette ailee sur l'autel", function() return true end, function()
+        return #objets_modele(OBJ_LIST_DEFAULT, "anneau_eteint_geo") + #objets_modele(OBJ_LIST_DEFAULT, "anneau_allume_geo") == 7
+            and obj_get_first_with_behavior_id(id_bhvStar) == nil
+    end, 60)
+ajouter("nuit : sans la casquette ailee, le tremplin ne lance pas", function()
+        local m = gMarioStates[0]
+        m.flags = m.flags & ~MARIO_WING_CAP; m.capTimer = 0; lance = false
+        return placer(0, 400, 0, 0, ACT_FREEFALL)
+    end, function()
+        local m = gMarioStates[0]
+        if m.action == ACT_SHOT_FROM_CANNON or m.action == ACT_FLYING then lance = true end
+        if au_sol() and timer > 20 and timer < 40 then set_mario_action(m, ACT_JUMP, 0) end
+        return timer > 100 and au_sol() and not lance
+    end, 200)
+ajouter("nuit : la casquette ailee sur l'autel", function() return placer(DC.casquette[1], 500, DC.casquette[3], 0, ACT_FREEFALL) end,
+    function() return gMarioStates[0].flags & MARIO_WING_CAP ~= 0 end, 200)
+ajouter("nuit : avec la casquette, le tremplin envoie Mario dans le ciel", function() return placer(0, 400, 0, 0, ACT_FREEFALL) end,
+    function()
+        local m = gMarioStates[0]
+        if au_sol() and timer > 20 then set_mario_action(m, ACT_JUMP, 0) end
+        return (m.action == ACT_SHOT_FROM_CANNON or m.action == ACT_FLYING) and m.pos.y > 600
+    end, 300)
+ajouter("nuit : vol jusqu'au 2e anneau", function() return true end, function()
+        local k = nuit_anneau_suivant()
+        if k <= 2 and timer % 4 == 0 then
+            local a = DC.anneaux[k]
+            placer(a.x, a.y - 60, a.z, 0, ACT_FLYING)
+        end
+        return k == 3
+    end, 200)
+ajouter("nuit : se poser eteint la constellation", function() return placer(-450, 400, 0, 0, ACT_FREEFALL) end,
+    function() return au_sol() and nuit_anneau_suivant() == 1 end, 200)
+ajouter("nuit : les 7 anneaux d'un seul vol allument la Couronne", function() return true end, function()
+        local k = nuit_anneau_suivant()
+        if k <= 7 and timer % 4 == 0 then
+            local a = DC.anneaux[k]
+            placer(a.x, a.y - 60, a.z, 0, ACT_FLYING)
+        end
+        return bit_ciel(2)() and #objets_modele(OBJ_LIST_DEFAULT, "anneau_allume_geo") == 7
+    end, 300)
+ajouter("nuit : l'etoile apparait sur le croissant de lune", function() return true end,
+    function() return etoile_niveau() ~= nil end, 60)
+etoile_ciel("nuit : etoile de la Couronne", LEVEL_NUIT, DC.etoiles_nuit[0][1], DC.etoiles_nuit[0][2], DC.etoiles_nuit[0][3])
+ajouter("nuit : etoile enregistree (Bowser des tenebres n1)", function() return true end, bit_etoile(COURSE_BITS, 1), 30)
 ajouter("nuit : Start > Quitter le niveau -> devant la nuit etoilee", quitter_ciel, devant_tableau(-290, 1587), 600)
+ajouter("nuit : on y retourne, l'etoile deja prise est bleue", function() return placer(-400, 1450, 1587, 0xC000, ACT_FREEFALL) end,
+    function()
+        local e = etoile_niveau()
+        return dans(LEVEL_NUIT, 1)() and timer > 30 and e ~= nil and obj_has_model_extended(e, E_MODEL_TRANSPARENT_STAR) ~= 0
+    end, 400)
+ajouter("nuit : (sortie)", quitter_ciel, devant_tableau(-290, 1587), 600)
+-- La Mer de nuages : à gauche on rallume le soleil, à droite on réveille le vent ; les deux ouvrent
+-- le courant d'air de la tour, qui mène au jardin des vents (l'étoile).
 ajouter("ciel : on saute dans le tableau de nuages de gauche", function() return placer(-1535, 1550, 122, 0x9555, ACT_FREEFALL) end,
     function() return dans(LEVEL_NUAGES, 1)() and timer > 60 and math.abs(gMarioStates[0].pos.x + 3400) < 600 end, 400)
-ajouter("nuages : par la gauche, l'arc-en-ciel (pas de nuages-ascenseurs)", function() return true end, function()
-        return #objets_modele(OBJ_LIST_SURFACE, "arc_en_ciel_geo") == 1 and #objets_modele(OBJ_LIST_SURFACE, "nuage_mobile_geo") == 0
+ajouter("nuages : par la gauche, l'arc-en-ciel, l'orage sur la tour, pas d'etoile", function() return true end, function()
+        return #objets_modele(OBJ_LIST_SURFACE, "arc_en_ciel_geo") == 1 and #objets_modele(OBJ_LIST_SURFACE, "nuage_mobile_geo") == 3
+            and #objets_modele(OBJ_LIST_SURFACE, "nuage_orage_geo") == 1 and #objets_modele(OBJ_LIST_SURFACE, "nuage_fondant_geo") == 4
+            and etoile_niveau() == nil
     end, 60)
 ajouter("nuages : l'arc-en-ciel mene a l'ile du couchant", function()
         pousser = { yaw = 0x8BCD }
         return placer(-3420, 260, 720, 0x8BCD, ACT_FREEFALL)
     end, function()
         local m = gMarioStates[0]
-        return au_sol() and m.pos.y > 850 and math.abs(m.pos.x + 4200) < 600 and math.abs(m.pos.z + 2300) < 600
+        return au_sol() and m.pos.y > 850 and math.abs(m.pos.x + 4150) < 700 and math.abs(m.pos.z + 2000) < 800
     end, 900)
-etoile_ciel("nuages : etoile du couchant", LEVEL_NUAGES, -4200, 1100, -2300)
-etoile_ciel("nuages : etoile au sommet de la tour", LEVEL_NUAGES, 0, 1760, -1400)
-ajouter("nuages : 8 pieces rouges -> etoile", function() pousser = nil; suiteObjets = nil; retenir_compteur(); return true end,
-    ramasser(pieces_rouges, prendre_etoile_carnet(LEVEL_NUAGES)), 1200)
+ajouter("nuages : un nuage rose fond sous Mario", function()
+        pousser = nil
+        local f = DC.fondants[1]
+        return placer(f[1], f[2] + 150, f[3], 0, ACT_FREEFALL)
+    end, function()
+        for _, o in ipairs(objets_modele(OBJ_LIST_SURFACE, "nuage_fondant_geo")) do
+            -- (fondu : Mario commence à tomber ; on vérifie vite, avant qu'il ne tombe dans le vide)
+            if o.oAction == 2 then return dans(LEVEL_NUAGES, 1)() and not au_sol() end
+        end
+        return false
+    end, 200)
+ajouter("nuages : le soleil couchant ne se rallume pas en marchant sur le bouton", function()
+        local b = DC.bouton_soleil
+        return placer(b[1], b[2] + 200, b[3], 0, ACT_FREEFALL)
+    end, function() return dans(LEVEL_NUAGES, 1)() and timer > 60 and au_sol() and not ciel_mecanisme(0) end, 200)
+ajouter("nuages : une charge au sol rallume le soleil, l'orage se dissipe", function()
+        local b = DC.bouton_soleil
+        return placer(b[1], b[2] + 300, b[3], 0, ACT_GROUND_POUND)
+    end, function()
+        return bit_ciel(0)() and timer > 20 and #objets_modele(OBJ_LIST_SURFACE, "nuage_orage_geo") == 0
+            and #objets_modele(OBJ_LIST_DEFAULT, "soleil_allume_geo") == 1
+    end, 200)
+ajouter("nuages : le vent dort encore, pas d'etoile", function() return true end,
+    function() return dans(LEVEL_NUAGES, 1)() and not ciel_mecanisme(1) and etoile_niveau() == nil end, 30)
 ajouter("nuages : une chute ramene devant le tableau de gauche", function() return placer(8000, -3000, 8000, 0, ACT_FREEFALL) end,
     devant_tableau(-1480, 218, 300), 600)
 ajouter("ciel : on saute dans le tableau de nuages de droite", function() return placer(202, 1550, 122, 0x6AAB, ACT_FREEFALL) end,
     function() return dans(LEVEL_NUAGES, 1)() and timer > 60 and math.abs(gMarioStates[0].pos.x - 3400) < 600 end, 400)
-ajouter("nuages : par la droite, 3 nuages-ascenseurs (pas d'arc-en-ciel)", function() return true end, function()
-        return #objets_modele(OBJ_LIST_SURFACE, "arc_en_ciel_geo") == 0 and #objets_modele(OBJ_LIST_SURFACE, "nuage_mobile_geo") == 3
+ajouter("nuages : par la droite, 3 nuages-ascenseurs, le soleil reste allume", function() return true end, function()
+        return #objets_modele(OBJ_LIST_SURFACE, "arc_en_ciel_geo") == 0 and #objets_modele(OBJ_LIST_SURFACE, "nuage_mobile_geo") == 6
+            and #objets_modele(OBJ_LIST_SURFACE, "nuage_orage_geo") == 0 and #objets_modele(OBJ_LIST_DEFAULT, "soleil_allume_geo") == 1
     end, 60)
 ajouter("nuages : un nuage-ascenseur emporte Mario", plateforme_porte("nuage_mobile_geo"), sur_modele("nuage_mobile_geo"), 300)
-etoile_ciel("nuages : etoile du levant", LEVEL_NUAGES, 4200, 1300, -2300)
+local xPont = 0
+ajouter("nuages : sur le pont de l'est, une rafale pousse Mario", function()
+        xPont = (DC.pont.x0 + DC.pont.x1) / 2
+        return placer(xPont, DC.pont.y + 150, -4000, 0, ACT_FREEFALL)
+    end, function()
+        return timer > 20 and rafale_en_cours() and gMarioStates[0].pos.x < xPont - 40
+    end, 300)
+ajouter("nuages : derriere un pilier, la rafale ne pousse pas", function()
+        return placer(xPont, DC.pont.y + 150, DC.pont.piliers[2], 0, ACT_FREEFALL)
+    end, function()
+        local m = gMarioStates[0]
+        if math.abs(m.pos.x - xPont) > 20 then return false end
+        return timer > 130 and au_sol()
+    end, 300)
+ajouter("nuages : une charge au sol sur l'autel du vent reveille le vent", function()
+        local b = DC.bouton_vent
+        return placer(b[1], b[2] + 300, b[3], 0, ACT_GROUND_POUND)
+    end, function() return bit_ciel(1)() and timer > 20 end, 200)
+ajouter("nuages : soleil + vent -> l'etoile apparait", function() return true end,
+    function() return etoile_niveau() ~= nil end, 60)
+ajouter("nuages : le courant d'air de la tour monte tres haut", function()
+        return placer(DC.colonne.x, DC.colonne.y0 + 250, DC.colonne.z, 0, ACT_FREEFALL)
+    end, function() return gMarioStates[0].pos.y > 3500 end, 400)
+etoile_ciel("nuages : etoile du jardin des vents", LEVEL_NUAGES, DC.etoiles_nuages[0][1], DC.etoiles_nuages[0][2], DC.etoiles_nuages[0][3])
+ajouter("nuages : etoile au carnet", function() return true end, function() return _G.CielTests.carnet() & (1 << 13) ~= 0 end, 30)
 ajouter("nuages : Start > Quitter le niveau -> devant le tableau de droite", quitter_ciel, devant_tableau(147, 218), 600)
-ajouter("ciel : 13 etoiles au carnet (compteur d'etoiles)", function() return true end, function()
+ajouter("ciel : le compteur compte les etoiles du carnet (7)", function() return true end, function()
         local f = get_current_save_file_num() - 1
-        return gMarioStates[0].numStars == save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1) + 13
+        return gMarioStates[0].numStars == save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1) + 7
     end, 60)
 -- La clé du 1er étage dans le Salon des Voyageurs, si on ne l'a pas encore.
 ajouter("salon : sans la cle du 1er etage, elle attend dans le salon", function()

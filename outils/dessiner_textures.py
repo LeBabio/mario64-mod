@@ -1314,8 +1314,28 @@ def n_arc():
     return image(tab + (bruit(610, 8, 2)[..., None] - 0.5) * 14)
 
 
+def n_orage():
+    """Le nuage d'orage du sommet de la tour (Mer de nuages) : gris sombre, festons gris-violet."""
+    return _festons((58, 58, 74), (96, 92, 118), 611)
+
+
+def n_couchant():
+    """Les nuages roses du couchant, qui fondent quand on reste dessus."""
+    return _festons((236, 140, 120), (252, 196, 150), 612)
+
+
+def n_soleil():
+    """Le soleil : or et orange, avec des reflets."""
+    n = bruit(613, 8, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    reflet = np.sin((xs + ys) * 0.2) * 0.5 + 0.5
+    tab = teinte((255, 176, 40), 30, 0.6 * reflet + 0.4 * n)
+    return image(tab)
+
+
 CIEL = {"n_nuage_nuit": n_nuage_nuit, "n_nuage_bleu": n_nuage_bleu, "n_nuage_blanc": n_nuage_blanc,
-        "n_ciel": n_ciel, "n_etoile": n_etoile, "n_lune": n_lune, "n_arc": n_arc}
+        "n_ciel": n_ciel, "n_etoile": n_etoile, "n_lune": n_lune, "n_arc": n_arc,
+        "n_orage": n_orage, "n_couchant": n_couchant, "n_soleil": n_soleil}
 DOSSIER_CIEL = os.path.join(RACINE, "levels", "nuit")
 
 
