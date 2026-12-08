@@ -22,7 +22,7 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== labyrinthe, zone 3 : 1018 triangles (526 solides)
+== labyrinthe, zone 3 : 1020 triangles (526 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 36 points où deux sols se chevauchent de peu

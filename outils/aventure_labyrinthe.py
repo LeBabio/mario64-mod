@@ -352,8 +352,9 @@ def zone_dunes():
     ox, oz = 4200, -1200
     z.quads += bloc(ox - 160, ox + 160, 0, 2500, oz - 160, oz + 160, L("gres"))
     z.quads += bloc(ox - 380, ox + 380, 2500, 2560, oz - 380, oz + 380, L("gres"), dessous=True)
-    z.quads += non_solide(bloc(ox - 25, ox + 25, 0, 2560, oz + 200, oz + 250, R("bois")))
-    z.objets.append(obj("MODEL_NONE", ox, 0, oz + 225, "bhvPoleGrabbing", (2560 // 10) << 16))
+    # le mât est hors du débord de la dalle (±380) : dessous, Mario se cognait au plafond
+    z.quads += non_solide(bloc(ox - 25, ox + 25, 0, 2560, oz + 425, oz + 475, R("bois")))
+    z.objets.append(obj("MODEL_NONE", ox, 0, oz + 450, "bhvPoleGrabbing", (2560 // 10) << 16))
     f = stele(z, ox, oz - 280, 2560, 360, 440, L("gres"), "N")
     tableau_mur(z, "N", f, ox, 2620, 2, 360, 440)                  # -> la Marine
     # derrière la pyramide, un cercle de pierres... et un tableau couché dans le sable

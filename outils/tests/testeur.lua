@@ -1155,7 +1155,7 @@ ajouter("galerie : dunes, attaque au sol sur le tableau couche -> la Crypte", fu
 etoile_galerie("du sarcophage (crypte)", 8, 0, 550, -4600)
 sauter_dans("galerie : crypte -> les Dunes", 0, 400, 840, LEVEL_LABYRINTHE, 3)
 ajouter("galerie : dunes, Mario grimpe le mat de l'obelisque jusqu'en haut", function()
-        pousser = { haut = true }; return placer(4200, 300, -975, 0x8000, ACT_FREEFALL) end,
+        pousser = { haut = true }; return placer(4200, 300, -750, 0x8000, ACT_FREEFALL) end,
     function() local m = gMarioStates[0]; return m.action == ACT_TOP_OF_POLE and m.pos.y > 2300 end, 900)
 sauter_dans("galerie : dunes, sur l'obelisque -> la Marine", 4200, 2700, -1360, LEVEL_LABYRINTHE, 2)
 sauter_dans("galerie : marine, le rocher de la plage -> le Vestibule", 1600, 400, 1160, LEVEL_LABYRINTHE, 1)

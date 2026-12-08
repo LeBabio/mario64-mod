@@ -81,7 +81,7 @@ const LevelScript level_labyrinthe_entry[] = {
 		OBJECT(E_MODEL_RED_FLAME, -700, 120, -2800, 0, 0, 0, 0x00000000, bhvFlame),
 		OBJECT(E_MODEL_RED_FLAME, 700, 120, -2800, 0, 0, 0, 0x00000000, bhvFlame),
 		OBJECT(E_MODEL_YELLOW_COIN, 0, 60, -1700, 0, 0, 0, 0x00000000, bhvYellowCoin),
-		OBJECT(MODEL_NONE, 4200, 10, -975, 0, 0, 0, 0x00FF0000, bhvPoleGrabbing),
+		OBJECT(MODEL_NONE, 4200, 10, -750, 0, 0, 0, 0x00FF0000, bhvPoleGrabbing),
 		OBJECT(E_MODEL_GOOMBA, -3000, 0, 1500, 0, 0, 0, 0x00000000, bhvGoomba),
 		OBJECT(E_MODEL_GOOMBA, 3000, 0, 2500, 0, 0, 0, 0x00000000, bhvGoomba),
 		OBJECT(E_MODEL_GOOMBA, -4200, 0, -3500, 0, 0, 0, 0x00000000, bhvGoomba),

@@ -12960,17 +12960,48 @@ Gfx mat_labyrinthe_z3_6[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx labyrinthe_z3_vtx_7[4] = {
-	{{{4175, 2560, -950}, 0, {16700, -3800}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{4225, 2560, -950}, 0, {16900, -3800}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{4225, 2560, -1000}, 0, {16900, -4000}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{4175, 2560, -1000}, 0, {16700, -4000}, {0x00, 0x7F, 0x00, 0xFF}}},
+Vtx labyrinthe_z3_vtx_7[24] = {
+	{{{4175, 2560, -725}, 0, {16700, -2900}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{4225, 2560, -725}, 0, {16900, -2900}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{4225, 2560, -775}, 0, {16900, -3100}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{4175, 2560, -775}, 0, {16700, -3100}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{4175, 0, -775}, 0, {-3100, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{4175, 0, -725}, 0, {-2900, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{4175, 2560, -725}, 0, {-2900, -10240}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{4175, 2560, -775}, 0, {-3100, -10240}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{4225, 2560, -775}, 0, {-3100, -10240}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{4225, 2560, -725}, 0, {-2900, -10240}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{4225, 0, -725}, 0, {-2900, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{4225, 0, -775}, 0, {-3100, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{4175, 2560, -775}, 0, {16700, -10240}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{4225, 2560, -775}, 0, {16900, -10240}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{4225, 0, -775}, 0, {16900, 0}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{4175, 0, -775}, 0, {16700, 0}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{4175, 0, -725}, 0, {16700, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4225, 0, -725}, 0, {16900, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4225, 2560, -725}, 0, {16900, -10240}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4175, 2560, -725}, 0, {16700, -10240}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4175, 2560, -775}, 0, {16700, -3100}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{4225, 2560, -775}, 0, {16900, -3100}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{4225, 2560, -725}, 0, {16900, -2900}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{4175, 2560, -725}, 0, {16700, -2900}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
 Gfx labyrinthe_z3_tri_7[] = {
-	gsSPVertex(labyrinthe_z3_vtx_7 + 0, 4, 0),
+	gsSPVertex(labyrinthe_z3_vtx_7 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSP1Triangle(8, 9, 10, 0),
+	gsSP1Triangle(8, 10, 11, 0),
+	gsSP1Triangle(12, 13, 14, 0),
+	gsSP1Triangle(12, 14, 15, 0),
+	gsSPVertex(labyrinthe_z3_vtx_7 + 16, 8, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
 	gsSPEndDisplayList(),
 };
 
@@ -12984,35 +13015,17 @@ Gfx mat_labyrinthe_z3_7[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx labyrinthe_z3_vtx_8[16] = {
-	{{{4175, 0, -1000}, 0, {-4000, 0}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{4175, 0, -950}, 0, {-3800, 0}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{4175, 2560, -950}, 0, {-3800, -10240}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{4175, 2560, -1000}, 0, {-4000, -10240}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{4225, 2560, -1000}, 0, {-4000, -10240}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{4225, 2560, -950}, 0, {-3800, -10240}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{4225, 0, -950}, 0, {-3800, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{4225, 0, -1000}, 0, {-4000, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{4175, 2560, -1000}, 0, {16700, -10240}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{4225, 2560, -1000}, 0, {16900, -10240}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{4225, 0, -1000}, 0, {16900, 0}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{4175, 0, -1000}, 0, {16700, 0}, {0x00, 0x00, 0x81, 0xFF}}},
-	{{{4175, 0, -950}, 0, {16700, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4225, 0, -950}, 0, {16900, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4225, 2560, -950}, 0, {16900, -10240}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4175, 2560, -950}, 0, {16700, -10240}, {0x00, 0x00, 0x7F, 0xFF}}},
+Vtx labyrinthe_z3_vtx_8[4] = {
+	{{{4020, 2840, -1418}, 0, {0, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4200, 2840, -1418}, 0, {2048, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4200, 3060, -1418}, 0, {2048, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4020, 3060, -1418}, 0, {0, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
 };
 
 Gfx labyrinthe_z3_tri_8[] = {
-	gsSPVertex(labyrinthe_z3_vtx_8 + 0, 16, 0),
+	gsSPVertex(labyrinthe_z3_vtx_8 + 0, 4, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
-	gsSP1Triangle(4, 5, 6, 0),
-	gsSP1Triangle(4, 6, 7, 0),
-	gsSP1Triangle(8, 9, 10, 0),
-	gsSP1Triangle(8, 10, 11, 0),
-	gsSP1Triangle(12, 13, 14, 0),
-	gsSP1Triangle(12, 14, 15, 0),
 	gsSPEndDisplayList(),
 };
 
@@ -13021,16 +13034,16 @@ Gfx mat_labyrinthe_z3_8[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(r_bois, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(tableau_l_marine_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(labyrinthe_z3_lights),
 	gsSPEndDisplayList(),
 };
 
 Vtx labyrinthe_z3_vtx_9[4] = {
-	{{{4020, 2840, -1418}, 0, {0, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4200, 2840, -1418}, 0, {2048, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4200, 3060, -1418}, 0, {2048, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4020, 3060, -1418}, 0, {0, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4200, 2840, -1418}, 0, {0, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4380, 2840, -1418}, 0, {2048, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4380, 3060, -1418}, 0, {2048, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4200, 3060, -1418}, 0, {0, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
 };
 
 Gfx labyrinthe_z3_tri_9[] = {
@@ -13045,16 +13058,16 @@ Gfx mat_labyrinthe_z3_9[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(tableau_l_marine_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(tableau_l_marine_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(labyrinthe_z3_lights),
 	gsSPEndDisplayList(),
 };
 
 Vtx labyrinthe_z3_vtx_10[4] = {
-	{{{4200, 2840, -1418}, 0, {0, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4380, 2840, -1418}, 0, {2048, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4380, 3060, -1418}, 0, {2048, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4200, 3060, -1418}, 0, {0, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4020, 2620, -1418}, 0, {0, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4200, 2620, -1418}, 0, {2048, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4200, 2840, -1418}, 0, {2048, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4020, 2840, -1418}, 0, {0, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
 };
 
 Gfx labyrinthe_z3_tri_10[] = {
@@ -13069,16 +13082,16 @@ Gfx mat_labyrinthe_z3_10[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(tableau_l_marine_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(tableau_l_marine_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(labyrinthe_z3_lights),
 	gsSPEndDisplayList(),
 };
 
 Vtx labyrinthe_z3_vtx_11[4] = {
-	{{{4020, 2620, -1418}, 0, {0, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4200, 2620, -1418}, 0, {2048, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4200, 2840, -1418}, 0, {2048, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4020, 2840, -1418}, 0, {0, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4200, 2620, -1418}, 0, {0, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4380, 2620, -1418}, 0, {2048, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4380, 2840, -1418}, 0, {2048, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{4200, 2840, -1418}, 0, {0, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
 };
 
 Gfx labyrinthe_z3_tri_11[] = {
@@ -13093,36 +13106,12 @@ Gfx mat_labyrinthe_z3_11[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(tableau_l_marine_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
-	gsSPSetLights1(labyrinthe_z3_lights),
-	gsSPEndDisplayList(),
-};
-
-Vtx labyrinthe_z3_vtx_12[4] = {
-	{{{4200, 2620, -1418}, 0, {0, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4380, 2620, -1418}, 0, {2048, 2048}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4380, 2840, -1418}, 0, {2048, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-	{{{4200, 2840, -1418}, 0, {0, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
-};
-
-Gfx labyrinthe_z3_tri_12[] = {
-	gsSPVertex(labyrinthe_z3_vtx_12 + 0, 4, 0),
-	gsSP1Triangle(0, 1, 2, 0),
-	gsSP1Triangle(0, 2, 3, 0),
-	gsSPEndDisplayList(),
-};
-
-Gfx mat_labyrinthe_z3_12[] = {
-	gsDPPipeSync(),
-	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
-	gsDPSetEnvColor(255, 255, 255, 255),
-	gsSPTexture(65535, 65535, 0, 0, 1),
 	gsDPLoadTextureBlock(tableau_l_marine_3, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(labyrinthe_z3_lights),
 	gsSPEndDisplayList(),
 };
 
-Vtx labyrinthe_z3_vtx_13[8] = {
+Vtx labyrinthe_z3_vtx_12[8] = {
 	{{{-300, 2, -5600}, 0, {0, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{0, 2, -5600}, 0, {2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{0, 2, -5900}, 0, {2048, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -13131,6 +13120,36 @@ Vtx labyrinthe_z3_vtx_13[8] = {
 	{{{0, 2, -5900}, 0, {2048, 0}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{0, 2, -5600}, 0, {2048, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
 	{{{-300, 2, -5600}, 0, {0, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
+};
+
+Gfx labyrinthe_z3_tri_12[] = {
+	gsSPVertex(labyrinthe_z3_vtx_12 + 0, 8, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_labyrinthe_z3_12[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_l_crypte_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(labyrinthe_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx labyrinthe_z3_vtx_13[8] = {
+	{{{0, 2, -5600}, 0, {0, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{300, 2, -5600}, 0, {2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{300, 2, -5900}, 0, {2048, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{0, 2, -5900}, 0, {0, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{0, 2, -5900}, 0, {0, 0}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{300, 2, -5900}, 0, {2048, 0}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{300, 2, -5600}, 0, {2048, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{0, 2, -5600}, 0, {0, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
 Gfx labyrinthe_z3_tri_13[] = {
@@ -13147,20 +13166,20 @@ Gfx mat_labyrinthe_z3_13[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(tableau_l_crypte_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(tableau_l_crypte_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(labyrinthe_z3_lights),
 	gsSPEndDisplayList(),
 };
 
 Vtx labyrinthe_z3_vtx_14[8] = {
-	{{{0, 2, -5600}, 0, {0, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{300, 2, -5600}, 0, {2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{300, 2, -5900}, 0, {2048, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{0, 2, -5900}, 0, {0, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{0, 2, -5900}, 0, {0, 0}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{300, 2, -5900}, 0, {2048, 0}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{300, 2, -5600}, 0, {2048, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{0, 2, -5600}, 0, {0, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-300, 2, -5300}, 0, {0, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{0, 2, -5300}, 0, {2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{0, 2, -5600}, 0, {2048, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-300, 2, -5600}, 0, {0, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-300, 2, -5600}, 0, {0, 0}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{0, 2, -5600}, 0, {2048, 0}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{0, 2, -5300}, 0, {2048, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{-300, 2, -5300}, 0, {0, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
 Gfx labyrinthe_z3_tri_14[] = {
@@ -13177,20 +13196,20 @@ Gfx mat_labyrinthe_z3_14[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(tableau_l_crypte_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(tableau_l_crypte_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(labyrinthe_z3_lights),
 	gsSPEndDisplayList(),
 };
 
 Vtx labyrinthe_z3_vtx_15[8] = {
-	{{{-300, 2, -5300}, 0, {0, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{0, 2, -5300}, 0, {2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{0, 2, -5600}, 0, {2048, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-300, 2, -5600}, 0, {0, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-300, 2, -5600}, 0, {0, 0}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{0, 2, -5600}, 0, {2048, 0}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{0, 2, -5300}, 0, {2048, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{-300, 2, -5300}, 0, {0, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{0, 2, -5300}, 0, {0, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{300, 2, -5300}, 0, {2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{300, 2, -5600}, 0, {2048, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{0, 2, -5600}, 0, {0, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{0, 2, -5600}, 0, {0, 0}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{300, 2, -5600}, 0, {2048, 0}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{300, 2, -5300}, 0, {2048, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
+	{{{0, 2, -5300}, 0, {0, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
 Gfx labyrinthe_z3_tri_15[] = {
@@ -13203,36 +13222,6 @@ Gfx labyrinthe_z3_tri_15[] = {
 };
 
 Gfx mat_labyrinthe_z3_15[] = {
-	gsDPPipeSync(),
-	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
-	gsDPSetEnvColor(255, 255, 255, 255),
-	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(tableau_l_crypte_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
-	gsSPSetLights1(labyrinthe_z3_lights),
-	gsSPEndDisplayList(),
-};
-
-Vtx labyrinthe_z3_vtx_16[8] = {
-	{{{0, 2, -5300}, 0, {0, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{300, 2, -5300}, 0, {2048, 2048}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{300, 2, -5600}, 0, {2048, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{0, 2, -5600}, 0, {0, 0}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{0, 2, -5600}, 0, {0, 0}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{300, 2, -5600}, 0, {2048, 0}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{300, 2, -5300}, 0, {2048, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
-	{{{0, 2, -5300}, 0, {0, 2048}, {0x00, 0x81, 0x00, 0xFF}}},
-};
-
-Gfx labyrinthe_z3_tri_16[] = {
-	gsSPVertex(labyrinthe_z3_vtx_16 + 0, 8, 0),
-	gsSP1Triangle(0, 1, 2, 0),
-	gsSP1Triangle(0, 2, 3, 0),
-	gsSP1Triangle(4, 5, 6, 0),
-	gsSP1Triangle(4, 6, 7, 0),
-	gsSPEndDisplayList(),
-};
-
-Gfx mat_labyrinthe_z3_16[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
@@ -13257,6 +13246,8 @@ Gfx labyrinthe_z3_dl[] = {
 	gsSPDisplayList(labyrinthe_z3_tri_5),
 	gsSPDisplayList(mat_labyrinthe_z3_6),
 	gsSPDisplayList(labyrinthe_z3_tri_6),
+	gsSPDisplayList(mat_labyrinthe_z3_7),
+	gsSPDisplayList(labyrinthe_z3_tri_7),
 	gsSPDisplayList(mat_labyrinthe_z3_8),
 	gsSPDisplayList(labyrinthe_z3_tri_8),
 	gsSPDisplayList(mat_labyrinthe_z3_9),
@@ -13273,14 +13264,6 @@ Gfx labyrinthe_z3_dl[] = {
 	gsSPDisplayList(labyrinthe_z3_tri_14),
 	gsSPDisplayList(mat_labyrinthe_z3_15),
 	gsSPDisplayList(labyrinthe_z3_tri_15),
-	gsSPDisplayList(mat_labyrinthe_z3_16),
-	gsSPDisplayList(labyrinthe_z3_tri_16),
-	gsSPEndDisplayList(),
-};
-
-Gfx labyrinthe_z3_dl_decal[] = {
-	gsSPDisplayList(mat_labyrinthe_z3_7),
-	gsSPDisplayList(labyrinthe_z3_tri_7),
 	gsSPEndDisplayList(),
 };
 
