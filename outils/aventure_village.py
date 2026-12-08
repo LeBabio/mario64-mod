@@ -43,6 +43,11 @@ for _n in ("c_marbre", "c_boiserie", "c_tapis", "c_dalles", "c_pierre"):
 G.NUMEROS["LEVEL_VILLAGE"] = 59
 
 
+
+# Les « vrais niveaux » des tableaux de la mairie (voir CLAUDE.md, types de niveaux) : points de
+# sortie devant leur tableau, (après une étoile, après une chute ou « Quitter le niveau »).
+SORTIES_VRAIS_NIVEAUX = {"fete": (0x2C, 0x1C), "labyrinthe": (0x2D, 0x1D)}
+
 def V(nom):
     return "v_" + nom
 
@@ -1023,6 +1028,7 @@ def zone_mairie():
     # attend encore sa toile. Devant chacun, un point d'arrivée (on en ressort là).
     DONNEES["cadres_mairie"] = []
     noeuds = {"chateau": 0x0B, "fete": 0x0C, "labyrinthe": 0x0D}
+    DONNEES["sorties_mairie"] = {k: {"etoile": v[0], "mort": v[1]} for k, v in SORTIES_VRAIS_NIVEAUX.items()}
     for (cote, mur, c) in CADRES:
         nom = TABLEAUX_MAIRIE.get((cote, c))
         z.quads += G.tableau(cote, mur, c, 300, 700, 800, ("tableau_" + nom) if nom else R("pied"), cadre=R("or"))
@@ -1031,6 +1037,15 @@ def zone_mairie():
             ax = mur + (500 if cote == "O" else -500)
             z.warps.append("WARP_NODE(0x%02X, %s, 0x03, 0x%02X, WARP_NO_CHECKPOINT)," % (nn, n, nn))
             z.objets.append(obj("MODEL_NONE", ax, 0, c, "bhvInstantActiveWarp", nn << 16, 90 if cote == "O" else 270))
+            if nom in SORTIES_VRAIS_NIVEAUX:
+                # comme les tableaux du château : on en ressort en sautant (après une étoile : menu de
+                # sauvegarde) ou en tombant à plat ventre (après une chute, ou « Quitter le niveau »)
+                ne, nm = SORTIES_VRAIS_NIVEAUX[nom]
+                # (Mario sort à reculons, tourné vers le tableau, comme au château)
+                sx = mur + (200 if cote == "O" else -200)
+                for (nd, comp) in ((ne, "bhvPaintingStarCollectWarp"), (nm, "bhvPaintingDeathWarp")):
+                    z.warps.append("WARP_NODE(0x%02X, %s, 0x03, 0x%02X, WARP_NO_CHECKPOINT)," % (nd, n, nd))
+                    z.objets.append(obj("MODEL_NONE", sx, 420, c, comp, nd << 16, 270 if cote == "O" else 90))
         nx = 1 if cote == "O" else -1
         fx = mur + nx * 4
         z.quads.append(Quad([(fx, 160, c - 110), (fx, 160, c + 110), (fx, 230, c + 110), (fx, 230, c - 110)],

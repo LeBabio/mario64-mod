@@ -70,7 +70,7 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== labyrinthe, zone 4 : 954 triangles (562 solides)
+== labyrinthe, zone 4 : 966 triangles (572 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu

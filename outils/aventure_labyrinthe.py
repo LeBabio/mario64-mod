@@ -182,8 +182,8 @@ def sol_invisible(x0, x1, z0, z1, y=-3000):
 def nouvelle_zone(index, spawn, **k):
     z = Zone(index, spawn=spawn, noeud_test=0x0A, warps_defaut=False, **k)
     n = numero("LEVEL_LABYRINTHE")
-    z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n,
-                "WARP_NODE(0xF1, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n]
+    z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x1E, WARP_NO_CHECKPOINT)," % n,      # (vrai niveau : le Lua
+                "WARP_NODE(0xF1, %s, 0x01, 0x1F, WARP_NO_CHECKPOINT)," % n]      # renvoie à la mairie)
     return z
 
 
@@ -451,6 +451,10 @@ def zone_cimes():
     # un rocher près de l'arrivée : un tableau qui ramène au Vestibule
     z.quads += bloc(2300, 3100, 0, 1100, 2700, 3500, RG)
     tableau_mur(z, "E", 2300, 3100, 250, 1, 400, 480)
+    # l'étoile cachée des Cimes : tout en haut du rocher (1100), qu'on n'atteint qu'en rebondissant
+    # de mur en mur entre sa face est et une colonne de glace, un peu plus haute, à côté
+    z.quads += bloc(3450, 3650, 0, 1300, 2850, 3350, C, tex_cote=G_)
+    etoile(z, 5, 2750, 1300, 3100)
     # le lac gelé et son îlot : un pinceau
     lx, lz = 3800, -4000
     z.quads += prisme(lx, lz, 1700, 0, 40, G_, n=20, surface="SURFACE_ICE")

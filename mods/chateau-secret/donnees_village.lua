@@ -33,6 +33,7 @@ VILLAGE_DONNEES = {
     rampe_remparts = { -1300, 0, 7290 },
     rampes_haut = { { -2700, 0, -760 }, { -3100, 400, -2960 }, { -4100, 800, -4860 } },
     roue = { moyeu = { 5140, 450, -6700 }, rayon = 820, periode = 600, n = 8 },
+    sorties_mairie = { fete = { etoile = 44, mort = 28 }, labyrinthe = { etoile = 45, mort = 29 } },
     toad_rapide = { -2000, 400, -2600 },
     vanne = { 3200, -560, -2950, 220 },
     etoiles = {

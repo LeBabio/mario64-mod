@@ -130,7 +130,7 @@ end
 -- une fois : voir migrer_fete.)
 ETOILES_FETE = {
     [0] = { COURSE_VCUTM, 4, "Le grand numéro de trapèze" },
-    [1] = { COURSE_VCUTM, 5, "L'homme-canon" },
+    [1] = { COURSE_VCUTM, 5, "Le secret du manège" },     -- (avant : l'homme-canon, qui fait maintenant balancer les trapèzes)
     [2] = { COURSE_VCUTM, 6, "Le marteau de force" },
     [3] = { COURSE_WMOTR, 4, "Le roi du tape-taupe" },
     [5] = { COURSE_WMOTR, 6, "Le palais des glaces" },
@@ -143,28 +143,40 @@ ETOILES_LABYRINTHE = {
     [2] = { nil, 3, "Le secret des dunes" },
     [3] = { nil, 4, "Le phare de la Marine" },
     [4] = { nil, 5, "Les 8 pièces rouges de l'Atelier" },
+    [5] = { nil, 14, "Le sommet du rocher givré" },        -- (bits 6 à 12 : d'anciennes étoiles, à éviter)
+    [6] = { nil, 15, "100 pièces dans la galerie" },
 }
-local NB_FETE, NB_LABYRINTHE = 7, 5
+local NB_FETE, NB_LABYRINTHE = 7, 7
 
 -- Une fois par fichier : les anciennes étoiles « où il suffisait de monter » (roue, manège, grand
 -- huit) sont effacées de la sauvegarde, pour que leurs places servent aux deux étoiles du chapiteau.
 local migres = {}
+-- Chaque migration n'est faite qu'une fois par fichier : { clé, { [cours] = étoiles à effacer } }
+-- v2 : roue, manège et grand huit (où il suffisait de monter) -> places du chapiteau
+-- v3 : l'homme-canon ne donne plus d'étoile (il fait balancer les trapèzes) -> secret du manège
+local MIGRATIONS_FETE = {
+    { "fete_v2_", { [COURSE_VCUTM] = (1 << 4) | (1 << 5), [COURSE_WMOTR] = 1 << 5 } },
+    { "fete_v3_", { [COURSE_VCUTM] = 1 << 5 } },
+}
 local function migrer_fete(m)
     local num = get_current_save_file_num()
     if migres[num] then return end
     migres[num] = true
-    local cle = "fete_v2_" .. num
-    if mod_storage_load(cle) == "1" then return end
-    mod_storage_save(cle, "1")
-    if fichier_vide() then return end
-    local f = fichier()
-    local avant = save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1)
-    save_file_remove_star_flags(f, COURSE_VCUTM - 1, (1 << 4) | (1 << 5))
-    save_file_remove_star_flags(f, COURSE_WMOTR - 1, 1 << 5)
-    local apres = save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1)
-    if apres ~= avant then
-        save_file_do_save(f, true)
-        if m.numStars >= avant then m.numStars = m.numStars - (avant - apres) end
+    for _, mg in ipairs(MIGRATIONS_FETE) do
+        local cle = mg[1] .. num
+        if mod_storage_load(cle) ~= "1" then
+            mod_storage_save(cle, "1")
+            if not fichier_vide() then
+                local f = fichier()
+                local avant = save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1)
+                for cours, bits in pairs(mg[2]) do save_file_remove_star_flags(f, cours - 1, bits) end
+                local apres = save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1)
+                if apres ~= avant then
+                    save_file_do_save(f, true)
+                    if m.numStars >= avant then m.numStars = m.numStars - (avant - apres) end
+                end
+            end
+        end
     end
 end
 
@@ -247,7 +259,7 @@ local function donneur_boucle(o)
     local idx = (o.oBehParams >> 24) & 0xFF
     if recompenses[idx] == true then
         recompenses[idx] = "donnee"
-        if niveau_zone() == LEVEL_FETE then
+        if regle_niveau(niveau_zone(), 1, "etoile_sort") then
             spawn_default_star(o.oHomeX, o.oHomeY, o.oHomeZ)
         else
             spawn_no_exit_star(o.oHomeX, o.oHomeY, o.oHomeZ)
@@ -340,7 +352,7 @@ local function aller_zone(dest)
     if dest == 0 then
         return function() warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0D) end
     end
-    return function() warp_to_warpnode(LEVEL_LABYRINTHE, dest, 0, 0x0A) end
+    return function() changer_zone(LEVEL_LABYRINTHE, dest, 0x0A) end
 end
 -- (pour ne pas se cogner contre les tableaux : main.lua)
 table.insert(TABLEAUX_DEVANT, function(m)
@@ -527,8 +539,16 @@ end, "bhvFeteWagon")
 -- Les trapèzes du chapiteau : la barre reste à plat au bout de ses cordes, qui se balancent
 local TRAP = DF.trapezes
 local ANGLE_TRAP = math.asin(TRAP.ecart / TRAP.longueur)
+-- Les trapèzes pendent immobiles tant que l'homme-canon n'a pas réussi son numéro (les 3 cerceaux
+-- d'un seul tir) ; ensuite ils se balancent pour de bon (jusqu'à la sortie du niveau), en prenant
+-- leur élan peu à peu. trapezesDepuis : l'image du bon tir (nil : pas encore).
+trapezesDepuis = nil
+local function elan_trapezes(t)
+    if trapezesDepuis == nil then return 0 end
+    return math.min(1, math.max(0, (t - trapezesDepuis) / 120))
+end
 function angle_trapeze(k, t)
-    return ANGLE_TRAP * math.sin(2 * math.pi * (t / TRAP.periode + TRAP.phases[k]))
+    return elan_trapezes(t) * ANGLE_TRAP * math.sin(2 * math.pi * (t / TRAP.periode + TRAP.phases[k]))
 end
 function position_trapeze(k, t)
     local a = angle_trapeze(k, t)
@@ -720,7 +740,7 @@ local function rideau_update(m)
     r.t = r.t + 1
     vec3f_set(m.vel, 0, 0, 0)
     m.forwardVel = 0
-    if r.t == 12 then warp_to_warpnode(LEVEL_FETE, r.zone, 0, r.noeud) end
+    if r.t == 12 then changer_zone(LEVEL_FETE, r.zone, r.noeud) end
     if r.t > 90 then jeu.rideau = nil end
     return true
 end
@@ -767,23 +787,40 @@ local function canon_update(m)
                     son(m, SOUND_GENERAL_COIN_SPURT)
                     if t.n == 3 then
                         son(m, SOUND_GENERAL_RACE_GUN_SHOT)
-                        djui_popup_create("Les 3 cerceaux d'un seul tir !\nBravo l'homme-canon !\nL'étoile apparaît sur le podium.", 4)
-                        donner_etoile(1, c, DF.etoiles[1])
+                        if trapezesDepuis == nil then
+                            trapezesDepuis = get_global_timer()
+                            djui_popup_create("Les 3 cerceaux d'un seul tir !\nBravo l'homme-canon !\nLes trapèzes se mettent à balancer...", 4)
+                        end
                     end
                 end
             end
         end
     end
     t.prec = { px, py, pz }
-    -- pas de raccourci : un tir de canon ne mène pas à la loge des trapèzes (on y va par les trapèzes)
-    if m.pos.x > LOGE[1] - 250 and m.pos.x < LOGE[2] + 250 and m.pos.z > LOGE[3] - 250 and m.pos.z < LOGE[4] + 250
-        and m.pos.y > LOGE[5] - 500 then
+    -- pas de raccourci : un tir de canon ne mène ni à la loge ni à l'étoile des trapèzes (on y va
+    -- par les trapèzes)
+    local et = DF.etoiles[0]
+    if (m.pos.x > LOGE[1] - 250 and m.pos.x < LOGE[2] + 250 and m.pos.z > LOGE[3] - 250 and m.pos.z < LOGE[4] + 250
+        and m.pos.y > LOGE[5] - 500)
+        or ((m.pos.x - et[1]) ^ 2 + (m.pos.z - et[3]) ^ 2 < 900 * 900 and m.pos.y > et[2] - 700) then
         mario_set_forward_vel(m, -24)
         m.vel.y = 0
         set_mario_action(m, ACT_BACKWARD_AIR_KB, 0)
-        djui_popup_create("Hé ! La loge, c'est par les trapèzes...", 2)
+        djui_popup_create("Hé ! Là-haut, c'est par les trapèzes...", 2)
     end
 end
+-- Le secret du manège : une attaque au sol sur la boule dorée, tout en haut du toit qui tourne,
+-- fait tomber une étoile sur le plateau.
+local function manege_secret(m)
+    if m.action ~= ACT_GROUND_POUND_LAND or recompenses[1] ~= nil then return end
+    local c = DF.manege.centre
+    if dist2(m, c[1], c[3]) < 160 * 160 and m.pos.y > c[2] + 1700 then
+        son(m, SOUND_GENERAL_BIG_CLOCK)
+        djui_popup_create("Clac ! La boule dorée s'enfonce...\nQuelque chose tombe sur le manège !", 3)
+        donner_etoile(1, { c[1], c[2] + 1950, c[3] }, DF.etoiles[1])
+    end
+end
+
 local function chapiteau_update(m)
     -- le filet rattrape Mario sans qu'il se fasse mal, même de très haut
     if sur_le_filet(m) and (m.action & ACT_FLAG_AIR) ~= 0 and m.pos.y > FILET[5] then
@@ -826,11 +863,13 @@ local function toile_update(m)
     donner_etoile(1, { TOILE.x - 100, TOILE.y + 600, TOILE.z }, DL.etoiles[1])
 end
 
--- Perdu dans le vide : retour au Vestibule
+-- Tombé dans le vide : c'est un vrai niveau, Mario meurt (une vie en moins) et ressort à plat
+-- ventre devant le tableau de la mairie, comme dans le jeu d'origine.
 local function chute_update(m)
-    if m.pos.y < -1500 and not plongeon_en_cours() then
-        djui_popup_create("Perdu entre les tableaux...\nRetour au Vestibule.", 2)
-        plonger(m, aller_zone(1))
+    if m.pos.y < -1500 and not plongeon_en_cours() and not jeu.chute then
+        jeu.chute = true
+        play_character_sound(m, CHAR_SOUND_WAAAOOOW)
+        level_trigger_warp(m, WARP_OP_DEATH)
     end
 end
 
@@ -907,9 +946,9 @@ local DIALOGUES_FETE = {
     { DIALOG_161, "Les montagnes russes !\nMonte dans le wagon a la\ngare. Tout en haut, il y\na une plateforme vide...\nLe forain du marteau dit\nque sa cloche y envoie\nparfois un cadeau." },
     { DIALOG_165, "Le palais des glaces !\nAu centre, une etoile.\nMais attention : certains\nmiroirs ne sont que des\nreflets... On passe a\ntravers !" },
     { DIALOG_166, "La grande roue ! Saute\ndans une nacelle quand\nelle passe en bas. De\nla-haut, on voit toute\nla fete... Le roi du\ntape-taupe y trouve\nson prix, tout en haut." },
-    { DIALOG_169, "Le manege tourne, les\nchevaux montent et\ndescendent. Du haut d'un\ncheval, on atteint le\ntoit... On dit qu'une\npiece rouge y brille." },
-    { DIALOG_167, "Le grand numero de\ntrapeze ! Grimpe au\npoteau du mat, puis saute\nde trapeze en trapeze\njusqu'a la loge d'en\nface. Le 2e se balance\na contretemps... Pas de\npanique : le filet te\nrattrape !" },
-    { DIALOG_106, "Mesdames et messieurs...\nl'homme-canon ! Saute\ndans le canon de\nl'estrade, vise bien, et\npasse les 3 cerceaux\nenflammes d'un seul tir.\nGare aux flammes du\nbord ! Le prix t'attendra\nsur mon podium." },
+    { DIALOG_169, "Le manege tourne, les\nchevaux montent et\ndescendent. Du haut d'un\ncheval, on atteint le\ntoit... On dit qu'une\npiece rouge y brille.\nEt la boule doree, tout\nen haut ? Personne n'a\njamais ose y taper..." },
+    { DIALOG_167, "Le grand numero de\ntrapeze ! Mais les\ntrapezes ne bougent pas\ntant que l'homme-canon\nn'a pas reussi son\nnumero... Ensuite, grimpe\nau poteau du mat et saute\nde trapeze en trapeze.\nL'etoile est tout en\nhaut : saute quand le\ntrapeze du milieu est au\nplus haut ! Le filet te\nrattrape." },
+    { DIALOG_106, "Mesdames et messieurs...\nl'homme-canon ! Saute\ndans le canon de\nl'estrade, vise bien, et\npasse les 3 cerceaux\nenflammes d'un seul tir.\nGare aux flammes du\nbord ! Si tu reussis,\nle numero de trapeze\npourra commencer !" },
 }
 local DIALOGUES_LABYRINTHE = {
     { DIALOG_100, "Bienvenue dans la Galerie\nsans fin ! Chaque tableau\nmene a un autre... On s'y\nperd ! Certains ne se\nfranchissent pas en\nsautant : au sol, au\nplafond, sous l'eau, ou\nen rampant..." },
@@ -976,13 +1015,15 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     if niv ~= lieu[1] or zone ~= lieu[2] then
         if niv ~= lieu[1] then
             jeu, recompenses, jeuTaupes, donnees = {}, {}, nil, {}
+            trapezesDepuis = nil
             sortieEtoileFete = false
             palet = { y = 0, cible = 0, monte = false }
             wagon = { s = 0, attente = 0, roule = false }
         end
         jeu.poses = nil
-        if fete and niv == lieu[1] then
-            -- changement de zone à la Fête (le chapiteau) : les objets de l'autre zone ont disparu
+        if (fete or laby) and niv == lieu[1] then
+            -- changement de zone dans le même niveau (le chapiteau, les tableaux de la Galerie) : les
+            -- objets de l'autre zone ont disparu ; une étoile donnée mais pas prise est reposée
             jeuTaupes, jeu.rideau, jeu.fut, jeu.tir = nil, nil, nil, nil
             for idx, d in pairs(donnees) do
                 if d.zone == zone then
@@ -1027,12 +1068,14 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
             poser_fete()
             marteau_update(m)
             taupes_update(m)
+            manege_secret(m)
             entree_chapiteau(m)
         end
         cent_pieces(m, 7)
     elseif laby then
         poser_labyrinthe(zone)
-        regler_etoiles_carnet(ETOILES_LABYRINTHE)
+        regler_etoiles_carnet(ETOILES_LABYRINTHE, true)
+        cent_pieces(m, 6)
         tableaux_labyrinthe(m, zone)
         chute_update(m)
         if zone == 1 then toile_update(m) end

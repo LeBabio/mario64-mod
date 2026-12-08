@@ -548,6 +548,17 @@ local function bord_du_monde(m)
     end
 end
 
+-- Une chute dans la Mer de nuages ne tue pas (exception des petits niveaux, types_niveaux.lua) :
+-- avant le vide mortel, Mario ressort devant le tableau comme par « Quitter le niveau » (à plat
+-- ventre, sans perdre de vie ni voir de menu).
+local chuteEnCours = false
+function chute_sans_mort(m)
+    if m.pos.y > 0 then chuteEnCours = false end
+    if chuteEnCours or m.pos.y > -1600 or regle_niveau(LEVEL_NUAGES, 1, "chute") ~= "sortie" then return end
+    chuteEnCours = true
+    level_trigger_warp(m, WARP_OP_EXIT)
+end
+
 -- Le courant d'air du sommet de la tour (quand le vent est réveillé).
 local function courant_air(m)
     if not ciel_a(VENT) then return end
@@ -671,6 +682,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         rafales(m)
         courant_air(m)
         bord_du_monde(m)
+        chute_sans_mort(m)
     end
     actionAvant = m.action
 end)

@@ -446,6 +446,9 @@ def manege(z):
     # une barrière basse tout autour, ouverte face à l'allée (au sud-ouest)
     barriere_ronde(z, cx, cz, MANEGE["r_plateau"] + 500, ALLEES["manege"][-1])
     toad(z, cx - 1500, 0, cz + 1500, 169, 45, "toad_manege")
+    # 2. le secret du manège : une attaque au sol sur la boule dorée, tout en haut du toit, fait
+    # tomber une étoile sur le plateau (Lua)
+    ETOILES[1] = (cx + 520, cy + 330, cz)
     cercle_pieces(z, cx, 60, cz, MANEGE["r_plateau"] + 320, 12)
 
 
@@ -686,8 +689,8 @@ def zone_fete():
              ambiante=(0x78, 0x68, 0x80), diffuse=(0xFF, 0xE0, 0xD0))
     z.lointain = 32000
     n = numero("LEVEL_FETE")
-    z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n,
-                "WARP_NODE(0xF1, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n]
+    z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x1E, WARP_NO_CHECKPOINT)," % n,      # (vrai niveau : le Lua
+                "WARP_NODE(0xF1, %s, 0x01, 0x1F, WARP_NO_CHECKPOINT)," % n]      # renvoie à la mairie)
     terrain(z)
     allees(z)
     stands(z)
@@ -767,8 +770,8 @@ def zone_chapiteau():
              musique="SEQ_EVENT_MERRY_GO_ROUND", terrain="TERRAIN_GRASS",
              ambiante=(0x60, 0x4C, 0x58), diffuse=(0xFF, 0xD8, 0xB8))
     n = numero("LEVEL_FETE")
-    z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n,
-                "WARP_NODE(0xF1, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n]
+    z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x1E, WARP_NO_CHECKPOINT)," % n,      # (vrai niveau : le Lua
+                "WARP_NODE(0xF1, %s, 0x01, 0x1F, WARP_NO_CHECKPOINT)," % n]      # renvoie à la mairie)
     R_, HM, HP = TENTE["r"], TENTE["mur"], TENTE["pointe"]
     toiles = (F("toile_rouge"), F("toile_bleue"))
     # la tente : sol de sciure, la piste (damier) et sa bordure, les murs et le toit de toile
@@ -810,11 +813,18 @@ def zone_chapiteau():
     z.quads += bloc(x0, x1, yp, yp + 450, zb, zb + 40, F("toile_bleue"))
     z.quads += bloc(x1 - 120, x1, yp, yp + 450, za, zb, F("toile_bleue"))
     z.quads += V.pyramide(x0 - 40, x1 + 40, za - 80, zb + 80, yp + 450, 500, F("toile_rouge"), dessous=True)
-    etoile(z, 0, (x0 + x1) // 2 - 40, yp + 200, (za + zb) // 2)                 # 1. le trapèze
+    ligne_pieces(z, (x0 + 80, yp + 60, (za + zb) // 2), (x1 - 200, yp + 60, (za + zb) // 2), 3)    # (la loge : des pièces)
     DONNEES["loge"] = (x0, x1, za, zb, yp)
     # la poutre des trapèzes, d'un mât à l'autre
     z.quads += non_solide(bloc(-P["x"][1], P["x"][1], T["y_pivot"], T["y_pivot"] + 60, zt - 30, zt + 30, F("metal")))
     DONNEES["trapezes"] = T
+    # 1. le trapèze : l'étoile flotte tout en haut, au bout de la course du trapèze du milieu. Les
+    # trapèzes ne bougent qu'après le bon tir du canon (Lua) ; il faut alors sauter de la barre au
+    # moment où elle est au plus haut, côté loge.
+    a_max = math.asin(T["ecart"] / T["longueur"])
+    xe = int(T["pivots"][1] + T["longueur"] * math.sin(a_max))
+    ye = int(T["y_pivot"] - T["longueur"] * math.cos(a_max))
+    etoile(z, 0, xe, ye + 320, zt)
     # le poteau pour monter au mât ouest
     px, pz = POTEAU_MAT
     z.quads += non_solide(bloc(px - 30, px + 30, 0, yp + 100, pz - 30, pz + 30, F("metal")))
@@ -863,7 +873,6 @@ def zone_chapiteau():
     px, pz, ph, pr = PODIUM
     z.quads += prisme(px, pz, pr, 0, ph, F("toile_rouge"), cote=F("ampoules"), n=12)
     z.quads += prisme(px, pz, pr + 60, 0, 60, R("or"), n=12)
-    ETOILES[1] = (px, ph + 220, pz)                                   # 2. l'homme-canon
     toad(z, px + 420, 0, pz + 250, 106, 200, "toad_loyal")
     cercle_pieces(z, px, 60, pz, 650, 8)
     return z
