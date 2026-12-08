@@ -1,6 +1,7 @@
 -- La page « Aventure » du menu Start : dans le menu pause, Z (ou L) ouvre une page qui liste
 -- chaque lieu du mod, ses étoiles trouvées et le nom de chacune (en doré si elle est trouvée,
 -- en gris sinon). Z encore : page suivante ; après la dernière (4 pages), la page se referme.
+-- Elle s'ouvre aussi par une ligne du menu des mods (Mods > Chateau Secret > Page Aventure).
 -- Les noms viennent des tables des autres fichiers (NOMS_ETOILES, ETOILES_ROUTE, ETOILES_VILLAGE,
 -- ETOILES_FETE, ETOILES_LABYRINTHE, TABLEAUX_CARNET) : on construit la liste au premier affichage.
 
@@ -78,19 +79,49 @@ end
 local page = 0              -- 0 : fermée
 local image = 0             -- compteur d'images (HOOK_UPDATE) : un appui = un seul changement
 local dernierAppui = -1
+local parMenu = false        -- ouverte par le bouton du menu des mods (et pas par Z dans le menu pause)
 hook_event(HOOK_UPDATE, function()
     image = image + 1
-    if not is_game_paused() then page = 0 end
+    if page == 0 then parMenu = false end
+    if not is_game_paused() and not parMenu then page = 0 end
+end)
+
+local function tourner_page()
+    if PAGES == nil then construire() end
+    page = page + 1
+    if page > #PAGES then page = 0 end
+    play_sound(page == 0 and SOUND_MENU_PAUSE_HIGHPRIO or SOUND_MENU_CHANGE_SELECT, gGlobalSoundSource)
+end
+
+-- Une ligne dans le menu pause (Mods > Le Château Secret) : ouvre la page sans dépendre de la touche Z
+-- (utile si les touches ont été changées). Hors du menu pause, A ou Z tournent les pages, B ferme, et
+-- Mario ne bouge pas tant que la page est ouverte.
+hook_mod_menu_button("Page Aventure (les étoiles de chaque lieu)", function(index)
+    page, parMenu = 0, true
+    tourner_page()
+end)
+hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
+    if m.playerIndex ~= 0 or not parMenu or page == 0 or is_game_paused() then return end
+    local c = m.controller
+    if dernierAppui ~= image then
+        if c.buttonPressed & B_BUTTON ~= 0 then
+            dernierAppui = image
+            page = 0
+            play_sound(SOUND_MENU_PAUSE_HIGHPRIO, gGlobalSoundSource)
+        elseif c.buttonPressed & (A_BUTTON | Z_TRIG | L_TRIG) ~= 0 then
+            dernierAppui = image
+            tourner_page()
+        end
+    end
+    c.buttonPressed, c.buttonDown = 0, 0
+    c.stickX, c.stickY, c.stickMag = 0, 0, 0
 end)
 
 local function appui()
     local c = gMarioStates[0].controller
     if c == nil or (c.buttonPressed & (Z_TRIG | L_TRIG)) == 0 or dernierAppui == image then return end
     dernierAppui = image
-    if PAGES == nil then construire() end
-    page = page + 1
-    if page > #PAGES then page = 0 end
-    play_sound(page == 0 and SOUND_MENU_PAUSE_HIGHPRIO or SOUND_MENU_CHANGE_SELECT, gGlobalSoundSource)
+    tourner_page()
 end
 
 ---------------------------------------------------------------------------
@@ -153,19 +184,22 @@ local function dessiner_page(p)
         end
     end
     local aide = page < #PAGES and "Z : page suivante" or "Z : fermer"
+    if parMenu and not is_game_paused() then
+        aide = page < #PAGES and "A : page suivante    B : fermer" or "A ou B : fermer"
+    end
     texte(aide, W - marge - djui_hud_measure_text(aide) * s, bas - pas, s, 200, 200, 200)
 end
 
 hook_event(HOOK_ON_HUD_RENDER, function()
-    if not is_game_paused() then return end
-    appui()
+    if not is_game_paused() and not (parMenu and page > 0) then return end
+    if is_game_paused() then appui() end
     djui_hud_set_resolution(RESOLUTION_DJUI)
     djui_hud_set_font(FONT_NORMAL)
     if page == 0 then
         -- un rappel discret, en bas de l'écran du menu pause
         local W, H = djui_hud_get_screen_width(), djui_hud_get_screen_height()
         local s = H / 750
-        local t = "Z : page Aventure (les étoiles de chaque lieu)"
+        local t = "Z : page Aventure (ou : Mods > Chateau Secret > Page Aventure)"
         texte(t, (W - djui_hud_measure_text(t) * s) / 2, H * 0.93, s, 255, 220, 80)
         return
     end

@@ -926,7 +926,7 @@ ajouter("village : la porte du sud ramene a la Grand-Route", function() return p
 -- de Mario (sauvegarde + carnet), qui doit monter de 1.
 local function dans_fete() return dans(LEVEL_FETE, 1)() end
 local function dans_galerie(zone) return dans(LEVEL_LABYRINTHE, zone) end
-local ETOILES_DE_LA_FETE = { { COURSE_VCUTM, 0x70 }, { COURSE_WMOTR, 0x70 }, { COURSE_SA, 0x40 } }
+local ETOILES_DE_LA_FETE = { { COURSE_VCUTM, 0x70 }, { COURSE_WMOTR, 0x70 }, { COURSE_TOTWC, 0x20 } }
 local compteurAvant = 0
 local function retenir_compteur() compteurAvant = gMarioStates[0].numStars; return true end
 local function aller_etoile_apparue()
@@ -1077,7 +1077,7 @@ ajouter("fete : le trampoline fait rebondir Mario", function()
         return placer(t[1], 300, t[3], 0, ACT_FREEFALL)
     end, function() return gMarioStates[0].pos.y > 700 end, 200)
 ajouter("fete : 8 pieces rouges -> etoile, retour a la mairie", function() pousser = nil; suiteObjets = nil; return true end,
-    ramasser(pieces_rouges, function() aller_etoile_apparue(); return etoile_fete_sortie(COURSE_SA, 6)() end), 1500)
+    ramasser(pieces_rouges, function() aller_etoile_apparue(); return etoile_fete_sortie(COURSE_TOTWC, 5)() end), 1500)
 retour_fete("pour les 100 pieces")
 ajouter("fete : 100 pieces -> etoile (carnet), retour a la mairie", function() retenir_compteur(); gMarioStates[0].numCoins = 100; return true end,
     function()
