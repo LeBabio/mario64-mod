@@ -50,7 +50,7 @@ end
 ---------------------------------------------------------------------------
 -- c : centre du tableau au mur (x, z) ; n : la direction vers laquelle il regarde ;
 -- bas, haut : la toile ; sortie : où Mario ressort (x, y, z, angle).
-local NOEUD_SORTIE = 0x32       -- le point de sortie du tableau de Trempe-Sèche
+local NOEUD_SORTIE = 0x64       -- le point « retour sans étoile » du tableau de Trempe-Sèche (pas de menu de sauvegarde)
 local TABLEAUX = {
     nuit = { c = { -450, 1587 }, n = { 1, 0 }, demi = 160, bas = 1357, haut = 1664,
              sortie = { -290, 1420, 1587, 0x4000 } },
@@ -387,10 +387,11 @@ function nuit_tremplin(m)
         end
         return false
     end
-    m.vel.y = 110
+    -- assez pour monter un peu au-dessus du premier anneau, pas pour traverser tout le ciel
+    m.vel.y = 64
     set_mario_action(m, ACT_SHOT_FROM_CANNON, 0)
-    m.vel.y = 110
-    mario_set_forward_vel(m, 70)
+    m.vel.y = 64
+    mario_set_forward_vel(m, 34)
     son(m, SOUND_OBJ_POUNDING_CANNON)
     return true
 end
@@ -454,26 +455,97 @@ local function autels(m)
 end
 
 -- Les rafales du pont de l'est : elles soufflent vers l'ouest (et jettent Mario dans le vide), sauf
--- derrière les piliers. Cycle de 100 images : calme, puis le vent se lève (avertissement), puis rafale.
-local CYCLE, ALERTE, RAFALE = 100, 30, 60
+-- juste à l'ouest d'un pilier, à son abri. Cycle de 130 images : calme, puis le vent se lève
+-- (avertissement : quelques bouffées), puis la rafale (des bouffées partout, sauf derrière les piliers).
+local CYCLE, ALERTE, RAFALE = 130, 55, 90
+local ABRI = 175                -- demi-largeur de l'abri d'un pilier (le pilier fait ±160)
 function rafale_en_cours() return get_global_timer() % CYCLE >= RAFALE end
+local dejaDitVent = false
+
+local function a_l_abri(z)
+    for _, pz in ipairs(D.pont.piliers) do
+        if math.abs(z - pz) < ABRI then return true end
+    end
+    return false
+end
+
+-- Une bouffée de vent : un nuage de brume qui file vers l'ouest et se brise sur les piliers.
+local id_bhvBouffee = hook_behavior(nil, OBJ_LIST_UNIMPORTANT, true, function(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE
+    obj_set_billboard(o)
+    o.oOpacity = 0
+    obj_scale(o, 2.5 + math.random() * 2)
+end, function(o)
+    local p = D.pont
+    o.oPosX = o.oPosX - o.oForwardVel
+    o.oOpacity = math.min(o.oOpacity + 25, 170)
+    if o.oTimer > 70 or o.oPosX < p.x0 - 900
+        or (o.oPosX < p.x1 + 180 and o.oPosX > p.x1 - 60 and a_l_abri(o.oPosZ) and o.oPosY < p.y + 400) then
+        obj_mark_for_deletion(o)
+    end
+end, "bhvCielBouffee")
+
+local function bouffee(vitesse)
+    local p = D.pont
+    local z = p.z0 - 200 + math.random() * (p.z1 - p.z0 + 400)
+    spawn_non_sync_object(id_bhvBouffee, E_MODEL_MIST, p.x1 + 700, p.y + 40 + math.random() * 380, z,
+        function(o) o.oForwardVel = vitesse end)
+end
+
 local function rafales(m)
     local p = D.pont
     local t = get_global_timer() % CYCLE
-    if t < ALERTE then return end
+    local proche = math.abs(m.pos.x - (p.x0 + p.x1) / 2) < 4000 and math.abs(m.pos.z - (p.z0 + p.z1) / 2) < 4000
+    if proche and t >= ALERTE then
+        if t < RAFALE then
+            if t % 6 == 0 then bouffee(18) end
+        elseif t % 2 == 0 then
+            bouffee(46)
+        end
+    end
     local sur = m.pos.x > p.x0 - 400 and m.pos.x < p.x1 + 250 and m.pos.z > p.z0 and m.pos.z < p.z1
         and m.pos.y > p.y - 300 and m.pos.y < p.y + 800
-    if t % 4 == 0 then
-        sparkle(p.x1 + 100, p.y + 150, p.z0 + math.random() * (p.z1 - p.z0))
-    end
     if not sur then return end
+    if not dejaDitVent then
+        dejaDitVent = true
+        djui_popup_create("Le vent d'est souffle par rafales !\nQuand il se lève, colle-toi à l'ouest\nd'un pilier, puis cours pendant le calme.", 6)
+    end
+    if t < ALERTE then return end
     if t == ALERTE then son(m, SOUND_ENV_WIND2) end
     if t < RAFALE then return end
-    for _, pz in ipairs(p.piliers) do
-        if math.abs(m.pos.z - pz) < 140 then return end          -- à l'abri derrière un pilier
-    end
-    m.pos.x = m.pos.x - 24
+    if a_l_abri(m.pos.z) then return end
+    m.pos.x = m.pos.x - 20
     if t % 10 == 0 then son(m, SOUND_AIR_BLOW_WIND) end
+end
+
+-- Le bord du monde (Nuit et Nuages) : pas de mur invisible. Passé la limite, un vent contraire
+-- ramène Mario vers le centre, de plus en plus fort ; en vol, il le fait tourner doucement.
+local dejaDitBord = false
+local function bord_du_monde(m)
+    local L = D.limite
+    local d = math.sqrt(m.pos.x * m.pos.x + m.pos.z * m.pos.z)
+    if d < L then
+        if d < L - 1500 then dejaDitBord = false end
+        return
+    end
+    local ux, uz = m.pos.x / d, m.pos.z / d
+    local force = math.min(6 + (d - L) * 0.03, 60)
+    m.pos.x = m.pos.x - ux * force
+    m.pos.z = m.pos.z - uz * force
+    if m.action == ACT_FLYING or m.action == ACT_SHOT_FROM_CANNON then
+        local vers = atan2s(-uz, -ux)
+        local ecart = (vers - m.faceAngle.y + 0x8000) % 0x10000 - 0x8000
+        m.faceAngle.y = (m.faceAngle.y + math.max(-0x200, math.min(0x200, ecart)) + 0x8000) % 0x10000 - 0x8000
+    end
+    if get_global_timer() % 3 == 0 then
+        spawn_non_sync_object(id_bhvBouffee, E_MODEL_MIST, m.pos.x + ux * 600, m.pos.y + math.random(-200, 300),
+            m.pos.z + uz * 600, function(o) o.oForwardVel = 0 end)
+    end
+    if get_global_timer() % 20 == 0 then son(m, SOUND_AIR_BLOW_WIND) end
+    if not dejaDitBord then
+        dejaDitBord = true
+        djui_popup_create("Un vent contraire souffle au bord\ndu tableau : impossible d'aller\nplus loin.", 3)
+    end
 end
 
 -- Le courant d'air du sommet de la tour (quand le vent est réveillé).
@@ -591,12 +663,14 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
             nuit_tremplin(m)
         end
         constellation(m)
+        bord_du_monde(m)
     elseif niv == LEVEL_NUAGES then
         poser_nuages()
         regler_etoiles_carnet(TABLEAUX_CARNET[niv].etoiles)
         autels(m)
         rafales(m)
         courant_air(m)
+        bord_du_monde(m)
     end
     actionAvant = m.action
 end)

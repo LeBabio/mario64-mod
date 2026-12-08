@@ -1358,11 +1358,16 @@ ajouter("nuit : sans la casquette ailee, le tremplin ne lance pas", function()
     end, 200)
 ajouter("nuit : la casquette ailee sur l'autel", function() return placer(DC.casquette[1], 500, DC.casquette[3], 0, ACT_FREEFALL) end,
     function() return gMarioStates[0].flags & MARIO_WING_CAP ~= 0 end, 200)
-ajouter("nuit : avec la casquette, le tremplin envoie Mario dans le ciel", function() return placer(0, 400, 0, 0, ACT_FREEFALL) end,
-    function()
+local hautTremplin = 0
+ajouter("nuit : avec la casquette, le tremplin envoie Mario dans le ciel (pas trop haut)", function()
+        hautTremplin = 0
+        return placer(0, 400, 0, 0, ACT_FREEFALL)
+    end, function()
         local m = gMarioStates[0]
         if au_sol() and timer > 20 then set_mario_action(m, ACT_JUMP, 0) end
-        return (m.action == ACT_SHOT_FROM_CANNON or m.action == ACT_FLYING) and m.pos.y > 600
+        if m.action == ACT_SHOT_FROM_CANNON then hautTremplin = math.max(hautTremplin, m.pos.y) end
+        -- au sommet, il passe en vol : assez haut pour le 1er anneau (1600), loin d'avant (6000)
+        return m.action == ACT_FLYING and hautTremplin > 1800 and hautTremplin < 3200
     end, 300)
 ajouter("nuit : vol jusqu'au 2e anneau", function() return true end, function()
         local k = nuit_anneau_suivant()
@@ -1436,8 +1441,15 @@ ajouter("nuages : une charge au sol rallume le soleil, l'orage se dissipe", func
     end, 200)
 ajouter("nuages : le vent dort encore, pas d'etoile", function() return true end,
     function() return dans(LEVEL_NUAGES, 1)() and not ciel_mecanisme(1) and etoile_niveau() == nil end, 30)
-ajouter("nuages : une chute ramene devant le tableau de gauche", function() return placer(8000, -3000, 8000, 0, ACT_FREEFALL) end,
-    devant_tableau(-1480, 218, 300), 600)
+local vuMenu = false
+ajouter("nuages : une chute ramene devant le tableau de gauche, sans menu de sauvegarde", function()
+        vuMenu = false
+        return placer(5000, -3000, 5000, 0, ACT_FREEFALL)
+    end, function()
+        local a = gMarioStates[0].action
+        if a == ACT_EXIT_AIRBORNE or a == ACT_EXIT_LAND_SAVE_DIALOG or a == ACT_FALLING_EXIT_AIRBORNE then vuMenu = true end
+        return devant_tableau(-1480, 218, 300)() and timer > 150 and not vuMenu and (a & ACT_FLAG_AIR) == 0
+    end, 600)
 ajouter("ciel : on saute dans le tableau de nuages de droite", function() return placer(202, 1550, 122, 0x6AAB, ACT_FREEFALL) end,
     function() return dans(LEVEL_NUAGES, 1)() and timer > 60 and math.abs(gMarioStates[0].pos.x - 3400) < 600 end, 400)
 ajouter("nuages : par la droite, 3 nuages-ascenseurs, le soleil reste allume", function() return true end, function()
@@ -1463,6 +1475,15 @@ ajouter("nuages : derriere un pilier, la rafale ne pousse pas", function()
         if math.abs(m.pos.x - xPont) > 20 then return false end
         return timer > 130 and au_sol()
     end, 300)
+ajouter("nuages : au bord du monde, un vent contraire ramene Mario (pas de mur)", function()
+        return placer(DC.limite + 900, 3000, 0, 0x4000, ACT_FREEFALL)
+    end, function()
+        if timer > 30 and gMarioStates[0].pos.x < DC.limite + 500 then
+            local b = DC.bouton_vent           -- (rattrapé avant de tomber dans le vide pendant la pause)
+            return placer(b[1], b[2] + 200, b[3], 0, ACT_FREEFALL)
+        end
+        return false
+    end, 120)
 ajouter("nuages : une charge au sol sur l'autel du vent reveille le vent", function()
         local b = DC.bouton_vent
         return placer(b[1], b[2] + 300, b[3], 0, ACT_GROUND_POUND)

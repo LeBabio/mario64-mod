@@ -10,6 +10,7 @@ CIEL_DONNEES = {
     colonne = { x = 0, z = -1400, r = 230, y0 = 1460, y1 = 3800 },
     fondants = { { -4400, 960, -3350 }, { -4000, 1030, -3950 }, { -4450, 1100, -4550 }, { -4050, 1170, -5150 } },
     girouette = { 4560, 1800, -5900 },
+    limite = 10500,
     mobiles_jardin = { { centre = { 700, 3650, -2700 }, axe = "x", amplitude = 350, periode = 200, phase = 0 }, { centre = { 1500, 3750, -3300 }, axe = "z", amplitude = 300, periode = 240, phase = 0.4 }, { centre = { 2150, 3850, -3900 }, axe = "y", amplitude = 150, periode = 160, phase = 0.7 } },
     orage = { 0, 2000, -1400 },
     pont = { x0 = 4180, x1 = 4420, z0 = -5450, z1 = -2900, y = 1100, trous = { { -3820, -3600 }, { -5020, -4800 } }, piliers = { -3250, -4200, -5200 }, pilier_x = 4510 },

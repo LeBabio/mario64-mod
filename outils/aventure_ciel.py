@@ -39,6 +39,7 @@ G.NUMEROS["LEVEL_NUAGES"] = 63
 # Retour au château : le point de sortie du tableau de Trempe-Sèche (1er étage) ; le Lua replace
 # ensuite Mario devant le bon tableau.
 NOEUD_CHATEAU = 0x32
+NOEUD_MORT = 0x64          # le même endroit, mais « on revient d'une chute » (pas de menu d'étoile)
 
 
 def N(nom):
@@ -85,10 +86,22 @@ def rouge(z, x, y, zz):
     z.objets.append(obj("E_MODEL_RED_COIN", int(x), int(y), int(zz), "bhvRedCoin"))
 
 
+def vide_lointain(R=24000, pas=8000):
+    """Le vide mortel, très loin (pas de mur au bord du monde), en dalles : un seul grand triangle
+    fait déborder un calcul en entiers du moteur (Mario se croit alors hors du niveau)."""
+    q = []
+    for x in range(-R, R, pas):
+        for zz in range(-R, R, pas):
+            q += vide_mortel(x, x + pas, zz, zz + pas)
+    return q
+
+
 def sorties(z):
-    """Après une étoile (il n'y en a pas : les étoiles ne font pas sortir) ou une chute : le château."""
+    """Après une étoile (il n'y en a pas : les étoiles ne font pas sortir) ou une chute : le château.
+    Une chute va au point « mort » du tableau (0x64) : sinon le jeu croit qu'on a pris une étoile
+    et ouvre le menu de sauvegarde."""
     z.warps += ["WARP_NODE(0xF0, LEVEL_CASTLE, 0x02, 0x%02X, WARP_NO_CHECKPOINT)," % NOEUD_CHATEAU,
-                "WARP_NODE(0xF1, LEVEL_CASTLE, 0x02, 0x%02X, WARP_NO_CHECKPOINT)," % NOEUD_CHATEAU]
+                "WARP_NODE(0xF1, LEVEL_CASTLE, 0x02, 0x%02X, WARP_NO_CHECKPOINT)," % NOEUD_MORT]
 
 
 # ---------------------------------------------------------------------------
@@ -180,12 +193,23 @@ def croissant(cx, cz, y0, y1, R, r, d, tex, n=24):
     return q
 
 
-def voute(x0, x1, z0, z1, y0, y1, tex):
-    """La voûte étoilée : une grande boîte vue de l'intérieur, sans collision."""
+def voute(R, tex, bandes=16, tranches=32):
+    """La voûte étoilée : une immense sphère vue de l'intérieur, sans collision (pas de coins de
+    boîte au loin : on ne voit jamais le bord du monde). Chaque face porte une image entière de la
+    texture (elle se répète sans couture), pour que ses coordonnées ne débordent pas."""
+    def point(k, i):
+        lat = -math.pi / 2 + math.pi * k / bandes
+        lon = 2 * math.pi * i / tranches
+        return (R * math.cos(lat) * math.cos(lon), R * math.sin(lat), R * math.cos(lat) * math.sin(lon))
     q = []
-    q += rect("z", z0, x0, x1, y0, y1, (0, 0, 1), tex) + rect("z", z1, x0, x1, y0, y1, (0, 0, -1), tex)
-    q += rect("x", x0, z0, z1, y0, y1, (1, 0, 0), tex) + rect("x", x1, z0, z1, y0, y1, (-1, 0, 0), tex)
-    q += rect("y", y1, x0, x1, z0, z1, (0, -1, 0), tex)
+    for k in range(bandes):
+        for i in range(tranches):
+            a, b, c, d = point(k, i), point(k, i + 1), point(k + 1, i + 1), point(k + 1, i)
+            m = [(a[j] + b[j] + c[j] + d[j]) / 4 for j in range(3)]
+            l = math.sqrt(sum(v * v for v in m)) or 1
+            coins = [tuple(int(round(v)) for v in p) for p in (a, b, c, d)]
+            uv = [(0, 2048), (2048, 2048), (2048, 0), (0, 0)]
+            q.append(Quad(coins, tuple(-v / l for v in m), tex, uv=uv))
     return non_solide(q)
 
 
@@ -193,8 +217,8 @@ def etoiles_decor(rnd, nombre, garder, tex):
     """Petites étoiles d'or dans le ciel (décor)."""
     q = []
     while nombre > 0:
-        x, y, zz = rnd.uniform(-9000, 9000), rnd.uniform(1500, 7000), rnd.uniform(-9000, 9000)
-        if not garder(x, y, zz):
+        x, y, zz = rnd.uniform(-18000, 18000), rnd.uniform(1500, 14000), rnd.uniform(-18000, 18000)
+        if not garder(x, y, zz) or x * x + y * y + zz * zz > 20000 ** 2:     # (dans la voûte)
             continue
         s = rnd.randint(40, 90)
         q += non_solide(bloc(int(x - s), int(x + s), int(y - s), int(y + s), int(zz - s), int(zz + s), tex,
@@ -211,6 +235,9 @@ def etoiles_decor(rnd, nombre, garder, tex):
 # couronne autour de la lune : il faut les traverser dans l'ordre, en volant, sans se poser (se poser
 # éteint la constellation). Quand elle brille, c'est pour de bon : l'étoile apparaît sur le croissant
 # de lune, qu'on n'atteint qu'en volant (et en se posant dessus).
+# Le bord du monde : au-delà de ce rayon (autour de 0, 0), un vent contraire ramène doucement Mario
+# (pas de mur invisible) ; les nuages du décor et la voûte sont bien plus loin.
+LIMITE = 10500
 HUB = (0, 0, 240, 750)                     # le grand nuage du milieu (x, z, dessus, rayon)
 TREMPLIN = (0, 300, 0, 300)                # x, y du dessus, z, rayon
 CASQUETTE = (0, 330, 480)                  # l'autel de la casquette ailée (x, y du dessus, z)
@@ -227,7 +254,7 @@ def zone_nuit():
              ambiante=(0x50, 0x58, 0x90), diffuse=(0xB0, 0xC0, 0xFF))
     z.lointain = 30000
     sorties(z)
-    z.quads += vide_mortel(-11000, 11000, -11000, 11000)
+    z.quads += vide_lointain()
     B, Nn = N("nuage_bleu"), N("nuage_nuit")
     E, L = N("etoile"), N("lune")
 
@@ -243,6 +270,7 @@ def zone_nuit():
     z.quads += etoile_plate(tx, tz, tr, hy - 20, ty, E, angle=0.0)
     cx, cy, cz = CASQUETTE
     z.quads += prisme(cx, cz, 130, hy - 20, cy, L, E, n=10)      # (un socle rond : pas de branches minces)
+    DONNEES["limite"] = LIMITE
     DONNEES["tremplin"] = {"x": tx, "y": ty, "z": tz, "r": tr - 60}
     DONNEES["casquette"] = (cx, cy + 90, cz)
 
@@ -279,17 +307,17 @@ def zone_nuit():
     z.objets.append(obj("E_MODEL_BOO", 2050, 500, -600, "bhvBoo"))
 
     # le décor : la voûte étoilée, la mer de nuages en bas, les nuages bleu nuit à l'horizon
-    z.quads += voute(-10000, 10000, -10000, 10000, -4000, 8000, N("ciel"))
+    z.quads += voute(22000, N("ciel"))
     rnd = random.Random(62)
     for k in range(16):
         a = 2 * math.pi * k / 16 + rnd.uniform(-0.1, 0.1)
-        d = rnd.uniform(7800, 8800)
-        z.quads += nuage_decor(d * math.cos(a), rnd.uniform(-300, 900), d * math.sin(a), rnd.uniform(900, 1700),
+        d = rnd.uniform(12500, 14500)
+        z.quads += nuage_decor(d * math.cos(a), rnd.uniform(-300, 1500), d * math.sin(a), rnd.uniform(900, 1700),
                                Nn, graine=k)
-    for k in range(24):
-        x, zz = rnd.uniform(-8000, 8000), rnd.uniform(-8000, 8000)
+    for k in range(40):
+        x, zz = rnd.uniform(-15000, 15000), rnd.uniform(-15000, 15000)
         z.quads += nuage_decor(x, rnd.uniform(-1600, -1100), zz, rnd.uniform(1200, 2000), B, graine=100 + k)
-    z.quads += etoiles_decor(rnd, 70, lambda x, y, zz: abs(x) > 4500 or abs(zz + 4000) > 4500 or y > 4000, E)
+    z.quads += etoiles_decor(rnd, 160, lambda x, y, zz: abs(x) > 4500 or abs(zz + 4000) > 4500 or y > 4000, E)
     return z
 
 
@@ -347,7 +375,7 @@ def zone_nuages():
     n = numero("LEVEL_NUAGES")
     z.warps.append("WARP_NODE(0x0B, %s, 0x01, 0x0B, WARP_NO_CHECKPOINT)," % n)
     z.objets.append(obj("MODEL_NONE", DROITE[0], DROITE[2], DROITE[1] + 200, "bhvSpinAirborneWarp", 0x0B << 16, 270))
-    z.quads += vide_mortel(-11000, 11000, -11000, 11000)
+    z.quads += vide_lointain()
     W = N("nuage_blanc")
 
     # la place, les deux nuages d'arrivée et leurs marchepieds
@@ -401,7 +429,7 @@ def zone_nuages():
     for k in range(0, len(bords), 2):
         z.quads += bloc(p["x0"], p["x1"], p["y"] - 120, p["y"], bords[k], bords[k + 1], W, dessous=True)
     for pz_ in p["piliers"]:
-        z.quads += bloc(p["x1"], p["x1"] + 180, p["y"] - 120, p["y"] + 380, pz_ - 110, pz_ + 110, W, dessous=True)
+        z.quads += bloc(p["x1"], p["x1"] + 180, p["y"] - 120, p["y"] + 420, pz_ - 160, pz_ + 160, W, dessous=True)
     for k in range(1, 6):
         piece_j(z, (p["x0"] + p["x1"]) / 2, p["y"] + 60, p["z1"] - k * 420)
     DONNEES["pont"] = p
@@ -432,13 +460,13 @@ def zone_nuages():
 
     # le décor : la mer de nuages en dessous, de gros nuages au loin
     rnd = random.Random(63)
-    for k in range(28):
-        x, zz = rnd.uniform(-8500, 8500), rnd.uniform(-8500, 8500)
+    for k in range(44):
+        x, zz = rnd.uniform(-15000, 15000), rnd.uniform(-15000, 15000)
         z.quads += nuage_decor(x, rnd.uniform(-1700, -1200), zz, rnd.uniform(1300, 2100), W, graine=200 + k)
     for k in range(12):
         a = 2 * math.pi * k / 12 + rnd.uniform(-0.1, 0.1)
-        d = rnd.uniform(7800, 8800)
-        z.quads += nuage_decor(d * math.cos(a), rnd.uniform(-200, 1200), d * math.sin(a), rnd.uniform(1000, 1600),
+        d = rnd.uniform(12500, 14500)
+        z.quads += nuage_decor(d * math.cos(a), rnd.uniform(-200, 1800), d * math.sin(a), rnd.uniform(1000, 1600),
                                W, graine=300 + k)
     return z
 
@@ -476,15 +504,25 @@ def anneau(tex, R=RAYON_ANNEAU, largeur=80, ep=24, n=20):
     return q
 
 
-def boule(R, tex, n=9):
-    """Une boule (le soleil) : des disques empilés, sans collision."""
+def boule(R, tex, bandes=12, tranches=24):
+    """Une boule (le soleil) : une vraie sphère (méridiens et parallèles), fermée, sans collision."""
+    def point(k, i):
+        lat = -math.pi / 2 + math.pi * k / bandes
+        lon = 2 * math.pi * i / tranches
+        return (R * math.cos(lat) * math.cos(lon), R * math.sin(lat), R * math.cos(lat) * math.sin(lon))
     q = []
-    for k in range(n):
-        y0 = -R + 2 * R * k / n
-        y1 = -R + 2 * R * (k + 1) / n
-        ym = (y0 + y1) / 2
-        r = math.sqrt(max(R * R - ym * ym, 1))
-        q += prisme(0, 0, int(r), int(y0), int(y1), tex, n=16, dessous=(k == 0))
+    for k in range(bandes):
+        for i in range(tranches):
+            a, b, c, d = point(k, i), point(k, i + 1), point(k + 1, i + 1), point(k + 1, i)
+            coins = [tuple(int(round(v)) for v in p) for p in (a, d, c, b)]
+            m = [(a[j] + b[j] + c[j] + d[j]) / 4 for j in range(3)]
+            l = math.sqrt(sum(v * v for v in m)) or 1
+            # l'image enroulée autour : 4 fois en largeur, 2 fois en hauteur
+            uv = [(int(4096 * i / tranches), int(2048 * (bandes - k) / bandes)),
+                  (int(4096 * i / tranches), int(2048 * (bandes - k - 1) / bandes)),
+                  (int(4096 * (i + 1) / tranches), int(2048 * (bandes - k - 1) / bandes)),
+                  (int(4096 * (i + 1) / tranches), int(2048 * (bandes - k) / bandes))]
+            q.append(Quad(coins, tuple(v / l for v in m), tex, uv=uv))
     return non_solide(q)
 
 
