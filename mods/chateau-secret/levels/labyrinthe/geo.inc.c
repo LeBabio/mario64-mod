@@ -42,6 +42,7 @@ const GeoLayout labyrinthe_z2_geo[] = {
 				GEO_CAMERA(CAMERA_MODE_FREE_ROAM, 0, 0, 0, 0, -100, 0, geo_camera_main),
 				GEO_OPEN_NODE(),
 					GEO_DISPLAY_LIST(LAYER_OPAQUE, labyrinthe_z2_dl),
+					GEO_DISPLAY_LIST(LAYER_TRANSPARENT, labyrinthe_z2_dl_eau),
 					GEO_RENDER_OBJ(),
 					GEO_ASM(ENVFX_MODE_NONE, geo_envfx_main),
 				GEO_CLOSE_NODE(),

@@ -2,8 +2,8 @@
 """
 La Fête Foraine : le tableau de la mairie de Bourg-Champignon (niveau 60, une zone).
 
-Une fête au crépuscule, dans un enclos de palissades. On arrive par l'arche du sud (c'est aussi la
-sortie : on revient dans la mairie). Les attractions, chacune avec son étoile :
+Une fête au crépuscule, dans un enclos de palissades. On arrive par la grande porte du sud, qui se
+referme derrière Mario (on ressort par « Quitter le niveau » du menu Start). Les attractions, chacune avec son étoile :
   - la grande roue (nord-ouest) : ses nacelles restent à plat, on monte jusqu'en haut ;
   - le manège (nord-est) : le plateau tourne, les chevaux montent et descendent ; on grimpe sur le toit ;
   - le marteau de force (nord) : une attaque au sol sur le coussin ; plus on tombe de haut, plus le
@@ -108,8 +108,8 @@ def tronc(cx, cz, r0, r1, y0, y1, tex, n=16, solide=True, dedans=False):
     return q
 
 
-def poutre(a, b, ep, tex, solide=False):
-    """Une poutre carrée de a à b (points 3D), d'épaisseur ep : 4 faces (sans bouts)."""
+def poutre(a, b, ep, tex, solide=False, bouts=False):
+    """Une poutre carrée de a à b (points 3D), d'épaisseur ep : 4 faces (et les 2 bouts si bouts)."""
     d = [b[k] - a[k] for k in range(3)]
     l = math.sqrt(sum(v * v for v in d)) or 1
     d = [v / l for v in d]
@@ -123,6 +123,13 @@ def poutre(a, b, ep, tex, solide=False):
         c = [tuple(int(a[k] + s1[k] + s2[k]) for k in range(3)), tuple(int(b[k] + s1[k] + s2[k]) for k in range(3)),
              tuple(int(b[k] + s1[k] - s2[k]) for k in range(3)), tuple(int(a[k] + s1[k] - s2[k]) for k in range(3))]
         q.append(_quad_uv(c, tex, solide=solide, vers=tuple(s1)))
+    if bouts:
+        for (p, sg) in ((a, -1), (b, 1)):
+            coins = [tuple(int(p[k] + x1[k] + x2[k]) for k in range(3))
+                     for (x1, x2) in ((u, w), (u, [-v for v in w]), ([-v for v in u], [-v for v in w]), ([-v for v in u], w))]
+            if sg < 0:
+                coins.reverse()
+            q.append(_quad_uv(coins, tex, solide=solide, vers=tuple(sg * v for v in d)))
     return q
 
 
@@ -192,26 +199,24 @@ def terrain(z):
     murs = rect("z", -B, -B, B, 320, 6000, (0, 0, 1), F("bois_peint"))
     murs += rect("x", -B, -B, B, 320, 6000, (1, 0, 0), F("bois_peint"))
     murs += rect("x", B, -B, B, 320, 6000, (-1, 0, 0), F("bois_peint"))
-    murs += G.surface_trouee("z", B, -B, B, 0, 6000, (0, 0, -1), F("bois_peint"), [(-500, 500, 0, 1300)])
+    murs += rect("z", B, -B, B, 320, 6000, (0, 0, -1), F("bois_peint"))
     for q in murs:
         q.visible = False
     z.quads += murs
-    # l'arche du sud (l'entrée, et la sortie vers la mairie)
+    # l'arche du sud : la grande porte d'entrée, refermée derrière Mario. C'est un vrai niveau :
+    # on n'en sort que par « Quitter le niveau » du menu Start (retour devant le tableau de la mairie).
     for sx in (-1, 1):
         z.quads += [q for q in bloc(sx * 600 - 100, sx * 600 + 100, 0, 1300, B - 100, B + 100, F("toile_rouge"))
                     if q.normale != (0, 1, 0)]
         z.quads += tronc(sx * 600, B, 140, 20, 1550, 1850, F("toile_bleue"), n=8)
     z.quads += bloc(-700, 700, 1300, 1550, B - 60, B + 60, F("ampoules"), dessous=True)
-    # derrière l'arche, un passage sombre : on y entre et on se retrouve dans la mairie
-    z.quads += rect("y", 0, -500, 500, B, B + 500, (0, 1, 0), F("sciure"))
-    for (axe, fixe, a, b, v0, v1, n) in (("x", -500, B, B + 500, 0, 1300, (1, 0, 0)),
-                                         ("x", 500, B, B + 500, 0, 1300, (-1, 0, 0)),
-                                         ("z", B + 500, -500, 500, 0, 1300, (0, 0, -1)),
-                                         ("y", 1300, -500, 500, B, B + 500, (0, -1, 0))):
-        for q in rect(axe, fixe, a, b, v0, v1, n, F("bois_peint")):
-            q.sombre = True
-            z.quads.append(q)
-    DONNEES["arche"] = (0, 0, B + 150, 500)
+    # les deux battants de la porte, fermés (bois peint, traverses et ferrures)
+    z.quads += [q for q in bloc(-500, 500, 0, 1300, B - 20, B + 20, F("bois_peint")) if q.normale[2] != 0]
+    for yy in (250, 650, 1050):
+        z.quads += non_solide([q for q in bloc(-480, 480, yy, yy + 60, B - 40, B - 20, F("toile_bleue"))
+                               if q.normale != (0, 0, 1)])
+    z.quads += non_solide([q for q in bloc(-12, 12, 0, 1300, B - 41, B - 21, F("toile_rouge"))
+                           if q.normale != (0, 0, 1)])
 
 
 def allee(z):
@@ -592,7 +597,10 @@ def acteurs_fete():
     q = bloc(-210, 210, -40, 0, -180, 180, "act_f_bois_peint", dessous=True)
     q += non_solide(bloc(-210, 210, 0, 160, -180, -150, "act_f_toile_rouge"))
     q += non_solide(bloc(-12, 12, 160, NACELLE, -12, 12, "act_f_metal"))
-    q += non_solide(bloc(-230, 230, NACELLE - 20, NACELLE + 20, -20, 20, "act_f_metal"))
+    # l'axe traverse les deux jantes (en x = ±260) : la nacelle est bien accrochée à la roue
+    q += non_solide(bloc(-290, 290, NACELLE - 20, NACELLE + 20, -20, 20, "act_f_metal"))
+    for x in (-290, 290):
+        q += non_solide(bloc(x - 15, x + 15, NACELLE - 35, NACELLE + 35, -35, 35, "act_f_metal"))
     acteur("nacelle", q, rayon=500)
     # le manège : plateau, colonne, toit pointu (tout tourne, tout porte Mario)
     M = MANEGE
@@ -600,13 +608,19 @@ def acteurs_fete():
     q += prisme(0, 0, 260, 80, 1180, "act_f_ampoules", n=12)
     q += tronc(0, 0, 900, 120, 1180, 1730, "act_f_toile_rouge", n=16, dedans=True)
     q += prisme(0, 0, 120, 1730, 1790, "act_r_or", n=8, dessous=True)
+    # les barres dorées des chevaux : fixées au plateau et à une couronne de rayons sous la pointe
+    # du toit (les chevaux glissent le long ; trop haut pour que Mario s'y cogne)
+    r_ch, HB = M["r_chevaux"], 1640
+    for k in range(M["n"]):
+        a = 2 * math.pi * k / M["n"] + 120 / r_ch              # un peu devant la selle
+        bx, bz = int(r_ch * math.sin(a)), int(r_ch * math.cos(a))
+        q += non_solide(bloc(bx - 15, bx + 15, 80, HB + 40, bz - 15, bz + 15, "act_r_or"))
+        q += non_solide(poutre((int(280 * math.sin(a)), HB + 20, int(280 * math.cos(a))), (bx, HB + 20, bz), 30, "act_r_or"))
     acteur("manege", q, rayon=1800)
-    # le cheval de bois : une selle (collision), un corps, une tête, la barre dorée
+    # le cheval de bois : une selle (collision), un corps, une tête (la barre est sur le manège)
     q = bloc(-80, 80, -50, 0, -170, 170, "act_f_toile_bleue", dessous=True)
     q += non_solide(bloc(-70, 70, -200, -50, -200, 200, "act_r_pied"))
     q += non_solide(bloc(-60, 60, -60, 150, 170, 290, "act_r_pied"))
-    q += non_solide(bloc(-15, 15, 0, 600, -15, 15, "act_r_or"))
-    q += non_solide(bloc(-15, 15, -700, -200, -15, 15, "act_r_or"))
     acteur("cheval_bois", q, rayon=900)
     # le palet du marteau de force
     acteur("palet", non_solide(bloc(-70, 70, -30, 30, -10, 60, "act_f_toile_rouge", dessous=True)), rayon=300)

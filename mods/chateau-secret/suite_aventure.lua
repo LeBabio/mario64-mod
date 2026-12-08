@@ -26,9 +26,9 @@ ETOILES_ROUTE = {
     [1]  = { COURSE_TOTWC, 2, "Les épis d'or du fermier" },
     [2]  = { COURSE_TOTWC, 3, "La course contre la montre" },
     [3]  = { COURSE_TOTWC, 4, "Le trésor de la cascade" },
-    [4]  = { COURSE_TOTWC, 5, "Sous le pont suspendu" },
+    -- [4] (« Sous le pont suspendu ») : retirée, une pièce rouge l'a remplacée
     [5]  = { COURSE_TOTWC, 6, "La cabane dans les arbres" },
-    [6]  = { COURSE_BITS, 1, "Le sommet de la tour de guet" },
+    -- [6] (« Le sommet de la tour de guet ») : retirée, l'étoile de la course apparaît à sa place
     [7]  = { COURSE_BITS, 2, "Les 8 pièces rouges de la route" },
     [8]  = { COURSE_BITS, 3, "Au-dessus de la porte du col" },
     [9]  = { COURSE_BITS, 4, "100 pièces sur la route" },
@@ -36,8 +36,8 @@ ETOILES_ROUTE = {
     [11] = { COURSE_BITS, 6, "Le grand pommier du Verger" },
     [12] = { COURSE_PSS, 2, "Les 8 pommes d'or du Verger" },
 }
-local ETOILES_ZONE = { [1] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, [3] = { 11, 12 } }
-local NB_ETOILES_ROUTE = 11
+local ETOILES_ZONE = { [1] = { 0, 1, 2, 3, 5, 7, 8, 9, 10 }, [3] = { 11, 12 } }
+local NB_ETOILES_ROUTE = 9
 
 local function fichier()
     return get_current_save_file_num() - 1
@@ -310,7 +310,7 @@ end)
 local DIALOGUES = {
     { DIALOG_137, "Defi du relais ! Tiens-toi\nsur la dalle au fanion, sans\nbouger : le chrono part.\nRejoins le sommet de la\ntour de guet en moins de\n1 min 30, et l'etoile est\na toi !" },
     { DIALOG_133, "J'ai perdu mes 5 epis d'or\ndans les champs ! Un sur le\ntoit de la grange, un dans\nle silo, un sous\nl'epouvantail... et les\nautres ? Rapporte-les moi !" },
-    { DIALOG_134, "Attention, les gorges sont\nprofondes : on ne remonte\npas du torrent ! On dit\nqu'une grotte se cache\nderriere la cascade, a\nl'est. Des corniches de\nbois y descendent." },
+    { DIALOG_134, "Attention, les gorges sont\nprofondes : on ne remonte\npas du torrent ! On dit\nqu'une grotte se cache\nderriere la cascade, a\nl'est. Une vieille\nplanche y descend." },
     { DIALOG_135, "Le col monte en lacets\njusqu'a Bourg-Champignon.\nGare aux Thwomps ! La\ngrande porte est ouverte :\nle bourg t'attend. Et une\netoile brille tout en haut." },
     { DIALOG_136, "Bienvenue au Champignon\nDore ! Ce tableau ? C'est\nle Verger Volant. On dit\nque ceux qui sautent dedans\nreviennent les poches\npleines de pommes d'or !" },
 }
@@ -436,7 +436,7 @@ local function torrent_update(m)
             set_mario_action(m, ACT_IDLE, 0)
             reset_camera(m.area.camera)
             play_transition(WARP_TRANSITION_FADE_FROM_COLOR, 20, 0, 0, 0)
-            djui_popup_create("Le torrent t'a ramené au relais.", 2)
+            djui_popup_create("Le torrent t'a ramené à la source de la rivière.", 2)
         elseif torrent > 40 then
             torrent = 0
         end
@@ -563,8 +563,9 @@ local function poser_objets(niv, zone)
         end
         local f = D.fermier
         poser_donneur(1, { f[1], f[2] + 200, f[3] }, { f[1] + 250, f[2] + 250, f[3] })
-        local a = D.arrivee_course
-        poser_donneur(2, { a[1], a[2] + 300, a[3] }, { a[1], a[2] + 200, a[3] })
+        -- l'étoile de la course apparaît au milieu du sommet de la tour
+        local a = D.etoile_tour
+        poser_donneur(2, { a[1], a[2] + 300, a[3] }, { a[1], a[2], a[3] })
     end
 end
 
@@ -611,6 +612,13 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         end
         lieu = { niv, zone }
         if route then annoncer(zone) end
+        -- La Grand-Route est rangée dans le cours de la tour de la casquette ailée : le jeu y donne
+        -- la casquette ailée à l'arrivée. On la retire (et sa musique).
+        if route and (m.flags & MARIO_WING_CAP) ~= 0 then
+            m.flags = m.flags & ~MARIO_WING_CAP
+            m.capTimer = 0
+            stop_cap_music()
+        end
         if route and m.health < 0x100 then m.health = 0x880 end
     end
     dialogues_route(route)

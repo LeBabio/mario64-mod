@@ -25,7 +25,7 @@ arrive au début de la Grand-Route. On peut revenir au château par le même che
 
 ---
 
-## Niveau 1 : la Grand-Route (11 étoiles + 2 dans le tableau) : construit
+## Niveau 1 : la Grand-Route (9 étoiles + 2 dans le tableau) : construit
 Une seule grande zone extérieure de **~ 37 000 de long** (Bob-omb Battlefield en fait 16 000), et
 deux intérieurs (l'auberge, le Verger Volant). La route serpente du sud (le portail du château) au nord (la porte du village) ;
 on peut la suivre tranquillement, mais les étoiles sont dans les détours.
@@ -75,16 +75,21 @@ on peut la suivre tranquillement, mais les étoiles sont dans les détours.
 |---|---|---|
 | 1 | **Le sommet du moulin** | monter sur les planches des ailes qui tournent jusqu'à la galerie du moulin |
 | 2 | **Les épis d'or du fermier** (quête) | 5 épis d'or perdus (toit de la grange, silo, épouvantail, cheminée de la ferme, foin de l'écurie) ; les rapporter au fermier |
-| 3 | **La course du relais** (quête) | rester immobile sur la dalle au fanion du relais : le chrono part ; atteindre le sommet de la tour de guet en 1 min 30 |
-| 4 | **Le trésor de la cascade** | descendre les corniches de bois des gorges, trouver la grotte derrière la cascade |
-| 5 | **Le pont suspendu** | une étoile sur une corniche sous le pont qui oscille, au-dessus des gorges |
+| 3 | **La course du relais** (quête) | rester immobile sur la dalle au fanion du relais : le chrono part ; atteindre le sommet de la tour de guet en 1 min 30 (l'étoile apparaît au sommet) |
+| 4 | **Le trésor de la cascade** | une seule vieille planche au bord de la cascade (plus de ligne de pièces pour indiquer le chemin) : il faut descendre le long de la chute pour trouver l'étoile cachée derrière |
 | 6 | **La cabane dans les arbres** | monter de branche en branche (champignons rebondissants) jusqu'à la cabane |
-| 7 | **Le sommet de la tour de guet** | escalader la tour en ruine par ses corniches (un Chuckya garde le sommet) |
-| 8 | **Les 8 pièces rouges de la route** | réparties sur tout le trajet |
+| 8 | **Les 8 pièces rouges de la route** | réparties sur tout le trajet (l'une sous le pont suspendu) |
 | 9 | **Le col** | monter les terrasses sous les Thwomps, l'étoile est au-dessus de la porte du village |
 | 10 | **100 pièces** | |
 | 11 | **Le Roi Goomba de la clairière** | entrer dans la clairière : trois vagues de Goombas (gardes, gardes géants, puis le Roi, énorme) ; l'étoile apparaît quand la clairière est vide |
 
+> Retours de jeu : l'étoile « Le pont suspendu » (n°5) est remplacée par une pièce rouge, et l'étoile
+> « Le sommet de la tour de guet » (n°7) faisait doublon avec celle de la course, qui apparaît au même
+> endroit : il reste 9 étoiles sur la route. La rivière des gorges est de la vraie eau, qui part d'une
+> arche au pied de la montagne ; le torrent du fond ramène à cette source. « Quitter le niveau » (menu
+> Start) ramène au début du niveau (au début du bourg pour Bourg-Champignon, devant leur tableau pour
+> les niveaux de la mairie).
+>
 > Changements par rapport au premier plan : Mips (le lapin) et la course contre Koopa ne sont pas
 > faisables proprement dans un niveau de mod (ils dépendent du château et des niveaux d'origine) :
 > la course est contre la montre, et Mips est remplacé par le combat du Roi Goomba. Un Wiggler avait
@@ -141,7 +146,7 @@ bleu et vert, ardoise, toiles d'auvent rayées, cadran d'horloge, bronze, brique
 | 0 | **Le facteur en retard** | parler au facteur devant la mairie, puis livrer 3 lettres en 2 min : le pêcheur (ponton nord), le garde de la porte du nord, le ramoneur (sur un toit de la terrasse 2) | Bowser des ténèbres n°2 |
 | 1 | **Cache-cache avec Pipo** | parler à Pipo (sur la place) : 5 petits Toads se cachent (derrière la mairie, sur une caisse du marché, sur l'îlot, au fond de la terrasse 3, sur le chemin de ronde) | n°3 |
 | 2 | **Sonner la grosse cloche** | monter le clocher et faire une attaque au sol sur la cloche | n°4 |
-| 3 | **Le trésor du marchand** | parler au marchand avec 50 pièces (elles sont retirées) | n°5 |
+| 3 | **Le trésor du marchand** | parler au marchand avec 80 pièces (elles sont retirées) | n°5 |
 | 4 | **La course sur les toits** | immobile sur la dalle au fanion (terrasse 1) : le toit plat de la tour, au nord-ouest, en 1 min 15 | n°6 |
 | 5 | **Le bébé pingouin perdu** | le porter du haut des terrasses jusqu'à sa maman, au bout du ponton du sud | Glissade de la princesse n°3 |
 | 6 | **La vanne des égouts** | attaque au sol sur la vanne, l'eau baisse, l'étoile est au fond de la citerne (tant qu'elle est pleine, un courant repousse) | n°4 |

@@ -85,8 +85,10 @@ def ligne_pieces(z, a, b, n):
         piece_j(z, *(a[k] + (b[k] - a[k]) * t for k in range(3)))
 
 
-def cercle_pieces(z, cx, y, cz, r, n):
+def cercle_pieces(z, cx, y, cz, r, n, sauf=()):
     for i in range(n):
+        if i in sauf:          # (une pièce qui tomberait dans un décor)
+            continue
         a = 2 * math.pi * i / n
         piece_j(z, cx + r * math.cos(a), y, cz + r * math.sin(a))
 
@@ -234,6 +236,12 @@ def zone_marine():
     E = 9000
     z.quads += dalles(-E, E, -E, E, -1200, TEX["sable"], pas=3000)
     z.eaux.append((-E, -E, E, E, 0))
+    # la surface de la mer (semi-transparente, vue d'en haut et d'en dessous)
+    for x0 in range(-E, E, 3000):
+        for z0 in range(-E, E, 3000):
+            for ny in (1, -1):
+                z.quads.append(Quad([(x0, 0, z0), (x0 + 3000, 0, z0), (x0 + 3000, 0, z0 + 3000), (x0, 0, z0 + 3000)],
+                                    (0, ny, 0), TEX["eau"], solide=False, transparent=True))
     murs_invisibles(z, -E, E, -E, E, -1300, 6000)
     # l'île
     z.quads += prisme(0, 0, 2400, -1200, 100, TEX["sable"], cote=TEX["dallage"], n=20)
@@ -253,7 +261,8 @@ def zone_marine():
     # la galerie en haut, la lanterne, le toit
     z.quads += prisme(px, pz, 950, ph, ph + 60, TEX["plateforme"], n=16, dessous=True)
     z.quads += prisme(px, pz, 300, ph + 60, ph + 560, R("or"), n=12)
-    z.quads += tronc(px, pz, 380, 40, ph + 560, ph + 860, L("phare"), n=12)
+    z.quads += prisme(px, pz, 380, ph + 560, ph + 600, L("phare"), n=12, dessous=True)   # le bord du toit
+    z.quads += tronc(px, pz, 380, 40, ph + 600, ph + 860, L("phare"), n=12)
     # le bouton de la lanterne (attaque au sol : le phare s'allume)
     z.quads += prisme(px + 600, pz, 110, ph + 60, ph + 110, TEX["lave"], n=12)
     DONNEES["phare"] = {"bouton": (px + 600, ph + 110, pz), "ilot": (5200, 350, -4200)}
@@ -275,7 +284,7 @@ def zone_marine():
     z.quads += prisme(-5500, -2500, 160, 300, 500, TEX["dallage"], n=10)
     pinceau(z, -5500, 620, -2500)
     # des pièces autour de l'île et le long de l'escalier
-    cercle_pieces(z, 0, 160, 0, 1900, 12)
+    cercle_pieces(z, 0, 160, 0, 1900, 12, sauf=(1, 9))     # (1 : dans le rocher, 9 : dans une marche)
     for k in range(4, 50, 7):
         a = math.radians(-90 + k * 18)
         piece_j(z, px + 1150 * math.cos(a), 100 + (k + 1) * 60 + 80, pz + 1150 * math.sin(a))
@@ -289,7 +298,7 @@ def zone_marine():
 # 3. Les Dunes : la pyramide (on entre dedans), l'obélisque, le cercle de pierres
 # ---------------------------------------------------------------------------
 PYR = (0, -2000)
-CHAMBRE = (-900, 900, -2900, -1200, 900)
+CHAMBRE = (-900, 900, -2900, -1200, 800)
 
 
 def zone_dunes():
@@ -300,16 +309,22 @@ def zone_dunes():
     murs_invisibles(z, -E, E, -E, E, -100, 6000)
     # des dunes au loin (décor)
     rnd = random.Random(63)
+    # (sur un carré au-delà des murs invisibles : avant, celles des diagonales étaient à portée de
+    # Mario, qui les traversait ; là, on ne peut plus les atteindre)
     for _ in range(14):
         a = rnd.uniform(0, 2 * math.pi)
-        x, zz = 8200 * math.cos(a), 8200 * math.sin(a)
+        c, s_ = math.cos(a), math.sin(a)
+        k = 8200 / max(abs(c), abs(s_))
+        x, zz = k * c, k * s_
         z.quads += non_solide(V.pyramide(int(x - 900), int(x + 900), int(zz - 700), int(zz + 700), 0,
                                          rnd.randint(300, 900), L("dune"), dessous=False))
-    # la pyramide à gradins (7 gradins de 250), avec une chambre dedans
+    # la pyramide à gradins (un socle de 400 puis 6 gradins de 250), avec une chambre dedans. Le socle
+    # est haut pour que le plafond du couloir d'entrée (240) soit épais : avec 10 d'épaisseur, le jeu
+    # prenait le gradin du dessus pour le sol et Mario passait au travers en sautant.
     cx, cz = PYR
     x0c, x1c, z0c, z1c, hc = CHAMBRE
     for k in range(7):
-        y0, y1, h = k * 250, (k + 1) * 250, 2400 - k * 330
+        y0, y1, h = (0, 400, 2400) if k == 0 else (150 + k * 250, 400 + k * 250, 2400 - k * 330)
         trous = [(x0c, x1c, z0c, z1c)] if y1 < hc else []
         z.quads += surface_trouee("y", y1, cx - h, cx + h, cz - h, cz + h, (0, 1, 0), L("gres"), trous)
         z.quads += rect("x", cx - h, cz - h, cz + h, y0, y1, (-1, 0, 0), L("gres"))
@@ -332,7 +347,7 @@ def zone_dunes():
         z.objets.append(obj("E_MODEL_RED_FLAME", x, 120, z0c + 100, "bhvFlame"))
     piece_j(z, 0, 60, -1700)
     # le sommet de la pyramide : un pinceau
-    pinceau(z, cx, 1750 + 120, cz)
+    pinceau(z, cx, 1900 + 120, cz)
     # l'obélisque (on monte par le mât) et le tableau de la Marine en haut
     ox, oz = 4200, -1200
     z.quads += bloc(ox - 160, ox + 160, 0, 2500, oz - 160, oz + 160, L("gres"))
@@ -346,9 +361,10 @@ def zone_dunes():
     for (x, zz) in polygone(sx, sz, 900, 8):
         z.quads += bloc(x - 110, x + 110, 0, 700, zz - 110, zz + 110, L("gres"))
     tableau_horizontal(z, sx - 300, sx + 300, sz - 300, sz + 300, 0, 8)
-    # des Pokey, des pièces
-    for (x, zz) in ((-3000, 1500), (3000, 2500), (-4200, -3500)):
-        z.objets.append(obj("MODEL_NONE", x, 0, zz, "bhvPokey"))
+    # des Goombas (les Pokey s'affichaient en erreur : leurs modèles ne sont chargés que dans le
+    # désert d'origine), des pièces
+    for (x, zz) in ((-3000, 1500), (3000, 2500), (-4200, -3500), (-2600, 2100), (3500, 3100)):
+        z.objets.append(obj("E_MODEL_GOOMBA", x, 0, zz, "bhvGoomba"))
     ligne_pieces(z, (0, 60, 4600), (0, 60, 1000), 7)
     cercle_pieces(z, ox, 60, oz, 600, 8)
     cercle_pieces(z, sx, 60, sz, 600, 8)
@@ -408,7 +424,7 @@ def zone_cimes():
     gx = (x0 + x1) // 2
     z.quads += bloc(gx - 260, gx + 260, 0, 100, zm - 260, zm + 260, C)
     tableau_horizontal(z, gx - 230, gx + 230, zm - 230, zm + 230, h, 5, plafond=True)
-    ligne_pieces(z, (x1 - 200, 60, zm), (x0 + 300, 60, zm), 5)
+    ligne_pieces(z, (x1 - 200, 60, zm + 450), (x0 + 300, 60, zm + 450), 5)    # (à côté du bloc de cristal)
     # un rocher près de l'arrivée : un tableau qui ramène au Vestibule
     z.quads += bloc(2300, 3100, 0, 1100, 2700, 3500, RG)
     tableau_mur(z, "E", 2300, 3100, 250, 1, 400, 480)
@@ -464,10 +480,13 @@ def zone_nuit():
     f = stele(z, 0, -9000, 1700, 420, 520, L("nuit"), "N")
     tableau_mur(z, "N", f, 0, 1780, 6, 420, 520)                   # -> l'Atelier
     # la lune (à côté du chemin) : un pinceau dessus
-    z.quads += prisme(2600, -5500, 700, 1500, 1700, R("or"), n=16, dessous=True)
-    z.quads += prisme(2600, -5500, 500, 1300, 1500, R("or"), n=16, dessous=True)
+    # (avant, le dernier saut était de +200 sur plus de 500 de vide : impossible, même en saut en
+    # longueur. Maintenant : îlot 1300 -> îlot 1450 -> lune 1600, deux sauts simples)
+    z.quads += prisme(2600, -5500, 700, 1400, 1600, R("or"), n=16, dessous=True)
+    z.quads += prisme(2600, -5500, 500, 1200, 1400, R("or"), n=16, dessous=True)
     ilot(z, 1400, 1300, -5900, 220)
-    pinceau(z, 2600, 1820, -5500)
+    ilot(z, 1750, 1450, -6150, 180)
+    pinceau(z, 2600, 1720, -5500)
     # des étoiles (décor, loin)
     rnd = random.Random(64)
     for _ in range(60):
@@ -514,7 +533,7 @@ def zone_atelier():
     pot(z, -2400, -2400, 900, 260, 420, "c_lave")
     pot(z, -1800, -2500, 900, 220, 300, "c_haie")
     pot(z, -1300, -2200, 900, 240, 520, "c_vitrail")
-    z.quads += poutre((-2700, 940, -1600), (-1000, 940, -1500), 80, R("bois"), solide=True)
+    z.quads += poutre((-2700, 940, -1600), (-1000, 940, -1500), 80, R("bois"), solide=True, bouts=True)
     # la bibliothèque (nord-est) : des étagères tous les 350
     z.quads += bloc(500, 2900, 0, 2100, -AZ, -AZ + 200, B)
     for k, y in enumerate(range(300, 2101, 300)):
@@ -528,18 +547,32 @@ def zone_atelier():
     tableau_mur(z, "E", 2650, 0, 640, 2, 700, 800)
     for (x0, x1, z0, z1, h, t) in ((1500, 1800, 900, 1500, 250, "c_lave"), (1900, 2250, 1100, 1500, 450, "c_haie")):
         z.quads += bloc(x0, x1, 0, h, z0, z1, t, tex_cote=TEX["encadrement"])
-    # un crayon géant appuyé contre le mur ouest (décor solide)
-    z.quads += poutre((-AX + 60, 1800, 1200), (-1600, 0, 1200), 220, "c_haie")
+    # un crayon géant couché au pied du mur ouest : un vrai volume (on monte dessus), sa pointe taillée
+    z.quads += bloc(-AX + 100, -1800, 0, 220, 1090, 1310, "c_haie", tex_cote=R("bois"))
+    pointe = (-1450, 30, 1200)          # (pointe presque au sol : pas de dessous où Mario se glisserait)
+    bout = [(-1800, 0, 1090), (-1800, 220, 1090), (-1800, 220, 1310), (-1800, 0, 1310)]
+    for i in range(4):
+        a, b = bout[i], bout[(i + 1) % 4]
+        m = [(a[k] + b[k] + pointe[k]) / 3 - (-1750, 110, 1200)[k] for k in range(3)]
+        f = G._quad_uv([b, a, pointe, pointe], R("bois"), vers=tuple(m))
+        f.solide = a[1] > 0 or b[1] > 0          # la face du dessous (au ras du sol) : décor seulement
+        z.quads.append(f)
     # au ras du plancher (sud), un tout petit tableau : on y entre en rampant
     tableau_mur(z, "S", AZ, 2200, 30, 7, 150, 120, mode="ramper")
     z.quads += non_solide(bloc(2050, 2350, 0, 6, AZ - 300, AZ, TEX["tapis"]))
     # les 8 pièces rouges
-    for p in ((-1400, 960, -2000), (-1400, 580, -900), (-2100, 360, -800), (2000, 640, 0), (700, 760, -AZ + 400),
+    for p in ((-1400, 960, -1760), (-1400, 580, -900), (-2100, 360, -800), (2000, 640, 0), (700, 760, -AZ + 400),
               (2700, 2220, -AZ + 300), (-2400, 1380, -2400), (-1100, 100, -2100)):
         rouge(z, *p)
     z.objets.append(obj("MODEL_NONE", 0, 300, 0, "bhvHiddenRedCoinStar", 4 << 24))
     ETOILES[4] = (0, 300, 0)
-    # en haut de la bibliothèque : un pinceau
+    # en haut de la bibliothèque : un pinceau. On y monte par le manche d'un pinceau géant planté
+    # debout dans le coin (un mât : on grimpe, puis on saute sur le dessus de la bibliothèque)
+    MX_, MZ_ = 3050, -AZ + 450
+    z.quads += non_solide(bloc(MX_ - 35, MX_ + 35, 0, 2250, MZ_ - 35, MZ_ + 35, R("bois")))
+    z.quads += non_solide(bloc(MX_ - 50, MX_ + 50, 2250, 2330, MZ_ - 50, MZ_ + 50, R("or"), dessous=True))
+    z.quads += non_solide(prisme(MX_, MZ_, 70, 2330, 2600, "c_vitrail", n=8, dessous=True))
+    z.objets.append(obj("MODEL_NONE", MX_, 0, MZ_, "bhvPoleGrabbing", (2250 // 10) << 16))
     pinceau(z, 1700, 2280, -AZ + 300)
     cercle_pieces(z, 0, 60, 0, 900, 10)
     ligne_pieces(z, (-2600, 960, -1800), (-1000, 960, -1800), 5)

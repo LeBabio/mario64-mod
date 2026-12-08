@@ -79,6 +79,14 @@ REMPART_Z = -21000
 COLLINE_TOUR = (-3000, -13000, 2600, 700)                     # x, z, rayon, hauteur
 TOUR = (-3600, -2400, -13600, -12400)                         # x0, x1, z0, z1
 TOUR_HAUT = 700 + 3300
+# La rivière de la cascade : elle sort de la montagne à l'est (une source voûtée), file vers l'ouest
+# puis tourne vers le sud et tombe dans les gorges. De la vraie eau, dans un lit de pierre.
+RIV_X = 4100              # axe du bras nord-sud (celui de la cascade)
+RIV_Z = -4600             # axe du bras est-ouest
+RIV_L = 250               # demi-largeur du lit
+RIV_EAU = 120             # surface de l'eau (le fond est à 0)
+RIV_BORD = 170            # hauteur des murets
+SOURCE_X = 5450           # la source, au pied de la montagne (son arche va jusqu'à x = 5990)
 
 # Le chemin (du sud au nord) : il reste à plat (y = 0) sauf sur les rampes du col.
 CHEMIN = [(0, 14400), (0, 12500), (250, 9500), (-200, 6500), (300, 3500), (0, 600), (0, -1200),
@@ -94,6 +102,7 @@ PLATS = [(-3200, 3000, 8800, 15500),          # le relais
          (900, 6000, 3800, 8600),             # le champ de l'est et le moulin
          (-6000, -800, 1800, 7200),           # le champ de l'ouest
          (2000, 5800, -10000, -6000),         # la clairière du Roi Goomba
+         (3000, 6000, -5600, -2800),          # la rivière de la cascade
          (-6000, 6000, -21500, -14200)]       # le col
 
 
@@ -311,12 +320,17 @@ def piquets(x0, z0, x1, z1, pas=400, h=150):
     for i in range(n + 1):
         x, z = x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n
         q += bloc(int(x) - 18, int(x) + 18, 0, h, int(z) - 18, int(z) + 18, R("bois"))
-    # lisse (sans collision : on peut sauter par-dessus, et le dessin suffit)
+    # lisse (dessin) et, le long de la clôture, un mur invisible de toute sa hauteur : Mario ne passe
+    # plus entre les piquets (il peut toujours sauter par-dessus)
     if x0 == x1:
         q += non_solide(bloc(x0 - 8, x0 + 8, h - 50, h - 25, min(z0, z1), max(z0, z1), R("bois")))
+        mur = bloc(x0 - 20, x0 + 20, 0, h, min(z0, z1), max(z0, z1), R("bois"))
     else:
         q += non_solide(bloc(min(x0, x1), max(x0, x1), h - 50, h - 25, z0 - 8, z0 + 8, R("bois")))
-    return q
+        mur = bloc(min(x0, x1), max(x0, x1), 0, h, z0 - 20, z0 + 20, R("bois"))
+    for qq in mur:
+        qq.visible = False
+    return q + mur
 
 
 def ruban_chemin(points, largeur, y=0, tex=None, pas=300):
@@ -463,9 +477,11 @@ def relais(z):
     z.quads += non_solide(prisme(AX1 + 200, zp, 70, 380, 500, R("or"), n=8, dessous=True))
     # L'écurie : appentis ouvert, poteaux, mangeoires, bottes de foin (on monte sur le toit)
     EX0, EX1, EZ0, EZ1 = 900, 2500, 10100, 11500
-    z.quads += bloc(EX0, EX1, 0, 600, EZ1 - 80, EZ1, B_)                  # mur du fond
+    # le toit monte de 600 (avant) à 760 (fond) : le mur du fond et les poteaux vont jusque dans son
+    # épaisseur (avant, un jour de 130 sous le toit au fond : le toit semblait flotter)
+    z.quads += bloc(EX0, EX1, 0, 740, EZ1 - 80, EZ1, B_)                  # mur du fond
     for x in range(EX0, EX1 + 1, 400):
-        z.quads += bloc(x - 30, x + 30, 0, 590, EZ0 - 30, EZ0 + 30, B_)        # jusque sous le toit (épais)
+        z.quads += bloc(x - 30, x + 30, 0, 600, EZ0 - 30, EZ0 + 30, B_)        # jusque dans le toit
     z.quads += pan_epais(EX0 - 60, EX1 + 60, EZ0 - 120, EZ1 + 40, 600, 760, "z", R("chaume"), faite=False)
     for (x, y0, y1) in ((1150, 0, 160), (1500, 0, 160), (1500, 160, 320), (2200, 0, 160)):
         z.quads += bloc(x - 160, x + 160, y0, y1, 10700, 11000, R("foin"))
@@ -476,9 +492,13 @@ def relais(z):
     for i in range(10):
         a, b = pi_[i], pi_[(i + 1) % 10]
         z.quads += non_solide([Quad([(a[0], 40, a[1]), (b[0], 40, b[1]), (1000, 40, 12800), (1000, 40, 12800)], (0, 1, 0), TEX["eau"])])
-    for x in (800, 1170):
-        z.quads += bloc(x, x + 30, 160, 520, 12785, 12815, B_)
-    z.quads += toit_deux_pans(780, 1220, 12600, 13000, 520, 120, R("tuiles"), B_, faite="x", debord=20)
+    # le toit : deux poteaux jusqu'au faîte, une poutre faîtière, deux pans épais (plus de pignons
+    # plats d'une seule face, qui disparaissaient vus de dessous)
+    for x in (790, 1170):
+        z.quads += bloc(x, x + 40, 160, 640, 12780, 12820, B_)
+    z.quads += bloc(760, 1240, 600, 640, 12780, 12820, B_, dessous=True)
+    z.quads += pan_epais(740, 1260, 12560, 12800, 520, 670, "z", R("tuiles"), ep=24)
+    z.quads += pan_epais(740, 1260, 12800, 13040, 670, 520, "z", R("tuiles"), ep=24)
     # Clôtures le long du chemin
     z.quads += piquets(-700, 12600, -700, 14200) + piquets(700, 13200, 700, 14200)
     z.objets += [
@@ -564,7 +584,7 @@ def champs(z):
     z.quads.append(Quad([(MX - 30, 2900, MZ - 30), (MX + 30, 2900, MZ - 30), (MX + 30, 2900, MZ + 30), (MX - 30, 2900, MZ + 30)],
                         (0, 1, 0), R("chaume"), visible=False))
     for (y, r) in ((200, 560), (900, 500), (1600, 440)):
-        z.quads += fenetre("z", MZ + int(r * math.cos(math.pi / 12)), (0, 0, 1), MX, y, 120, 180)
+        z.quads += fenetre("z", MZ + int(math.ceil(r * math.cos(math.pi / 12))) + 4, (0, 0, 1), MX, y, 120, 180)
     # l'axe des ailes, côté ouest (vers le chemin) ; les ailes et les planches sont posées par le Lua
     MOYEU = (MX - 560, 1700, MZ)
     z.quads += bloc(MX - 600, MX - 420, 1640, 1760, MZ - 60, MZ + 60, R("bois"))
@@ -593,6 +613,42 @@ def champs(z):
     z.objets.append(obj("E_MODEL_RED_COIN", -3300, 60, 5600, "bhvRedCoin"))        # rouge 2 : dans le blé
     z.objets.append(obj("E_MODEL_RED_COIN", MX - 560 - 220, 1700 + 1150 + 140, MZ, "bhvRedCoin"))   # rouge 3 : en haut des ailes
     return MOYEU
+
+
+def riviere(z):
+    """La rivière qui alimente la cascade : vraie eau (on y nage), lit et murets de pierre."""
+    P, L, GN = R("pierre"), RIV_L, GORGE[0]
+    E = 70                                                        # épaisseur des murets
+    # le bras est-ouest (de la source au coude) et le bras nord-sud (du coude à la cascade)
+    bras = [(RIV_X - L, SOURCE_X, RIV_Z - L, RIV_Z + L), (RIV_X - L, RIV_X + L, RIV_Z - L, GN)]
+    for (x0, x1, z0, z1) in bras:
+        z.quads += rect("y", 0, x0, x1, z0, z1, (0, 1, 0), TEX["roche_jeu"])      # le lit (décalque)
+        for ny in (1, -1):
+            z.quads.append(Quad([(x0, RIV_EAU, z0), (x1, RIV_EAU, z0), (x1, RIV_EAU, z1), (x0, RIV_EAU, z1)],
+                                (0, ny, 0), TEX["eau"], solide=False, transparent=True))
+        z.eaux.append((x0, z0, x1, z1, RIV_EAU))
+    # les murets : nord du bras est-ouest (avec le coude), sud du bras est-ouest, ouest et est du bras nord-sud
+    z.quads += bloc(RIV_X - L - E, SOURCE_X, 0, RIV_BORD, RIV_Z - L - E, RIV_Z - L, P, dessous=True)
+    z.quads += bloc(RIV_X + L + E, SOURCE_X, 0, RIV_BORD, RIV_Z + L, RIV_Z + L + E, P, dessous=True)
+    z.quads += bloc(RIV_X - L - E, RIV_X - L, 0, RIV_BORD, RIV_Z - L, GN, P, dessous=True)
+    z.quads += bloc(RIV_X + L, RIV_X + L + E, 0, RIV_BORD, RIV_Z + L, GN, P, dessous=True)
+    # la source : une arche de pierre au pied de la montagne, d'où sort l'eau (fond sombre)
+    # (tout reste avant x = 6000 : au-delà, le relief de la montagne passe avant nos sols dans le moteur)
+    SX, FX = SOURCE_X, 5990
+    z.quads += bloc(SX, FX, 0, 700, RIV_Z - L - 200, RIV_Z - L, P)
+    z.quads += bloc(SX, FX, 0, 700, RIV_Z + L, RIV_Z + L + 200, P)
+    z.quads += bloc(SX, FX, 380, 700, RIV_Z - L, RIV_Z + L, P, dessous=True)
+    z.quads += bloc(SX - 40, FX, 700, 760, RIV_Z - L - 240, RIV_Z + L + 240, P, dessous=True)
+    z.quads += rect("x", SX + 220, RIV_Z - L, RIV_Z + L, 0, 380, (-1, 0, 0), P)       # le fond (solide)
+    for qq in rect("x", SX + 218, RIV_Z - L, RIV_Z + L, 0, 380, (-1, 0, 0), P):
+        qq.sombre, qq.solide = True, False
+        z.quads.append(qq)
+    z.quads += rect("y", 0, SX, SX + 220, RIV_Z - L, RIV_Z + L, (0, 1, 0), TEX["roche_jeu"])
+    for ny in (1, -1):
+        z.quads.append(Quad([(SX, RIV_EAU, RIV_Z - L), (SX + 220, RIV_EAU, RIV_Z - L), (SX + 220, RIV_EAU, RIV_Z + L),
+                             (SX, RIV_EAU, RIV_Z + L)], (0, ny, 0), TEX["eau"], solide=False, transparent=True))
+    z.eaux.append((SX, RIV_Z - L, SX + 220, RIV_Z + L, RIV_EAU))
+    z.quads += prisme(SX - 250, RIV_Z - L - 450, 160, 0, 140, P, n=7)    # un rocher près de la source
 
 
 def gorges(z):
@@ -630,34 +686,24 @@ def gorges(z):
         z.quads.append(qq)
     z.quads += bloc(XV - 60, XV, ty1, ty1 + 90, tz0 - 60, tz1 + 60, P, dessous=True)   # une arche de pierre
     DONNEES["torrent"] = {"zn": GN, "zs": GS, "y": RIVIERE_Y, "x_fin": XV + 250,
-                          "retour": (ARRIVEE[0], ARRIVEE[1], ARRIVEE[2] - 300)}
+                          "retour": (SOURCE_X - 500, 0, RIV_Z - RIV_L - 400)}     # à côté de la source
     # Le pont de pierre du chemin (parapets ; une brèche au nord-est pour descendre aux corniches)
     z.quads += bloc(-350, 350, -100, 0, GN, GS, R("paves"), tex_cote=P, dessous=True)
     z.quads += bloc(-350, -290, 0, 130, GN, GS, P)
     z.quads += bloc(290, 350, 0, 130, GN + 260, GS, P)
     for zc in (-1700, -2300):
         z.quads += bloc(-240, 240, FOND_GORGE, -100, zc - 120, zc + 120, P)
-    # Les corniches de bois le long du mur nord, de la brèche jusqu'à la cascade
-    CORNICHES = [(400, 1250, -250), (1480, 2150, -450), (2420, 3000, -650), (3230, 3650, -850), (3750, 4450, -1000)]
-    for (x0, x1, y) in CORNICHES:
-        z.quads += bloc(x0, x1, y - 60, y, GN, GN + 230, R("bois"), dessous=True)
+    # Une seule planche de bois, sous la cascade, devant la grotte : il faut descendre la cascade
+    # (se laisser tomber du bord) pour l'atteindre. Plus de corniches ni de pièces qui montrent le chemin.
+    for (x0, x1, y) in ((3750, 4450, -1000),):
+        z.quads += bloc(x0, x1, y - 60, y, GN, GN + 280, R("bois"), dessous=True)
         for x in (x0 + 40, x1 - 40):                       # jambes de force
             z.quads += non_solide(bloc(x - 15, x + 15, y - 300, y - 60, GN, GN + 30, R("bois")))
-        if y > -1000:
-            pieces_ligne_xyz = [(x0 + (x1 - x0) * k // 3, y + 60, GN + 115) for k in (1, 2)]
-            for (px, py, pz) in pieces_ligne_xyz:
-                z.objets.append(obj("E_MODEL_YELLOW_COIN", px, py, pz, "bhvYellowCoin"))
-    z.objets.append(obj("E_MODEL_RED_COIN", 2700, -590, GN + 115, "bhvRedCoin"))      # rouge 4 : corniche
-    # La cascade : un ruisseau sur le plateau nord, bordé de pierres, qui bascule par-dessus le bord
-    # (une lèvre arrondie) et tombe en deux voiles devant la grotte
-    CX0, CX1 = 3800, 4400
-    z.quads += non_solide(rect("y", 0, CX0, CX1, -5600, GN, (0, 1, 0), TEX["eau"]))     # décalque
-    for (x, w) in ((CX0 - 70, 70), (CX1, 70)):                          # berges de pierre
-        for k, zz in enumerate(range(-5600, GN, 400)):
-            h = 50 + 25 * (k % 3)
-            z.quads += bloc(x, x + w, 0, h, zz, min(zz + 380, GN), P, dessous=True)
-    z.quads += prisme(4100, -5650, 0, 160, 260, P, n=7, dessous=True)    # la source : un rocher
-    LEVRE = [(0, GN), (-60, GN + 120), (-180, GN + 230), (-260, GN + 260)]
+    # La cascade : la rivière sort de la montagne à l'est, coule vers l'ouest puis vers le sud dans
+    # un lit de pierre, et bascule par-dessus le bord (une lèvre arrondie) en deux voiles devant la grotte
+    riviere(z)
+    CX0, CX1 = RIV_X - RIV_L, RIV_X + RIV_L
+    LEVRE = [(RIV_EAU, GN), (RIV_EAU - 70, GN + 110), (-120, GN + 210), (-260, GN + 260)]
     for (ya, za), (yb, zb) in zip(LEVRE, LEVRE[1:]):
         for qq in _deux_faces([(CX0, yb, zb), (CX1, yb, zb), (CX1, ya, za), (CX0, ya, za)], TEX["eau"], (0, 1, 1)):
             qq.transparent = 200
@@ -705,7 +751,7 @@ def gorges(z):
     DONNEES["pont_suspendu"] = (PX, -20, (GN + GS) // 2, GS - GN)
     # La corniche sous le pont (étoile) et les marches pour remonter
     z.quads += bloc(PX - 300, PX + 300, -860, -800, GS - 260, GS, F, dessous=True)
-    etoile(z, 4, PX, -660, GS - 130)                     # 5. le pont suspendu
+    z.objets.append(obj("E_MODEL_RED_COIN", PX, -720, GS - 130, "bhvRedCoin"))   # rouge 4 : sous le pont suspendu
     for (x0, x1, y) in ((PX - 750, PX - 470, -600), (PX - 1180, PX - 920, -400), (PX - 760, PX - 520, -200)):
         z.quads += bloc(x0, x1, y - 60, y, GS - 230, GS, F, dessous=True)
         z.objets.append(obj("E_MODEL_YELLOW_COIN", (x0 + x1) // 2, y + 60, GS - 115, "bhvYellowCoin"))
@@ -751,7 +797,7 @@ def foret(z):
         z.quads += champignon(x, zz, 0, h, r)
         z.objets.append(obj("E_MODEL_YELLOW_COIN", x, h + 700, zz, "bhvYellowCoin"))
         z.objets.append(obj("E_MODEL_YELLOW_COIN", x, h + 900, zz, "bhvYellowCoin"))
-    z.objets.append(obj("E_MODEL_RED_COIN", -3900, 2560, -6500, "bhvRedCoin"))      # rouge 5 : couronne de l'arbre 2
+    z.objets.append(obj("E_MODEL_RED_COIN", -3900, 2660, -6500, "bhvRedCoin"))      # rouge 5 : sur la couronne de l'arbre 2 (dessus à 2580)
     z.objets.append(obj("E_MODEL_RED_COIN", 1100, 1500, -9300, "bhvRedCoin"))       # rouge 6 : au-dessus d'un champignon
     # La clairière du Roi Goomba : un anneau de rochers bas (il ne sort pas), des fleurs
     WX, WZ, WR = 3900, -8000, 1500
@@ -835,7 +881,8 @@ def tour_de_guet(z):
         z.objets.append(obj("E_MODEL_YELLOW_COIN", cx, cy + 60, cz, "bhvYellowCoin"))
     cx, cy, cz = corniches[len(corniches) // 2]
     z.objets.append(obj("E_MODEL_RED_COIN", cx, cy + 80, cz, "bhvRedCoin"))       # rouge 7 : sur une corniche
-    etoile(z, 6, (X0 + X1) // 2, HAUT + 160, (Z0 + Z1) // 2)     # 7. le sommet de la tour de guet
+    # (plus d'étoile fixe au sommet : c'est là qu'apparaît l'étoile de la course, voir suite_aventure.lua)
+    DONNEES["etoile_tour"] = ((X0 + X1) // 2, HAUT + 160, (Z0 + Z1) // 2)
     DONNEES["arrivee_course"] = ((X0 + X1) // 2 + 300, HAUT, (Z0 + Z1) // 2 + 300)
     DONNEES["tour"] = {"x0": X0, "x1": X1, "z0": Z0, "z1": Z1, "haut": HAUT}
     # drapeau de la course au sommet
@@ -963,7 +1010,9 @@ def zone_route():
     # de porte) : dessiné en décalque, sinon il clignote avec l'herbe.
     herbe = R("herbe")
     for q in z.quads:
-        if q.visible and q.texture != herbe and q.normale[1] > 0.99 and all(c[1] == 0 for c in q.coins):
+        au_dessus_du_vide = all(GORGE[0] <= c[2] <= GORGE[1] for c in q.coins)
+        if q.visible and q.texture != herbe and q.normale[1] > 0.99 and all(c[1] == 0 for c in q.coins) \
+                and not au_dessus_du_vide:
             q.decal = True
     return z, porte
 

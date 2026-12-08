@@ -219,26 +219,45 @@ local function touche_tableau(m, t)
     if t.mode == "ramper" then
         return m.action == ACT_CRAWLING or m.action == ACT_START_CRAWLING or m.action == ACT_STOP_CRAWLING
     end
-    return true
+    -- comme les tableaux du château : on y entre en sautant dedans (ou en nageant), pas en marchant
+    return (m.action & (ACT_FLAG_AIR | ACT_FLAG_SWIMMING)) ~= 0
 end
 
-local plongeon = nil       -- { t = frames, aller = function } pendant l'entrée dans un tableau
+local plongeon = nil       -- { t = frames, aller = function, y = hauteur } pendant l'entrée dans un tableau
+-- Comme un vrai tableau : Mario, figé en l'air devant la toile, rapetisse dans des étincelles
+-- pendant que l'écran blanchit, puis passe de l'autre côté. À l'arrivée, il est libre tout de suite.
+local DUREE_PLONGEON = 20
 local function plonger(m, aller)
-    plongeon = { t = 0, aller = aller }
+    if plongeon ~= nil then return end
+    plongeon = { t = 0, aller = aller, y = m.pos.y }
     son(m, SOUND_MENU_STAR_SOUND)
-    set_mario_action(m, ACT_DISAPPEARED, 0)
-    play_transition(WARP_TRANSITION_FADE_INTO_COLOR, 20, 0xFF, 0xFF, 0xFF)
+    play_transition(WARP_TRANSITION_FADE_INTO_COLOR, DUREE_PLONGEON + 4, 0xFF, 0xFF, 0xFF)
+    m.squishTimer = 0xFF   -- le jeu ne remet plus l'échelle de Mario à 1 : on la règle nous-mêmes
 end
 local function plongeon_update(m)
     if plongeon == nil then return false end
     plongeon.t = plongeon.t + 1
-    vec3f_set(m.vel, 0, 0, 0)
-    m.forwardVel = 0
-    if plongeon.t == 24 then
+    local t = plongeon.t
+    if t <= DUREE_PLONGEON then
+        vec3f_set(m.vel, 0, 0, 0)
+        m.forwardVel = 0
+        if m.action ~= ACT_DISAPPEARED then m.pos.y = plongeon.y end
+        local e = math.max(0.05, 1 - t / DUREE_PLONGEON)
+        vec3f_set(m.marioObj.header.gfx.scale, e, e, e)
+        m.particleFlags = m.particleFlags | PARTICLE_SPARKLES
+        if t == DUREE_PLONGEON then set_mario_action(m, ACT_DISAPPEARED, 0) end
+        return true
+    end
+    if t == DUREE_PLONGEON + 4 then
+        m.squishTimer = 0
+        vec3f_set(m.marioObj.header.gfx.scale, 1, 1, 1)
         plongeon.aller()
-    elseif plongeon.t > 90 then
-        plongeon = nil
+        return true
+    end
+    -- arrivé de l'autre côté (le point d'arrivée a changé l'action) : on rend la main aussitôt
+    if m.action ~= ACT_DISAPPEARED or t > 120 then
         if m.action == ACT_DISAPPEARED then set_mario_action(m, ACT_IDLE, 0) end
+        plongeon = nil
         return false
     end
     return true
@@ -606,15 +625,7 @@ local function cent_pieces(m, idx)
     end
 end
 
-local passage = 0
-local function sortie_fete(m)
-    if passage > 0 then passage = passage - 1 return end
-    local a = DF.arche
-    if m.pos.z > a[3] and math.abs(m.pos.x) < a[4] and m.pos.y < 1300 then
-        passage = 60
-        warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0C)
-    end
-end
+-- (La Fête n'a plus de sortie par l'arche : on en sort par « Quitter le niveau », voir main.lua.)
 
 ---------------------------------------------------------------------------
 -- La Galerie sans fin
@@ -699,7 +710,7 @@ end
 -- Les dialogues (remplacés le temps de la visite ; voir la liste des bulles interdites dans village.lua)
 ---------------------------------------------------------------------------
 local DIALOGUES_FETE = {
-    { DIALOG_158, "Bienvenue a la Fete\nForaine ! Chaque\nattraction cache une\netoile. Et si tu ramasses\n100 pieces... L'arche,\nderriere toi, ramene a\nla mairie." },
+    { DIALOG_158, "Bienvenue a la Fete\nForaine ! Chaque\nattraction cache une\netoile. Et si tu ramasses\n100 pieces... Pour\nrentrer a la mairie :\nStart, puis Quitter\nle niveau." },
     { DIALOG_159, "Le marteau de force !\nUne attaque au sol sur\nle coussin : plus tu\ntombes de haut, plus le\npalet monte. Ma tour, la,\nest bien haute..." },
     { DIALOG_160, "Le tape-taupe ! Une\nattaque au sol sur le\nbouton rouge, et ecrase\n15 taupes en 45 secondes\n(coup de poing, saut ou\nattaque au sol)." },
     { DIALOG_161, "Les montagnes russes !\nMonte dans le wagon a la\ngare. Tout en haut, il y\na une plateforme... Il\nfaudra sauter au bon\nmoment !" },
@@ -799,7 +810,6 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     elseif fete then
         poser_fete()
         regler_etoiles(ETOILES_FETE)
-        sortie_fete(m)
         rebonds(m, actionPrecedente)
         marteau_update(m)
         taupes_update(m)

@@ -422,6 +422,22 @@ end
 local function before_warp(destLevel, destArea, destWarpNode, arg)
     local niv, zone = niveau_actuel()
 
+    -- « Quitter le niveau » du menu Start (les deux choix arrivent ici avec WARP_ARG_EXIT_COURSE) :
+    -- les tableaux de la mairie ramènent devant leur tableau, comme un vrai tableau ; le Village
+    -- et la Grand-Route ramènent au début du niveau.
+    if arg == WARP_ARG_EXIT_COURSE then
+        local dest = nil
+        if niv == LEVEL_FETE then dest = { LEVEL_VILLAGE, 3, 0x0C }
+        elseif niv == LEVEL_LABYRINTHE then dest = { LEVEL_VILLAGE, 3, 0x0D }
+        elseif niv == LEVEL_VILLAGE then dest = { LEVEL_VILLAGE, 1, 0x0A }
+        elseif niv == LEVEL_ROUTE then dest = { LEVEL_ROUTE, 1, 0x0A } end
+        if dest ~= nil then
+            -- (un warp normal ne sait pas charger un niveau de mod : DynOS prend la main, comme plus bas)
+            warp_to_warpnode(dest[1], dest[2], 0, dest[3])
+            return { destLevel = niv, destArea = zone, destWarpNode = 0x0A }
+        end
+    end
+
     -- Sortie d'un niveau des tableaux (étoile ou chute) vers la Grande Galerie. Un warp normal ne
     -- sait pas charger un niveau de mod : on passe par DynOS, et le warp normal devient un simple
     -- déplacement sur place (DynOS l'annule en prenant la main).

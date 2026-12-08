@@ -459,15 +459,33 @@ def remparts(z):
                      (((X_OUEST, H_MUR, Z_SUD), (QUAI, H_MUR, Z_SUD), (QUAI, 9000, Z_SUD), (X_OUEST, 9000, Z_SUD)), (0, 0, -1)),
                      (((X_OUEST, H_MUR, Z_NORD), (QUAI, H_MUR, Z_NORD), (QUAI, 9000, Z_NORD), (X_OUEST, 9000, Z_NORD)), (0, 0, 1))):
         z.quads.append(Quad(list(pts), n, CO, visible=False))
+    # On ne sort pas du bourg : murs invisibles au bout de la porte du sud (le passage vers la
+    # Grand-Route se fait avant) et au sud et au nord du lac (on ne fait plus le tour des remparts
+    # par les collines pour revenir par la porte, à l'envers)
+    for qq in bloc(-PX, PX, -1000, 9000, Z_SUD - 60, Z_SUD - 20, BL):
+        qq.visible = False
+        z.quads.append(qq)
+    murs = [((QUAI, Z_SUD), (BORD[1], Z_SUD), (0, 0, -1)),
+            ((QUAI, Z_NORD), (BORD[1], Z_NORD), (0, 0, 1))]
+    for ((xa, za), (xb, zb), n) in murs:
+        z.quads.append(Quad([(xa, -1000, za), (xb, -1000, zb), (xb, 9000, zb), (xa, 9000, za)], n, BL, visible=False))
     # Les tours de la porte du sud (dehors), et des échauguettes aux angles
     for (xa, xb) in ((-1250, -PX), (PX, 1250)):
         q = bloc(xa, xb, -200, 2600, Z_SUD, Z_SUD + 500, BL, tex_cote=BL)
         z.quads += [qq for qq in q if qq.normale != (0, 0, -1)]
         z.quads += rect("z", Z_SUD, xa, xb, H_MUR, 2600, (0, 0, -1), BL)
     z.quads += decaler(merlons("x", -1250, -PX, Z_SUD + 500, 1, []) + merlons("x", PX, 1250, Z_SUD + 500, 1, []), 0, 600, 0)
-    for (cx, cz) in ((X_OUEST - 300, Z_SUD + 300), (X_OUEST - 300, Z_NORD - 300), (QUAI - 400, Z_NORD - 300)):
-        z.quads += prisme(cx, cz, 200, 1300, 2300, CO, cote=BL, n=8, dessous=True)
-        z.quads += pyramide(cx - 230, cx + 230, cz - 230, cz + 230, 2300, 480, V("ardoise"))
+    # (posées à cheval sur l'angle du rempart, avec un cul-de-lampe en pointe dessous : avant, elles
+    # étaient à 100 du mur et flottaient au-dessus des collines)
+    for (cx, cz) in ((X_OUEST - 140, Z_SUD + 140), (X_OUEST - 140, Z_NORD - 140), (QUAI - 400, Z_NORD - 140)):
+        # (le toit est assez haut pour qu'on tienne debout sur les créneaux en dessous)
+        z.quads += prisme(cx, cz, 200, 1300, 2400, CO, cote=BL, n=8, dessous=False)
+        z.quads += pyramide(cx - 230, cx + 230, cz - 230, cz + 230, 2400, 480, V("ardoise"))
+        pts = G.polygone(cx, cz, 200, 8)
+        for k in range(8):
+            a, b = pts[k], pts[(k + 1) % 8]
+            z.quads.append(G._quad_uv([(b[0], 1300, b[1]), (a[0], 1300, a[1]), (cx, 900, cz), (cx, 900, cz)], BL,
+                                      vers=((a[0] + b[0]) / 2 - cx, -100, (a[1] + b[1]) / 2 - cz)))
     # La rampe du chemin de ronde, contre la courtine du sud (à l'ouest de la porte)
     z.quads += coin_rampe(-5300, -1300, ZI1 - 420, ZI1, 0, H_MUR, "x0", CO, BL, sans=("z1",))
     DONNEES["rampe_remparts"] = (-1300, 0, ZI1 - 210)
@@ -690,12 +708,30 @@ def terrasses(z):
     for (x0, x1, za, zb, y_haut, y_bas) in RAMPES:
         z.quads += coin_rampe(x0, x1, za, zb, y_bas, y_haut, "z0", R("paves"), F, sans=("z0",))
     DONNEES["rampes_haut"] = [((x0 + x1) // 2, y_bas, zb - 60) for (x0, x1, za, zb, y_haut, y_bas) in RAMPES]
-    # garde-corps de bois au bord des terrasses (sans collision : on peut sauter par-dessus)
-    for (x0, x1, z0, z1, y) in TERRASSES:
-        z.quads += non_solide(bloc(x0, x1, y + 140, y + 170, z1 - 20, z1, R("bois")))
+    # garde-corps de bois au bord des terrasses : des poteaux (avant, la main courante flottait seule),
+    # une ouverture en haut de chaque escalier, et un mur invisible (on ne passe pas au travers ;
+    # on peut sauter par-dessus)
+    for i, (x0, x1, z0, z1, y) in enumerate(TERRASSES):
+        rx0, rx1 = RAMPES[i][0], RAMPES[i][1]
+        for (a, b) in ((x0 + 40, rx0), (rx1, x1)):
+            if b - a < 100:
+                continue
+            z.quads += non_solide(bloc(a, b, y + 140, y + 170, z1 - 30, z1, R("bois")))
+            n = max(1, (b - a) // 400)
+            for k in range(n + 1):
+                px = int(a + (b - a) * k / n)
+                px = min(max(px, a + 20), b - 20)
+                z.quads += bloc(px - 20, px + 20, y, y + 170, z1 - 35, z1 + 5, R("bois"))
+            mur = bloc(a, b, y, y + 170, z1 - 40, z1, R("bois"))
+            for qq in mur:
+                qq.visible = False
+            z.quads += mur
     # des pièces sur les rampes et les terrasses
     for (x0, x1, za, zb, y_haut, y_bas) in RAMPES:
-        ligne_pieces(z, ((x0 + x1) // 2, y_bas + 60, zb - 100), ((x0 + x1) // 2, y_haut + 60, za + 100), 4)
+        # (hauteur prise sur la pente : avant, les pièces du bas étaient à moitié dans la rampe)
+        def y_pente(zz):
+            return y_bas + (zb - zz) / (zb - za) * (y_haut - y_bas) + 60
+        ligne_pieces(z, ((x0 + x1) // 2, y_pente(zb - 100), zb - 100), ((x0 + x1) // 2, y_pente(za + 100), za + 100), 4)
     # la course sur les toits : la dalle de départ (avec un fanion) et le Toad le Rapide
     dx, dz_ = -2200, -2100
     z.quads += non_solide(prisme(dx, dz_, 130, ya, ya + 8, R("or"), n=8, dessous=False))
@@ -827,9 +863,9 @@ def habitants(z):
         z.quads += bloc(x - 60, x + 60, 0, 160, zz - 300, zz + 300, R("bois"))
     # les pièces de la grande rue et du quartier bas
     ligne_pieces(z, (0, 60, 6800), (0, 60, 5000), 5)
-    ligne_pieces(z, (-4600, 60, 6200), (-4600, 60, 300), 7)
+    ligne_pieces(z, (-5400, 60, 6200), (-5400, 60, 300), 7)          # (dans la ruelle : plus dans les maisons)
     ligne_pieces(z, (0, 60, -2000), (0, 60, -6200), 6)
-    ligne_pieces(z, (3200, 60, -4000), (3200, 60, 4000), 6)
+    ligne_pieces(z, (3350, 60, -4000), (3350, 60, 4000), 6)
     ligne_pieces(z, (QUAI + 300, 60, 2000), (QUAI + 2800, 60, 2000), 6)      # le ponton du sud
     ligne_pieces(z, (QUAI + 300, 60, -2000), (QUAI + 2300, 60, -2000), 5)    # le ponton du nord
     AR_cercle(z, 7300, 120, 300, 450, 6)                                     # autour de l'arbre de l'îlot

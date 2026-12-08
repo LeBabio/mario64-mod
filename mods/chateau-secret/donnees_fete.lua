@@ -1,7 +1,6 @@
 -- Généré par outils/aventure_fete.py : ne pas modifier à la main.
 -- Positions de la Fête Foraine utiles au Lua (village_fete.lua).
 FETE_DONNEES = {
-    arche = { 0, 0, 8150, 500 },
     forain = { 450, 0, 6600 },
     manege = { centre = { 4800, 120, -2500 }, r_plateau = 1350, r_chevaux = 1150, periode = 900, n = 8, bas = 350, haut = 1150, periode_haut = 150 },
     marteau = { colonne = { -1800, -5600 }, coussin = { -1800, 60, -5200, 220 }, haut = 3200, tour = { -1300, -900, -5400, -5000, 2600 } },

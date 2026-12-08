@@ -190,15 +190,15 @@ Les six missions utilisent les étoiles n°1 à 6 du cours « Bowser dans la lav
 
 ![La Mine de Cristal : le carreau, le chevalement, la carrière, le ravin, la galerie d'entrée, la Grande Caverne, le lac de cristal, la géode du filon et le haut fourneau](docs/mine.jpg)
 
-### La Grand-Route (11 étoiles + 2 dans un tableau) : l'aventure commence
+### La Grand-Route (9 étoiles + 2 dans un tableau) : l'aventure commence
 Avec **30 étoiles**, la barrière du portail au bout de la route du château disparaît : on passe, et on arrive au sud de **la Grand-Route**, le premier niveau de l'aventure, un long voyage de 37 000 de long à travers la campagne, jusqu'à la grande porte de **Bourg-Champignon**, le deuxième niveau. Toutes ses textures sont dessinées pour le mod (herbe, chemin, pavés, blé, chaume, tuiles, crépi, colombages, grange rouge, écorce, feuillage, champignons, falaises…). La conception complète est dans [`docs/aventure_conception.md`](docs/aventure_conception.md).
 
-**Comme dans Mario Odyssey :** pas de sélecteur, toutes les étoiles sont là en même temps (celles déjà prises sont transparentes), et **on reste dans le niveau** quand on prend une étoile : petite danse, sauvegarde, et on continue (sans bulle « Wow! Another Power Star! »). On ne sort que par l'arche du sud (retour au château), ou en mourant (retour au relais).
+**Comme dans Mario Odyssey :** pas de sélecteur, toutes les étoiles sont là en même temps (celles déjà prises sont transparentes), et **on reste dans le niveau** quand on prend une étoile : petite danse, sauvegarde, et on continue (sans bulle « Wow! Another Power Star! »). On ne sort que par l'arche du sud (retour au château). « Quitter le niveau » du menu Start ramène au début de la Grand-Route. Mario y garde sa casquette normale (pas d'ailes).
 
 Du sud au nord :
 - **Le Relais** : l'auberge « Au Champignon Doré » (on entre), l'écurie, le puits, des Toads qui parlent français.
 - **Les Champs** : blé, ferme, grange rouge, silo (on y monte par le mât), épouvantail, Goombas, et le **moulin à vent**, dont les ailes tournent avec des planches au bout : on monte dessus.
-- **Les Gorges** : une rivière au fond d'un ravin profond (on y meurt), un pont de pierre, des corniches de bois, une **cascade** avec une grotte derrière, un **pont suspendu** qui oscille.
+- **Les Gorges** : une **rivière** (vraie eau, on y nage) qui sort d'une arche de pierre au pied de la montagne et se jette dans une **cascade** ; au fond du ravin, le torrent emporte Mario dans un tunnel qui le ramène à la source. Un pont de pierre, une vieille planche qui descend vers la grotte de la cascade, un **pont suspendu** qui oscille.
 - **La Forêt des Murmures** : arbres géants, **champignons rebondissants**, une cabane dans les arbres, des plantes Piranhas, Ukiki, et **la clairière du Roi Goomba**.
 - **La Tour de guet** en ruine sur sa colline, qu'on escalade par l'extérieur.
 - **Le Col** : des terrasses et des rampes sous les Thwomps, jusqu'au rempart et à la grande porte du village, ouverte.
@@ -207,12 +207,10 @@ Du sud au nord :
 |---|---|
 | Le sommet du moulin | monter sur les planches des ailes qui tournent |
 | Les épis d'or du fermier | une quête : retrouver ses 5 épis d'or dans les champs et les lui rapporter |
-| La course du relais | rester immobile sur la dalle au fanion : le chrono part ; le sommet de la tour de guet en 1 min 30 |
-| Le trésor de la cascade | la grotte derrière la cascade, au fond des gorges |
-| Le pont suspendu | une corniche sous le pont qui oscille |
+| La course du relais | rester immobile sur la dalle au fanion : le chrono part ; le sommet de la tour de guet en 1 min 30 (l'étoile y apparaît) |
+| Le trésor de la cascade | caché derrière la cascade : il faut descendre le long de la chute, depuis la vieille planche |
 | La cabane dans les arbres | de branche en branche, avec les champignons |
-| Le sommet de la tour de guet | l'escalade de la tour en ruine |
-| Les 8 pièces rouges | sur tout le trajet |
+| Les 8 pièces rouges | sur tout le trajet (l'une est sous le pont suspendu) |
 | Le col | tout en haut, au-dessus de la porte du village |
 | 100 pièces | les pièces se gardent tant qu'on reste dans le niveau |
 | Le Roi Goomba de la clairière | trois vagues de Goombas, puis le Roi, énorme |
@@ -224,7 +222,7 @@ Les étoiles de la Grand-Route utilisent les places libres des cours « Tour de 
 ![La Grand-Route : le relais, les champs et le moulin, les gorges et la cascade, la forêt, la tour de guet, le col, l'auberge et le Verger Volant](docs/grand_route.jpg)
 
 ### Bourg-Champignon (12 étoiles) : le village
-Au bout du col, la grande porte est ouverte : on entre dans **Bourg-Champignon**, un village fortifié au bord d'un lac (on ressort par la porte du sud, qui ramène devant le col). Même format libre que la Grand-Route : toutes les étoiles en même temps, on reste dans le niveau. Quatre zones :
+Au bout du col, la grande porte est ouverte : on entre dans **Bourg-Champignon**, un village fortifié au bord d'un lac (on ressort par la porte du sud, qui ramène devant le col ; « Quitter le niveau » du menu Start ramène à l'entrée du bourg). Même format libre que la Grand-Route : toutes les étoiles en même temps, on reste dans le niveau. Quatre zones :
 - **Le bourg** : les remparts et leur chemin de ronde, la Grand-Place (fontaine, marché, boutique), la mairie, le quartier bas, les terrasses et leurs toits, le lac (pontons, barques, îlot) et le **moulin à eau** dont la roue tourne.
 - **Le clocher** : on monte par des corniches et des engrenages qui tournent jusqu'à la grosse cloche.
 - **La mairie** : marbre et boiseries, et **quatre cadres dorés vides** : c'est là qu'arriveront les prochains tableaux.
@@ -235,7 +233,7 @@ Au bout du col, la grande porte est ouverte : on entre dans **Bourg-Champignon**
 | Le facteur en retard | livrer 3 lettres en 2 minutes (pêcheur, garde du nord, ramoneur sur un toit) |
 | Cache-cache avec Pipo | retrouver ses 5 copains cachés dans le bourg |
 | Sonner la grosse cloche | en haut du clocher, une attaque au sol sur la cloche |
-| Le trésor du marchand | 50 pièces au marchand de la boutique |
+| Le trésor du marchand | 80 pièces au marchand de la boutique |
 | La course sur les toits | du fanion de la terrasse au toit de la tour, en 1 min 15 |
 | Le bébé pingouin perdu | le ramener du haut des terrasses à sa maman, au port |
 | La vanne des égouts | vider la citerne et descendre au fond |
@@ -250,10 +248,10 @@ Ces étoiles utilisent les places libres de « Bowser des ténèbres » (n°2 à
 ![Bourg-Champignon : la place, la grande rue, le lac, le moulin à eau, les terrasses, les remparts, le clocher, la mairie, les égouts, la porte du col](docs/bourg_champignon.jpg)
 
 ### Les tableaux de la mairie (13 étoiles)
-Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur tableau. On saute dedans, comme au château :
+Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur tableau. On y entre **en sautant dedans** (marcher contre la toile ne suffit pas), comme au château : Mario rapetisse dans des étincelles, l'écran blanchit, et il passe de l'autre côté. Dans ces deux niveaux, « Quitter le niveau » du menu Start ramène devant leur tableau, dans la mairie.
 
 - **« Le Château de Peach »** mène au **Salon des Voyageurs**, au 1er étage du château (voir plus haut) : c'est la seule façon d'ouvrir sa porte. Le tableau du village, au fond du salon, ramène à la mairie.
-- **« La Fête Foraine »** (8 étoiles) : une fête au crépuscule, dans un enclos de palissades. L'arche du sud ramène à la mairie. Une étoile par attraction, chacune avec une façon différente de la gagner :
+- **« La Fête Foraine »** (8 étoiles) : une fête au crépuscule, dans un enclos de palissades. C'est un vrai niveau : la grande porte du sud se referme derrière Mario, on n'en sort que par « Quitter le niveau ». Une étoile par attraction, chacune avec une façon différente de la gagner :
 
 | Étoile | Comment |
 |---|---|
@@ -266,7 +264,7 @@ Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur table
 | Les 8 pièces rouges | sur les toits des stands et du kiosque, en haut de la tour, sur le manège, en nacelle, dans une descente du grand huit, au fond du palais |
 | 100 pièces | dans le carnet (voir plus bas) |
 
-  Il y a aussi un trampoline près du kiosque à musique, des Goombas, et des Toads qui expliquent chaque jeu.
+  Il y a aussi un trampoline près du kiosque à musique, un chapiteau (décor : on ne peut pas y entrer, mais on peut grimper sur son toit), des Goombas, et des Toads qui expliquent chaque jeu.
 
 - **« La Galerie sans fin »** (5 étoiles) : un **labyrinthe de tableaux**. On arrive dans un petit musée, le Vestibule, dont les tableaux mènent à d'autres tableaux, qui mènent à d'autres tableaux… et certains ramènent au début. Chaque tableau montre l'endroit où il mène. Ils ne s'ouvrent pas tous de la même façon : au mur (on saute dedans), **au sol** (attaque au sol), **au plafond** (on saute la tête la première), **sous l'eau** (on nage dedans), et un **minuscule**, au ras du plancher, où l'on n'entre qu'**en rampant**. Tomber dans le vide ramène au Vestibule.
 
@@ -450,7 +448,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, le Salon des Voyageurs (porte fermée, puis ouverte après l'arrivée par le tableau du village), la salle d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route (fermé sous 30 étoiles), monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 13 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, le Salon des Voyageurs (porte fermée, puis ouverte après l'arrivée par le tableau du village), la salle d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route (fermé sous 30 étoiles), monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 11 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges (le torrent ramène à la source), sort par « Quitter le niveau » de chaque niveau de l'aventure, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour ne lancer qu'une partie des étapes, mets `FILTRE_TESTS = "route : "` (par exemple) au début du fichier.
 
