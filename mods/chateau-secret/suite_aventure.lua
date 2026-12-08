@@ -480,27 +480,12 @@ local function rebonds(m, precedente)
     son(m, SOUND_GENERAL_BOING1)
 end
 
-local plongeon = nil
 local function tableau_verger(m)
-    if plongeon ~= nil then
-        plongeon = plongeon + 1
-        vec3f_set(m.vel, 0, 0, 0)
-        m.forwardVel = 0
-        if plongeon == 24 then
-            warp_to_warpnode(LEVEL_ROUTE, 3, 0, 0x0A)
-        elseif plongeon > 90 then
-            plongeon = nil
-            set_mario_action(m, ACT_IDLE, 0)
-        end
-        return
-    end
     local tb = D.tableau_verger
     local devant = m.pos.z - tb.mur
-    if devant > -20 and devant < 70 and math.abs(m.pos.x - tb.centre) < 180 and m.pos.y + 150 > tb.bas and m.pos.y < tb.haut then
-        plongeon = 0
-        son(m, SOUND_MENU_STAR_SOUND)
-        set_mario_action(m, ACT_DISAPPEARED, 0)
-        play_transition(WARP_TRANSITION_FADE_INTO_COLOR, 20, 0xFF, 0xFF, 0xFF)
+    if devant > -20 and devant < 70 and math.abs(m.pos.x - tb.centre) < 180 and m.pos.y + 150 > tb.bas and m.pos.y < tb.haut
+        and (m.action & ACT_FLAG_AIR) ~= 0 then                   -- on saute dedans
+        plonger_dans(m, function() warp_to_warpnode(LEVEL_ROUTE, 3, 0, 0x0A) end)
     end
 end
 
@@ -601,7 +586,7 @@ hook_event(HOOK_ON_WARP, function()
 end)
 
 hook_event(HOOK_MARIO_UPDATE, function(m)
-    if m.playerIndex ~= 0 then return end
+    if m.playerIndex ~= 0 or plongeon_en_cours() then return end
     local np = gNetworkPlayers[0]
     local niv, zone = np.currLevelNum, np.currAreaIndex
     local route = niv == LEVEL_ROUTE

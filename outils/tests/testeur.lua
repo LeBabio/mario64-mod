@@ -13,6 +13,8 @@ LEVEL_ROUTE = 58
 LEVEL_VILLAGE = 59
 LEVEL_FETE = 60
 LEVEL_LABYRINTHE = 61
+LEVEL_NUIT = 62
+LEVEL_NUAGES = 63
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -194,6 +196,9 @@ local function devant_galerie(x, z)
         return l == LEVEL_GALERIE and a == 1 and math.abs(m.pos.x - x) < 200 and math.abs(m.pos.z - z) < 200
     end
 end
+-- Les deux sorties du menu pause : « Quitter le niveau » (par le noeud de mort) et « retour au château »
+local function quitter_niveau() level_trigger_warp(gMarioStates[0], WARP_OP_EXIT); return true end
+local function retour_chateau() initiate_warp(LEVEL_CASTLE, 1, 0x1F, WARP_ARG_EXIT_COURSE); fade_into_special_warp(0, 0); return true end
 local function bit_etoile(cours, bit)
     return function() return save_file_get_star_flags(get_current_save_file_num() - 1, cours - 1) & (1 << bit) ~= 0 end
 end
@@ -216,6 +221,13 @@ ajouter("vue escalier cache", function() return placer(-2000, 0, -400, 0x8000, A
 ajouter("etoile du sommet -> retour devant le tableau", function() return placer(-400, 1700, -4350, 0) end,
     devant_galerie(-650, -750), 900)
 ajouter("etoile n1 des Iles enregistree", function() return true end, bit_etoile(COURSE_VCUTM, 1), 30)
+ajouter("saut dans le tableau des Iles (2)", function() return placer(-860, 260, -750, 0xC000) end, dans(LEVEL_ILES, 1))
+ajouter("iles : a l'arrivee, Mario est libre tout de suite", function() return true end, function()
+        local m = gMarioStates[0]
+        if timer == 20 then m.forwardVel = 30; set_mario_action(m, ACT_WALKING, 0) end
+        return timer > 22 and timer < 50 and m.action == ACT_WALKING and m.forwardVel > 5
+    end, 60)
+ajouter("iles : Start > retour au chateau -> devant le tableau", retour_chateau, devant_galerie(-650, -750), 600)
 ajouter("saut dans le tableau du Glacier", function() return placer(860, 260, -750, 0x4000) end, dans(LEVEL_GLACIER, 1))
 ajouter("vue Glacier : depart", function() return placer(0, 0, 2100, 0x8000, ACT_IDLE) end, nil, 60)
 ajouter("vue Glacier : lac", function() return placer(-1250, 0, 400, 0x8000, ACT_IDLE) end, nil, 60)
@@ -223,6 +235,8 @@ ajouter("chute du bord : pas de mort immediate", function() return placer(-1500,
     function() local m = gMarioStates[0]; return gNetworkPlayers[0].currLevelNum == LEVEL_GLACIER and m.pos.y < -1200 end, 300)
 ajouter("chute dans la crevasse -> retour devant le tableau", function() return placer(1350, -500, 1250, 0) end,
     devant_galerie(650, -750), 900)
+ajouter("saut dans le tableau du Glacier (2)", function() return placer(860, 260, -750, 0x4000) end, dans(LEVEL_GLACIER, 1))
+ajouter("glacier : Start > Quitter le niveau -> devant le tableau", quitter_niveau, devant_galerie(650, -750), 600)
 
 -- Les Collines Sucrées v2 (troisième tableau). Le sélecteur d'étoiles est coupé pour le test.
 gLevelValues.disableActs = 1
@@ -351,7 +365,7 @@ ajouter("chute dans le vide -> retour devant le tableau", function() return plac
 -- Annexes (Arsenal, salles d'essai, route) : on entre par la porte du chateau, on ressort devant elle.
 local ESSAIS = {  -- { niveau, zone, x et z de l'objet porte, x et z ou Mario ressort }
     { LEVEL_CASTLE, 1, -4200, -1464, -4200, -1164 },
-    { LEVEL_CASTLE, 2, -2553, 2483, -2293, 2333 },
+    { LEVEL_CASTLE, 2, -2624, 2150, -2344, 2150 },
     { LEVEL_CASTLE, 3, 900, 134, 900, -166 },
     { LEVEL_CASTLE_COURTYARD, 1, 0, -3819, 0, -3519 },
 }
@@ -418,6 +432,8 @@ ajouter("fontaine : poche d'air de la grotte", function() return placer(200, -10
 ajouter("fontaine : etoile de la grotte -> cour", function() return placer(720, -945, -2840, 0, ACT_IDLE) end,
     dans(LEVEL_CASTLE_COURTYARD, 1), 900)
 ajouter("etoile n3 de la fontaine enregistree", function() return true end, bit_etoile(COURSE_WMOTR, 3), 30)
+ajouter("retour dans la fontaine (2)", function() return placer(0, 400, -1400, 0, ACT_GROUND_POUND) end, dans(LEVEL_FONTAINE, 1), 900)
+ajouter("fontaine : Start > retour au chateau -> la cour", retour_chateau, dans(LEVEL_CASTLE_COURTYARD, 1), 600)
 
 -- La Mine de Cristal (quatrieme tableau, mur est de la galerie). Le selecteur de la mine est coupe
 -- (disableActs). Ses etoiles : n1 a 6 de BITFS, et n1 de BITDW pour les 100 pieces.
@@ -687,6 +703,8 @@ ajouter("route : 8 pommes d'or -> etoile du Verger", function() suiteObjets = ni
     ramasser(pieces_rouges, function() return prendre_etoile_apparue(COURSE_PSS, 2)() end), 1200)
 ajouter("route : chute du Verger -> retour a l'auberge", function() return placer(0, -2000, 2300, 0, ACT_FREEFALL) end,
     dans_route(2), 900)
+ajouter("route : plongeon dans le tableau du Verger (2)", function() return placer(0, 300, -850, 0x8000, ACT_FREEFALL) end, dans_route(3), 400)
+ajouter("route : Verger, Start > Quitter le niveau -> l'auberge", quitter_niveau, function() return dans_route(2)() and timer > 30 end, 600)
 ajouter("route : auberge -> dehors", porte_noeud(0x0A), dans_route(1), 600)
 ajouter("route : 9 + 2 etoiles comptees", function() return true end, function()
         local f = get_current_save_file_num() - 1
@@ -1085,6 +1103,85 @@ ajouter("tableaux : 6 etoiles au carnet (compteur d'etoiles)", function() return
         local f = get_current_save_file_num() - 1
         return gMarioStates[0].numStars == save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1) + 6
     end, 60)
+-- Les tableaux du 1er étage du château : la Nuit étoilée et la Mer de nuages (voute_celeste.lua).
+local function sur_modele(nom)
+    return function()
+        local p = gMarioStates[0].marioObj.platform
+        return timer > 90 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id(nom)) ~= 0
+    end
+end
+local function devant_tableau(x, z, rayon)
+    return function()
+        local m = gMarioStates[0]
+        return dans(LEVEL_CASTLE, 2)() and timer > 20 and math.abs(m.pos.x - x) < (rayon or 250) and math.abs(m.pos.z - z) < (rayon or 250)
+    end
+end
+local function etoile_ciel(nom, niveau, x, y, z)
+    ajouter(nom, function() pousser = nil; retenir_compteur(); return placer(x, y, z, 0, ACT_FREEFALL) end, prendre_etoile_carnet(niveau), 400)
+end
+local function quitter_ciel() initiate_warp(LEVEL_CASTLE, 1, 0x1F, WARP_ARG_EXIT_COURSE); fade_into_special_warp(0, 0); return true end
+local function cle_presente()
+    local o = obj_get_first(OBJ_LIST_LEVEL)
+    while o ~= nil do
+        if obj_has_model_extended(o, E_MODEL_BOWSER_KEY) ~= 0 then return true end
+        o = obj_get_next(o)
+    end
+    return false
+end
+ajouter("ciel : le 1er etage du chateau", function() pousser = nil; warp_to_level(LEVEL_CASTLE, 2, 0); return true end,
+    dans(LEVEL_CASTLE, 2), 600)
+ajouter("ciel : on saute dans la nuit etoilee (mur de briques)", function() return placer(-400, 1450, 1587, 0xC000, ACT_FREEFALL) end,
+    function() return dans(LEVEL_NUIT, 1)() and timer > 60 end, 400)
+ajouter("nuit : 3 etoiles filantes", function() return true end,
+    function() return #objets_modele(OBJ_LIST_SURFACE, "etoile_filante_geo") == 3 end, 60)
+ajouter("nuit : une etoile filante emporte Mario", plateforme_porte("etoile_filante_geo"), sur_modele("etoile_filante_geo"), 300)
+etoile_ciel("nuit : etoile sur le croissant de lune", LEVEL_NUIT, 0, 1700, -4560)
+etoile_ciel("nuit : etoile au bout des etoiles filantes", LEVEL_NUIT, -4100, 840, 0)
+ajouter("nuit : 8 pieces rouges -> etoile", function() pousser = nil; suiteObjets = nil; retenir_compteur(); return true end,
+    ramasser(pieces_rouges, prendre_etoile_carnet(LEVEL_NUIT)), 1200)
+ajouter("nuit : Start > Quitter le niveau -> devant la nuit etoilee", quitter_ciel, devant_tableau(-290, 1587), 600)
+ajouter("ciel : on saute dans le tableau de nuages de gauche", function() return placer(-1535, 1550, 122, 0x9555, ACT_FREEFALL) end,
+    function() return dans(LEVEL_NUAGES, 1)() and timer > 60 and math.abs(gMarioStates[0].pos.x + 3400) < 600 end, 400)
+ajouter("nuages : par la gauche, l'arc-en-ciel (pas de nuages-ascenseurs)", function() return true end, function()
+        return #objets_modele(OBJ_LIST_SURFACE, "arc_en_ciel_geo") == 1 and #objets_modele(OBJ_LIST_SURFACE, "nuage_mobile_geo") == 0
+    end, 60)
+ajouter("nuages : l'arc-en-ciel mene a l'ile du couchant", function()
+        pousser = { yaw = 0x8BCD }
+        return placer(-3420, 260, 720, 0x8BCD, ACT_FREEFALL)
+    end, function()
+        local m = gMarioStates[0]
+        return au_sol() and m.pos.y > 850 and math.abs(m.pos.x + 4200) < 600 and math.abs(m.pos.z + 2300) < 600
+    end, 900)
+etoile_ciel("nuages : etoile du couchant", LEVEL_NUAGES, -4200, 1100, -2300)
+etoile_ciel("nuages : etoile au sommet de la tour", LEVEL_NUAGES, 0, 1760, -1400)
+ajouter("nuages : 8 pieces rouges -> etoile", function() pousser = nil; suiteObjets = nil; retenir_compteur(); return true end,
+    ramasser(pieces_rouges, prendre_etoile_carnet(LEVEL_NUAGES)), 1200)
+ajouter("nuages : une chute ramene devant le tableau de gauche", function() return placer(8000, -3000, 8000, 0, ACT_FREEFALL) end,
+    devant_tableau(-1480, 218, 300), 600)
+ajouter("ciel : on saute dans le tableau de nuages de droite", function() return placer(202, 1550, 122, 0x6AAB, ACT_FREEFALL) end,
+    function() return dans(LEVEL_NUAGES, 1)() and timer > 60 and math.abs(gMarioStates[0].pos.x - 3400) < 600 end, 400)
+ajouter("nuages : par la droite, 3 nuages-ascenseurs (pas d'arc-en-ciel)", function() return true end, function()
+        return #objets_modele(OBJ_LIST_SURFACE, "arc_en_ciel_geo") == 0 and #objets_modele(OBJ_LIST_SURFACE, "nuage_mobile_geo") == 3
+    end, 60)
+ajouter("nuages : un nuage-ascenseur emporte Mario", plateforme_porte("nuage_mobile_geo"), sur_modele("nuage_mobile_geo"), 300)
+etoile_ciel("nuages : etoile du levant", LEVEL_NUAGES, 4200, 1300, -2300)
+ajouter("nuages : Start > Quitter le niveau -> devant le tableau de droite", quitter_ciel, devant_tableau(147, 218), 600)
+ajouter("ciel : 13 etoiles au carnet (compteur d'etoiles)", function() return true end, function()
+        local f = get_current_save_file_num() - 1
+        return gMarioStates[0].numStars == save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1) + 13
+    end, 60)
+-- La clé du 1er étage dans le Salon des Voyageurs, si on ne l'a pas encore.
+ajouter("salon : sans la cle du 1er etage, elle attend dans le salon", function()
+        save_file_clear_flags(SAVE_FLAG_HAVE_KEY_2 | SAVE_FLAG_UNLOCKED_UPSTAIRS_DOOR)
+        warp_to_warpnode(LEVEL_ANNEXES, 2, 0, 0x0B); return true
+    end, function() return dans(LEVEL_ANNEXES, 2)() and timer > 30 and cle_presente() end, 600)
+ajouter("salon : Mario prend la cle", function() return placer(0, 100, -800, 0, ACT_FREEFALL) end, function()
+        return timer > 10 and not cle_presente() and (save_file_get_flags() & SAVE_FLAG_HAVE_KEY_2) ~= 0
+    end, 200)
+ajouter("salon : avec la cle, plus de cle dans le salon", function() warp_to_level(LEVEL_CASTLE, 2, 0); return true end,
+    dans(LEVEL_CASTLE, 2), 600)
+ajouter("salon : (retour)", function() warp_to_warpnode(LEVEL_ANNEXES, 2, 0, 0x0B); return true end,
+    function() return dans(LEVEL_ANNEXES, 2)() and timer > 90 and not cle_presente() end, 600)
 -- Easter egg : le couloir de Bowser. Saut en longueur par-dessus la trappe, à travers le mur
 -- invisible, puis le tableau du fond mène au combat contre Bowser.
 ajouter("couloir de Bowser : retour au chateau", function() pousser = nil; warp_to_level(LEVEL_CASTLE, 1, 0); return true end,
@@ -1234,6 +1331,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     debut = debut + 1
     if debut < 150 then return end
     if etoilesForcees then m.numStars = etoilesForcees end
+    if m.numLives < 4 then m.numLives = 4 end   -- une longue série de chutes ne doit pas finir en « game over »
 
     -- Marche automatique vers la porte visee
     if marche ~= nil then
@@ -1260,7 +1358,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     if timer == 1 then
         parcours = nil              -- un robot d'une étape précédente ne pilote plus Mario
         log(string.format("ETAPE %d : %s", etape, e.nom))
-        if e.nom == "verrou lave (1 etoile)" then etoilesForcees = 1 end
+        if e.nom == "porte Galerie" or e.nom == "verrou lave (1 etoile)" then etoilesForcees = 1 end
         if e.nom == "donner 20 etoiles" or e.nom:find("30 etoiles", 1, true) then etoilesForcees = 30 end
         if not e.action() then log("ECHEC (action) " .. e.nom); etape = etape + 1; timer = 0; marche = nil end
         return

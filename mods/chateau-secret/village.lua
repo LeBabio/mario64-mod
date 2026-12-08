@@ -597,7 +597,7 @@ hook_event(HOOK_ON_WARP, function()
 end)
 
 hook_event(HOOK_MARIO_UPDATE, function(m)
-    if m.playerIndex ~= 0 then return end
+    if m.playerIndex ~= 0 or plongeon_en_cours() then return end
     local np = gNetworkPlayers[0]
     local niv, zone = np.currLevelNum, np.currAreaIndex
     local village = niv == LEVEL_VILLAGE

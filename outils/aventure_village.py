@@ -642,7 +642,7 @@ COULEURS = ["crepi_rose", "crepi_jaune", "crepi_bleu", "crepi_vert"]
 MAISONS_BAS = [
     # la grande rue
     (-2400, -800, 5000, 6000, 0, 900, 450, "x"), (-2400, -1000, 6200, 6900, 0, 800, 400, "x"),
-    (800, 2300, 4900, 5900, 0, 1000, 450, "x"), (800, 2200, 6200, 7100, 0, 800, 400, "x"),
+    (800, 1800, 4900, 5900, 0, 1000, 450, "x"), (800, 2200, 6200, 7100, 0, 800, 400, "x"),   # (ruelle de la cabane des égouts)
     # le quartier bas, à l'ouest de la place
     (-6600, -5600, -900, 100, 0, 800, 400, "z"), (-5200, -4200, -900, 100, 0, 900, 450, "z"),
     (-3800, -2900, -900, 100, 0, 700, 380, "z"),
@@ -1177,7 +1177,7 @@ def acteurs_village():
             for (za, zb) in [(za, min(za + 2000, z1)) for za in range(z0, z1, 2000)]:
                 q.append(Quad([(x0, 0, za), (x1, 0, za), (x1, 0, zb), (x0, 0, zb)], (0, ny, 0), TEX["eau"],
                               solide=False, transparent=True))
-        acteur(nom, q, rayon=6000)
+        acteur(nom, q, rayon=12000)   # centré à l'origine : la citerne va jusqu'à z = -9500
 
 
 # ---------------------------------------------------------------------------

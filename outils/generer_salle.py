@@ -3623,6 +3623,7 @@ if __name__ == "__main__":
     import aventure_village        # Bourg-Champignon (niveau 2)
     import aventure_fete           # la Fête Foraine (tableau de la mairie)
     import aventure_labyrinthe     # la Galerie sans fin (tableau de la mairie)
+    import aventure_ciel           # la Nuit étoilée et la Mer de nuages (tableaux du 1er étage du château)
     for n in NIVEAUX + [aventure_route.grand_route, aventure_village.village, aventure_fete.fete,
-                        aventure_labyrinthe.labyrinthe]:
+                        aventure_labyrinthe.labyrinthe, aventure_ciel.ciel]:
         n()

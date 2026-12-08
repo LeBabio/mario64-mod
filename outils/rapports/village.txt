@@ -121,7 +121,7 @@
    v_crepi_rose  x -2400..-2400 y 900..1350 z 5000..6000  (252 de bord nu, vers -2400 1223 5640)
    v_crepi_rose  x -800..-800 y 900..1350 z 5000..6000  (252 de bord nu, vers -800 1223 5640)
    v_crepi_bleu  x 800..800 y 1000..1450 z 4900..5900  (252 de bord nu, vers 800 1323 5540)
-   v_crepi_bleu  x 2300..2300 y 1000..1450 z 4900..5900  (252 de bord nu, vers 2300 1323 5540)
+   v_crepi_bleu  x 1800..1800 y 1000..1450 z 4900..5900  (252 de bord nu, vers 1800 1323 5540)
    v_crepi_jaune  x -5200..-4200 y 900..1350 z -900..-900  (252 de bord nu, vers -4559 1223 -900)
    v_crepi_jaune  x -5200..-4200 y 900..1350 z 100..100  (252 de bord nu, vers -4559 1223 100)
    v_crepi_rose  x -6600..-6600 y 900..1350 z 4100..5100  (252 de bord nu, vers -6600 1223 4740)

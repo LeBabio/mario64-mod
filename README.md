@@ -79,11 +79,27 @@ La porte du fond de la **cour** (derrière la fontaine, **12 étoiles**) mène *
 ![La route, ses collines, la buse ouest, la grotte de la rivière et les tableaux peints](docs/route_grotte.jpg)
 
 ### Le Salon des Voyageurs (1er étage, salle ronde)
-Dans la salle ronde aux nuages du 1er étage, à droite du tableau, une porte de bois reste **fermée de l'autre côté** (« on entend un feu crépiter derrière... »). Pour l'ouvrir, il faut venir **du village** : le tableau **« Le Château de Peach »** de la mairie de Bourg-Champignon mène dans ce salon. Dès qu'on y est arrivé une fois, la porte du château est déverrouillée pour de bon (une fois par fichier de sauvegarde).
+Au 1er étage, sur le mur droit à côté du tableau du bateau (décalée pour ne plus toucher son cadre), une porte de bois reste **fermée de l'autre côté** (« on entend un feu crépiter derrière... »). Pour l'ouvrir, il faut venir **du village** : le tableau **« Le Château de Peach »** de la mairie de Bourg-Champignon mène dans ce salon. Dès qu'on y est arrivé une fois, la porte du château est déverrouillée pour de bon (une fois par fichier de sauvegarde).
 
 Le salon : parquet et tapis royal, une cheminée où crépite un feu, deux fauteuils, des étagères de bois qu'on peut escalader, et au fond, entre deux colonnes, le grand tableau de **Bourg-Champignon** vu du lac (cadre doré). On saute dedans pour **revenir dans la mairie**, devant le tableau du château. La porte ramène dans la salle ronde du château.
 
+**La clé du 1er étage :** le salon donne sur le 1er étage. Un joueur qui y arrive par le village **sans avoir encore battu Bowser dans la mer de feu** (Bowser 2) trouve sur le tapis, en récompense, **la clé du 1er étage**, qui tourne et scintille : elle ouvre la grande porte en haut de l'escalier du hall, comme celle de Bowser. S'il a déjà cette clé (ou s'il a déjà ouvert la porte), elle n'y est pas.
+
 ![Le Salon des Voyageurs](docs/salon_voyageurs.jpg)
+
+### Les tableaux du 1er étage (7 étoiles)
+Deux tableaux du château d'origine, qui n'étaient que des décors, s'ouvrent maintenant. On y entre **en sautant dedans**, comme dans les vrais tableaux, et on en ressort **devant le même tableau** (chute dans le vide, « Quitter le niveau » du menu Start).
+
+- **« La Nuit étoilée »** (3 étoiles), le tableau étoilé du mur de briques, au pied de l'escalier rouge : un ciel nocturne, des nuages bleu nuit au-dessus d'une mer de nuages, une voûte constellée. Du nuage d'arrivée, un chemin de nuages mène à un grand nuage central. Au nord, un **escalier d'étoiles** monte jusqu'au **croissant de lune** (étoile au sommet) ; à l'ouest, trois **étoiles filantes** qui vont et viennent mènent au nuage du couchant (étoile) ; à l'est, des nuages sombres, des Boos et un Fly Guy. **8 pièces rouges** (étoile sur le nuage central).
+- **« La Mer de nuages »** (4 étoiles), les deux tableaux de nuages qui encadrent celui de Trempe-Sèche. **Les deux mènent au même niveau**, mais pas au même endroit, et le ciel change un peu :
+  - par le tableau **de gauche**, on arrive sur le nuage de l'ouest, et **un arc-en-ciel** s'est levé : on le monte jusqu'à **l'île du couchant** (étoile) ;
+  - par le tableau **de droite**, on arrive sur le nuage de l'est, et **trois nuages-ascenseurs** montent, descendent et glissent jusqu'à **l'île du levant** (étoile).
+  
+  Il faut donc passer par les deux tableaux pour avoir toutes les étoiles. Au centre, une grande place de nuages, et au nord une **tour de nuages en spirale** (étoile au sommet). Goombas, Fly Guy, un Lakitu lanceur de Hérissons, **8 pièces rouges**.
+
+Ces 7 étoiles vont dans le **carnet d'étoiles** du mod (voir plus bas).
+
+![Les tableaux du 1er étage : la Nuit étoilée et la Mer de nuages](docs/tableaux_etage.jpg)
 
 ### La salle d'essai (porte à valider)
 Une porte mène encore à une **salle vide**, pour choisir l'emplacement d'une future pièce : `/porte essai3` (sous-sol, salle de l'est, près du bassin).
@@ -281,11 +297,11 @@ Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur table
 
   Les étoiles : **le Chef-d'œuvre** (au bout de la galerie dorée), **le secret des Dunes** (sur le sarcophage de la crypte), **le phare de la Marine** (une attaque au sol sur le bouton, en haut du phare, l'allume : une étoile apparaît sur un îlot au large), **les 8 pièces rouges de l'Atelier**, et **les cinq pinceaux** : un pinceau est caché dans chacune des zones 2 à 6 ; quand on les a tous, la toile vierge du Vestibule se peint, une étoile apparaît, et la toile devient un tableau qui mène tout droit au Chef-d'œuvre.
 
-**Le carnet d'étoiles :** la sauvegarde du jeu n'a plus que 7 places libres, prises par la Fête. Les 6 autres étoiles (100 pièces de la Fête, les 5 de la Galerie) sont notées dans le carnet du mod (un fichier du mod, un carnet par sauvegarde) et ajoutées au compteur d'étoiles. Elles comptent pour les portes du mod, mais pas pour les portes à étoiles du château d'origine.
+**Le carnet d'étoiles :** la sauvegarde du jeu n'a plus que 7 places libres, prises par la Fête. Les 13 autres étoiles (100 pièces de la Fête, les 5 de la Galerie, les 7 des tableaux du 1er étage) sont notées dans le carnet du mod (un fichier du mod, un carnet par sauvegarde) et ajoutées au compteur d'étoiles. Elles comptent pour les portes du mod, mais pas pour les portes à étoiles du château d'origine.
 
 ![Les tableaux de la mairie : la Fête Foraine (grande roue, manège, montagnes russes, marteau de force) et la Galerie sans fin (Vestibule, Marine, Dunes, grotte de glace, Nuit étoilée, Atelier)](docs/tableaux_mairie.jpg)
 
-Au total, le mod ajoute **69 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 13 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon) + 8 (Fête Foraine) + 5 (Galerie sans fin).
+Au total, le mod ajoute **76 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 13 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon) + 8 (Fête Foraine) + 5 (Galerie sans fin) + 7 (Nuit étoilée et Mer de nuages).
 
 **Dessous des niveaux :** dans les niveaux en plein air, le dessous des sols est texturé (terre sous l'herbe, roche sous la neige…) : on le voit quand on tombe.
 
@@ -417,7 +433,8 @@ mods/chateau-secret/
 ├── route_donnees.lua        ← positions de la Grand-Route (écrit par outils/aventure_route.py)
 ├── village.lua              ← Bourg-Champignon (quêtes, moulin, clocher, égouts) ; donnees_village.lua (généré)
 ├── village_tableaux.lua     ← les tableaux de la mairie, la Fête Foraine, la Galerie sans fin, le carnet d'étoiles
-├── donnees_fete.lua, donnees_labyrinthe.lua ← positions et tableaux (écrits par les générateurs)
+├── voute_celeste.lua        ← les tableaux du 1er étage (Nuit étoilée, Mer de nuages), la clé du Salon
+├── donnees_fete.lua, donnees_labyrinthe.lua, donnees_ciel.lua ← positions et tableaux (écrits par les générateurs)
 └── levels/
     ├── salle_secrete/       ← salle secrète (1 zone)
     ├── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
@@ -429,18 +446,22 @@ mods/chateau-secret/
     ├── route/               ← niveau « La Grand-Route » (relais, auberge, Verger Volant) + ses textures (r_*.rgba16.png)
     ├── village/             ← niveau « Bourg-Champignon » + textures (v_*) + les 3 tableaux de la mairie
     ├── fete/                ← niveau « La Fête Foraine » + ses textures (f_*)
-    └── labyrinthe/          ← niveau « La Galerie sans fin » (8 zones) + textures (g_*) + les 9 tableaux (tableau_l_*)
+    ├── labyrinthe/          ← niveau « La Galerie sans fin » (8 zones) + textures (g_*) + les 9 tableaux (tableau_l_*)
+    ├── nuit/                ← niveau « La Nuit étoilée » + les textures du ciel (n_*)
+    └── nuages/              ← niveau « La Mer de nuages »
 actors/gaufrette_mobile/     ← la gaufrette mobile (modèle, collision, textures)
 actors/plateau_tour/         ← le plateau mobile de la Tour
 actors/cage_mine/, wagonnet/, roue_poulie/, mur_fissure/ ← les objets de la mine
 actors/ailes_moulin/, planche_moulin/, pont_suspendu/, epi_or/, barriere_portail/ ← les objets de la Grand-Route
 actors/grande_roue/, nacelle/, manege/, cheval_bois/, palet/, taupe/, wagon/ ← les attractions de la Fête
 actors/pinceau/, ilot_nuit/, cadre_dore/, toile_peinte/ ← les objets de la Galerie sans fin
+actors/etoile_filante/, nuage_mobile/, arc_en_ciel/ ← les objets de la Nuit étoilée et de la Mer de nuages
 outils/generer_salle.py      ← générateur de niveaux (toutes les salles et tous les niveaux)
 outils/aventure_route.py     ← la Grand-Route (utilise le générateur)
 outils/aventure_village.py   ← Bourg-Champignon
 outils/aventure_fete.py      ← la Fête Foraine (attractions, palais des glaces)
 outils/aventure_labyrinthe.py ← la Galerie sans fin (les 8 zones et leurs tableaux)
+outils/aventure_ciel.py      ← la Nuit étoilée et la Mer de nuages
 outils/dessiner_textures.py  ← dessine les textures (Collines Sucrées et château) ; `python3 outils/dessiner_textures.py docs/` refait les planches
 outils/peindre_tableaux.py   ← peint les tableaux (galerie, auberge, mairie, Galerie sans fin)
 outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de côté
@@ -448,7 +469,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, le Salon des Voyageurs (porte fermée, puis ouverte après l'arrivée par le tableau du village), la salle d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route (fermé sous 30 étoiles), monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 11 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges (le torrent ramène à la source), sort par « Quitter le niveau » de chaque niveau de l'aventure, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, le Salon des Voyageurs (porte fermée, puis ouverte après l'arrivée par le tableau du village), la salle d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route (fermé sous 30 étoiles), monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 11 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges (le torrent ramène à la source), sort par « Quitter le niveau » de chaque niveau de l'aventure, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute dans la Nuit étoilée (étoile filante, croissant de lune, pièces rouges, sortie devant le tableau) puis dans les deux tableaux de nuages (arc-en-ciel par la gauche, nuages-ascenseurs par la droite, étoiles, chute et sortie devant le bon tableau), prend la clé du 1er étage dans le Salon, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Pour ne lancer qu'une partie des étapes, mets `FILTRE_TESTS = "route : "` (par exemple) au début du fichier.
 

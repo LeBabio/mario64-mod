@@ -110,10 +110,15 @@ ETOILES_LABYRINTHE = {
 }
 local NB_FETE, NB_LABYRINTHE = 8, 5
 
+-- Les autres niveaux qui rangent leurs étoiles dans le carnet (voute_celeste.lua) :
+-- TABLEAUX_CARNET[niveau] = { nom = "...", etoiles = { [index] = { nil, bit, nom } }, nb = ... }
+TABLEAUX_CARNET = {}
+
 local function table_etoiles(niv)
     if niv == LEVEL_FETE then return ETOILES_FETE end
     if niv == LEVEL_LABYRINTHE then return ETOILES_LABYRINTHE end
-    return nil
+    local c = TABLEAUX_CARNET[niv]
+    return c and c.etoiles or nil
 end
 
 local function etoile_trouvee(e)
@@ -130,7 +135,7 @@ function etoiles_trouvees(niv)
 end
 
 local COMPORTEMENTS_ETOILE = { id_bhvStar, id_bhvStarSpawnCoordinates, id_bhvSpawnedStarNoLevelExit }
-local function regler_etoiles(t)
+function regler_etoiles_carnet(t)
     for _, bhv in ipairs(COMPORTEMENTS_ETOILE) do
         local o = obj_get_first_with_behavior_id(bhv)
         while o ~= nil do
@@ -169,8 +174,9 @@ hook_event(HOOK_ON_INTERACT, function(m, o, typeInteraction, valeur)
     save_file_do_save(f, true)
     m.numStars = save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1)
     local nom = niv == LEVEL_FETE and "La Fête Foraine" or "La Galerie sans fin"
-    djui_popup_create(string.format("Étoile trouvée !\n%s\n(%s : %d / %d)", e[3], nom, etoiles_trouvees(niv),
-                                    niv == LEVEL_FETE and NB_FETE or NB_LABYRINTHE), 3)
+    local nb = niv == LEVEL_FETE and NB_FETE or NB_LABYRINTHE
+    if TABLEAUX_CARNET[niv] ~= nil then nom, nb = TABLEAUX_CARNET[niv].nom, TABLEAUX_CARNET[niv].nb end
+    djui_popup_create(string.format("Étoile trouvée !\n%s\n(%s : %d / %d)", e[3], nom, etoiles_trouvees(niv), nb), 3)
 end)
 
 -- Les donneurs d'étoiles (invisibles) : comme au village, ils font apparaître une étoile (sans sortie).
@@ -223,44 +229,9 @@ local function touche_tableau(m, t)
     return (m.action & (ACT_FLAG_AIR | ACT_FLAG_SWIMMING)) ~= 0
 end
 
-local plongeon = nil       -- { t = frames, aller = function, y = hauteur } pendant l'entrée dans un tableau
--- Comme un vrai tableau : Mario, figé en l'air devant la toile, rapetisse dans des étincelles
--- pendant que l'écran blanchit, puis passe de l'autre côté. À l'arrivée, il est libre tout de suite.
-local DUREE_PLONGEON = 20
+-- (le plongeon lui-même est dans main.lua, commun à tous les tableaux)
 local function plonger(m, aller)
-    if plongeon ~= nil then return end
-    plongeon = { t = 0, aller = aller, y = m.pos.y }
-    son(m, SOUND_MENU_STAR_SOUND)
-    play_transition(WARP_TRANSITION_FADE_INTO_COLOR, DUREE_PLONGEON + 4, 0xFF, 0xFF, 0xFF)
-    m.squishTimer = 0xFF   -- le jeu ne remet plus l'échelle de Mario à 1 : on la règle nous-mêmes
-end
-local function plongeon_update(m)
-    if plongeon == nil then return false end
-    plongeon.t = plongeon.t + 1
-    local t = plongeon.t
-    if t <= DUREE_PLONGEON then
-        vec3f_set(m.vel, 0, 0, 0)
-        m.forwardVel = 0
-        if m.action ~= ACT_DISAPPEARED then m.pos.y = plongeon.y end
-        local e = math.max(0.05, 1 - t / DUREE_PLONGEON)
-        vec3f_set(m.marioObj.header.gfx.scale, e, e, e)
-        m.particleFlags = m.particleFlags | PARTICLE_SPARKLES
-        if t == DUREE_PLONGEON then set_mario_action(m, ACT_DISAPPEARED, 0) end
-        return true
-    end
-    if t == DUREE_PLONGEON + 4 then
-        m.squishTimer = 0
-        vec3f_set(m.marioObj.header.gfx.scale, 1, 1, 1)
-        plongeon.aller()
-        return true
-    end
-    -- arrivé de l'autre côté (le point d'arrivée a changé l'action) : on rend la main aussitôt
-    if m.action ~= ACT_DISAPPEARED or t > 120 then
-        if m.action == ACT_DISAPPEARED then set_mario_action(m, ACT_IDLE, 0) end
-        plongeon = nil
-        return false
-    end
-    return true
+    plonger_dans(m, aller)
 end
 
 -- Les tableaux de la mairie
@@ -655,7 +626,7 @@ end
 
 -- Perdu dans le vide : retour au Vestibule
 local function chute_update(m)
-    if m.pos.y < -1500 and plongeon == nil then
+    if m.pos.y < -1500 and not plongeon_en_cours() then
         djui_popup_create("Perdu entre les tableaux...\nRetour au Vestibule.", 2)
         plonger(m, aller_zone(1))
     end
@@ -802,21 +773,21 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     end
     compteur_etoiles(m)
     dialogues(fete and DIALOGUES_FETE or (laby and DIALOGUES_LABYRINTHE or nil))
-    if plongeon_update(m) then return end
+    if plongeon_en_cours() then return end
     if niv == LEVEL_VILLAGE and zone == 3 then
         tableaux_mairie(m)
     elseif niv == LEVEL_ANNEXES and zone == 2 then
         tableau_salon(m)
     elseif fete then
         poser_fete()
-        regler_etoiles(ETOILES_FETE)
+        regler_etoiles_carnet(ETOILES_FETE)
         rebonds(m, actionPrecedente)
         marteau_update(m)
         taupes_update(m)
         cent_pieces(m, 7)
     elseif laby then
         poser_labyrinthe(zone)
-        regler_etoiles(ETOILES_LABYRINTHE)
+        regler_etoiles_carnet(ETOILES_LABYRINTHE)
         tableaux_labyrinthe(m, zone)
         chute_update(m)
         if zone == 1 then toile_update(m) end

@@ -1,5 +1,5 @@
 const GeoLayout eau_canal_geo[] = {
-	GEO_CULLING_RADIUS(6000),
+	GEO_CULLING_RADIUS(12000),
 	GEO_OPEN_NODE(),
 		GEO_DISPLAY_LIST(LAYER_TRANSPARENT, eau_canal_dl_eau),
 	GEO_CLOSE_NODE(),

@@ -55,12 +55,15 @@ local SALLES = {
 -- mur : x du mur ; centre : z du milieu du tableau ; bas/haut : hauteur de l'image ; etoiles : étoiles
 -- nécessaires ; bits : étoiles du niveau dans son cours (le jeu d'origine n'y utilise que le bit 0).
 local TABLEAUX = {
-    { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 1 },
-    { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 8 },
+    -- retour : le noeud de la Grande Galerie devant le tableau (sortie par le menu Start, chute...)
+    { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 1,
+      retour = 0x31 },
+    { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 8,
+      retour = 0x33 },
     { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 15,
-      premier = 0, nb = 7 },
+      premier = 0, nb = 7, retour = 0x35 },
     { nom = "La Mine de Cristal", cle = "mine", mur = 900, sens = -1, centre = -2500, bas = 220, haut = 580, etoiles = 25,
-      premier = 1, nb = 6 },
+      premier = 1, nb = 6, retour = 0x37 },
 }
 local DEMI_LARGEUR_TABLEAU = 180
 
@@ -175,7 +178,7 @@ PORTES = {
       x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 1 } },
     -- Le Salon des Voyageurs : fermé de l'intérieur tant qu'on n'y est pas arrivé par le tableau du village.
     { cle = "salon", nom = "le Salon des Voyageurs", niveau = LEVEL_CASTLE, zone = 2, verrou = true,
-      x = -2570, y = 1203, z = 2493, angle = 120, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 2 } },
+      x = -2644, y = 1203, z = 2150, angle = 90, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 2 } },
     { cle = "essai3", nom = "Salle d'essai 3 : sous-sol, salle de l'est", niveau = LEVEL_CASTLE, zone = 3,
       x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 3 } },
     { cle = "route", nom = "La route du château", niveau = LEVEL_CASTLE_COURTYARD, zone = 1,
@@ -423,13 +426,17 @@ local function before_warp(destLevel, destArea, destWarpNode, arg)
     local niv, zone = niveau_actuel()
 
     -- « Quitter le niveau » du menu Start (les deux choix arrivent ici avec WARP_ARG_EXIT_COURSE) :
-    -- les tableaux de la mairie ramènent devant leur tableau, comme un vrai tableau ; le Village
-    -- et la Grand-Route ramènent au début du niveau.
+    -- un tableau ramène devant son tableau (Grande Galerie, mairie, auberge pour le Verger), la
+    -- fontaine dans la cour ; le Village et la Grand-Route ramènent au début du niveau.
     if arg == WARP_ARG_EXIT_COURSE then
         local dest = nil
-        if niv == LEVEL_FETE then dest = { LEVEL_VILLAGE, 3, 0x0C }
+        local tb = est_tableau(niv)
+        if tb ~= nil then dest = { LEVEL_GALERIE, 1, tb.retour }
+        elseif niv == LEVEL_FONTAINE then dest = { LEVEL_CASTLE_COURTYARD, 1, 0x0B }
+        elseif niv == LEVEL_FETE then dest = { LEVEL_VILLAGE, 3, 0x0C }
         elseif niv == LEVEL_LABYRINTHE then dest = { LEVEL_VILLAGE, 3, 0x0D }
         elseif niv == LEVEL_VILLAGE then dest = { LEVEL_VILLAGE, 1, 0x0A }
+        elseif niv == LEVEL_ROUTE and zone == 3 then dest = { LEVEL_ROUTE, 2, 0x0B }    -- le Verger -> l'auberge
         elseif niv == LEVEL_ROUTE then dest = { LEVEL_ROUTE, 1, 0x0A } end
         if dest ~= nil then
             -- (un warp normal ne sait pas charger un niveau de mod : DynOS prend la main, comme plus bas)
@@ -594,17 +601,67 @@ hook_event(HOOK_ON_INTERACT, function(m, o, typeInteraction, valeur)
 end)
 
 ---------------------------------------------------------------------------
+-- Le plongeon dans un tableau (commun à tous les tableaux du mod, à la fontaine, au Verger...)
+---------------------------------------------------------------------------
+-- Comme un vrai tableau : Mario, figé devant la toile, rapetisse dans des étincelles pendant que
+-- l'écran se colore, puis passe de l'autre côté. À l'arrivée, il est libre tout de suite (avant,
+-- il restait bloqué 2 secondes, puis on le remettait de force à l'arrêt, même en pleine chute).
+local DUREE_PLONGEON = 20
+local plongeonCommun = nil   -- { t, aller, y } ; mis à jour une seule fois par frame (ici)
+
+function plongeon_en_cours()
+    return plongeonCommun ~= nil
+end
+
+function plonger_dans(m, aller, r, v, b)
+    if plongeonCommun ~= nil then return end
+    plongeonCommun = { t = 0, aller = aller, y = m.pos.y }
+    son(m, SOUND_MENU_STAR_SOUND)
+    play_transition(WARP_TRANSITION_FADE_INTO_COLOR, DUREE_PLONGEON + 4, r or 0xFF, v or 0xFF, b or 0xFF)
+    m.squishTimer = 0xFF   -- le jeu ne remet plus l'échelle de Mario à 1 : on la règle nous-mêmes
+end
+
+-- Vrai pendant le plongeon (les autres mises à jour de Mario attendent).
+local function plongeon_update(m)
+    local p = plongeonCommun
+    if p == nil then return false end
+    p.t = p.t + 1
+    if p.t <= DUREE_PLONGEON then
+        vec3f_set(m.vel, 0, 0, 0)
+        m.forwardVel = 0
+        if m.action ~= ACT_DISAPPEARED then m.pos.y = p.y end
+        local e = math.max(0.05, 1 - p.t / DUREE_PLONGEON)
+        vec3f_set(m.marioObj.header.gfx.scale, e, e, e)
+        m.particleFlags = m.particleFlags | PARTICLE_SPARKLES
+        if p.t == DUREE_PLONGEON then set_mario_action(m, ACT_DISAPPEARED, 0) end
+        return true
+    end
+    if p.t == DUREE_PLONGEON + 4 then
+        m.squishTimer = 0
+        vec3f_set(m.marioObj.header.gfx.scale, 1, 1, 1)
+        p.aller()
+        return true
+    end
+    -- arrivé de l'autre côté (le point d'arrivée a changé l'action) : on rend la main aussitôt
+    if m.action ~= ACT_DISAPPEARED or p.t > 120 then
+        if m.action == ACT_DISAPPEARED then set_mario_action(m, ACT_IDLE, 0) end
+        plongeonCommun = nil
+        return false
+    end
+    return true
+end
+
+---------------------------------------------------------------------------
 -- Les tableaux de la Grande Galerie
 ---------------------------------------------------------------------------
-
-local plongeon = nil   -- { tableau, t } pendant l'entrée dans un tableau
 
 local function tableau_touche(m)
     for _, tb in ipairs(TABLEAUX) do
         local devant = (m.pos.x - tb.mur) * tb.sens        -- distance au mur, côté salle
         if devant > -20 and devant < 70
             and math.abs(m.pos.z - tb.centre) < DEMI_LARGEUR_TABLEAU
-            and m.pos.y + 150 > tb.bas and m.pos.y < tb.haut then
+            and m.pos.y + 150 > tb.bas and m.pos.y < tb.haut
+            and (m.action & ACT_FLAG_AIR) ~= 0 then          -- comme au château : on saute dedans
             return tb
         end
     end
@@ -622,18 +679,6 @@ local function entrer_tableau(tb)
 end
 
 local function tableaux(m)
-    if plongeon ~= nil then
-        plongeon.t = plongeon.t + 1
-        vec3f_set(m.vel, 0, 0, 0)
-        m.forwardVel = 0
-        if plongeon.t == 24 then
-            entrer_tableau(plongeon.tableau)
-        elseif plongeon.t > 90 then
-            plongeon = nil
-            set_mario_action(m, ACT_IDLE, 0)
-        end
-        return
-    end
     local tb = tableau_touche(m)
     if tb == nil then return end
     if m.numStars < tb.etoiles then
@@ -644,10 +689,7 @@ local function tableaux(m)
         end
         return
     end
-    plongeon = { tableau = tb, t = 0 }
-    son(m, SOUND_MENU_STAR_SOUND)
-    set_mario_action(m, ACT_DISAPPEARED, 0)
-    play_transition(WARP_TRANSITION_FADE_INTO_COLOR, 20, 0xFF, 0xFF, 0xFF)
+    plonger_dans(m, function() entrer_tableau(tb) end)
 end
 
 ---------------------------------------------------------------------------
@@ -1427,22 +1469,10 @@ local function annoncer_salle(niv, zone)
 end
 
 -- La fontaine de la cour : des étincelles dans le bassin, et un pilonnage dans l'eau mène au niveau.
-local plongeonFontaine = 0
 
 local function fontaine(m)
     local dx, dz = m.pos.x - FONTAINE.x, m.pos.z - FONTAINE.z
     local dans_bassin = dx * dx + dz * dz <= FONTAINE.rayon * FONTAINE.rayon and m.pos.y < 100
-    if plongeonFontaine > 0 then
-        plongeonFontaine = plongeonFontaine + 1
-        vec3f_set(m.vel, 0, 0, 0)
-        if plongeonFontaine == 24 then
-            warp_to_warpnode(LEVEL_FONTAINE, 1, 0, 0x0A)
-        elseif plongeonFontaine > 90 then
-            plongeonFontaine = 0
-            set_mario_action(m, ACT_IDLE, 0)
-        end
-        return
-    end
     -- On entre dans le niveau par un pilonnage dans l'eau du bassin (ou en touchant le fond à la nage).
     local sous_eau = (m.action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED
     local pilonnage = (m.action == ACT_GROUND_POUND_LAND and actionPrecedente ~= ACT_GROUND_POUND_LAND)
@@ -1456,10 +1486,7 @@ local function fontaine(m)
         dans_bassin = false
     end
     if dans_bassin and pilonnage then
-        plongeonFontaine = 1
-        son(m, SOUND_MENU_STAR_SOUND)
-        set_mario_action(m, ACT_DISAPPEARED, 0)
-        play_transition(WARP_TRANSITION_FADE_INTO_COLOR, 20, 0x60, 0xA0, 0xFF)
+        plonger_dans(m, function() warp_to_warpnode(LEVEL_FONTAINE, 1, 0, 0x0A) end, 0x60, 0xA0, 0xFF)
         return
     end
     scintillement = scintillement + 1
@@ -1555,6 +1582,7 @@ end
 local function mario_update(m)
     if m.playerIndex ~= 0 then return end
     if delaiMessage > 0 then delaiMessage = delaiMessage - 1 end
+    if plongeon_update(m) then return end
 
     local niv, zone = niveau_actuel()
     if niv ~= dernierNiveau or zone ~= derniereZone then
@@ -1570,8 +1598,6 @@ local function mario_update(m)
 
     if niv == LEVEL_GALERIE and zone == 1 then
         tableaux(m)
-    else
-        plongeon = nil
     end
 
     if ouverture ~= nil then
@@ -1634,8 +1660,6 @@ local function mario_update(m)
         couloir_bowser(m)
     elseif niv == LEVEL_CASTLE_COURTYARD then
         fontaine(m)
-    else
-        plongeonFontaine = 0
     end
 
     actionPrecedente = m.action

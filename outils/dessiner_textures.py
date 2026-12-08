@@ -1225,6 +1225,100 @@ LABYRINTHE = {
 }
 DOSSIER_LABYRINTHE = os.path.join(RACINE, "levels", "labyrinthe")
 
+# ---------------------------------------------------------------------------
+# Les deux tableaux du 1er étage du château : préfixe n_, dossier levels/nuit
+# (« La Nuit étoilée » et « La Mer de nuages », outils/aventure_ciel.py)
+# ---------------------------------------------------------------------------
+
+def _festons(base, clair, graine, rangs=4):
+    """Nuages en festons (comme ceux du tableau) : rangées de demi-cercles, plus clairs en haut."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    n = bruit(graine, 8, 3)
+    tab = teinte(base, 10, n)
+    h = T / rangs
+    for k in range(rangs):
+        y0 = k * h
+        for i in range(4):
+            cx = (i * 16 + (8 if k % 2 else 0)) % T
+            for dx in (-T, 0, T):
+                d = np.hypot(xs - cx - dx, (ys - y0 - h) * 1.3)
+                bord = (d < 10) & (d > 7.5) & (ys < y0 + h)
+                tab[bord] = tab[bord] * 0.55 + np.array(clair, float) * 0.45
+    return image(tab)
+
+
+def n_nuage_nuit():
+    """Les nuages bleu nuit du haut du tableau."""
+    return _festons((40, 82, 160), (70, 120, 200), 601)
+
+
+def n_nuage_bleu():
+    """Les nuages bleu ciel du bas du tableau."""
+    return _festons((40, 150, 220), (90, 200, 245), 602)
+
+
+def n_nuage_blanc():
+    """Nuage blanc, ombré de bleu (la Mer de nuages)."""
+    n = bruit(603, 6, 3)
+    m = bruit(604, 16, 2)
+    tab = teinte((236, 242, 252), 14, 0.7 * n + 0.3 * m)
+    tab[..., 0] -= (1 - n) * 26
+    tab[..., 1] -= (1 - n) * 14
+    return image(tab)
+
+
+def n_ciel():
+    """Ciel de nuit piqué d'étoiles (la voûte de la Nuit étoilée)."""
+    n = bruit(605, 4, 2)
+    tab = teinte((14, 24, 70), 10, n)
+    rng = np.random.default_rng(606)
+    for _ in range(9):
+        x, y = rng.integers(2, T - 2, 2)
+        tab[y, x - 1:x + 2] = (250, 236, 120)
+        tab[y - 1:y + 2, x] = (250, 236, 120)
+    for _ in range(14):
+        x, y = rng.integers(0, T, 2)
+        tab[y, x] = (200, 200, 150)
+    return image(tab)
+
+
+def n_etoile():
+    """Or pâle et scintillant (les plateformes en étoile)."""
+    n = bruit(607, 8, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    reflet = np.sin((xs - ys) * 0.25) * 0.5 + 0.5
+    tab = teinte((250, 214, 70), 26, 0.5 * reflet + 0.5 * n)
+    rng = np.random.default_rng(608)
+    for _ in range(6):
+        x, y = rng.integers(1, T - 1, 2)
+        tab[y, x] = (255, 255, 230)
+    return image(tab)
+
+
+def n_lune():
+    """La lune : jaune pâle, avec des cratères."""
+    tab = teinte((244, 236, 170), 12, bruit(609, 8, 3))
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    for (cx, cy, r) in ((14, 18, 6), (44, 12, 4), (36, 44, 7), (8, 50, 3), (56, 34, 3)):
+        d = np.hypot(xs - cx, ys - cy)
+        tab[d < r] *= 0.86
+    return image(tab)
+
+
+def n_arc():
+    """L'arc-en-ciel : six bandes de couleur (dans le sens de la marche)."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    couleurs = np.array([(228, 52, 52), (244, 150, 40), (250, 226, 60), (70, 190, 80), (60, 120, 230), (140, 80, 200)],
+                        float)
+    tab = couleurs[np.clip(xs * 6 // T, 0, 5)]
+    return image(tab + (bruit(610, 8, 2)[..., None] - 0.5) * 14)
+
+
+CIEL = {"n_nuage_nuit": n_nuage_nuit, "n_nuage_bleu": n_nuage_bleu, "n_nuage_blanc": n_nuage_blanc,
+        "n_ciel": n_ciel, "n_etoile": n_etoile, "n_lune": n_lune, "n_arc": n_arc}
+DOSSIER_CIEL = os.path.join(RACINE, "levels", "nuit")
+
+
 CHATEAU = {
     "c_pierre": pierre_chateau,
     "c_tour": pierre_tour,
@@ -1267,7 +1361,8 @@ def planche(images, chemin):
 def main():
     images = {}
     for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE), (ROUTE, DOSSIER_ROUTE),
-                          (VILLAGE, DOSSIER_VILLAGE), (FETE, DOSSIER_FETE), (LABYRINTHE, DOSSIER_LABYRINTHE)):
+                          (VILLAGE, DOSSIER_VILLAGE), (FETE, DOSSIER_FETE), (LABYRINTHE, DOSSIER_LABYRINTHE),
+                          (CIEL, DOSSIER_CIEL)):
         os.makedirs(dossier, exist_ok=True)
         for nom, f in jeu.items():
             im = f()
@@ -1288,6 +1383,7 @@ def main():
         planche({n: images[n] for n in VILLAGE}, os.path.join(sys.argv[1], "textures_village.png"))
         planche({n: images[n] for n in FETE}, os.path.join(sys.argv[1], "textures_fete.png"))
         planche({n: images[n] for n in LABYRINTHE}, os.path.join(sys.argv[1], "textures_labyrinthe.png"))
+        planche({n: images[n] for n in CIEL}, os.path.join(sys.argv[1], "textures_ciel.png"))
 
 
 if __name__ == "__main__":
