@@ -1043,6 +1043,188 @@ VILLAGE = {
 }
 DOSSIER_VILLAGE = os.path.join(RACINE, "levels", "village")
 
+# ---------------------------------------------------------------------------
+# La Fête Foraine (préfixe f_) et la Galerie sans fin (préfixe g_) : les tableaux de la mairie
+# ---------------------------------------------------------------------------
+def f_sciure():
+    """Terre battue couverte de sciure (allées de la fête)."""
+    n = bruit(401, 8, 3)
+    tab = teinte((176, 140, 96), 18, n)
+    rng = np.random.default_rng(401)
+    for _ in range(220):
+        x, y = rng.integers(0, T, 2)
+        tab[y, x] = (226, 196, 140) if rng.random() < 0.7 else (120, 90, 60)
+    return image(tab)
+
+
+def f_bois_peint():
+    """Planches peintes en turquoise, joints sombres (estrades, stands)."""
+    n = bruit(402, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((70, 170, 170), 12, n)
+    tab[ys % 16 == 0] = (30, 70, 70)
+    tab[(ys % 16 == 1)] += 20
+    tab[(xs % 32 == 0) & (ys % 16 > 1)] = (40, 100, 100)
+    return image(tab)
+
+
+def f_metal():
+    """Acier peint en blanc, avec rivets (grande roue, montagnes russes)."""
+    n = bruit(403, 8, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((232, 232, 238), 8, n)
+    tab[(ys % 32 < 2) | (xs % 32 < 2)] = (170, 170, 182)
+    for cx in (6, 26, 38, 58):
+        for cy in (6, 26, 38, 58):
+            tab[(xs - cx) ** 2 + (ys - cy) ** 2 < 5] = (150, 150, 160)
+    return image(tab)
+
+
+def f_ampoules():
+    """Une rangée d'ampoules sur fond rouge sombre (frises des attractions)."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    tab = teinte((120, 30, 40), 8, bruit(404, 8, 2))
+    for cx in (8, 24, 40, 56):
+        for cy in (16, 48):
+            r = np.hypot(xs - cx, ys - cy)
+            tab[r < 6] = (255, 236, 150)
+            tab[r < 3.5] = (255, 252, 230)
+    tab[(ys > 30) & (ys < 34)] = (210, 170, 60)
+    return image(tab)
+
+
+def f_miroir():
+    """Miroir du palais des glaces : argent bleuté et reflets en biais."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    base = 180 + 50 * np.sin((xs + ys) * np.pi / 32) ** 2
+    tab = np.stack([base * 0.86, base * 0.94, base * 1.0], -1)
+    tab[((xs + ys) % 64 < 5)] = (250, 252, 255)
+    tab[(xs < 2) | (xs > 61)] = (160, 150, 120)
+    return image(tab)
+
+
+def f_rail():
+    """Voie des montagnes russes vue de dessus : traverses de bois, deux rails d'acier."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((120, 84, 52), 12, bruit(405, 4, 3))
+    tab[ys % 16 < 4] = (70, 48, 30)
+    for r in (12, 50):
+        tab[np.abs(xs - r) < 3] = (190, 190, 200)
+        tab[np.abs(xs - r) == 0] = (240, 240, 250)
+    return image(tab)
+
+
+def f_graduation():
+    """La colonne du marteau de force : bandes rouges et blanches, graduations."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = np.where(((ys // 16) % 2 == 0)[..., None], np.array([236, 230, 220.0]), np.array([200, 40, 44.0]))
+    tab = tab * np.ones((T, T, 3))
+    tab[(ys % 8 == 0) & (xs > 20) & (xs < 44)] = (20, 20, 20)
+    tab[(ys % 16 == 0) & (xs > 10) & (xs < 54)] = (20, 20, 20)
+    return image(tab)
+
+
+def f_damier():
+    """Damier rouge et jaune (plancher du manège)."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    clair = (((xs // 16) + (ys // 16)) % 2 == 0)[..., None]
+    n = bruit(406, 8, 2)
+    return image(np.where(clair, teinte((240, 200, 70), 8, n), teinte((200, 50, 50), 8, n)))
+
+
+def g_tenture():
+    """Tenture rouge du musée, à motif de damas."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    tab = teinte((130, 26, 36), 8, bruit(410, 8, 2))
+    u, v = (xs % 32) - 16, (ys % 32) - 16
+    motif = (np.abs(u) + np.abs(v) < 11) & ~(np.abs(u) + np.abs(v) < 7)
+    tab[motif] = tab[motif] * 0.6 + np.array([200, 150, 60.0]) * 0.4
+    tab[(np.abs(u) < 2) & (np.abs(v) < 2)] = (190, 140, 60)
+    return image(tab)
+
+
+def g_parquet():
+    """Parquet en point de Hongrie (sol du musée, de l'atelier)."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(411, 8, 3)
+    bande = ((xs + ys) // 16 + (xs - ys) // 16 * 0) % 2
+    lame = np.where(((xs // 16) % 2 == 0), (xs + ys) // 8, (xs - ys) // 8) % 4
+    tab = teinte((170, 118, 70), 14, n) + (lame[..., None] * 8 - 12) + bande[..., None] * 0
+    tab[((xs + ys) % 8 == 0) & ((xs // 16) % 2 == 0)] = (90, 60, 34)
+    tab[((xs - ys) % 8 == 0) & ((xs // 16) % 2 == 1)] = (90, 60, 34)
+    tab[xs % 16 == 0] = (90, 60, 34)
+    return image(tab)
+
+
+def g_dune():
+    """Sable du désert, avec ses rides."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(412, 8, 3)
+    rides = np.sin((ys + 4 * np.sin(xs * np.pi / 32)) * np.pi / 8)
+    return image(teinte((236, 196, 128), 12, n) + rides[..., None] * 10)
+
+
+def g_gres():
+    """Grès en gros blocs (pyramide, obélisque, crypte)."""
+    return image(appareil(413, (214, 172, 110), (150, 112, 70), 16, 32, variation=12))
+
+
+def g_nuit():
+    """Ciel de nuit en tourbillons, piqué d'étoiles (plateformes de la Nuit étoilée)."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    a = np.arctan2(ys - 32, xs - 32)
+    r = np.hypot(xs - 32, ys - 32)
+    tour = np.sin(r * 0.5 - a * 2) * 0.5 + 0.5
+    tab = np.stack([30 + 50 * tour, 50 + 70 * tour, 120 + 90 * tour], -1)
+    rng = np.random.default_rng(414)
+    for _ in range(10):
+        x, y = rng.integers(2, T - 2, 2)
+        tab[y - 1:y + 2, x - 1:x + 2] = (255, 236, 140)
+    return image(tab)
+
+
+def g_peinture():
+    """Plancher de l'atelier, constellé de taches de peinture."""
+    tab = np.asarray(r_bois(), float).copy()
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    rng = np.random.default_rng(415)
+    for c in ((220, 50, 50), (250, 210, 50), (50, 120, 220), (60, 170, 80), (250, 250, 250), (230, 120, 40)):
+        for _ in range(2):
+            cx, cy, rr = rng.uniform(0, T), rng.uniform(0, T), rng.uniform(2.5, 5)
+            for dx in (-T, 0, T):
+                for dy in (-T, 0, T):
+                    tab[np.hypot(xs - cx - dx, ys - cy - dy) < rr] = c
+    return image(tab)
+
+
+def g_toile():
+    """Toile de lin écrue (les grandes toiles de l'atelier)."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((238, 230, 210), 6, bruit(416, 8, 2))
+    tab -= (((xs % 2) ^ (ys % 2)) * 10)[..., None]
+    return image(tab)
+
+
+def g_phare():
+    """Bandes rouges et blanches du phare."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(417, 8, 2)
+    return image(np.where(((ys // 32) % 2 == 0)[..., None], teinte((240, 238, 232), 8, n), teinte((200, 40, 44), 8, n)))
+
+
+FETE = {
+    "f_toile_rouge": lambda: _rayures((240, 236, 226), (204, 36, 44), 420),
+    "f_toile_bleue": lambda: _rayures((250, 214, 70), (50, 90, 190), 421),
+    "f_sciure": f_sciure, "f_bois_peint": f_bois_peint, "f_metal": f_metal, "f_ampoules": f_ampoules,
+    "f_miroir": f_miroir, "f_rail": f_rail, "f_graduation": f_graduation, "f_damier": f_damier,
+}
+DOSSIER_FETE = os.path.join(RACINE, "levels", "fete")
+LABYRINTHE = {
+    "g_tenture": g_tenture, "g_parquet": g_parquet, "g_dune": g_dune, "g_gres": g_gres, "g_nuit": g_nuit,
+    "g_peinture": g_peinture, "g_toile": g_toile, "g_phare": g_phare,
+}
+DOSSIER_LABYRINTHE = os.path.join(RACINE, "levels", "labyrinthe")
+
 CHATEAU = {
     "c_pierre": pierre_chateau,
     "c_tour": pierre_tour,
@@ -1085,7 +1267,7 @@ def planche(images, chemin):
 def main():
     images = {}
     for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE), (ROUTE, DOSSIER_ROUTE),
-                          (VILLAGE, DOSSIER_VILLAGE)):
+                          (VILLAGE, DOSSIER_VILLAGE), (FETE, DOSSIER_FETE), (LABYRINTHE, DOSSIER_LABYRINTHE)):
         os.makedirs(dossier, exist_ok=True)
         for nom, f in jeu.items():
             im = f()
@@ -1104,6 +1286,8 @@ def main():
         planche({n: images[n] for n in MINE}, os.path.join(sys.argv[1], "textures_mine.png"))
         planche({n: images[n] for n in ROUTE}, os.path.join(sys.argv[1], "textures_route.png"))
         planche({n: images[n] for n in VILLAGE}, os.path.join(sys.argv[1], "textures_village.png"))
+        planche({n: images[n] for n in FETE}, os.path.join(sys.argv[1], "textures_fete.png"))
+        planche({n: images[n] for n in LABYRINTHE}, os.path.join(sys.argv[1], "textures_labyrinthe.png"))
 
 
 if __name__ == "__main__":

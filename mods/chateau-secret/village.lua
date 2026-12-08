@@ -408,7 +408,8 @@ end
 
 ---------------------------------------------------------------------------
 -- Les dialogues des habitants (remplacés le temps de la visite)
--- (jamais DIALOG_076, 082 ni 083 : un Toad qui dit ces bulles-là donne une étoile du château)
+-- (jamais DIALOG_076, 082 ni 083 : un Toad qui dit ces bulles-là donne une étoile du château ; ni les
+-- bulles que le jeu traite à part : 005, 009-014, 017, 055, 114-118, 128, 150-156, 162-164, 168)
 ---------------------------------------------------------------------------
 local DIALOGUES = {
     { DIALOG_140, "Je suis Lettrin, le\nfacteur. J'ai 3 lettres\nen retard ! Pour le\npecheur du ponton nord,\nle garde de la porte du\nnord et le ramoneur, sur\nles toits des terrasses.\nTu les livres en moins\nde 2 minutes ? Vite !" },
@@ -420,8 +421,8 @@ local DIALOGUES = {
     { DIALOG_146, "La porte du nord reste\nfermee : la route des\nmontagnes n'est pas\nsure. Monte plutot sur\nles remparts, par la\nrampe du sud-ouest !" },
     { DIALOG_147, "Ca ne mord pas... Un\npetit pingouin s'est\nperdu, tout en haut des\nterrasses. Sa maman\nl'attend au bout du\nponton du sud." },
     { DIALOG_148, "Il fait bon sur les\ntoits ! D'ici on voit le\nmoulin a eau : ses aubes\nmontent jusqu'a la\nlucarne du grenier..." },
-    { DIALOG_149, "Bienvenue a la mairie !\nCes cadres sont vides :\nde nouveaux tableaux\narriveront bientot. Ils\nmeneront vers des terres\nlointaines..." },
-    { DIALOG_150, "Les egouts sont inondes !\nLa vanne, dans la salle\na l'est, vide l'eau :\nune attaque au sol sur\nle disque. On dit que la\nciterne cache un tresor." },
+    { DIALOG_149, "Bienvenue a la mairie !\nTrois tableaux viennent\nd'arriver : l'un ramene\nau chateau de Peach,\nl'autre mene a la Fete\nForaine, et le dernier...\non s'y perd ! Saute\ndedans pour y entrer." },
+    { DIALOG_157, "Les egouts sont inondes !\nLa vanne, dans la salle\na l'est, vide l'eau :\nune attaque au sol sur\nle disque. On dit que la\nciterne cache un tresor." },
     { DIALOG_057, "Mon bebe ! Mon petit\npingouin s'est perdu\ntout la-haut, sur les\nterrasses du bourg...\nTu veux bien me le\nramener, ici, au ponton ?" },
     { DIALOG_058, "Mon bebe ! Tu l'as\nretrouve ! Merci, merci\nmille fois ! Tiens, c'est\npour toi." },
     { DIALOG_059, "Ce n'est pas mon bebe...\nLe mien est tout la-haut,\nsur les terrasses." },

@@ -30,6 +30,12 @@ for _n in TEXTURES_VILLAGE:
     G.TEXTURES_PERSO["v_" + _n] = ("levels/village/v_%s.rgba16" % _n, 64, 64)
     G.TAILLES_TEX["v_" + _n] = (64, 64)
     G.TAILLES_TEX["act_v_" + _n] = (64, 64)
+# les tableaux de la mairie (outils/peindre_tableaux.py)
+TABLEAUX_MAIRIE = {("O", -700): "chateau", ("O", 700): "fete", ("E", -700): "labyrinthe"}
+for _t in TABLEAUX_MAIRIE.values():
+    for _i in range(4):
+        G.TEXTURES_PERSO["tableau_%s_%d" % (_t, _i)] = ("levels/village/tableau_%s_%d.rgba16" % (_t, _i), 64, 64)
+        G.TAILLES_TEX["tableau_%s_%d" % (_t, _i)] = (64, 64)
 # textures du château (mairie)
 for _n in ("c_marbre", "c_boiserie", "c_tapis", "c_dalles", "c_pierre"):
     G.TAILLES_TEX.setdefault(_n, (64, 64))
@@ -977,15 +983,24 @@ def zone_mairie():
         for zz in (-1200, 1200):
             z.quads += prisme(x, zz, 110, 0, MH, TEX["encadrement"], n=8)
     toad(z, 0, 0, -1150, 149, 0, "maire")
-    # Les cadres prêts pour les futurs tableaux : une toile vierge, un cadre doré, une plaque
+    # Les tableaux : le château de Peach, la Fête Foraine, la Galerie sans fin ; le quatrième cadre
+    # attend encore sa toile. Devant chacun, un point d'arrivée (on en ressort là).
     DONNEES["cadres_mairie"] = []
+    noeuds = {"chateau": 0x0B, "fete": 0x0C, "labyrinthe": 0x0D}
     for (cote, mur, c) in CADRES:
-        z.quads += G.tableau(cote, mur, c, 300, 700, 800, R("pied"), cadre=R("or"))
+        nom = TABLEAUX_MAIRIE.get((cote, c))
+        z.quads += G.tableau(cote, mur, c, 300, 700, 800, ("tableau_" + nom) if nom else R("pied"), cadre=R("or"))
+        if nom:
+            nn = noeuds[nom]
+            ax = mur + (500 if cote == "O" else -500)
+            z.warps.append("WARP_NODE(0x%02X, %s, 0x03, 0x%02X, WARP_NO_CHECKPOINT)," % (nn, n, nn))
+            z.objets.append(obj("MODEL_NONE", ax, 0, c, "bhvInstantActiveWarp", nn << 16, 90 if cote == "O" else 270))
         nx = 1 if cote == "O" else -1
         fx = mur + nx * 4
         z.quads.append(Quad([(fx, 160, c - 110), (fx, 160, c + 110), (fx, 230, c + 110), (fx, 230, c - 110)],
                             (nx, 0, 0), R("or"), solide=False))
-        DONNEES["cadres_mairie"].append({"mur": mur, "centre": c, "bas": 300, "haut": 1100, "cote": cote})
+        DONNEES["cadres_mairie"].append({"mur": mur, "centre": c, "bas": 300, "haut": 1100, "cote": cote,
+                                         "tableau": nom or ""})
     # des lustres (décor) et quelques pièces sur les bibliothèques
     for zz in (-600, 600):
         z.quads += non_solide(prisme(0, zz, 260, MH - 260, MH - 200, R("or"), n=8, dessous=True))
@@ -1072,7 +1087,7 @@ def zone_egouts():
     DONNEES["eaux_egouts"] = {"haute": EAU_HAUTE, "basse_canal": EAU_BASSE_CANAL, "basse_citerne": EAU_BASSE_CITERNE,
                               "citerne": CITERNE, "canal": CANAL}
     # habitants : le gardien (indice), des chauves-souris, des Bubs dans la citerne
-    toad(z, 1200, 0, 2000, 150, 0, "gardien")
+    toad(z, 1200, 0, 2000, 157, 0, "gardien")
     for (x, zz) in ((-600, -1000), (600, -3500), (-600, -5200)):
         z.objets.append(obj("E_MODEL_SWOOP", x, VOUTE - 120, zz, "bhvSwoop"))
     for (x, zz) in ((-800, -7400), (800, -8300)):

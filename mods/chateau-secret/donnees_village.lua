@@ -4,7 +4,7 @@ VILLAGE_DONNEES = {
     arrivee_toits = { -5050, 2500, -6250, 450, 450 },
     bebe_pingouin = { -6700, 1200, -6750 },
     caches = { { 0, 0, -1950 }, { -2250, 240, 2700 }, { 7300, 60, 750 }, { -3900, 1200, -6800 }, { -3000, 2000, -7250 } },
-    cadres_mairie = { { mur = -1800, centre = -700, bas = 300, haut = 1100, cote = "O" }, { mur = -1800, centre = 700, bas = 300, haut = 1100, cote = "O" }, { mur = 1800, centre = -700, bas = 300, haut = 1100, cote = "E" }, { mur = 1800, centre = 700, bas = 300, haut = 1100, cote = "E" } },
+    cadres_mairie = { { mur = -1800, centre = -700, bas = 300, haut = 1100, cote = "O", tableau = "chateau" }, { mur = -1800, centre = 700, bas = 300, haut = 1100, cote = "O", tableau = "fete" }, { mur = 1800, centre = -700, bas = 300, haut = 1100, cote = "E", tableau = "labyrinthe" }, { mur = 1800, centre = 700, bas = 300, haut = 1100, cote = "E", tableau = "" } },
     chef_cache = { -350, 0, 4250 },
     cloche = { 0, 4200, 0, 220 },
     commere = { 950, 0, 3700 },

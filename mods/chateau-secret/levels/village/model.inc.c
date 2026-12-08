@@ -66,6 +66,54 @@ Texture r_tuiles[] = {
 #include "levels/route/r_tuiles.rgba16.inc.c"
 };
 
+Texture tableau_chateau_0[] = {
+#include "levels/village/tableau_chateau_0.rgba16.inc.c"
+};
+
+Texture tableau_chateau_1[] = {
+#include "levels/village/tableau_chateau_1.rgba16.inc.c"
+};
+
+Texture tableau_chateau_2[] = {
+#include "levels/village/tableau_chateau_2.rgba16.inc.c"
+};
+
+Texture tableau_chateau_3[] = {
+#include "levels/village/tableau_chateau_3.rgba16.inc.c"
+};
+
+Texture tableau_fete_0[] = {
+#include "levels/village/tableau_fete_0.rgba16.inc.c"
+};
+
+Texture tableau_fete_1[] = {
+#include "levels/village/tableau_fete_1.rgba16.inc.c"
+};
+
+Texture tableau_fete_2[] = {
+#include "levels/village/tableau_fete_2.rgba16.inc.c"
+};
+
+Texture tableau_fete_3[] = {
+#include "levels/village/tableau_fete_3.rgba16.inc.c"
+};
+
+Texture tableau_labyrinthe_0[] = {
+#include "levels/village/tableau_labyrinthe_0.rgba16.inc.c"
+};
+
+Texture tableau_labyrinthe_1[] = {
+#include "levels/village/tableau_labyrinthe_1.rgba16.inc.c"
+};
+
+Texture tableau_labyrinthe_2[] = {
+#include "levels/village/tableau_labyrinthe_2.rgba16.inc.c"
+};
+
+Texture tableau_labyrinthe_3[] = {
+#include "levels/village/tableau_labyrinthe_3.rgba16.inc.c"
+};
+
 Texture v_ardoise[] = {
 #include "levels/village/v_ardoise.rgba16.inc.c"
 };
@@ -38975,35 +39023,17 @@ Gfx mat_village_z3_7[] = {
 	gsSPEndDisplayList(),
 };
 
-Vtx village_z3_vtx_8[16] = {
-	{{{-1798, 1100, -1050}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+Vtx village_z3_vtx_8[4] = {
+	{{{-1798, 1100, -700}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
 	{{{-1798, 1100, -350}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1798, 300, -350}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1798, 300, -1050}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1798, 1100, 350}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1798, 1100, 1050}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1798, 300, 1050}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{-1798, 300, 350}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
-	{{{1798, 300, -1050}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 300, -350}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 1100, -350}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 1100, -1050}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 300, 350}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 300, 1050}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 1100, 1050}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 1100, 350}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, -350}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, -700}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
 };
 
 Gfx village_z3_tri_8[] = {
-	gsSPVertex(village_z3_vtx_8 + 0, 16, 0),
+	gsSPVertex(village_z3_vtx_8 + 0, 4, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
-	gsSP1Triangle(4, 5, 6, 0),
-	gsSP1Triangle(4, 6, 7, 0),
-	gsSP1Triangle(8, 9, 10, 0),
-	gsSP1Triangle(8, 10, 11, 0),
-	gsSP1Triangle(12, 13, 14, 0),
-	gsSP1Triangle(12, 14, 15, 0),
 	gsSPEndDisplayList(),
 };
 
@@ -39012,12 +39042,84 @@ Gfx mat_village_z3_8[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(r_pied, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(tableau_chateau_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(village_z3_lights),
 	gsSPEndDisplayList(),
 };
 
-Vtx village_z3_vtx_9[472] = {
+Vtx village_z3_vtx_9[4] = {
+	{{{-1798, 1100, -1050}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 1100, -700}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, -700}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, -1050}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_9[] = {
+	gsSPVertex(village_z3_vtx_9 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_9[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_chateau_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_10[4] = {
+	{{{-1798, 700, -700}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, -350}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 300, -350}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 300, -700}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_10[] = {
+	gsSPVertex(village_z3_vtx_10 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_10[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_chateau_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_11[4] = {
+	{{{-1798, 700, -1050}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, -700}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 300, -700}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 300, -1050}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_11[] = {
+	gsSPVertex(village_z3_vtx_11 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_11[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_chateau_3, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_12[472] = {
 	{{{-1800, 1130, -320}, 0, {-7200, -1280}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-1776, 1130, -320}, 0, {-7104, -1280}, {0x00, 0x7F, 0x00, 0xFF}}},
 	{{{-1776, 1130, -1080}, 0, {-7104, -4320}, {0x00, 0x7F, 0x00, 0xFF}}},
@@ -39492,8 +39594,8 @@ Vtx village_z3_vtx_9[472] = {
 	{{{1776, 270, 1080}, 0, {7104, 4320}, {0x00, 0x81, 0x00, 0xFF}}},
 };
 
-Gfx village_z3_tri_9[] = {
-	gsSPVertex(village_z3_vtx_9 + 0, 16, 0),
+Gfx village_z3_tri_12[] = {
+	gsSPVertex(village_z3_vtx_12 + 0, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39502,7 +39604,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 16, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 16, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39511,7 +39613,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 32, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 32, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39520,7 +39622,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 48, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 48, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39529,7 +39631,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 64, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 64, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39538,7 +39640,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 80, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 80, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39547,7 +39649,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 96, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 96, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39556,7 +39658,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 112, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 112, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39565,7 +39667,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 128, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 128, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39574,7 +39676,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 144, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 144, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39583,7 +39685,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 160, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 160, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39592,7 +39694,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 176, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 176, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39601,7 +39703,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 192, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 192, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39610,7 +39712,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 208, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 208, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39619,7 +39721,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 224, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 224, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39628,7 +39730,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 240, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 240, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39637,7 +39739,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 256, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 256, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39646,7 +39748,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 272, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 272, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39655,7 +39757,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 288, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 288, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39664,7 +39766,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 304, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 304, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39673,7 +39775,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 320, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 320, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39682,7 +39784,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 336, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 336, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39691,7 +39793,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 352, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 352, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39700,7 +39802,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 368, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 368, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39709,7 +39811,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 384, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 384, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39718,7 +39820,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 400, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 400, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39727,7 +39829,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 416, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 416, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39736,7 +39838,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 432, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 432, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39745,7 +39847,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 448, 16, 0),
+	gsSPVertex(village_z3_vtx_12 + 448, 16, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39754,7 +39856,7 @@ Gfx village_z3_tri_9[] = {
 	gsSP1Triangle(8, 10, 11, 0),
 	gsSP1Triangle(12, 13, 14, 0),
 	gsSP1Triangle(12, 14, 15, 0),
-	gsSPVertex(village_z3_vtx_9 + 464, 8, 0),
+	gsSPVertex(village_z3_vtx_12 + 464, 8, 0),
 	gsSP1Triangle(0, 1, 2, 0),
 	gsSP1Triangle(0, 2, 3, 0),
 	gsSP1Triangle(4, 5, 6, 0),
@@ -39762,12 +39864,228 @@ Gfx village_z3_tri_9[] = {
 	gsSPEndDisplayList(),
 };
 
-Gfx mat_village_z3_9[] = {
+Gfx mat_village_z3_12[] = {
 	gsDPPipeSync(),
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
 	gsDPLoadTextureBlock(r_or, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_13[4] = {
+	{{{-1798, 1100, 700}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 1100, 1050}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, 1050}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, 700}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_13[] = {
+	gsSPVertex(village_z3_vtx_13 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_13[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_fete_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_14[4] = {
+	{{{-1798, 1100, 350}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 1100, 700}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, 700}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, 350}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_14[] = {
+	gsSPVertex(village_z3_vtx_14 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_14[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_fete_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_15[4] = {
+	{{{-1798, 700, 700}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, 1050}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 300, 1050}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 300, 700}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_15[] = {
+	gsSPVertex(village_z3_vtx_15 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_15[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_fete_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_16[4] = {
+	{{{-1798, 700, 350}, 0, {2048, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 700, 700}, 0, {0, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 300, 700}, 0, {0, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-1798, 300, 350}, 0, {2048, 2048}, {0x7F, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_16[] = {
+	gsSPVertex(village_z3_vtx_16 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_16[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_fete_3, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_17[4] = {
+	{{{1798, 700, -1050}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, -700}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, -700}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, -1050}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_17[] = {
+	gsSPVertex(village_z3_vtx_17 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_17[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_labyrinthe_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_18[4] = {
+	{{{1798, 700, -700}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, -350}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, -350}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, -700}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_18[] = {
+	gsSPVertex(village_z3_vtx_18 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_18[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_labyrinthe_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_19[4] = {
+	{{{1798, 300, -1050}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 300, -700}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, -700}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, -1050}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_19[] = {
+	gsSPVertex(village_z3_vtx_19 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_19[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_labyrinthe_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_20[4] = {
+	{{{1798, 300, -700}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 300, -350}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, -350}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, -700}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_20[] = {
+	gsSPVertex(village_z3_vtx_20 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_20[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_labyrinthe_3, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_21[4] = {
+	{{{1798, 300, 350}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 300, 1050}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, 1050}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, 350}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_21[] = {
+	gsSPVertex(village_z3_vtx_21 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_21[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(r_pied, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(village_z3_lights),
 	gsSPEndDisplayList(),
 };
@@ -39791,6 +40109,30 @@ Gfx village_z3_dl[] = {
 	gsSPDisplayList(village_z3_tri_8),
 	gsSPDisplayList(mat_village_z3_9),
 	gsSPDisplayList(village_z3_tri_9),
+	gsSPDisplayList(mat_village_z3_10),
+	gsSPDisplayList(village_z3_tri_10),
+	gsSPDisplayList(mat_village_z3_11),
+	gsSPDisplayList(village_z3_tri_11),
+	gsSPDisplayList(mat_village_z3_12),
+	gsSPDisplayList(village_z3_tri_12),
+	gsSPDisplayList(mat_village_z3_13),
+	gsSPDisplayList(village_z3_tri_13),
+	gsSPDisplayList(mat_village_z3_14),
+	gsSPDisplayList(village_z3_tri_14),
+	gsSPDisplayList(mat_village_z3_15),
+	gsSPDisplayList(village_z3_tri_15),
+	gsSPDisplayList(mat_village_z3_16),
+	gsSPDisplayList(village_z3_tri_16),
+	gsSPDisplayList(mat_village_z3_17),
+	gsSPDisplayList(village_z3_tri_17),
+	gsSPDisplayList(mat_village_z3_18),
+	gsSPDisplayList(village_z3_tri_18),
+	gsSPDisplayList(mat_village_z3_19),
+	gsSPDisplayList(village_z3_tri_19),
+	gsSPDisplayList(mat_village_z3_20),
+	gsSPDisplayList(village_z3_tri_20),
+	gsSPDisplayList(mat_village_z3_21),
+	gsSPDisplayList(village_z3_tri_21),
 	gsSPEndDisplayList(),
 };
 

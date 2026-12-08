@@ -240,9 +240,47 @@ Au bout du col, la grande porte est ouverte : on entre dans **Bourg-Champignon**
 
 Ces étoiles utilisent les places libres de « Bowser des ténèbres » (n°2 à 6), « Glissade de la princesse » (n°3 à 6) et « Caverne de la casquette de métal » (n°4 à 6).
 
-![Bourg-Champignon : la place, la grande rue, le lac, le moulin à eau, les terrasses, les remparts, le clocher, la mairie et ses cadres vides, les égouts, la porte du col](docs/bourg_champignon.jpg)
+![Bourg-Champignon : la place, la grande rue, le lac, le moulin à eau, les terrasses, les remparts, le clocher, la mairie, les égouts, la porte du col](docs/bourg_champignon.jpg)
 
-Au total, le mod ajoute **56 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 13 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon).
+### Les tableaux de la mairie (13 étoiles)
+Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur tableau. On saute dedans, comme au château :
+
+- **« Le Château de Peach »** ramène dans le hall du château.
+- **« La Fête Foraine »** (8 étoiles) : une fête au crépuscule, dans un enclos de palissades. L'arche du sud ramène à la mairie. Une étoile par attraction, chacune avec une façon différente de la gagner :
+
+| Étoile | Comment |
+|---|---|
+| Au sommet de la grande roue | sauter dans une nacelle quand elle passe en bas (elles restent à plat), puis sauter tout en haut |
+| Sur le toit du manège | le plateau tourne, les chevaux montent et descendent : du haut d'un cheval, on saute sur le toit pointu |
+| Le marteau de force | une attaque au sol sur le coussin : le palet monte d'autant plus haut qu'on tombe de haut. Il faut grimper au mât de la tour du forain et sauter de là-haut pour faire sonner la cloche |
+| Le roi du tape-taupe | attaque au sol sur le bouton, puis écraser 15 taupes en 45 secondes (coup de poing, saut ou attaque au sol) |
+| Le grand huit | monter dans le wagon à la gare : il part, monte, et tout en haut on saute sur la plateforme de l'étoile |
+| Le palais des glaces | un labyrinthe de miroirs ; trois des miroirs du bon chemin ne sont que des reflets : on passe à travers |
+| Les 8 pièces rouges | sur les toits des stands et du kiosque, en haut de la tour, sur le manège, en nacelle, dans une descente du grand huit, au fond du palais |
+| 100 pièces | dans le carnet (voir plus bas) |
+
+  Il y a aussi un trampoline près du kiosque à musique, des Goombas, et des Toads qui expliquent chaque jeu.
+
+- **« La Galerie sans fin »** (5 étoiles) : un **labyrinthe de tableaux**. On arrive dans un petit musée, le Vestibule, dont les tableaux mènent à d'autres tableaux, qui mènent à d'autres tableaux… et certains ramènent au début. Chaque tableau montre l'endroit où il mène. Ils ne s'ouvrent pas tous de la même façon : au mur (on saute dedans), **au sol** (attaque au sol), **au plafond** (on saute la tête la première), **sous l'eau** (on nage dedans), et un **minuscule**, au ras du plancher, où l'on n'entre qu'**en rampant**. Tomber dans le vide ramène au Vestibule.
+
+| Zone | Ce qu'on y trouve | Ses tableaux mènent à |
+|---|---|---|
+| 1. Le Vestibule | le musée ; une grande toile vierge ; un tableau du Vestibule lui-même | Marine, Dunes, Cimes, le Vestibule, la mairie (sortie) |
+| 2. La Marine | une île, un phare avec un escalier en colimaçon, la mer | Nuit étoilée (en haut du phare), Vestibule (rocher), Atelier (sous l'eau) |
+| 3. Les Dunes | une pyramide à gradins (avec une chambre dedans), un obélisque, un cercle de pierres | Cimes (dans la pyramide), Marine (sur l'obélisque), Crypte (couché dans le sable) |
+| 4. Les Cimes | une montagne enneigée à rampes, une grotte de glace, un lac gelé | Dunes (au sommet), Nuit étoilée (au plafond de la grotte), Vestibule |
+| 5. La Nuit étoilée | des îlots dans le vide, certains bougent ; la lune | Atelier (tout au bout), Cimes, Vestibule |
+| 6. L'Atelier | un atelier de peintre géant : Mario est tout petit au milieu des meubles | Chef-d'œuvre (minuscule, en rampant), Marine, Dunes |
+| 7. Le Chef-d'œuvre | une galerie dorée, des cadres qui flottent au-dessus du vide | Vestibule |
+| 8. La Crypte (secrète) | lave, piliers, flammes, le sarcophage | Dunes |
+
+  Les étoiles : **le Chef-d'œuvre** (au bout de la galerie dorée), **le secret des Dunes** (sur le sarcophage de la crypte), **le phare de la Marine** (une attaque au sol sur le bouton, en haut du phare, l'allume : une étoile apparaît sur un îlot au large), **les 8 pièces rouges de l'Atelier**, et **les cinq pinceaux** : un pinceau est caché dans chacune des zones 2 à 6 ; quand on les a tous, la toile vierge du Vestibule se peint, une étoile apparaît, et la toile devient un tableau qui mène tout droit au Chef-d'œuvre.
+
+**Le carnet d'étoiles :** la sauvegarde du jeu n'a plus que 7 places libres, prises par la Fête. Les 6 autres étoiles (100 pièces de la Fête, les 5 de la Galerie) sont notées dans le carnet du mod (un fichier du mod, un carnet par sauvegarde) et ajoutées au compteur d'étoiles. Elles comptent pour les portes du mod, mais pas pour les portes à étoiles du château d'origine.
+
+![Les tableaux de la mairie : la Fête Foraine (grande roue, manège, montagnes russes, marteau de force) et la Galerie sans fin (Vestibule, Marine, Dunes, grotte de glace, Nuit étoilée, Atelier)](docs/tableaux_mairie.jpg)
+
+Au total, le mod ajoute **69 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 13 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon) + 8 (Fête Foraine) + 5 (Galerie sans fin).
 
 **Dessous des niveaux :** dans les niveaux en plein air, le dessous des sols est texturé (terre sous l'herbe, roche sous la neige…) : on le voit quand on tombe.
 
@@ -372,6 +410,9 @@ mods/chateau-secret/
 ├── main.lua                 ← portes du hall, secrets, étoiles requises, commandes
 ├── suite_aventure.lua       ← l'aventure : la Grand-Route (étoiles sans sortie, quêtes, moulin, pont, Roi Goomba…)
 ├── route_donnees.lua        ← positions de la Grand-Route (écrit par outils/aventure_route.py)
+├── village.lua              ← Bourg-Champignon (quêtes, moulin, clocher, égouts) ; donnees_village.lua (généré)
+├── village_tableaux.lua     ← les tableaux de la mairie, la Fête Foraine, la Galerie sans fin, le carnet d'étoiles
+├── donnees_fete.lua, donnees_labyrinthe.lua ← positions et tableaux (écrits par les générateurs)
 └── levels/
     ├── salle_secrete/       ← salle secrète (1 zone)
     ├── galerie/             ← nouvelle aile (5 zones : galerie, lave, arène, labyrinthe, tour)
@@ -380,15 +421,23 @@ mods/chateau-secret/
     ├── glacier/             ← niveau « Le Glacier »
     ├── bonbons/             ← niveau « Les Collines Sucrées » + ses textures dessinées (*.rgba16.png, 64×64)
     ├── mine/                ← niveau « La Mine de Cristal » + ses textures (m_*.rgba16.png)
-    └── route/               ← niveau « La Grand-Route » (relais, auberge, Verger Volant) + ses textures (r_*.rgba16.png)
+    ├── route/               ← niveau « La Grand-Route » (relais, auberge, Verger Volant) + ses textures (r_*.rgba16.png)
+    ├── village/             ← niveau « Bourg-Champignon » + textures (v_*) + les 3 tableaux de la mairie
+    ├── fete/                ← niveau « La Fête Foraine » + ses textures (f_*)
+    └── labyrinthe/          ← niveau « La Galerie sans fin » (8 zones) + textures (g_*) + les 9 tableaux (tableau_l_*)
 actors/gaufrette_mobile/     ← la gaufrette mobile (modèle, collision, textures)
 actors/plateau_tour/         ← le plateau mobile de la Tour
 actors/cage_mine/, wagonnet/, roue_poulie/, mur_fissure/ ← les objets de la mine
 actors/ailes_moulin/, planche_moulin/, pont_suspendu/, epi_or/, barriere_portail/ ← les objets de la Grand-Route
+actors/grande_roue/, nacelle/, manege/, cheval_bois/, palet/, taupe/, wagon/ ← les attractions de la Fête
+actors/pinceau/, ilot_nuit/, cadre_dore/, toile_peinte/ ← les objets de la Galerie sans fin
 outils/generer_salle.py      ← générateur de niveaux (toutes les salles et tous les niveaux)
 outils/aventure_route.py     ← la Grand-Route (utilise le générateur)
+outils/aventure_village.py   ← Bourg-Champignon
+outils/aventure_fete.py      ← la Fête Foraine (attractions, palais des glaces)
+outils/aventure_labyrinthe.py ← la Galerie sans fin (les 8 zones et leurs tableaux)
 outils/dessiner_textures.py  ← dessine les textures (Collines Sucrées et château) ; `python3 outils/dessiner_textures.py docs/` refait les planches
-outils/peindre_tableaux.py   ← peint les trois tableaux de la galerie
+outils/peindre_tableaux.py   ← peint les tableaux (galerie, auberge, mairie, Galerie sans fin)
 outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de côté
 ```
 

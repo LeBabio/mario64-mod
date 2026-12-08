@@ -3560,5 +3560,8 @@ NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, annexes, bonbons, mi
 if __name__ == "__main__":
     import aventure_route          # la Grand-Route (niveau 1 de l'aventure), dans son propre fichier
     import aventure_village        # Bourg-Champignon (niveau 2)
-    for n in NIVEAUX + [aventure_route.grand_route, aventure_village.village]:
+    import aventure_fete           # la Fête Foraine (tableau de la mairie)
+    import aventure_labyrinthe     # la Galerie sans fin (tableau de la mairie)
+    for n in NIVEAUX + [aventure_route.grand_route, aventure_village.village, aventure_fete.fete,
+                        aventure_labyrinthe.labyrinthe]:
         n()

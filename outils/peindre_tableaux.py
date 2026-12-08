@@ -303,8 +303,289 @@ def verger():
     return finir(im, 13)
 
 
-TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons, "mine": mine, "verger": verger}
+# ---------------------------------------------------------------------------
+# Les tableaux de la mairie de Bourg-Champignon et ceux de la Galerie sans fin
+# ---------------------------------------------------------------------------
+def chateau_mur(d, x0, x1, y0, y1, c=(236, 228, 214), ombre=(200, 190, 176)):
+    d.rectangle([x0, y0, x1, y1], fill=c)
+    d.rectangle([x1 - (x1 - x0) // 6, y0, x1, y1], fill=ombre)
+
+
+def toit_pointu(d, cx, y, l, h, c=(200, 60, 55)):
+    d.polygon([(cx - l // 2, y), (cx + l // 2, y), (cx, y - h)], fill=c)
+    d.line([(cx, y - h), (cx + l // 2, y)], fill=(150, 40, 40), width=3)
+
+
+def chateau():
+    """Le château de Peach, vu depuis la pelouse, un jour de beau temps."""
+    im = degrade((80, 150, 235), (200, 230, 255))
+    d = ImageDraw.Draw(im)
+    nuage(d, 90, 90, 110)
+    nuage(d, 420, 140, 90)
+    # collines et pelouse, le chemin qui monte vers la porte
+    d.ellipse([-200, 330, 300, 700], fill=(90, 170, 70))
+    d.ellipse([220, 340, 720, 720], fill=(80, 160, 65))
+    d.rectangle([0, 440, G, G], fill=(95, 180, 75))
+    d.polygon([(230, 440), (282, 440), (330, G), (180, G)], fill=(225, 205, 150))
+    # les tours d'angle, le corps du château, le donjon
+    for (x, h) in ((95, 190), (417, 190)):
+        chateau_mur(d, x - 38, x + 38, 440 - h, 440)
+        toit_pointu(d, x, 440 - h, 96, 90)
+    chateau_mur(d, 120, 392, 250, 440)
+    for x in range(124, 392, 34):                      # créneaux
+        d.rectangle([x, 236, x + 18, 252], fill=(236, 228, 214))
+    chateau_mur(d, 196, 316, 150, 252)
+    toit_pointu(d, 256, 152, 150, 92)
+    for (x, h) in ((176, 110), (336, 110)):
+        chateau_mur(d, x - 22, x + 22, 250 - h, 252)
+        toit_pointu(d, x, 250 - h, 58, 60)
+    d.line([(256, 60), (256, 30)], fill=(90, 90, 90), width=3)
+    d.polygon([(256, 30), (290, 38), (256, 46)], fill=(230, 60, 160))
+    # le vitrail de Peach au-dessus de la porte, la porte, les fenêtres
+    d.ellipse([232, 168, 280, 216], fill=(250, 200, 220), outline=(200, 150, 60), width=4)
+    d.ellipse([246, 180, 266, 204], fill=(240, 160, 190))
+    d.rectangle([236, 370, 276, 440], fill=(120, 70, 40))
+    d.pieslice([236, 350, 276, 390], 180, 360, fill=(120, 70, 40))
+    for (x, y) in ((150, 300), (350, 300), (95, 330), (417, 330), (176, 190), (336, 190), (205, 300), (300, 300)):
+        d.rectangle([x - 7, y - 14, x + 7, y + 14], fill=(60, 70, 120))
+    # le pont-levis et les douves
+    d.rectangle([0, 444, G, 462], fill=(90, 140, 220))
+    d.rectangle([228, 440, 284, 466], fill=(150, 100, 60))
+    return finir(im, 21)
+
+
+def fete():
+    """La Fête Foraine au crépuscule : grande roue illuminée, chapiteau rayé, manège."""
+    im = degrade((60, 40, 110), (250, 150, 110))
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(23)
+    for _ in range(40):
+        x, y = rnd.randint(0, G), rnd.randint(0, 200)
+        d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(255, 250, 220))
+    d.rectangle([0, 430, G, G], fill=(120, 90, 60))
+    # la grande roue à gauche
+    cx, cy, r = 150, 250, 120
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(240, 240, 245), width=6)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+        d.line([(cx, cy), (x, y)], fill=(230, 230, 240), width=3)
+        d.rectangle([x - 13, y + 2, x + 13, y + 22], fill=((230, 70, 70), (70, 130, 230), (250, 200, 60))[k % 3])
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=(255, 240, 150))
+    d.line([(cx, cy), (cx - 70, 430)], fill=(220, 220, 230), width=8)
+    d.line([(cx, cy), (cx + 70, 430)], fill=(220, 220, 230), width=8)
+    # le chapiteau rayé à droite
+    for k in range(8):
+        x0 = 300 + k * 24
+        d.polygon([(x0, 430), (x0 + 24, 430), (390, 230)], fill=(220, 50, 50) if k % 2 == 0 else (245, 240, 230))
+    d.line([(390, 230), (390, 200)], fill=(90, 70, 50), width=4)
+    d.polygon([(390, 200), (420, 208), (390, 216)], fill=(250, 210, 60))
+    # le manège au centre : toit, chevaux
+    d.polygon([(220, 380), (300, 380), (260, 330)], fill=(70, 130, 230))
+    d.rectangle([222, 380, 298, 392], fill=(250, 210, 60))
+    for k, x in enumerate((232, 252, 272, 290)):
+        d.line([(x, 392), (x, 430)], fill=(220, 190, 80), width=2)
+        d.ellipse([x - 8, 405 + (k % 2) * 8, x + 8, 415 + (k % 2) * 8], fill=(250, 250, 250))
+    # guirlandes d'ampoules
+    for x in range(0, G, 16):
+        y = 440 + 10 * math.sin(x / 40)
+        d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=(255, 230, 120))
+    etoile(im, cx, cy - r - 40, 28)
+    return finir(im, 23)
+
+
+def cadre_dessin(d, x0, y0, x1, y1, fond, bord=(200, 160, 50)):
+    d.rectangle([x0 - 8, y0 - 8, x1 + 8, y1 + 8], fill=bord)
+    d.rectangle([x0, y0, x1, y1], fill=fond)
+
+
+def labyrinthe():
+    """La Galerie sans fin : des tableaux dans des tableaux, jusqu'à l'infini (mise en abyme)."""
+    im = degrade((120, 30, 40), (60, 15, 25))
+    d = ImageDraw.Draw(im)
+    couleurs = [(70, 140, 220), (235, 200, 110), (220, 235, 250), (40, 40, 110), (230, 150, 70)]
+    x0, y0, x1, y1 = 40, 40, 472, 472
+    for k in range(9):
+        cadre_dessin(d, x0, y0, x1, y1, couleurs[k % 5], bord=(210, 170, 60) if k % 2 == 0 else (160, 110, 40))
+        # un petit tableau de côté, à chaque étage
+        if x1 - x0 > 120:
+            w = (x1 - x0) // 5
+            cadre_dessin(d, x0 + 14, y1 - w - 14, x0 + 14 + w, y1 - 14, couleurs[(k + 2) % 5])
+            cadre_dessin(d, x1 - w - 14, y0 + 14, x1 - 14, y0 + 14 + w, couleurs[(k + 3) % 5])
+        m = (x1 - x0) // 7
+        x0, y0, x1, y1 = x0 + m, y0 + m, x1 - m, y1 - m
+        if x1 - x0 < 20:
+            break
+    etoile(im, 256, 256, 26)
+    return finir(im, 25)
+
+
+def l_vestibule():
+    """Le Vestibule du musée : colonnes, tapis rouge, tableaux aux murs."""
+    im = degrade((150, 30, 40), (90, 20, 30))
+    d = ImageDraw.Draw(im)
+    d.polygon([(0, 512), (512, 512), (330, 300), (182, 300)], fill=(225, 215, 200))
+    d.polygon([(200, 512), (312, 512), (276, 300), (236, 300)], fill=(190, 30, 40))
+    for x in (60, 452):
+        d.rectangle([x - 22, 60, x + 22, 470], fill=(235, 230, 220))
+        d.rectangle([x - 32, 40, x + 32, 62], fill=(215, 205, 190))
+    for (x, c) in ((150, (70, 140, 220)), (256, (235, 200, 110)), (362, (220, 235, 250))):
+        cadre_dessin(d, x - 38, 150, x + 38, 240, c)
+    d.rectangle([0, 0, G, 30], fill=(200, 170, 70))
+    return finir(im, 31)
+
+
+def l_marine():
+    """La Marine : la mer, une île, le phare rayé."""
+    im = degrade((110, 170, 235), (225, 235, 250))
+    d = ImageDraw.Draw(im)
+    nuage(d, 120, 100, 100)
+    d.rectangle([0, 300, G, G], fill=(40, 110, 190))
+    for y in range(310, G, 18):
+        for x in range((y * 7) % 40, G, 60):
+            d.arc([x, y, x + 30, y + 10], 200, 340, fill=(200, 230, 250), width=2)
+    d.ellipse([220, 270, 470, 340], fill=(230, 210, 150))
+    for k in range(6):
+        c = (220, 50, 50) if k % 2 == 0 else (245, 245, 245)
+        d.rectangle([330 - 18 + k, 120 + k * 28, 330 + 18 - k, 148 + k * 28], fill=c)
+    d.rectangle([316, 96, 344, 120], fill=(255, 230, 120))
+    d.polygon([(310, 96), (350, 96), (330, 72)], fill=(60, 60, 70))
+    d.polygon([(330, 108), (512, 60), (512, 150)], fill=(255, 245, 190))
+    # un voilier
+    d.polygon([(80, 330), (160, 330), (145, 350), (95, 350)], fill=(130, 80, 50))
+    d.polygon([(120, 325), (120, 230), (165, 325)], fill=(250, 250, 250))
+    return finir(im, 32)
+
+
+def l_dunes():
+    """Les Dunes : soleil, pyramide, obélisque."""
+    im = degrade((240, 170, 80), (255, 230, 170))
+    d = ImageDraw.Draw(im)
+    d.ellipse([360, 60, 460, 160], fill=(255, 250, 210))
+    d.ellipse([-100, 330, 300, 620], fill=(225, 175, 95))
+    d.ellipse([200, 350, 700, 640], fill=(235, 190, 110))
+    d.polygon([(130, 390), (370, 390), (250, 200)], fill=(215, 170, 95))
+    d.polygon([(250, 200), (370, 390), (300, 390)], fill=(180, 135, 75))
+    d.rectangle([420, 230, 440, 400], fill=(200, 160, 100))
+    d.polygon([(420, 230), (440, 230), (430, 210)], fill=(200, 160, 100))
+    for (x, y) in ((80, 420), (470, 440)):
+        d.rectangle([x - 6, y - 50, x + 6, y], fill=(70, 140, 70))
+        d.rectangle([x - 22, y - 38, x - 6, y - 32], fill=(70, 140, 70))
+        d.rectangle([x - 22, y - 52, x - 16, y - 32], fill=(70, 140, 70))
+    return finir(im, 33)
+
+
+def l_cimes():
+    """Les Cimes : montagnes enneigées, sapins, ciel froid."""
+    im = degrade((90, 130, 200), (215, 230, 250))
+    d = ImageDraw.Draw(im)
+    for (cx, w, h, c) in ((140, 300, 330, (130, 140, 170)), (360, 360, 380, (110, 120, 155)), (250, 260, 250, (150, 160, 190))):
+        d.polygon([(cx - w // 2, 470), (cx + w // 2, 470), (cx, 470 - h)], fill=c)
+        d.polygon([(cx - w // 7, 470 - h + h // 3), (cx + w // 7, 470 - h + h // 3), (cx, 470 - h)], fill=(250, 252, 255))
+    d.rectangle([0, 450, G, G], fill=(240, 245, 252))
+    for x in range(20, G, 70):
+        d.polygon([(x - 20, 470), (x + 20, 470), (x, 410)], fill=(40, 100, 70))
+    rnd = random.Random(34)
+    for _ in range(60):
+        x, y = rnd.randint(0, G), rnd.randint(0, G)
+        d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(255, 255, 255))
+    return finir(im, 34)
+
+
+def l_nuit():
+    """La Nuit étoilée : un ciel de tourbillons, une lune, un cyprès."""
+    im = degrade((15, 25, 80), (50, 80, 150))
+    d = ImageDraw.Draw(im)
+    for (cx, cy, r) in ((180, 170, 90), (340, 230, 60), (90, 300, 50)):
+        for k in range(5):
+            rr = max(6, r - k * 15)
+            d.arc([cx - rr, cy - rr, cx + rr, cy + rr], 20 * k, 20 * k + 280, fill=(120 + k * 20, 160 + k * 15, 230), width=6)
+    for (x, y) in ((60, 80), (420, 90), (300, 120), (460, 330), (250, 330), (130, 420)):
+        d.ellipse([x - 14, y - 14, x + 14, y + 14], fill=(250, 230, 120))
+        d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=(255, 250, 210))
+    d.ellipse([400, 30, 480, 110], fill=(255, 230, 110))
+    d.ellipse([420, 30, 490, 100], fill=(15, 25, 80))
+    d.polygon([(40, 512), (110, 512), (75, 200)], fill=(20, 40, 30))
+    d.rectangle([0, 460, G, G], fill=(25, 35, 70))
+    return finir(im, 35)
+
+
+def l_atelier():
+    """L'Atelier du peintre : chevalet, palette, pinceaux géants, taches de couleur."""
+    im = degrade((200, 170, 130), (150, 110, 75))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 400, G, G], fill=(130, 90, 55))
+    for y in range(400, G, 22):
+        d.line([(0, y), (G, y)], fill=(105, 70, 40), width=2)
+    d.line([(200, 420), (250, 90)], fill=(110, 70, 40), width=10)
+    d.line([(330, 420), (270, 90)], fill=(110, 70, 40), width=10)
+    cadre_dessin(d, 170, 140, 350, 300, (245, 242, 230))
+    d.ellipse([210, 180, 260, 230], fill=(220, 60, 60))
+    d.ellipse([260, 210, 320, 270], fill=(60, 120, 220))
+    d.ellipse([60, 360, 190, 440], fill=(225, 190, 130))
+    for k, c in enumerate(((220, 50, 50), (250, 210, 50), (50, 140, 220), (60, 170, 80), (250, 250, 250))):
+        d.ellipse([80 + k * 20, 378, 94 + k * 20, 392], fill=c)
+    d.line([(380, 450), (480, 300)], fill=(180, 130, 70), width=12)
+    d.polygon([(470, 300), (495, 280), (500, 310)], fill=(220, 50, 50))
+    return finir(im, 36)
+
+
+def l_chef():
+    """Le Chef-d'œuvre : un cadre d'or où brille une grande étoile."""
+    im = degrade((60, 20, 60), (180, 120, 40))
+    d = ImageDraw.Draw(im)
+    for k in range(14):
+        a = 2 * math.pi * k / 14
+        d.polygon([(256, 256), (256 + 400 * math.cos(a), 256 + 400 * math.sin(a)),
+                   (256 + 400 * math.cos(a + 0.18), 256 + 400 * math.sin(a + 0.18))], fill=(240, 200, 90))
+    etoile(im, 256, 256, 150)
+    return finir(im, 37)
+
+
+def l_crypte():
+    """La Crypte : un tombeau sous le sable, à la lueur des torches."""
+    im = degrade((30, 20, 15), (90, 60, 35))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 380, G, G], fill=(120, 90, 55))
+    d.rectangle([150, 280, 362, 400], fill=(200, 160, 90))
+    d.rectangle([160, 260, 352, 290], fill=(220, 180, 100))
+    for x in (60, 452):
+        d.rectangle([x - 6, 180, x + 6, 260], fill=(90, 60, 30))
+        d.ellipse([x - 22, 140, x + 22, 190], fill=(255, 170, 60))
+        d.ellipse([x - 12, 155, x + 12, 185], fill=(255, 230, 140))
+    etoile(im, 256, 190, 40)
+    return finir(im, 38)
+
+
+def l_mairie():
+    """La mairie de Bourg-Champignon (le tableau qui ramène au village)."""
+    im = degrade((90, 160, 235), (210, 235, 255))
+    d = ImageDraw.Draw(im)
+    nuage(d, 400, 100, 90)
+    d.rectangle([0, 430, G, G], fill=(160, 150, 140))
+    d.rectangle([110, 220, 400, 430], fill=(240, 238, 232))
+    d.polygon([(90, 222), (420, 222), (256, 130)], fill=(70, 80, 110))
+    d.rectangle([230, 340, 282, 430], fill=(130, 80, 45))
+    for x in (150, 200, 312, 362):
+        d.rectangle([x - 12, 260, x + 12, 300], fill=(70, 90, 140))
+    d.rectangle([160, 320, 352, 330], fill=(210, 200, 190))
+    d.rectangle([440, 90, 490, 430], fill=(150, 150, 160))
+    d.ellipse([445, 110, 485, 150], fill=(240, 230, 200))
+    d.line([(256, 130), (256, 90)], fill=(80, 80, 80), width=3)
+    d.polygon([(256, 90), (290, 98), (256, 106)], fill=(220, 50, 50))
+    return finir(im, 39)
+
+
+TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons, "mine": mine, "verger": verger,
+            "chateau": chateau, "fete": fete, "labyrinthe": labyrinthe,
+            "l_vestibule": l_vestibule, "l_marine": l_marine, "l_dunes": l_dunes, "l_cimes": l_cimes, "l_nuit": l_nuit,
+            "l_atelier": l_atelier, "l_chef": l_chef, "l_crypte": l_crypte, "l_mairie": l_mairie}
 DOSSIERS = {"verger": os.path.join(RACINE, "levels", "route")}
+for _n in ("chateau", "fete", "labyrinthe"):
+    DOSSIERS[_n] = os.path.join(RACINE, "levels", "village")
+for _n in TABLEAUX:
+    if _n.startswith("l_"):
+        DOSSIERS[_n] = os.path.join(RACINE, "levels", "labyrinthe")
 
 
 def main():
@@ -316,11 +597,13 @@ def main():
             os.makedirs(dossier, exist_ok=True)
             im.crop((x, y, x + 64, y + 64)).save(os.path.join(dossier, "tableau_%s_%d.rgba16.png" % (nom, i)))
         apercus.append(im)
-    print("%d tableaux peints (4 carreaux chacun) dans levels/galerie" % len(apercus))
+    print("%d tableaux peints (4 carreaux chacun)" % len(apercus))
     if len(sys.argv) > 1:
-        planche = Image.new("RGB", (len(apercus) * 272 + 16, 256 + 32), (40, 30, 25))
+        par_ligne = 6
+        lignes = (len(apercus) + par_ligne - 1) // par_ligne
+        planche = Image.new("RGB", (par_ligne * 272 + 16, lignes * 272 + 16), (40, 30, 25))
         for i, im in enumerate(apercus):
-            planche.paste(im.resize((256, 256), Image.NEAREST), (16 + i * 272, 16))
+            planche.paste(im.resize((256, 256), Image.NEAREST), (16 + (i % par_ligne) * 272, 16 + (i // par_ligne) * 272))
         planche.save(os.path.join(sys.argv[1], "tableaux.png"))
 
 

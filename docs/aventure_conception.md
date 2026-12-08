@@ -154,9 +154,31 @@ bleu et vert, ardoise, toiles d'auvent rayées, cadran d'horloge, bronze, brique
 Les habitants parlent français (dialogues 140 à 150, remplacés le temps de la visite ; la maman
 pingouin reprend les dialogues 057 à 059). Les quêtes repartent de zéro à chaque visite.
 
-### Les tableaux de la mairie (à venir)
-Idées : **« La Fête foraine »** (manèges, grande roue, chamboule-tout de Bob-ombs), **« Le Grenier
-aux jouets »** (Mario rapetissé : livres, cubes, petit train). Il reste deux cadres pour d'autres.
+### Les tableaux de la mairie : construits
+Trois cadres de la mairie ont leur tableau (le quatrième, à l'est côté sud, reste vide). Devant
+chacun, un point d'arrivée (noeuds 0x0B, 0x0C, 0x0D de la zone 3) : on ressort devant le tableau.
+
+- **Le Château de Peach** (ouest, côté nord) : `warp_to_level(LEVEL_CASTLE, 1, 0)`, le hall.
+- **La Fête Foraine** (ouest, côté sud) : niveau 60, `outils/aventure_fete.py`, une seule zone de
+  16 000 de côté au crépuscule. Les attractions bougent en Lua (`village_tableaux.lua`) : la grande
+  roue (tangage) et ses 8 nacelles qui restent à plat, le manège (lacet) et ses 8 chevaux, le palet
+  du marteau de force, les 9 taupes, le wagon des montagnes russes qui suit une courbe fermée
+  (Catmull-Rom) et n'attend que Mario. Le palais des glaces est un labyrinthe parfait (parcours en
+  profondeur), avec trois faux miroirs (sans collision) sur le bon chemin.
+- **La Galerie sans fin** (est, côté nord) : niveau 61, `outils/aventure_labyrinthe.py`, 8 zones.
+  Le graphe des tableaux (et les 5 façons d'y entrer) est dans le README. Chaque tableau est noté
+  dans `donnees_labyrinthe.lua` : zone, mode (mur, sol, plafond, ramper), plan, sens, rectangle,
+  destination. Le Lua regarde, à chaque image, si Mario touche un tableau de sa zone.
+
+Étoiles de la Fête : places libres de « Casquette d'invisibilité » (n°4 à 6), « Casquette ailée sur
+l'arc-en-ciel » (n°4 à 6) et « L'aquarium secret » (n°6) : la sauvegarde est alors pleine. Les étoiles
+suivantes vont dans **le carnet** : un masque de bits dans `mod_storage` (clé `carnet_<sauvegarde>`),
+ajouté au compteur d'étoiles de Mario (`m.numStars`) seulement quand celui-ci vaut le total de la
+sauvegarde. Bit 0 : 100 pièces de la Fête ; bits 1 à 5 : les 5 étoiles de la Galerie. Les pinceaux
+ramassés sont notés de la même façon (clé `pinceaux_<sauvegarde>`).
+
+Dialogues : la Fête reprend les bulles 158 à 161, 165, 166 et 169, la Galerie les bulles 100 à 105
+(remplacées le temps de la visite).
 
 ---
 

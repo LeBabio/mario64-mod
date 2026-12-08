@@ -1,0 +1,163 @@
+== labyrinthe, zone 1 : 796 triangles (454 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== labyrinthe, zone 2 : 1694 triangles (1062 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 24 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+   g_phare  x 28..367 y 3660..3960 z -590..-331  (218 de bord nu, vers 354 3660 -480)
+   g_phare  x 10..269 y 3660..3960 z -572..-233  (218 de bord nu, vers 247 3660 -318)
+   g_phare  x -269..-10 y 3660..3960 z -572..-233  (218 de bord nu, vers -119 3660 -245)
+   g_phare  x -367..-28 y 3660..3960 z -590..-331  (218 de bord nu, vers -281 3660 -352)
+   g_phare  x -367..-28 y 3660..3960 z -869..-610  (218 de bord nu, vers -354 3660 -719)
+   g_phare  x -269..-10 y 3660..3960 z -967..-628  (218 de bord nu, vers -247 3660 -881)
+   g_phare  x 10..269 y 3660..3960 z -967..-628  (218 de bord nu, vers 119 3660 -954)
+   g_phare  x 28..367 y 3660..3960 z -869..-610  (218 de bord nu, vers 281 3660 -847)
+   g_phare  x 28..367 y 3660..3960 z -590..-331  (218 de bord nu, vers 354 3660 -480)
+   g_phare  x 10..269 y 3660..3960 z -572..-233  (218 de bord nu, vers 247 3660 -318)
+   g_phare  x -269..-10 y 3660..3960 z -572..-233  (218 de bord nu, vers -119 3660 -245)
+   g_phare  x -367..-28 y 3660..3960 z -590..-331  (218 de bord nu, vers -281 3660 -352)
+   g_phare  x -367..-28 y 3660..3960 z -869..-610  (218 de bord nu, vers -354 3660 -719)
+   g_phare  x -269..-10 y 3660..3960 z -967..-628  (218 de bord nu, vers -247 3660 -881)
+   g_phare  x 10..269 y 3660..3960 z -967..-628  (218 de bord nu, vers 119 3660 -954)
+   g_phare  x 28..367 y 3660..3960 z -869..-610  (218 de bord nu, vers 281 3660 -847)
+   g_phare  x -98..98 y 3660..3960 z -561..-233  (216 de bord nu, vers 73 3660 -233)
+   g_phare  x -367..-39 y 3660..3960 z -698..-502  (216 de bord nu, vers -367 3660 -526)
+   g_phare  x -98..98 y 3660..3960 z -967..-639  (216 de bord nu, vers -73 3660 -967)
+   g_phare  x 39..367 y 3660..3960 z -698..-502  (216 de bord nu, vers 367 3660 -673)
+   g_phare  x -98..98 y 3660..3960 z -561..-233  (216 de bord nu, vers 73 3660 -233)
+   g_phare  x -367..-39 y 3660..3960 z -698..-502  (216 de bord nu, vers -367 3660 -526)
+   g_phare  x -98..98 y 3660..3960 z -967..-639  (216 de bord nu, vers -73 3660 -967)
+   g_phare  x 39..367 y 3660..3960 z -698..-502  (216 de bord nu, vers 367 3660 -673)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== labyrinthe, zone 3 : 1030 triangles (532 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 36 points où deux sols se chevauchent de peu
+   x -300 z -5900 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -300 z -5800 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -300 z -5700 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -300 z -5600 : g_dune à 0, tableau_l_crypte_2 à 2
+   x -300 z -5500 : g_dune à 0, tableau_l_crypte_2 à 2
+   x -300 z -5400 : g_dune à 0, tableau_l_crypte_2 à 2
+   x -200 z -5900 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -200 z -5800 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -200 z -5700 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -200 z -5600 : g_dune à 0, tableau_l_crypte_2 à 2
+   x -200 z -5500 : g_dune à 0, tableau_l_crypte_2 à 2
+   x -200 z -5400 : g_dune à 0, tableau_l_crypte_2 à 2
+   x -100 z -5900 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -100 z -5800 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -100 z -5700 : g_dune à 0, tableau_l_crypte_0 à 2
+   x -100 z -5600 : g_dune à 0, tableau_l_crypte_2 à 2
+   x -100 z -5500 : g_dune à 0, tableau_l_crypte_2 à 2
+   x -100 z -5400 : g_dune à 0, tableau_l_crypte_2 à 2
+   x 0 z -5900 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 0 z -5800 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 0 z -5700 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 0 z -5600 : g_dune à 0, tableau_l_crypte_3 à 2
+   x 0 z -5500 : g_dune à 0, tableau_l_crypte_3 à 2
+   x 0 z -5400 : g_dune à 0, tableau_l_crypte_3 à 2
+   x 100 z -5900 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 100 z -5800 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 100 z -5700 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 100 z -5600 : g_dune à 0, tableau_l_crypte_3 à 2
+   x 100 z -5500 : g_dune à 0, tableau_l_crypte_3 à 2
+   x 100 z -5400 : g_dune à 0, tableau_l_crypte_3 à 2
+   x 200 z -5900 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 200 z -5800 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 200 z -5700 : g_dune à 0, tableau_l_crypte_1 à 2
+   x 200 z -5600 : g_dune à 0, tableau_l_crypte_3 à 2
+   x 200 z -5500 : g_dune à 0, tableau_l_crypte_3 à 2
+   x 200 z -5400 : g_dune à 0, tableau_l_crypte_3 à 2
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== labyrinthe, zone 4 : 930 triangles (546 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 2 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+   r_toile  x 420..700 y 2780..3000 z -1500..-1500  (741 de bord nu, vers 440 2781 -1500)
+   r_toile  x 420..700 y 2780..3000 z -1500..-1500  (741 de bord nu, vers 440 2781 -1500)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== labyrinthe, zone 5 : 1690 triangles (680 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== labyrinthe, zone 6 : 558 triangles (410 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 6 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+   c_haie  x -3056..-1516 y 71..1871 z 1090..1310  (440 de bord nu, vers -1516 71 1288)
+   c_haie  x -3223..-1516 y -71..1871 z 1310..1310  (219 de bord nu, vers -3072 1856 1310)
+   c_haie  x -3223..-1516 y -71..1871 z 1090..1090  (219 de bord nu, vers -3206 1742 1090)
+   r_bois  x -2702..-1002 y 900..980 z -1560..-1460  (160 de bord nu, vers -1002 920 -1460)
+   r_bois  x -2697..-997 y 900..980 z -1639..-1539  (160 de bord nu, vers -997 960 -1539)
+   r_bois  x -2702..-997 y 980..980 z -1639..-1460  (158 de bord nu, vers -999 980 -1499)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== labyrinthe, zone 7 : 400 triangles (116 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== labyrinthe, zone 8 : 396 triangles (352 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés

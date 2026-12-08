@@ -11,6 +11,8 @@ LEVEL_BONBONS = 56
 LEVEL_MINE = 57
 LEVEL_ROUTE = 58
 LEVEL_VILLAGE = 59
+LEVEL_FETE = 60
+LEVEL_LABYRINTHE = 61
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -683,7 +685,7 @@ ajouter("route : l'arche du sud ramene a la route du chateau", function() return
         return dans(LEVEL_ANNEXES, 4)()
     end, 600)
 -- Bourg-Champignon (niveau 2 de l'aventure) : la grande porte du col, les 12 étoiles, les quêtes,
--- le clocher, la mairie (cadres vides) et les égouts. Les habitants « parlent » par create_dialog_box
+-- le clocher, la mairie (ses tableaux : voir plus bas) et les égouts. Les habitants « parlent » par create_dialog_box
 -- (le mod réagit au dialogue avec HOOK_ON_DIALOG), et on ferme la bulle aussitôt.
 local function dans_village(zone) return function() local l, a = niv(); return l == LEVEL_VILLAGE and a == zone end end
 local function fermer_bulle() if get_dialog_id() ~= -1 then reset_dialog_render_state() end end
@@ -826,7 +828,7 @@ ajouter("village : porte de la mairie", function() return placer(0, 0, 600, 0x80
         if dans_village(1)() and timer == 30 then local o = trouver_porte(0x0C); if o then aller_vers(o) end end
         return dans_village(3)()
     end, 600)
-ajouter("vue mairie : les cadres vides (futurs tableaux)", function() return placer(0, 0, 1200, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("vue mairie : les tableaux (chateau, fete, galerie sans fin)", function() return placer(0, 0, 1200, 0x8000, ACT_IDLE) end, nil, 60)
 ajouter("village : mairie -> dehors", porte_noeud(0x0A), dans_village(1), 600)
 ajouter("village : porte des egouts", function() return placer(2300, 0, 5700, 0x4000, ACT_IDLE) end, function()
         if dans_village(1)() and timer == 30 then local o = trouver_porte(0x0D); if o then aller_vers(o) end end
@@ -853,6 +855,195 @@ ajouter("village : la porte du sud ramene a la Grand-Route", function() return p
         if dans_village(1)() then m.faceAngle.y = 0; if m.action ~= ACT_WALKING then set_mario_action(m, ACT_WALKING, 0) end; m.forwardVel = 20 end
         return dans_route(1)() and math.abs(m.pos.z + 20400) < 600
     end, 600)
+-- Les tableaux de la mairie : le château, la Fête Foraine (niveau 60), la Galerie sans fin (niveau 61).
+-- Les étoiles du carnet (mod_storage du mod) ne se lisent pas d'ici : on regarde le compteur d'étoiles
+-- de Mario (sauvegarde + carnet), qui doit monter de 1.
+local function dans_fete() return dans(LEVEL_FETE, 1)() end
+local function dans_galerie(zone) return dans(LEVEL_LABYRINTHE, zone) end
+local ETOILES_DE_LA_FETE = { { COURSE_VCUTM, 0x70 }, { COURSE_WMOTR, 0x70 }, { COURSE_SA, 0x40 } }
+local compteurAvant = 0
+local function retenir_compteur() compteurAvant = gMarioStates[0].numStars; return true end
+local function aller_etoile_apparue()
+    fermer_bulle()
+    for _, b in ipairs({ id_bhvSpawnedStarNoLevelExit, id_bhvStarSpawnCoordinates }) do
+        local e = obj_get_first_with_behavior_id(b)
+        if e ~= nil and e.oTimer > 70 then placer(e.oPosX, e.oPosY, e.oPosZ, 0, ACT_FREEFALL) end
+    end
+end
+local function prendre_etoile_fete(cours, bit)
+    return function()
+        aller_etoile_apparue()
+        return bit_etoile(cours, bit)() and dans_fete() and danse_finie()
+    end
+end
+local function prendre_etoile_carnet(niveau)
+    return function()
+        aller_etoile_apparue()
+        return gMarioStates[0].numStars == compteurAvant + 1 and niv() == niveau and danse_finie()
+    end
+end
+local function etoile_fete(nom, x, y, z, cours, bit)
+    ajouter("fete : etoile " .. nom, function() return placer(x, y, z, 0, ACT_FREEFALL) end,
+        function() return bit_etoile(cours, bit)() and dans_fete() and danse_finie() end, 400)
+end
+local function etoile_galerie(nom, zone, x, y, z)
+    ajouter("galerie : etoile " .. nom, function() retenir_compteur(); return placer(x, y, z, 0, ACT_FREEFALL) end,
+        function() return gMarioStates[0].numStars == compteurAvant + 1 and dans_galerie(zone)() and danse_finie() end, 400)
+end
+local function sauter_dans(nom, x, y, z, niveau, zone, action)
+    ajouter(nom, function() pousser = nil; return placer(x, y, z, 0, action or ACT_FREEFALL) end, dans(niveau, zone), 400)
+end
+local function pinceau(nom, zone, x, y, z)
+    ajouter("galerie : pinceau " .. nom, function() return placer(x, y, z, 0, ACT_FREEFALL) end,
+        function() return dans_galerie(zone)() and timer > 20 and #objets_modele(OBJ_LIST_DEFAULT, "pinceau_geo") == 0 end, 200)
+end
+local function plateforme_porte(nom_modele, liste)
+    return function()
+        local o = objets_modele(liste or OBJ_LIST_SURFACE, nom_modele)[1]
+        if o == nil then return false end
+        placer(o.oPosX, o.oPosY + 60, o.oPosZ, 0, ACT_FREEFALL)
+        return true
+    end
+end
+
+ajouter("tableaux : on efface les etoiles de la fete", function()
+        local f = get_current_save_file_num() - 1
+        for _, c in ipairs(ETOILES_DE_LA_FETE) do save_file_remove_star_flags(f, c[1] - 1, c[2]) end
+        pousser, etoilesForcees = nil, nil
+        warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0C)
+        return true
+    end, function() return compter_bits(ETOILES_DE_LA_FETE) == 0 and dans_village(3)() and math.abs(gMarioStates[0].pos.x + 1300) < 200 end, 600)
+sauter_dans("tableaux : la mairie, tableau de la Fete Foraine", -1740, 400, 700, LEVEL_FETE, 1)
+ajouter("fete : la grande roue et ses 8 nacelles, le manege et ses 8 chevaux, le wagon", function() return true end, function()
+        return #objets_modele(OBJ_LIST_SURFACE, "nacelle_geo") == 8 and #objets_modele(OBJ_LIST_SURFACE, "cheval_bois_geo") == 8
+            and #objets_modele(OBJ_LIST_SURFACE, "manege_geo") == 1 and #objets_modele(OBJ_LIST_SURFACE, "wagon_geo") == 1
+            and #objets_modele(OBJ_LIST_DEFAULT, "taupe_geo") == 9
+    end, 120)
+ajouter("fete : une nacelle de la grande roue emporte Mario", plateforme_porte("nacelle_geo"), function()
+        local m = gMarioStates[0]
+        local p = m.marioObj.platform
+        return timer > 150 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("nacelle_geo")) ~= 0
+    end, 300)
+etoile_fete("au sommet de la grande roue", -5000, 4230, -3000, COURSE_VCUTM, 4)
+ajouter("fete : un cheval de bois emporte Mario", plateforme_porte("cheval_bois_geo"), function()
+        local m = gMarioStates[0]
+        local p = m.marioObj.platform
+        return timer > 90 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("cheval_bois_geo")) ~= 0
+    end, 300)
+etoile_fete("sur le toit du manege", 4800, 2130, -2500, COURSE_VCUTM, 5)
+ajouter("fete : marteau de force, petite chute : pas de cloche", function()
+        placer(-1800, 500, -5200, 0, ACT_FREEFALL)
+        set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
+        return true
+    end, function()
+        return timer > 150 and obj_get_first_with_behavior_id(id_bhvSpawnedStarNoLevelExit) == nil
+            and obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates) == nil
+    end, 300)
+ajouter("fete : marteau de force du haut de la tour -> la cloche sonne, etoile", function()
+        placer(-1800, 2750, -5200, 0, ACT_FREEFALL)
+        set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
+        return true
+    end, prendre_etoile_fete(COURSE_VCUTM, 6), 900)
+ajouter("fete : tape-taupe, 15 taupes en 45 s -> etoile", function()
+        placer(1800, 400, -4550, 0, ACT_FREEFALL)
+        set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
+        return true
+    end, function()
+        if timer > 40 and timer % 6 == 0 and obj_get_first_with_behavior_id(id_bhvSpawnedStarNoLevelExit) == nil
+            and obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates) == nil then
+            for _, o in ipairs(objets_modele(OBJ_LIST_DEFAULT, "taupe_geo")) do
+                if o.oPosY > 360 then placer(o.oPosX, 520, o.oPosZ, 0, ACT_FREEFALL) break end
+            end
+        end
+        return prendre_etoile_fete(COURSE_WMOTR, 4)()
+    end, 1800)
+ajouter("fete : montagnes russes, le wagon part avec Mario et monte tout en haut", plateforme_porte("wagon_geo"), function()
+        local m = gMarioStates[0]
+        local p = m.marioObj.platform
+        return m.pos.y > 2600 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("wagon_geo")) ~= 0
+    end, 1500)
+etoile_fete("des montagnes russes", 6147, 3157, 479, COURSE_WMOTR, 5)
+etoile_fete("du palais des glaces", -7000, 200, 3400, COURSE_WMOTR, 6)
+ajouter("fete : le trampoline fait rebondir Mario", function() return placer(1350, 300, 1000, 0, ACT_FREEFALL) end,
+    function() return gMarioStates[0].pos.y > 700 end, 200)
+ajouter("fete : 8 pieces rouges -> etoile", function() pousser = nil; suiteObjets = nil; return true end,
+    ramasser(pieces_rouges, function() return prendre_etoile_fete(COURSE_SA, 6)() end), 1200)
+ajouter("fete : 100 pieces -> etoile (carnet)", function() retenir_compteur(); gMarioStates[0].numCoins = 100; return true end,
+    prendre_etoile_carnet(LEVEL_FETE), 600)
+ajouter("fete : 7 etoiles dans la sauvegarde", function() return true end,
+    function() return compter_bits(ETOILES_DE_LA_FETE) == 7 end, 30)
+ajouter("fete : l'arche du sud ramene a la mairie", function() return placer(0, 0, 7900, 0, ACT_WALKING) end, function()
+        local m = gMarioStates[0]
+        if dans_fete() then m.faceAngle.y = 0; if m.action ~= ACT_WALKING then set_mario_action(m, ACT_WALKING, 0) end; m.forwardVel = 20 end
+        return dans_village(3)() and math.abs(m.pos.x + 1300) < 300 and math.abs(m.pos.z - 700) < 300
+    end, 600)
+sauter_dans("tableaux : le tableau du chateau ramene au hall", -1740, 400, -700, LEVEL_CASTLE, 1)
+ajouter("tableaux : retour a la mairie, devant la Galerie sans fin", function() warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0D); return true end,
+    function() return dans_village(3)() and math.abs(gMarioStates[0].pos.x - 1300) < 200 end, 600)
+sauter_dans("tableaux : la mairie, tableau de la Galerie sans fin", 1740, 400, -700, LEVEL_LABYRINTHE, 1)
+ajouter("galerie : le Vestibule mene au Vestibule (mise en abyme)", function() return placer(-1540, 400, 0, 0, ACT_FREEFALL) end,
+    function() return dans_galerie(1)() and timer > 40 and gMarioStates[0].pos.z > 1200 end, 400)
+sauter_dans("galerie : vestibule -> la Marine", -1000, 400, -2140, LEVEL_LABYRINTHE, 2)
+ajouter("galerie : marine, le phare s'allume (attaque au sol) -> etoile au large", function()
+        retenir_compteur()
+        placer(600, 3400, -600, 0, ACT_FREEFALL)
+        set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
+        return true
+    end, prendre_etoile_carnet(LEVEL_LABYRINTHE), 900)
+pinceau("de l'ilot de la Marine", 2, -5500, 640, -2500)
+sauter_dans("galerie : marine, sous l'eau -> l'Atelier", -4000, -700, 2640, LEVEL_LABYRINTHE, 6, ACT_WATER_IDLE)
+sauter_dans("galerie : atelier -> la Marine (le chevalet)", 2590, 900, 0, LEVEL_LABYRINTHE, 2)
+sauter_dans("galerie : marine, en haut du phare -> la Nuit etoilee", 0, 3400, -1240, LEVEL_LABYRINTHE, 5)
+ajouter("galerie : nuit, 3 ilots mobiles", function() return true end,
+    function() return #objets_modele(OBJ_LIST_SURFACE, "ilot_nuit_geo") == 3 end, 120)
+pinceau("sur la lune", 5, 2600, 1840, -5500)
+ajouter("galerie : nuit, tomber dans le vide ramene au Vestibule", function() return placer(6000, -1000, 0, 0, ACT_FREEFALL) end,
+    dans_galerie(1), 600)
+sauter_dans("galerie : vestibule -> les Dunes", 0, 400, -2140, LEVEL_LABYRINTHE, 3)
+pinceau("au sommet de la pyramide", 3, 0, 1890, -2000)
+ajouter("galerie : dunes, attaque au sol sur le tableau couche -> la Crypte", function()
+        placer(0, 400, -5600, 0, ACT_FREEFALL)
+        set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
+        return true
+    end, dans_galerie(8), 600)
+etoile_galerie("du sarcophage (crypte)", 8, 0, 550, -4600)
+sauter_dans("galerie : crypte -> les Dunes", 0, 400, 840, LEVEL_LABYRINTHE, 3)
+sauter_dans("galerie : dunes, sur l'obelisque -> la Marine", 4200, 2700, -1360, LEVEL_LABYRINTHE, 2)
+sauter_dans("galerie : marine, le rocher de la plage -> le Vestibule", 1600, 400, 1160, LEVEL_LABYRINTHE, 1)
+sauter_dans("galerie : vestibule -> les Dunes (encore)", 0, 400, -2140, LEVEL_LABYRINTHE, 3)
+sauter_dans("galerie : dunes, la chambre de la pyramide -> les Cimes", 0, 300, -2840, LEVEL_LABYRINTHE, 4)
+pinceau("de l'ilot du lac gele", 4, 3800, 340, -4000)
+ajouter("galerie : cimes, saut dans le tableau du plafond (grotte) -> la Nuit", function()
+        placer(-4100, 300, 1100, 0, ACT_JUMP)
+        gMarioStates[0].vel.y = 30
+        return true
+    end, dans_galerie(5), 400)
+sauter_dans("galerie : nuit, tout au bout -> l'Atelier", 0, 1900, -8880, LEVEL_LABYRINTHE, 6)
+pinceau("en haut de la bibliotheque", 6, 1700, 2300, -2900)
+ajouter("galerie : atelier, 8 pieces rouges -> etoile", function() retenir_compteur(); suiteObjets = nil; return true end,
+    ramasser(pieces_rouges, prendre_etoile_carnet(LEVEL_LABYRINTHE)), 1200)
+ajouter("galerie : atelier, le tableau minuscule ne s'ouvre pas en marchant", function() return placer(2200, 0, 3130, 0, ACT_WALKING) end,
+    function()
+        local m = gMarioStates[0]
+        m.faceAngle.y = 0; m.forwardVel = 10
+        return timer > 60 and dans_galerie(6)()
+    end, 120)
+sauter_dans("galerie : atelier, le tableau minuscule en rampant -> le Chef-d'oeuvre", 2200, 0, 3140, LEVEL_LABYRINTHE, 7, ACT_CRAWLING)
+ajouter("galerie : chef-d'oeuvre, 5 cadres mobiles", function() return true end,
+    function() return #objets_modele(OBJ_LIST_SURFACE, "cadre_dore_geo") == 5 end, 120)
+etoile_galerie("du Chef-d'oeuvre", 7, 0, 450, -5800)
+sauter_dans("galerie : chef-d'oeuvre -> le Vestibule", 0, 400, -6340, LEVEL_LABYRINTHE, 1)
+ajouter("galerie : vestibule, les 5 pinceaux ont peint la toile -> etoile", retenir_compteur, function()
+        return #objets_modele(OBJ_LIST_DEFAULT, "toile_peinte_geo") == 1 and prendre_etoile_carnet(LEVEL_LABYRINTHE)()
+    end, 900)
+sauter_dans("galerie : la toile peinte mene au Chef-d'oeuvre", 1540, 600, 0, LEVEL_LABYRINTHE, 7)
+sauter_dans("galerie : chef-d'oeuvre -> le Vestibule (encore)", 0, 400, -6340, LEVEL_LABYRINTHE, 1)
+ajouter("galerie : le tableau de la mairie ramene a Bourg-Champignon", function() return placer(0, 400, 2140, 0, ACT_FREEFALL) end,
+    function() return dans_village(3)() and math.abs(gMarioStates[0].pos.x - 1300) < 300 end, 600)
+ajouter("tableaux : 6 etoiles au carnet (compteur d'etoiles)", function() return true end, function()
+        local f = get_current_save_file_num() - 1
+        return gMarioStates[0].numStars == save_file_get_total_star_count(f, COURSE_MIN - 1, COURSE_MAX - 1) + 6
+    end, 60)
 -- Easter egg : le couloir de Bowser. Saut en longueur par-dessus la trappe, à travers le mur
 -- invisible, puis le tableau du fond mène au combat contre Bowser.
 ajouter("couloir de Bowser : retour au chateau", function() pousser = nil; warp_to_level(LEVEL_CASTLE, 1, 0); return true end,
