@@ -79,7 +79,10 @@ local attente = nil      -- function() -> true quand l'etape est validee
 local delai_max = 0
 
 -- FILTRE_TESTS (global, posé avant ce fichier) : ne garder que les étapes dont le nom le contient.
+local finAtteinte = false   -- FILTRE_JUSQUA = "nom d'une étape" : on s'arrête après elle
 local function ajouter(nom, action, condition, limite)
+    if finAtteinte then return end
+    if FILTRE_JUSQUA ~= nil and nom == FILTRE_JUSQUA then finAtteinte = true end
     if type(FILTRE_TESTS) == "string" and not nom:find(FILTRE_TESTS, 1, true) then return end
     if type(FILTRE_TESTS) == "table" then      -- plusieurs morceaux de nom : il suffit d'un
         local garde = false
@@ -226,7 +229,7 @@ ajouter("iles : a l'arrivee, Mario est libre tout de suite", function() return t
         local m = gMarioStates[0]
         -- on le lance en marche : s'il n'est pas bloqué par une cinématique d'arrivée, il avance
         if timer == 20 then libreDepart = { m.pos.x, m.pos.z }; m.forwardVel = 30; set_mario_action(m, ACT_WALKING, 0) end
-        return timer > 22 and libreDepart ~= nil and math.abs(m.pos.x - libreDepart[1]) + math.abs(m.pos.z - libreDepart[2]) > 30
+        return timer > 22 and dans(LEVEL_ILES, 1)() and libreDepart ~= nil and math.abs(m.pos.x - libreDepart[1]) + math.abs(m.pos.z - libreDepart[2]) > 30
     end, 60)
 ajouter("iles : Start > retour au chateau -> devant le tableau", retour_chateau, devant_galerie(-650, -750), 600)
 ajouter("saut dans le tableau du Glacier", function() return placer(860, 260, -750, 0x4000) end, dans(LEVEL_GLACIER, 1))
