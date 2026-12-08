@@ -1451,7 +1451,8 @@ ajouter("nuages : sur le pont de l'est, une rafale pousse Mario", function()
         return placer(xPont, DC.pont.y + 150, -4000, 0, ACT_FREEFALL)
     end, function()
         if timer > 20 and rafale_en_cours() and gMarioStates[0].pos.x < xPont - 40 then
-            return placer(DC.bouton_vent[1], DC.bouton_vent[2] + 200, DC.bouton_vent[3], 0, ACT_FREEFALL)
+            -- (à l'abri derrière un pilier : la rafale suivante le pousserait du pont pendant la pause entre deux étapes)
+            return placer(xPont, DC.pont.y + 150, DC.pont.piliers[2], 0, ACT_FREEFALL)
         end
         return false
     end, 300)

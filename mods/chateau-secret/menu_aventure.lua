@@ -1,7 +1,7 @@
 -- La page « Aventure » du menu Start : dans le menu pause, Z (ou L) ouvre une page qui liste
 -- chaque lieu du mod, ses étoiles trouvées et le nom de chacune (en doré si elle est trouvée,
 -- en gris sinon). Z encore : page suivante ; après la dernière (4 pages), la page se referme.
--- Elle s'ouvre aussi par une ligne du menu des mods (Mods > Chateau Secret > Page Aventure).
+-- Elle s'ouvre aussi par une ligne du menu des mods (Mods > Chateau Secret > Page Aventure) et par /aventure.
 -- Les noms viennent des tables des autres fichiers (NOMS_ETOILES, ETOILES_ROUTE, ETOILES_VILLAGE,
 -- ETOILES_FETE, ETOILES_LABYRINTHE, TABLEAUX_CARNET) : on construit la liste au premier affichage.
 
@@ -205,7 +205,7 @@ hook_event(HOOK_ON_HUD_RENDER, function()
         -- un rappel discret, en bas de l'écran du menu pause
         local W, H = djui_hud_get_screen_width(), djui_hud_get_screen_height()
         local s = H / 750
-        local t = "Z : page Aventure (ou : Mods > Chateau Secret > Page Aventure)"
+        local t = "Z : page Aventure (ou : Mods > Chateau Secret, ou /aventure)"
         texte(t, (W - djui_hud_measure_text(t) * s) / 2, H * 0.93, s, 255, 220, 80)
         return
     end
