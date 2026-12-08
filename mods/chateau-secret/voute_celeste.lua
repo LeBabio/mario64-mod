@@ -265,6 +265,8 @@ end, "bhvCielAnneau")
 local id_bhvCasquette = hook_behavior(nil, OBJ_LIST_DEFAULT, true, function(o)
     init_decor(o)
     o.oHomeY = o.oPosY
+    o.oOpacity = 255            -- (le modèle de la casquette est transparent avec une opacité de 0)
+    obj_scale(o, 1.6)
 end, function(o)
     o.oFaceAngleYaw = (o.oFaceAngleYaw + 0x500) & 0xFFFF
     o.oPosY = o.oHomeY + 20 * math.sin(get_global_timer() / 12)

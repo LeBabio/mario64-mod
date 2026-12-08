@@ -1309,7 +1309,10 @@ ajouter("nuages : un nuage rose fond sous Mario", function()
     end, function()
         for _, o in ipairs(objets_modele(OBJ_LIST_SURFACE, "nuage_fondant_geo")) do
             -- (fondu : Mario commence à tomber ; on vérifie vite, avant qu'il ne tombe dans le vide)
-            if o.oAction == 2 then return dans(LEVEL_NUAGES, 1)() and not au_sol() end
+            if o.oAction == 2 and dans(LEVEL_NUAGES, 1)() and not au_sol() then
+                local b = DC.bouton_soleil          -- (le testeur attend 90 images : on rattrape Mario)
+                return placer(b[1], b[2] + 200, b[3], 0, ACT_FREEFALL)
+            end
         end
         return false
     end, 200)
@@ -1340,7 +1343,10 @@ ajouter("nuages : sur le pont de l'est, une rafale pousse Mario", function()
         xPont = (DC.pont.x0 + DC.pont.x1) / 2
         return placer(xPont, DC.pont.y + 150, -4000, 0, ACT_FREEFALL)
     end, function()
-        return timer > 20 and rafale_en_cours() and gMarioStates[0].pos.x < xPont - 40
+        if timer > 20 and rafale_en_cours() and gMarioStates[0].pos.x < xPont - 40 then
+            return placer(DC.bouton_vent[1], DC.bouton_vent[2] + 200, DC.bouton_vent[3], 0, ACT_FREEFALL)
+        end
+        return false
     end, 300)
 ajouter("nuages : derriere un pilier, la rafale ne pousse pas", function()
         return placer(xPont, DC.pont.y + 150, DC.pont.piliers[2], 0, ACT_FREEFALL)

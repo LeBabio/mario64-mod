@@ -242,7 +242,7 @@ def zone_nuit():
     tx, ty, tz, tr = TREMPLIN
     z.quads += etoile_plate(tx, tz, tr, hy - 20, ty, E, angle=0.0)
     cx, cy, cz = CASQUETTE
-    z.quads += etoile_plate(cx, cz, 160, hy - 20, cy, L, angle=0.6)
+    z.quads += prisme(cx, cz, 130, hy - 20, cy, L, E, n=10)      # (un socle rond : pas de branches minces)
     DONNEES["tremplin"] = {"x": tx, "y": ty, "z": tz, "r": tr - 60}
     DONNEES["casquette"] = (cx, cy + 90, cz)
 
@@ -274,7 +274,7 @@ def zone_nuit():
     # pièces, habitants
     cercle_pieces(z, 0, 60, 3300, 420, 8)
     ligne_pieces(z, (-200, 140, 2050), (350, 220, 1250), 3)
-    cercle_pieces(z, hx, hy + 60, hz, 560, 8)
+    cercle_pieces(z, hx, hy + 60, hz, 660, 8)
     z.objets.append(obj("E_MODEL_BOO", 300, hy + 40, 2050, "bhvBoo"))
     z.objets.append(obj("E_MODEL_BOO", 2050, 500, -600, "bhvBoo"))
 
