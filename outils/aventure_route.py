@@ -885,7 +885,17 @@ def col(z):
     for x in range(-XV, XV, 300):
         if abs(x) > 1100:
             z.quads += bloc(x, x + 150, HR, HR + 150, REMPART_Z - 40, REMPART_Z + 60, BL)
-    z.quads += bloc(-400, 400, Y0, Y0 + 800, REMPART_Z - 300, REMPART_Z - 260, R("bois"))     # les battants (fermés)
+    # La grande porte est ouverte : le fond du passage est noir, Mario y entre et arrive au bourg
+    # (suite_aventure.lua). Un mur invisible derrière, au cas où.
+    for qq in rect("z", REMPART_Z - 260, -400, 400, Y0, Y0 + 800, (0, 0, 1), R("bois")):
+        qq.sombre, qq.solide = True, False
+        z.quads.append(qq)
+    z.quads.append(Quad([(-400, Y0, REMPART_Z - 250), (400, Y0, REMPART_Z - 250), (400, Y0 + 800, REMPART_Z - 250),
+                         (-400, Y0 + 800, REMPART_Z - 250)], (0, 0, 1), BL, visible=False))
+    # les deux battants, grands ouverts (rabattus contre les tours, côté route)
+    for sx in (-1, 1):
+        z.quads += bloc(min(sx * 420, sx * 460), max(sx * 420, sx * 460), Y0, Y0 + 800,
+                        REMPART_Z + 10, REMPART_Z + 390, R("bois"))
     z.quads += rect("x", -400, REMPART_Z - 260, REMPART_Z, Y0, Y0 + 800, (1, 0, 0), BL)
     z.quads += rect("x", 400, REMPART_Z - 260, REMPART_Z, Y0, Y0 + 800, (-1, 0, 0), BL)
     z.quads += rect("y", Y0 + 800, -400, 400, REMPART_Z - 260, REMPART_Z, (0, -1, 0), BL)
@@ -928,6 +938,9 @@ def zone_route():
     # Après une chute (ou une mort) : retour au Relais
     z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n,
                 "WARP_NODE(0xF1, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n]
+    # Le retour de Bourg-Champignon : devant la grande porte du col, dos au rempart
+    z.objets.append(obj("MODEL_NONE", 0, 1800, REMPART_Z + 600, "bhvInstantActiveWarp", 0x0C << 16, 0))
+    z.warps.append("WARP_NODE(0x0C, %s, 0x01, 0x0C, WARP_NO_CHECKPOINT)," % n)
     terrain(z)
     porte = relais(z)
     champs(z)

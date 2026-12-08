@@ -311,7 +311,7 @@ local DIALOGUES = {
     { DIALOG_137, "Defi du relais ! Tiens-toi\nsur la dalle au fanion, sans\nbouger : le chrono part.\nRejoins le sommet de la\ntour de guet en moins de\n1 min 30, et l'etoile est\na toi !" },
     { DIALOG_133, "J'ai perdu mes 5 epis d'or\ndans les champs ! Un sur le\ntoit de la grange, un dans\nle silo, un sous\nl'epouvantail... et les\nautres ? Rapporte-les moi !" },
     { DIALOG_134, "Attention, les gorges sont\nprofondes : on ne remonte\npas du torrent ! On dit\nqu'une grotte se cache\nderriere la cascade, a\nl'est. Des corniches de\nbois y descendent." },
-    { DIALOG_135, "Le col monte en lacets\njusqu'a Bourg-Champignon.\nGare aux Thwomps ! La\ngrande porte est fermee\npour l'instant... mais une\netoile brille tout en haut." },
+    { DIALOG_135, "Le col monte en lacets\njusqu'a Bourg-Champignon.\nGare aux Thwomps ! La\ngrande porte est ouverte :\nle bourg t'attend. Et une\netoile brille tout en haut." },
     { DIALOG_136, "Bienvenue au Champignon\nDore ! Ce tableau ? C'est\nle Verger Volant. On dit\nque ceux qui sautent dedans\nreviennent les poches\npleines de pommes d'or !" },
 }
 
@@ -418,7 +418,7 @@ local PANNEAUX = {
     { D.panneau_ferme, "FERME DES ÉPIS\nLe moulin, la grange et le silo : propriété privée !" },
     { D.panneau_gorges, "LES GORGES\nNe vous penchez pas. Le pont suspendu est à l'ouest." },
     { D.panneau_foret, "FORÊT DES MURMURES\nChampignons sauteurs. À l'est, la clairière du Roi Goomba." },
-    { D.panneau_porte, "BOURG-CHAMPIGNON\nLa grande porte est fermée.\n(La suite de l'aventure, bientôt !)" },
+    { D.panneau_porte, "BOURG-CHAMPIGNON\nEntrez par la grande porte.\nBienvenue au bourg !" },
 }
 local panneauLu = nil
 -- Le torrent des gorges : le courant emporte Mario vers l'est, dans le tunnel noir, qui le
@@ -514,6 +514,12 @@ local function passages(m, niv, zone)
         if m.pos.z > D.portail_sud[2] - 40 and math.abs(m.pos.x) < 300 and m.pos.y < 700 then
             passage = 60
             warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22)
+        end
+        -- la grande porte du col : on entre dans Bourg-Champignon (village.lua)
+        local pv = D.porte_village
+        if LEVEL_VILLAGE ~= nil and m.pos.z < pv[3] - 120 and math.abs(m.pos.x) < 400 and m.pos.y < pv[2] + 700 then
+            passage = 60
+            warp_to_warpnode(LEVEL_VILLAGE, 1, 0, 0x0A)
         end
     elseif niv == LEVEL_ANNEXES and zone == 4 then
         -- le tunnel au bout de la tranchée (entrée en z = -9000, voir generer_salle.route)

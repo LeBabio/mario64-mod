@@ -184,7 +184,7 @@ Les six missions utilisent les étoiles n°1 à 6 du cours « Bowser dans la lav
 ![La Mine de Cristal : le carreau, le chevalement, la carrière, le ravin, la galerie d'entrée, la Grande Caverne, le lac de cristal, la géode du filon et le haut fourneau](docs/mine.jpg)
 
 ### La Grand-Route (11 étoiles + 2 dans un tableau) : l'aventure commence
-Avec **30 étoiles**, la barrière du portail au bout de la route du château disparaît : on passe, et on arrive au sud de **la Grand-Route**, le premier niveau de l'aventure, un long voyage de 37 000 de long à travers la campagne, jusqu'à la porte de **Bourg-Champignon** (le prochain niveau, fermée pour l'instant). Toutes ses textures sont dessinées pour le mod (herbe, chemin, pavés, blé, chaume, tuiles, crépi, colombages, grange rouge, écorce, feuillage, champignons, falaises…). La conception complète est dans [`docs/aventure_conception.md`](docs/aventure_conception.md).
+Avec **30 étoiles**, la barrière du portail au bout de la route du château disparaît : on passe, et on arrive au sud de **la Grand-Route**, le premier niveau de l'aventure, un long voyage de 37 000 de long à travers la campagne, jusqu'à la grande porte de **Bourg-Champignon**, le deuxième niveau. Toutes ses textures sont dessinées pour le mod (herbe, chemin, pavés, blé, chaume, tuiles, crépi, colombages, grange rouge, écorce, feuillage, champignons, falaises…). La conception complète est dans [`docs/aventure_conception.md`](docs/aventure_conception.md).
 
 **Comme dans Mario Odyssey :** pas de sélecteur, toutes les étoiles sont là en même temps (celles déjà prises sont transparentes), et **on reste dans le niveau** quand on prend une étoile : petite danse, sauvegarde, et on continue (sans bulle « Wow! Another Power Star! »). On ne sort que par l'arche du sud (retour au château), ou en mourant (retour au relais).
 
@@ -194,7 +194,7 @@ Du sud au nord :
 - **Les Gorges** : une rivière au fond d'un ravin profond (on y meurt), un pont de pierre, des corniches de bois, une **cascade** avec une grotte derrière, un **pont suspendu** qui oscille.
 - **La Forêt des Murmures** : arbres géants, **champignons rebondissants**, une cabane dans les arbres, des plantes Piranhas, Ukiki, et **la clairière du Roi Goomba**.
 - **La Tour de guet** en ruine sur sa colline, qu'on escalade par l'extérieur.
-- **Le Col** : des terrasses et des rampes sous les Thwomps, jusqu'au rempart et à la grande porte du village.
+- **Le Col** : des terrasses et des rampes sous les Thwomps, jusqu'au rempart et à la grande porte du village, ouverte.
 
 | Étoile | Ce qu'il faut faire |
 |---|---|
@@ -216,7 +216,33 @@ Les étoiles de la Grand-Route utilisent les places libres des cours « Tour de 
 
 ![La Grand-Route : le relais, les champs et le moulin, les gorges et la cascade, la forêt, la tour de guet, le col, l'auberge et le Verger Volant](docs/grand_route.jpg)
 
-Au total, le mod ajoute **44 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 13 (Grand-Route et Verger Volant).
+### Bourg-Champignon (12 étoiles) : le village
+Au bout du col, la grande porte est ouverte : on entre dans **Bourg-Champignon**, un village fortifié au bord d'un lac (on ressort par la porte du sud, qui ramène devant le col). Même format libre que la Grand-Route : toutes les étoiles en même temps, on reste dans le niveau. Quatre zones :
+- **Le bourg** : les remparts et leur chemin de ronde, la Grand-Place (fontaine, marché, boutique), la mairie, le quartier bas, les terrasses et leurs toits, le lac (pontons, barques, îlot) et le **moulin à eau** dont la roue tourne.
+- **Le clocher** : on monte par des corniches et des engrenages qui tournent jusqu'à la grosse cloche.
+- **La mairie** : marbre et boiseries, et **quatre cadres dorés vides** : c'est là qu'arriveront les prochains tableaux.
+- **Les égouts** : un canal, une vanne et une grande citerne inondée.
+
+| Étoile | Ce qu'il faut faire |
+|---|---|
+| Le facteur en retard | livrer 3 lettres en 2 minutes (pêcheur, garde du nord, ramoneur sur un toit) |
+| Cache-cache avec Pipo | retrouver ses 5 copains cachés dans le bourg |
+| Sonner la grosse cloche | en haut du clocher, une attaque au sol sur la cloche |
+| Le trésor du marchand | 50 pièces au marchand de la boutique |
+| La course sur les toits | du fanion de la terrasse au toit de la tour, en 1 min 15 |
+| Le bébé pingouin perdu | le ramener du haut des terrasses à sa maman, au port |
+| La vanne des égouts | vider la citerne et descendre au fond |
+| Le secret de la fontaine | un puits au fond du bassin, une salle secrète |
+| La roue du moulin à eau | les aubes montent jusqu'au grenier |
+| Les 8 pièces rouges | partout dans le bourg |
+| Le chemin de ronde | le tour des remparts, brèches comprises |
+| 100 pièces | il y en a plus de 170 |
+
+Ces étoiles utilisent les places libres de « Bowser des ténèbres » (n°2 à 6), « Glissade de la princesse » (n°3 à 6) et « Caverne de la casquette de métal » (n°4 à 6).
+
+![Bourg-Champignon : la place, la grande rue, le lac, le moulin à eau, les terrasses, les remparts, le clocher, la mairie et ses cadres vides, les égouts, la porte du col](docs/bourg_champignon.jpg)
+
+Au total, le mod ajoute **56 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 13 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon).
 
 **Dessous des niveaux :** dans les niveaux en plein air, le dessous des sols est texturé (terre sous l'herbe, roche sous la neige…) : on le voit quand on tombe.
 

@@ -939,6 +939,110 @@ ROUTE = {
 }
 DOSSIER_ROUTE = os.path.join(RACINE, "levels", "route")
 
+
+# ---------------------------------------------------------------------------
+# Bourg-Champignon (le village) : préfixe v_, dossier levels/village
+# ---------------------------------------------------------------------------
+
+def _crepi_couleur(base, graine):
+    n = bruit(graine, 16, 4)
+    tab = teinte(base, 14, n)
+    rng = np.random.default_rng(graine)
+    for _ in range(50):
+        x, y = rng.integers(T), rng.integers(T)
+        tab[y, x] -= 20
+    return image(tab)
+
+
+def v_ardoise():
+    """Ardoises bleu-gris en écailles (mairie, clocher, beaux quartiers)."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(301, 8, 3)
+    rng = np.random.default_rng(301)
+    tab = teinte((84, 92, 112), 12, n)
+    rangee = ys // 10
+    u = (xs + (rangee % 2) * 8) % 16
+    v = ys % 10
+    tab += rng.normal(0, 8, (8, 4))[rangee % 8, ((xs + (rangee % 2) * 8) % T) // 16][..., None]
+    tab[(u == 0) | (u == 15)] -= 26
+    tab[v == 9] = (40, 44, 56)
+    tab[(v == 8) & (u > 2) & (u < 13)] -= 14
+    arrondi = (u - 7.5) ** 2 / 64.0 + ((v - 1) / 9.0) ** 2
+    tab[(v > 6) & (arrondi > 1.0)] -= 20
+    return image(tab)
+
+
+def _rayures(c1, c2, graine):
+    n = bruit(graine, 8, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    clair = ((xs // 8) % 2 == 0)[..., None]
+    tab = np.where(clair, teinte(c1, 10, n), teinte(c2, 10, n))
+    tab -= ((ys % 16) == 15)[..., None] * 18        # les plis de la toile
+    return image(tab)
+
+
+def v_auvent():
+    """Toile d'auvent rayée rouge et blanc (étals du marché, boutique)."""
+    return _rayures((236, 232, 220), (196, 40, 44), 302)
+
+
+def v_auvent_vert():
+    """Toile d'auvent rayée vert et blanc."""
+    return _rayures((236, 232, 220), (52, 140, 70), 303)
+
+
+def v_cadran():
+    """Cadran de l'horloge du clocher (image unique) : chiffres en traits, deux aiguilles."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    c = T / 2
+    r = np.hypot(xs - c, ys - c)
+    n = bruit(304, 8, 2)
+    tab = teinte((238, 228, 200), 8, n)
+    tab[r > 30] = (60, 50, 40)
+    tab[(r > 27) & (r <= 30)] = (176, 140, 50)
+    ang = np.arctan2(ys - c, xs - c)
+    for k in range(12):
+        a = k * np.pi / 6
+        d = np.abs(np.angle(np.exp(1j * (ang - a))))
+        tab[(r > 21) & (r < 26) & (d * r < 1.3)] = (40, 34, 30)
+    for (a, l, e) in ((-np.pi / 2, 20, 1.6), (np.pi / 6, 14, 2.0)):   # 4 h : l'heure du goûter
+        dx, dy = np.cos(a), np.sin(a)
+        t = (xs - c) * dx + (ys - c) * dy
+        perp = np.abs(-(xs - c) * dy + (ys - c) * dx)
+        tab[(t > -2) & (t < l) & (perp < e)] = (30, 26, 24)
+    tab[r < 2.5] = (176, 140, 50)
+    return image(tab)
+
+
+def v_bronze():
+    """Bronze de la cloche et des engrenages."""
+    n = bruit(305, 8, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    reflet = np.sin(xs * 0.18 + 3 * n) * 0.5 + 0.5
+    tab = teinte((150, 104, 46), 26, 0.6 * reflet + 0.4 * n)
+    vert = (bruit(306, 8, 3) > 0.7)[..., None]
+    tab = np.where(vert, tab * 0.6 + np.array([70, 130, 110.0]) * 0.4, tab)
+    return image(tab)
+
+
+def v_egout():
+    """Briques sombres et humides des égouts."""
+    tab = appareil(307, (112, 86, 70), (52, 46, 40), 8, 16, variation=10)
+    m = bruit(308, 8, 3)
+    tab = np.where((m > 0.6)[..., None], tab * 0.7 + np.array([40, 70, 50.0]) * 0.3, tab)
+    return image(tab)
+
+
+VILLAGE = {
+    "v_crepi_rose": lambda: _crepi_couleur((236, 190, 186), 310),
+    "v_crepi_jaune": lambda: _crepi_couleur((238, 214, 150), 311),
+    "v_crepi_bleu": lambda: _crepi_couleur((176, 204, 226), 312),
+    "v_crepi_vert": lambda: _crepi_couleur((190, 220, 176), 313),
+    "v_ardoise": v_ardoise, "v_auvent": v_auvent, "v_auvent_vert": v_auvent_vert, "v_cadran": v_cadran,
+    "v_bronze": v_bronze, "v_egout": v_egout,
+}
+DOSSIER_VILLAGE = os.path.join(RACINE, "levels", "village")
+
 CHATEAU = {
     "c_pierre": pierre_chateau,
     "c_tour": pierre_tour,
@@ -980,7 +1084,8 @@ def planche(images, chemin):
 
 def main():
     images = {}
-    for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE), (ROUTE, DOSSIER_ROUTE)):
+    for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE), (ROUTE, DOSSIER_ROUTE),
+                          (VILLAGE, DOSSIER_VILLAGE)):
         os.makedirs(dossier, exist_ok=True)
         for nom, f in jeu.items():
             im = f()
@@ -998,6 +1103,7 @@ def main():
         planche({n: images[n] for n in CHATEAU}, os.path.join(sys.argv[1], "textures_chateau.png"))
         planche({n: images[n] for n in MINE}, os.path.join(sys.argv[1], "textures_mine.png"))
         planche({n: images[n] for n in ROUTE}, os.path.join(sys.argv[1], "textures_route.png"))
+        planche({n: images[n] for n in VILLAGE}, os.path.join(sys.argv[1], "textures_village.png"))
 
 
 if __name__ == "__main__":

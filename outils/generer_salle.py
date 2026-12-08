@@ -3441,11 +3441,17 @@ def ecrire_acteur(nom, quads, rayon=600):
     revert = ["\tgsDPPipeSync(),", "\tgsSPTexture(65535, 65535, 0, 0, 0),",
               "\tgsDPSetCombineLERP(0, 0, 0, SHADE, 0, 0, 0, ENVIRONMENT, 0, 0, 0, SHADE, 0, 0, 0, ENVIRONMENT),",
               "\tgsDPSetEnvColor(255, 255, 255, 255),", "\tgsSPEndDisplayList(),"]
-    modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (nom, "\n".join(opaque + revert)))
+    listes = []
+    if opaque:
+        modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (nom, "\n".join(opaque + revert)))
+        listes.append("\t\tGEO_DISPLAY_LIST(LAYER_OPAQUE, %s_dl),\n" % nom)
+    if transp:        # un acteur semi-transparent (l'eau des égouts qui monte et descend)
+        modele.append("Gfx %s_dl_eau[] = {\n%s\n};\n" % (nom, "\n".join(transp + revert)))
+        listes.append("\t\tGEO_DISPLAY_LIST(LAYER_TRANSPARENT, %s_dl_eau),\n" % nom)
     _ecrire(os.path.join(dossier, "model.inc.c"), "\n".join(modele))
     _ecrire(os.path.join(dossier, "geo.inc.c"),
-            "const GeoLayout %s_geo[] = {\n\tGEO_CULLING_RADIUS(%d),\n\tGEO_OPEN_NODE(),\n"
-            "\t\tGEO_DISPLAY_LIST(LAYER_OPAQUE, %s_dl),\n\tGEO_CLOSE_NODE(),\n\tGEO_END(),\n};\n" % (nom, rayon, nom))
+            "const GeoLayout %s_geo[] = {\n\tGEO_CULLING_RADIUS(%d),\n\tGEO_OPEN_NODE(),\n%s"
+            "\tGEO_CLOSE_NODE(),\n\tGEO_END(),\n};\n" % (nom, rayon, "".join(listes)))
     index, verts, tris = {}, [], []
     for q in quads:
         if not q.solide:
@@ -3553,5 +3559,6 @@ NIVEAUX = [salle_secrete, galerie, iles, glacier, fontaine, annexes, bonbons, mi
 
 if __name__ == "__main__":
     import aventure_route          # la Grand-Route (niveau 1 de l'aventure), dans son propre fichier
-    for n in NIVEAUX + [aventure_route.grand_route]:
+    import aventure_village        # Bourg-Champignon (niveau 2)
+    for n in NIVEAUX + [aventure_route.grand_route, aventure_village.village]:
         n()

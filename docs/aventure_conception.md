@@ -97,62 +97,66 @@ plateformes, des Fly Guys. Une étoile au sommet du plus haut pommier, une étoi
 
 ---
 
-## Niveau 2 : Bourg-Champignon (≈ 12 étoiles)
-Un grand village fortifié, construit sur une colline au bord d'un lac. Une zone extérieure de
-**~ 30 000 × 30 000**, des intérieurs (maisons, boutique, mairie, clocher) et des souterrains.
+## Niveau 2 : Bourg-Champignon (12 étoiles) : construit
+Un village fortifié au bord d'un lac, au bout du col de la Grand-Route (on passe la grande porte,
+maintenant ouverte). Généré par `outils/aventure_village.py` (niveau 59), le Lua est dans
+`mods/chateau-secret/village.lua`, les positions utiles dans `donnees_village.lua` (généré).
+Textures dessinées pour le bourg (`outils/dessiner_textures.py`, préfixe `v_`) : crépis rose, jaune,
+bleu et vert, ardoise, toiles d'auvent rayées, cadran d'horloge, bronze, briques des égouts.
 
 ```
-                         NORD
-        ┌────────────────────────────────────────┐
-        │   LA PORTE DU NORD (fermée : la suite,  │
-        │   vers le royaume de Bowser)            │
-        │                                        │
-        │   LE QUARTIER HAUT : rues en escalier,  │  LE CLOCHER
-        │   toits, terrasses        ──────────── │  (on y monte,
-        │                                        │   engrenages)
-        │         LA GRAND-PLACE                 │
-        │   fontaine, marché, mairie             │  LE PORT : lac,
-        │   (tableaux)                           │  quais, moulin
-        │                                        │  à eau, barques
-        │   LES REMPARTS (on marche dessus)      │
-        │   LA GRANDE PORTE DU SUD               │
-        └──────────────────┬─────────────────────┘
-                           │  la Grand-Route
-                         SUD
-   + sous le village : LES ÉGOUTS (canaux, niveau d'eau qui monte et descend)
+  x : -7500 (rempart ouest) ......... 3500 (quai) ......... 9500 (falaises)
+                              NORD (z = -7500)
+  ┌─────────────────────────────┬──[porte du nord, fermée]──┬───────────────┐
+  │ T3 (y 1200) tour-arrivée    │                           │ jetée, MOULIN │
+  │   bébé pingouin             │  rue de la porte du nord  │ À EAU + roue  │
+  │ T2 (y 800)  ramoneur        │                 CLOCHER   │               │
+  │ T1 (y 400)  fanion (course) │                 (porte)   │    LE LAC     │
+  │ quartier bas  ─ ─ ─ ─ ─ ─ ─ │  MAIRIE (porte, balcon)   │  ponton nord  │
+  │                             │                           │  (pêcheur)    │
+  │  maisons      étals  GRAND-PLACE : fontaine  BOUTIQUE  │   îlot        │
+  │               du marché     (puits secret)            │  ponton sud   │
+  │                             │  grande rue   CABANE DES  │  (maman       │
+  │  rampe du chemin de ronde ─ │               ÉGOUTS      │   pingouin)   │
+  └──────────────────────[porte du sud → Grand-Route]──────┴───────────────┘
+                              SUD (z = 8000)
 ```
 
-- **Les remparts et la grande porte** : on entre par le sud. On peut monter sur les remparts et en
-  faire le tour.
-- **La Grand-Place** : la fontaine, les étals du marché, des Toads partout, la **mairie** (avec deux
-  tableaux), la boutique.
-- **Le quartier haut** : des rues en escalier, des maisons serrées, des toits où l'on court de l'un à
-  l'autre, des terrasses, des cordes à linge.
-- **Le clocher** : une grande tour qu'on monte par l'intérieur (engrenages qui tournent, plateformes
-  qui bougent). En haut, la cloche.
-- **Le port** : un lac, des quais, des barques, un moulin à eau dont la roue tourne.
-- **Les égouts** : sous le village, des canaux. Une vanne fait monter et descendre l'eau.
-- **La porte du nord** : fermée, gardée. C'est la suite de l'aventure.
+- **Zone 1, le bourg** (dehors) : remparts de 2 000 de haut qu'on parcourt par le chemin de ronde
+  (rampe au sud-ouest, brèches à sauter), la Grand-Place (fontaine, marché, boutique, mairie), le
+  quartier bas, les trois terrasses du quartier haut (toits où l'on court), le lac avec ses pontons,
+  ses barques, son îlot, et le moulin à eau dont la roue tourne (ses 8 aubes portent Mario).
+- **Zone 2, le clocher** : une tour creuse : corniches en spirale, deux engrenages de bronze qui
+  tournent (on monte dessus), deux engrenages décoratifs aux murs, et la grosse cloche en haut.
+- **Zone 3, la mairie** : marbre, boiseries, tapis rouge, bureau du maire. **Quatre cadres dorés
+  vides** (deux sur le mur ouest, deux sur le mur est) attendent les futurs tableaux : leurs
+  positions sont dans `VILLAGE_DONNEES.cadres_mairie` (mur, centre, bas, haut, côté). Pour y mettre un
+  tableau, il suffira de peindre la toile et d'ajouter le plongeon comme celui du Verger Volant.
+- **Zone 4, les égouts** : un canal entre deux quais, deux passerelles, la salle de la vanne, et
+  la grande citerne. L'eau est haute ; une attaque au sol sur la vanne la fait descendre.
 
 ### Les étoiles de Bourg-Champignon
-| # | Étoile | Ce qu'il faut faire |
-|---|---|---|
-| 1 | **Le facteur débordé** (quête) | le facteur Toad confie 3 lettres : les livrer à 3 habitants dans le temps imparti (le dernier habite sur un toit) |
-| 2 | **Cache-cache** (quête) | 5 petits Toads se cachent dans le village : les trouver tous |
-| 3 | **La cloche du clocher** | monter tout en haut du clocher et faire sonner la cloche (pilonnage) |
-| 4 | **Le marchand de pièces** (quête) | le marchand vend une étoile 50 pièces |
-| 5 | **La course sur les toits** (quête) | un Koopa défie Mario sur les toits du quartier haut |
-| 6 | **Le pingouin perdu** (quête) | un bébé pingouin s'est perdu dans le village : le ramener à sa mère, au port |
-| 7 | **La vanne des égouts** | ouvrir la vanne pour vider les égouts, et trouver l'étoile au fond |
-| 8 | **Le secret de la fontaine** | un passage sous la fontaine de la place |
-| 9 | **La roue du moulin à eau** | monter sur la roue qui tourne jusqu'au grenier du moulin |
-| 10 | **Les 8 pièces rouges du marché** | |
-| 11 | **Le tour des remparts** | une étoile au bout du chemin de ronde, après des passages écroulés |
-| 12 | **100 pièces** | |
+| # | Étoile | Ce qu'il faut faire | Place dans la sauvegarde |
+|---|---|---|---|
+| 0 | **Le facteur en retard** | parler au facteur devant la mairie, puis livrer 3 lettres en 2 min : le pêcheur (ponton nord), le garde de la porte du nord, le ramoneur (sur un toit de la terrasse 2) | Bowser des ténèbres n°2 |
+| 1 | **Cache-cache avec Pipo** | parler à Pipo (sur la place) : 5 petits Toads se cachent (derrière la mairie, sur une caisse du marché, sur l'îlot, au fond de la terrasse 3, sur le chemin de ronde) | n°3 |
+| 2 | **Sonner la grosse cloche** | monter le clocher et faire une attaque au sol sur la cloche | n°4 |
+| 3 | **Le trésor du marchand** | parler au marchand avec 50 pièces (elles sont retirées) | n°5 |
+| 4 | **La course sur les toits** | immobile sur la dalle au fanion (terrasse 1) : le toit plat de la tour, au nord-ouest, en 1 min 15 | n°6 |
+| 5 | **Le bébé pingouin perdu** | le porter du haut des terrasses jusqu'à sa maman, au bout du ponton du sud | Glissade de la princesse n°3 |
+| 6 | **La vanne des égouts** | attaque au sol sur la vanne, l'eau baisse, l'étoile est au fond de la citerne (tant qu'elle est pleine, un courant repousse) | n°4 |
+| 7 | **Le secret de la fontaine** | un puits au fond du bassin mène à une salle secrète inondée sous la place | n°5 |
+| 8 | **La roue du moulin à eau** | les aubes montent jusqu'à la lucarne du grenier | n°6 |
+| 9 | **Les 8 pièces rouges du bourg** | statue de la fontaine, deux auvents du marché, caisses, auvent de la boutique, balcon de la mairie, fond du bassin, sous l'arbre de la place ; l'étoile apparaît au-dessus de la fontaine | Caverne de la casquette de métal n°4 |
+| 10 | **Le chemin de ronde** | le tour des remparts jusqu'à l'angle nord-ouest | n°5 |
+| 11 | **100 pièces** | 155 pièces jaunes + 8 rouges dans le bourg | n°6 |
 
-### Les tableaux de la mairie (2 petits niveaux, 2 ou 3 étoiles chacun)
-- **« La Fête foraine »** : manèges qui tournent, grande roue, chamboule-tout de Bob-ombs.
-- **« Le Grenier aux jouets »** : Mario rapetissé dans un grenier : livres, cubes, petit train.
+Les habitants parlent français (dialogues 140 à 150, remplacés le temps de la visite ; la maman
+pingouin reprend les dialogues 057 à 059). Les quêtes repartent de zéro à chaque visite.
+
+### Les tableaux de la mairie (à venir)
+Idées : **« La Fête foraine »** (manèges, grande roue, chamboule-tout de Bob-ombs), **« Le Grenier
+aux jouets »** (Mario rapetissé : livres, cubes, petit train). Il reste deux cadres pour d'autres.
 
 ---
 

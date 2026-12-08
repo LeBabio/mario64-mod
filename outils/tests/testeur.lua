@@ -10,6 +10,7 @@ LEVEL_ANNEXES = 55
 LEVEL_BONBONS = 56
 LEVEL_MINE = 57
 LEVEL_ROUTE = 58
+LEVEL_VILLAGE = 59
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -681,6 +682,177 @@ ajouter("route : l'arche du sud ramene a la route du chateau", function() return
         if dans_route(1)() then m.faceAngle.y = 0; m.forwardVel = 20 end
         return dans(LEVEL_ANNEXES, 4)()
     end, 600)
+-- Bourg-Champignon (niveau 2 de l'aventure) : la grande porte du col, les 12 étoiles, les quêtes,
+-- le clocher, la mairie (cadres vides) et les égouts. Les habitants « parlent » par create_dialog_box
+-- (le mod réagit au dialogue avec HOOK_ON_DIALOG), et on ferme la bulle aussitôt.
+local function dans_village(zone) return function() local l, a = niv(); return l == LEVEL_VILLAGE and a == zone end end
+local function fermer_bulle() if get_dialog_id() ~= -1 then reset_dialog_render_state() end end
+local function prendre_etoile_village(cours, bit)
+    return function()
+        fermer_bulle()
+        for _, b in ipairs({ id_bhvSpawnedStarNoLevelExit, id_bhvStarSpawnCoordinates }) do
+            local e = obj_get_first_with_behavior_id(b)
+            if e ~= nil and e.oTimer > 70 then placer(e.oPosX, e.oPosY, e.oPosZ, 0, ACT_FREEFALL) end
+        end
+        return bit_etoile(cours, bit)() and gNetworkPlayers[0].currLevelNum == LEVEL_VILLAGE and danse_finie()
+    end
+end
+local function etoile_village(nom, x, y, z, cours, bit)
+    ajouter("village : etoile " .. nom .. " (on reste dans le niveau)", function() return placer(x, y, z, 0, ACT_FREEFALL) end,
+        function() return bit_etoile(cours, bit)() and gNetworkPlayers[0].currLevelNum == LEVEL_VILLAGE and danse_finie() end, 400)
+end
+local function toads_caches()
+    local t, o = {}, obj_get_first(OBJ_LIST_LEVEL)
+    while o ~= nil do
+        if obj_has_model_extended(o, E_MODEL_TOAD) ~= 0 then table.insert(t, o) end
+        o = obj_get_next(o)
+    end
+    return t
+end
+local function compter_bits(liste)
+    local f, n = get_current_save_file_num() - 1, 0
+    for _, c in ipairs(liste) do
+        local b = save_file_get_star_flags(f, c[1] - 1) & c[2]
+        while b ~= 0 do n = n + (b & 1); b = b >> 1 end
+    end
+    return n
+end
+local ETOILES_DU_VILLAGE = { { COURSE_BITDW, 0x7C }, { COURSE_PSS, 0x78 }, { COURSE_COTMC, 0x70 } }
+
+ajouter("village : on efface les etoiles du village", function()
+        local f = get_current_save_file_num() - 1
+        for _, c in ipairs(ETOILES_DU_VILLAGE) do save_file_remove_star_flags(f, c[1] - 1, c[2]) end
+        pousser = nil
+        return true
+    end, function() return compter_bits(ETOILES_DU_VILLAGE) == 0 end, 5)
+ajouter("village : la grande porte ouverte du col mene au bourg", function() warp_to_warpnode(LEVEL_ROUTE, 1, 0, 0x0C); return true end,
+    function()
+        local m = gMarioStates[0]
+        if dans_route(1)() and timer > 40 then pousser = { yaw = 0x8000 } end
+        if dans_village(1)() then pousser = nil end
+        return dans_village(1)() and math.abs(m.pos.z - 7000) < 400
+    end, 900)
+ajouter("village : roue du moulin a eau et 8 aubes posees", function() return true end, function()
+        return #objets_modele(OBJ_LIST_SURFACE, "planche_moulin_geo") == 8 and #objets_modele(OBJ_LIST_DEFAULT, "roue_moulin_geo") == 1
+    end, 120)
+ajouter("village : une aube de la roue monte Mario", function()
+        local bas, ymin = nil, 1e9
+        for _, o in ipairs(objets_modele(OBJ_LIST_SURFACE, "planche_moulin_geo")) do
+            if o.oPosY < ymin and o.oPosY > -100 and o.oVelY > 0 then bas, ymin = o, o.oPosY end
+        end
+        if bas == nil then return false end
+        depart = bas.oPosY
+        return placer(bas.oPosX, bas.oPosY + 60, bas.oPosZ, 0, ACT_FREEFALL)
+    end, function() local m = gMarioStates[0]; return au_sol() and m.pos.y > depart + 500 end, 300)
+etoile_village("de la roue (grenier)", 4750, 1610, -6700, COURSE_PSS, 6)
+etoile_village("du chemin de ronde", -7250, 2220, -7250, COURSE_COTMC, 5)
+-- (Mario flotte dans le bassin : on vérifie que le trou du fond est bien ouvert, jusqu'à la salle)
+ajouter("village : le puits secret au fond du bassin est ouvert", function() return placer(-410, 200, 2990, 0, ACT_FREEFALL) end,
+    function() return dans_village(1)() and find_floor_height(-410, 0, 2990) < -500 end, 60)
+etoile_village("de la fontaine (salle secrete)", -1750, -800, 3000, COURSE_PSS, 5)
+ajouter("village : le facteur, 3 lettres -> etoile", function() placer(-700, 0, 900, 0x8000, ACT_IDLE); create_dialog_box(DIALOG_140); return true end,
+    function()
+        fermer_bulle()
+        if timer == 40 then placer(5650, 30, -2000, 0x4000, ACT_FREEFALL) end
+        if timer == 80 then placer(700, 30, -6300, 0x8000, ACT_FREEFALL) end
+        if timer == 120 then placer(-4250, 1760, -4100, 0x8000, ACT_FREEFALL) end
+        if timer < 160 then return false end
+        return prendre_etoile_village(COURSE_BITDW, 2)()
+    end, 900)
+ajouter("village : cache-cache, les 5 copains de Pipo -> etoile", function()
+        suiteObjets = nil
+        placer(-350, 0, 4500, 0x8000, ACT_IDLE)
+        create_dialog_box(DIALOG_144)
+        return true
+    end, function()
+        fermer_bulle()
+        if timer < 30 then return false end
+        return ramasser(toads_caches, prendre_etoile_village(COURSE_BITDW, 3))()
+    end, 1200)
+ajouter("village : le marchand vend son tresor pour 50 pieces", function()
+        local m = gMarioStates[0]
+        placer(1300, 0, 2200, 0x4000, ACT_IDLE)
+        m.numCoins = 60
+        create_dialog_box(DIALOG_141)
+        return true
+    end, function()
+        if timer == 25 and gMarioStates[0].numCoins > 20 then log("ECHEC marchand : les 50 pieces ne sont pas retirees") end
+        return prendre_etoile_village(COURSE_BITDW, 5)()
+    end, 900)
+ajouter("village : course sur les toits -> etoile", function() return placer(-2200, 420, -2100, 0, ACT_IDLE) end, function()
+        local m = gMarioStates[0]
+        if timer == 90 then placer(-5050, 2560, -6250, 0, ACT_FREEFALL) end
+        if timer < 90 then if m.action ~= ACT_IDLE then set_mario_action(m, ACT_IDLE, 0) end; return false end
+        return prendre_etoile_village(COURSE_BITDW, 6)()
+    end, 900)
+ajouter("village : le bebe pingouin rapporte a sa maman -> etoile", function()
+        local b = obj_get_first_with_behavior_id(id_bhvSmallPenguin)
+        if b == nil then log("ECHEC pas de bebe pingouin"); return false end
+        placer(b.oPosX, b.oPosY + 20, b.oPosZ + 60, 0x8000, ACT_IDLE)
+        return true
+    end, function()
+        local m = gMarioStates[0]
+        local b = obj_get_first_with_behavior_id(id_bhvSmallPenguin)
+        if timer < 30 and b ~= nil and m.heldObj == nil then
+            -- le bébé se promène : on se remet juste derrière lui, face à lui, et on appuie sur B
+            placer(b.oPosX, b.oPosY + 20, b.oPosZ + 60, 0x8000, ACT_IDLE)
+            if timer == 29 then pousser = { b = 3 } end
+        end
+        if timer == 45 then
+            pousser = nil
+            if m.heldObj == nil then log("  (Mario n'a pas pris le bebe)") end
+            placer(6100, 30, 2000, 0x4000, ACT_HOLD_FREEFALL)
+        end
+        if timer > 60 and timer % 10 == 0 then pousser = { a = 2 } end
+        if timer < 60 then return false end
+        return prendre_etoile_village(COURSE_PSS, 3)()
+    end, 1200)
+ajouter("village : 8 pieces rouges -> etoile", function() pousser = nil; suiteObjets = nil; return true end,
+    ramasser(pieces_rouges, function() return prendre_etoile_village(COURSE_COTMC, 4)() end), 1200)
+ajouter("village : porte du clocher", function() return placer(2200, 0, -3000, 0x8000, ACT_IDLE) end, function()
+        if dans_village(1)() and timer == 30 then local o = trouver_porte(0x0B); if o then aller_vers(o) end end
+        return dans_village(2)()
+    end, 600)
+ajouter("village : engrenages du clocher poses", function() return true end, function()
+        return #objets_modele(OBJ_LIST_SURFACE, "engrenage_geo") == 2 and #objets_modele(OBJ_LIST_DEFAULT, "engrenage_deco_geo") == 2
+    end, 120)
+ajouter("village : attaque au sol sur la cloche -> etoile", function()
+        placer(0, 4500, 0, 0, ACT_FREEFALL)
+        set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
+        return true
+    end, prendre_etoile_village(COURSE_BITDW, 4), 900)
+ajouter("village : clocher -> dehors", porte_noeud(0x0A), dans_village(1), 600)
+ajouter("village : porte de la mairie", function() return placer(0, 0, 600, 0x8000, ACT_IDLE) end, function()
+        if dans_village(1)() and timer == 30 then local o = trouver_porte(0x0C); if o then aller_vers(o) end end
+        return dans_village(3)()
+    end, 600)
+ajouter("vue mairie : les cadres vides (futurs tableaux)", function() return placer(0, 0, 1200, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("village : mairie -> dehors", porte_noeud(0x0A), dans_village(1), 600)
+ajouter("village : porte des egouts", function() return placer(2300, 0, 5700, 0x4000, ACT_IDLE) end, function()
+        if dans_village(1)() and timer == 30 then local o = trouver_porte(0x0D); if o then aller_vers(o) end end
+        return dans_village(4)()
+    end, 600)
+ajouter("village : citerne pleine, le courant repousse Mario", function() return placer(0, -2000, -7750, 0, ACT_WATER_IDLE) end,
+    function() return dans_village(4)() and gMarioStates[0].pos.y > -1350 end, 300)
+ajouter("village : attaque au sol sur la vanne -> l'eau baisse", function()
+        placer(3200, -420, -2950, 0, ACT_FREEFALL)
+        set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
+        return true
+    end, function()
+        local e = objets_modele(OBJ_LIST_DEFAULT, "eau_citerne_geo")[1]
+        return e ~= nil and e.oPosY <= -2440
+    end, 900)
+etoile_village("de la citerne (egouts)", 0, -2260, -7750, COURSE_PSS, 4)
+ajouter("village : egouts -> dehors", porte_noeud(0x0A), dans_village(1), 600)
+ajouter("village : 100 pieces -> etoile", function() gMarioStates[0].numCoins = 100; return true end,
+    prendre_etoile_village(COURSE_COTMC, 6), 600)
+ajouter("village : 12 etoiles comptees", function() return true end,
+    function() return compter_bits(ETOILES_DU_VILLAGE) == 12 end, 30)
+ajouter("village : la porte du sud ramene a la Grand-Route", function() return placer(0, 0, 7400, 0, ACT_WALKING) end, function()
+        local m = gMarioStates[0]
+        if dans_village(1)() then m.faceAngle.y = 0; if m.action ~= ACT_WALKING then set_mario_action(m, ACT_WALKING, 0) end; m.forwardVel = 20 end
+        return dans_route(1)() and math.abs(m.pos.z + 20400) < 600
+    end, 600)
 -- Easter egg : le couloir de Bowser. Saut en longueur par-dessus la trappe, à travers le mur
 -- invisible, puis le tableau du fond mène au combat contre Bowser.
 ajouter("couloir de Bowser : retour au chateau", function() pousser = nil; warp_to_level(LEVEL_CASTLE, 1, 0); return true end,
@@ -721,6 +893,11 @@ hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
         m.controller.stickX = 64 * math.sin(r)
         m.controller.stickY = -64 * math.cos(r)
         m.controller.stickMag = 64
+    end
+    if (pousser.b or 0) > 0 then
+        pousser.b = pousser.b - 1
+        m.controller.buttonPressed = m.controller.buttonPressed | B_BUTTON
+        m.controller.buttonDown = m.controller.buttonDown | B_BUTTON
     end
     if (pousser.a or 0) > 0 then
         pousser.a = pousser.a - 1
