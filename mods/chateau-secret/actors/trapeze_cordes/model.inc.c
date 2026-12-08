@@ -1,0 +1,97 @@
+Texture act_r_pied[] = {
+#include "actors/trapeze_cordes/r_pied.rgba16.inc.c"
+};
+
+Lights1 trapeze_cordes_lights = gdSPDefLights1(
+	0x80, 0x80, 0x80,
+	0xFF, 0xFF, 0xFF, 0x28, 0x28, 0x28);
+
+Vtx trapeze_cordes_vtx_0[40] = {
+	{{{-10, 0, -230}, 0, {-40, -920}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{10, 0, -230}, 0, {40, -920}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{10, 0, -250}, 0, {40, -1000}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-10, 0, -250}, 0, {-40, -1000}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-10, -1400, -250}, 0, {-1000, 5600}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-10, -1400, -230}, 0, {-920, 5600}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-10, 0, -230}, 0, {-920, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-10, 0, -250}, 0, {-1000, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{10, 0, -250}, 0, {-1000, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{10, 0, -230}, 0, {-920, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{10, -1400, -230}, 0, {-920, 5600}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{10, -1400, -250}, 0, {-1000, 5600}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-10, 0, -250}, 0, {-40, 0}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{10, 0, -250}, 0, {40, 0}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{10, -1400, -250}, 0, {40, 5600}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{-10, -1400, -250}, 0, {-40, 5600}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{-10, -1400, -230}, 0, {-40, 5600}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{10, -1400, -230}, 0, {40, 5600}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{10, 0, -230}, 0, {40, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{-10, 0, -230}, 0, {-40, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{-10, 0, 250}, 0, {-40, 1000}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{10, 0, 250}, 0, {40, 1000}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{10, 0, 230}, 0, {40, 920}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-10, 0, 230}, 0, {-40, 920}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-10, -1400, 230}, 0, {920, 5600}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-10, -1400, 250}, 0, {1000, 5600}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-10, 0, 250}, 0, {1000, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{-10, 0, 230}, 0, {920, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{10, 0, 230}, 0, {920, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{10, 0, 250}, 0, {1000, 0}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{10, -1400, 250}, 0, {1000, 5600}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{10, -1400, 230}, 0, {920, 5600}, {0x7F, 0x00, 0x00, 0xFF}}},
+	{{{-10, 0, 230}, 0, {-40, 0}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{10, 0, 230}, 0, {40, 0}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{10, -1400, 230}, 0, {40, 5600}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{-10, -1400, 230}, 0, {-40, 5600}, {0x00, 0x00, 0x81, 0xFF}}},
+	{{{-10, -1400, 250}, 0, {-40, 5600}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{10, -1400, 250}, 0, {40, 5600}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{10, 0, 250}, 0, {40, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+	{{{-10, 0, 250}, 0, {-40, 0}, {0x00, 0x00, 0x7F, 0xFF}}},
+};
+
+Gfx trapeze_cordes_tri_0[] = {
+	gsSPVertex(trapeze_cordes_vtx_0 + 0, 16, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSP1Triangle(8, 9, 10, 0),
+	gsSP1Triangle(8, 10, 11, 0),
+	gsSP1Triangle(12, 13, 14, 0),
+	gsSP1Triangle(12, 14, 15, 0),
+	gsSPVertex(trapeze_cordes_vtx_0 + 16, 16, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSP1Triangle(8, 9, 10, 0),
+	gsSP1Triangle(8, 10, 11, 0),
+	gsSP1Triangle(12, 13, 14, 0),
+	gsSP1Triangle(12, 14, 15, 0),
+	gsSPVertex(trapeze_cordes_vtx_0 + 32, 8, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSP1Triangle(4, 5, 6, 0),
+	gsSP1Triangle(4, 6, 7, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_trapeze_cordes_0[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(act_r_pied, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(trapeze_cordes_lights),
+	gsSPEndDisplayList(),
+};
+
+Gfx trapeze_cordes_dl[] = {
+	gsSPDisplayList(mat_trapeze_cordes_0),
+	gsSPDisplayList(trapeze_cordes_tri_0),
+	gsDPPipeSync(),
+	gsSPTexture(65535, 65535, 0, 0, 0),
+	gsDPSetCombineLERP(0, 0, 0, SHADE, 0, 0, 0, ENVIRONMENT, 0, 0, 0, SHADE, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPEndDisplayList(),
+};

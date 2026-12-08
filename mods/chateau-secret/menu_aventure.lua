@@ -100,6 +100,12 @@ hook_mod_menu_button("Page Aventure (les étoiles de chaque lieu)", function(ind
     page, parMenu = 0, true
     tourner_page()
 end)
+-- et dans le chat : /aventure
+hook_chat_command("aventure", "- ouvre la page Aventure (les étoiles de chaque lieu)", function(msg)
+    page, parMenu = 0, true
+    tourner_page()
+    return true
+end)
 hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
     if m.playerIndex ~= 0 or not parMenu or page == 0 or is_game_paused() then return end
     local c = m.controller

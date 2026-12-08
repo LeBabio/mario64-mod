@@ -34,7 +34,7 @@ import aventure_village as V
 from aventure_route import R, non_solide, decouper
 
 TEXTURES_FETE = ["toile_rouge", "toile_bleue", "sciure", "bois_peint", "metal", "ampoules", "miroir", "rail",
-                 "graduation", "damier"]
+                 "graduation", "damier", "filet"]
 for _n in TEXTURES_FETE:
     G.TEXTURES_PERSO["f_" + _n] = ("levels/fete/f_%s.rgba16" % _n, 64, 64)
     G.TAILLES_TEX["f_" + _n] = (64, 64)
@@ -374,17 +374,23 @@ def kiosque(z):
 
 
 def chapiteau(z):
-    """Le grand chapiteau, au bout de l'allée des jeux (décor)."""
+    """Le grand chapiteau, au bout de l'allée des jeux : on entre en passant le rideau (zone 2, voir
+    zone_chapiteau ; dedans, c'est bien plus grand qu'il n'y paraît...)."""
     cx, cz, r = CHAPITEAU
     z.quads += prisme(cx, cz, r, 0, 900, F("toile_rouge"), n=16)
     z.quads += tronc(cx, cz, r + 150, 90, 900, 2300, F("toile_rouge"), n=16)
     z.quads += prisme(cx, cz, 90, 2300, 2360, R("or"), n=8, dessous=True)
     z.quads += non_solide(bloc(cx - 6, cx + 6, 2360, 2800, cz - 6, cz + 6, R("pied")))
     z.quads += _deux_faces_drapeau(cx, 2650, cz)
-    # l'entrée (rideau sombre, pas de passage), face à l'allée
+    # l'entrée (rideau sombre), face à l'allée : on y entre en marchant dedans (Lua)
     for q in rect("z", cz + r + 2, cx - 250, cx + 250, 0, 600, (0, 0, 1), F("toile_rouge")):
         q.sombre, q.solide = True, False
         z.quads.append(q)
+    DONNEES["rideau"] = (cx, cz + r, 250)
+    # en ressortant, on arrive devant le rideau (noeud 0x0B), tourné vers l'allée
+    n = numero("LEVEL_FETE")
+    z.warps.append("WARP_NODE(0x0B, %s, 0x01, 0x0B, WARP_NO_CHECKPOINT)," % n)
+    z.objets.append(obj("MODEL_NONE", cx, 0, cz + r + 450, "bhvInstantActiveWarp", 0x0B << 16, 0))
     for k in range(10):                                           # des pièces devant le rideau
         a = math.pi * (0.15 + 0.7 * k / 9)
         piece_j(z, cx + (r + 350) * math.cos(a), 60, cz + (r + 350) * math.sin(a))
@@ -423,7 +429,8 @@ def grande_roue(z):
     z.quads += non_solide(dalles(mx - 600, mx + 600, mz - 900, mz + 900, 0, F("damier"), pas=600))
     rouge(z, mx, my - NACELLE + 90, mz - r)                       # rouge 3 : on la prend en nacelle
     toad(z, mx + 1000, 0, mz + 1100, 166, 300, "toad_roue")
-    etoile(z, 0, mx, my + r - NACELLE + 330, mz)                  # 1. le sommet : sauter depuis la nacelle
+    # (pas d'étoile posée : celle du tape-taupe s'envole jusqu'ici, on monte la chercher en nacelle)
+    ETOILES[3] = (mx, my + r - NACELLE + 330, mz)                 # 4. le tape-taupe : au sommet de la roue
     DONNEES["roue"] = ROUE
     cercle_pieces(z, mx, 60, mz, 1500, 10)
 
@@ -434,7 +441,6 @@ def grande_roue(z):
 def manege(z):
     cx, cy, cz = MANEGE["centre"]
     z.quads += prisme(cx, cz, MANEGE["r_plateau"] + 150, 0, cy, F("bois_peint"), n=16)
-    etoile(z, 1, cx, cy + 1790 + 220, cz)                                    # 2. le toit du manège
     rouge(z, cx + 500, 1650, cz)                                  # rouge 4 : sur le toit du manège
     DONNEES["manege"] = MANEGE
     # une barrière basse tout autour, ouverte face à l'allée (au sud-ouest)
@@ -469,7 +475,7 @@ def marteau(z):
     rouge(z, (x0 + x1) // 2, h + 60, (z0 + z1) // 2)               # rouge 5 : en haut de la tour
     DONNEES["marteau"] = MARTEAU
     DONNEES["tour_forain"] = ((x0 + x1) // 2, h, (z0 + z1) // 2)
-    ETOILES[2] = (cx, H + 420, cz)                                # 3. le marteau (l'étoile sort de la cloche)
+    DONNEES["cloche"] = (cx, H + 420, cz)                         # (l'étoile du marteau sort de la cloche...)
     toad(z, cx - 500, 0, pz + 300, 159, 160, "toad_marteau")
 
 
@@ -495,7 +501,6 @@ def tape_taupe(z):
     z.quads += prisme(bx, bz, br, 40, by, F("toile_rouge"), n=12)
     rouge(z, cx + 600, y + 60, cz - 600)                          # rouge 6 : un coin de la table
     DONNEES["taupes"] = TAUPES
-    ETOILES[3] = (cx, y + 500, cz)                                # 4. le tape-taupe (apparaît au centre)
     toad(z, cx + 600, 0, bz + 100, 160, 200, "toad_taupes")
 
 
@@ -556,7 +561,7 @@ def montagnes_russes(z):
     py = a[1] + 40
     z.quads += bloc(px - 170, px + 170, py - 60, py, pz - 170, pz + 170, F("metal"), dessous=True)
     z.quads += non_solide(bloc(px - 30, px + 30, 0, py - 60, pz - 30, pz + 30, F("metal")))
-    etoile(z, 4, px, py + 200, pz)                                # 5. les montagnes russes
+    ETOILES[2] = (px, py + 200, pz)          # 3. le marteau : ... et s'envole jusqu'à la plateforme du grand huit
     # des pièces le long de la montée, et une pièce rouge à prendre en roulant
     for i in range(0, n, 9):
         if chemin[i][1] > 600:
@@ -695,6 +700,172 @@ def zone_fete():
     montagnes_russes(z)
     palais(z)
     habitants(z)
+    return z, zone_chapiteau()
+
+
+# ---------------------------------------------------------------------------
+# Dans le chapiteau (zone 2) : le grand numéro de trapèze et l'homme-canon
+# ---------------------------------------------------------------------------
+TENTE = {"r": 3800, "mur": 3400, "pointe": 6400}
+# Les trapèzes : on monte au mât (poteau) jusqu'à la plateforme ouest ; trois trapèzes se balancent
+# (le 2e à contretemps) ; l'étoile est dans la loge de la plateforme est. Un filet en dessous.
+TRAPEZES = {"z": -1300, "pivots": (-1550, 0, 1550), "y_pivot": 3650, "longueur": 1400, "ecart": 600,
+            "periode": 150, "phases": (0.0, 0.5, 0.0)}
+PLATEFORMES = {"y": 2400, "x": (2450, 2950), "z": (-1600, -1000)}
+FILET = (-2400, 2400, -2000, -600, 450)          # x0, x1, z0, z1, y
+POTEAU_MAT = (-2700, -850)
+# L'homme-canon : le canon (dans le puits d'une estrade) et trois cerceaux enflammés en l'air, à
+# passer d'un seul tir ; l'étoile apparaît sur le podium de Monsieur Loyal.
+CANON = (2300, 400, 2000)                         # x, y de l'estrade, z
+CANON_YAW0 = 0x8000                              # le canon regarde d'abord le nord (les trapèzes)
+TIR = {"pitch": 0x1400, "vers": (-4700, -1300), "images": (10, 27, 44)}   # le bon réglage (secret !)
+R_CERCEAU = 260
+PODIUM = (0, 0, 300, 250)                        # x, z, hauteur, rayon
+
+
+def s16_angle(a):
+    return a * 2 * math.pi / 65536
+
+
+def trajectoire_canon(pitch, yaw, n):
+    """Les positions de Mario après un tir (comme le jeu : act_in_cannon puis act_shot_from_cannon)."""
+    cx, cy, cz = CANON
+    p, y = s16_angle(pitch), s16_angle(yaw)
+    pos = [cx + 120 * math.cos(p) * math.sin(y), cy + 10 + 120 * math.sin(p), cz + 120 * math.cos(p) * math.cos(y)]
+    vh, vy = 100 * math.cos(p), 100 * math.sin(p)
+    res = [tuple(pos)]
+    for _ in range(n):
+        pos = [pos[0] + vh * math.sin(y), pos[1] + vy, pos[2] + vh * math.cos(y)]
+        vy = max(-75, vy - 1)
+        res.append(tuple(pos))
+    return res
+
+
+def cerceaux():
+    yaw = int(round(math.atan2(TIR["vers"][0], TIR["vers"][1]) * 65536 / (2 * math.pi))) & 0xFFFF
+    traj = trajectoire_canon(TIR["pitch"], yaw, max(TIR["images"]))
+    d = (math.sin(s16_angle(yaw)), 0, math.cos(s16_angle(yaw)))
+    return [(int(traj[k][0]), int(traj[k][1] + 60), int(traj[k][2])) for k in TIR["images"]], d, yaw
+
+
+def cylindre_dedans(cx, cz, r, y0, y1, n, texs, r1=None):
+    """Mur rond (ou toit conique si r1) vu de l'intérieur : faces tournées vers le centre."""
+    r1 = r if r1 is None else r1
+    p0, p1 = polygone(cx, cz, r, n), polygone(cx, cz, r1, n)
+    pente = (r - r1) / max(1, (y1 - y0))
+    q = []
+    for i in range(n):
+        a0, b0, a1, b1 = p0[i], p0[(i + 1) % n], p1[i], p1[(i + 1) % n]
+        coins = [(a0[0], y0, a0[1]), (b0[0], y0, b0[1]), (b1[0], y1, b1[1]), (a1[0], y1, a1[1])]
+        ang = math.pi / n + 2 * math.pi * (i + 0.5) / n
+        q.append(_quad_uv(coins, texs[i % len(texs)], vers=(-math.cos(ang), -pente, -math.sin(ang))))
+    return q
+
+
+def zone_chapiteau():
+    z = Zone(2, spawn=(0, 0, 3100, 180), noeud_test=0x0A, warps_defaut=False,
+             musique="SEQ_EVENT_MERRY_GO_ROUND", terrain="TERRAIN_GRASS",
+             ambiante=(0x60, 0x4C, 0x58), diffuse=(0xFF, 0xD8, 0xB8))
+    n = numero("LEVEL_FETE")
+    z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n,
+                "WARP_NODE(0xF1, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n]
+    R_, HM, HP = TENTE["r"], TENTE["mur"], TENTE["pointe"]
+    toiles = (F("toile_rouge"), F("toile_bleue"))
+    # la tente : sol de sciure, la piste (damier) et sa bordure, les murs et le toit de toile
+    z.quads += dalles(-R_ - 200, R_ + 200, -R_ - 200, R_ + 200, 0, F("sciure"), pas=1600)
+    z.quads += disque_decal(0, 0, 2150, F("damier"), n=24)
+    barriere_ronde(z, 0, 0, 2200, (0, 3100), largeur=900)
+    z.quads += cylindre_dedans(0, 0, R_, 0, HM, 24, toiles)
+    z.quads += cylindre_dedans(0, 0, R_, HM, HP, 24, toiles, r1=150)
+    z.quads += non_solide(prisme(0, 0, 150, HP - 20, HP, R("or"), n=8, dessous=True))
+    # la sortie : le rideau du sud (Lua : on sort en marchant dedans)
+    ap = int(R_ * math.cos(math.pi / 24))
+    for q in rect("z", ap - 4, -300, 300, 0, 700, (0, 0, -1), F("toile_rouge")):
+        q.sombre, q.solide = True, False
+        z.quads.append(q)
+    DONNEES["sortie_chapiteau"] = (0, ap, 300)
+    # des guirlandes d'ampoules du mât central (décor) vers le haut des murs
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        z.quads += non_solide(poutre((0, HP - 400, 0), (int((R_ - 150) * math.cos(a)), HM - 50, int((R_ - 150) * math.sin(a))),
+                                     14, F("ampoules")))
+
+    # --- le grand numéro de trapèze ---
+    T, P = TRAPEZES, PLATEFORMES
+    zt, yp = T["z"], P["y"]
+    for sx in (-1, 1):
+        x0, x1 = (P["x"][0], P["x"][1]) if sx > 0 else (-P["x"][1], -P["x"][0])
+        z.quads += bloc(x0, x1, yp - 80, yp, P["z"][0], P["z"][1], F("bois_peint"), dessous=True,
+                        tex_cote=F("ampoules"))
+        mx0 = x1 - 120 if sx > 0 else x0
+        z.quads += bloc(mx0, mx0 + 120, 0, T["y_pivot"] + 60, zt - 60, zt + 60, F("metal"))     # le mât
+        # des haubans (décor) du mât jusqu'au sol
+        for dz in (-700, 700):
+            z.quads += non_solide(poutre((mx0 + 60, T["y_pivot"], zt), (mx0 + 60 - sx * 600, 0, zt + dz), 16, R("pied")))
+    # la loge de l'étoile (plateforme est) : murs au nord, au sud et à l'est, un toit pointu ; ouverte
+    # seulement vers les trapèzes
+    x0, x1 = P["x"]
+    za, zb = P["z"]
+    z.quads += bloc(x0, x1, yp, yp + 450, za - 40, za, F("toile_bleue"))
+    z.quads += bloc(x0, x1, yp, yp + 450, zb, zb + 40, F("toile_bleue"))
+    z.quads += bloc(x1 - 120, x1, yp, yp + 450, za, zb, F("toile_bleue"))
+    z.quads += V.pyramide(x0 - 40, x1 + 40, za - 80, zb + 80, yp + 450, 500, F("toile_rouge"), dessous=True)
+    etoile(z, 0, (x0 + x1) // 2 - 40, yp + 200, (za + zb) // 2)                 # 1. le trapèze
+    DONNEES["loge"] = (x0, x1, za, zb, yp)
+    # la poutre des trapèzes, d'un mât à l'autre
+    z.quads += non_solide(bloc(-P["x"][1], P["x"][1], T["y_pivot"], T["y_pivot"] + 60, zt - 30, zt + 30, F("metal")))
+    DONNEES["trapezes"] = T
+    # le poteau pour monter au mât ouest
+    px, pz = POTEAU_MAT
+    z.quads += non_solide(bloc(px - 30, px + 30, 0, yp + 100, pz - 30, pz + 30, F("metal")))
+    z.objets.append(obj("MODEL_NONE", px, 0, pz, "bhvPoleGrabbing", ((yp + 100) // 10) << 16))
+    # le filet de sécurité (il fait rebondir, Lua) et ses piquets
+    fx0, fx1, fz0, fz1, fy = FILET
+    z.quads += bloc(fx0, fx1, fy - 20, fy, fz0, fz1, F("filet"), dessous=True, surface="SURFACE_NOISE_DEFAULT",
+                    tex_cote=F("metal"))
+    for (x, zz) in ((fx0, fz0), (fx1, fz0), (fx0, fz1), (fx1, fz1), (0, fz0), (0, fz1)):
+        z.quads += bloc(x - 30, x + 30, 0, fy - 20, zz - 30, zz + 30, F("metal"))
+    DONNEES["filet"] = FILET
+    for x in (-1500, -500, 500, 1500):
+        piece_j(z, x, fy + 260, zt)
+    for k in range(3):
+        piece_j(z, -P["x"][1] + 120 + k * 150, yp + 60, zt)
+    toad(z, -2200, 0, -300, 167, 225, "toad_trapeze")
+
+    # --- l'homme-canon ---
+    cx, cy, cz = CANON
+    h, t = 350, 150
+    z.quads += bloc(cx - h, cx + h, 0, cy, cz - h, cz - t, F("bois_peint"), tex_cote=F("ampoules"))
+    z.quads += bloc(cx - h, cx + h, 0, cy, cz + t, cz + h, F("bois_peint"), tex_cote=F("ampoules"))
+    z.quads += bloc(cx - h, cx - t, 0, cy, cz - t, cz + t, F("bois_peint"), tex_cote=F("ampoules"))
+    z.quads += bloc(cx + t, cx + h, 0, cy, cz - t, cz + t, F("bois_peint"), tex_cote=F("ampoules"))
+    z.quads += bloc(cx - h - 220, cx - h, 0, 260, cz - 250, cz + 250, F("bois_peint"))      # deux marches
+    z.quads += bloc(cx - h - 440, cx - h - 220, 0, 130, cz - 250, cz + 250, F("bois_peint"))
+    z.objets.append(obj("E_MODEL_CANNON_BASE", cx, cy, cz, "bhvCannon", (CANON_YAW0 >> 8) << 16, 180))
+    for (dx, dz) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        piece_j(z, cx + dx * 250, cy + 60, cz + dz * 250)
+    centres, d, yaw = cerceaux()
+    perp = (-d[2], 0, d[0])
+    for k, (hx, hy, hz) in enumerate(centres):
+        pts = []
+        for i in range(16):
+            a = 2 * math.pi * i / 16
+            pts.append((hx + R_CERCEAU * math.cos(a) * perp[0], hy + R_CERCEAU * math.sin(a), hz + R_CERCEAU * math.cos(a) * perp[2]))
+        for i in range(16):
+            z.quads += non_solide(poutre(pts[i], pts[(i + 1) % 16], 36, R("or")))
+        z.quads += non_solide(poutre((hx, hy + R_CERCEAU, hz), (hx, HM + 600, hz), 10, R("pied")))   # le câble
+        for i in range(0, 16, 2):                                    # les flammes (elles brûlent !)
+            x_, y_, z_ = pts[i]
+            z.objets.append(obj("E_MODEL_RED_FLAME", int(x_), int(y_), int(z_), "bhvFlame"))
+    DONNEES["canon"] = {"pos": CANON, "cerceaux": centres, "normale": d, "rayon": R_CERCEAU - 60,
+                        "solution": (TIR["pitch"], yaw)}          # (pour les tests)
+    # le podium de Monsieur Loyal (l'étoile y apparaît) et Monsieur Loyal lui-même
+    px, pz, ph, pr = PODIUM
+    z.quads += prisme(px, pz, pr, 0, ph, F("toile_rouge"), cote=F("ampoules"), n=12)
+    z.quads += prisme(px, pz, pr + 60, 0, 60, R("or"), n=12)
+    ETOILES[1] = (px, ph + 220, pz)                                   # 2. l'homme-canon
+    toad(z, px + 420, 0, pz + 250, 106, 200, "toad_loyal")
+    cercle_pieces(z, px, 60, pz, 650, 8)
     return z
 
 
@@ -766,6 +937,15 @@ def acteurs_fete():
     q += non_solide(bloc(160, 175, 0, 90, -230, 230, "act_f_toile_rouge"))
     q += non_solide(bloc(-120, 120, -110, -50, -200, 200, "act_f_metal"))
     acteur("wagon", q, rayon=600)
+    # le trapèze : la barre où l'on se pose (elle reste à plat) et ses deux cordes (elles penchent avec
+    # le balancement : leur origine est au pivot, en haut)
+    q = bloc(-150, 150, -40, 0, -260, 260, "act_f_bois_peint", dessous=True, tex_cote="act_f_toile_rouge")
+    acteur("trapeze", q, rayon=500)
+    L = TRAPEZES["longueur"]
+    q = []
+    for zz in (-240, 240):
+        q += non_solide(bloc(-10, 10, -L, 0, zz - 10, zz + 10, "act_r_pied"))
+    acteur("trapeze_cordes", q, rayon=L + 200)
 
 
 def ecrire_donnees():
@@ -795,13 +975,15 @@ def ecrire_donnees():
 def fete():
     ETOILES.clear()
     DONNEES.clear()
-    z = zone_fete()
+    z, z2 = zone_fete()
     z.quads = decouper(z.quads)
-    ecrire_niveau("fete", "LEVEL_FETE", [z])
+    z2.quads = decouper(z2.quads)
+    ecrire_niveau("fete", "LEVEL_FETE", [z, z2])
     acteurs_fete()
     ecrire_donnees()
-    print("La Fête Foraine : %d pièces jaunes, %d rouges, %d étoiles posées" %
-          (sum(1 for o in z.objets if "YELLOW_COIN" in o), sum(1 for o in z.objets if "RED_COIN" in o), len(ETOILES)))
+    print("La Fête Foraine : %d + %d (chapiteau) pièces jaunes, %d rouges, %d étoiles (+ les 100 pièces)" %
+          (sum(1 for o in z.objets if "YELLOW_COIN" in o), sum(1 for o in z2.objets if "YELLOW_COIN" in o),
+           sum(1 for o in z.objets if "RED_COIN" in o), len(ETOILES)))
 
 
 if __name__ == "__main__":

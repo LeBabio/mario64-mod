@@ -926,7 +926,7 @@ ajouter("village : la porte du sud ramene a la Grand-Route", function() return p
 -- de Mario (sauvegarde + carnet), qui doit monter de 1.
 local function dans_fete() return dans(LEVEL_FETE, 1)() end
 local function dans_galerie(zone) return dans(LEVEL_LABYRINTHE, zone) end
-local ETOILES_DE_LA_FETE = { { COURSE_VCUTM, 0x70 }, { COURSE_WMOTR, 0x70 }, { COURSE_TOTWC, 0x20 } }
+local ETOILES_DE_LA_FETE = { { COURSE_VCUTM, 0x70 }, { COURSE_WMOTR, 0x50 }, { COURSE_TOTWC, 0x20 } }
 local compteurAvant = 0
 local function retenir_compteur() compteurAvant = gMarioStates[0].numStars; return true end
 local function aller_etoile_apparue()
@@ -954,11 +954,11 @@ local function pinceau(nom, zone, x, y, z)
     ajouter("galerie : pinceau " .. nom, function() return placer(x, y, z, 0, ACT_FREEFALL) end,
         function() return dans_galerie(zone)() and timer > 20 and #objets_modele(OBJ_LIST_DEFAULT, "pinceau_geo") == 0 end, 200)
 end
-local function plateforme_porte(nom_modele, liste)
+local function plateforme_porte(nom_modele, liste, hauteur)
     return function()
         local o = objets_modele(liste or OBJ_LIST_SURFACE, nom_modele)[1]
         if o == nil then return false end
-        placer(o.oPosX, o.oPosY + 60, o.oPosZ, 0, ACT_FREEFALL)
+        placer(o.oPosX + o.oVelX * 2, o.oPosY + (hauteur or 60), o.oPosZ + o.oVelZ * 2, 0, ACT_FREEFALL)
         return true
     end
 end
@@ -980,6 +980,18 @@ local function retour_fete(quoi)
     ajouter("fete : (on retourne dans la fete) " .. quoi, function() pousser = nil; warp_to_warpnode(LEVEL_FETE, 1, 0, 0x0A); return true end,
         function() return dans_fete() and timer > 30 end, 600)
 end
+-- Une étoile qui apparaît (marteau, tape-taupe, canon) doit s'envoler vers sa place (DF.etoiles[idx])
+local etoileVue = false
+local function etoile_vole_vers(idx)
+    local e = obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates)
+    local c = DF.etoiles[idx]
+    if e ~= nil and math.abs(e.oHomeX - c[1]) < 60 and math.abs(e.oHomeY - c[2]) < 60 and math.abs(e.oHomeZ - c[3]) < 60 then
+        if not etoileVue then log(string.format("  (l'etoile %d vole vers %d %d %d)", idx, c[1], c[2], c[3])) end
+        etoileVue = true
+    end
+    return etoileVue
+end
+local function dans_chapiteau() return dans(LEVEL_FETE, 2)() end
 local function etoile_fete(nom, idx, cours, bit)
     local e = DF.etoiles[idx]
     ajouter("fete : etoile " .. nom .. " -> retour a la mairie", function() return placer(e[1], e[2], e[3], 0, ACT_FREEFALL) end,
@@ -1012,15 +1024,17 @@ ajouter("fete : une nacelle de la grande roue emporte Mario", plateforme_porte("
         local p = m.marioObj.platform
         return timer > 150 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("nacelle_geo")) ~= 0
     end, 300)
-etoile_fete("au sommet de la grande roue", 0, COURSE_VCUTM, 4)
-retour_fete("pour le manege")
 ajouter("fete : un cheval de bois emporte Mario", plateforme_porte("cheval_bois_geo"), function()
         local m = gMarioStates[0]
         local p = m.marioObj.platform
         return timer > 90 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("cheval_bois_geo")) ~= 0
     end, 300)
-etoile_fete("sur le toit du manege", 1, COURSE_VCUTM, 5)
-retour_fete("pour le marteau")
+ajouter("fete : plus d'etoile posee au sommet de la roue, ni sur le manege, ni au grand huit", function() return true end, function()
+        local n = 0
+        local o = obj_get_first_with_behavior_id(id_bhvStar)
+        while o ~= nil do n = n + 1; o = obj_get_next_with_same_behavior_id(o) end
+        return n == 1          -- (seulement celle du palais des glaces)
+    end, 60)
 ajouter("fete : marteau de force, petite chute : pas de cloche", function()
         local c = DF.marteau.coussin
         placer(c[1], 500, c[3], 0, ACT_FREEFALL)
@@ -1039,15 +1053,19 @@ ajouter("fete : Mario grimpe au mat de la tour du forain", function()
         if m.action == ACT_TOP_OF_POLE then pousser = nil end
         return m.action == ACT_TOP_OF_POLE and m.pos.y > DF.marteau.tour[5]
     end, 900)
-ajouter("fete : marteau de force du haut de la tour -> la cloche sonne, etoile, retour a la mairie", function()
-        pousser = nil
+ajouter("fete : marteau de force du haut de la tour -> la cloche sonne, l'etoile vole au grand huit, retour a la mairie", function()
+        pousser, etoileVue = nil, false
         local c = DF.marteau.coussin
         placer(c[1], DF.marteau.tour[5] + 150, c[3], 0, ACT_FREEFALL)
         set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
         return true
-    end, function() aller_etoile_apparue(); return etoile_fete_sortie(COURSE_VCUTM, 6)() end, 900)
+    end, function()
+        if not etoile_vole_vers(2) then return false end
+        aller_etoile_apparue(); return etoile_fete_sortie(COURSE_VCUTM, 6)()
+    end, 900)
 retour_fete("pour le tape-taupe")
-ajouter("fete : tape-taupe, 15 taupes en 45 s -> etoile, retour a la mairie", function()
+ajouter("fete : tape-taupe, 15 taupes en 45 s -> l'etoile vole au sommet de la roue, retour a la mairie", function()
+        etoileVue = false
         local b = DF.taupes.bouton
         placer(b[1], 400, b[3], 0, ACT_FREEFALL)
         set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
@@ -1059,8 +1077,8 @@ ajouter("fete : tape-taupe, 15 taupes en 45 s -> etoile, retour a la mairie", fu
                 if o.oPosY > 360 then placer(o.oPosX, 520, o.oPosZ, 0, ACT_FREEFALL) break end
             end
         end
-        aller_etoile_apparue()
-        return etoile_fete_sortie(COURSE_WMOTR, 4)()
+        if etoile_vole_vers(3) then aller_etoile_apparue() end
+        return etoileVue and etoile_fete_sortie(COURSE_WMOTR, 4)()
     end, 1800)
 retour_fete("pour les montagnes russes")
 ajouter("fete : montagnes russes, le wagon part avec Mario et monte tout en haut", plateforme_porte("wagon_geo"), function()
@@ -1068,9 +1086,98 @@ ajouter("fete : montagnes russes, le wagon part avec Mario et monte tout en haut
         local p = m.marioObj.platform
         return m.pos.y > 2600 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("wagon_geo")) ~= 0
     end, 1500)
-etoile_fete("des montagnes russes", 4, COURSE_WMOTR, 5)
 retour_fete("pour le palais des glaces")
 etoile_fete("du palais des glaces", 5, COURSE_WMOTR, 6)
+retour_fete("pour le chapiteau")
+ajouter("fete : on entre dans le chapiteau en passant le rideau", function()
+        local r = DF.rideau
+        pousser = { yaw = 0x8000 }
+        return placer(r[1], 0, r[2] + 400, 0x8000, ACT_WALKING)
+    end, function() if dans_chapiteau() then pousser = nil end; return dans_chapiteau() and timer > 30 end, 600)
+ajouter("chapiteau : 3 trapezes et leurs cordes, le canon et son fut, 24 flammes", function() return true end, function()
+        local f = obj_get_first_with_behavior_id(id_bhvCannonBarrel)
+        local n = 0
+        local o = obj_get_first_with_behavior_id(id_bhvFlame)
+        while o ~= nil do n = n + 1; o = obj_get_next_with_same_behavior_id(o) end
+        return #objets_modele(OBJ_LIST_SURFACE, "trapeze_geo") == 3 and #objets_modele(OBJ_LIST_DEFAULT, "trapeze_cordes_geo") == 3
+            and obj_get_first_with_behavior_id(id_bhvCannon) ~= nil and f ~= nil
+            and obj_has_model_extended(f, E_MODEL_CANNON_BARREL) ~= 0 and n == 24
+    end, 120)
+ajouter("chapiteau : Mario grimpe au poteau du mat", function()
+        pousser = { haut = true }
+        return placer(-2700, 300, -850, 0x8000, ACT_FREEFALL)
+    end, function()
+        local m = gMarioStates[0]
+        if m.action == ACT_TOP_OF_POLE then pousser = nil end
+        return m.action == ACT_TOP_OF_POLE and m.pos.y > 2400
+    end, 900)
+ajouter("chapiteau : un trapeze emporte Mario", plateforme_porte("trapeze_geo", nil, 10), function()
+        local m = gMarioStates[0]
+        local p = m.marioObj.platform
+        if TRACE_TRAPEZE and timer % 5 == 0 then
+            local o = objets_modele(OBJ_LIST_SURFACE, "trapeze_geo")[1]
+            log(string.format("    trap t=%d M=%d %d %d act=0x%X sol=%d plat=%s  T=%d %d %d", timer, math.floor(m.pos.x), math.floor(m.pos.y),
+                math.floor(m.pos.z), m.action, math.floor(m.floorHeight), tostring(p ~= nil), math.floor(o.oPosX), math.floor(o.oPosY), math.floor(o.oPosZ)))
+        end
+        return timer > 120 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("trapeze_geo")) ~= 0
+    end, 300)
+local santeAvant = 0
+ajouter("chapiteau : chute dans le filet, de haut -> rebond, sans se faire mal", function()
+        pousser = nil
+        santeAvant = gMarioStates[0].health
+        return placer(-800, 2300, -800, 0, ACT_FREEFALL)
+    end, function()
+        local m = gMarioStates[0]
+        return timer > 40 and m.vel.y > 0 and m.pos.y > DF.filet[5] + 50 and m.health >= santeAvant
+    end, 300)
+ajouter("chapiteau : le rebond du filet ne mene pas aux trapezes", function() return true end, function()
+        local m = gMarioStates[0]
+        if m.pos.y > 2000 then log("  ERREUR : le filet renvoie trop haut") end
+        return timer > 90 and m.pos.y < 1600
+    end, 200)
+etoile_fete("du grand numero de trapeze (la loge)", 0, COURSE_VCUTM, 4)
+ajouter("fete : (on retourne dans le chapiteau) pour l'homme-canon", function() pousser = nil; warp_to_warpnode(LEVEL_FETE, 2, 0, 0x0A); return true end,
+    function() return dans_chapiteau() and timer > 30 end, 600)
+ajouter("chapiteau : Mario saute dans le canon", function()
+        local c = DF.canon.pos
+        return placer(c[1], c[2] + 300, c[3], 0, ACT_FREEFALL)
+    end, function() return gMarioStates[0].action == ACT_IN_CANNON end, 300)
+ajouter("chapiteau : un tir mal vise (droit devant) -> pas d'etoile", function() return true end, function()
+        local m = gMarioStates[0]
+        if m.action == ACT_IN_CANNON and m.actionState == 2 and pousser == nil then
+            m.faceAngle.x = 0x0800
+            pousser = { a = 1 }
+        end
+        return timer > 200 and m.action ~= ACT_SHOT_FROM_CANNON and m.action ~= ACT_IN_CANNON
+            and obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates) == nil
+    end, 400)
+ajouter("chapiteau : tir parfait dans les 3 cerceaux -> l'etoile vole au podium, retour a la mairie", function()
+        pousser, etoileVue = nil, false
+        local c = DF.canon.pos
+        return placer(c[1], c[2] + 300, c[3], 0, ACT_FREEFALL)
+    end, function()
+        local m = gMarioStates[0]
+        if m.action == ACT_IN_CANNON and m.actionState == 2 and pousser == nil then
+            local sol = DF.canon.solution
+            m.faceAngle.x = sol[1]
+            m.marioObj.oMarioCannonInputYaw = ((sol[2] - m.marioObj.oMarioCannonObjectYaw + 0x8000) & 0xFFFF) - 0x8000
+            pousser = { a = 1 }
+        end
+        if etoile_vole_vers(1) then aller_etoile_apparue() end
+        return etoileVue and etoile_fete_sortie(COURSE_VCUTM, 5)()
+    end, 900)
+ajouter("fete : (on retourne dans le chapiteau) pour la sortie", function() pousser = nil; warp_to_warpnode(LEVEL_FETE, 2, 0, 0x0A); return true end,
+    function() return dans_chapiteau() and timer > 30 end, 600)
+ajouter("chapiteau : on ressort par le rideau du sud -> devant le chapiteau", function()
+        pousser = { yaw = 0 }
+        local s = DF.sortie_chapiteau
+        return placer(s[1], 0, s[2] - 500, 0, ACT_WALKING)
+    end, function()
+        local m = gMarioStates[0]
+        local r = DF.rideau
+        if dans_fete() then pousser = nil end
+        return dans_fete() and timer > 30 and math.abs(m.pos.x - r[1]) < 300 and m.pos.z > r[2] + 200 and m.pos.z < r[2] + 800
+    end, 600)
 retour_fete("pour le trampoline et les pieces rouges")
 ajouter("fete : le trampoline fait rebondir Mario", function()
         local t = DF.trampoline
@@ -1084,8 +1191,8 @@ ajouter("fete : 100 pieces -> etoile (carnet), retour a la mairie", function() r
         aller_etoile_apparue()
         return gMarioStates[0].numStars == compteurAvant + 1 and devant_tableau_fete()
     end, 900)
-ajouter("fete : 7 etoiles dans la sauvegarde", function() return true end,
-    function() return compter_bits(ETOILES_DE_LA_FETE) == 7 end, 30)
+ajouter("fete : 6 etoiles dans la sauvegarde (+ celle des 100 pieces, au carnet)", function() return true end,
+    function() return compter_bits(ETOILES_DE_LA_FETE) == 6 end, 30)
 retour_fete("pour la porte")
 ajouter("fete : la grande porte du sud est fermee (on ne sort pas a pied)", function() return placer(0, 0, 7500, 0, ACT_WALKING) end, function()
         local m = gMarioStates[0]

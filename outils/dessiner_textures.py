@@ -1132,6 +1132,17 @@ def f_damier():
     return image(np.where(clair, teinte((240, 200, 70), 8, n), teinte((200, 50, 50), 8, n)))
 
 
+def f_filet():
+    """Le filet de sécurité du chapiteau : mailles de corde claire sur l'ombre de la piste."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((52, 40, 46), 8, bruit(407, 8, 2))
+    for d in (xs + ys, xs - ys + T):
+        corde = (d % 16 < 2)
+        tab[corde] = (226, 214, 180)
+    tab[((xs + ys) % 16 == 0) & ((xs - ys) % 16 == 0)] = (160, 130, 90)
+    return image(tab)
+
+
 def g_tenture():
     """Tenture rouge du musée, à motif de damas."""
     ys, xs = np.mgrid[0:T, 0:T] + 0.5
@@ -1217,6 +1228,7 @@ FETE = {
     "f_toile_bleue": lambda: _rayures((250, 214, 70), (50, 90, 190), 421),
     "f_sciure": f_sciure, "f_bois_peint": f_bois_peint, "f_metal": f_metal, "f_ampoules": f_ampoules,
     "f_miroir": f_miroir, "f_rail": f_rail, "f_graduation": f_graduation, "f_damier": f_damier,
+    "f_filet": f_filet,
 }
 DOSSIER_FETE = os.path.join(RACINE, "levels", "fete")
 LABYRINTHE = {
