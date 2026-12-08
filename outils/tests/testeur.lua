@@ -224,8 +224,9 @@ ajouter("etoile n1 des Iles enregistree", function() return true end, bit_etoile
 ajouter("saut dans le tableau des Iles (2)", function() return placer(-860, 260, -750, 0xC000) end, dans(LEVEL_ILES, 1))
 ajouter("iles : a l'arrivee, Mario est libre tout de suite", function() return true end, function()
         local m = gMarioStates[0]
-        if timer == 20 then m.forwardVel = 30; set_mario_action(m, ACT_WALKING, 0) end
-        return timer > 22 and timer < 50 and m.action == ACT_WALKING and m.forwardVel > 5
+        -- on le lance en marche : s'il n'est pas bloqué par une cinématique d'arrivée, il avance
+        if timer == 20 then libreDepart = { m.pos.x, m.pos.z }; m.forwardVel = 30; set_mario_action(m, ACT_WALKING, 0) end
+        return timer > 22 and libreDepart ~= nil and math.abs(m.pos.x - libreDepart[1]) + math.abs(m.pos.z - libreDepart[2]) > 30
     end, 60)
 ajouter("iles : Start > retour au chateau -> devant le tableau", retour_chateau, devant_galerie(-650, -750), 600)
 ajouter("saut dans le tableau du Glacier", function() return placer(860, 260, -750, 0x4000) end, dans(LEVEL_GLACIER, 1))
