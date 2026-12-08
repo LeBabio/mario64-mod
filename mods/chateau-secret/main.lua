@@ -651,6 +651,29 @@ local function plongeon_update(m)
     return true
 end
 
+-- Ne pas se cogner contre un tableau : quand Mario saute dans un tableau assez vite, le jeu le fait
+-- rebondir contre le mur (« bonk ») avant que le plongeon ne parte. Chaque fichier inscrit ici une
+-- fonction qui dit si Mario est contre un de ses tableaux, là où il y entrerait ; on annule alors le
+-- rebond (Mario reste tourné vers la toile) et le plongeon part normalement.
+TABLEAUX_DEVANT = {}
+local CHOCS_MUR = { [ACT_AIR_HIT_WALL] = true, [ACT_BACKWARD_AIR_KB] = true, [ACT_SOFT_BONK] = true }
+hook_event(HOOK_BEFORE_SET_MARIO_ACTION, function(m, action)
+    if m.playerIndex ~= 0 or not CHOCS_MUR[action] then return nil end
+    if plongeonCommun ~= nil then return 1 end
+    for _, f in ipairs(TABLEAUX_DEVANT) do
+        if f(m) then
+            if action == ACT_AIR_HIT_WALL then
+                -- le jeu a déjà retourné Mario (dos au mur) : on le remet face à la toile
+                local a = (m.faceAngle.y + 0x8000) & 0xFFFF
+                m.faceAngle.y = a >= 0x8000 and a - 0x10000 or a
+            end
+            m.vel.x, m.vel.z, m.forwardVel = 0, 0, 0
+            return 1
+        end
+    end
+    return nil
+end)
+
 ---------------------------------------------------------------------------
 -- Les tableaux de la Grande Galerie
 ---------------------------------------------------------------------------
@@ -677,6 +700,13 @@ local function entrer_tableau(tb)
         warp_to_warpnode(tb.niveau, 1, 0, 0x0A)
     end
 end
+
+table.insert(TABLEAUX_DEVANT, function(m)
+    local np = gNetworkPlayers[0]
+    if np.currLevelNum ~= LEVEL_GALERIE or np.currAreaIndex ~= 1 then return false end
+    local tb = tableau_touche(m)
+    return tb ~= nil and m.numStars >= tb.etoiles
+end)
 
 local function tableaux(m)
     local tb = tableau_touche(m)

@@ -3,13 +3,13 @@
 LABYRINTHE_DONNEES = {
     mobiles = {
         { zone = 5, acteur = "ilot_nuit", centre = { 0, 550, -3600 }, axe = "x", amplitude = 700, periode = 240 },
-        { zone = 5, acteur = "ilot_nuit", centre = { 0, 750, -4700 }, axe = "x", amplitude = 700, periode = 200, phase = 0.5 },
-        { zone = 5, acteur = "ilot_nuit", centre = { 0, 950, -5800 }, axe = "y", amplitude = 450, periode = 180 },
+        { zone = 5, acteur = "ilot_nuit", centre = { 0, 750, -4500 }, axe = "x", amplitude = 700, periode = 200, phase = 0.5 },
+        { zone = 5, acteur = "ilot_nuit", centre = { 0, 950, -5400 }, axe = "y", amplitude = 450, periode = 180 },
         { zone = 7, acteur = "cadre_dore", centre = { 0, 0, -800 }, axe = "x", amplitude = 550, periode = 150 },
         { zone = 7, acteur = "cadre_dore", centre = { 0, 150, -1700 }, axe = "x", amplitude = 550, periode = 150, phase = 0.5 },
         { zone = 7, acteur = "cadre_dore", centre = { 0, 300, -2600 }, axe = "y", amplitude = 300, periode = 120 },
         { zone = 7, acteur = "cadre_dore", centre = { -450, 300, -3500 }, axe = "z", amplitude = 300, periode = 140 },
-        { zone = 7, acteur = "cadre_dore", centre = { 450, 150, -4400 }, axe = "x", amplitude = 450, periode = 110, phase = 0.25 },
+        { zone = 7, acteur = "cadre_dore", centre = { 400, 150, -4400 }, axe = "x", amplitude = 300, periode = 110, phase = 0.25 },
     },
     phare = { bouton = { 600, 3210, -600 }, ilot = { 5200, 350, -4200 } },
     pinceaux = {
@@ -36,7 +36,7 @@ LABYRINTHE_DONNEES = {
         { zone = 4, mode = "mur", axe = "x", plan = 2300, sens = -1, u0 = 2900, u1 = 3300, v0 = 250, v1 = 730, dest = 1 },
         { zone = 5, mode = "mur", axe = "z", plan = -1190, sens = 1, u0 = -2390, u1 = -2010, v0 = 280, v1 = 740, dest = 4 },
         { zone = 5, mode = "mur", axe = "z", plan = -790, sens = 1, u0 = 4110, u1 = 4490, v0 = 680, v1 = 1140, dest = 1 },
-        { zone = 5, mode = "mur", axe = "z", plan = -8940, sens = 1, u0 = -210, u1 = 210, v0 = 1780, v1 = 2300, dest = 6 },
+        { zone = 5, mode = "mur", axe = "z", plan = -8240, sens = 1, u0 = -210, u1 = 210, v0 = 1780, v1 = 2300, dest = 6 },
         { zone = 6, mode = "mur", axe = "z", plan = -3200, sens = 1, u0 = 1450, u1 = 1950, v0 = 2350, v1 = 2950, dest = 3 },
         { zone = 6, mode = "mur", axe = "x", plan = 2650, sens = -1, u0 = -350, u1 = 350, v0 = 640, v1 = 1440, dest = 2 },
         { zone = 6, mode = "ramper", axe = "z", plan = 3200, sens = -1, u0 = 2125, u1 = 2275, v0 = 30, v1 = 150, dest = 7 },

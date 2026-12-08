@@ -759,6 +759,10 @@ def gorges(z):
     DONNEES["panneau_gorges"] = (420, GS + 300)
     z.objets.append(obj("E_MODEL_TOAD", -620, 0, GS + 400, "bhvToadMessage", 134 << 24, 180))   # le Toad du pont
     DONNEES["cascade_grotte"] = ((TX0 + TX1) // 2, TY0, -3000)
+    # La grotte est sous le lit de la rivière : pour le moteur, l'eau d'une boîte descend jusqu'en bas.
+    # Le Lua (HOOK_ON_FIND_WATER_LEVEL) enlève la rivière quand Mario est sous son lit, sauf le bassin.
+    DONNEES["grotte_eau"] = {"zone": (CX0, CX1, CZ0, GN), "y_max": -150,
+                             "bassin": (bx0, bx1, bz0, bz1), "bassin_y": TY0 - 60}
 
 
 def foret(z):

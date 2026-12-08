@@ -629,6 +629,21 @@ ajouter("route : avec 30 etoiles, le portail mene a la Grand-Route", function()
         if dans_route(1)() then pousser = nil end
         return dans_route(1)() and m.pos.z > 13000
     end, 600)
+-- Sous la cascade : depuis la planche, Mario entre à pied dans la grotte (sans être emporté)
+ajouter("route : de la planche, Mario passe sous la cascade jusqu'a la grotte", function()
+        pousser = { yaw = 0x8000 }
+        return placer(4100, -1000, -2600, 0x8000, ACT_IDLE)
+    end, function()
+        local m = gMarioStates[0]
+        if dans_route(1)() and m.pos.z < -3400 and m.pos.y > -1100 and m.pos.y < -900 and au_sol() and (m.action & ACT_GROUP_MASK) ~= ACT_GROUP_SUBMERGED then pousser = nil; return true end
+        return false
+    end, 300)
+ajouter("route : dans la grotte, le bassin reste de l'eau (on y nage)", function()
+        return placer(4300, -1400, -4600, 0, ACT_WATER_IDLE)
+    end, function()
+        local m = gMarioStates[0]
+        return timer > 40 and (m.action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED and m.pos.y < -1050 and m.pos.y > -2000
+    end, 200)
 -- Le robot parcourt tout le chemin de la Grand-Route, du Relais au rempart de Bourg-Champignon,
 -- avec les trois rampes du col (en évitant les Thwomps) : il signale chaque collision ratée.
 ajouter("route : robot sur tout le chemin, jusqu'au rempart", lancer_parcours("chemin de la Grand-Route", {
@@ -886,6 +901,10 @@ ajouter("village : attaque au sol sur la vanne -> l'eau baisse", function()
         return e ~= nil and e.oPosY <= -2440
     end, 900)
 etoile_village("de la citerne (egouts)", 0, -2260, -7750, COURSE_PSS, 4)
+ajouter("village : citerne videe, la derniere marche est juste au-dessus de l'eau", function() return true end, function()
+        local y = find_floor_height(1600, -2300, -9250)
+        return math.abs(y + 2420) < 5
+    end, 30)
 ajouter("village : egouts -> dehors", porte_noeud(0x0A), dans_village(1), 600)
 ajouter("village : Start > Quitter le niveau (vers le chateau) -> debut du village", function()
         placer(2000, 0, 0, 0, ACT_IDLE)
@@ -1030,6 +1049,23 @@ ajouter("fete : Start > Quitter le niveau -> devant le tableau de la Fete", func
         local m = gMarioStates[0]
         return dans_village(3)() and math.abs(m.pos.x + 1300) < 300 and math.abs(m.pos.z - 700) < 300
     end, 600)
+-- Sauter vite dans un tableau : Mario ne doit pas rebondir contre le mur avant d'y entrer.
+chocsMur = 0
+hook_event(HOOK_ON_SET_MARIO_ACTION, function(m)
+    if m.playerIndex == 0 and (m.action == ACT_AIR_HIT_WALL or m.action == ACT_BACKWARD_AIR_KB or m.action == ACT_SOFT_BONK) then
+        chocsMur = chocsMur + 1
+    end
+end)
+ajouter("tableaux : saut rapide dans le tableau de la Fete, sans se cogner", function()
+        local m = gMarioStates[0]
+        chocsMur = 0
+        placer(-1450, 0, 700, 0xC000, ACT_IDLE)
+        set_mario_action(m, ACT_JUMP, 0)
+        m.forwardVel = 40
+        return true
+    end, function() return dans_fete() and timer > 20 and chocsMur == 0 end, 400)
+ajouter("tableaux : (retour a la mairie)", function() warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0C); return true end,
+    function() return dans_village(3)() end, 600)
 sauter_dans("tableaux : le tableau du chateau mene au Salon des Voyageurs", -1740, 400, -700, LEVEL_ANNEXES, 2)
 ajouter("tableaux : le salon s'ouvre sur le chateau", porte_noeud(0x0A), dans(LEVEL_CASTLE, 2), 600)
 ajouter("tableaux : retour a la mairie, devant la Galerie sans fin", function() warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0D); return true end,
@@ -1068,6 +1104,9 @@ ajouter("galerie : dunes, attaque au sol sur le tableau couche -> la Crypte", fu
     end, dans_galerie(8), 600)
 etoile_galerie("du sarcophage (crypte)", 8, 0, 550, -4600)
 sauter_dans("galerie : crypte -> les Dunes", 0, 400, 840, LEVEL_LABYRINTHE, 3)
+ajouter("galerie : dunes, Mario grimpe le mat de l'obelisque jusqu'en haut", function()
+        pousser = { haut = true }; return placer(4200, 300, -975, 0x8000, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return m.action == ACT_TOP_OF_POLE and m.pos.y > 2300 end, 900)
 sauter_dans("galerie : dunes, sur l'obelisque -> la Marine", 4200, 2700, -1360, LEVEL_LABYRINTHE, 2)
 sauter_dans("galerie : marine, le rocher de la plage -> le Vestibule", 1600, 400, 1160, LEVEL_LABYRINTHE, 1)
 sauter_dans("galerie : vestibule -> les Dunes (encore)", 0, 400, -2140, LEVEL_LABYRINTHE, 3)
@@ -1078,7 +1117,7 @@ ajouter("galerie : cimes, saut dans le tableau du plafond (grotte) -> la Nuit", 
         gMarioStates[0].vel.y = 30
         return true
     end, dans_galerie(5), 400)
-sauter_dans("galerie : nuit, tout au bout -> l'Atelier", 0, 1900, -8880, LEVEL_LABYRINTHE, 6)
+sauter_dans("galerie : nuit, tout au bout -> l'Atelier", 0, 1900, -8180, LEVEL_LABYRINTHE, 6)
 ajouter("galerie : atelier, le manche du pinceau geant s'attrape (mat)", function()
         return placer(3050, 900, -2750 + 60, 0x8000, ACT_FREEFALL) end, function()
         return dans_galerie(6)() and (gMarioStates[0].action & ACT_FLAG_ON_POLE) ~= 0 end, 200)

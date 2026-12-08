@@ -14,6 +14,7 @@ ROUTE_DONNEES = {
     etoile_rouges = { -900, 300, -7000 },
     etoile_tour = { -3000, 4160, -13000 },
     fermier = { -2300, 0, 900 },
+    grotte_eau = { zone = { 3300, 5300, -5300, -2800 }, y_max = -150, bassin = { 3800, 4800, -5000, -4150 }, bassin_y = -1060 },
     moulin = { moyeu = { 4640, 1700, 6000 }, rayon = 1150, periode = 660 },
     panneau_ferme = { -500, 1400 },
     panneau_foret = { 750, -3600 },

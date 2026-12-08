@@ -1107,7 +1107,7 @@ def zone_egouts():
     y = Y_QUAIS - 220
     zz = iz1 - 500
     marches = []
-    while y > FOND_CITERNE + 300:
+    while y > FOND_CITERNE + 150:        # (la dernière marche à 180 du fond : on y remonte d'un saut)
         z.quads += bloc(ix1 - 400, ix1, y - 60, y, zz - 220, zz, P, dessous=True)
         marches.append((ix1 - 200, y, zz - 110))
         y -= 200

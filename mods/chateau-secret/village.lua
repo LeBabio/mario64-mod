@@ -78,7 +78,7 @@ local function regler_etoiles()
             local idx = (o.oBehParams >> 24) & 0xFF
             if ETOILES_VILLAGE[idx] ~= nil then
                 local voulu = etoile_village_trouvee(idx) and E_MODEL_TRANSPARENT_STAR or E_MODEL_STAR
-                if not obj_has_model_extended(o, voulu) then obj_set_model_extended(o, voulu) end
+                if obj_has_model_extended(o, voulu) == 0 then obj_set_model_extended(o, voulu) end
             end
             o = obj_get_next_with_same_behavior_id(o)
         end

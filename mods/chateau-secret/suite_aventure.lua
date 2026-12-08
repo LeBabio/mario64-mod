@@ -78,7 +78,7 @@ local function regler_etoiles()
             local idx = (o.oBehParams >> 24) & 0xFF
             if ETOILES_ROUTE[idx] ~= nil then
                 local voulu = etoile_route_trouvee(idx) and E_MODEL_TRANSPARENT_STAR or E_MODEL_STAR
-                if not obj_has_model_extended(o, voulu) then obj_set_model_extended(o, voulu) end
+                if obj_has_model_extended(o, voulu) == 0 then obj_set_model_extended(o, voulu) end
             end
             o = obj_get_next_with_same_behavior_id(o)
         end
@@ -452,6 +452,21 @@ local function torrent_update(m)
     end
 end
 
+-- La grotte de la cascade est sous le lit de la rivière : pour le moteur, l'eau d'une boîte
+-- descend jusqu'en bas, Mario y nageait et remontait à travers la roche jusqu'à la rivière.
+-- Sous le lit, il n'y a donc plus que l'eau du bassin de la grotte.
+hook_event(HOOK_ON_FIND_WATER_LEVEL, function(x, z, niveau)
+    local np = gNetworkPlayers[0]
+    if np.currLevelNum ~= LEVEL_ROUTE or np.currAreaIndex ~= 1 then return nil end
+    local G = D.grotte_eau
+    if G == nil or gMarioStates[0].pos.y > G.y_max then return nil end
+    local c = G.zone
+    if x < c[1] or x > c[2] or z < c[3] or z > c[4] then return nil end
+    local b = G.bassin
+    if x > b[1] and x < b[2] and z > b[3] and z < b[4] then return G.bassin_y end
+    return gLevelValues.floorLowerLimit
+end)
+
 local function panneaux(m)
     for i, p in ipairs(PANNEAUX) do
         local d = (m.pos.x - p[1][1]) ^ 2 + (m.pos.z - p[1][2]) ^ 2
@@ -480,11 +495,18 @@ local function rebonds(m, precedente)
     son(m, SOUND_GENERAL_BOING1)
 end
 
-local function tableau_verger(m)
+local function devant_verger(m)
     local tb = D.tableau_verger
     local devant = m.pos.z - tb.mur
-    if devant > -20 and devant < 70 and math.abs(m.pos.x - tb.centre) < 180 and m.pos.y + 150 > tb.bas and m.pos.y < tb.haut
-        and (m.action & ACT_FLAG_AIR) ~= 0 then                   -- on saute dedans
+    return devant > -20 and devant < 70 and math.abs(m.pos.x - tb.centre) < 180 and m.pos.y + 150 > tb.bas
+        and m.pos.y < tb.haut and (m.action & ACT_FLAG_AIR) ~= 0                   -- on saute dedans
+end
+table.insert(TABLEAUX_DEVANT, function(m)
+    local np = gNetworkPlayers[0]
+    return np.currLevelNum == LEVEL_ROUTE and np.currAreaIndex == 2 and devant_verger(m)
+end)
+local function tableau_verger(m)
+    if devant_verger(m) then
         plonger_dans(m, function() warp_to_warpnode(LEVEL_ROUTE, 3, 0, 0x0A) end)
     end
 end

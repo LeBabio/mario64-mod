@@ -143,7 +143,7 @@ function regler_etoiles_carnet(t)
             local e = t[(o.oBehParams >> 24) & 0xFF]
             if e ~= nil then
                 local voulu = etoile_trouvee(e) and E_MODEL_TRANSPARENT_STAR or E_MODEL_STAR
-                if not obj_has_model_extended(o, voulu) then obj_set_model_extended(o, voulu) end
+                if obj_has_model_extended(o, voulu) == 0 then obj_set_model_extended(o, voulu) end
             end
             o = obj_get_next_with_same_behavior_id(o)
         end
@@ -276,6 +276,24 @@ local function aller_zone(dest)
     end
     return function() warp_to_warpnode(LEVEL_LABYRINTHE, dest, 0, 0x0A) end
 end
+-- (pour ne pas se cogner contre les tableaux : main.lua)
+table.insert(TABLEAUX_DEVANT, function(m)
+    local niv, zone = niveau_zone()
+    if niv == LEVEL_VILLAGE and zone == 3 then
+        for _, t in ipairs(TABLEAUX_MAIRIE) do
+            if touche_tableau(m, t) then return true end
+        end
+    elseif niv == LEVEL_ANNEXES and zone == 2 then
+        return touche_tableau(m, TABLEAU_SALON)
+    elseif niv == LEVEL_LABYRINTHE then
+        for _, t in ipairs(DL.tableaux) do
+            if t.zone == zone and touche_tableau(m, t) then return true end
+        end
+        return zone == 1 and pinceaux_nombre() >= 5 and touche_tableau(m, TOILE_PEINTE)
+    end
+    return false
+end)
+
 local function tableaux_labyrinthe(m, zone)
     for _, t in ipairs(DL.tableaux) do
         if t.zone == zone and touche_tableau(m, t) then

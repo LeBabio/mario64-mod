@@ -343,7 +343,7 @@ def vide_mortel(x0, x1, z0, z1, y=-4500):
 def mode_tex(tex):
     """Les carreaux des tableaux ne se répètent pas (G_TX_CLAMP) : sinon le filtrage mélange le
     bord d'un carreau avec le bord opposé, et les coutures dessinent une croix sur l'image."""
-    return "G_TX_CLAMP | G_TX_NOMIRROR" if tex.startswith("tableau_") else "G_TX_WRAP | G_TX_NOMIRROR"
+    return "G_TX_CLAMP | G_TX_NOMIRROR" if "tableau_" in tex else "G_TX_WRAP | G_TX_NOMIRROR"   # (aussi act_tableau_*)
 
 
 def _morceau_tableau(axe, fixe, n, pts, horiz, hmin, largeur, col, ya, yb, tex):
@@ -467,6 +467,11 @@ def placer_local(quads, cx, base, cz, cote):
 # ---------------------------------------------------------------------------
 
 def obj(modele, x, y, z, comportement, param=0, angle=0):
+    if comportement == "bhvPoleGrabbing" and (param >> 16) > 255:
+        # la hauteur d'un mât est rangée sur un octet (en dizaines) : au plus 2550. Au-delà, elle
+        # repartait de 0 (mât de 0 de haut : impossible de s'y accrocher). On monte le pied du mât.
+        y += ((param >> 16) - 255) * 10
+        param = (param & 0xFFFF) | (255 << 16)
     return "OBJECT(%s, %d, %d, %d, 0, %d, 0, 0x%08X, %s)," % (modele, x, y, z, angle, param, comportement)
 
 

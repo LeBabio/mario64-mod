@@ -70,7 +70,7 @@ const LevelScript level_fete_entry[] = {
 		OBJECT(E_MODEL_YELLOW_COIN, 4800, 60, -4200, 0, 0, 0, 0x00000000, bhvYellowCoin),
 		OBJECT(E_MODEL_YELLOW_COIN, 5650, 60, -3972, 0, 0, 0, 0x00000000, bhvYellowCoin),
 		OBJECT(E_MODEL_YELLOW_COIN, 6272, 60, -3350, 0, 0, 0, 0x00000000, bhvYellowCoin),
-		OBJECT(MODEL_NONE, -840, 0, -5200, 0, 0, 0, 0x010E0000, bhvPoleGrabbing),
+		OBJECT(MODEL_NONE, -840, 150, -5200, 0, 0, 0, 0x00FF0000, bhvPoleGrabbing),
 		OBJECT(E_MODEL_RED_COIN, -1100, 2660, -5200, 0, 0, 0, 0x00000000, bhvRedCoin),
 		OBJECT(E_MODEL_TOAD, -1350, 0, -4700, 0, 200, 0, 0x9F000000, bhvToadMessage),
 		OBJECT(E_MODEL_RED_COIN, 1200, 310, -6200, 0, 0, 0, 0x00000000, bhvRedCoin),

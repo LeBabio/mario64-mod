@@ -398,10 +398,31 @@ def zone_cimes():
         y0 = y1
     c = math.cos(math.pi / 16)
     f0, f1, f2, f3 = (int(r * c) for (r, _) in etages)
-    z.quads += rampe_pleine(mx + f0, mx + f0 + 400, mz, mz + 1300, 600, 0, "z", 0, N, RG)          # est
-    z.quads += rampe_pleine(mx - f1 - 300, mx - f1, mz + 100, mz + 1150, 1200, 600, "z", 600, N, RG)   # ouest
-    z.quads += rampe_pleine(mx, mx + 1000, mz - f2 - 280, mz - f2, 1800, 1200, "x", 1200, N, RG)   # nord
-    z.quads += rampe_pleine(mx - 880, mx, mz + f3, mz + f3 + 260, 1800, 2400, "x", 1800, N, RG)    # sud
+    # Chaque rampe longe la face plate d'un étage et monte jusqu'à un palier, à la hauteur de l'étage
+    # du dessus et collé contre sa face : on arrive sur le palier puis on passe sur l'étage (avant, la
+    # rampe s'arrêtait en l'air au bout, contre le mur). Les faces cachées (palier contre la rampe,
+    # palier contre l'étage) sont retirées.
+    #   (rampe, palier (x0, x1, z0, z1, bas, haut), faces du palier à retirer, face de la rampe à retirer)
+    rampes = [
+        ((mx + f0, mx + f0 + 400, mz, mz + 1300, 600, 0, "z", 0),
+         (mx + f0, mx + f0 + 400, mz - 450, mz, 0, 600), (("z", mz), ("x", mx + f0)), ("z", mz)),            # est
+        ((mx - f1 - 300, mx - f1, mz + 100, mz + 1150, 1200, 600, "z", 600),
+         (mx - f1 - 300, mx - f1, mz - 350, mz + 100, 600, 1200), (("z", mz + 100), ("x", mx - f1)), ("z", mz + 100)),  # ouest
+        ((mx, mx + 1000, mz - f2 - 280, mz - f2, 1800, 1200, "x", 1200),
+         (mx - 260, mx, mz - f2 - 280, mz - f2, 1200, 1800), (("x", mx), ("z", mz - f2)), ("x", mx)),        # nord
+        ((mx - 880, mx, mz + f3, mz + f3 + 260, 1800, 2400, "x", 1800),
+         (mx, mx + 150, mz + f3, mz + f3 + 260, 1800, 2400), (("x", mx), ("z", mz + f3)), ("x", mx)),        # sud (face du sommet : x de -156 à 156)
+    ]
+
+    def sur_plan(q, plan):
+        axe, v = plan
+        k = 0 if axe == "x" else 2
+        return all(c[k] == v for c in q.coins)
+
+    for (r, (px0, px1, pz0, pz1, pb, ph), faces_palier, face_rampe) in rampes:
+        z.quads += [q for q in rampe_pleine(*r, N, RG) if not sur_plan(q, face_rampe)]
+        z.quads += [q for q in bloc(px0, px1, pb, ph, pz0, pz1, N, tex_cote=RG)
+                    if not any(sur_plan(q, f) for f in faces_palier)]
     # le sommet : un drapeau, le tableau des Dunes
     z.quads += non_solide(bloc(mx + 400, mx + 420, 2400, 3000, mz - 10, mz + 10, R("bois")))
     z.quads += G._deux_faces([(mx + 420, 2780, mz), (mx + 700, 2800, mz), (mx + 700, 2980, mz), (mx + 420, 3000, mz)],
@@ -460,32 +481,34 @@ def zone_nuit():
     f = stele(z, -2200, -1250, 200, 380, 460, L("nuit"), "N")
     tableau_mur(z, "N", f, -2200, 280, 4, 380, 460)                # -> les Cimes
     # vers l'est : un peu plus loin, le Vestibule
-    for (x, y, zz) in ((1200, 150, -300), (2200, 300, -700), (3200, 450, -400)):
+    # (avant : trois îlots avec 450 de vide entre eux, en montant : trop loin. Maintenant quatre îlots,
+    # environ 150 à 200 de vide entre chacun)
+    EST = ((1150, 100, -250), (1900, 200, -450), (2650, 300, -550), (3400, 450, -500))
+    for (x, y, zz) in EST:
         ilot(z, x, y, zz, 300)
     ilot(z, 4300, 600, -500, 500)
     f = stele(z, 4300, -850, 600, 380, 460, L("nuit"), "N")
     tableau_mur(z, "N", f, 4300, 680, 1, 380, 460)                 # -> le Vestibule
     # vers le nord : la grande traversée, avec des îlots qui bougent (Lua), jusqu'à l'Atelier
-    pas = [(0, 200, -1500), (0, 400, -2500)]
-    for p in pas:
+    # Chaque saut : au plus 300 de vide et 200 de montée (les îlots mobiles : quand ils passent au
+    # plus près). Les îlots mobiles font 320 de rayon.
+    for p in ((0, 150, -1250), (0, 300, -2000), (0, 450, -2750)):
         ilot(z, *p, r=300)
     DONNEES["mobiles"] += [
         {"zone": 5, "acteur": "ilot_nuit", "centre": (0, 550, -3600), "axe": "x", "amplitude": 700, "periode": 240},
-        {"zone": 5, "acteur": "ilot_nuit", "centre": (0, 750, -4700), "axe": "x", "amplitude": 700, "periode": 200, "phase": 0.5},
-        {"zone": 5, "acteur": "ilot_nuit", "centre": (0, 950, -5800), "axe": "y", "amplitude": 450, "periode": 180},
+        {"zone": 5, "acteur": "ilot_nuit", "centre": (0, 750, -4500), "axe": "x", "amplitude": 700, "periode": 200, "phase": 0.5},
+        {"zone": 5, "acteur": "ilot_nuit", "centre": (0, 950, -5400), "axe": "y", "amplitude": 450, "periode": 180},
     ]
-    ilot(z, 0, 1300, -6900, 350)
-    ilot(z, -900, 1500, -7700, 300)
-    ilot(z, 0, 1700, -8600, 650)
-    f = stele(z, 0, -9000, 1700, 420, 520, L("nuit"), "N")
+    ilot(z, 0, 1300, -6250, 350)
+    ilot(z, -600, 1500, -7000, 350)
+    ilot(z, 0, 1700, -7900, 650)
+    f = stele(z, 0, -8300, 1700, 420, 520, L("nuit"), "N")
     tableau_mur(z, "N", f, 0, 1780, 6, 420, 520)                   # -> l'Atelier
-    # la lune (à côté du chemin) : un pinceau dessus
-    # (avant, le dernier saut était de +200 sur plus de 500 de vide : impossible, même en saut en
-    # longueur. Maintenant : îlot 1300 -> îlot 1450 -> lune 1600, deux sauts simples)
+    # la lune (à côté du chemin, depuis l'îlot de 1300) : un pinceau dessus, deux petits îlots pour y aller
     z.quads += prisme(2600, -5500, 700, 1400, 1600, R("or"), n=16, dessous=True)
     z.quads += prisme(2600, -5500, 500, 1200, 1400, R("or"), n=16, dessous=True)
-    ilot(z, 1400, 1300, -5900, 220)
-    ilot(z, 1750, 1450, -6150, 180)
+    ilot(z, 900, 1400, -6150, 250)
+    ilot(z, 1550, 1500, -5900, 200)
     pinceau(z, 2600, 1720, -5500)
     # des étoiles (décor, loin)
     rnd = random.Random(64)
@@ -497,8 +520,9 @@ def zone_nuit():
         z.quads += non_solide(bloc(int(x - s), int(x + s), int(y - s), int(y + s), int(zz - s), int(zz + s), R("or"),
                                    dessous=True))
     cercle_pieces(z, 0, 60, 0, 450, 6)
-    ligne_pieces(z, (1200, 210, -300), (3200, 510, -400), 3)
-    ligne_pieces(z, (0, 1360, -6900), (0, 1760, -8400), 4)
+    for (x, y, zz) in EST[::2]:
+        piece_j(z, x, y + 60, zz)
+    ligne_pieces(z, (0, 1360, -6250), (0, 1760, -7700), 4)
     z.objets.append(obj("E_MODEL_BOO", 2000, 600, -2500, "bhvBoo"))
     z.objets.append(obj("E_MODEL_BOO", -1500, 1200, -6000, "bhvBoo"))
     return z
@@ -602,7 +626,7 @@ def zone_chef():
         {"zone": 7, "acteur": "cadre_dore", "centre": (0, 150, -1700), "axe": "x", "amplitude": 550, "periode": 150, "phase": 0.5},
         {"zone": 7, "acteur": "cadre_dore", "centre": (0, 300, -2600), "axe": "y", "amplitude": 300, "periode": 120},
         {"zone": 7, "acteur": "cadre_dore", "centre": (-450, 300, -3500), "axe": "z", "amplitude": 300, "periode": 140},
-        {"zone": 7, "acteur": "cadre_dore", "centre": (450, 150, -4400), "axe": "x", "amplitude": 450, "periode": 110, "phase": 0.25},
+        {"zone": 7, "acteur": "cadre_dore", "centre": (400, 150, -4400), "axe": "x", "amplitude": 300, "periode": 110, "phase": 0.25},   # (bord à 980 : ne rentre plus dans le mur à 1000)
     ]
     # les tableaux de la galerie (de simples décors : tous les tableaux du labyrinthe)
     for k, nom in enumerate(("marine", "dunes", "cimes", "nuit", "atelier", "crypte")):

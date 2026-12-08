@@ -63,6 +63,12 @@ local function devant(m, t)
     return (m.action & ACT_FLAG_AIR) ~= 0       -- comme les vrais tableaux : on saute dedans
 end
 
+table.insert(TABLEAUX_DEVANT, function(m)
+    local niv, zone = lieu()
+    return niv == LEVEL_CASTLE and zone == 2 and repit == 0
+        and (devant(m, TABLEAUX.nuit) or devant(m, TABLEAUX.gauche) or devant(m, TABLEAUX.droite))
+end)
+
 local function tableaux_chateau(m)
     if repit > 0 then repit = repit - 1; return end
     if devant(m, TABLEAUX.nuit) then

@@ -277,11 +277,15 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== village, zone 4 : 568 triangles (400 solides)
+== village, zone 4 : 580 triangles (412 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
--- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 4 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+   x 1400 z -9350 : sol fire_09005800 à -2600, plafond r_pierre à -2480
+   x 1400 z -9200 : sol fire_09005800 à -2600, plafond r_pierre à -2480
+   x 1600 z -9350 : sol fire_09005800 à -2600, plafond r_pierre à -2480
+   x 1600 z -9200 : sol fire_09005800 à -2600, plafond r_pierre à -2480
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
 -- 0 murs à une seule face (Mario les traverse par derrière)
 -- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
