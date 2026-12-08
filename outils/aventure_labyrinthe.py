@@ -421,8 +421,9 @@ def zone_cimes():
         return all(c[k] == v for c in q.coins)
 
     for (r, (px0, px1, pz0, pz1, pb, ph), faces_palier, face_rampe) in rampes:
-        z.quads += [q for q in rampe_pleine(*r, N, RG) if not sur_plan(q, face_rampe)]
-        z.quads += [q for q in bloc(px0, px1, pb, ph, pz0, pz1, N, tex_cote=RG)
+        # (flancs en neige : en roche, comme la montagne, la rampe pleine avait l'air d'une feuille collée au rocher)
+        z.quads += [q for q in rampe_pleine(*r, N, N) if not sur_plan(q, face_rampe)]
+        z.quads += [q for q in bloc(px0, px1, pb, ph, pz0, pz1, N, tex_cote=N)
                     if not any(sur_plan(q, f) for f in faces_palier)]
     # le sommet : un drapeau, le tableau des Dunes
     z.quads += non_solide(bloc(mx + 400, mx + 420, 2400, 3000, mz - 10, mz + 10, R("bois")))

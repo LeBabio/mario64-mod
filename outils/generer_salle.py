@@ -181,8 +181,18 @@ class Quad:
 
     def ordonnes(self):
         a, b, c, d = self.coins
-        # Même convention que SM64 : normale = (b - a) x (c - b)
-        if _dot(_cross(_sub(b, a), _sub(c, b)), self.normale) < 0:
+        # Même convention que SM64 : normale = (b - a) x (c - b). Le sens se lit sur tout le contour
+        # (méthode de Newell) : un « rectangle » à deux coins confondus (un triangle, comme le flanc
+        # d'une rampe) a (b - a) x (c - b) nul, et gardait alors son sens au hasard (face à l'envers,
+        # invisible de dehors, mur qui ne bloque pas du bon côté).
+        pts = (a, b, c, d)
+        n = [0.0, 0.0, 0.0]
+        for i in range(4):
+            p, q = pts[i], pts[(i + 1) % 4]
+            n[0] += (p[1] - q[1]) * (p[2] + q[2])
+            n[1] += (p[2] - q[2]) * (p[0] + q[0])
+            n[2] += (p[0] - q[0]) * (p[1] + q[1])
+        if _dot(n, self.normale) < 0:
             a, b, c, d = d, c, b, a
         return a, b, c, d
 
