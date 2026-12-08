@@ -507,7 +507,7 @@ local function tableau_verger(m)
     end
 end
 
-ETOILES_PORTAIL_ROUTE = 30
+ETOILES_PORTAIL_ROUTE = 0      -- (ouvert : seules la Grande Galerie, la cour et la mairie demandent des étoiles)
 
 local passage = 0
 local function passages(m, niv, zone)

@@ -27,6 +27,7 @@ VILLAGE_DONNEES = {
     pecheur = { 5850, 0, -2000 },
     ponton_nord = { 5850, 0, -2000 },
     ponton_sud = { 6350, 0, 2000 },
+    porte_mairie = { 0, 0, 200 },
     porte_nord = { 0, 0, -7000 },
     porte_sud = { 0, 0, 7750 },
     ramoneur = { -4400, 1704, -4100 },

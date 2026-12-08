@@ -124,6 +124,14 @@ TEXTURES_ACTEURS = {
     "act_fou_poutre":  ("wagon_fou", "m_poutre.rgba16", 64, 64),
     "act_fou_cristal": ("wagon_fou", "m_cristal_rose.rgba16", 64, 64),
     "act_fou_charbon": ("wagon_fou", "m_charbon.rgba16", 64, 64),
+    "act_trappe_dalles": ("trappe_hall", "c_dalles.rgba16", 64, 64),
+    "act_coffre_bois": ("coffre", "c_planches.rgba16", 64, 64),
+    "act_coffre_or":   ("coffre", "r_or.rgba16", 64, 64),
+    "act_couvercle_bois": ("couvercle", "c_planches.rgba16", 64, 64),
+    "act_couvercle_or":   ("couvercle", "r_or.rgba16", 64, 64),
+    "act_plaque_1":  ("plaque_1", "plaque_1.rgba16", 64, 32),
+    "act_plaque_15": ("plaque_15", "plaque_15.rgba16", 64, 32),
+    "act_plaque_30": ("plaque_30", "plaque_30.rgba16", 64, 32),
 }
 for _nom, (_chemin, _l, _h) in TEXTURES_PERSO.items():
     TAILLES_TEX[_nom] = (_l, _h)
@@ -340,6 +348,12 @@ def bloc(x0, x1, y0, y1, z0, z1, texture=None, dessous=False, surface="SURFACE_D
     if dessous:
         q += rect("y", y0, x0, x1, z0, z1, (0, -1, 0), tex_dessous or tc)
     return q
+
+
+def non_solide(quads):
+    for q in quads:
+        q.solide = False
+    return quads
 
 
 def vide_mortel(x0, x1, z0, z1, y=-4500):
@@ -855,36 +869,74 @@ def _nettoyer_ancien_format(nom):
 RETOUR_CHATEAU = "WARP_NODE(0x0A, LEVEL_CASTLE, 0x01, 0x03, WARP_NO_CHECKPOINT),"
 
 def salle_secrete():
-    """Salle cachée sous le hall : une ascension de plateformes jusqu'à une
-    étoile, et 8 pièces rouges qui font apparaître une seconde étoile.
-    Étoiles : bits 5 et 6 des étoiles secrètes du château."""
+    """Le cachot sous le hall : on y tombe par la trappe de l'emblème (3 pilonnages, cachot.lua).
+    Un coffre qui mord garde l'étoile (bit 5 des étoiles secrètes du château) ; un vieux Toad est
+    enfermé dans la cellule voisine, derrière des barreaux ; une corde pend du puits de la trappe
+    pour remonter dans le hall."""
     _nettoyer_ancien_format("salle_secrete")
-    z = Zone(1, spawn=(0, 0, 1000, 180), noeud_test=0x0A)   # 0x0A : utilisé par warp_to_level()
-    z.quads += piece(-1500, 1500, 0, 1800, -2600, 1400)
-    z.quads += bloc(-300, 300, 0, 250, -300, 300)        # P1 : centre
-    z.quads += bloc(500, 1100, 0, 500, -900, -400)       # P2 : à droite
-    z.quads += bloc(-200, 400, 0, 750, -1500, -1000)     # P3 : au centre, plus loin
-    z.quads += bloc(-1500, 1500, 0, 1000, -2600, -1800)  # balcon du fond
-    z.warps.append("WARP_NODE(0x0B, LEVEL_CASTLE, 0x01, 0x20, WARP_NO_CHECKPOINT),")
-    z.objets += [
-        obj("E_MODEL_BITS_WARP_PIPE", -1100, 0, 1000, "bhvWarpPipe", 0x0B << 16),   # sortie
-        obj("E_MODEL_STAR", 0, 1250, -2250, "bhvStar", 5 << 24),
-        obj("E_MODEL_YELLOW_COIN", 0, 60, 900, "bhvYellowCoin"),
-        obj("E_MODEL_YELLOW_COIN", 0, 60, 700, "bhvYellowCoin"),
-        obj("E_MODEL_YELLOW_COIN", 0, 60, 500, "bhvYellowCoin"),
-        obj("E_MODEL_YELLOW_COIN", 800, 560, -650, "bhvYellowCoin"),
-        obj("E_MODEL_YELLOW_COIN", 100, 810, -1250, "bhvYellowCoin"),
-        obj("E_MODEL_RED_COIN", 0, 310, 0, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 1000, 560, -500, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 300, 810, -1400, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 1350, 60, 1250, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", -1350, 60, -1600, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 1350, 1060, -2450, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", -1350, 1060, -2450, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", 1350, 60, -1600, "bhvRedCoin"),
-        obj("MODEL_NONE", 0, 450, 0, "bhvHiddenRedCoinStar", 6 << 24),
-    ]
+    # (Mario arrive en tombant du puits de la trappe : 1100 de haut, juste sous la chute qui fait mal)
+    z = Zone(1, spawn=(-130, 1100, 130, 180), noeud_test=0x0A, musique="SEQ_LEVEL_SPOOKY",
+             ambiante=(0x50, 0x46, 0x3C), diffuse=(0xFF, 0xC8, 0x90))
+    P, B, D, F, M, R = "c_pierre", "c_brique", "c_dalles", "r_foin", "m_tole", "r_chaume"
+    X0, X1, Z0, Z1, H = -1000, 1000, -1200, 800, 800
+    T = 260                                              # demi-côté du puits de la trappe
+    CZ0, CZ1 = -700, 200                                 # la cellule voisine (à l'est), derrière les barreaux
+    q = piece(X0, X1, 0, H, Z0, Z1, ouvertures=[("E", (CZ0 + CZ1) // 2, 0, CZ1 - CZ0, 620, 0)], plafond=False,
+              tex_sol=D, tex_mur=B)
+    q += surface_trouee("y", H, X0, X1, Z0, Z1, (0, -1, 0), P, [(-T, T, -T, T)])
+    # le puits de la trappe, jusqu'au dessous du hall (le haut se perd dans le noir)
+    q += rect("x", -T, -T, T, H, 2200, (1, 0, 0), P)
+    q += rect("x", T, -T, T, H, 2200, (-1, 0, 0), P)
+    q += rect("z", -T, -T, T, H, 2200, (0, 0, 1), P)
+    q += rect("z", T, -T, T, H, 2200, (0, 0, -1), P)
+    for qq in rect("y", 2200, -T, T, -T, T, (0, -1, 0), P):
+        qq.sombre = True
+        q.append(qq)
+    # la litière de paille, dans les coins
+    q += bloc(X0, -450, 0, 14, Z0, -650, F)
+    q += bloc(450, X1, 0, 14, Z1 - 450, Z1, F)
+    # un banc de pierre et une cruche, des chaînes au mur du fond
+    q += bloc(-950, -500, 0, 160, 300, 520, P)
+    q += non_solide(prisme(-620, 410, 45, 160, 260, M, n=8))
+    for x in (-350, 350):
+        for k in range(6):
+            q += non_solide(bloc(x - 12, x + 12, 620 - k * 70, 670 - k * 70, Z0, Z0 + 14 + (k % 2) * 10, M))
+        q += non_solide(bloc(x - 40, x + 40, 230, 250, Z0, Z0 + 40, M))          # le bracelet
+    # des torches aux murs (support de fer + flamme du jeu)
+    for (x, zz, ang) in ((X0, -300, 90), (X0, 500, 90), (0, Z0, 0)):
+        if ang == 90:
+            q += bloc(x, x + 70, 400, 430, zz - 20, zz + 20, M)
+            z.objets.append(obj("E_MODEL_RED_FLAME", x + 55, 450, zz, "bhvFlame"))
+        else:
+            q += bloc(x - 20, x + 20, 400, 430, zz, zz + 70, M)
+            z.objets.append(obj("E_MODEL_RED_FLAME", x, 450, zz + 55, "bhvFlame"))
+    # la cellule voisine et ses barreaux (le mur est un mur invisible : on voit, on ne passe pas)
+    q += piece(X1, X1 + 700, 0, 620, CZ0, CZ1, ouvertures=[("O", (CZ0 + CZ1) // 2, 0, CZ1 - CZ0, 620, 0)],
+               tex_sol=F, tex_mur=B, tex_plafond=P)
+    for qq in rect("x", X1, CZ0, CZ1, 0, 620, (-1, 0, 0), B):
+        qq.visible = False
+        q.append(qq)
+    for zz in range(CZ0 + 40, CZ1 - 20, 85):
+        q += non_solide(bloc(X1 - 10, X1 + 10, 0, 620, zz - 10, zz + 10, M))
+    for y in (40, 560):
+        q += non_solide(bloc(X1 - 14, X1 + 14, y, y + 26, CZ0, CZ1, M))
+    q += bloc(X1 + 450, X1 + 680, 0, 120, CZ0 + 20, CZ0 + 300, F)             # sa paillasse
+    z.objets.append(obj("E_MODEL_RED_FLAME", X1 + 640, 450, CZ1 - 60, "bhvFlame"))
+    q += bloc(X1 + 650, X1 + 700, 400, 430, CZ1 - 80, CZ1 - 40, M)
+    z.objets.append(obj("E_MODEL_TOAD", X1 + 300, 0, (CZ0 + CZ1) // 2, "bhvToadMessage", DIALOGUE_PRISONNIER << 24, 270))
+    # la corde qui pend du puits : on y grimpe pour remonter (cachot.lua ramène dans le hall)
+    CX, CZ = 150, -150
+    q += non_solide(bloc(CX - 14, CX + 14, 120, 2200, CZ - 14, CZ + 14, R))
+    z.objets.append(obj("MODEL_NONE", CX, 120, CZ, "bhvPoleGrabbing", (1900 // 10) << 16))
+    z.quads += q
+    for x in (-700, 700):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", x, 60, -300, "bhvYellowCoin"))
+    z.objets.append(obj("E_MODEL_YELLOW_COIN", -720, 220, 410, "bhvYellowCoin"))     # sur le banc
     ecrire_niveau("salle_secrete", "LEVEL_SALLE_SECRETE", [z])
+
+
+# Le dialogue du prisonnier du cachot (cachot.lua le remplit)
+DIALOGUE_PRISONNIER = 23
 
 
 # Labyrinthe : '#' mur, '.' couloir, 'S' secret, 'C' étoile, 'E' entrée (au sud).
@@ -938,9 +990,9 @@ def galerie():
     # Mario 300 unités devant la face de la porte : elle doit donc être tournée vers la salle.
     hub.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
     hub.warps.append(RETOUR_CHATEAU)
-    hub.porte("O", -1200, 0, -900, 0x0B, "E_MODEL_CASTLE_DOOR_3_STARS", vers_salle=True)    # 3 étoiles
+    hub.porte("O", -1200, 0, -900, 0x0B, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)    # libre
     hub.porte("E", -1200, 0, 900, 0x0C, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)    # libre
-    hub.porte("N", 0, 0, -3600, 0x0D, "E_MODEL_CASTLE_DOOR_0_STARS", vers_salle=True)    # 8 étoiles
+    hub.porte("N", 0, 0, -3600, 0x0D, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)    # libre
     for zc in range(-200, -3201, -500):
         hub.objets.append(obj("E_MODEL_YELLOW_COIN", 0, 80, zc, "bhvYellowCoin"))
 
@@ -3622,10 +3674,84 @@ def acteurs_mine():
     ecrire_acteur("mur_fissure", bloc(-300, 300, 0, 600, -60, 60, "act_fissure", dessous=True), rayon=700)
 
 
+def _copier_textures_acteur(nom, fichiers):
+    import shutil
+    dossier = os.path.join(DOSSIER_MOD, "actors", nom)
+    os.makedirs(dossier, exist_ok=True)
+    for src in fichiers:
+        shutil.copyfile(os.path.join(DOSSIER_MOD, src), os.path.join(dossier, os.path.basename(src)))
+
+
+def _peindre_plaque(n):
+    """Une plaque de porte : une étoile dorée et le nombre d'étoiles qu'il faut (64 x 32)."""
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new("RGBA", (64, 32), (40, 34, 70, 255))
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 63, 31), outline=(214, 170, 60, 255), width=2)
+    cx, cy, r1, r2 = 15, 16, 11, 4.6
+    pts = []
+    for k in range(10):
+        r = r1 if k % 2 == 0 else r2
+        a = -math.pi / 2 + k * math.pi / 5
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    d.polygon(pts, fill=(255, 214, 60, 255), outline=(150, 100, 20, 255))
+    police = ImageFont.load_default(size=21)
+    texte = str(n)
+    l, t, r, b = d.textbbox((0, 0), texte, font=police)
+    x, y = 45 - (r - l) / 2 - l, 16 - (b - t) / 2 - t
+    d.text((x + 1, y + 1), texte, font=police, fill=(20, 14, 30, 255))
+    d.text((x, y), texte, font=police, fill=(255, 236, 160, 255))
+    dossier = os.path.join(DOSSIER_MOD, "actors", "plaque_%d" % n)
+    os.makedirs(dossier, exist_ok=True)
+    im.save(os.path.join(dossier, "plaque_%d.rgba16.png" % n))
+
+
+def acteurs_cachot():
+    """La trappe de l'emblème du hall (deux battants qui s'ouvrent vers le haut, et le trou noir),
+    le coffre du cachot et son couvercle, les plaques des portes à étoiles (cachot.lua, main.lua)."""
+    _copier_textures_acteur("trappe_hall", ["levels/galerie/c_dalles.rgba16.png"])
+    _copier_textures_acteur("coffre", ["levels/galerie/c_planches.rgba16.png", "levels/route/r_or.rgba16.png"])
+    _copier_textures_acteur("couvercle", ["levels/galerie/c_planches.rgba16.png", "levels/route/r_or.rgba16.png"])
+    # un battant : la charnière à l'origine, le battant vers +x
+    ecrire_acteur("trappe_hall", non_solide(bloc(0, 255, -12, 0, -255, 255, "act_trappe_dalles", dessous=True)), rayon=600)
+    trou = [Quad([(-260, 0, -260), (-260, 0, 260), (260, 0, 260), (260, 0, -260)], (0, 1, 0), "act_trappe_dalles",
+                 sombre=True, solide=False)]
+    ecrire_acteur("trou_hall", trou, rayon=600)
+    # le coffre : la caisse (collision), ses ferrures dorées ; ouverture vers +z
+    W, L, HC = 170, 120, 150
+    q = bloc(-W, W, 0, HC, -L, L, "act_coffre_bois", dessous=True)
+    for x in (-W + 30, W - 50):
+        q += non_solide(bloc(x, x + 20, 0, HC + 2, -L - 4, L + 4, "act_coffre_or"))
+    q += non_solide(bloc(-30, 30, HC - 60, HC - 10, L, L + 10, "act_coffre_or"))       # la serrure
+    for qq in q:
+        if qq.normale == (0, 1, 0) and qq.texture == "act_coffre_bois":
+            qq.sombre = True                                                          # (le dedans, sombre)
+    ecrire_acteur("coffre", q, rayon=500)
+    # le couvercle : la charnière à l'origine (arrière de la caisse), le couvercle vers +z
+    q = non_solide(bloc(-W - 6, W + 6, 0, 50, 0, 2 * L + 8, "act_couvercle_bois", dessous=True))
+    q += non_solide(prisme(0, L + 4, W + 6, 50, 70, "act_couvercle_bois", n=4))[:1]
+    for x in (-W + 30, W - 50):
+        q += non_solide(bloc(x, x + 20, -2, 54, -2, 2 * L + 10, "act_couvercle_or"))
+    # des dents ! (le coffre mord)
+    for x in range(-W + 30, W - 20, 50):
+        q += non_solide(bloc(x, x + 26, -24, 0, 2 * L - 14, 2 * L + 4, "act_couvercle_or"))
+    ecrire_acteur("couvercle", q, rayon=500)
+    # les plaques des portes à étoiles
+    for n in PLAQUES:
+        _peindre_plaque(n)
+        nom = "plaque_%d" % n
+        ecrire_acteur(nom, [Quad([(-90, 0, 0), (90, 0, 0), (90, 90, 0), (-90, 90, 0)], (0, 0, 1), "act_" + nom,
+                                 uv=[(0, 1024), (2048, 1024), (2048, 0), (0, 0)], solide=False)], rayon=300)
+
+
+PLAQUES = (1, 15, 30)
+
+
 def acteurs():
     """Encadrement posé autour des nouvelles portes dans le château d'origine (avec un fond noir :
     ces portes sont contre un mur plein)."""
     ecrire_acteur("cadre_porte", encadrement(fond_noir=True))
+    acteurs_cachot()
     gaufrette_mobile()
     plateau_tour()
     acteurs_mine()

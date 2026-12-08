@@ -620,6 +620,7 @@ def mairie(z):
     q, cote = facade_porte(q, "S", z1, x0, x1, 0, h, M, 0)
     z.quads += q
     z.porte(cote, 0, 0, z1, 0x0C, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
+    DONNEES["porte_mairie"] = (0, 0, z1)            # (village.lua : il faut 30 étoiles ; la plaque au-dessus)
     # le porche : deux colonnes et un balcon (pièce rouge), un fronton, un mât et son drapeau
     for x in (-520, 520):
         z.quads += prisme(x, z1 + 300, 80, 0, 900, M, n=8)

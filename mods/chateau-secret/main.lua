@@ -33,14 +33,15 @@ local SECRET_RAYON  = 250
 local NB_FRAPPES    = 3
 local DELAI_FRAPPES = 150   -- frames (30 par seconde)
 
--- Étoiles de la salle secrète : bits 5 et 6 des étoiles secrètes du château.
-local ETOILE_BALCON = 5
-local ETOILE_ROUGES = 6
+-- L'étoile du cachot secret (cachot.lua) : bit 5 des étoiles secrètes du château. (Le bit 6 servait
+-- à l'ancienne salle secrète, ses 8 pièces rouges : effacé une fois, voir migrer_cachot.)
+local ETOILE_CACHOT = 5
+local ANCIENNE_ETOILE_ROUGES = 6
 
 -- Portes verrouillées à l'intérieur de la galerie : [zone][noeud] = étoiles nécessaires.
-local PORTES_GALERIE = {
-    [1] = { [0x0B] = 3, [0x0D] = 8 },
-}
+-- (plus aucune : seules trois portes demandent des étoiles, la Grande Galerie (1), la cour vers la
+-- route du château (15) et la mairie de Bourg-Champignon (30, village.lua))
+local PORTES_GALERIE = {}
 
 -- Salles de la galerie : nom affiché et étoile (bit du cours « Aquarium secret »).
 local SALLES = {
@@ -56,13 +57,13 @@ local SALLES = {
 -- nécessaires ; bits : étoiles du niveau dans son cours (le jeu d'origine n'y utilise que le bit 0).
 local TABLEAUX = {
     -- retour : le noeud de la Grande Galerie devant le tableau (sortie par le menu Start, chute...)
-    { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 1,
+    { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 0,
       retour = 0x31 },
-    { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 8,
+    { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 0,
       retour = 0x33 },
-    { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 15,
+    { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 0,
       premier = 0, nb = 7, retour = 0x35 },
-    { nom = "La Mine de Cristal", cle = "mine", mur = 900, sens = -1, centre = -2500, bas = 220, haut = 580, etoiles = 25,
+    { nom = "La Mine de Cristal", cle = "mine", mur = 900, sens = -1, centre = -2500, bas = 220, haut = 580, etoiles = 0,
       premier = 1, nb = 6, retour = 0x37 },
 }
 local DEMI_LARGEUR_TABLEAU = 180
@@ -144,7 +145,7 @@ MISSIONS_MINE = { "Le sommet du chevalement", "Le Wagonnet Fou de la carrière",
 -- Le nom de chaque étoile : affiché quand on la prend, puis dans la liste du lieu (« ??? » tant
 -- qu'elle n'est pas trouvée). [cours][numéro de l'étoile] ; COURSE_NONE : étoiles secrètes du château.
 NOMS_ETOILES = {
-    [COURSE_NONE]  = { [5] = "Le balcon de la salle secrète", [6] = "Les pièces rouges de la salle secrète" },
+    [COURSE_NONE]  = { [5] = "Le coffre qui mord" },
     [COURSE_SA]    = { [1] = "Le pilier de la salle de lave", [2] = "Le sommet de l'arène des Goombas",
                        [3] = "Les secrets du labyrinthe", [4] = "Le sommet de la Tour",
                        [5] = "Les caisses de l'Arsenal", [6] = "Le trésor de la grotte de la rivière" },
@@ -173,7 +174,7 @@ PORTES = {
     { cle = "galerie", nom = "la Grande Galerie", niveau = LEVEL_CASTLE, zone = 1, x = -2120, y = 0, z = 950, angle = 135,
       modele = E_MODEL_CASTLE_DOOR_1_STAR, etoiles = 1, vers = { LEVEL_GALERIE, 1 } },
     { cle = "tour", nom = "la Tour", niveau = LEVEL_CASTLE, zone = 1, x = 72, y = 0, z = 951, angle = 225,
-      modele = E_MODEL_CASTLE_METAL_DOOR, etoiles = 20, vers = { LEVEL_GALERIE, 5 } },
+      modele = E_MODEL_CASTLE_METAL_DOOR, etoiles = 0, vers = { LEVEL_GALERIE, 5 } },
     { cle = "arsenal", nom = "L'Arsenal des Bob-ombs", niveau = LEVEL_CASTLE, zone = 1,
       x = -4200, y = 205, z = -1484, angle = 0, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 1 } },
     -- Le Salon des Voyageurs : fermé de l'intérieur tant qu'on n'y est pas arrivé par le tableau du village.
@@ -183,7 +184,7 @@ PORTES = {
     { cle = "essai3", nom = "Salle d'essai 3 : sous-sol, salle de l'est", niveau = LEVEL_CASTLE, zone = 3,
       x = 900, y = -1177, z = 154, angle = 180, modele = E_MODEL_CASTLE_CASTLE_DOOR, etoiles = 0, vers = { LEVEL_ANNEXES, 3 } },
     { cle = "route", nom = "La route du château", niveau = LEVEL_CASTLE_COURTYARD, zone = 1,
-      x = 0, y = 0, z = -3839, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 12, vers = { LEVEL_ANNEXES, 4 } },
+      x = 0, y = 0, z = -3839, angle = 0, modele = E_MODEL_CASTLE_DOOR_0_STARS, etoiles = 15, vers = { LEVEL_ANNEXES, 4 } },
 }
 
 -- Pour revenir dans le château d'origine, on arrive par une de ses portes (transition en cercle),
@@ -194,7 +195,7 @@ local NOEUD_ARRIVEE = {
 }
 
 -- La fontaine de la cour : un pilonnage dans l'eau du bassin mène au niveau.
-local FONTAINE = { x = 0, z = -1740, rayon = 560, etoiles = 5 }
+local FONTAINE = { x = 0, z = -1740, rayon = 560, etoiles = 0 }
 
 ---------------------------------------------------------------------------
 -- Outils
@@ -253,8 +254,7 @@ end
 local function etoiles_salle_secrete()
     local flags = save_file_get_star_flags(fichier(), -1)
     local n = 0
-    if a_le_bit(flags, ETOILE_BALCON) then n = n + 1 end
-    if a_le_bit(flags, ETOILE_ROUGES) then n = n + 1 end
+    if a_le_bit(flags, ETOILE_CACHOT) then n = n + 1 end
     return n
 end
 
@@ -362,6 +362,28 @@ local function cadre_existe(p)
     return false
 end
 
+-- Les plaques des portes à étoiles : une étoile et le nombre, au-dessus de la porte (acteurs
+-- plaque_<n>, outils/generer_salle.py). Aussi utilisé par village.lua (la mairie).
+local MODELES_PLAQUES = {}
+local function plaque_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.oDrawingDistance = 20000
+end
+local id_bhvPlaque = hook_behavior(nil, OBJ_LIST_DEFAULT, true, plaque_init, nil, "bhvChateauPlaque")
+function poser_plaque(n, x, y, z, yaw)
+    if MODELES_PLAQUES[n] == nil then MODELES_PLAQUES[n] = smlua_model_util_get_id("plaque_" .. n .. "_geo") end
+    local o = obj_get_first_with_behavior_id(id_bhvPlaque)
+    while o ~= nil do
+        if math.abs(o.oPosX - x) < 2 and math.abs(o.oPosZ - z) < 2 and math.abs(o.oPosY - y) < 2 then return end
+        o = obj_get_next_with_same_behavior_id(o)
+    end
+    spawn_non_sync_object(id_bhvPlaque, MODELES_PLAQUES[n], x, y, z, function(p)
+        p.oFaceAngleYaw, p.oMoveAngleYaw = yaw, yaw
+    end)
+end
+PLAQUES_EXISTANTES = { [1] = true, [15] = true, [30] = true }
+ETOILES_MAIRIE = 30
+
 local function poser_portes()
     for _, p in ipairs(portes_ici()) do
         local yaw = angle_sm64(p.angle)
@@ -369,6 +391,11 @@ local function poser_portes()
             spawn_non_sync_object(id_bhvCadrePorte, E_MODEL_CADRE_PORTE, p.x, p.y, p.z, function(o)
                 o.oFaceAngleYaw, o.oMoveAngleYaw = yaw, yaw
             end)
+        end
+        -- le nombre d'étoiles, sur une plaque au-dessus de l'encadrement (la porte à 1 étoile l'affiche déjà)
+        if p.etoiles > 1 and PLAQUES_EXISTANTES[p.etoiles] then
+            local _, _, fx, fz = axes(p)
+            poser_plaque(p.etoiles, p.x + 58 * fx, p.y + 335, p.z + 58 * fz, yaw)
         end
         if objet_porte(p) == nil then
             local hx, hz = charniere(p)
@@ -534,6 +561,12 @@ local function etoiles_requises(o)
     if niv == LEVEL_GALERIE then
         local t = PORTES_GALERIE[zone]
         return t and t[o.oBehParams2ndByte] or 0
+    end
+    -- la porte de la mairie du Bourg (la plaque « 30 » au-dessus, posée par village.lua)
+    local pm = VILLAGE_DONNEES and VILLAGE_DONNEES.porte_mairie
+    if niv == LEVEL_VILLAGE and zone == 1 and pm ~= nil
+        and (o.oPosX - pm[1]) ^ 2 + (o.oPosZ - pm[3]) ^ 2 < 300 ^ 2 then
+        return ETOILES_MAIRIE
     end
     return 0
 end
@@ -1415,7 +1448,7 @@ local function secret_du_hall(m)
             else
                 frappes = 0
                 son(m, SOUND_MENU_COLLECT_SECRET)
-                warp_to_level(LEVEL_SALLE_SECRETE, 1, 0)
+                ouvrir_trappe(m, SECRET_X, SECRET_Z)          -- (cachot.lua : la trappe s'ouvre, Mario tombe)
             end
         else
             frappes = 0
@@ -1423,7 +1456,7 @@ local function secret_du_hall(m)
     end
 
     scintillement = scintillement + 1
-    if scintillement >= 90 and etoiles_salle_secrete() < 2 then
+    if scintillement >= 90 and etoiles_salle_secrete() < 1 then
         scintillement = 0
         spawn_non_sync_object(id_bhvSparkleSpawn, E_MODEL_NONE,
             SECRET_X + math.random(-120, 120), m.floorHeight + 20, SECRET_Z + math.random(-120, 120), nil)
@@ -1454,7 +1487,7 @@ end
 
 local function annoncer_salle(niv, zone)
     if niv == LEVEL_SALLE_SECRETE then
-        annonce("Salle secrète", COURSE_NONE, { ETOILE_BALCON, ETOILE_ROUGES })
+        annonce("Le cachot secret", COURSE_NONE, { ETOILE_CACHOT })
     elseif niv == LEVEL_BONBONS then
         annoncer_bonbons(zone)
     elseif niv == LEVEL_MINE then

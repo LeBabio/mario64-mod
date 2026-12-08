@@ -31,7 +31,7 @@ local function construire()
     local nuit, nuages = carnet[LEVEL_NUIT], carnet[LEVEL_NUAGES]
     PAGES = {
         { titre = "Le château et la Grande Galerie", lieux = {
-            { nom = "La salle secrète", etoiles = depuis_noms(COURSE_NONE, { 5, 6 }) },
+            { nom = "Le cachot secret", etoiles = depuis_noms(COURSE_NONE, { 5 }) },
             { nom = "La nouvelle aile", etoiles = depuis_noms(COURSE_SA, { 1, 2, 3, 4 }) },
             { nom = "L'Arsenal des Bob-ombs", etoiles = depuis_noms(COURSE_SA, { 5 }) },
             { nom = "La grotte de la rivière", etoiles = depuis_noms(COURSE_SA, { 6 }) },

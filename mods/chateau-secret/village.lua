@@ -514,6 +514,10 @@ local function passages(m, zone)
 end
 
 local function poser_objets(zone)
+    if zone == 1 and D.porte_mairie ~= nil and poser_plaque ~= nil then
+        local pm = D.porte_mairie
+        poser_plaque(ETOILES_MAIRIE or 30, pm[1], pm[2] + 335, pm[3] + 58, 0)
+    end
     if zone == 1 and obj_get_first_with_behavior_id(id_bhvRoue) == nil then
         spawn_non_sync_object(id_bhvRoue, E_MODEL_ROUE, ROUE.moyeu[1], ROUE.moyeu[2], ROUE.moyeu[3], nil)
         for k = 0, ROUE.n - 1 do
