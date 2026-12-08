@@ -425,6 +425,13 @@ end
 local function before_warp(destLevel, destArea, destWarpNode, arg)
     local niv, zone = niveau_actuel()
 
+    -- Une étoile de la Fête Foraine (avec sortie) : retour à la mairie, devant le tableau de la Fête
+    if niv == LEVEL_FETE and sortieEtoileFete and arg ~= WARP_ARG_EXIT_COURSE then
+        sortieEtoileFete = false
+        warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0C)
+        return { destLevel = niv, destArea = zone, destWarpNode = 0x0A }
+    end
+
     -- « Quitter le niveau » du menu Start (les deux choix arrivent ici avec WARP_ARG_EXIT_COURSE) :
     -- un tableau ramène devant son tableau (Grande Galerie, mairie, auberge pour le Verger), la
     -- fontaine dans la cour ; le Village et la Grand-Route ramènent au début du niveau.
@@ -656,6 +663,7 @@ end
 -- fonction qui dit si Mario est contre un de ses tableaux, là où il y entrerait ; on annule alors le
 -- rebond (Mario reste tourné vers la toile) et le plongeon part normalement.
 TABLEAUX_DEVANT = {}
+sortieEtoileFete = false   -- une étoile de la Fête vient d'être prise : sa sortie mène à la mairie
 local CHOCS_MUR = { [ACT_AIR_HIT_WALL] = true, [ACT_BACKWARD_AIR_KB] = true, [ACT_SOFT_BONK] = true }
 hook_event(HOOK_BEFORE_SET_MARIO_ACTION, function(m, action)
     if m.playerIndex ~= 0 or not CHOCS_MUR[action] then return nil end

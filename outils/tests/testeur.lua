@@ -933,13 +933,8 @@ local function aller_etoile_apparue()
     fermer_bulle()
     for _, b in ipairs({ id_bhvSpawnedStarNoLevelExit, id_bhvStarSpawnCoordinates }) do
         local e = obj_get_first_with_behavior_id(b)
-        if e ~= nil and e.oTimer > 70 then placer(e.oPosX, e.oPosY, e.oPosZ, 0, ACT_FREEFALL) end
-    end
-end
-local function prendre_etoile_fete(cours, bit)
-    return function()
-        aller_etoile_apparue()
-        return bit_etoile(cours, bit)() and dans_fete() and danse_finie()
+        -- (pas pendant la danse : une étoile avec sortie y mène Mario hors du niveau)
+        if e ~= nil and e.oTimer > 70 and danse_finie() then placer(e.oPosX, e.oPosY, e.oPosZ, 0, ACT_FREEFALL) end
     end
 end
 local function prendre_etoile_carnet(niveau)
@@ -947,10 +942,6 @@ local function prendre_etoile_carnet(niveau)
         aller_etoile_apparue()
         return gMarioStates[0].numStars == compteurAvant + 1 and niv() == niveau and danse_finie()
     end
-end
-local function etoile_fete(nom, x, y, z, cours, bit)
-    ajouter("fete : etoile " .. nom, function() return placer(x, y, z, 0, ACT_FREEFALL) end,
-        function() return bit_etoile(cours, bit)() and dans_fete() and danse_finie() end, 400)
 end
 local function etoile_galerie(nom, zone, x, y, z)
     ajouter("galerie : etoile " .. nom, function() retenir_compteur(); return placer(x, y, z, 0, ACT_FREEFALL) end,
@@ -972,6 +963,29 @@ local function plateforme_porte(nom_modele, liste)
     end
 end
 
+-- La Fête Foraine : les positions viennent de donnees_fete.lua (FETE_DONNEES, concaténé avant ce fichier).
+-- Chaque étoile ramène à la mairie, devant le tableau de la Fête : on y retourne après chacune.
+local DF = FETE_DONNEES
+local function devant_tableau_fete()
+    local m = gMarioStates[0]
+    return dans_village(3)() and math.abs(m.pos.x + 1300) < 300 and math.abs(m.pos.z - 700) < 300
+end
+local function etoile_fete_sortie(cours, bit)
+    return function()
+        fermer_bulle()
+        return bit_etoile(cours, bit)() and devant_tableau_fete()
+    end
+end
+local function retour_fete(quoi)
+    ajouter("fete : (on retourne dans la fete) " .. quoi, function() pousser = nil; warp_to_warpnode(LEVEL_FETE, 1, 0, 0x0A); return true end,
+        function() return dans_fete() and timer > 30 end, 600)
+end
+local function etoile_fete(nom, idx, cours, bit)
+    local e = DF.etoiles[idx]
+    ajouter("fete : etoile " .. nom .. " -> retour a la mairie", function() return placer(e[1], e[2], e[3], 0, ACT_FREEFALL) end,
+        etoile_fete_sortie(cours, bit), 600)
+end
+
 ajouter("tableaux : on efface les etoiles de la fete", function()
         local f = get_current_save_file_num() - 1
         for _, c in ipairs(ETOILES_DE_LA_FETE) do save_file_remove_star_flags(f, c[1] - 1, c[2]) end
@@ -985,59 +999,94 @@ ajouter("fete : la grande roue et ses 8 nacelles, le manege et ses 8 chevaux, le
             and #objets_modele(OBJ_LIST_SURFACE, "manege_geo") == 1 and #objets_modele(OBJ_LIST_SURFACE, "wagon_geo") == 1
             and #objets_modele(OBJ_LIST_DEFAULT, "taupe_geo") == 9
     end, 120)
+-- Le robot suit les allées : de l'entrée à la place du kiosque, puis l'allée des jeux jusqu'au chapiteau
+ajouter("fete : robot sur la promenade et l'allee des jeux", lancer_parcours("allees de la fete", {
+        { 0, 7300 }, { -500, 5700 }, { -650, 4500 }, { -300, 3400 }, { -900, 2500 }, { -1100, 600 }, { 0, -350 },
+        { 350, -1600 }, { 0, -2900 }, { -200, -4200 }, { 0, -4700 } }), parcours_fini, 2500)
+ajouter("fete : robot vers la roue, le manege et le palais", lancer_parcours("branches de la fete", {
+        { -1300, 300 }, { -2300, -500 }, { -3200, -1500 }, { -3900, -2400 }, { -2300, -500 }, { -1000, 100 },
+        { 1200, 300 }, { 2200, -600 }, { 2900, -1500 }, { 2200, -600 }, { 1000, 2600 }, { -1500, 2000 }, { -2100, 2700 },
+        { -2500, 3400 } }), parcours_fini, 3000)
 ajouter("fete : une nacelle de la grande roue emporte Mario", plateforme_porte("nacelle_geo"), function()
         local m = gMarioStates[0]
         local p = m.marioObj.platform
         return timer > 150 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("nacelle_geo")) ~= 0
     end, 300)
-etoile_fete("au sommet de la grande roue", -5000, 4230, -3000, COURSE_VCUTM, 4)
+etoile_fete("au sommet de la grande roue", 0, COURSE_VCUTM, 4)
+retour_fete("pour le manege")
 ajouter("fete : un cheval de bois emporte Mario", plateforme_porte("cheval_bois_geo"), function()
         local m = gMarioStates[0]
         local p = m.marioObj.platform
         return timer > 90 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("cheval_bois_geo")) ~= 0
     end, 300)
-etoile_fete("sur le toit du manege", 4800, 2130, -2500, COURSE_VCUTM, 5)
+etoile_fete("sur le toit du manege", 1, COURSE_VCUTM, 5)
+retour_fete("pour le marteau")
 ajouter("fete : marteau de force, petite chute : pas de cloche", function()
-        placer(-1800, 500, -5200, 0, ACT_FREEFALL)
+        local c = DF.marteau.coussin
+        placer(c[1], 500, c[3], 0, ACT_FREEFALL)
         set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
         return true
     end, function()
         return timer > 150 and obj_get_first_with_behavior_id(id_bhvSpawnedStarNoLevelExit) == nil
             and obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates) == nil
     end, 300)
-ajouter("fete : marteau de force du haut de la tour -> la cloche sonne, etoile", function()
-        placer(-1800, 2750, -5200, 0, ACT_FREEFALL)
+ajouter("fete : Mario grimpe au mat de la tour du forain", function()
+        pousser = { haut = true }
+        local t = DF.marteau.tour
+        return placer(t[2] + 60, 300, (t[3] + t[4]) / 2, 0xC000, ACT_FREEFALL)
+    end, function()
+        local m = gMarioStates[0]
+        if m.action == ACT_TOP_OF_POLE then pousser = nil end
+        return m.action == ACT_TOP_OF_POLE and m.pos.y > DF.marteau.tour[5]
+    end, 900)
+ajouter("fete : marteau de force du haut de la tour -> la cloche sonne, etoile, retour a la mairie", function()
+        pousser = nil
+        local c = DF.marteau.coussin
+        placer(c[1], DF.marteau.tour[5] + 150, c[3], 0, ACT_FREEFALL)
         set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
         return true
-    end, prendre_etoile_fete(COURSE_VCUTM, 6), 900)
-ajouter("fete : tape-taupe, 15 taupes en 45 s -> etoile", function()
-        placer(1800, 400, -4550, 0, ACT_FREEFALL)
+    end, function() aller_etoile_apparue(); return etoile_fete_sortie(COURSE_VCUTM, 6)() end, 900)
+retour_fete("pour le tape-taupe")
+ajouter("fete : tape-taupe, 15 taupes en 45 s -> etoile, retour a la mairie", function()
+        local b = DF.taupes.bouton
+        placer(b[1], 400, b[3], 0, ACT_FREEFALL)
         set_mario_action(gMarioStates[0], ACT_GROUND_POUND, 0)
         return true
     end, function()
-        if timer > 40 and timer % 6 == 0 and obj_get_first_with_behavior_id(id_bhvSpawnedStarNoLevelExit) == nil
+        if dans_fete() and timer > 40 and timer % 6 == 0 and obj_get_first_with_behavior_id(id_bhvSpawnedStarNoLevelExit) == nil
             and obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates) == nil then
             for _, o in ipairs(objets_modele(OBJ_LIST_DEFAULT, "taupe_geo")) do
                 if o.oPosY > 360 then placer(o.oPosX, 520, o.oPosZ, 0, ACT_FREEFALL) break end
             end
         end
-        return prendre_etoile_fete(COURSE_WMOTR, 4)()
+        aller_etoile_apparue()
+        return etoile_fete_sortie(COURSE_WMOTR, 4)()
     end, 1800)
+retour_fete("pour les montagnes russes")
 ajouter("fete : montagnes russes, le wagon part avec Mario et monte tout en haut", plateforme_porte("wagon_geo"), function()
         local m = gMarioStates[0]
         local p = m.marioObj.platform
         return m.pos.y > 2600 and p ~= nil and obj_has_model_extended(p, smlua_model_util_get_id("wagon_geo")) ~= 0
     end, 1500)
-etoile_fete("des montagnes russes", 6147, 3157, 479, COURSE_WMOTR, 5)
-etoile_fete("du palais des glaces", -7000, 200, 3400, COURSE_WMOTR, 6)
-ajouter("fete : le trampoline fait rebondir Mario", function() return placer(1350, 300, 1000, 0, ACT_FREEFALL) end,
-    function() return gMarioStates[0].pos.y > 700 end, 200)
-ajouter("fete : 8 pieces rouges -> etoile", function() pousser = nil; suiteObjets = nil; return true end,
-    ramasser(pieces_rouges, function() return prendre_etoile_fete(COURSE_SA, 6)() end), 1200)
-ajouter("fete : 100 pieces -> etoile (carnet)", function() retenir_compteur(); gMarioStates[0].numCoins = 100; return true end,
-    prendre_etoile_carnet(LEVEL_FETE), 600)
+etoile_fete("des montagnes russes", 4, COURSE_WMOTR, 5)
+retour_fete("pour le palais des glaces")
+etoile_fete("du palais des glaces", 5, COURSE_WMOTR, 6)
+retour_fete("pour le trampoline et les pieces rouges")
+ajouter("fete : le trampoline fait rebondir Mario", function()
+        local t = DF.trampoline
+        return placer(t[1], 300, t[3], 0, ACT_FREEFALL)
+    end, function() return gMarioStates[0].pos.y > 700 end, 200)
+ajouter("fete : 8 pieces rouges -> etoile, retour a la mairie", function() pousser = nil; suiteObjets = nil; return true end,
+    ramasser(pieces_rouges, function() aller_etoile_apparue(); return etoile_fete_sortie(COURSE_SA, 6)() end), 1500)
+retour_fete("pour les 100 pieces")
+ajouter("fete : 100 pieces -> etoile (carnet), retour a la mairie", function() retenir_compteur(); gMarioStates[0].numCoins = 100; return true end,
+    function()
+        aller_etoile_apparue()
+        return gMarioStates[0].numStars == compteurAvant + 1 and devant_tableau_fete()
+    end, 900)
 ajouter("fete : 7 etoiles dans la sauvegarde", function() return true end,
     function() return compter_bits(ETOILES_DE_LA_FETE) == 7 end, 30)
+retour_fete("pour la porte")
 ajouter("fete : la grande porte du sud est fermee (on ne sort pas a pied)", function() return placer(0, 0, 7500, 0, ACT_WALKING) end, function()
         local m = gMarioStates[0]
         if not dans_fete() then return false end
@@ -1045,10 +1094,7 @@ ajouter("fete : la grande porte du sud est fermee (on ne sort pas a pied)", func
         return timer > 150 and m.pos.z < 7990 and m.pos.z > 7700
     end, 300)
 ajouter("fete : Start > Quitter le niveau -> devant le tableau de la Fete", function()
-        level_trigger_warp(gMarioStates[0], WARP_OP_EXIT); return true end, function()
-        local m = gMarioStates[0]
-        return dans_village(3)() and math.abs(m.pos.x + 1300) < 300 and math.abs(m.pos.z - 700) < 300
-    end, 600)
+        level_trigger_warp(gMarioStates[0], WARP_OP_EXIT); return true end, devant_tableau_fete, 600)
 -- Sauter vite dans un tableau : Mario ne doit pas rebondir contre le mur avant d'y entrer.
 chocsMur = 0
 hook_event(HOOK_ON_SET_MARIO_ACTION, function(m)
@@ -1060,10 +1106,14 @@ ajouter("tableaux : saut rapide dans le tableau de la Fete, sans se cogner", fun
         local m = gMarioStates[0]
         chocsMur = 0
         placer(-1450, 0, 700, 0xC000, ACT_IDLE)
+        m.forwardVel = 32
         set_mario_action(m, ACT_JUMP, 0)
-        m.forwardVel = 40
+        pousser = { yaw = 0xC000, tenirA = 20 }     -- comme un joueur : stick vers le tableau, A tenu
         return true
-    end, function() return dans_fete() and timer > 20 and chocsMur == 0 end, 400)
+    end, function()
+        if dans_fete() then pousser = nil end
+        return dans_fete() and timer > 20 and chocsMur == 0
+    end, 400)
 ajouter("tableaux : (retour a la mairie)", function() warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0C); return true end,
     function() return dans_village(3)() end, 600)
 sauter_dans("tableaux : le tableau du chateau mene au Salon des Voyageurs", -1740, 400, -700, LEVEL_ANNEXES, 2)
@@ -1270,6 +1320,10 @@ hook_event(HOOK_BEFORE_MARIO_UPDATE, function(m)
         pousser.b = pousser.b - 1
         m.controller.buttonPressed = m.controller.buttonPressed | B_BUTTON
         m.controller.buttonDown = m.controller.buttonDown | B_BUTTON
+    end
+    if (pousser.tenirA or 0) > 0 then      -- A tenu (sans nouvel appui) : un saut à pleine hauteur
+        pousser.tenirA = pousser.tenirA - 1
+        m.controller.buttonDown = m.controller.buttonDown | A_BUTTON
     end
     if (pousser.a or 0) > 0 then
         pousser.a = pousser.a - 1

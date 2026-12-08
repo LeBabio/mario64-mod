@@ -135,11 +135,16 @@ function etoiles_trouvees(niv)
 end
 
 local COMPORTEMENTS_ETOILE = { id_bhvStar, id_bhvStarSpawnCoordinates, id_bhvSpawnedStarNoLevelExit }
-function regler_etoiles_carnet(t)
+-- sortie : les étoiles font sortir du niveau (la Fête) ; sinon on reste dans le niveau
+function regler_etoiles_carnet(t, sortie)
     for _, bhv in ipairs(COMPORTEMENTS_ETOILE) do
         local o = obj_get_first_with_behavior_id(bhv)
         while o ~= nil do
-            o.oInteractionSubtype = o.oInteractionSubtype | INT_SUBTYPE_NO_EXIT
+            if sortie then
+                o.oInteractionSubtype = o.oInteractionSubtype & ~INT_SUBTYPE_NO_EXIT
+            else
+                o.oInteractionSubtype = o.oInteractionSubtype | INT_SUBTYPE_NO_EXIT
+            end
             local e = t[(o.oBehParams >> 24) & 0xFF]
             if e ~= nil then
                 local voulu = etoile_trouvee(e) and E_MODEL_TRANSPARENT_STAR or E_MODEL_STAR
@@ -166,6 +171,8 @@ hook_event(HOOK_ON_INTERACT, function(m, o, typeInteraction, valeur)
     local e = t and t[avantEtoile.idx]
     avantEtoile = nil
     if e == nil then return end
+    -- à la Fête, l'étoile ramène à la mairie (main.lua, before_warp)
+    if niv == LEVEL_FETE then sortieEtoileFete = true end
     if e[1] == nil then
         cocher("carnet", e[2])
     else
@@ -179,7 +186,8 @@ hook_event(HOOK_ON_INTERACT, function(m, o, typeInteraction, valeur)
     djui_popup_create(string.format("Étoile trouvée !\n%s\n(%s : %d / %d)", e[3], nom, etoiles_trouvees(niv), nb), 3)
 end)
 
--- Les donneurs d'étoiles (invisibles) : comme au village, ils font apparaître une étoile (sans sortie).
+-- Les donneurs d'étoiles (invisibles) : comme au village, ils font apparaître une étoile (sans sortie,
+-- sauf à la Fête : là, une étoile ramène à la mairie, comme les tableaux du château).
 local recompenses = {}
 local function donneur_init(o)
     o.oFlags = OBJ_FLAG_ACTIVE_FROM_AFAR
@@ -188,7 +196,11 @@ local function donneur_boucle(o)
     local idx = (o.oBehParams >> 24) & 0xFF
     if recompenses[idx] == true then
         recompenses[idx] = "donnee"
-        spawn_no_exit_star(o.oHomeX, o.oHomeY, o.oHomeZ)
+        if niveau_zone() == LEVEL_FETE then
+            spawn_default_star(o.oHomeX, o.oHomeY, o.oHomeZ)
+        else
+            spawn_no_exit_star(o.oHomeX, o.oHomeY, o.oHomeZ)
+        end
         obj_mark_for_deletion(o)
     end
 end
@@ -610,11 +622,12 @@ end
 local function cent_pieces(m, idx)
     if not jeu.cent and m.numCoins >= 100 then
         jeu.cent = true
-        bhv_spawn_star_no_level_exit(m.marioObj, idx, true)
+        donner_etoile(idx, { m.pos.x, m.pos.y, m.pos.z }, { m.pos.x, m.pos.y + 300, m.pos.z })
     end
 end
 
--- (La Fête n'a plus de sortie par l'arche : on en sort par « Quitter le niveau », voir main.lua.)
+-- (La Fête n'a pas de sortie par l'arche : on en sort par une étoile ou par « Quitter le niveau »,
+-- qui ramènent devant le tableau de la mairie, voir main.lua.)
 
 ---------------------------------------------------------------------------
 -- La Galerie sans fin
@@ -699,7 +712,7 @@ end
 -- Les dialogues (remplacés le temps de la visite ; voir la liste des bulles interdites dans village.lua)
 ---------------------------------------------------------------------------
 local DIALOGUES_FETE = {
-    { DIALOG_158, "Bienvenue a la Fete\nForaine ! Chaque\nattraction cache une\netoile. Et si tu ramasses\n100 pieces... Pour\nrentrer a la mairie :\nStart, puis Quitter\nle niveau." },
+    { DIALOG_158, "Bienvenue a la Fete\nForaine ! Chaque\nattraction cache une\netoile, qui te ramene\na la mairie. Et si tu\nramasses 100 pieces...\nPour rentrer sans\netoile : Start, puis\nQuitter le niveau." },
     { DIALOG_159, "Le marteau de force !\nUne attaque au sol sur\nle coussin : plus tu\ntombes de haut, plus le\npalet monte. Ma tour, la,\nest bien haute..." },
     { DIALOG_160, "Le tape-taupe ! Une\nattaque au sol sur le\nbouton rouge, et ecrase\n15 taupes en 45 secondes\n(coup de poing, saut ou\nattaque au sol)." },
     { DIALOG_161, "Les montagnes russes !\nMonte dans le wagon a la\ngare. Tout en haut, il y\na une plateforme... Il\nfaudra sauter au bon\nmoment !" },
@@ -772,6 +785,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     if niv ~= lieu[1] or zone ~= lieu[2] then
         if niv ~= lieu[1] then
             jeu, recompenses, jeuTaupes = {}, {}, nil
+            sortieEtoileFete = false
             palet = { y = 0, cible = 0, monte = false }
             wagon = { s = 0, attente = 0, roule = false }
         end
@@ -798,7 +812,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         tableau_salon(m)
     elseif fete then
         poser_fete()
-        regler_etoiles_carnet(ETOILES_FETE)
+        regler_etoiles_carnet(ETOILES_FETE, true)
         rebonds(m, actionPrecedente)
         marteau_update(m)
         taupes_update(m)
