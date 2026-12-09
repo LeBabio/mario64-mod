@@ -1,7 +1,3 @@
-Texture c_roche[] = {
-#include "levels/galerie/c_roche.rgba16.inc.c"
-};
-
 Texture e_dalles_fendues[] = {
 #include "levels/epoques/e_dalles_fendues.rgba16.inc.c"
 };
@@ -17669,7 +17665,7 @@ Gfx mat_epoques_z1_14[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(c_roche, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(fire_09005800, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(epoques_z1_lights),
 	gsSPEndDisplayList(),
 };
@@ -34793,7 +34789,7 @@ Gfx mat_epoques_z2_9[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(c_roche, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(fire_09005800, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 5, 5, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(epoques_z2_lights),
 	gsSPEndDisplayList(),
 };

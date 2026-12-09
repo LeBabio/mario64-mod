@@ -303,7 +303,7 @@ def lac(z, ep):
 def grotte(z, ep):
     """La grotte, au nord du lac : un tunnel, une salle, une fosse au fond, la corniche du sablier.
     Autrefois noyée jusqu'à EAU_GROTTE ; aujourd'hui à sec, des stalagmites ont poussé dans la fosse."""
-    R_ = TEX["roche"]
+    R_ = TEX["roche_jeu"]
     F = FOND_LAC
     t0, t1, tz0, tz1 = TUNNEL
     gx0, gx1, gz0, gz1 = GROTTE
@@ -491,7 +491,7 @@ def gouffre(z, ep):
     x0, x1, z0, z1 = GOUFFRE
     F = FOND_GOUFFRE
     paroi = R("falaise")
-    z.quads += dalles(x0, x1, z0, z1, F, TEX["roche"], pas=2500)
+    z.quads += dalles(x0, x1, z0, z1, F, TEX["roche_jeu"], pas=2500)
     z.quads += rect("x", x0, z0, z1, F, 0, (1, 0, 0), paroi) + rect("x", x1, z0, z1, F, 0, (-1, 0, 0), paroi)
     z.quads += rect("z", z0, x0, x1, F, 0, (0, 0, 1), paroi) + rect("z", z1, x0, x1, F, 0, (0, 0, -1), paroi)
     P = E("pierre_neuve") if ep == AUTREFOIS else E("pierre_ruine")
@@ -598,11 +598,14 @@ def nouvelle_zone(ep):
                  ambiante=(0x80, 0x80, 0x80), diffuse=(0xFF, 0xFF, 0xF0))
     else:
         z = Zone(2, spawn=ARRIVEE, noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_SNOW",
-                 fond="BACKGROUND_PURPLE_SKY", terrain="TERRAIN_GRASS",
+                 fond="BACKGROUND_BELOW_CLOUDS", terrain="TERRAIN_GRASS",
                  ambiante=(0x68, 0x54, 0x5C), diffuse=(0xFF, 0xC8, 0x98))
     n = numero("LEVEL_EPOQUES")
     z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x1E, WARP_NO_CHECKPOINT)," % n,      # (vrai niveau : le Lua
                 "WARP_NODE(0xF1, %s, 0x01, 0x1F, WARP_NO_CHECKPOINT)," % n]      # renvoie à la mairie)
+    # les arrivées des sabliers (0x20 + k) : le moteur ne trouve un point d'arrivée que s'il a son WARP_NODE
+    z.warps += ["WARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (0x20 + k, n, z.index, 0x20 + k)
+                for k in range(len(SABLIERS))]
     return z
 
 
@@ -620,7 +623,7 @@ def zone(ep):
     pieces(z, ep)
     habitants(z, ep)
     if ep == AUJOURDHUI:
-        x, y, zz, r = STALAGMITES[-1]
+        x, zz, y, r = STALAGMITES[-1]
         etoile(z, 2, x, y + 140, zz)
     return z
 

@@ -484,6 +484,24 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     jeu.action = m.action
 end)
 
+-- (pour les tests : outils/tests/testeur.lua)
+_G.EpoquesTests = {
+    fait = fait,
+    ouvrir = function(v) EPOQUES_OUVERT_FORCE = v end,
+    ouvert = function() return tableau_epoques_ouvert() end,
+    du_mod = function() return etoiles_du_mod() end,
+    rouges = function() return jeu.rouges or 0 end,
+    graines = function()
+        local n, o = 0, obj_get_first_with_behavior_id(id_bhvDecorEp)
+        while o ~= nil do
+            if o.oBehParams2ndByte == 1 then n = n + 1 end
+            o = obj_get_next_with_same_behavior_id(o)
+        end
+        return n
+    end,
+    carnet = function() return carnet_lire("carnet") end,
+}
+
 hook_chat_command("epoques", "[ouvrir] Aller dans Les Deux Époques (ou ouvrir le tableau de la mairie)", function(msg)
     if msg == "ouvrir" then
         EPOQUES_OUVERT_FORCE = true

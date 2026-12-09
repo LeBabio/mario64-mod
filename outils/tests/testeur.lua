@@ -15,6 +15,7 @@ LEVEL_FETE = 60
 LEVEL_LABYRINTHE = 61
 LEVEL_NUIT = 62
 LEVEL_NUAGES = 63
+LEVEL_EPOQUES = 64
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -1659,6 +1660,137 @@ ajouter("salon : avec la cle, plus de cle dans le salon", function() warp_to_lev
     dans(LEVEL_CASTLE, 2), 600)
 ajouter("salon : (retour)", function() warp_to_warpnode(LEVEL_ANNEXES, 2, 0, 0x0B); return true end,
     function() return dans(LEVEL_ANNEXES, 2)() and timer > 90 and not cle_presente() end, 600)
+-- Les Deux Époques (niveau 64, le 4e tableau de la mairie) : positions dans donnees_epoques.lua
+-- (EPOQUES_DONNEES, concaténé avant ce fichier). Deux zones : 1 = autrefois, 2 = aujourd'hui.
+local DE = EPOQUES_DONNEES
+local ET = function() return _G.EpoquesTests end
+local function devant_tableau_epoques()
+    local m = gMarioStates[0]
+    return dans_village(3)() and math.abs(m.pos.x - 1300) < 500 and math.abs(m.pos.z - 700) < 300
+end
+local function dans_epoques(zone) return dans(LEVEL_EPOQUES, zone) end
+local function dist_xz(m, x, z) return math.sqrt((m.pos.x - x) ^ 2 + (m.pos.z - z) ^ 2) end
+-- toutes les 25 images, Mario va sur la prochaine pièce rouge de la zone (la n-ième pas encore prise)
+local function rouge_suivante(zone, deja)
+    if timer % 25 ~= 1 then return end
+    local k = 0
+    for _, r in ipairs(DE.rouges) do
+        if r[1] == zone then
+            k = k + 1
+            if k == ET().rouges() - deja + 1 then placer(r[2], r[3] + 20, r[4], 0, ACT_FREEFALL); return end
+        end
+    end
+end
+local function retour_epoques(quoi, zone)
+    ajouter("epoques : (on y retourne) " .. quoi, function() pousser = nil; warp_to_warpnode(LEVEL_EPOQUES, zone or 1, 0, 0x0A); return true end,
+        function() return dans_epoques(zone or 1)() and timer > 40 end, 600)
+end
+-- une attaque au sol sur le sablier k : on passe dans l'autre époque, au même endroit, pièces gardées
+local function sablier(k, vers)
+    ajouter(string.format("epoques : attaque au sol sur le sablier %d -> zone %d, pieces gardees", k, vers), function()
+            local s = DE.sabliers[k]
+            gMarioStates[0].numCoins = 37
+            return placer(s[1] + 60, s[2] + 250, s[3], 0, ACT_GROUND_POUND)
+        end, function()
+            local m, s = gMarioStates[0], DE.sabliers[k]
+            return dans_epoques(vers)() and timer > 30 and m.numCoins == 37 and dist_xz(m, s[1], s[3]) < 400
+        end, 400)
+end
+local function etoile_epoques(nom, zone, x, y, z)
+    ajouter("epoques : etoile " .. nom .. " -> devant le tableau de la mairie", function()
+            retenir_compteur(); return placer(x, y, z, 0, ACT_FREEFALL) end, function()
+            aller_etoile_apparue()
+            return gMarioStates[0].numStars == compteurAvant + 1 and devant_tableau_epoques()
+        end, 900)
+end
+ajouter("epoques : (vers la mairie)", function() pousser = nil; ET().ouvrir(false); warp_to_warpnode(LEVEL_VILLAGE, 3, 0, 0x0E); return true end,
+    function() return dans_village(3)() and timer > 40 end, 600)
+ajouter("epoques : il manque des etoiles du mod, le tableau est voile (des morceaux)", function() return true end, function()
+        local n, nb = ET().du_mod()
+        log(string.format("  (etoiles du mod : %d / %d, morceaux du voile : %d)", n, nb, #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo")))
+        return nb == 69 and not ET().ouvert() and #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo") > 0
+    end, 120)
+ajouter("epoques : le tableau voile repousse Mario", function() return placer(1740, 400, 700, 0x4000, ACT_FREEFALL) end,
+    function() return timer > 90 and dans_village(3)() and gMarioStates[0].pos.x < 1700 end, 200)
+ajouter("epoques : ouvert (toutes les etoiles), plus de voile", function() ET().ouvrir(true); return placer(1200, 0, 700, 0x4000, ACT_IDLE) end,
+    function() return timer > 20 and #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo") == 0 end, 120)
+sauter_dans("epoques : saut dans le tableau ouvert -> autrefois", 1740, 400, 700, LEVEL_EPOQUES, 1)
+ajouter("epoques : autrefois, la dalle et les 8 sabliers, pas de graine", function() return true end, function()
+        return timer > 30 and #objets_modele(OBJ_LIST_DEFAULT, "sablier_geo") == 8 and #objets_modele(OBJ_LIST_SURFACE, "dalle_capsule_geo") == 1
+            and ET().graines() == 0
+    end, 120)
+ajouter("epoques : la parcelle sans graine ne donne rien", function()
+        return placer(DE.parcelle.x, 250, DE.parcelle.z, 0, ACT_GROUND_POUND) end,
+    function() return timer > 60 and not ET().fait(1) end, 120)
+sablier(1, 2)
+ajouter("epoques : aujourd'hui, la graine d'or au fond de la grotte, pas d'arbre", function() return true end, function()
+        return #objets_modele(OBJ_LIST_DEFAULT, "graine_or_geo") == 1 and #objets_modele(OBJ_LIST_SURFACE, "arbre_cent_ans_geo") == 0
+    end, 120)
+ajouter("epoques : Mario prend la graine d'or", function() local g = DE.graine; return placer(g[1], g[2] + 100, g[3], 0, ACT_FREEFALL) end,
+    function() return ET().fait(0) and #objets_modele(OBJ_LIST_DEFAULT, "graine_or_geo") == 0 end, 200)
+sablier(3, 1)
+ajouter("epoques : attaque au sol sur la parcelle -> la graine est plantee", function()
+        return placer(DE.parcelle.x, 250, DE.parcelle.z, 0, ACT_GROUND_POUND) end,
+    function() return ET().fait(1) and #objets_modele(OBJ_LIST_DEFAULT, "pousse_geo") == 1 end, 200)
+sablier(7, 2)
+ajouter("epoques : aujourd'hui, l'arbre de cent ans a pousse", function() return true end,
+    function() return timer > 10 and #objets_modele(OBJ_LIST_SURFACE, "arbre_cent_ans_geo") == 1 end, 120)
+ajouter("epoques : on se pose sur une branche de l'arbre", function()
+        local p = DE.arbre.plateformes[5]
+        return placer(DE.parcelle.x + p[1], p[2] + 150, DE.parcelle.z + p[3], 0, ACT_FREEFALL)
+    end, function()
+        local m, p = gMarioStates[0], DE.arbre.plateformes[5]
+        return timer > 40 and (m.action & ACT_FLAG_AIR) == 0 and math.abs(m.pos.y - p[2]) < 40
+    end, 200)
+etoile_epoques("de l'arbre de cent ans (aujourd'hui)", 2, DE.etoiles[1][1], DE.etoiles[1][2] + 100, DE.etoiles[1][3])
+retour_epoques("pour la capsule")
+ajouter("epoques : attaque au sol sur la dalle -> elle glisse sur le trou", function()
+        return placer(DE.capsule.dalle_x, 300, DE.capsule.z, 0, ACT_GROUND_POUND) end, function()
+        local d = objets_modele(OBJ_LIST_SURFACE, "dalle_capsule_geo")[1]
+        return ET().fait(2) and d ~= nil and math.abs(d.oPosX - DE.capsule.x) < 5
+    end, 200)
+sablier(1, 2)
+ajouter("epoques : aujourd'hui, la dalle gravee ; une attaque au sol -> l'etoile de la capsule", function()
+        retenir_compteur()
+        return placer(DE.capsule.x, 300, DE.capsule.z, 0, ACT_GROUND_POUND) end, function()
+        aller_etoile_apparue()
+        return gMarioStates[0].numStars == compteurAvant + 1 and devant_tableau_epoques()
+    end, 900)
+retour_epoques("pour les pieces rouges")
+ajouter("epoques : les 4 pieces rouges d'autrefois", function() return true end, function()
+        rouge_suivante(1, 0)
+        return ET().rouges() == 4
+    end, 400)
+sablier(1, 2)
+ajouter("epoques : les 4 pieces rouges d'aujourd'hui -> l'etoile du cadran", function() retenir_compteur(); return true end, function()
+        if ET().rouges() < 8 then rouge_suivante(2, 4) else aller_etoile_apparue() end
+        return gMarioStates[0].numStars == compteurAvant + 1 and devant_tableau_epoques()
+    end, 1200)
+retour_epoques("pour la chute")
+ajouter("epoques : une chute dans le gouffre tue -> devant le tableau, une vie en moins", function()
+        gMarioStates[0].numLives = 6          -- (le testeur remonte les vies à 4 au moins)
+        compteurAvant = 6
+        return placer(4250, -2000, 4700, 0, ACT_FREEFALL)
+    end, function()
+        return devant_tableau_epoques() and timer > 60 and gMarioStates[0].numLives == compteurAvant - 1
+    end, 900)
+retour_epoques("pour les 100 pieces")
+ajouter("epoques : 100 pieces -> l'etoile, on reste dans le niveau", function()
+        retenir_compteur(); gMarioStates[0].numCoins = 100; return true end, function()
+        aller_etoile_apparue()
+        return gMarioStates[0].numStars == compteurAvant + 1 and dans_epoques(1)() and danse_finie()
+    end, 900)
+etoile_epoques("de la traversee du gouffre (autrefois)", 1, DE.etoiles[4][1], DE.etoiles[4][2] + 100, DE.etoiles[4][3])
+retour_epoques("aujourd'hui, pour la tour", 2)
+etoile_epoques("de la tour du batisseur (aujourd'hui)", 2, DE.etoiles[0][1], DE.etoiles[0][2] + 100, DE.etoiles[0][3])
+retour_epoques("aujourd'hui, pour la grotte", 2)
+etoile_epoques("de la grotte (aujourd'hui)", 2, DE.etoiles[2][1], DE.etoiles[2][2] + 100, DE.etoiles[2][3])
+ajouter("epoques : les 7 etoiles au carnet (bits 16 a 22)", function() return true end,
+    function() return (ET().carnet() >> 16) & 0x7F == 0x7F end, 30)
+retour_epoques("pour quitter")
+ajouter("epoques : Start > Quitter le niveau -> devant le tableau", function()
+        level_trigger_warp(gMarioStates[0], WARP_OP_EXIT); return true end, function() return devant_tableau_epoques() and timer > 120 end, 600)
+
 -- Easter egg : le couloir de Bowser. Saut en longueur par-dessus la trappe, à travers le mur
 -- invisible, puis le tableau du fond mène au combat contre Bowser.
 ajouter("couloir de Bowser : retour au chateau", function() pousser = nil; warp_to_level(LEVEL_CASTLE, 1, 0); return true end,
