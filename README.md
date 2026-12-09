@@ -328,6 +328,8 @@ Les étoiles :
 
 Comme dans les autres vrais niveaux : une étoile fait ressortir devant le tableau (menu de sauvegarde), une chute dans le gouffre **tue**, « Quitter le niveau » ressort à plat ventre. Les étoiles sont dans le carnet du mod (bits 16 à 22). Plan détaillé : `docs/deux_epoques_conception.md`.
 
+![Les Deux Époques : la place, la tour et ses échafaudages autrefois, la tour en ruine et l'arbre de cent ans aujourd'hui, la grotte à sec et ses stalagmites, le gouffre, et le tableau de la mairie à moitié dévoilé](docs/deux_epoques.jpg)
+
 Au total, le mod ajoute **76 étoiles** : 1 (cachot secret) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 11 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon) + 7 (Fête Foraine) + 7 (Galerie sans fin) + 2 (Nuit étoilée et Mer de nuages) + 7 (Les Deux Époques, le tableau secret).
 
 **Dessous des niveaux :** dans les niveaux en plein air, le dessous des sols est texturé (terre sous l'herbe, roche sous la neige…) : on le voit quand on tombe.
