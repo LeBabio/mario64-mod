@@ -1,5 +1,5 @@
 Texture act_trappe_dalles[] = {
-#include "actors/trappe_hall/c_dalles.rgba16.inc.c"
+#include "actors/trou_hall/c_dalles.rgba16.inc.c"
 };
 
 Lights1 trou_hall_lights = gdSPDefLights1(
@@ -11,10 +11,10 @@ Lights1 trou_hall_lights_sombre = gdSPDefLights1(
 	0x00, 0x00, 0x00, 0x28, 0x28, 0x28);
 
 Vtx trou_hall_vtx_0[4] = {
-	{{{-260, 0, -260}, 0, {-1040, -1040}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{-260, 0, 260}, 0, {-1040, 1040}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{260, 0, 260}, 0, {1040, 1040}, {0x00, 0x7F, 0x00, 0xFF}}},
-	{{{260, 0, -260}, 0, {1040, -1040}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-266, 0, -266}, 0, {-1064, -1064}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{-266, 0, 266}, 0, {-1064, 1064}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{266, 0, 266}, 0, {1064, 1064}, {0x00, 0x7F, 0x00, 0xFF}}},
+	{{{266, 0, -266}, 0, {1064, -1064}, {0x00, 0x7F, 0x00, 0xFF}}},
 };
 
 Gfx trou_hall_tri_0[] = {

@@ -1,4 +1,4 @@
-const Collision trappe_hall_collision[] = {
+const Collision trappe_hall_g_collision[] = {
 	COL_INIT(),
 	COL_VERTEX_INIT(0),
 	COL_TRI_INIT(SURFACE_DEFAULT, 0),

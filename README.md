@@ -119,7 +119,7 @@ Quand on prend une étoile ou qu'on perd une vie, on revient dans la cour, devan
 ![Portes encadrées, salle d'essai, Fontaine aux étoiles, Glacier et Îles](docs/portes_fontaine.png)
 
 ### Le cachot secret (1 étoile : *le coffre qui mord*)
-- Dans le hall, une petite étoile scintille sur l'emblème du sol. **Trois attaques au sol** dessus : la **trappe s'ouvre** en deux battants, Mario regarde le trou... et tombe.
+- Dans le hall, une petite étoile scintille sur l'emblème du sol. **Trois attaques au sol** dessus : l'emblème lui-même est une **trappe**, qui **s'ouvre vers le bas** en deux battants ; Mario regarde le trou noir... et tombe.
 - En bas, un **cachot** : murs de briques, paille, banc, chaînes et torches. Dans la cellule d'à côté, un **vieux Toad** attend depuis 64 ans (et préfère rester : « ici, au moins, il n'y a pas de Bowser »).
 - Au fond, un **coffre au trésor... vivant** : il se réveille quand on approche, claque du couvercle, saute vers Mario et **mord** (un quartier de vie). **Un coup** (poing, coup de pied, plongeon, glissade, attaque au sol) le sonne : il tremble, s'ouvre en grand et **l'étoile en sort**.
 - Pour remonter : la **corde** qui pend de la trappe. En haut, Mario ressort d'un bond sur l'emblème du hall.

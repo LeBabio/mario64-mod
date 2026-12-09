@@ -124,7 +124,7 @@ TEXTURES_ACTEURS = {
     "act_fou_poutre":  ("wagon_fou", "m_poutre.rgba16", 64, 64),
     "act_fou_cristal": ("wagon_fou", "m_cristal_rose.rgba16", 64, 64),
     "act_fou_charbon": ("wagon_fou", "m_charbon.rgba16", 64, 64),
-    "act_trappe_dalles": ("trappe_hall", "c_dalles.rgba16", 64, 64),
+    "act_trappe_dalles": ("trou_hall", "c_dalles.rgba16", 64, 64),
     "act_coffre_bois": ("coffre", "c_planches.rgba16", 64, 64),
     "act_coffre_or":   ("coffre", "r_or.rgba16", 64, 64),
     "act_couvercle_bois": ("couvercle", "c_planches.rgba16", 64, 64),
@@ -587,9 +587,11 @@ def _listes_affichage(pz, quads, ambiante, diffuse):
     groupes = {}
     for q in quads:
         if q.visible:
-            groupes.setdefault((q.texture, q.sombre, q.transparent, getattr(q, "decal", False)), []).append(q)
+            groupes.setdefault((q.texture, q.sombre, q.transparent, getattr(q, "decal", False),
+                                getattr(q, "decoupe", False)), []).append(q)
     opaque, transp, decal = [], [], []
-    for i, ((tex, sombre, transparent, est_decal), liste) in enumerate(groupes.items()):
+    _listes_affichage.decoupe = []
+    for i, ((tex, sombre, transparent, est_decal, decoupe), liste) in enumerate(groupes.items()):
         vtx, tri, mat = "%s_vtx_%d" % (pz, i), "%s_tri_%d" % (pz, i), "mat_%s_%d" % (pz, i)
         sommets = []
         for q in liste:
@@ -612,15 +614,17 @@ def _listes_affichage(pz, quads, ambiante, diffuse):
         modele.append(
             "Gfx %s[] = {\n"
             "\tgsDPPipeSync(),\n"
-            "\tgsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),\n"
+            "\tgsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, %s, TEXEL0, 0, SHADE, 0, %s),\n"
             "\tgsDPSetEnvColor(255, 255, 255, %d),\n"
             "\tgsSPTexture(65535, 65535, 0, 0, 1),\n"
             "\tgsDPLoadTextureBlock(%s, G_IM_FMT_RGBA, G_IM_SIZ_16b, %d, %d, 0, %s, %s, %d, %d, G_TX_NOLOD, G_TX_NOLOD),\n"
             "\tgsSPSetLights1(%s),\n"
             "\tgsSPEndDisplayList(),\n"
-            "};\n" % (mat, (150 if transparent is True else int(transparent)) if transparent else 255, tex, l, h, mode_tex(tex), mode_tex(tex), _masque(l), _masque(h),
+            "};\n" % (mat, *((("TEXEL0, 0, ENVIRONMENT, 0",) * 2) if decoupe else (("0, 0, 0, ENVIRONMENT",) * 2)),
+                       (150 if transparent is True else int(transparent)) if transparent else 255, tex, l, h, mode_tex(tex), mode_tex(tex), _masque(l), _masque(h),
                        pz + ("_lights_sombre" if sombre else "_lights")))
-        (transp if transparent else (decal if est_decal else opaque)).extend(
+        (_listes_affichage.decoupe if decoupe else
+         transp if transparent else (decal if est_decal else opaque)).extend(
             ["\tgsSPDisplayList(%s)," % mat, "\tgsSPDisplayList(%s)," % tri])
     return modele, opaque, transp, decal
 
@@ -3573,6 +3577,9 @@ def ecrire_acteur(nom, quads, rayon=600):
     if opaque:
         modele.append("Gfx %s_dl[] = {\n%s\n};\n" % (nom, "\n".join(opaque + revert)))
         listes.append("\t\tGEO_DISPLAY_LIST(LAYER_OPAQUE, %s_dl),\n" % nom)
+    if _listes_affichage.decoupe:   # une texture à trous (l'emblème du hall), dessinée par-dessus
+        modele.append("Gfx %s_dl_decoupe[] = {\n%s\n};\n" % (nom, "\n".join(_listes_affichage.decoupe + revert)))
+        listes.append("\t\tGEO_DISPLAY_LIST(LAYER_ALPHA, %s_dl_decoupe),\n" % nom)
     if transp:        # un acteur semi-transparent (l'eau des égouts qui monte et descend)
         modele.append("Gfx %s_dl_eau[] = {\n%s\n};\n" % (nom, "\n".join(transp + revert)))
         listes.append("\t\tGEO_DISPLAY_LIST(LAYER_TRANSPARENT, %s_dl_eau),\n" % nom)
@@ -3706,16 +3713,59 @@ def _peindre_plaque(n):
     im.save(os.path.join(dossier, "plaque_%d.rgba16.png" % n))
 
 
+# L'emblème du sol du hall (castle_inside, zone 1) : 4 carrés de 266 autour de (-1023, 717), à
+# y = -50, en texture inside_castle_seg7_texture_07000800 (32 x 32, un quart d'emblème, en miroir).
+# Dessous, le dallage du hall : inside_09004000, plaqué comme dans le jeu.
+EMBLEME = (-1023, -50, 717)
+EMBLEME_R = 266
+TEX_EMBLEME = "inside_castle_seg7_texture_07000800"
+TEX_DALLAGE_HALL = "inside_09004000"
+
+
+def _uv_dallage_hall(x, z):
+    # (mêmes coordonnées de texture que le sol du jeu sous l'emblème)
+    return (round(-1052 + (x + 1433) * 4086 / 820), round(2522 + (z - 307) * 4088 / 819))
+
+
+def _battant_embleme(sens):
+    """Un battant (la moitié gauche, sens = 1, ou droite, sens = -1 de l'emblème), charnière à
+    l'origine sur le bord extérieur, à plat ; coordonnées de texture prises à sa place dans le hall."""
+    cx, _, cz = EMBLEME
+    R = EMBLEME_R
+    hx = cx - sens * R                  # la charnière, dans le hall
+    q = []
+    xs = sorted((0, sens * R))
+    # le dallage dessous
+    coins = [(xs[0], 0, -R), (xs[1], 0, -R), (xs[1], 0, R), (xs[0], 0, R)]
+    q.append(Quad(coins, (0, 1, 0), TEX_DALLAGE_HALL, solide=False,
+                  uv=[_uv_dallage_hall(hx + c[0], cz + c[2]) for c in coins]))
+    # l'emblème : deux quarts (au nord et au sud du centre), en miroir comme dans le jeu
+    for z0, z1 in ((-R, 0), (0, R)):
+        coins = [(xs[0], 2, z0), (xs[1], 2, z0), (xs[1], 2, z1), (xs[0], 2, z1)]
+        uv = []
+        for c in coins:
+            dx, dz = abs(hx + c[0] - cx), abs(c[2])
+            uv.append((round(990 * (1 - dx / R)), round(990 * (1 - dz / R))))
+        e = Quad(coins, (0, 1, 0), TEX_EMBLEME, solide=False, uv=uv)
+        e.decoupe = True
+        q.append(e)
+    return q
+
+
 def acteurs_cachot():
     """La trappe de l'emblème du hall (deux battants qui s'ouvrent vers le haut, et le trou noir),
     le coffre du cachot et son couvercle, les plaques des portes à étoiles (cachot.lua, main.lua)."""
-    _copier_textures_acteur("trappe_hall", ["levels/galerie/c_dalles.rgba16.png"])
+    _copier_textures_acteur("trou_hall", ["levels/galerie/c_dalles.rgba16.png"])
     _copier_textures_acteur("coffre", ["levels/galerie/c_planches.rgba16.png", "levels/route/r_or.rgba16.png"])
     _copier_textures_acteur("couvercle", ["levels/galerie/c_planches.rgba16.png", "levels/route/r_or.rgba16.png"])
-    # un battant : la charnière à l'origine, le battant vers +x
-    ecrire_acteur("trappe_hall", non_solide(bloc(0, 255, -12, 0, -255, 255, "act_trappe_dalles", dessous=True)), rayon=600)
-    trou = [Quad([(-260, 0, -260), (-260, 0, 260), (260, 0, 260), (260, 0, -260)], (0, 1, 0), "act_trappe_dalles",
-                 sombre=True, solide=False)]
+    # Les deux battants : exactement l'emblème du sol du hall (texture du jeu, par son nom : rien
+    # n'est copié de la ROM) sur le dallage du hall. Chacun a sa charnière à l'origine, sur le bord
+    # extérieur de l'emblème ; le battant gauche va vers +x, le droit vers -x (cachot.lua les
+    # replie vers leur charnière : ils basculent dans le trou).
+    for nom, sens in (("trappe_hall_g", 1), ("trappe_hall_d", -1)):
+        ecrire_acteur(nom, _battant_embleme(sens), rayon=600)
+    trou = [Quad([(-EMBLEME_R, 0, -EMBLEME_R), (-EMBLEME_R, 0, EMBLEME_R), (EMBLEME_R, 0, EMBLEME_R),
+                  (EMBLEME_R, 0, -EMBLEME_R)], (0, 1, 0), "act_trappe_dalles", sombre=True, solide=False)]
     ecrire_acteur("trou_hall", trou, rayon=600)
     # le coffre : la caisse (collision), ses ferrures dorées ; ouverture vers +z
     W, L, HC = 170, 120, 150

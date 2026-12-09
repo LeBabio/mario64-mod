@@ -4,7 +4,8 @@
 -- s'ouvre et l'étoile en sort. Un vieux Toad est enfermé à côté. Une corde pend de la trappe : en haut,
 -- on ressort dans le hall.
 
-local E_TRAPPE = smlua_model_util_get_id("trappe_hall_geo")
+local E_TRAPPE_G = smlua_model_util_get_id("trappe_hall_g_geo")
+local E_TRAPPE_D = smlua_model_util_get_id("trappe_hall_d_geo")
 local E_TROU = smlua_model_util_get_id("trou_hall_geo")
 local E_COFFRE = smlua_model_util_get_id("coffre_geo")
 local COL_COFFRE = smlua_collision_util_get("coffre_collision")
@@ -14,7 +15,8 @@ local ETOILE_CACHOT = 5                     -- bit 5 des étoiles secrètes du c
 local COFFRE = { x = 0, z = -850 }          -- au fond du cachot, ouvert vers le sud (+z)
 local COFFRE_MUR = { x0 = -900, x1 = 900, z0 = -1080, z1 = 650 }   -- où il peut sauter
 local CORDE_HAUT = 1750                     -- en haut de la corde : retour dans le hall
-local DEMI_TRAPPE = 255
+local DEMI_TRAPPE = 266                     -- l'emblème du hall : 2 x 266 de côté (generer_salle.py)
+local CENTRE_EMBLEME = { x = -1023, z = 717 }
 
 ---------------------------------------------------------------------------
 -- La trappe du hall
@@ -30,9 +32,12 @@ local function battant_boucle(o)
     if trappe == nil then obj_mark_for_deletion(o) return end
     if obj_has_model_extended(o, E_TROU) ~= 0 then return end      -- (le trou noir reste à plat)
     local t = get_global_timer() - trappe.t0
-    -- les deux battants se relèvent d'un coup sec (le bord libre monte), et restent dressés
-    local a = math.min(1, t / 8)
-    o.oFaceAngleRoll = math.floor(a * 0x3C00)
+    if _G.CachotTests ~= nil and _G.CachotTests.t_trappe ~= nil then t = _G.CachotTests.t_trappe end   -- (photos)
+    -- les deux battants basculent vers le bas, dans le trou, de plus en plus vite. Le sol du hall
+    -- est plein (il cacherait un battant passé dessous) : vu d'en haut, un battant qui pend dans le
+    -- vide se replie vers sa charnière ; c'est ce qu'on dessine (il rétrécit vers son bord).
+    local a = math.min(1, (t / 10) ^ 2)
+    obj_scale_xyz(o, math.max(0.03, math.cos(a * math.pi / 2)), 1, 1)
 end
 local id_bhvBattant = hook_behavior(nil, OBJ_LIST_DEFAULT, true, battant_init, battant_boucle, "bhvCachotBattant")
 
@@ -69,15 +74,13 @@ hook_mario_action(ACT_CHUTE_TRAPPE, act_chute_trappe)
 -- Appelé par main.lua au 3e pilonnage sur l'emblème
 function ouvrir_trappe(m, x, z)
     if trappe ~= nil then return end
+    x, z = CENTRE_EMBLEME.x, CENTRE_EMBLEME.z      -- (la trappe est l'emblème lui-même)
     local y = m.floorHeight
     trappe = { t0 = get_global_timer(), x = x, y = y, z = z }
     spawn_non_sync_object(id_bhvBattant, E_TROU, x, y + 6, z, nil)   -- (au-dessus de l'emblème, peint en décalque)
-    for _, sens in ipairs({ -1, 1 }) do
-        spawn_non_sync_object(id_bhvBattant, E_TRAPPE, x + sens * DEMI_TRAPPE, y + 8, z, function(o)
-            o.oFaceAngleYaw = sens < 0 and 0 or 0x8000      -- le battant va de la charnière vers le centre
-            o.oMoveAngleYaw = o.oFaceAngleYaw
-        end)
-    end
+    -- chaque battant a sa charnière sur le bord extérieur de l'emblème
+    spawn_non_sync_object(id_bhvBattant, E_TRAPPE_G, x - DEMI_TRAPPE, y + 8, z, nil)
+    spawn_non_sync_object(id_bhvBattant, E_TRAPPE_D, x + DEMI_TRAPPE, y + 8, z, nil)
     play_sound(SOUND_GENERAL_CASTLE_TRAP_OPEN, m.marioObj.header.gfx.cameraToObject)
     set_camera_shake_from_hit(SHAKE_SMALL_DAMAGE)
     -- Mario se retrouve au-dessus du trou
