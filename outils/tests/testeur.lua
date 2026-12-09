@@ -189,7 +189,58 @@ ajouter("retour devant porte Tour", function() return true end, pres_de(-154, 72
 for i, nom in ipairs({ "galerie", "lave", "arene", "labyrinthe", "tour" }) do
     ajouter("visite " .. nom, function() warp_to_warpnode(LEVEL_GALERIE, i, 0, 0x09); return true end, dans(LEVEL_GALERIE, i))
 end
-ajouter("salle secrete", function() warp_to_level(LEVEL_SALLE_SECRETE, 1, 0); return true end, function() return gNetworkPlayers[0].currLevelNum == LEVEL_SALLE_SECRETE end)
+-- Le cachot secret (cachot.lua) : 3 pilonnages sur l'emblème du hall, la trappe, le coffre qui mord.
+ajouter("cachot : retour dans le hall", function() warp_to_warpnode(LEVEL_CASTLE, 1, 0, 0x00); return true end, dans(LEVEL_CASTLE, 1), 300)
+local function bulle_cachot() if get_dialog_id() ~= -1 then reset_dialog_render_state() end end
+local function etoile_cachot()
+    local e = obj_get_first_with_behavior_id(id_bhvSpawnedStarNoLevelExit) or obj_get_first_with_behavior_id(id_bhvStarSpawnCoordinates)
+    if e ~= nil and e.oTimer > 70 then placer(e.oPosX, e.oPosY, e.oPosZ, 0, ACT_FREEFALL) end
+end
+local function pilonner()
+    local m = gMarioStates[0]
+    local y = find_floor_height(-1024, 2000, 717)
+    return placer(-1024, y + 350, 717, 0, ACT_GROUND_POUND)
+end
+ajouter("cachot : 3 pilonnages sur l'embleme -> la trappe s'ouvre, Mario tombe dans le cachot", pilonner, function()
+        local m = gMarioStates[0]
+        if niv() == LEVEL_SALLE_SECRETE then return (m.action & ACT_FLAG_AIR) == 0 and m.pos.y < 200 end
+        if niv() == LEVEL_CASTLE and not _G.CachotTests.trappe() and (m.action == ACT_IDLE or m.action == ACT_GROUND_POUND_LAND and m.actionTimer > 6) then
+            pilonner()
+        end
+        if timer == 160 then capture("cachot_trappe") end
+        return false
+    end, 900)
+local santeCachot = 0
+ajouter("cachot : le coffre se reveille, saute et mord", function()
+        santeCachot = gMarioStates[0].health
+        return placer(0, 50, -560, 0x8000, ACT_IDLE)
+    end, function()
+        local m = gMarioStates[0]
+        local c = _G.CachotTests.coffre()
+        if timer == 60 then capture("cachot_coffre") end
+        return c ~= nil and c.etat == 1 and (m.action == ACT_BACKWARD_AIR_KB or m.health < santeCachot or m.hurtCounter > 0)
+    end, 600)
+ajouter("cachot : un coup de poing calme le coffre -> l'etoile n5 (etoiles secretes)", function() return true end, function()
+        local m = gMarioStates[0]
+        local c = _G.CachotTests.coffre()
+        if c == nil then return false end
+        if timer % 60 == 0 then log(string.format("  coffre etat=%d x=%.0f y=%.0f z=%.0f  mario %.0f %.0f %.0f action=0x%X", c.etat, c.x, c.y, c.z, m.pos.x, m.pos.y, m.pos.z, m.action)) end
+        if c.etat == 1 and (m.action & ACT_FLAG_AIR) == 0 and m.action ~= ACT_PUNCHING then
+            m.pos.x, m.pos.z = c.x, c.z + 200
+            m.faceAngle.y = 0x8000
+            m.invincTimer = 30
+            set_mario_action(m, ACT_PUNCHING, 0)
+        end
+        if c.etat >= 2 then bulle_cachot(); etoile_cachot() end
+        local f = get_current_save_file_num() - 1
+        return (save_file_get_star_flags(f, -1) & (1 << 5)) ~= 0 and niv() == LEVEL_SALLE_SECRETE
+    end, 1200)
+ajouter("cachot : la corde ramene sur l'embleme du hall", function() bulle_cachot(); return placer(150, 900, -110, 0x8000, ACT_FREEFALL) end, function()
+        local m = gMarioStates[0]
+        bulle_cachot()
+        if (m.action & ACT_FLAG_ON_POLE) ~= 0 then m.marioObj.oMarioPolePos = 1700 end
+        return niv() == LEVEL_CASTLE and math.abs(m.pos.x + 1024) < 400 and math.abs(m.pos.z - 717) < 400
+    end, 900)
 
 -- Les tableaux de la Grande Galerie et les nouveaux niveaux
 local function devant_galerie(x, z)
@@ -827,14 +878,24 @@ ajouter("village : cache-cache, les 5 copains de Pipo -> etoile", function()
         if timer < 30 then return false end
         return ramasser(toads_caches, prendre_etoile_village(COURSE_BITDW, 3))()
     end, 1200)
-ajouter("village : le marchand vend son tresor pour 80 pieces", function()
+ajouter("village : le marchand refuse 140 pieces", function()
         local m = gMarioStates[0]
         placer(1300, 0, 2200, 0x4000, ACT_IDLE)
-        m.numCoins = 90
+        m.numCoins = 140
         create_dialog_box(DIALOG_141)
         return true
     end, function()
-        if timer == 25 and gMarioStates[0].numCoins > 20 then log("ECHEC marchand : les 80 pieces ne sont pas retirees") end
+        fermer_bulle()
+        return timer > 120 and gMarioStates[0].numCoins == 140
+    end, 300)
+ajouter("village : le marchand vend son tresor pour 150 pieces", function()
+        local m = gMarioStates[0]
+        placer(1300, 0, 2200, 0x4000, ACT_IDLE)
+        m.numCoins = 160
+        create_dialog_box(DIALOG_141)
+        return true
+    end, function()
+        if timer == 25 and gMarioStates[0].numCoins > 20 then log("ECHEC marchand : les 150 pieces ne sont pas retirees") end
         return prendre_etoile_village(COURSE_BITDW, 5)()
     end, 900)
 ajouter("village : course sur les toits -> etoile", function() return placer(-2200, 420, -2100, 0, ACT_IDLE) end, function()
@@ -1226,13 +1287,12 @@ ajouter("fete : le trampoline fait rebondir Mario", function()
 ajouter("fete : 8 pieces rouges -> etoile, retour a la mairie", function() pousser = nil; suiteObjets = nil; return true end,
     ramasser(pieces_rouges, function() aller_etoile_apparue(); return etoile_fete_sortie(COURSE_TOTWC, 5)() end), 1500)
 retour_fete("pour les 100 pieces")
-ajouter("fete : 100 pieces -> etoile (carnet), retour a la mairie", function() retenir_compteur(); gMarioStates[0].numCoins = 100; return true end,
+ajouter("fete : 100 pieces -> etoile (carnet), on reste dans la fete", function() retenir_compteur(); gMarioStates[0].numCoins = 100; return true end,
     function()
         aller_etoile_apparue()
-        return gMarioStates[0].numStars == compteurAvant + 1 and devant_tableau_fete()
+        fermer_bulle()
+        return gMarioStates[0].numStars == compteurAvant + 1 and niv() == LEVEL_FETE and timer > 200
     end, 900)
-ajouter("fete : apres l'etoile, Mario reste devant le tableau (il n'y rentre pas)", function() return true end,
-    function() return timer > 150 and devant_tableau_fete() end, 200)
 ajouter("fete : 6 etoiles dans la sauvegarde (+ celle des 100 pieces, au carnet)", function() return true end,
     function() return compter_bits(ETOILES_DE_LA_FETE) == 6 end, 30)
 retour_fete("pour la porte")
@@ -1357,11 +1417,11 @@ sauter_dans("galerie : la toile peinte mene au Chef-d'oeuvre", 1540, 600, 0, LEV
 sauter_dans("galerie : chef-d'oeuvre -> le Vestibule (encore)", 0, 400, -6340, LEVEL_LABYRINTHE, 1)
 retour_galerie(4, "dans les Cimes")
 etoile_galerie("du sommet du rocher givre (cimes)", 4, 2750, 1500, 3100)
-ajouter("galerie : 100 pieces -> etoile (carnet), devant le tableau de la mairie", function() retenir_compteur(); gMarioStates[0].numCoins = 100; return true end,
+ajouter("galerie : 100 pieces -> etoile (carnet), on reste dans la galerie", function() retenir_compteur(); gMarioStates[0].numCoins = 100; return true end,
     function()
         aller_etoile_apparue()
         fermer_bulle()
-        return gMarioStates[0].numStars == compteurAvant + 1 and devant_tableau_galerie()
+        return gMarioStates[0].numStars == compteurAvant + 1 and niv() == LEVEL_LABYRINTHE and timer > 200
     end, 900)
 retour_galerie(1, "pour en ressortir")
 ajouter("galerie : le tableau de la mairie ramene a Bourg-Champignon", function() return placer(0, 400, 2140, 0, ACT_FREEFALL) end,

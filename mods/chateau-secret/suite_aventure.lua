@@ -188,10 +188,13 @@ local id_bhvBarriere = hook_behavior(nil, OBJ_LIST_SURFACE, true, barriere_init,
 -- La quête du fermier : 5 épis d'or perdus dans les champs
 ---------------------------------------------------------------------------
 local EPIS = { D.epi_grange, D.epi_silo, D.epi_epouvantail, D.epi_cheminee, D.epi_ecurie }
-local episTrouves = {}      -- pendant la visite
+-- Un épi ramassé l'est pour toujours (carnet du mod, clé « objets », bits 0 à 4)
+local function epi_trouve(i)
+    return carnet_lire ~= nil and carnet_lire("objets") & (1 << (i - 1)) ~= 0
+end
 local function nb_epis()
     local n = 0
-    for i = 1, #EPIS do if episTrouves[i] then n = n + 1 end end
+    for i = 1, #EPIS do if epi_trouve(i) then n = n + 1 end end
     return n
 end
 
@@ -205,7 +208,7 @@ local function epi_boucle(o)
     local i = o.oBehParams2ndByte
     local dx, dy, dz = m.pos.x - o.oPosX, m.pos.y + 80 - (o.oPosY + 80), m.pos.z - o.oPosZ
     if dx * dx + dy * dy + dz * dz < 150 * 150 then
-        episTrouves[i] = true
+        carnet_cocher("objets", i - 1)
         son(m, SOUND_MENU_COLLECT_SECRET)
         spawn_non_sync_object(id_bhvSparkleSpawn, E_MODEL_NONE, o.oPosX, o.oPosY + 80, o.oPosZ, nil)
         local n = nb_epis()
@@ -243,7 +246,7 @@ local function poser_donneur(idx, depuis, vers)
 end
 
 local function quete_fermier(m)
-    if nb_epis() < #EPIS or recompenses[1] ~= nil then return end
+    if nb_epis() < #EPIS or recompenses[1] ~= nil or etoile_route_trouvee(1) then return end
     local f = D.fermier
     if (m.pos.x - f[1]) ^ 2 + (m.pos.z - f[3]) ^ 2 < 500 * 500 then
         djui_popup_create("Le fermier : Mes épis d'or ! Merci, Mario !\nTiens, voilà pour toi.", 3)
@@ -557,7 +560,7 @@ local function poser_objets(niv, zone)
         end
         spawn_non_sync_object(id_bhvPontSuspendu, E_MODEL_PONT, PONT[1], 0, PONT[3], nil)
         for i, p in ipairs(EPIS) do
-            if not episTrouves[i] then
+            if not epi_trouve(i) then
                 spawn_non_sync_object(id_bhvEpiOr, E_MODEL_EPI, p[1], p[2], p[3], function(o)
                     o.oBehParams2ndByte = i
                     o.oBehParams = i << 16
@@ -610,8 +613,8 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     local route = niv == LEVEL_ROUTE
     if niv ~= lieu[1] or zone ~= lieu[2] then
         if niv ~= lieu[1] and route then
-            -- nouvelle visite : les quêtes et les pièces repartent de zéro
-            episTrouves, recompenses, etoile100, course, bataille = {}, {}, false, nil, nil
+            -- nouvelle visite : les pièces et les défis repartent de zéro (les épis d'or ramassés restent)
+            recompenses, etoile100, course, bataille = {}, false, nil, nil
         end
         lieu = { niv, zone }
         if route then annoncer(zone) end

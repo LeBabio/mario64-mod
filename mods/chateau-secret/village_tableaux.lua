@@ -97,7 +97,7 @@ function carnet_nombre() return compter(lire("carnet") & bits_etoiles()) end
 -- n'existe pas (jamais commencé, ou effacé dans le menu du jeu), on efface aussi son carnet : sinon
 -- une nouvelle partie hériterait des étoiles de l'ancienne (elles s'affichaient bleues sans avoir
 -- été prises).
-CLES_CARNET = { "carnet", "pinceaux", "ciel" }
+CLES_CARNET = { "carnet", "pinceaux", "ciel", "objets" }
 local function oublier_si_fichier_vide()
     if not fichier_vide() then return end
     for _, nom in ipairs(CLES_CARNET) do
@@ -201,13 +201,16 @@ function etoiles_trouvees(niv)
     return n
 end
 
+-- le numéro de l'étoile des 100 pièces de chaque vrai niveau de la mairie
+ETOILE_CENT = { [LEVEL_FETE] = 7, [LEVEL_LABYRINTHE] = 6 }
 local COMPORTEMENTS_ETOILE = { id_bhvStar, id_bhvStarSpawnCoordinates, id_bhvSpawnedStarNoLevelExit }
--- sortie : les étoiles font sortir du niveau (la Fête) ; sinon on reste dans le niveau
-function regler_etoiles_carnet(t, sortie)
+-- sortie : les étoiles font sortir du niveau (la Fête) ; sinon on reste dans le niveau.
+-- L'étoile des 100 pièces (n° cent) ne fait jamais sortir : on continue à explorer le niveau.
+function regler_etoiles_carnet(t, sortie, cent)
     for _, bhv in ipairs(COMPORTEMENTS_ETOILE) do
         local o = obj_get_first_with_behavior_id(bhv)
         while o ~= nil do
-            if sortie then
+            if sortie and (cent == nil or (o.oBehParams >> 24) & 0xFF ~= cent) then
                 o.oInteractionSubtype = o.oInteractionSubtype & ~INT_SUBTYPE_NO_EXIT
             else
                 o.oInteractionSubtype = o.oInteractionSubtype | INT_SUBTYPE_NO_EXIT
@@ -231,11 +234,12 @@ hook_event(HOOK_ON_INTERACT, function(m, o, typeInteraction, valeur)
     local f = fichier()
     local nouveaux = save_file_get_star_flags(f, COURS_TABLEAUX - 1) & ~avantEtoile.flags & 0xFF
     if nouveaux ~= 0 then save_file_remove_star_flags(f, COURS_TABLEAUX - 1, nouveaux) end
-    local e = t and t[avantEtoile.idx]
+    local idx = avantEtoile.idx
+    local e = t and t[idx]
     avantEtoile = nil
     if e == nil then return end
-    -- à la Fête, l'étoile ramène à la mairie (main.lua, before_warp)
-    if niv == LEVEL_FETE then sortieEtoileFete = true end
+    -- à la Fête, l'étoile ramène à la mairie (main.lua, before_warp), sauf celle des 100 pièces
+    if niv == LEVEL_FETE and idx ~= ETOILE_CENT[LEVEL_FETE] then sortieEtoileFete = true end
     if e[1] == nil then
         cocher("carnet", e[2])
     else
@@ -259,7 +263,7 @@ local function donneur_boucle(o)
     local idx = (o.oBehParams >> 24) & 0xFF
     if recompenses[idx] == true then
         recompenses[idx] = "donnee"
-        if regle_niveau(niveau_zone(), 1, "etoile_sort") then
+        if regle_niveau(niveau_zone(), 1, "etoile_sort") and idx ~= ETOILE_CENT[niveau_zone()] then
             spawn_default_star(o.oHomeX, o.oHomeY, o.oHomeZ)
         else
             spawn_no_exit_star(o.oHomeX, o.oHomeY, o.oHomeZ)
@@ -1059,7 +1063,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         tableau_salon(m)
     elseif fete then
         if rideau_update(m) then return end
-        regler_etoiles_carnet(ETOILES_FETE, true)
+        regler_etoiles_carnet(ETOILES_FETE, true, ETOILE_CENT[LEVEL_FETE])
         rebonds(m, actionPrecedente, zone == 2)
         if zone == 2 then
             poser_chapiteau()
@@ -1071,11 +1075,11 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
             manege_secret(m)
             entree_chapiteau(m)
         end
-        cent_pieces(m, 7)
+        cent_pieces(m, ETOILE_CENT[LEVEL_FETE])
     elseif laby then
         poser_labyrinthe(zone)
-        regler_etoiles_carnet(ETOILES_LABYRINTHE, true)
-        cent_pieces(m, 6)
+        regler_etoiles_carnet(ETOILES_LABYRINTHE, true, ETOILE_CENT[LEVEL_LABYRINTHE])
+        cent_pieces(m, ETOILE_CENT[LEVEL_LABYRINTHE])
         tableaux_labyrinthe(m, zone)
         chute_update(m)
         if zone == 1 then toile_update(m) end

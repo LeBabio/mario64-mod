@@ -5,7 +5,8 @@
 --   hub    : lieux de passage (la nouvelle aile, la Grand-Route, la route du château,
 --            Bourg-Champignon). Pas de sortie après une étoile ; une chute ramène au début du lieu.
 --   niveau : les vrais niveaux, derrière un tableau (Mine, Collines Sucrées, Fête Foraine, Galerie
---            sans fin). Comme le jeu d'origine : 100 pièces (étoile), pièces gardées dans tout le
+--            sans fin). Comme le jeu d'origine : 100 pièces (étoile, qui ne fait pas sortir : on
+--            continue à explorer), pièces gardées dans tout le
 --            niveau (toutes ses zones), une étoile fait ressortir du tableau avec le menu de
 --            sauvegarde, une chute tue (une vie en moins) et fait ressortir du tableau à plat ventre.
 --   bonus  : les petits niveaux (tableaux du château, fontaine, Verger, Nuit étoilée, Mer de nuages...).

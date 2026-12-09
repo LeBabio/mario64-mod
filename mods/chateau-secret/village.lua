@@ -323,8 +323,10 @@ local function cloche_update(m)
     donner_etoile(2, { c[1], c[2] + 300, c[3] }, { c[1], c[2] + 330, c[3] })
 end
 
--- 4. Le marchand : 80 pièces pour son trésor (le bourg en compte environ 140)
-local PRIX = 80
+-- 4. Le marchand : 150 pièces pour son trésor. Le bourg en compte environ 170 (155 jaunes, 8 rouges,
+-- quelques ennemis) : il faut presque tout ramasser, dans toutes les zones (les pièces sont gardées
+-- d'une zone à l'autre). L'étoile des 100 pièces vient d'abord : le marchand prend les pièces.
+local PRIX = 150
 
 -- 5. La course sur les toits
 local DUREE_TOITS = 75 * 30
@@ -409,7 +411,7 @@ end
 ---------------------------------------------------------------------------
 local DIALOGUES = {
     { DIALOG_140, "Je suis Lettrin, le\nfacteur. J'ai 3 lettres\nen retard ! Pour le\npecheur du ponton nord,\nle garde de la porte du\nnord et le ramoneur, sur\nles toits des terrasses.\nTu les livres en moins\nde 2 minutes ? Vite !" },
-    { DIALOG_141, "Bienvenue chez Troc-\nChampignon ! Pour 80\npieces, je te vends un\ntresor qui brille...\nReviens avec 80 pieces !" },
+    { DIALOG_141, "Bienvenue chez Troc-\nChampignon ! Pour 150\npieces, je te vends un\ntresor qui brille...\nReviens avec 150 pieces\nen poche ! Fouille bien\ntout le bourg..." },
     { DIALOG_142, "Tu sais quoi ? On dit\nque le bassin de la\nfontaine cache un puits\nsecret... Et le meunier\na perdu un tresor au\ngrenier : sa roue monte\njusqu'a la lucarne !" },
     { DIALOG_143, "Course sur les toits !\nReste immobile sur la\ndalle au fanion : le\nchrono part. Rejoins le\ntoit plat de la tour, au\nnord-ouest, en moins de\n1 min 15 !" },
     { DIALOG_144, "Je suis Pipo ! Mes 5\ncopains se sont caches\ndans le bourg. Tu les\nretrouves tous ? Il y en\na un sur l'ilot du lac,\net un tout la-haut..." },
@@ -466,7 +468,7 @@ function village_dialogue(id)
             son(m, SOUND_GENERAL_COIN_SPURT)
             local b = D.marchand
             donner_etoile(3, { b[1], b[2] + 300, b[3] }, { b[1] - 350, b[2] + 250, b[3] - 300 })
-            return "80 pieces ? Marche\nconclu ! Voici le tresor\nde la boutique. Merci,\nMario, et a bientot !"
+            return "150 pieces ? Marche\nconclu ! Voici le tresor\nde la boutique. Merci,\nMario, et a bientot !"
         end
     end
     return nil

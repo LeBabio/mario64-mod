@@ -42,7 +42,9 @@ ACT_CHUTE_TRAPPE = allocate_mario_action(ACT_GROUP_CUTSCENE | ACT_FLAG_INTANGIBL
 local ATTENTE_CHUTE = 16                    -- le temps de voir le trou (et de comprendre...)
 local function act_chute_trappe(m)
     local t = m.actionTimer
-    m.actionTimer = t + 1
+    if _G.CachotTests == nil or _G.CachotTests.pause == nil or t < _G.CachotTests.pause then
+        m.actionTimer = t + 1        -- (les tests peuvent figer la chute pour la photographier)
+    end
     m.vel.x, m.vel.y, m.vel.z, m.forwardVel = 0, 0, 0, 0
     local gfx = m.marioObj.header.gfx
     local d = 0
@@ -69,9 +71,9 @@ function ouvrir_trappe(m, x, z)
     if trappe ~= nil then return end
     local y = m.floorHeight
     trappe = { t0 = get_global_timer(), x = x, y = y, z = z }
-    spawn_non_sync_object(id_bhvBattant, E_TROU, x, y + 1, z, nil)
+    spawn_non_sync_object(id_bhvBattant, E_TROU, x, y + 6, z, nil)   -- (au-dessus de l'emblème, peint en décalque)
     for _, sens in ipairs({ -1, 1 }) do
-        spawn_non_sync_object(id_bhvBattant, E_TRAPPE, x + sens * DEMI_TRAPPE, y + 2, z, function(o)
+        spawn_non_sync_object(id_bhvBattant, E_TRAPPE, x + sens * DEMI_TRAPPE, y + 8, z, function(o)
             o.oFaceAngleYaw = sens < 0 and 0 or 0x8000      -- le battant va de la charnière vers le centre
             o.oMoveAngleYaw = o.oFaceAngleYaw
         end)
@@ -298,4 +300,5 @@ _G.CachotTests = {
         return o and { x = o.oPosX, y = o.oPosY, z = o.oPosZ, etat = o.oAction } or nil
     end,
     trappe = function() return trappe ~= nil end,
+    ouvrir = function() ouvrir_trappe(gMarioStates[0], CACHOT_EMBLEME.x, CACHOT_EMBLEME.z) end,
 }
