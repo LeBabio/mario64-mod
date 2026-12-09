@@ -154,9 +154,8 @@ end
 
 
 ajouter("aller au hall", function() warp_to_level(LEVEL_CASTLE, 1, 0); return true end, dans(LEVEL_CASTLE, 1))
-ajouter("verrou Tour (0 etoile)", porte_pos(58, 937), nil, 240)        -- doit rester dans le hall
+ajouter("verrou Galerie (0 etoile)", porte_pos(-2106, 936), nil, 240)   -- doit rester dans le hall
 ajouter("porte Galerie", porte_pos(-2106, 936), dans(LEVEL_GALERIE, 1))
-ajouter("verrou lave (1 etoile)", porte_noeud(0x0B), nil, 240)
 ajouter("donner 20 etoiles", function() return true end, function() return true end, 5)
 ajouter("galerie -> lave", porte_noeud(0x0B), dans(LEVEL_GALERIE, 2))
 ajouter("lave -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
@@ -438,6 +437,12 @@ for i, e in ipairs(ESSAIS) do
             pres_de(-1300, -700, 300, LEVEL_VILLAGE, 3), 400)
         ajouter("salon : retour au chateau", function() warp_to_level(e[1], e[2], 0); return true end, dans(e[1], e[2]))
     end
+    if i == 4 then
+        -- la porte de la cour vers la route du château : 15 étoiles (plaque « 15 » au-dessus)
+        ajouter("verrou route du chateau (14 etoiles)", porte_pos(e[3], e[4]), nil, 240)
+        ajouter("route du chateau : avec 30 etoiles", function() warp_to_level(e[1], e[2], 0); return true end,
+            function() return dans(e[1], e[2])() and timer > 40 end, 300)
+    end
     ajouter("porte annexe " .. i, porte_pos(e[3], e[4]), dans(LEVEL_ANNEXES, i))
     if i == 1 then
         -- Une caisse détruite sans que Mario passe dessus (par une Bob-omb) compte comme un secret.
@@ -670,9 +675,9 @@ ajouter("route : on efface les etoiles de la route", function()
         save_file_remove_star_flags(f, COURSE_PSS - 1, 0x04)
         return true
     end, function() return true end, 5)
-ajouter("route : portail du chateau ferme avec peu d'etoiles", function() etoilesForcees = 5; warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22); return true end,
-    function() return dans(LEVEL_ANNEXES, 4)() and #objets_modele(OBJ_LIST_SURFACE, "barriere_portail_geo") > 0 end, 600)
-ajouter("route : avec 30 etoiles, le portail mene a la Grand-Route", function()
+ajouter("route : portail du chateau ouvert, meme sans etoile", function() etoilesForcees = 0; warp_to_warpnode(LEVEL_ANNEXES, 4, 0, 0x22); return true end,
+    function() return dans(LEVEL_ANNEXES, 4)() and timer > 60 and #objets_modele(OBJ_LIST_SURFACE, "barriere_portail_geo") == 0 end, 600)
+ajouter("route : le portail mene a la Grand-Route (30 etoiles pour la suite)", function()
         pousser = { yaw = 0x8000 }          -- on marche vers le sud : la barrière doit avoir disparu
         return placer(0, 0, -8600, 0x8000, ACT_IDLE)
     end, function()
@@ -941,7 +946,12 @@ ajouter("village : attaque au sol sur la cloche -> etoile", function()
         return true
     end, prendre_etoile_village(COURSE_BITDW, 4), 900)
 ajouter("village : clocher -> dehors", porte_noeud(0x0A), dans_village(1), 600)
-ajouter("village : porte de la mairie", function() return placer(0, 0, 600, 0x8000, ACT_IDLE) end, function()
+ajouter("village : porte de la mairie scellee (29 etoiles)", function() return placer(0, 0, 600, 0x8000, ACT_IDLE) end, function()
+        if dans_village(1)() and timer == 30 then local o = trouver_porte(0x0C); if o then aller_vers(o) end end
+        if dans_village(3)() then log("ECHEC mairie : la porte s'ouvre avec 29 etoiles") end
+        return timer > 300 and dans_village(1)()
+    end, 400)
+ajouter("village : porte de la mairie (30 etoiles)", function() return placer(0, 0, 600, 0x8000, ACT_IDLE) end, function()
         if dans_village(1)() and timer == 30 then local o = trouver_porte(0x0C); if o then aller_vers(o) end end
         return dans_village(3)()
     end, 600)
@@ -1829,7 +1839,10 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     if timer == 1 then
         parcours = nil              -- un robot d'une étape précédente ne pilote plus Mario
         log(string.format("ETAPE %d : %s", etape, e.nom))
-        if e.nom == "porte Galerie" or e.nom == "verrou lave (1 etoile)" then etoilesForcees = 1 end
+        if e.nom == "porte Galerie" then etoilesForcees = 1 end
+        if e.nom:find("(0 etoile)", 1, true) then etoilesForcees = 0 end
+        if e.nom:find("(14 etoiles)", 1, true) then etoilesForcees = 14 end
+        if e.nom:find("(29 etoiles)", 1, true) then etoilesForcees = 29 end
         if e.nom == "donner 20 etoiles" or e.nom:find("30 etoiles", 1, true) then etoilesForcees = 30 end
         if not e.action() then log("ECHEC (action) " .. e.nom); etape = etape + 1; timer = 0; marche = nil end
         return

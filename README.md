@@ -118,18 +118,21 @@ Quand on prend une étoile ou qu'on perd une vie, on revient dans la cour, devan
 
 ![Portes encadrées, salle d'essai, Fontaine aux étoiles, Glacier et Îles](docs/portes_fontaine.png)
 
-### La salle secrète (2 étoiles)
-- Une ascension de plateformes jusqu'à une étoile.
-- 8 pièces rouges qui font apparaître une seconde étoile.
+### Le cachot secret (1 étoile : *le coffre qui mord*)
+- Dans le hall, une petite étoile scintille sur l'emblème du sol. **Trois attaques au sol** dessus : la **trappe s'ouvre** en deux battants, Mario regarde le trou... et tombe.
+- En bas, un **cachot** : murs de briques, paille, banc, chaînes et torches. Dans la cellule d'à côté, un **vieux Toad** attend depuis 64 ans (et préfère rester : « ici, au moins, il n'y a pas de Bowser »).
+- Au fond, un **coffre au trésor... vivant** : il se réveille quand on approche, claque du couvercle, saute vers Mario et **mord** (un quartier de vie). **Un coup** (poing, coup de pied, plongeon, glissade, attaque au sol) le sonne : il tremble, s'ouvre en grand et **l'étoile en sort**.
+- Pour remonter : la **corde** qui pend de la trappe. En haut, Mario ressort d'un bond sur l'emblème du hall.
+- Anciennes sauvegardes : l'étoile des pièces rouges de l'ancienne salle secrète est retirée une fois (l'étoile de l'ascension est gardée : c'est maintenant celle du coffre).
 
 ### La nouvelle aile (4 étoiles)
 | Salle | Accès | Étoile |
 |---|---|---|
 | **Grande Galerie** | porte gauche du hall (1 étoile) | aucune ; elle dessert les autres salles. Salle propre : marbre, colonnes de pierre blanche |
-| **Salle de lave** | porte gauche de la galerie (3 étoiles) | au bout d'un parcours de piliers au-dessus de la lave, gardée par un Bruto |
+| **Salle de lave** | porte gauche de la galerie | au bout d'un parcours de piliers au-dessus de la lave, gardée par un Bruto |
 | **Arène des Goombas** | porte droite de la galerie | en haut d'un escalier de blocs, avec des Goombas (dont un géant) et des Bob-ombs |
-| **Labyrinthe aux secrets** | porte du fond de la galerie (8 étoiles) ; murs de briques grises, comme avant | trouve les **5 secrets** cachés dans les impasses pour faire apparaître l'étoile au centre |
-| **La Tour** | porte de métal du hall (20 étoiles) | au sommet : consoles de bois, deux **ascenseurs** et deux **navettes** (plateaux mobiles). Les fenêtres sont celles de l'extérieur du château, dans un encadrement de pierre blanche |
+| **Labyrinthe aux secrets** | porte du fond de la galerie ; murs de briques grises, comme avant | trouve les **5 secrets** cachés dans les impasses pour faire apparaître l'étoile au centre |
+| **La Tour** | porte de métal du hall | au sommet : consoles de bois, deux **ascenseurs** et deux **navettes** (plateaux mobiles). Les fenêtres sont celles de l'extérieur du château, dans un encadrement de pierre blanche |
 
 Les étoiles de la nouvelle aile comptent dans le total du jeu. Techniquement, l'aile utilise les emplacements libres du cours « Aquarium secret » : le jeu d'origine n'y utilise que l'étoile n°0, et l'aile prend les n°1 à 4.
 
@@ -251,7 +254,7 @@ Au bout du col, la grande porte est ouverte : on entre dans **Bourg-Champignon**
 | Le facteur en retard | livrer 3 lettres en 2 minutes (pêcheur, garde du nord, ramoneur sur un toit) |
 | Cache-cache avec Pipo | retrouver ses 5 copains cachés dans le bourg |
 | Sonner la grosse cloche | en haut du clocher, une attaque au sol sur la cloche |
-| Le trésor du marchand | 80 pièces au marchand de la boutique |
+| Le trésor du marchand | **150 pièces** au marchand de la boutique : il faut fouiller presque tout le bourg (il y en a environ 170, pièces gardées d'une zone à l'autre). Le marchand prend les pièces : fais d'abord l'étoile des 100 pièces |
 | La course sur les toits | du fanion de la terrasse au toit de la tour, en 1 min 15 |
 | Le bébé pingouin perdu | le ramener du haut des terrasses à sa maman, au port |
 | La vanne des égouts | vider la citerne et descendre au fond |
@@ -269,7 +272,7 @@ Ces étoiles utilisent les places libres de « Bowser des ténèbres » (n°2 à
 Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur tableau. On y entre **en sautant dedans** (marcher contre la toile ne suffit pas), comme au château : Mario rapetisse dans des étincelles, l'écran blanchit, et il passe de l'autre côté. Dans ces deux niveaux, « Quitter le niveau » du menu Start ramène devant leur tableau, dans la mairie.
 
 - **« Le Château de Peach »** mène au **Salon des Voyageurs**, au 1er étage du château (voir plus haut) : c'est la seule façon d'ouvrir sa porte. Le tableau du village, au fond du salon, ramène à la mairie.
-- **« La Fête Foraine »** (7 étoiles) : une fête au crépuscule, dans un enclos de palissades à huit côtés. La grande porte du sud se referme derrière Mario. Des allées de sciure serpentent dans l'herbe, bordées de lampadaires reliés par des guirlandes : la **promenade des stands** mène à la **grande place du kiosque**, et de là une allée part vers chaque quartier : la grande roue (nord-ouest), l'**allée des jeux** qui finit au chapiteau (nord : le marteau de force à gauche, le tape-taupe à droite), le manège derrière sa barrière (nord-est), le palais des glaces (ouest) ; le grand huit fait le tour de l'est, sa gare est près de l'entrée. **C'est un vrai niveau, comme ceux du jeu d'origine** : chaque étoile attrapée fait **ressortir du tableau** (Mario saute hors du tableau de la mairie, puis le menu de sauvegarde) ; tomber dans le vide **tue** (une vie en moins, Mario ressort à plat ventre) ; « Quitter le niveau » fait ressortir à plat ventre, sans perdre de vie. **Les pièces se gardent dans tout le niveau**, chapiteau compris (pour l'étoile des 100 pièces). **Aucune étoile ne se prend en montant simplement quelque part** : il faut gagner aux jeux, se perdre chez les glaces ou entrer sous le grand chapiteau.
+- **« La Fête Foraine »** (7 étoiles) : une fête au crépuscule, dans un enclos de palissades à huit côtés. La grande porte du sud se referme derrière Mario. Des allées de sciure serpentent dans l'herbe, bordées de lampadaires reliés par des guirlandes : la **promenade des stands** mène à la **grande place du kiosque**, et de là une allée part vers chaque quartier : la grande roue (nord-ouest), l'**allée des jeux** qui finit au chapiteau (nord : le marteau de force à gauche, le tape-taupe à droite), le manège derrière sa barrière (nord-est), le palais des glaces (ouest) ; le grand huit fait le tour de l'est, sa gare est près de l'entrée. **C'est un vrai niveau, comme ceux du jeu d'origine** : chaque étoile attrapée fait **ressortir du tableau** (Mario saute hors du tableau de la mairie, puis le menu de sauvegarde), sauf celle des 100 pièces, qui laisse continuer ; tomber dans le vide **tue** (une vie en moins, Mario ressort à plat ventre) ; « Quitter le niveau » fait ressortir à plat ventre, sans perdre de vie. **Les pièces se gardent dans tout le niveau**, chapiteau compris (pour l'étoile des 100 pièces). **Aucune étoile ne se prend en montant simplement quelque part** : il faut gagner aux jeux, se perdre chez les glaces ou entrer sous le grand chapiteau.
 
 | Étoile | Comment |
 |---|---|
@@ -287,7 +290,7 @@ Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur table
 
   *Sauvegardes d'avant ce changement :* les anciennes étoiles du sommet de la roue, du toit du manège et du grand huit sont effacées une fois (leurs places servent aux deux étoiles du chapiteau). Puis, quand le tir de canon a cessé de donner une étoile, l'ancienne étoile de l'homme-canon est effacée une fois (sa place sert au secret du manège).
 
-- **« La Galerie sans fin »** (7 étoiles) : un **labyrinthe de tableaux**. On arrive dans un petit musée, le Vestibule, dont les tableaux mènent à d'autres tableaux, qui mènent à d'autres tableaux… et certains ramènent au début. Chaque tableau montre l'endroit où il mène. Ils ne s'ouvrent pas tous de la même façon : au mur (on saute dedans), **au sol** (attaque au sol), **au plafond** (on saute la tête la première), **sous l'eau** (on nage dedans), et un **minuscule**, au ras du plancher, où l'on n'entre qu'**en rampant**. **C'est un vrai niveau, comme la Fête** : une étoile fait ressortir du tableau de la mairie (avec le menu de sauvegarde), tomber dans le vide **tue** (une vie en moins), et **les pièces se gardent d'un tableau à l'autre** dans tout le niveau (pour l'étoile des 100 pièces).
+- **« La Galerie sans fin »** (7 étoiles) : un **labyrinthe de tableaux**. On arrive dans un petit musée, le Vestibule, dont les tableaux mènent à d'autres tableaux, qui mènent à d'autres tableaux… et certains ramènent au début. Chaque tableau montre l'endroit où il mène. Ils ne s'ouvrent pas tous de la même façon : au mur (on saute dedans), **au sol** (attaque au sol), **au plafond** (on saute la tête la première), **sous l'eau** (on nage dedans), et un **minuscule**, au ras du plancher, où l'on n'entre qu'**en rampant**. **C'est un vrai niveau, comme la Fête** : une étoile fait ressortir du tableau de la mairie (avec le menu de sauvegarde ; sauf celle des 100 pièces : on reste dans le niveau), tomber dans le vide **tue** (une vie en moins), et **les pièces se gardent d'un tableau à l'autre** dans tout le niveau (pour l'étoile des 100 pièces).
 
 | Zone | Ce qu'on y trouve | Ses tableaux mènent à |
 |---|---|---|
@@ -308,13 +311,13 @@ Dans la mairie de Bourg-Champignon, trois des quatre cadres ont reçu leur table
 
 ![Les tableaux de la mairie : la Fête Foraine (grande roue, manège, montagnes russes, marteau de force) et la Galerie sans fin (Vestibule, Marine, Dunes, grotte de glace, Nuit étoilée, Atelier)](docs/tableaux_mairie.jpg)
 
-Au total, le mod ajoute **70 étoiles** : 2 (salle secrète) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 11 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon) + 7 (Fête Foraine) + 7 (Galerie sans fin) + 2 (Nuit étoilée et Mer de nuages).
+Au total, le mod ajoute **69 étoiles** : 1 (cachot secret) + 4 (aile) + 6 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 11 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon) + 7 (Fête Foraine) + 7 (Galerie sans fin) + 2 (Nuit étoilée et Mer de nuages).
 
 **Dessous des niveaux :** dans les niveaux en plein air, le dessous des sols est texturé (terre sous l'herbe, roche sous la neige…) : on le voit quand on tombe.
 
 **Noms des étoiles :** en entrant dans un niveau ou une salle, la liste de ses étoiles s'affiche (« Étoile : ??? » tant qu'elle n'est pas trouvée, son nom ensuite), et le nom s'affiche quand on prend une étoile.
 
-**La page « Aventure » du menu Start :** dans le menu pause, **Z** (ou L) ouvre une page qui liste chaque lieu du mod, combien de ses étoiles sont trouvées, et le nom de chacune : en doré (avec une étoile pleine) si elle est trouvée, en gris sinon. Trois pages : le château et la Grande Galerie, les grands tableaux (Collines Sucrées, Mine, Nuit étoilée, Mer de nuages), la Grand-Route et Bourg-Champignon (avec la Fête et la Galerie sans fin). Z encore : page suivante ; après la dernière, la page se referme. Si Z est réglé autrement sur ta manette, la page s'ouvre aussi depuis le menu pause : **Mods > Chateau Secret > Page Aventure**, ou en tapant **/aventure** dans le chat ; elle s'affiche alors en jeu (A : page suivante, B : fermer). En haut à droite, le total des étoiles du mod (sur 70).
+**La page « Aventure » du menu Start :** dans le menu pause, **Z** (ou L) ouvre une page qui liste chaque lieu du mod, combien de ses étoiles sont trouvées, et le nom de chacune : en doré (avec une étoile pleine) si elle est trouvée, en gris sinon. Trois pages : le château et la Grande Galerie, les grands tableaux (Collines Sucrées, Mine, Nuit étoilée, Mer de nuages), la Grand-Route et Bourg-Champignon (avec la Fête et la Galerie sans fin). Z encore : page suivante ; après la dernière, la page se referme. Si Z est réglé autrement sur ta manette, la page s'ouvre aussi depuis le menu pause : **Mods > Chateau Secret > Page Aventure**, ou en tapant **/aventure** dans le chat ; elle s'affiche alors en jeu (A : page suivante, B : fermer). En haut à droite, le total des étoiles du mod (sur 69).
 
 ![La page Aventure du menu Start](docs/menu_aventure.jpg)
 
@@ -332,20 +335,19 @@ Derrière la porte à 8 étoiles, le long couloir rouge mène au tableau de Bows
 
 Le plan complet (progression, niveaux prévus, où) est dans [`docs/plan_general.md`](docs/plan_general.md).
 
-**Les portes suivent la règle du jeu :** porte de bois = libre ; porte à étoile = il faut des étoiles (le nombre s'affiche en essayant d'entrer) ; porte de métal = la Tour. Les portes de retour, à l'intérieur des salles, sont des portes de bois.
+**Trois portes seulement demandent des étoiles** (toutes les étoiles comptent, celles du jeu comme celles du mod). Le nombre est écrit sur la porte : une étoile dorée et le chiffre, sur une plaque au-dessus de l'encadrement. Tout le reste est ouvert : le but est juste d'explorer un peu avant d'aller plus loin. Les portes à étoiles du château d'origine (1, 3, 8, 30, 50, 70) et ses clés ne changent pas.
 
 | Étoiles | Ce qui s'ouvre |
 |---|---|
-| 0 | Arsenal des Bob-ombs, salle secrète du hall |
-| 1 | Grande Galerie (avec l'arène des Goombas, en accès libre dedans), tableau des Îles du ciel |
-| 3 | Salle de lave |
-| 5 | Fontaine aux étoiles |
-| 8 | Labyrinthe aux secrets, tableau du Glacier |
-| 12 | Route du château |
-| 15 | Collines Sucrées |
-| 20 | La Tour |
-| 25 | Mine de Cristal |
-| 30 | Le portail de la route du château : la Grand-Route |
+| 1 | La porte de la Grande Galerie, dans le hall (l'aile et ses tableaux) |
+| 15 | La porte de la cour qui donne sur la route du château (puis la Grand-Route et Bourg-Champignon) |
+| 30 | La porte de la mairie de Bourg-Champignon (les tableaux de la Fête Foraine et de la Galerie sans fin) |
+
+Le reste est libre : Arsenal, Tour, salles de l'aile, fontaine, tableaux de la Galerie (Îles, Glacier, Collines Sucrées, Mine de Cristal), portail de la Grand-Route.
+
+**Autres règles :**
+- Les **objets de quête** se gardent pour toujours une fois pris : pinceaux de la Galerie sans fin, épis d'or du fermier, mécanismes de la Mer de nuages. Les pièces, elles, repartent à chaque visite.
+- Dans les vrais niveaux (Collines, Mine, Fête, Galerie sans fin), **l'étoile des 100 pièces ne fait pas sortir** : on continue à explorer.
 
 ## Installation
 
@@ -364,7 +366,7 @@ Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 
 | Commande | Effet |
 |---|---|
-| `/secret go` | Va directement dans la salle secrète |
+| `/secret go` | Va directement dans le cachot secret |
 | `/secret pos` | Affiche la position et l'angle de Mario |
 | `/aile 1` à `/aile 5` | Va dans une salle de l'aile : 1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour |
 | `/niveau iles`, `/niveau glacier`, `/niveau bonbons` ou `/niveau fontaine` | Va directement dans un des nouveaux niveaux |
@@ -482,7 +484,7 @@ outils/archive_nouveau_chateau/ ← refonte de l'intérieur du château, mise de
 
 ## Tests automatiques
 
-`outils/tests/testeur.lua` est un mod de test. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, le Salon des Voyageurs (porte fermée, puis ouverte après l'arrivée par le tableau du village), la salle d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route (fermé sous 30 étoiles), monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 11 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges (le torrent ramène à la source), passe sous la cascade jusqu'à la grotte (la grotte, sous le lit de la rivière, n'est pas de l'eau), sort par « Quitter le niveau » de chaque niveau de l'aventure, parcourt les allées de la Fête Foraine (robot), y prend chaque étoile (celle du tape-taupe doit s'envoler au sommet de la roue, celle du marteau à la plateforme du grand huit) et vérifie qu'elle ramène devant le tableau de la mairie, entre dans le chapiteau par le rideau (trapèzes, poteau du mât, filet qui rattrape sans blesser et ne relance pas trop haut, pièces gardées en entrant ; trapèzes immobiles avant le canon ; canon : un tir raté ne change rien, le bon tir passe les 3 cerceaux et lance les trapèzes, sans étoile ; étoile tout en haut ; sortie par le rideau du fond), prend l'étoile du manège (attaque au sol sur la boule dorée), vérifie qu'après une étoile Mario reste devant le tableau, parcourt la Galerie sans fin (pièces gardées d'un tableau à l'autre, chute mortelle, chaque étoile ressort à la mairie, le rocher givré, les 100 pièces), saute vite dans un tableau sans se cogner, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute dans la Nuit étoilée (tremplin sans puis avec la casquette ailée (qui ne lance pas trop haut), les sept anneaux, la constellation qui s'éteint quand on se pose, l'étoile du croissant de lune, puis l'étoile redevenue bleue quand on revient) puis dans les deux tableaux de nuages (arc-en-ciel et nuage fondant par la gauche, le soleil rallumé par une charge au sol et l'orage qui se dissipe ; nuages-ascenseurs, rafale du pont, abri du pilier, vent contraire au bord du monde et réveil du vent par la droite ; le courant d'air de la tour, l'étoile du jardin des vents, chute et sortie devant le bon tableau sans menu de sauvegarde), prend la clé du 1er étage dans le Salon, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
+`outils/tests/testeur.lua` est un mod de test. Il ouvre la trappe du hall (trois attaques au sol), se fait mordre par le coffre du cachot, le calme d'un coup de poing, prend l'étoile et remonte par la corde. Il fait passer Mario par toutes les portes, vérifie les verrous à étoiles et le retour devant les portes du hall. Il saute aussi dans les trois tableaux, marche sur le pont de gaufrette, rebondit sur une gelée et sur la super-gelée, se fait emporter par une gaufrette et par l'ascenseur du gâteau, nage dans le chocolat, monte sur la fontaine et sur une gaufrette du lac, entre dans la cale du bateau (le courant, la montée du grand mât jusqu'au poirier et le saut sur la vergue, le bloc de la casquette de métal, la descente au fond et l'étoile), descend le toboggan de la maison en suivant tout seul le tracé (`outils/tests/chemin_toboggan.lua`, écrit par le générateur) et prend son étoile, active l'interrupteur des Îles, prend une étoile et tombe dans le vide pour vérifier le retour devant le tableau. Il vérifie qu'on ne meurt pas dès qu'on passe le bord d'une plateforme, passe par l'Arsenal, le Salon des Voyageurs (porte fermée, puis ouverte après l'arrivée par le tableau du village), la salle d'essai et la route (trou secret de la buse, grotte, tuyau de retour, étoile), monte sur les plateaux mobiles de la Tour, plonge dans la fontaine de la cour et prend l'étoile de la vasque et celle de la grotte engloutie, entre dans la Mine de Cristal (cage d'ascenseur, navette, étoile des 100 pièces, chute dans le puits, cage du puits, mur fissuré qui saute, ravin, deux étoiles), passe le portail de la Grand-Route, monte sur une planche du moulin, fait les quêtes (épis d'or, course), bat le Roi Goomba, prend les 11 étoiles sans sortir du niveau (pièces rouges et 100 pièces comprises), tombe dans les gorges (le torrent ramène à la source), passe sous la cascade jusqu'à la grotte (la grotte, sous le lit de la rivière, n'est pas de l'eau), sort par « Quitter le niveau » de chaque niveau de l'aventure, parcourt les allées de la Fête Foraine (robot), y prend chaque étoile (celle du tape-taupe doit s'envoler au sommet de la roue, celle du marteau à la plateforme du grand huit) et vérifie qu'elle ramène devant le tableau de la mairie, entre dans le chapiteau par le rideau (trapèzes, poteau du mât, filet qui rattrape sans blesser et ne relance pas trop haut, pièces gardées en entrant ; trapèzes immobiles avant le canon ; canon : un tir raté ne change rien, le bon tir passe les 3 cerceaux et lance les trapèzes, sans étoile ; étoile tout en haut ; sortie par le rideau du fond), prend l'étoile du manège (attaque au sol sur la boule dorée), vérifie qu'après une étoile Mario reste devant le tableau, parcourt la Galerie sans fin (pièces gardées d'un tableau à l'autre, chute mortelle, chaque étoile ressort à la mairie, le rocher givré, les 100 pièces), saute vite dans un tableau sans se cogner, entre dans l'auberge et dans le tableau du Verger, revient au château par l'arche, saute dans la Nuit étoilée (tremplin sans puis avec la casquette ailée (qui ne lance pas trop haut), les sept anneaux, la constellation qui s'éteint quand on se pose, l'étoile du croissant de lune, puis l'étoile redevenue bleue quand on revient) puis dans les deux tableaux de nuages (arc-en-ciel et nuage fondant par la gauche, le soleil rallumé par une charge au sol et l'orage qui se dissipe ; nuages-ascenseurs, rafale du pont, abri du pilier, vent contraire au bord du monde et réveil du vent par la droite ; le courant d'air de la tour, l'étoile du jardin des vents, chute et sortie devant le bon tableau sans menu de sauvegarde), prend la clé du 1er étage dans le Salon, saute par-dessus la trappe du couloir de Bowser et entre dans le tableau du fond, puis écrit `TEST: OK` ou `TEST: ECHEC` pour chaque étape dans la console. `outils/tests/monstres.lua` vérifie que les ennemis restent à leur place (ni tombés, ni disparus). `outils/tests/visite.lua` fait le tour des salles pour les captures d'écran (voir `docs/captures_salles.png`).
 
 Le mod de test se construit en mettant bout à bout `outils/tests/chemin_toboggan.lua`, `mods/chateau-secret/donnees_fete.lua` (les positions de la Fête) et `outils/tests/testeur.lua` dans un `main.lua`.
 
