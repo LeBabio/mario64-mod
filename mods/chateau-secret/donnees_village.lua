@@ -4,7 +4,7 @@ VILLAGE_DONNEES = {
     arrivee_toits = { -5050, 2500, -6250, 450, 450 },
     bebe_pingouin = { -6700, 1200, -6750 },
     caches = { { 0, 0, -1950 }, { -2250, 240, 2700 }, { 7300, 60, 750 }, { -3900, 1200, -6800 }, { -3000, 2000, -7250 } },
-    cadres_mairie = { { mur = -1800, centre = -700, bas = 300, haut = 1100, cote = "O", tableau = "chateau" }, { mur = -1800, centre = 700, bas = 300, haut = 1100, cote = "O", tableau = "fete" }, { mur = 1800, centre = -700, bas = 300, haut = 1100, cote = "E", tableau = "labyrinthe" }, { mur = 1800, centre = 700, bas = 300, haut = 1100, cote = "E", tableau = "" } },
+    cadres_mairie = { { mur = -1800, centre = -700, bas = 300, haut = 1100, cote = "O", tableau = "chateau" }, { mur = -1800, centre = 700, bas = 300, haut = 1100, cote = "O", tableau = "fete" }, { mur = 1800, centre = -700, bas = 300, haut = 1100, cote = "E", tableau = "labyrinthe" }, { mur = 1800, centre = 700, bas = 300, haut = 1100, cote = "E", tableau = "epoques" } },
     chef_cache = { -350, 0, 4250 },
     cloche = { 0, 4200, 0, 220 },
     commere = { 950, 0, 3700 },
@@ -34,7 +34,7 @@ VILLAGE_DONNEES = {
     rampe_remparts = { -1300, 0, 7290 },
     rampes_haut = { { -2700, 0, -760 }, { -3100, 400, -2960 }, { -4100, 800, -4860 } },
     roue = { moyeu = { 5140, 450, -6700 }, rayon = 820, periode = 600, n = 8 },
-    sorties_mairie = { fete = { etoile = 44, mort = 28 }, labyrinthe = { etoile = 45, mort = 29 } },
+    sorties_mairie = { fete = { etoile = 44, mort = 28 }, labyrinthe = { etoile = 45, mort = 29 }, epoques = { etoile = 46, mort = 30 } },
     toad_rapide = { -2000, 400, -2600 },
     vanne = { 3200, -560, -2950, 220 },
     etoiles = {

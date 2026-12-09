@@ -1,6 +1,6 @@
 -- La page « Aventure » du menu Start : dans le menu pause, Z (ou L) ouvre une page qui liste
 -- chaque lieu du mod, ses étoiles trouvées et le nom de chacune (en doré si elle est trouvée,
--- en gris sinon). Z encore : page suivante ; après la dernière (4 pages), la page se referme.
+-- en gris sinon). Z encore : page suivante ; après la dernière (5 pages), la page se referme.
 -- Elle s'ouvre aussi par une ligne du menu des mods (Mods > Chateau Secret > Page Aventure) et par /aventure.
 -- Les noms viennent des tables des autres fichiers (NOMS_ETOILES, ETOILES_ROUTE, ETOILES_VILLAGE,
 -- ETOILES_FETE, ETOILES_LABYRINTHE, TABLEAUX_CARNET) : on construit la liste au premier affichage.
@@ -57,6 +57,10 @@ local function construire()
             { nom = "Bourg-Champignon", etoiles = depuis_table(ETOILES_VILLAGE) },
             { nom = "La Galerie sans fin", etoiles = depuis_table(ETOILES_LABYRINTHE) },
         } },
+        -- le tableau secret de la mairie : ses noms restent cachés (« ??? ») tant qu'il est fermé
+        { titre = "Le tableau secret", secret = true, lieux = {
+            { nom = "Les Deux Époques", etoiles = depuis_table(carnet[LEVEL_EPOQUES] and carnet[LEVEL_EPOQUES].etoiles) },
+        } },
     }
 end
 
@@ -69,6 +73,19 @@ local function total()
     local n, nb = 0, 0
     for _, p in ipairs(PAGES) do
         for _, l in ipairs(p.lieux) do n, nb = n + compte(l.etoiles), nb + #l.etoiles end
+    end
+    return n, nb
+end
+
+-- Toutes les étoiles du mod, sauf celles du tableau secret : c'est ce qu'il faut pour l'ouvrir
+-- (voyage_epoques.lua). Rend (trouvées, total).
+function etoiles_du_mod()
+    if PAGES == nil then construire() end
+    local n, nb = 0, 0
+    for _, p in ipairs(PAGES) do
+        if not p.secret then
+            for _, l in ipairs(p.lieux) do n, nb = n + compte(l.etoiles), nb + #l.etoiles end
+        end
     end
     return n, nb
 end
@@ -167,13 +184,19 @@ local function dessiner_page(p)
     texte(string.format("%s   (page %d / %d)", p.titre, page, #PAGES), xt, haut + 6 * s, s, 255, 255, 255)
     local tot = string.format("%d / %d étoiles", trouvees, nb)
     texte(tot, W - marge - djui_hud_measure_text(tot) * s, haut + 6 * s, s, 255, 220, 80)
+    local cache = p.secret and not (tableau_epoques_ouvert and tableau_epoques_ouvert())
+    if cache then
+        local n0, nb0 = etoiles_du_mod()
+        local t = string.format("Il s'ouvrira avec toutes les étoiles du mod (%d / %d).", n0, nb0)
+        texte(t, marge, bas - pas * 2.2, s, 200, 200, 255)
+    end
     local largeur = (W - 2 * marge) / 2
     for c = 1, 2 do
         local x, y = marge + (c - 1) * largeur, haut + pas * 2
         for _, l in ipairs(colonnes[c]) do
             local k = compte(l.etoiles)
             local fini = k == #l.etoiles
-            texte(string.format("%s  %d / %d", l.nom, k, #l.etoiles), x, y, s, fini and 255 or 150, fini and 220 or 200, fini and 80 or 255)
+            texte(string.format("%s  %d / %d", cache and "???" or l.nom, k, #l.etoiles), x, y, s, fini and 255 or 150, fini and 220 or 200, fini and 80 or 255)
             y = y + pas
             for _, e in ipairs(l.etoiles) do
                 local ok = trouvee(e)
@@ -182,7 +205,7 @@ local function dessiner_page(p)
                 if ok then
                     texte(e[3], x + 48 * s, y, s, 255, 220, 80)
                 else
-                    texte(e[3], x + 48 * s, y, s, 140, 140, 150)
+                    texte(cache and "???" or e[3], x + 48 * s, y, s, 140, 140, 150)
                 end
                 y = y + pas
             end

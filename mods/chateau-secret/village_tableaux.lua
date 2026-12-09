@@ -1,7 +1,8 @@
 -- Les tableaux de la mairie de Bourg-Champignon (voir docs/aventure_conception.md) :
 --   - « Le Château de Peach » : ramène au hall du château ;
 --   - « La Fête Foraine » (niveau 60, outils/aventure_fete.py) ;
---   - « La Galerie sans fin » (niveau 61, outils/aventure_labyrinthe.py) : un labyrinthe de tableaux.
+--   - « La Galerie sans fin » (niveau 61, outils/aventure_labyrinthe.py) : un labyrinthe de tableaux ;
+--   - le tableau secret, « Les Deux Époques » (niveau 64, voyage_epoques.lua).
 --
 -- Ce fichier est lu après village.lua (ordre alphabétique) : les deux niveaux reçoivent les numéros
 -- 60 et 61, ceux des scripts générés.
@@ -322,6 +323,8 @@ local VERS_MAIRIE = {
     chateau = function() warp_to_warpnode(LEVEL_ANNEXES, 2, 0, 0x0B) end,
     fete = function() warp_to_warpnode(LEVEL_FETE, 1, 0, 0x0A) end,
     labyrinthe = function() warp_to_warpnode(LEVEL_LABYRINTHE, 1, 0, 0x0A) end,
+    -- le tableau secret (voyage_epoques.lua) : il ne s'ouvre qu'avec toutes les étoiles du mod
+    epoques = function() warp_to_warpnode(LEVEL_EPOQUES, 1, 0, 0x0A) end,
 }
 local TABLEAUX_MAIRIE = {}
 for _, c in ipairs(DV.cadres_mairie) do
@@ -333,7 +336,11 @@ end
 local function tableaux_mairie(m)
     for _, t in ipairs(TABLEAUX_MAIRIE) do
         if touche_tableau(m, t) then
-            plonger(m, VERS_MAIRIE[t.nom])
+            if t.nom == "epoques" and not tableau_epoques_ouvert() then
+                tableau_epoques_refus(m)
+            else
+                plonger(m, VERS_MAIRIE[t.nom])
+            end
             return
         end
     end

@@ -453,11 +453,12 @@ end
 local function before_warp(destLevel, destArea, destWarpNode, arg)
     local niv, zone = niveau_actuel()
 
-    -- Les vrais niveaux de la mairie (Fête Foraine, Galerie sans fin) : après une étoile (0xF0 ->
+    -- Les vrais niveaux de la mairie (Fête Foraine, Galerie sans fin, Deux Époques) : après une étoile (0xF0 ->
     -- noeud 0x1E) ou une chute (0xF1 -> 0x1F), on ressort de leur tableau comme au château :
     -- en sautant (menu de sauvegarde) ou à plat ventre (une vie en moins).
     local sm = (niv == LEVEL_FETE and VILLAGE_DONNEES.sorties_mairie.fete)
-        or (niv == LEVEL_LABYRINTHE and VILLAGE_DONNEES.sorties_mairie.labyrinthe) or nil
+        or (niv == LEVEL_LABYRINTHE and VILLAGE_DONNEES.sorties_mairie.labyrinthe)
+        or (niv == LEVEL_EPOQUES and VILLAGE_DONNEES.sorties_mairie.epoques) or nil
     if sm ~= nil and destLevel == niv and (destWarpNode == 0x1E or destWarpNode == 0x1F) and arg ~= WARP_ARG_EXIT_COURSE then
         sortieEtoileFete = false
         warp_to_warpnode(LEVEL_VILLAGE, 3, 0, destWarpNode == 0x1E and sm.etoile or sm.mort)

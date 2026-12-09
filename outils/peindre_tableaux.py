@@ -624,12 +624,58 @@ def village():
     return finir(im, 40)
 
 
+def epoques():
+    """Les Deux Époques : la même tour, coupée en deux par un sablier. À gauche autrefois (grand
+    soleil, la tour en construction et ses échafaudages, la rivière pleine) ; à droite aujourd'hui
+    (soir doré, la tour finie puis en ruine, couverte de lierre, le lit à sec, l'arbre géant)."""
+    gauche = degrade((70, 140, 230), (190, 225, 255))
+    droite = degrade((70, 50, 120), (245, 160, 100))
+    im = gauche.copy()
+    im.paste(droite.crop((G // 2, 0, G, G)), (G // 2, 0))
+    d = ImageDraw.Draw(im)
+    nuage(d, 80, 90, 90)
+    d.ellipse([420, 60, 470, 110], fill=(255, 210, 120))                  # le soleil couchant
+    cx = G // 2
+    # les collines et la colline de la tour
+    d.rectangle([0, 380, cx, G], fill=(95, 180, 75))
+    d.rectangle([cx, 380, G, G], fill=(150, 140, 70))
+    d.ellipse([110, 300, cx + 150, 460], fill=(90, 170, 70))
+    d.pieslice([110, 300, cx + 150, 460], 270, 360, fill=(140, 130, 66))
+    d.rectangle([cx, 380, cx + 150, 460], fill=(140, 130, 66))
+    # la rivière (pleine à gauche, à sec à droite)
+    d.polygon([(0, 440), (cx, 430), (cx, 470), (0, 480)], fill=(70, 130, 220))
+    d.polygon([(cx, 430), (G, 440), (G, 480), (cx, 470)], fill=(170, 140, 100))
+    # la tour : à gauche, à moitié bâtie ; à droite, entière et haute, en ruine
+    d.rectangle([cx - 70, 260, cx, 380], fill=(230, 205, 150))
+    for y in range(140, 380, 40):                                           # les échafaudages
+        d.line([(cx - 110, y), (cx, y)], fill=(140, 90, 50), width=5)
+    for x in (cx - 110, cx - 85):
+        d.line([(x, 130), (x, 380)], fill=(140, 90, 50), width=5)
+    d.line([(cx - 200, 120), (cx - 200, 380)], fill=(140, 90, 50), width=7)  # la grue
+    d.line([(cx - 230, 125), (cx - 60, 110)], fill=(140, 90, 50), width=6)
+    d.rectangle([cx, 90, cx + 70, 380], fill=(140, 136, 124))
+    for (y0, y1) in ((150, 260), (300, 370)):                               # le lierre
+        d.rectangle([cx + 30, y0, cx + 70, y1], fill=(50, 120, 50))
+    d.ellipse([cx + 14, 140, cx + 56, 182], fill=(235, 225, 190), outline=(120, 100, 60), width=3)
+    d.rectangle([cx + 70, 230, cx + 110, 240], fill=(140, 136, 124))       # le balcon
+    # l'arbre géant (à droite)
+    d.rectangle([396, 220, 418, 430], fill=(110, 75, 45))
+    d.ellipse([340, 130, 474, 250], fill=(60, 120, 50))
+    # le sablier au milieu, à cheval sur les deux époques
+    d.polygon([(cx - 34, 300), (cx + 34, 300), (cx, 340)], fill=(200, 230, 245))
+    d.polygon([(cx - 34, 380), (cx + 34, 380), (cx, 340)], fill=(200, 230, 245))
+    d.polygon([(cx - 22, 380), (cx + 22, 380), (cx, 356)], fill=(240, 200, 100))
+    d.rectangle([cx - 44, 292, cx + 44, 302], fill=(220, 170, 50))
+    d.rectangle([cx - 44, 378, cx + 44, 388], fill=(220, 170, 50))
+    return finir(im, 41)
+
+
 TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons, "mine": mine, "verger": verger,
-            "chateau": chateau, "fete": fete, "labyrinthe": labyrinthe,
+            "chateau": chateau, "fete": fete, "labyrinthe": labyrinthe, "epoques": epoques,
             "l_vestibule": l_vestibule, "l_marine": l_marine, "l_dunes": l_dunes, "l_cimes": l_cimes, "l_nuit": l_nuit,
             "l_atelier": l_atelier, "l_chef": l_chef, "l_crypte": l_crypte, "l_mairie": l_mairie, "village": village}
 DOSSIERS = {"verger": os.path.join(RACINE, "levels", "route")}
-for _n in ("chateau", "fete", "labyrinthe"):
+for _n in ("chateau", "fete", "labyrinthe", "epoques"):
     DOSSIERS[_n] = os.path.join(RACINE, "levels", "village")
 for _n in TABLEAUX:
     if _n.startswith("l_"):

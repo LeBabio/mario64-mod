@@ -46,3 +46,9 @@ niveaux, une étoile ne fait pas sortir ; la Mine et les Collines n'ont pas ét�
   moteur : Mario se croit hors du niveau. Découper en dalles (ex. `vide_lointain`).
 - `string.format("%d", x)` plante si x n'est pas entier (Lua 5.4) : utiliser `%.0f`.
 - Vérifier la syntaxe Lua avec `luac5.4 -p fichier.lua`.
+
+## Idées de niveaux en réserve
+
+`docs/idees_niveaux.md` : concepts gardés pour les prochains niveaux (préférés du joueur : Deux Époques,
+Reflet, Rêve, Coulisses, Livre animé), et le 4ᵉ tableau de la mairie voilé qui se peint au fil des
+étoiles du mod. Les Deux Époques : `docs/deux_epoques_conception.md`.

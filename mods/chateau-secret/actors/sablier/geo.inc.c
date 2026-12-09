@@ -1,0 +1,7 @@
+const GeoLayout sablier_geo[] = {
+	GEO_CULLING_RADIUS(400),
+	GEO_OPEN_NODE(),
+		GEO_DISPLAY_LIST(LAYER_OPAQUE, sablier_dl),
+	GEO_CLOSE_NODE(),
+	GEO_END(),
+};

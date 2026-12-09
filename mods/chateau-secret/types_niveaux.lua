@@ -36,6 +36,7 @@ local function construire()
         [LEVEL_BONBONS] = "niveau",
         [LEVEL_FETE] = "niveau",
         [LEVEL_LABYRINTHE] = "niveau",
+        [LEVEL_EPOQUES] = "niveau",
         [LEVEL_ILES] = "bonus",
         [LEVEL_GLACIER] = "bonus",
         [LEVEL_FONTAINE] = "bonus",

@@ -31,7 +31,7 @@ for _n in TEXTURES_VILLAGE:
     G.TAILLES_TEX["v_" + _n] = (64, 64)
     G.TAILLES_TEX["act_v_" + _n] = (64, 64)
 # les tableaux de la mairie (outils/peindre_tableaux.py)
-TABLEAUX_MAIRIE = {("O", -700): "chateau", ("O", 700): "fete", ("E", -700): "labyrinthe"}
+TABLEAUX_MAIRIE = {("O", -700): "chateau", ("O", 700): "fete", ("E", -700): "labyrinthe", ("E", 700): "epoques"}
 for _t in TABLEAUX_MAIRIE.values():
     for _i in range(4):
         G.TEXTURES_PERSO["tableau_%s_%d" % (_t, _i)] = ("levels/village/tableau_%s_%d.rgba16" % (_t, _i), 64, 64)
@@ -46,7 +46,7 @@ G.NUMEROS["LEVEL_VILLAGE"] = 59
 
 # Les « vrais niveaux » des tableaux de la mairie (voir CLAUDE.md, types de niveaux) : points de
 # sortie devant leur tableau, (après une étoile, après une chute ou « Quitter le niveau »).
-SORTIES_VRAIS_NIVEAUX = {"fete": (0x2C, 0x1C), "labyrinthe": (0x2D, 0x1D)}
+SORTIES_VRAIS_NIVEAUX = {"fete": (0x2C, 0x1C), "labyrinthe": (0x2D, 0x1D), "epoques": (0x2E, 0x1E)}
 
 def V(nom):
     return "v_" + nom
@@ -1025,10 +1025,10 @@ def zone_mairie():
         for zz in (-1200, 1200):
             z.quads += prisme(x, zz, 110, 0, MH, TEX["encadrement"], n=8)
     toad(z, 0, 0, -1150, 149, 0, "maire")
-    # Les tableaux : le château de Peach, la Fête Foraine, la Galerie sans fin ; le quatrième cadre
-    # attend encore sa toile. Devant chacun, un point d'arrivée (on en ressort là).
+    # Les tableaux : le château de Peach, la Fête Foraine, la Galerie sans fin, et le tableau secret (Les
+    # Deux Époques : voilé, il se peint au fil des étoiles du mod). Devant chacun, un point d'arrivée.
     DONNEES["cadres_mairie"] = []
-    noeuds = {"chateau": 0x0B, "fete": 0x0C, "labyrinthe": 0x0D}
+    noeuds = {"chateau": 0x0B, "fete": 0x0C, "labyrinthe": 0x0D, "epoques": 0x0E}
     DONNEES["sorties_mairie"] = {k: {"etoile": v[0], "mort": v[1]} for k, v in SORTIES_VRAIS_NIVEAUX.items()}
     for (cote, mur, c) in CADRES:
         nom = TABLEAUX_MAIRIE.get((cote, c))

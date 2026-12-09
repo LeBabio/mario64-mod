@@ -1368,6 +1368,134 @@ CHATEAU = {
 }
 DOSSIER_CHATEAU = os.path.join(RACINE, "levels", "galerie")
 
+# ---------------------------------------------------------------------------
+# Les Deux Époques (le 4e tableau de la mairie) : préfixe e_, dossier levels/epoques
+# Autrefois : des couleurs vives et neuves ; aujourd'hui : usées, fendues, envahies.
+# ---------------------------------------------------------------------------
+def e_pierre_neuve():
+    """Pierre de taille blonde, toute neuve (la tour, le pont, autrefois)."""
+    return image(appareil(500, (222, 200, 150), (170, 150, 112), 16, 32, variation=10))
+
+
+def e_pierre_ruine():
+    """La même pierre cent ans plus tard : grise, fendue, tachée de mousse."""
+    tab = appareil(500, (150, 144, 130), (80, 76, 70), 16, 32, variation=16)
+    m = bruit(501, 8, 3)
+    tab = np.where((m > 0.6)[..., None], tab * 0.5 + np.array([70, 100, 50.0]) * 0.5, tab)
+    d1, d2, _ = voronoi(502, 6)
+    tab[(d2 - d1) < 0.8] -= 50
+    return image(tab)
+
+
+def e_lierre():
+    """Lierre épais sur la pierre (la tour en ruine, aujourd'hui)."""
+    tab = np.asarray(e_pierre_ruine(), float).copy()
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    rng = np.random.default_rng(503)
+    for _ in range(70):
+        cx, cy, r = rng.uniform(0, T), rng.uniform(0, T), rng.uniform(2.5, 4.5)
+        c = np.array([(40, 110, 40), (60, 140, 50), (30, 90, 34)][rng.integers(3)], float)
+        for dx in (-T, 0, T):
+            for dy in (-T, 0, T):
+                d = np.hypot(xs - cx - dx, ys - cy - dy)
+                k = d < r
+                tab[k] = c[None, :] * (1.1 - 0.3 * (d[k] / r))[:, None]
+    return image(tab)
+
+
+def e_dalles_neuves():
+    """Grandes dalles claires de la place, autrefois."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(504, 8, 3)
+    tab = teinte((214, 204, 178), 10, n)
+    rng = np.random.default_rng(504)
+    tab += rng.normal(0, 8, (2, 2))[(ys // 32), (xs // 32)][..., None]
+    tab[(xs % 32 == 0) | (ys % 32 == 0)] = (150, 140, 120)
+    return image(tab)
+
+
+def e_dalles_fendues():
+    """Les mêmes dalles, aujourd'hui : grises, fendues, de l'herbe dans les joints."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(505, 8, 3)
+    tab = teinte((150, 146, 136), 12, n)
+    rng = np.random.default_rng(505)
+    tab += rng.normal(0, 10, (2, 2))[(ys // 32), (xs // 32)][..., None]
+    joints = (xs % 32 <= 1) | (ys % 32 <= 1)
+    tab[joints] = teinte((70, 120, 50), 20, bruit(506, 16, 2))[joints]
+    d1, d2, _ = voronoi(507, 5)
+    tab[((d2 - d1) < 0.7) & ~joints] = (70, 66, 60)
+    return image(tab)
+
+
+def e_herbe_fanee():
+    """Herbe haute et dorée du soir (aujourd'hui)."""
+    n = bruit(508, 16, 3)
+    m = bruit(509, 4, 2)
+    tab = teinte((150, 140, 70), 28, 0.6 * n + 0.4 * m)
+    rng = np.random.default_rng(510)
+    for _ in range(220):
+        x, y = rng.integers(T), rng.integers(T)
+        tab[y, x] = (196, 170, 96) if rng.random() < 0.5 else (100, 96, 46)
+        tab[(y + 1) % T, x] = tab[y, x] * 0.85
+    return image(tab)
+
+
+def e_terre_craquelee():
+    """Vase séchée et craquelée (le lit de la rivière et le fond du lac, aujourd'hui)."""
+    d1, d2, cell = voronoi(511, 18)
+    rng = np.random.default_rng(511)
+    tab = teinte((176, 150, 110), 10, bruit(512, 8, 3)) + rng.normal(0, 8, 18)[cell][..., None]
+    tab[(d2 - d1) < 0.9] = (110, 90, 64)
+    return image(tab)
+
+
+def e_vase():
+    """Fond de rivière sous l'eau, autrefois (vase verte, galets)."""
+    tab = teinte((90, 100, 70), 16, bruit(513, 8, 4))
+    rng = np.random.default_rng(514)
+    for _ in range(20):
+        x, y = rng.integers(T), rng.integers(T)
+        g = int(rng.integers(110, 160))
+        disque_periodique(tab, x, y, 1.5 + rng.random() * 1.5, (g, g, g - 10))
+    return image(tab)
+
+
+def e_potager():
+    """Terre labourée en sillons (la parcelle du jardinier)."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((120, 80, 50), 14, bruit(515, 8, 3))
+    sillon = np.sin(ys * np.pi / 8) * 0.5 + 0.5
+    tab += (sillon[..., None] - 0.5) * 40
+    return image(tab)
+
+
+def e_sable():
+    """Le sable doré des sabliers."""
+    tab = teinte((236, 200, 110), 14, bruit(516, 16, 2))
+    rng = np.random.default_rng(517)
+    for _ in range(60):
+        x, y = rng.integers(T), rng.integers(T)
+        tab[y, x] = (255, 236, 160)
+    return image(tab)
+
+
+def e_verre():
+    """Le verre bleuté des sabliers, avec un reflet."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((170, 210, 230), 10, bruit(518, 8, 2))
+    tab[(np.abs(xs - 16) < 3)] += 50
+    return image(tab)
+
+
+EPOQUES = {
+    "e_pierre_neuve": e_pierre_neuve, "e_pierre_ruine": e_pierre_ruine, "e_lierre": e_lierre,
+    "e_dalles_neuves": e_dalles_neuves, "e_dalles_fendues": e_dalles_fendues, "e_herbe_fanee": e_herbe_fanee,
+    "e_terre_craquelee": e_terre_craquelee, "e_vase": e_vase, "e_potager": e_potager, "e_sable": e_sable,
+    "e_verre": e_verre,
+}
+DOSSIER_EPOQUES = os.path.join(RACINE, "levels", "epoques")
+
 # Textures copiées dans le dossier d'un acteur (les plateformes mobiles en ont besoin).
 ACTEURS = {"gaufrette_mobile": ["gaufrette", "genoise"], "plateau_tour": ["c_planches", "c_tour"],
            "cage_mine": ["m_tole", "m_poutre"], "wagonnet": ["m_tole", "m_charbon"],
@@ -1394,7 +1522,7 @@ def main():
     images = {}
     for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE), (ROUTE, DOSSIER_ROUTE),
                           (VILLAGE, DOSSIER_VILLAGE), (FETE, DOSSIER_FETE), (LABYRINTHE, DOSSIER_LABYRINTHE),
-                          (CIEL, DOSSIER_CIEL)):
+                          (CIEL, DOSSIER_CIEL), (EPOQUES, DOSSIER_EPOQUES)):
         os.makedirs(dossier, exist_ok=True)
         for nom, f in jeu.items():
             im = f()
@@ -1416,6 +1544,7 @@ def main():
         planche({n: images[n] for n in FETE}, os.path.join(sys.argv[1], "textures_fete.png"))
         planche({n: images[n] for n in LABYRINTHE}, os.path.join(sys.argv[1], "textures_labyrinthe.png"))
         planche({n: images[n] for n in CIEL}, os.path.join(sys.argv[1], "textures_ciel.png"))
+        planche({n: images[n] for n in EPOQUES}, os.path.join(sys.argv[1], "textures_epoques.png"))
 
 
 if __name__ == "__main__":

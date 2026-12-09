@@ -54,10 +54,6 @@ Texture r_paves[] = {
 #include "levels/route/r_paves.rgba16.inc.c"
 };
 
-Texture r_pied[] = {
-#include "levels/route/r_pied.rgba16.inc.c"
-};
-
 Texture r_pierre[] = {
 #include "levels/route/r_pierre.rgba16.inc.c"
 };
@@ -80,6 +76,22 @@ Texture tableau_chateau_2[] = {
 
 Texture tableau_chateau_3[] = {
 #include "levels/village/tableau_chateau_3.rgba16.inc.c"
+};
+
+Texture tableau_epoques_0[] = {
+#include "levels/village/tableau_epoques_0.rgba16.inc.c"
+};
+
+Texture tableau_epoques_1[] = {
+#include "levels/village/tableau_epoques_1.rgba16.inc.c"
+};
+
+Texture tableau_epoques_2[] = {
+#include "levels/village/tableau_epoques_2.rgba16.inc.c"
+};
+
+Texture tableau_epoques_3[] = {
+#include "levels/village/tableau_epoques_3.rgba16.inc.c"
 };
 
 Texture tableau_fete_0[] = {
@@ -41597,9 +41609,9 @@ Gfx mat_village_z3_20[] = {
 };
 
 Vtx village_z3_vtx_21[4] = {
-	{{{1798, 300, 350}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 300, 1050}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
-	{{{1798, 1100, 1050}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, 350}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, 700}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, 700}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
 	{{{1798, 1100, 350}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
 };
 
@@ -41615,7 +41627,79 @@ Gfx mat_village_z3_21[] = {
 	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
 	gsDPSetEnvColor(255, 255, 255, 255),
 	gsSPTexture(65535, 65535, 0, 0, 1),
-	gsDPLoadTextureBlock(r_pied, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_WRAP | G_TX_NOMIRROR, G_TX_WRAP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsDPLoadTextureBlock(tableau_epoques_0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_22[4] = {
+	{{{1798, 700, 700}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, 1050}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, 1050}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 1100, 700}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_22[] = {
+	gsSPVertex(village_z3_vtx_22 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_22[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_epoques_1, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_23[4] = {
+	{{{1798, 300, 350}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 300, 700}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, 700}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, 350}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_23[] = {
+	gsSPVertex(village_z3_vtx_23 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_23[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_epoques_2, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
+	gsSPSetLights1(village_z3_lights),
+	gsSPEndDisplayList(),
+};
+
+Vtx village_z3_vtx_24[4] = {
+	{{{1798, 300, 700}, 0, {0, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 300, 1050}, 0, {2048, 2048}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, 1050}, 0, {2048, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+	{{{1798, 700, 700}, 0, {0, 0}, {0x81, 0x00, 0x00, 0xFF}}},
+};
+
+Gfx village_z3_tri_24[] = {
+	gsSPVertex(village_z3_vtx_24 + 0, 4, 0),
+	gsSP1Triangle(0, 1, 2, 0),
+	gsSP1Triangle(0, 2, 3, 0),
+	gsSPEndDisplayList(),
+};
+
+Gfx mat_village_z3_24[] = {
+	gsDPPipeSync(),
+	gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT, TEXEL0, 0, SHADE, 0, 0, 0, 0, ENVIRONMENT),
+	gsDPSetEnvColor(255, 255, 255, 255),
+	gsSPTexture(65535, 65535, 0, 0, 1),
+	gsDPLoadTextureBlock(tableau_epoques_3, G_IM_FMT_RGBA, G_IM_SIZ_16b, 64, 64, 0, G_TX_CLAMP | G_TX_NOMIRROR, G_TX_CLAMP | G_TX_NOMIRROR, 6, 6, G_TX_NOLOD, G_TX_NOLOD),
 	gsSPSetLights1(village_z3_lights),
 	gsSPEndDisplayList(),
 };
@@ -41663,6 +41747,12 @@ Gfx village_z3_dl[] = {
 	gsSPDisplayList(village_z3_tri_20),
 	gsSPDisplayList(mat_village_z3_21),
 	gsSPDisplayList(village_z3_tri_21),
+	gsSPDisplayList(mat_village_z3_22),
+	gsSPDisplayList(village_z3_tri_22),
+	gsSPDisplayList(mat_village_z3_23),
+	gsSPDisplayList(village_z3_tri_23),
+	gsSPDisplayList(mat_village_z3_24),
+	gsSPDisplayList(village_z3_tri_24),
 	gsSPEndDisplayList(),
 };
 
