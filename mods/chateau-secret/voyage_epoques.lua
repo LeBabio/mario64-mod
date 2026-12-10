@@ -1,4 +1,4 @@
--- Les Deux Époques (niveau 64, outils/aventure_epoques.py ; plan : docs/deux_epoques_conception.md)
+-- Les Deux Époques (niveau 64, outils/aventure_epoques.py ; plan : docs/trois_epoques_conception.md)
 -- Le 4e tableau de la mairie de Bourg-Champignon. Un vrai niveau (types_niveaux.lua) à deux zones aux
 -- mêmes coordonnées : 1 = Autrefois, 2 = Aujourd'hui (cent ans plus tard). Une attaque au sol sur un
 -- sablier fait passer d'une époque à l'autre, au même endroit (changer_zone : les pièces sont gardées).

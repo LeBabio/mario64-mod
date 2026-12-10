@@ -2,7 +2,7 @@
 """
 Les Deux Époques : le 4e tableau de la mairie de Bourg-Champignon (niveau 64, 2 zones).
 
-Le Val d'Antan, à deux époques, aux mêmes coordonnées (voir docs/deux_epoques_conception.md) :
+Le Val d'Antan, à deux époques, aux mêmes coordonnées (voir docs/trois_epoques_conception.md) :
   zone 1 : Autrefois (grand soleil ; la tour en construction, la rivière et le lac pleins d'eau) ;
   zone 2 : Aujourd'hui, cent ans plus tard (soir doré ; la tour en ruine, tout est à sec).
 Les sabliers (une attaque au sol dessus) font passer d'une époque à l'autre, au même endroit :

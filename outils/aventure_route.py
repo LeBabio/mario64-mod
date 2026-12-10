@@ -535,8 +535,14 @@ def champs(z):
                 z.quads += non_solide(bloc(xa, xb, 0, 170, za, zb, R("ble"))[1:] + rect("y", 170, xa, xb, za, zb, (0, 1, 0), R("ble")))
     # La ferme (colombages et chaume), le fermier devant
     z.quads += maison(-4200, -2700, 300, 1500, 650, 500, R("colombage"), R("chaume"), faite="x", portes=("E",))
-    z.quads += bloc(-3800, -3550, 900, 1500, 600, 850, R("pierre"))                   # cheminée
-    DONNEES["epi_cheminee"] = (-3675, 1560, 725)
+    # La cheminée, contre le pignon ouest (dehors) ; une perche à côté : on y grimpe, puis on saute
+    # sur la cheminée (comme le mât du silo)
+    z.quads += bloc(-4440, -4200, 0, 1500, 780, 1020, R("pierre"))                   # cheminée
+    for qq in bloc(-4600, -4560, 0, 1400, 880, 920, R("bois")):
+        qq.solide = False
+        z.quads.append(qq)
+    z.objets.append(obj("MODEL_NONE", -4580, 0, 900, "bhvPoleGrabbing", (1400 // 10) << 16))
+    DONNEES["epi_cheminee"] = (-4320, 1560, 900)
     z.objets.append(obj("E_MODEL_TOAD", -2300, 0, 900, "bhvToadMessage", 133 << 24, 90))   # le fermier (pas 76/82/83 : ces Toads-là donnent une étoile)
     DONNEES["fermier"] = (-2300, 0, 900)
     # La grange rouge : faîte selon z, on monte sur le toit par les bottes de foin
@@ -686,7 +692,7 @@ def gorges(z):
         z.quads.append(qq)
     z.quads += bloc(XV - 60, XV, ty1, ty1 + 90, tz0 - 60, tz1 + 60, P, dessous=True)   # une arche de pierre
     DONNEES["torrent"] = {"zn": GN, "zs": GS, "y": RIVIERE_Y, "x_fin": XV + 250,
-                          "retour": (SOURCE_X - 500, 0, RIV_Z - RIV_L - 400)}     # à côté de la source
+                          "retour": (SOURCE_X + 110, 40, RIV_Z)}     # dans l'eau, sous l'arche de la source
     # Le pont de pierre du chemin (parapets ; une brèche au nord-est pour descendre aux corniches)
     z.quads += bloc(-350, 350, -100, 0, GN, GS, R("paves"), tex_cote=P, dessous=True)
     z.quads += bloc(-350, -290, 0, 130, GN, GS, P)
@@ -854,31 +860,37 @@ def tour_de_guet(z):
     z.quads += bloc(X0 + EP, X1 - EP, BAS - 20, BAS + 12, Z0 + EP, Z1 - EP, R("paves"))
     # Le sommet : un plancher, des créneaux dont certains sont tombés
     z.quads += bloc(X0 + EP, X1 - EP, HAUT - 60, HAUT, Z0 + EP, Z1 - EP, R("bois"), dessous=True)
-    rnd = random.Random(7)
-    for k in range(0, 1200, 200):
-        for (x, zz) in ((X0 + k, Z0), (X0 + k, Z1 - 80), (X0, Z0 + k), (X1 - 80, Z0 + k)):
-            if rnd.random() < 0.7:
-                z.quads += bloc(x, x + 80, HAUT, HAUT + 140, zz, zz + 80, P)
     # Les corniches autour de la tour, en spirale : sud (vers l'est), est (vers le nord),
     # nord (vers l'ouest), ouest (vers le sud). Deux corniches par face, 200 plus haut chacune.
     faces = [((X0, Z1), (1, 0), (0, 1)), ((X1, Z1), (0, -1), (1, 0)), ((X1, Z0), (-1, 0), (0, -1)), ((X0, Z0), (0, 1), (-1, 0))]
     y = BAS + 240
     n = 0
     corniches = []
-    while y < HAUT - 120:
+    # (la dernière corniche est juste sous le sommet, à 60 : un petit saut suffit pour y monter)
+    while y <= HAUT - 60:
         (sx, sz), (dx, dz), (nx, nz) = faces[n % 4]
         for (a, b) in ((60, 520), (700, 1140)):
-            if y >= HAUT - 120:
+            if y > HAUT - 60:
                 break
             p0 = (sx + dx * a, sz + dz * a)
             p1 = (sx + dx * b, sz + dz * b)
-            p2 = (p0[0] + nx * 220, p0[1] + nz * 220)
+            p2 = (p0[0] + nx * 260, p0[1] + nz * 260)
             x0_, x1_ = min(p0[0], p1[0], p2[0]), max(p0[0], p1[0], p2[0])
             z0_, z1_ = min(p0[1], p1[1], p2[1]), max(p0[1], p1[1], p2[1])
             z.quads += bloc(x0_, x1_, y - 60, y, z0_, z1_, P, dessous=True)
             corniches.append(((x0_ + x1_) // 2, y, (z0_ + z1_) // 2))
+            derniere = (x0_, x1_, z0_, z1_)
             y += 200
         n += 1
+    # les créneaux (certains sont tombés) ; aucun au-dessus de la dernière corniche, pour passer
+    rnd = random.Random(7)
+    lx0, lx1, lz0, lz1 = derniere
+    for k in range(0, 1200, 200):
+        for (x, zz) in ((X0 + k, Z0), (X0 + k, Z1 - 80), (X0, Z0 + k), (X1 - 80, Z0 + k)):
+            garde = rnd.random() < 0.7
+            pres = x + 80 > lx0 - 200 and x < lx1 + 200 and zz + 80 > lz0 - 200 and zz < lz1 + 200
+            if garde and not pres:
+                z.quads += bloc(x, x + 80, HAUT, HAUT + 140, zz, zz + 80, P)
     # Un Chuckya garde le sommet
     z.objets.append(obj("E_MODEL_CHUCKYA", (X0 + X1) // 2 - 250, HAUT, (Z0 + Z1) // 2 - 250, "bhvChuckya"))
     for (cx, cy, cz) in corniches[2::3]:

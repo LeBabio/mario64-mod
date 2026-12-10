@@ -326,7 +326,7 @@ Les étoiles :
 - **Les 8 pièces rouges du temps** : 4 à chaque époque, un seul compte ; l'étoile apparaît au-dessus du cadran solaire.
 - **100 pièces** : elle ne fait pas sortir du niveau.
 
-Comme dans les autres vrais niveaux : une étoile fait ressortir devant le tableau (menu de sauvegarde), une chute dans le gouffre **tue**, « Quitter le niveau » ressort à plat ventre. Les étoiles sont dans le carnet du mod (bits 16 à 22). Plan détaillé : `docs/deux_epoques_conception.md`.
+Comme dans les autres vrais niveaux : une étoile fait ressortir devant le tableau (menu de sauvegarde), une chute dans le gouffre **tue**, « Quitter le niveau » ressort à plat ventre. Les étoiles sont dans le carnet du mod (bits 16 à 22). Plan détaillé : `docs/trois_epoques_conception.md`.
 
 ![Les Deux Époques : la place, la tour et ses échafaudages autrefois, la tour en ruine et l'arbre de cent ans aujourd'hui, la grotte à sec et ses stalagmites, le gouffre, et le tableau de la mairie à moitié dévoilé](docs/deux_epoques.jpg)
 

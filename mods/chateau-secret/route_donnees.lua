@@ -5,7 +5,7 @@ ROUTE_DONNEES = {
     cascade_grotte = { 4100, -1000, -3000 },
     clairiere = { 3900, 0, -8000 },
     depart_course = { 450, 24, 11850 },
-    epi_cheminee = { -3675, 1560, 725 },
+    epi_cheminee = { -4320, 1560, 900 },
     epi_ecurie = { 1500, 380, 10850 },
     epi_epouvantail = { -3600, 60, 4420 },
     epi_grange = { 3400, 1480, 3300 },
@@ -26,7 +26,7 @@ ROUTE_DONNEES = {
     porte_village = { 0, 1800, -21000 },
     rampes = { { 2600, 0, -1600, 600, -15240 }, { -2600, 600, 1600, 1200, -16740 }, { 2600, 1200, -1600, 1800, -18240 } },
     toad_course = { 600, 11000 },
-    torrent = { zn = -2800, zs = -1200, y = -2400, x_fin = 6250, retour = { 4950, 0, -5250 } },
+    torrent = { zn = -2800, zs = -1200, y = -2400, x_fin = 6250, retour = { 5560, 40, -4600 } },
     tour = { x0 = -3600, x1 = -2400, z0 = -13600, z1 = -12400, haut = 4000 },
     etoiles = {
         [0] = { 5760, 2400, 6000 },

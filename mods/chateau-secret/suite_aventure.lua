@@ -429,10 +429,11 @@ local function torrent_update(m)
         torrent = torrent + 1
         vec3f_set(m.vel, 0, 0, 0)
         if torrent == 22 then
+            -- Mario ressort de la source, dans l'eau, sous son arche, tourné vers l'aval (ouest)
             vec3f_set(m.pos, T.retour[1], T.retour[2], T.retour[3])
-            m.faceAngle.y = 0x8000
+            m.faceAngle.y = -0x4000
             m.health = 0x880
-            set_mario_action(m, ACT_IDLE, 0)
+            set_mario_action(m, ACT_WATER_IDLE, 0)
             reset_camera(m.area.camera)
             play_transition(WARP_TRANSITION_FADE_FROM_COLOR, 20, 0, 0, 0)
             djui_popup_create("Le torrent t'a ramené à la source de la rivière.", 2)

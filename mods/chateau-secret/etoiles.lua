@@ -77,7 +77,22 @@ local function couleur_des_etoiles(niv)
     end
 end
 
+-- Une étoile qui s'envole jusqu'à sa place (spawn_default_star, spawn_no_exit_star) : le jeu la fait
+-- avancer en arc, puis redescendre quand elle passe sous sa hauteur, sans la ramener exactement à sa
+-- place à l'horizontale (quelques dizaines d'unités d'écart : à côté d'une petite plateforme). Dès
+-- qu'elle redescend, on la recale sur sa place.
+local function recaler_etoiles_envolees()
+    for _, bhv in ipairs({ id_bhvStarSpawnCoordinates, id_bhvSpawnedStarNoLevelExit }) do
+        local o = obj_get_first_with_behavior_id(bhv)
+        while o ~= nil do
+            if o.oAction >= 2 then o.oPosX, o.oPosZ = o.oHomeX, o.oHomeZ end
+            o = obj_get_next_with_same_behavior_id(o)
+        end
+    end
+end
+
 hook_event(HOOK_MARIO_UPDATE, function(m)
     if m.playerIndex ~= 0 then return end
     couleur_des_etoiles(gNetworkPlayers[0].currLevelNum)
+    recaler_etoiles_envolees()
 end)
