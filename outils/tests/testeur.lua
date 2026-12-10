@@ -158,10 +158,10 @@ ajouter("aller au hall", function() warp_to_level(LEVEL_CASTLE, 1, 0); return tr
 ajouter("verrou Galerie (0 etoile)", porte_pos(-2106, 936), nil, 240)   -- doit rester dans le hall
 ajouter("porte Galerie", porte_pos(-2106, 936), dans(LEVEL_GALERIE, 1))
 ajouter("donner 20 etoiles", function() return true end, function() return true end, 5)
-ajouter("galerie -> lave", porte_noeud(0x0B), dans(LEVEL_GALERIE, 2))
-ajouter("lave -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
-ajouter("galerie -> arene", porte_noeud(0x0C), dans(LEVEL_GALERIE, 3))
-ajouter("arene -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
+ajouter("galerie -> cuisine", porte_noeud(0x0B), dans(LEVEL_GALERIE, 2))
+ajouter("cuisine -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
+ajouter("galerie -> bibliotheque", porte_noeud(0x0C), dans(LEVEL_GALERIE, 3))
+ajouter("bibliotheque -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
 ajouter("galerie -> labyrinthe", porte_noeud(0x0D), dans(LEVEL_GALERIE, 4))
 ajouter("labyrinthe -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
 ajouter("galerie -> hall", porte_noeud(0x0A), dans(LEVEL_CASTLE, 1))
@@ -186,9 +186,98 @@ ajouter("Tour : la navette emporte Mario", function()
     end, 300)
 ajouter("Tour -> hall", porte_noeud(0x0A), dans(LEVEL_CASTLE, 1))
 ajouter("retour devant porte Tour", function() return true end, pres_de(-154, 725, 60), 200)
-for i, nom in ipairs({ "galerie", "lave", "arene", "labyrinthe", "tour" }) do
+for i, nom in ipairs({ "galerie", "cuisine", "bibliotheque", "labyrinthe", "tour" }) do
     ajouter("visite " .. nom, function() warp_to_warpnode(LEVEL_GALERIE, i, 0, 0x09); return true end, dans(LEVEL_GALERIE, i))
 end
+-- La Cuisine (zone 2) et la Bibliothèque (zone 3) : salles_aile.lua, docs/cuisine_bibliotheque.md
+local function au_sol() return (gMarioStates[0].action & ACT_FLAG_AIR) == 0 end
+local function sa_bit(b)
+    return function() return save_file_get_star_flags(get_current_save_file_num() - 1, COURSE_SA - 1) & (1 << b) ~= 0 end
+end
+local vapeurPosee = false
+ajouter("cuisine : entree", function() warp_to_warpnode(LEVEL_GALERIE, 2, 0, 0x09); vapeurPosee = false; return true end,
+    dans(LEVEL_GALERIE, 2))
+ajouter("cuisine : la vapeur de la marmite porte Mario au-dessus de l'etagere", function() return true end, function()
+        local m = gMarioStates[0]
+        -- on attend le début d'une bouffée de la première marmite, puis on lâche Mario au-dessus
+        if not vapeurPosee and get_global_timer() % 150 == 2 then
+            placer(-1600, 900, -1600, 0, ACT_FREEFALL); vapeurPosee = true
+        end
+        return vapeurPosee and m.pos.y > 1700
+    end, 400)
+ajouter("cuisine : hors de la vapeur, on se pose sur l'etagere", function() return placer(-2050, 1800, -1300, 0, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return au_sol() and math.abs(m.pos.y - 1600) < 5 end, 120)
+ajouter("cuisine : la plaque brule", function() return placer(-1600, 700, -750, 0, ACT_FREEFALL) end,
+    function()
+        local m = gMarioStates[0]
+        if m.action ~= ACT_LAVA_BOOST then return false end
+        placer(0, 0, 0, 0, ACT_FREEFALL); m.health = 0x880; m.hurtCounter = 0     -- (sinon il rebondit encore)
+        return true
+    end, 90)
+ajouter("cuisine : la poele emporte Mario", function()
+        gMarioStates[0].health = 0x880
+        suivie = plateforme_proche("poele_geo", -1450, -3450)
+        if suivie == nil then log("ERREUR aucune poele"); return false end
+        depart = suivie.oPosX
+        return placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
+    end,
+    function()
+        local m = gMarioStates[0]
+        return math.abs(suivie.oPosX - depart) > 250 and math.abs(m.pos.x - suivie.oPosX) < 120 and m.pos.y > 1650
+    end, 300)
+ajouter("cuisine : la poele qui monte arrive au-dessus du buffet", function()
+        suivie = plateforme_proche("poele_geo", -650, -3120)
+        return suivie ~= nil and placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
+    end, function() local m = gMarioStates[0]; return au_sol() and m.pos.y > 2150 end, 300)
+ajouter("cuisine : etoile du bocal (on reste dans la cuisine)", function() return placer(450, 2300, -3550, 0, ACT_FREEFALL) end,
+    function() return sa_bit(1)() and dans(LEVEL_GALERIE, 2)() end, 400)
+ajouter("cuisine : toujours dans la cuisine apres l'etoile", function() return true end,
+    function() return timer > 150 and dans(LEVEL_GALERIE, 2)() end, 200)
+local echelleSuivie = nil
+-- (les mécanismes sont lus sur les objets : un mod ne voit pas les fonctions d'un autre)
+local function livres_sortis()
+    local o = plateforme_proche("livre_marche_geo", 1800, -1100)
+    return o ~= nil and o.oPosX < 1900
+end
+local function echelle()
+    local modele = smlua_model_util_get_id("echelle_geo")
+    local o = obj_get_first(OBJ_LIST_POLELIKE)
+    while o ~= nil do
+        if obj_has_model_extended(o, modele) ~= 0 then return o end
+        o = obj_get_next(o)
+    end
+    return nil
+end
+local function echelle_z() local o = echelle(); return o and o.oPosZ or 0 end
+ajouter("bibliotheque : entree", function() warp_to_warpnode(LEVEL_GALERIE, 3, 0, 0x09); return true end, dans(LEVEL_GALERIE, 3))
+ajouter("bibliotheque : sans le livre d'or, pas d'escalier", function() return placer(1600, 1300, -3300, 0, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return au_sol() and m.pos.y < 50 end, 150)
+ajouter("bibliotheque : un coup sur le livre d'or fait sortir les livres", function()
+        placer(1690, 0, -600, 0x4000, ACT_IDLE); set_mario_action(gMarioStates[0], ACT_PUNCHING, 0); return true
+    end, livres_sortis, 60)
+ajouter("bibliotheque : on tient sur le dernier livre", function() return placer(1620, 1250, -3300, 0, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return au_sol() and math.abs(m.pos.y - 1100) < 5 end, 120)
+ajouter("bibliotheque : du dernier livre, on passe sur la mezzanine", function() return placer(1600, 1300, -3700, 0, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return au_sol() and math.abs(m.pos.y - 1250) < 5 end, 120)
+ajouter("bibliotheque : les livres rentrent apres 10 secondes", function() return placer(1620, 1250, -2420, 0, ACT_FREEFALL) end,
+    function() local m = gMarioStates[0]; return not livres_sortis() and m.pos.y < 100 end, 500)
+ajouter("bibliotheque : l'echelle emporte Mario", function() return true end, function()
+        local m = gMarioStates[0]
+        local z = echelle_z()
+        if echelleSuivie == nil and z < -3600 then
+            placer(-1680, 1800, z, 0x8000, ACT_FREEFALL); echelleSuivie = m.pos.z
+        end
+        return echelleSuivie ~= nil and (m.action & ACT_FLAG_ON_POLE) ~= 0 and m.pos.z - echelleSuivie > 800
+    end, 600)
+ajouter("bibliotheque : du haut de l'echelle, on saute sur le plus haut rayon", function() return true end, function()
+        local m = gMarioStates[0]
+        if echelle_z() > -1200 and (m.action & ACT_FLAG_ON_POLE) ~= 0 then
+            m.pos.y = 2500; placer(m.pos.x, 2500, m.pos.z, 0, ACT_WALL_KICK_AIR)
+        end
+        return au_sol() and math.abs(m.pos.y - 2680) < 5
+    end, 700)
+ajouter("bibliotheque : etoile du plus haut rayon", function() return placer(-1620, 2700, -800, 0, ACT_FREEFALL) end,
+    function() return sa_bit(2)() and dans(LEVEL_GALERIE, 3)() end, 400)
 -- Le cachot secret (cachot.lua) : 3 pilonnages sur l'emblème du hall, la trappe, le coffre qui mord.
 ajouter("cachot : retour dans le hall", function() warp_to_warpnode(LEVEL_CASTLE, 1, 0, 0x00); return true end, dans(LEVEL_CASTLE, 1), 300)
 local function bulle_cachot() if get_dialog_id() ~= -1 then reset_dialog_render_state() end end
@@ -270,11 +359,20 @@ ajouter("vue des tableaux", function() return placer(0, 0, 300, 0x8000, ACT_IDLE
 ajouter("saut dans le tableau des Iles", function() return placer(-860, 260, -750, 0xC000) end, dans(LEVEL_ILES, 1))
 ajouter("vue Iles : depart", function() return placer(0, 0, 450, 0x8000, ACT_IDLE) end, nil, 60)
 ajouter("vue Iles : sommet", function() return placer(1400, 400, -1700, 0xA000, ACT_IDLE) end, nil, 60)
-ajouter("interrupteur violet", function() return placer(-2000, 150, 300, 0x8000) end, function() return blocs_visibles() >= 4 end, 200)
+ajouter("interrupteur violet", function() return placer(-2000, 150, 300, 0x8000) end, function() return blocs_visibles() >= 6 end, 200)
 ajouter("vue escalier cache", function() return placer(-2000, 0, -400, 0x8000, ACT_IDLE) end, nil, 40)
-ajouter("etoile du sommet -> retour devant le tableau", function() return placer(-400, 1700, -4350, 0) end,
+ajouter("iles : plus d'etoile au sommet (une piece rouge a sa place)", function() return placer(-400, 1700, -4350, 0) end,
+    function()
+        local e = obj_get_first_with_behavior_id(id_bhvStar)
+        while e ~= nil do
+            if math.abs(e.oPosX + 400) < 300 and math.abs(e.oPosZ + 4350) < 300 then return false end
+            e = obj_get_next_with_same_behavior_id(e)
+        end
+        return timer > 60
+    end, 120)
+ajouter("etoile de l'ile d'or -> retour devant le tableau", function() return placer(-2600, 1300, -2900, 0) end,
     devant_galerie(-650, -750), 900)
-ajouter("etoile n1 des Iles enregistree", function() return true end, bit_etoile(COURSE_VCUTM, 1), 30)
+ajouter("etoile n3 des Iles enregistree", function() return true end, bit_etoile(COURSE_VCUTM, 3), 30)
 ajouter("saut dans le tableau des Iles (2)", function() return placer(-860, 260, -750, 0xC000) end, dans(LEVEL_ILES, 1))
 ajouter("iles : a l'arrivee, Mario est libre tout de suite", function() return true end, function()
         local m = gMarioStates[0]
@@ -286,6 +384,24 @@ ajouter("iles : Start > retour au chateau -> devant le tableau", retour_chateau,
 ajouter("saut dans le tableau du Glacier", function() return placer(860, 260, -750, 0x4000) end, dans(LEVEL_GLACIER, 1))
 ajouter("vue Glacier : depart", function() return placer(0, 0, 2100, 0x8000, ACT_IDLE) end, nil, 60)
 ajouter("vue Glacier : lac", function() return placer(-1250, 0, 400, 0x8000, ACT_IDLE) end, nil, 60)
+ajouter("glacier : les 5 secrets sont poses (pont, bloc, aiguille, Bullies, pingouin)", function() return true end, function()
+        local n, o = 0, obj_get_first_with_behavior_id(id_bhvHiddenStarTrigger)
+        while o ~= nil do n = n + 1; o = obj_get_next_with_same_behavior_id(o) end
+        return n == 5
+    end, 60)
+ajouter("glacier : le pingouin ramene dans sa maison debloque un secret", function()
+        local p = obj_get_first_with_behavior_id(id_bhvSmallPenguin)
+        if p == nil then log("ERREUR pas de pingouin"); return false end
+        placer(-1500, 0, 2200, 0, ACT_IDLE)
+        p.oPosX, p.oPosY, p.oPosZ = -1500, 0, 2300
+        return true
+    end, function()
+        local p = obj_get_first_with_behavior_id(id_bhvSmallPenguin)
+        if p ~= nil then p.oPosX, p.oPosZ = -1500, 2300 end      -- (il reste dans sa maison)
+        local n, o = 0, obj_get_first_with_behavior_id(id_bhvHiddenStarTrigger)
+        while o ~= nil do n = n + 1; o = obj_get_next_with_same_behavior_id(o) end
+        return n == 4
+    end, 120)
 ajouter("chute du bord : pas de mort immediate", function() return placer(-1500, 0, 2560, 0, ACT_FREEFALL) end,
     function() local m = gMarioStates[0]; return gNetworkPlayers[0].currLevelNum == LEVEL_GLACIER and m.pos.y < -1200 end, 300)
 ajouter("chute dans la crevasse -> retour devant le tableau", function() return placer(1350, -500, 1250, 0) end,

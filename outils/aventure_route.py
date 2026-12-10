@@ -616,7 +616,8 @@ def champs(z):
     # pièces : sur le toit de la grange, au sommet du silo, dans le blé
     pieces_ligne(z, (3400, 1600), (3400, 3400), 5, 1460)
     pieces_cercle(z, SX, SH + 60, SZ, 330, 8)
-    z.objets.append(obj("E_MODEL_RED_COIN", -3300, 60, 5600, "bhvRedCoin"))        # rouge 2 : dans le blé
+    # rouge 2 : au bout du bras de l'épouvantail (on la voit du chemin, au-dessus du blé ; un double saut)
+    z.objets.append(obj("E_MODEL_RED_COIN", -3600 + 220, 480, 4300, "bhvRedCoin"))
     z.objets.append(obj("E_MODEL_RED_COIN", MX - 560 - 220, 1700 + 1150 + 140, MZ, "bhvRedCoin"))   # rouge 3 : en haut des ailes
     return MOYEU
 
@@ -861,24 +862,29 @@ def tour_de_guet(z):
     # Le sommet : un plancher, des créneaux dont certains sont tombés
     z.quads += bloc(X0 + EP, X1 - EP, HAUT - 60, HAUT, Z0 + EP, Z1 - EP, R("bois"), dessous=True)
     # Les corniches autour de la tour, en spirale : sud (vers l'est), est (vers le nord),
-    # nord (vers l'ouest), ouest (vers le sud). Deux corniches par face, 200 plus haut chacune.
+    # nord (vers l'ouest), ouest (vers le sud). Deux corniches par face, 200 plus haut chacune, avec
+    # un vide de 180 entre les deux. La deuxième corniche d'une face continue et fait l'angle de la tour
+    # (elle couvre le coin) : de là, la suivante est 200 plus haut, juste à côté, sur la face suivante.
+    # Comme avant : la première à 240 au-dessus de la colline, la dernière à 260 sous le sommet.
     faces = [((X0, Z1), (1, 0), (0, 1)), ((X1, Z1), (0, -1), (1, 0)), ((X1, Z0), (-1, 0), (0, -1)), ((X0, Z0), (0, 1), (-1, 0))]
+    COTE, PROF = X1 - X0, 220
     y = BAS + 240
     n = 0
     corniches = []
-    # (la dernière corniche est juste sous le sommet, à 60 : un petit saut suffit pour y monter)
-    while y <= HAUT - 60:
+    while y <= HAUT - 260:
         (sx, sz), (dx, dz), (nx, nz) = faces[n % 4]
-        for (a, b) in ((60, 520), (700, 1140)):
-            if y > HAUT - 60:
+        for (a, b) in ((60, 520), (700, COTE + PROF)):
+            if y > HAUT - 260:
                 break
             p0 = (sx + dx * a, sz + dz * a)
             p1 = (sx + dx * b, sz + dz * b)
-            p2 = (p0[0] + nx * 260, p0[1] + nz * 260)
+            p2 = (p0[0] + nx * PROF, p0[1] + nz * PROF)
             x0_, x1_ = min(p0[0], p1[0], p2[0]), max(p0[0], p1[0], p2[0])
             z0_, z1_ = min(p0[1], p1[1], p2[1]), max(p0[1], p1[1], p2[1])
             z.quads += bloc(x0_, x1_, y - 60, y, z0_, z1_, P, dessous=True)
-            corniches.append(((x0_ + x1_) // 2, y, (z0_ + z1_) // 2))
+            # le milieu de la partie le long du mur (pour les pièces)
+            ca, cb = a, min(b, COTE)
+            corniches.append((sx + dx * (ca + cb) // 2 + nx * PROF // 2, y, sz + dz * (ca + cb) // 2 + nz * PROF // 2))
             derniere = (x0_, x1_, z0_, z1_)
             y += 200
         n += 1
@@ -893,10 +899,14 @@ def tour_de_guet(z):
                 z.quads += bloc(x, x + 80, HAUT, HAUT + 140, zz, zz + 80, P)
     # Un Chuckya garde le sommet
     z.objets.append(obj("E_MODEL_CHUCKYA", (X0 + X1) // 2 - 250, HAUT, (Z0 + Z1) // 2 - 250, "bhvChuckya"))
-    for (cx, cy, cz) in corniches[2::3]:
-        z.objets.append(obj("E_MODEL_YELLOW_COIN", cx, cy + 60, cz, "bhvYellowCoin"))
-    cx, cy, cz = corniches[len(corniches) // 2]
-    z.objets.append(obj("E_MODEL_RED_COIN", cx, cy + 80, cz, "bhvRedCoin"))       # rouge 7 : sur une corniche
+    k_rouge = len(corniches) // 2 - 1
+    if k_rouge % 3 == 2:
+        k_rouge -= 1
+    for k, (cx, cy, cz) in enumerate(corniches):
+        if k % 3 == 2 and k != k_rouge:
+            z.objets.append(obj("E_MODEL_YELLOW_COIN", cx, cy + 60, cz, "bhvYellowCoin"))
+    cx, cy, cz = corniches[k_rouge]
+    z.objets.append(obj("E_MODEL_RED_COIN", cx, cy + 80, cz, "bhvRedCoin"))       # rouge 7 : sur une corniche (seule)
     # (plus d'étoile fixe au sommet : c'est là qu'apparaît l'étoile de la course, voir suite_aventure.lua)
     DONNEES["etoile_tour"] = ((X0 + X1) // 2, HAUT + 160, (Z0 + Z1) // 2)
     DONNEES["arrivee_course"] = ((X0 + X1) // 2 + 300, HAUT, (Z0 + Z1) // 2 + 300)
@@ -981,6 +991,11 @@ def col(z):
     # Mur invisible au-dessus du rempart (on ne passe pas de l'autre côté)
     z.quads.append(Quad([(-XB, HR, REMPART_Z - 300), (XB, HR, REMPART_Z - 300), (XB, 9000, REMPART_Z - 300),
                          (-XB, 9000, REMPART_Z - 300)], (0, 0, 1), CO, visible=False))
+    # De part et d'autre du rempart, sur les crêtes : un mur invisible du bas jusqu'au ciel, dans le
+    # prolongement du rempart (avant, on passait derrière le rempart par la colline, et on tombait hors du niveau)
+    for (xa, xb) in ((-XB, -XV), (XV, XB)):
+        z.quads.append(Quad([(xa, -500, REMPART_Z), (xb, -500, REMPART_Z), (xb, 9000, REMPART_Z),
+                             (xa, 9000, REMPART_Z)], (0, 0, 1), CO, visible=False))
     z.objets.append(panneau(700, Y0, REMPART_Z + 700))
     DONNEES["panneau_porte"] = (700, REMPART_Z + 700)
     z.objets.append(obj("E_MODEL_TOAD", 2600, 0, -14800, "bhvToadMessage", 135 << 24, 200))   # le Toad du col

@@ -105,7 +105,8 @@ for _n in TEXTURES_MINE:
     TEXTURES_PERSO["m_" + _n] = ("levels/mine/m_%s.rgba16" % _n, 64, 64)
 # Les salles du château : textures dessinées, rangées avec la galerie (utilisables par tous les niveaux).
 for _n in ["c_pierre", "c_tour", "c_brique", "c_marbre", "c_tapis", "c_boiserie", "c_planches", "c_roche",
-           "c_lave", "c_dalles", "c_haie", "c_sable", "c_vitrail"]:
+           "c_lave", "c_dalles", "c_haie", "c_sable", "c_vitrail", "c_carrelage", "c_faience", "c_fonte",
+           "c_plaque", "c_cuivre", "c_soupe", "c_verre", "c_livres", "c_parquet", "c_pages", "c_couverture"]:
     TEXTURES_PERSO[_n] = ("levels/galerie/%s.rgba16" % _n, 64, 64)
 # Textures des acteurs (dans actors/<acteur>/) : nom -> (acteur, fichier sans .png, largeur, hauteur)
 TEXTURES_ACTEURS = {
@@ -129,6 +130,14 @@ TEXTURES_ACTEURS = {
     "act_coffre_or":   ("coffre", "r_or.rgba16", 64, 64),
     "act_couvercle_bois": ("couvercle", "c_planches.rgba16", 64, 64),
     "act_couvercle_or":   ("couvercle", "r_or.rgba16", 64, 64),
+    "act_poele_fonte":  ("poele", "c_fonte.rgba16", 64, 64),
+    "act_poele_cuivre": ("poele", "c_cuivre.rgba16", 64, 64),
+    "act_livre_couv":   ("livre_marche", "c_couverture.rgba16", 64, 64),
+    "act_livre_pages":  ("livre_marche", "c_pages.rgba16", 64, 64),
+    "act_livre_or":     ("livre_or", "r_or.rgba16", 64, 64),
+    "act_livre_or_pages": ("livre_or", "c_pages.rgba16", 64, 64),
+    "act_echelle_bois": ("echelle", "c_boiserie.rgba16", 64, 64),
+    "act_echelle_cuivre": ("echelle", "c_cuivre.rgba16", 64, 64),
     "act_plaque_1":  ("plaque_1", "plaque_1.rgba16", 64, 32),
     "act_plaque_15": ("plaque_15", "plaque_15.rgba16", 64, 32),
     "act_plaque_30": ("plaque_30", "plaque_30.rgba16", 64, 32),
@@ -977,6 +986,24 @@ def _verifier_labyrinthe(grille):
     assert sum(row.count("S") for row in grille) == 5, "Il faut exactement 5 secrets"
 
 
+# La Cuisine (galerie, zone 2) et la Bibliothèque (zone 3). salles_aile.lua reprend ces valeurs.
+CU_X0, CU_X1, CU_Z0 = -2200, 2200, -3800
+CUISINIERE_H = 500                                      # le dessus de la cuisinière
+PLAQUES_CUISINE = [(-1600, -750), (-1600, -1600), (-1600, -2450)]
+MARMITES = PLAQUES_CUISINE[1:]                          # (la première plaque reste nue, avec une flamme)
+MARMITE_H = 820                                         # le dessus de la soupe
+ETAGERE_H, ETAGERE_X1 = 1600, -1950                     # l'étagère à épices
+BUFFET_H, BUFFET_Z1 = 2100, -3300
+BOCAL, BOCAL_H = (450, -3550), 2480
+COUVERCLE = (-200, -3550)
+TABLE_H = 760
+BI_X, BI_Z0 = 1800, -4000
+MEZZ_H, MEZZ_Z1 = 1250, -3500                           # la mezzanine (dessus)
+LIVRES_MARCHES = [(200 + 180 * k, -1100 - 440 * k) for k in range(6)]   # (dessus, z) des livres qui sortent
+ECHELLE_X, ECHELLE_BAS, ECHELLE_HAUT, ECHELLE_Z = -1680, 1300, 2650, (-3750, -1150)
+RAYON_H, RAYON_X1, RAYON_Z = 2680, -1400, (-1000, -150)  # le plus haut rayon
+
+
 def galerie():
     """La Grande Galerie et ses salles. Étoiles : bits 1 à 4 du cours
     « Aquarium secret » (le jeu d'origine n'utilise que le bit 0)."""
@@ -1012,43 +1039,133 @@ def galerie():
             hub.warps.append("WARP_NODE(0x%02X, %s, 0x01, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud, numero(L), noeud))
             hub.objets.append(obj("MODEL_NONE", x_retour, 0, centre, comportement, noeud << 16, angle))
 
-    # --- Zone 2 : la salle de lave ----------------------------------------
-    lave = Zone(2, spawn=(0, 200, 300, 180), musique="SEQ_LEVEL_HOT", ambiante=(0x70, 0x38, 0x28), diffuse=(0xFF, 0xB0, 0x70))
-    lave.quads += piece(-1500, 1500, 0, 1400, -3200, 600, ouvertures=[("S", 0, 200)],
-                        tex_sol=TEX["lave"], tex_mur=TEX["brique"], tex_plafond=TEX["roche"],
-                        surface_sol="SURFACE_BURNING")
-    lave.quads += bloc(-1500, 1500, 0, 200, 0, 600, TEX["roche"])               # quai d'arrivée
-    piliers = [(0, -400, 250), (550, -800, 320), (950, -1350, 390), (450, -1800, 460),
-               (-150, -2150, 530), (-750, -2100, 600)]
-    for (px, pz, h) in piliers:
-        lave.quads += bloc(px - 180, px + 180, 0, h, pz - 180, pz + 180, TEX["roche"])
-    lave.quads += bloc(-1500, -400, 0, 700, -3200, -2550, TEX["roche"])          # plateforme finale
-    lave.porte("S", 0, 200, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
-    relier(L, hub, 0x0B, lave, 0x0A)
-    for (px, pz, h) in piliers[1::2]:
-        lave.objets.append(obj("E_MODEL_YELLOW_COIN", px, h + 60, pz, "bhvYellowCoin"))
-    lave.objets += [
-        obj("E_MODEL_BULLY", -700, 700, -2800, "bhvSmallBully"),
-        obj("E_MODEL_STAR", -1100, 900, -2950, "bhvStar", 1 << 24),
+    # --- Zone 2 : la Cuisine du château (docs/cuisine_bibliotheque.md) -----------
+    # Mario minuscule dans une cuisine géante : cuisinière (plaques brûlantes), marmites dont la
+    # vapeur porte vers le haut (salles_aile.lua), étagère à épices, poêles suspendues (plateformes
+    # mobiles, GAUFRETTES de main.lua), buffet, et le bocal à cookies où est l'étoile.
+    cuisine = Zone(2, spawn=(0, 0, 300, 180), ambiante=(0x78, 0x70, 0x66))
+    cuisine.quads += piece(CU_X0, CU_X1, 0, 2700, CU_Z0, 600, ouvertures=[("S", 0, 0)],
+                           tex_sol="c_carrelage", tex_mur="c_faience", tex_plafond="c_boiserie")
+    # la cuisinière : fonte, porte du four (décor), barre de cuivre
+    cuisine.quads += bloc(CU_X0, -1200, 0, CUISINIERE_H, -2900, -300, "c_fonte")
+    cuisine.quads += non_solide(rect("x", -1198, -2000, -1200, 110, 400, (1, 0, 0), "c_verre"))
+    for qq in cuisine.quads[-1:]:
+        qq.sombre = True
+    cuisine.quads += non_solide(bloc(-1200, -1175, 430, 455, -2050, -1150, "c_cuivre"))
+    for (cx, cz) in PLAQUES_CUISINE:                       # les plaques rondes, brûlantes
+        cuisine.quads += prisme(cx, cz, 240, CUISINIERE_H, CUISINIERE_H + 6, "c_plaque", cote="c_fonte",
+                                surface="SURFACE_BURNING", image_dessus=True)
+    for (cx, cz) in MARMITES:                              # les marmites de soupe (brûlante)
+        cuisine.quads += prisme(cx, cz, 220, CUISINIERE_H + 6, MARMITE_H, "c_soupe", cote="c_cuivre",
+                                surface="SURFACE_BURNING")
+        for sx in (-1, 1):                                 # les anses
+            cuisine.quads += non_solide(bloc(cx - 40, cx + 40, MARMITE_H - 90, MARMITE_H - 50,
+                                             cz + sx * 220 - (60 if sx < 0 else 0), cz + sx * 220 + (60 if sx > 0 else 0),
+                                             "c_cuivre"))
+    # la pile de livres de cuisine, pour monter sur la cuisinière
+    cuisine.quads += bloc(-1200, -750, 0, 200, -900, -450, "c_couverture", tex_cote="c_pages")
+    cuisine.quads += bloc(-1200, -900, 200, 360, -850, -520, "c_couverture", tex_cote="c_pages")
+    # l'étagère à épices (mur ouest) et ses consoles
+    cuisine.quads += bloc(CU_X0, ETAGERE_X1, ETAGERE_H - 100, ETAGERE_H, -3300, -400, "c_planches",
+                          tex_cote="c_boiserie", dessous=True)
+    for zc in (-700, -2000, -3100):
+        cuisine.quads += non_solide(bloc(CU_X0, CU_X0 + 60, ETAGERE_H - 400, ETAGERE_H - 100, zc - 30, zc + 30, "c_boiserie", dessous=True))
+    for (zc, h) in ((-1000, 260), (-1500, 200), (-2300, 300), (-2900, 230)):     # pots d'épices
+        cuisine.quads += bloc(CU_X0, CU_X0 + 120, ETAGERE_H, ETAGERE_H + h, zc - 90, zc + 90, "c_cuivre",
+                              tex_cote="c_verre")
+    # le porte-casseroles (décor au plafond)
+    cuisine.quads += non_solide(bloc(-1900, -500, 2560, 2600, -3480, -3420, "c_cuivre"))
+    # le buffet et ses vitrines (décor)
+    cuisine.quads += bloc(-800, 800, 0, BUFFET_H, CU_Z0, BUFFET_Z1, "c_planches", tex_cote="c_boiserie")
+    for xc in (-450, 450):
+        cuisine.quads += non_solide(rect("z", BUFFET_Z1 + 2, xc - 250, xc + 250, 900, 1800, (0, 0, 1), "c_verre"))
+        cuisine.quads += non_solide(bloc(xc - 270, xc + 270, 380, 420, BUFFET_Z1, BUFFET_Z1 + 10, "c_cuivre"))
+    # le bocal à cookies : quatre parois de verre (on voit l'étoile au travers), un bord de cuivre
+    bx, bz = BOCAL
+    e, d = 40, 220
+    for (x0, x1, z0, z1) in ((bx - d, bx + d, bz - d, bz - d + e), (bx - d, bx + d, bz + d - e, bz + d),
+                             (bx - d, bx - d + e, bz - d + e, bz + d - e), (bx + d - e, bx + d, bz - d + e, bz + d - e)):
+        paroi = bloc(x0, x1, BUFFET_H, BOCAL_H, z0, z1, "c_cuivre", tex_cote="c_verre")
+        for qq in paroi:
+            if qq.texture == "c_verre":
+                qq.transparent = 150
+        cuisine.quads += paroi
+    cuisine.quads += prisme(bx, bz, 150, BUFFET_H, BUFFET_H + 50, "b_biscuit")          # les cookies
+    cuisine.quads += prisme(bx + 60, bz - 40, 90, BUFFET_H + 50, BUFFET_H + 80, "b_biscuit")
+    cuisine.quads += prisme(COUVERCLE[0], COUVERCLE[1], 240, BUFFET_H, BUFFET_H + 90, "c_verre", cote="c_cuivre")
+    cuisine.quads += prisme(COUVERCLE[0], COUVERCLE[1], 50, BUFFET_H + 90, BUFFET_H + 150, "c_cuivre")
+    # la table, sa chaise et un tabouret (côté est) : un détour, avec des pièces et un 1-up
+    cuisine.quads += bloc(700, 1900, TABLE_H - 70, TABLE_H, -2300, -900, "c_planches", tex_cote="c_boiserie", dessous=True)
+    for (lx, lz) in ((760, -2240), (1840, -2240), (760, -960), (1840, -960)):
+        cuisine.quads += bloc(lx - 50, lx + 50, 0, TABLE_H - 70, lz - 50, lz + 50, "c_boiserie")
+    cuisine.quads += bloc(1350, 1850, 390, 450, -750, -300, "c_planches", tex_cote="c_boiserie", dessous=True)
+    for (lx, lz) in ((1390, -710), (1810, -710), (1390, -340), (1810, -340)):
+        cuisine.quads += bloc(lx - 35, lx + 35, 0, 390, lz - 35, lz + 35, "c_boiserie")
+    cuisine.quads += bloc(1350, 1850, 450, 1150, -300, -250, "c_boiserie")           # le dossier
+    cuisine.quads += prisme(1050, -400, 170, 0, 220, "c_tapis", cote="c_boiserie")    # le tabouret
+    cuisine.quads += prisme(1300, -1600, 300, TABLE_H, TABLE_H + 25, "c_faience")    # l'assiette
+    cuisine.quads += bloc(1200, 1450, TABLE_H + 25, TABLE_H + 230, -1700, -1450, "b_creme", tex_cote="b_genoise")  # le gâteau
+    cuisine.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
+    relier(L, hub, 0x0B, cuisine, 0x0A)
+    for zc in (300, 0, -300):
+        cuisine.objets.append(obj("E_MODEL_YELLOW_COIN", -700, 60, zc, "bhvYellowCoin"))
+    for zc in (-1180, -2030, -2850):                       # entre les plaques, sur la fonte
+        cuisine.objets.append(obj("E_MODEL_YELLOW_COIN", -2050, CUISINIERE_H + 60, zc, "bhvYellowCoin"))
+    for zc in (-700, -1250, -1800, -2600, -3200):          # sur l'étagère
+        cuisine.objets.append(obj("E_MODEL_YELLOW_COIN", -2010, ETAGERE_H + 60, zc, "bhvYellowCoin"))
+    for (x, z) in ((900, -1100), (1100, -1100), (1700, -1100), (1700, -2100), (900, -2100)):
+        cuisine.objets.append(obj("E_MODEL_YELLOW_COIN", x, TABLE_H + 60, z, "bhvYellowCoin"))
+    for x in (-500, -200, 100):
+        cuisine.objets.append(obj("E_MODEL_YELLOW_COIN", x, BUFFET_H + 60, -3550, "bhvYellowCoin"))
+    cuisine.objets += [
+        obj("E_MODEL_1UP", 1300, TABLE_H + 300, -1600, "bhv1Up"),
+        obj("E_MODEL_GOOMBA", 600, 0, -1800, "bhvGoomba"),
+        obj("E_MODEL_GOOMBA", -300, 0, -2600, "bhvGoomba"),
+        obj("E_MODEL_RED_FLAME", PLAQUES_CUISINE[0][0], CUISINIERE_H + 6, PLAQUES_CUISINE[0][1], "bhvFlame"),
+        obj("E_MODEL_STAR", bx, BUFFET_H + 200, bz, "bhvStar", 1 << 24),
     ]
 
-    # --- Zone 3 : l'arène des Goombas -------------------------------------
-    arene = Zone(3, spawn=(0, 0, 300, 180))
-    arene.quads += piece(-1600, 1600, 0, 1800, -3200, 600, ouvertures=[("S", 0, 0)], tex_sol=TEX["sable"])
-    marches = [(-1100, -600, 200), (-1100, -1300, 400), (-400, -1900, 600),
-               (400, -1900, 800), (1100, -1300, 1000), (1100, -2000, 1200)]
-    for (px, pz, h) in marches:
-        arene.quads += bloc(px - 250, px + 250, 0, h, pz - 250, pz + 250)
-    arene.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
-    relier(L, hub, 0x0C, arene, 0x0A)
-    for (gx, gz) in ((-500, -300), (500, -500), (0, -1200), (-800, -2200), (900, -2800), (300, -2600)):
-        arene.objets.append(obj("E_MODEL_GOOMBA", gx, 0, gz, "bhvGoomba"))
-    arene.objets += [
-        obj("E_MODEL_GOOMBA", 0, 0, -2000, "bhvGoomba", 0x00010000),           # Goomba géant
-        obj("E_MODEL_BLACK_BOBOMB", -400, 0, -2600, "bhvBobomb"),     # au sol (sur un pilier, il tombait)
-        obj("E_MODEL_BLACK_BOBOMB", 400, 0, -2600, "bhvBobomb"),
-        obj("E_MODEL_1UP", 1100, 1060, -1300, "bhv1Up"),
-        obj("E_MODEL_STAR", 1100, 1400, -2000, "bhvStar", 2 << 24),
+    # --- Zone 3 : la Bibliothèque (docs/cuisine_bibliotheque.md) --------------
+    # Des rayonnages géants. Le livre d'or (mur est) fait sortir un escalier de livres pour 10 s
+    # (salles_aile.lua) jusqu'à la mezzanine ; l'échelle roulante (mur ouest) emporte Mario jusqu'au
+    # plus haut rayon, où est l'étoile.
+    biblio = Zone(3, spawn=(0, 0, 300, 180), ambiante=(0x70, 0x64, 0x58), diffuse=(0xFF, 0xE8, 0xC8))
+    biblio.quads += piece(-BI_X, BI_X, 0, 3300, BI_Z0, 600, ouvertures=[("S", 0, 0)],
+                          tex_sol="c_parquet", tex_mur="c_livres", tex_plafond="c_boiserie")
+    biblio.quads += bloc(-500, 500, 0, 15, -3300, 300, "c_tapis")
+    for xc in (-800, 800):                                 # les tables de lecture
+        biblio.quads += bloc(xc - 300, xc + 300, 360, 400, -2300, -1300, "c_planches", tex_cote="c_boiserie", dessous=True)
+        for (lx, lz) in ((xc - 250, -2250), (xc + 250, -2250), (xc - 250, -1350), (xc + 250, -1350)):
+            biblio.quads += bloc(lx - 30, lx + 30, 0, 360, lz - 30, lz + 30, "c_boiserie")
+        biblio.quads += bloc(xc - 120, xc + 120, 400, 520, -1900, -1700, "c_couverture", tex_cote="c_pages")
+    # la mezzanine (mur nord), sa balustrade (ouverte aux deux bouts) et ses colonnes
+    biblio.quads += bloc(-BI_X, BI_X, MEZZ_H - 100, MEZZ_H, BI_Z0, MEZZ_Z1, "c_parquet", tex_cote="c_boiserie", dessous=True)
+    biblio.quads += bloc(-1350, 1350, MEZZ_H, MEZZ_H + 140, MEZZ_Z1 - 30, MEZZ_Z1, "c_boiserie")
+    for xc in (-900, 0, 900):
+        biblio.quads += bloc(xc - 60, xc + 60, 0, MEZZ_H - 100, MEZZ_Z1 - 60, MEZZ_Z1, "c_boiserie")
+    # le rail de l'échelle (décor) et le plus haut rayon, avec son pupitre
+    biblio.quads += non_solide(bloc(-BI_X, -BI_X + 30, ECHELLE_HAUT + 10, ECHELLE_HAUT + 50, ECHELLE_Z[0] - 250,
+                                    ECHELLE_Z[1] + 150, "c_cuivre"))
+    biblio.quads += bloc(-BI_X, RAYON_X1, RAYON_H - 80, RAYON_H, RAYON_Z[0], RAYON_Z[1], "c_planches",
+                         tex_cote="c_boiserie", dessous=True)
+    biblio.quads += bloc(-BI_X + 40, -BI_X + 200, RAYON_H, RAYON_H + 120, -600, -400, "c_boiserie")
+    biblio.quads += non_solide(bloc(-BI_X + 30, -BI_X + 210, RAYON_H + 120, RAYON_H + 140, -650, -350, "c_pages"))
+    biblio.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
+    relier(L, hub, 0x0C, biblio, 0x0A)
+    for (x, z) in ((-800, -1500), (-800, -2100), (800, -1500), (800, -2100)):
+        biblio.objets.append(obj("E_MODEL_YELLOW_COIN", x, 460, z, "bhvYellowCoin"))
+    for zc in (200, -400, -1000):
+        biblio.objets.append(obj("E_MODEL_YELLOW_COIN", 0, 80, zc, "bhvYellowCoin"))
+    for (y, z) in LIVRES_MARCHES[1::2]:                    # sur les livres qui sortent
+        biblio.objets.append(obj("E_MODEL_YELLOW_COIN", BI_X - 180, y + 60, z, "bhvYellowCoin"))
+    for x in (-600, -200, 200, 600, 1000):                  # sur la mezzanine
+        biblio.objets.append(obj("E_MODEL_YELLOW_COIN", x, MEZZ_H + 60, -3780, "bhvYellowCoin"))
+    biblio.objets += [
+        obj("E_MODEL_1UP", -1300, MEZZ_H + 60, -3800, "bhv1Up"),
+        obj("E_MODEL_YELLOW_COIN", -1600, RAYON_H + 60, -850, "bhvYellowCoin"),
+        obj("E_MODEL_BOOKEND", 300, MEZZ_H + 250, -3750, "bhvFlyingBookend"),
+        obj("E_MODEL_BOOKEND", -300, 600, -2600, "bhvFlyingBookend"),
+        obj("E_MODEL_STAR", -1620, RAYON_H + 130, -800, "bhvStar", 2 << 24),
     ]
 
     # --- Zone 4 : le labyrinthe -------------------------------------------
@@ -1138,7 +1255,7 @@ def galerie():
         obj("E_MODEL_STAR", 0, 3650, 0, "bhvStar", 4 << 24),
     ]
 
-    ecrire_niveau("galerie", L, [hub, lave, arene, laby, tour])
+    ecrire_niveau("galerie", L, [hub, cuisine, biblio, laby, tour])
 
 
 def sortie_vers_tableau(zone, noeud_etoile, noeud_mort):
@@ -1161,11 +1278,11 @@ def nuage(cx, cz, haut, demi=200):
 
 def iles():
     """Les Îles du ciel : un archipel flottant au-dessus des nuages.
-    Étoiles (cours « Vanish Cap », bits 1 à 3, le jeu d'origine n'utilise que le 0) :
-      1. Au sommet de l'archipel (tour du nord)
+    Étoiles (cours « Vanish Cap », bits 2 et 3, le jeu d'origine n'utilise que le 0 ; le bit 1, l'ancienne
+    étoile du sommet, est libre : une pièce rouge a pris sa place, en haut de la tour du nord) :
       2. Les 8 pièces rouges
-      3. L'escalier secret : l'interrupteur violet de l'île ouest fait apparaître des blocs espacés,
-         à enchaîner avant qu'ils ne disparaissent."""
+      3. L'escalier secret : l'interrupteur violet de l'île ouest fait apparaître six blocs en zigzag,
+         qui montent vers l'île dorée, à enchaîner avant qu'ils ne disparaissent (un Fly Guy rôde)."""
     z = Zone(1, spawn=(0, 0, 450, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_GRASS",
              fond="BACKGROUND_BELOW_CLOUDS", terrain="TERRAIN_GRASS",
              ambiante=(0x80, 0x80, 0x80), diffuse=(0xFF, 0xFF, 0xF0))
@@ -1176,8 +1293,9 @@ def iles():
     z.quads += ile(-700, 700, -700, 700, 0)
     z.quads += bloc(-1500, -700, -40, 0, -120, 120, TEX["planches"], dessous=True)
     z.quads += ile(-2500, -1500, -600, 600, 0, 400)                     # île ouest (interrupteur)
-    # Escalier secret vers l'île de l'étoile 3 (blocs cachés, voir objets)
-    z.quads += ile(-2300, -1700, -2700, -2200, 800, 300, TEX["or"], TEX["pierre_ocre"])
+    # Escalier secret vers l'île de l'étoile 3 (blocs cachés, voir objets) : l'île dorée, haute, au
+    # nord-ouest, au bout d'un zigzag
+    z.quads += ile(-2900, -2300, -3150, -2650, 900, 300, TEX["or"], TEX["pierre_ocre"])
 
     # Chemin du nord : nuages, grande île, piliers, sommet
     z.quads += nuage(0, -1000, 100)
@@ -1195,9 +1313,8 @@ def iles():
 
     z.objets += [
         # Étoiles
-        obj("E_MODEL_STAR", -400, 1750, -4350, "bhvStar", 1 << 24),
         obj("MODEL_NONE", 0, 350, -350, "bhvHiddenRedCoinStar", 2 << 24),
-        obj("E_MODEL_STAR", -2000, 1000, -2450, "bhvStar", 3 << 24),
+        obj("E_MODEL_STAR", -2600, 1100, -2900, "bhvStar", 3 << 24),
         # Pièces rouges
         obj("E_MODEL_RED_COIN", -550, 60, -550, "bhvRedCoin"),
         obj("E_MODEL_RED_COIN", -1100, 60, 0, "bhvRedCoin"),
@@ -1206,13 +1323,17 @@ def iles():
         obj("E_MODEL_RED_COIN", 2050, 460, -1650, "bhvRedCoin"),
         obj("E_MODEL_RED_COIN", 950, 460, -2550, "bhvRedCoin"),
         obj("E_MODEL_RED_COIN", 2350, 260, 650, "bhvRedCoin"),
-        obj("E_MODEL_RED_COIN", -800, 1260, -4650, "bhvRedCoin"),
+        obj("E_MODEL_RED_COIN", -400, 1560, -4350, "bhvRedCoin"),          # en haut de la tour du nord
         # Interrupteur violet et escalier caché (blocs temporaires)
         obj("E_MODEL_PURPLE_SWITCH", -2000, 0, 300, "bhvFloorSwitchHiddenObjects"),
-        obj("E_MODEL_BREAKABLE_BOX", -2000, -60, -800, "bhvHiddenObject"),
-        obj("E_MODEL_BREAKABLE_BOX", -2000, 110, -1150, "bhvHiddenObject"),
-        obj("E_MODEL_BREAKABLE_BOX", -2000, 280, -1500, "bhvHiddenObject"),
-        obj("E_MODEL_BREAKABLE_BOX", -2000, 450, -1850, "bhvHiddenObject"),
+        # (6 blocs en zigzag : un saut de biais à chaque fois, et deux plus longs, aux 4e et 5e blocs)
+        obj("E_MODEL_BREAKABLE_BOX", -1800, -60, -850, "bhvHiddenObject"),
+        obj("E_MODEL_BREAKABLE_BOX", -2150, 100, -1150, "bhvHiddenObject"),
+        obj("E_MODEL_BREAKABLE_BOX", -1850, 260, -1450, "bhvHiddenObject"),
+        obj("E_MODEL_BREAKABLE_BOX", -2250, 400, -1750, "bhvHiddenObject"),
+        obj("E_MODEL_BREAKABLE_BOX", -2650, 540, -2000, "bhvHiddenObject"),
+        obj("E_MODEL_BREAKABLE_BOX", -2350, 700, -2350, "bhvHiddenObject"),
+        obj("E_MODEL_FLYGUY", -2350, 900, -1650, "bhvFlyGuy"),
         # Ennemis
         obj("E_MODEL_GOOMBA", 300, 0, -300, "bhvGoomba"),
         obj("E_MODEL_GOOMBA", 1200, 400, -2000, "bhvGoomba"),
@@ -1234,10 +1355,13 @@ def iles():
 
 def glacier():
     """Le Glacier : un plateau enneigé, un lac gelé, une crevasse et une pyramide de glace.
-    Étoiles (cours « Metal Cap », bits 1 à 3, le jeu d'origine n'utilise que le 0) :
-      1. Sur l'aiguille de glace, au sommet de la pyramide (gradins hauts et glissants)
+    Étoiles (cours « Metal Cap », bits 2 et 3, le jeu d'origine n'utilise que le 0 ; le bit 1, l'ancienne
+    étoile de l'aiguille, est libre) :
       2. Les 8 pièces rouges (dont une sur un îlot flottant et une au fond de la crevasse)
-      3. Les 5 secrets du glacier (l'étoile apparaît au-dessus du lac)."""
+      3. Les 5 secrets du glacier (l'étoile apparaît au-dessus du lac), jamais là où il y a une pièce
+         rouge : le bloc de glace du milieu du pont, le bloc de pierre du plateau est, la pointe de
+         l'aiguille de glace, et deux petites missions (main.lua, glacier_secrets) : pousser les trois
+         Bullies des glaces dans le vide depuis leur arène, et ramener le petit pingouin dans sa maison."""
     z = Zone(1, spawn=(0, 0, 2100, 180), noeud_test=0x0A, warps_defaut=False, musique="SEQ_LEVEL_SNOW",
              fond="BACKGROUND_SNOW_MOUNTAINS", effets="ENVFX_SNOW_NORMAL", terrain="TERRAIN_SNOW",
              ambiante=(0x78, 0x80, 0x90), diffuse=(0xF0, 0xF8, 0xFF))
@@ -1279,10 +1403,23 @@ def glacier():
     z.quads += bloc(2100, 2500, 0, 300, -2500, -2100, C)
     # Îlot flottant au-dessus du vide, au sud-ouest (saut en longueur depuis le plateau)
     z.quads += bloc(-3150, -2850, -200, 0, 900, 1200, N, dessous=True, tex_cote=C)
+    # L'arène des Bullies des glaces : une terrasse de glace accrochée au bord ouest, entourée de vide
+    # sur trois côtés (on les y pousse ; eux aussi poussent Mario)
+    z.quads += bloc(-3700, -2500, -300, 0, -1350, 50, G, tex_cote=C, dessous=True, surface="SURFACE_ICE")
+    # La maison du petit pingouin : toute petite, en rondins, toit de neige, porte au nord. On y ramène
+    # le pingouin (il naît loin d'elle, sur le plateau sud) et on l'y pose : c'est un secret.
+    RD = TEX["rondins"]
+    z.quads += bloc(-1700, -1300, 0, 240, 2410, 2450, RD)                    # mur du fond (sud)
+    z.quads += bloc(-1700, -1660, 0, 240, 2100, 2410, RD)                    # ouest
+    z.quads += bloc(-1340, -1300, 0, 240, 2100, 2410, RD)                    # est
+    z.quads += bloc(-1700, -1580, 0, 240, 2100, 2140, RD)                    # façade, à gauche de la porte
+    z.quads += bloc(-1420, -1300, 0, 240, 2100, 2140, RD)                    # façade, à droite
+    z.quads += bloc(-1580, -1420, 220, 240, 2100, 2140, RD, dessous=True)    # linteau (porte de 220)
+    z.quads += bloc(-1740, -1260, 240, 280, 2060, 2490, N, tex_cote=RD, dessous=True)   # toit
+    z.quads += bloc(-1640, -1360, 280, 330, 2160, 2390, N, tex_cote=C)                  # faîte
 
     z.objets += [
         # Étoiles
-        obj("E_MODEL_STAR", cx, 1520, cz, "bhvStar", 1 << 24),
         obj("MODEL_NONE", 0, 300, 1500, "bhvHiddenRedCoinStar", 2 << 24),
         obj("MODEL_NONE", -1250, 350, -450, "bhvHiddenStar", 3 << 24),
         # Pièces rouges
@@ -1295,19 +1432,20 @@ def glacier():
         obj("E_MODEL_RED_COIN", 2650, 60, -2750, "bhvRedCoin"),              # coin du plateau est
         obj("E_MODEL_RED_COIN", -2350, 840, 2050, "bhvRedCoin"),             # sommet du pilier de neige
         # Les 5 secrets
-        obj("MODEL_NONE", -2350, 840, 2050, "bhvHiddenStarTrigger"),      # sommet du pilier de neige
+        obj("MODEL_NONE", 1350, 60, -300, "bhvHiddenStarTrigger"),        # sur le bloc de glace du milieu du pont
         obj("MODEL_NONE", 2300, 360, -2300, "bhvHiddenStarTrigger"),      # sur le bloc de pierre
-        obj("MODEL_NONE", 1350, 60, -300, "bhvHiddenStarTrigger"),        # sur le bloc de glace du milieu
-        obj("MODEL_NONE", 1550, -160, -1350, "bhvHiddenStarTrigger"),     # marches de la crevasse
-        obj("MODEL_NONE", cx, 1180, cz + 150, "bhvHiddenStarTrigger"),    # dernier gradin
+        obj("MODEL_NONE", cx, 1390, cz, "bhvHiddenStarTrigger"),          # la pointe de l'aiguille de glace
+        # (ces deux-là attendent sous le niveau : main.lua les pose sur Mario quand la mission est faite)
+        obj("MODEL_NONE", -3100, -3000, -650, "bhvHiddenStarTrigger"),    # les trois Bullies dans le vide
+        obj("MODEL_NONE", -1500, -3000, 2275, "bhvHiddenStarTrigger"),    # le pingouin dans sa maison
         # Ennemis et habitants
         obj("E_MODEL_MR_BLIZZARD", -1500, 0, 1500, "bhvMrBlizzard", 0x00010000),
         obj("E_MODEL_MR_BLIZZARD", 2200, 0, 1200, "bhvMrBlizzard", 0x00010000),
         obj("E_MODEL_MR_BLIZZARD", 2300, 0, -1500, "bhvMrBlizzard", 0x00010000),
         obj("E_MODEL_MR_BLIZZARD", -700, 0, -2600, "bhvMrBlizzard", 0x00010000),
-        obj("E_MODEL_CHILL_BULLY", -1250, 0, -800, "bhvSmallChillBully"),
-        obj("E_MODEL_CHILL_BULLY", -1000, 0, 0, "bhvSmallChillBully"),
-        obj("E_MODEL_CHILL_BULLY", -1600, 0, -200, "bhvSmallChillBully"),
+        obj("E_MODEL_CHILL_BULLY", -3300, 0, -1000, "bhvSmallChillBully"),    # dans leur arène, au bord du vide
+        obj("E_MODEL_CHILL_BULLY", -2900, 0, -650, "bhvSmallChillBully"),
+        obj("E_MODEL_CHILL_BULLY", -3300, 0, -300, "bhvSmallChillBully"),
         obj("E_MODEL_SPINDRIFT", 400, 0, -1100, "bhvSpindrift"),
         obj("E_MODEL_SPINDRIFT", 2200, 0, -500, "bhvSpindrift"),
         obj("E_MODEL_SPINDRIFT", 2500, 0, 1800, "bhvSpindrift"),
@@ -1771,7 +1909,8 @@ def grotte_riviere():
     R, RJ = TEX["roche"], TEX["roche_jeu"]
     LAC = (-1100, 1100, -2100, -500)
     PROF = -600
-    z.quads += piece(-1600, 1600, 0, 1900, -3400, 800, sol=[LAC], tex_sol=RJ, tex_mur=R, tex_plafond=RJ)
+    z.quads += piece(-1600, 1600, 0, 1900, -3400, 800, sol=[LAC], tex_sol="m_gravier", tex_mur="m_roche",
+                     tex_plafond="m_roche_sombre")
     # Le lac : parois, fond, eau
     xa, xb, za, zb = LAC
     z.quads += rect("x", xa, za, zb, PROF, 0, (1, 0, 0), RJ) + rect("x", xb, za, zb, PROF, 0, (-1, 0, 0), RJ)
@@ -1785,19 +1924,42 @@ def grotte_riviere():
     gue = [(0, -800, 40), (-450, -1100, 90), (50, -1450, 140), (550, -1750, 60)]
     for (cx, cz, h) in gue:
         z.quads += bloc(cx - 130, cx + 130, PROF, h, cz - 130, cz + 130, RJ, tex_cote=R)
-    # La colonne et sa rampe en spirale
+    # La colonne (un pilier rond, de la roche de la mine) et sa rampe en spirale de dalles rondes
     CX, CZ = 0, -2800
-    z.quads += bloc(CX - 260, CX + 260, 0, 1300, CZ - 260, CZ + 260, R)
+    RM, RS, CB, CR = "m_roche", "m_roche_sombre", "m_cristal_bleu", "m_cristal_rose"
+    z.quads += prisme(CX, CZ, 300, 0, 1300, RS, cote=RM, n=16)
     marches = []
     for i in range(6):
         a = math.radians(200 - i * 70)
         mx, mz = CX + int(470 * math.cos(a)), CZ - int(470 * math.sin(a))
         h = 200 + i * 200
         marches.append((mx, mz, h))
-        z.quads += bloc(mx - 150, mx + 150, h - 60, h, mz - 150, mz + 150, RJ, tex_cote=R, dessous=True)
-    # Cristaux (décor)
-    for (cx, cz, h) in ((-1300, -300, 500), (1350, -1200, 700), (-1250, -2900, 900), (1300, -3100, 600), (900, 500, 400)):
-        z.quads += bloc(cx - 60, cx + 60, 0, h, cz - 60, cz + 60, TEX["cristal"])
+        z.quads += prisme(mx, mz, 165, 0 if i == 0 else h - 60, h, RS, cote=RM, n=12, dessous=i > 0)
+    # Des rochers contre les parois (elles ne sont plus de grands murs plats), des stalagmites au sol
+    rochers = [(-1600, -1450, 2600, 2950, 0, 700), (-1600, -1350, 1200, 1700, 0, 450), (-1600, -1500, -100, 500, 0, 900),
+               (1450, 1600, 2500, 3100, 0, 800), (1350, 1600, 1350, 1700, 0, 500), (1500, 1600, 300, 900, 0, 1100),
+               (-900, -300, -3400, -3250, 0, 900), (500, 1200, -3400, -3200, 0, 600), (-300, 300, -3400, -3330, 0, 1400)]
+    for (x0, x1, za_, zb_, y0, y1) in rochers:
+        z.quads += bloc(x0, x1, y0, y1, -zb_, -za_, RS, tex_cote=RM)
+    for (cx, cz, r, h) in ((-1250, -1400, 110, 260), (1200, -2300, 90, 200), (-700, 300, 80, 160), (1000, -500, 100, 220),
+                           (-1300, -2300, 90, 330), (700, -3000, 80, 180)):
+        z.quads += prisme(cx, cz, r, 0, h, RS, cote=RM, n=8)
+        z.quads += prisme(cx, cz, r * 0.55, h, h + 120, RS, cote=RM, n=8)
+    # Des stalactites au plafond (décor)
+    for (cx, cz, r, l) in ((-900, -800, 120, 300), (700, -900, 100, 260), (-300, -1700, 140, 380), (900, -2200, 110, 300),
+                           (-1100, -2700, 120, 350), (400, -300, 90, 220), (-500, 200, 100, 260), (1200, -3000, 100, 280),
+                           (200, -1200, 80, 200)):
+        for (rr, y0, y1) in ((r, 1900 - l * 0.45, 1900), (r * 0.6, 1900 - l * 0.8, 1900 - l * 0.45), (r * 0.25, 1900 - l, 1900 - l * 0.8)):
+            z.quads += non_solide(prisme(cx, cz, rr, int(y0), int(y1), RS, cote=RM, n=8, dessous=True))
+    # Des grappes de cristaux bleus et roses qui brillent dans le noir
+    for (cx, cz, h, tex) in ((-1350, -300, 500, CB), (1300, -1200, 700, CR), (-1250, -2900, 900, CB), (1300, -3050, 600, CR),
+                             (900, 500, 400, CB), (-400, -3250, 700, CR), (1250, 200, 450, CR)):
+        z.quads += prisme(cx, cz, 70, 0, h, tex, n=6)
+        z.quads += prisme(cx + 110, cz + 60, 45, 0, int(h * 0.6), tex, n=6)
+        z.quads += prisme(cx - 90, cz + 80, 40, 0, int(h * 0.45), tex, n=6)
+    # Des cristaux tout autour du lac, au bord de l'eau
+    for (cx, cz) in ((-1180, -700), (1180, -1900), (-1180, -1700), (1180, -600)):
+        z.quads += prisme(cx, cz, 50, 0, 260, CB, n=6)
     # Retour : tuyau vers la berge de la rivière
     z.objets.append(obj("E_MODEL_BITS_WARP_PIPE", -1100, 0, 450, "bhvWarpPipe", 0x21 << 16))
     z.warps.append("WARP_NODE(0x21, %s, 0x04, 0x21, WARP_NO_CHECKPOINT)," % numero("LEVEL_ANNEXES"))
@@ -2834,26 +2996,21 @@ def bonbons():
     pieces += [(0, 360, 6500), (0, 360, 6000), (0, 60, 3800), (0, 60, 3200), (0, 60, 2600), (0, 60, 2000),
                (0, 60, 1400), (0, 60, 800), (0, 60, 200), (0, 60, -400), (0, 60, -1000), (0, 60, -1600)]
     pieces += [(900, 160, 2700), (-300, 160, -900), (SG[0], 260, SG[1])]
-    for i in range(12):                                     # couronne de l'étage 1 (sauf derrière : pièce rouge)
-        if i == 9:
+    for i in range(12):                                     # couronne de l'étage 1, une sur deux (sauf derrière : pièce rouge)
+        if i == 9 or i % 2 == 1:
             continue
         a = 2 * math.pi * i / 12
         pieces.append((int(gx + 2150 * math.cos(a)), 660, int(gz + 2150 * math.sin(a))))
-    for i in range(8):                                      # couronne de l'étage 3
-        a = 2 * math.pi * i / 8
+    # (moins de pièces qu'avant : 100 pièces doit rester un défi ; environ 150 en tout, bleues et rouges comprises)
+    for i in range(4):                                      # couronne de l'étage 3
+        a = 2 * math.pi * i / 4
         pieces.append((int(gx + 1150 * math.cos(a)), 1860, int(gz + 1150 * math.sin(a))))
-    for i in range(8):                                      # anneau autour du grand mât
-        a = 2 * math.pi * i / 8
-        pieces.append((int(XS - 1100 + 520 * math.cos(a)), -500, int(ZC + 520 * math.sin(a))))
     pieces += [(XS - 700, YD + 60, ZC), (XS - 1500, YD + 60, ZC), (XS - 1900, YD + 60, ZC)]   # sur le pont de l'épave
-    for i in range(8):                                      # étage 1 de la fontaine
-        a = 2 * math.pi * (i + 0.5) / 8
+    for i in range(4):                                      # étage 1 de la fontaine
+        a = 2 * math.pi * (i + 0.5) / 4
         pieces.append((int(FC[0] + 540 * math.cos(a)), 240, int(FC[1] + 540 * math.sin(a))))
-    for i in range(6):                                      # autour de l'île de guimauve
-        a = 2 * math.pi * i / 6
-        pieces.append((int(-4800 + 700 * math.cos(a)), -60, int(-1500 + 700 * math.sin(a))))
-    for i in range(8):                                      # couronne de l'étage 2
-        a = 2 * math.pi * (i + 0.5) / 8
+    for i in range(4):                                      # couronne de l'étage 2
+        a = 2 * math.pi * (i + 0.5) / 4
         pieces.append((int(gx + 1630 * math.cos(a)), 1260, int(gz + 1630 * math.sin(a))))
     pieces += [(0, 160, 4500), (0, 260, 4800), (-1400, 60, 2400), (-2300, 60, 2400)]
     for x in range(3300, 4401, 550):                        # chemin des gaufrettes
@@ -3248,7 +3405,7 @@ def carreau_mine():
     # Pièces jaunes
     for zc in range(5000, 1000, -500):
         pieces.append((0, 60, zc))
-    for k in range(8):                                        # couronne autour du puits
+    for k in range(0, 8, 2):                                  # couronne autour du puits (4)
         a = k * math.pi / 4
         pieces.append((int(px + 700 * math.cos(a)), 60, int(pz + 700 * math.sin(a))))
     for (x, y, zz) in ((px + L - 150, 760, pz), (px - L + 150, 1360, pz), (px, 1960, pz - L + 150),
@@ -3260,7 +3417,7 @@ def carreau_mine():
         pieces.append((R1[0] + 100 + int(1200 * f), int(-400 - 400 * f) + 60, R1[2] + 150))
         pieces.append((R3[1] + 150, int(-800 - 400 * f) + 60, R2[2] + 300 + int(1200 * f)))
         pieces.append((R3[0] + 1300 - int(1200 * f), int(-1200 - 400 * f) + 60, R3[3] - 150))
-    for x in range(RX0 - 500, RX1 + 600, 250):                # sur le pont
+    for x in range(RX0 - 500, RX1 + 600, 500):                # sur le pont (une sur deux : ~150 pièces en tout)
         pieces.append((x, 60, bz))
     for (tx, tz, r0) in ((-5000, -1600, 900), (-4700, 3900, 700)):
         for k in range(4):
@@ -3797,6 +3954,45 @@ def acteurs_cachot():
 PLAQUES = (1, 15, 30)
 
 
+def acteurs_aile():
+    """Les objets mobiles de la Cuisine et de la Bibliothèque (salles_aile.lua, main.lua)."""
+    _copier_textures_acteur("poele", ["levels/galerie/c_fonte.rgba16.png", "levels/galerie/c_cuivre.rgba16.png"])
+    _copier_textures_acteur("livre_marche", ["levels/galerie/c_couverture.rgba16.png", "levels/galerie/c_pages.rgba16.png"])
+    _copier_textures_acteur("livre_or", ["levels/route/r_or.rgba16.png", "levels/galerie/c_pages.rgba16.png"])
+    _copier_textures_acteur("echelle", ["levels/galerie/c_boiserie.rgba16.png", "levels/galerie/c_cuivre.rgba16.png"])
+    # la poêle : un disque de fonte (dessus à 0), fond de cuivre, un manche (décor) vers +x, la chaîne
+    q = prisme(0, 0, 180, -40, 0, "act_poele_fonte", cote="act_poele_cuivre", n=16, dessous=True)
+    q += prisme(0, 0, 180, 0, 30, "act_poele_cuivre", n=16)[8:]         # le rebord (côtés seulement)
+    for qq in q[-16:]:
+        qq.solide = False
+    q += non_solide(bloc(170, 420, -10, 20, -25, 25, "act_poele_fonte", dessous=True))
+    q += non_solide(bloc(-8, 8, 30, 900, -8, 8, "act_poele_cuivre"))    # la chaîne, jusqu'au porte-casseroles
+    ecrire_acteur("poele", q, rayon=1000)
+    # le livre-marche : couché, il sort du rayon vers -x (dessus à 0), dos tourné vers la salle
+    q = bloc(-360, 0, -120, 0, -200, 200, "act_livre_couv", tex_cote="act_livre_pages", dessous=True)
+    for qq in q:
+        if qq.normale == (-1, 0, 0):
+            qq.texture = "act_livre_couv"
+    ecrire_acteur("livre_marche", q, rayon=500)
+    # le livre d'or : debout, il dépasse du rayon (vers -x) ; on le frappe
+    q = non_solide(bloc(-70, 0, 0, 300, -60, 60, "act_livre_or_pages", dessous=True))
+    for qq in q:
+        if qq.normale in ((-1, 0, 0), (0, 0, 1), (0, 0, -1)):
+            qq.texture = "act_livre_or"
+    ecrire_acteur("livre_or", q, rayon=400)
+    # l'échelle roulante : deux montants, des barreaux, les roues du haut (décor ; le poteau du jeu
+    # bhvPoleGrabbing la suit). Origine : en bas, au milieu ; elle est contre le mur ouest (-x).
+    H = ECHELLE_HAUT - ECHELLE_BAS
+    q = []
+    for zc in (-110, 110):
+        q += non_solide(bloc(-60, -30, 0, H + 40, zc - 15, zc + 15, "act_echelle_bois", dessous=True))
+    for y in range(80, H, 150):
+        q += non_solide(bloc(-55, -35, y, y + 20, -95, 95, "act_echelle_cuivre"))
+    for zc in (-110, 110):
+        q += non_solide(prisme(-80, zc, 30, H + 30, H + 70, "act_echelle_cuivre", n=8, dessous=True))
+    ecrire_acteur("echelle", q, rayon=1600)
+
+
 def acteurs():
     """Encadrement posé autour des nouvelles portes dans le château d'origine (avec un fond noir :
     ces portes sont contre un mur plein)."""
@@ -3804,6 +4000,7 @@ def acteurs():
     acteurs_cachot()
     gaufrette_mobile()
     plateau_tour()
+    acteurs_aile()
     acteurs_mine()
 
 

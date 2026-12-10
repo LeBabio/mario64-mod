@@ -38,7 +38,9 @@ Trempe-Sèche : pas de menu de sauvegarde).
 - Le 4ᵉ tableau de la mairie : réservé à un niveau secret, ouvert avec **toutes** les étoiles du mod.
 
 Écarts connus avec ce cadre (à aligner au cas par cas, en demandant) : dans certains petits
-niveaux, une étoile ne fait pas sortir ; la Mine et les Collines n'ont pas été revues.
+niveaux, une étoile ne fait pas sortir ; la Mine et les Collines n'ont pas été revues ; dans l'aile,
+les étoiles du labyrinthe et de la Tour font encore sortir (la Cuisine et la Bibliothèque, non :
+`salles_aile.lua`).
 
 ## Pièges du moteur
 

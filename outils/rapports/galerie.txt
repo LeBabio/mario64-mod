@@ -10,7 +10,7 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== galerie, zone 2 : 170 triangles (164 solides)
+== galerie, zone 2 : 1016 triangles (866 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
@@ -22,7 +22,7 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== galerie, zone 3 : 148 triangles (142 solides)
+== galerie, zone 3 : 320 triangles (290 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu

@@ -999,8 +999,15 @@ def zone_clocher():
     z.quads += bloc(-CL, CL, 4900, 4980, -50, 50, B, dessous=True)          # la poutre de la cloche
     DONNEES["cloche"] = (0, A, 0, 220)
     DONNEES["engrenages"] = ENGRENAGES
-    # deux grands engrenages décoratifs aux murs est et ouest (posés par le Lua)
-    DONNEES["engrenages_murs"] = [(CL - 40, 1400, 200), (-CL + 40, 2600, -200)]
+    # deux grands engrenages décoratifs aux murs est et ouest (posés par le Lua), à moitié dans le mur ;
+    # un bloc invisible les rend solides (avant, Mario passait à moitié au travers)
+    MURS = [(CL - 30, 1400, 200), (-CL + 30, 2600, -200)]
+    DONNEES["engrenages_murs"] = MURS
+    for (x, y, zz) in MURS:
+        x0, x1 = (x - 30, CL) if x > 0 else (-CL, x + 30)
+        for qq in bloc(x0, x1, y - 450, y + 450, zz - 450, zz + 450, P):
+            qq.visible = False
+            z.quads.append(qq)
     z.objets.append(obj("E_MODEL_1UP", 0, A + 60, -CL + 150, "bhv1Up"))
     return z
 
@@ -1190,8 +1197,14 @@ def acteurs_village():
         cx, cz = int(390 * math.cos(a)), int(390 * math.sin(a))
         q += bloc(cx - 55, cx + 55, -60, 0, cz - 55, cz + 55, "act_v_bronze", dessous=True)
     acteur("engrenage", q, rayon=700)
-    # L'engrenage décoratif des murs (sans collision)
-    acteur("engrenage_deco", non_solide(list(q)), rayon=700)
+    # L'engrenage décoratif des murs (sans collision : le niveau a un bloc invisible à sa place), centré
+    # sur son épaisseur (60) : il tourne sans sortir de son bloc
+    q = prisme(0, 0, 330, -30, 30, "act_v_bronze", n=16, dessous=True)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        cx, cz = int(390 * math.cos(a)), int(390 * math.sin(a))
+        q += bloc(cx - 55, cx + 55, -30, 30, cz - 55, cz + 55, "act_v_bronze", dessous=True)
+    acteur("engrenage_deco", non_solide(q), rayon=700)
     # L'eau des égouts : la surface du canal et celle de la citerne (montées et descendues par le Lua)
     for (nom, (x0, x1, z0, z1)) in (("eau_canal", CANAL), ("eau_citerne", CITERNE)):
         q = []

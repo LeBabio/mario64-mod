@@ -692,12 +692,13 @@ def sabliers(z, ep):
 # ---------------------------------------------------------------------------
 def pieces(z, ep):
     cx, cz = CADRAN
-    cercle_pieces(z, cx, 60, cz, 650, 8)
-    ligne_pieces(z, (-2500, 60, 0), (-2500, 60, -2500), 6)
-    ligne_pieces(z, (2200, 60, -3000), (2200, 60, -5000), 5)
+    # (environ 150 pièces en tout, rouges comprises : 100 pièces reste un petit défi)
+    cercle_pieces(z, cx, 60, cz, 650, 4)
+    ligne_pieces(z, (-2500, 60, 0), (-2500, 60, -2500), 4)
+    ligne_pieces(z, (2200, 60, -3000), (2200, 60, -5000), 3)
     if ep == CHANTIER:
         ligne_pieces(z, (0, 170, 1100), (0, 170, 1900), 5)                  # sur la passerelle
-        cercle_pieces(z, 3600, -900, 400, 450, 8)                            # sous l'eau, au fond du lac
+        cercle_pieces(z, 3600, -900, 400, 450, 5)                            # sous l'eau, au fond du lac
         cercle_pieces(z, -4200, 60, 4000, 520, 8)                            # autour de la parcelle
         rouge(z, TC[0] - 825, COLLINE[2] + 6 * MARCHE + 60, TC[1] - 825)    # sur les échafaudages
         rouge(z, 0, 420, 1500)                                              # au-dessus de la passerelle
@@ -718,7 +719,7 @@ def pieces(z, ep):
         x, y, zz = PIERRES_FLOTTANTES[1]
         rouge(z, x, y + 220, zz)                                            # au-dessus d'une dalle flottante
     else:
-        ligne_pieces(z, (-4500, FOND_RIVIERE + 60, 1500), (-600, FOND_RIVIERE + 60, 1500), 10)
+        ligne_pieces(z, (-4500, FOND_RIVIERE + 60, 1500), (-600, FOND_RIVIERE + 60, 1500), 6)
         for k in PIERRES:
             if k > 3:
                 x, y, zz = SPIRALE[k]

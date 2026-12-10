@@ -9,7 +9,7 @@
 --
 -- Plan de la sauvegarde (un numéro n'appartient qu'à une seule étoile) :
 --   château, salle secrète (COURSE_NONE) 5-6 ; nouvelle aile, Arsenal, grotte (SA) 1-6 ;
---   Îles (VCUTM) 1-3 ; Glacier (COTMC) 1-3 ; Fontaine (WMOTR) 1-3 ; Collines Sucrées (CAKE_END) 0-6 ;
+--   Îles (VCUTM) 2-3 ; Glacier (COTMC) 2-3 (le n°1 de chacun : d'anciennes étoiles, effacées) ; Fontaine (WMOTR) 1-3 ; Collines Sucrées (CAKE_END) 0-6 ;
 --   Mine (BITFS) 1-6 et 100 pièces (BITDW 1) ; Grand-Route (TOTWC 1-4 et 6, BITS 2-6, PSS 2) ;
 --   village (BITDW 2-6, PSS 3-6, COTMC 4-6) ; Fête (VCUTM 4-6, WMOTR 4-6, TOTWC 5) ;
 --   Nuit étoilée (BITS 1). Le reste (100 pièces de la Fête, Galerie sans fin, Mer de nuages) va dans

@@ -16,6 +16,14 @@ local function depuis_table(t)
     for _, k in ipairs(cles) do table.insert(res, t[k]) end
     return res
 end
+-- étoiles d'une table, pour les index donnés (dans cet ordre)
+local function depuis_index(t, index)
+    local res = {}
+    for _, k in ipairs(index) do
+        if t and t[k] then table.insert(res, t[k]) end
+    end
+    return res
+end
 -- étoiles d'un cours de la sauvegarde, avec leur nom dans NOMS_ETOILES
 local function depuis_noms(cours, bits)
     local res = {}
@@ -35,8 +43,8 @@ local function construire()
             { nom = "La nouvelle aile", etoiles = depuis_noms(COURSE_SA, { 1, 2, 3, 4 }) },
             { nom = "L'Arsenal des Bob-ombs", etoiles = depuis_noms(COURSE_SA, { 5 }) },
             { nom = "La grotte de la rivière", etoiles = depuis_noms(COURSE_SA, { 6 }) },
-            { nom = "Les Îles flottantes", etoiles = depuis_noms(COURSE_VCUTM, { 1, 2, 3 }) },
-            { nom = "Le Glacier", etoiles = depuis_noms(COURSE_COTMC, { 1, 2, 3 }) },
+            { nom = "Les Îles flottantes", etoiles = depuis_noms(COURSE_VCUTM, { 2, 3 }) },
+            { nom = "Le Glacier", etoiles = depuis_noms(COURSE_COTMC, { 2, 3 }) },
             { nom = "La Fontaine aux étoiles", etoiles = depuis_noms(COURSE_WMOTR, { 1, 2, 3 }) },
         } },
         { titre = "Les grands tableaux", lieux = {
@@ -50,7 +58,8 @@ local function construire()
             { nom = nuages and nuages.nom or "La Mer de nuages", etoiles = depuis_table(nuages and nuages.etoiles) },
         } },
         { titre = "La Grand-Route et la Fête", lieux = {
-            { nom = "La Grand-Route et le Verger", etoiles = depuis_table(ETOILES_ROUTE) },
+            { nom = "La Grand-Route", etoiles = depuis_index(ETOILES_ROUTE, { 0, 1, 2, 3, 5, 7, 8, 9, 10 }) },
+            { nom = "Le Verger Volant", etoiles = depuis_index(ETOILES_ROUTE, { 11, 12 }) },
             { nom = "La Fête Foraine", etoiles = depuis_table(ETOILES_FETE) },
         } },
         { titre = "Bourg-Champignon et la Galerie sans fin", lieux = {

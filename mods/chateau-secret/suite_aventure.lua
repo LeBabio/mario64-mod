@@ -619,14 +619,15 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         end
         lieu = { niv, zone }
         if route then annoncer(zone) end
-        -- La Grand-Route est rangée dans le cours de la tour de la casquette ailée : le jeu y donne
-        -- la casquette ailée à l'arrivée. On la retire (et sa musique).
-        if route and (m.flags & MARIO_WING_CAP) ~= 0 then
-            m.flags = m.flags & ~MARIO_WING_CAP
-            m.capTimer = 0
-            stop_cap_music()
-        end
         if route and m.health < 0x100 then m.health = 0x880 end
+    end
+    -- La Grand-Route est rangée dans le cours de la tour de la casquette ailée : le jeu y donne
+    -- la casquette ailée à l'arrivée, et aussi quand on recommence le niveau (même lieu). Il n'y a pas
+    -- de casquette ailée dans la Grand-Route : on la retire dès qu'elle apparaît (et sa musique).
+    if route and (m.flags & MARIO_WING_CAP) ~= 0 then
+        m.flags = m.flags & ~MARIO_WING_CAP
+        m.capTimer = 0
+        stop_cap_music()
     end
     dialogues_route(route)
     poser_objets(niv, zone)

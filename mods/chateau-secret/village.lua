@@ -320,7 +320,9 @@ local function cloche_update(m)
     son(m, SOUND_GENERAL_BIG_CLOCK)
     set_camera_shake_from_point(SHAKE_POS_LARGE, c[1], c[2], c[3])
     djui_popup_create("DONG ! La cloche résonne dans tout le bourg.", 2)
-    donner_etoile(2, { c[1], c[2] + 300, c[3] }, { c[1], c[2] + 330, c[3] })
+    -- (pas au-dessus de la cloche : la corde y passe, l'étoile apparaissait dedans) : elle sort de la
+    -- cloche et se pose sur la poutre sud, à côté
+    donner_etoile(2, { c[1], c[2] + 200, c[3] + 150 }, { c[1], c[2] + 160, c[3] + 480 })
 end
 
 -- 4. Le marchand : 150 pièces pour son trésor. Le bourg en compte environ 170 (155 jaunes, 8 rouges,

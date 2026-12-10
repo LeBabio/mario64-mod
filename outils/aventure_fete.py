@@ -327,14 +327,22 @@ def allees(z):
                 z.quads += lampadaire(*g) + lampadaire(*d)
                 z.quads += guirlande(g, d, 880)
             prec = (x, zz)
-        # une pièce tous les ~500 le long de l'allée
-        acc, prec = 250, chemin[0]
-        for (x, zz) in chemin[1:]:
-            acc += math.dist(prec, (x, zz))
-            if acc >= 500:
-                acc = 0
+        # les pièces suivent l'allée : des rangées de trois, au milieu, une tous les 170, tous les ~1500
+        # (avant : une pièce isolée tous les 500, ça faisait des pièces semées au hasard)
+        cumul = [0.0]
+        for a_, b_ in zip(chemin, chemin[1:]):
+            cumul.append(cumul[-1] + math.dist(a_, b_))
+        total = cumul[-1]
+        d0 = 350.0
+        while d0 + 340 <= total:
+            for d in (d0, d0 + 170, d0 + 340):
+                i = max(k for k in range(len(cumul)) if cumul[k] <= d)
+                i = min(i, len(chemin) - 2)
+                t = (d - cumul[i]) / max(1e-6, cumul[i + 1] - cumul[i])
+                x = chemin[i][0] + (chemin[i + 1][0] - chemin[i][0]) * t
+                zz = chemin[i][1] + (chemin[i + 1][1] - chemin[i][1]) * t
                 piece_j(z, x, 60, zz)
-            prec = (x, zz)
+            d0 += 1500
 
 
 def stands(z):
@@ -432,7 +440,9 @@ def grande_roue(z):
     # (pas d'étoile posée : celle du tape-taupe s'envole jusqu'ici, on monte la chercher en nacelle)
     ETOILES[3] = (mx, my + r - NACELLE + 330, mz)                 # 4. le tape-taupe : au sommet de la roue
     DONNEES["roue"] = ROUE
-    cercle_pieces(z, mx, 60, mz, 1500, 10)
+    # une rangée de pièces du bout de l'allée jusque sous la roue (avant : un grand cercle autour, qui
+    # passait à travers les poutres)
+    ligne_pieces(z, (-3700, 60, -2150), (mx + 300, 60, mz + 900), 5)
 
 
 # ---------------------------------------------------------------------------

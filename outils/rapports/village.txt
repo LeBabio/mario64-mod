@@ -248,7 +248,7 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== village, zone 2 : 842 triangles (748 solides)
+== village, zone 2 : 862 triangles (768 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu

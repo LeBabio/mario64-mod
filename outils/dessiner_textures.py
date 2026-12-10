@@ -1351,6 +1351,158 @@ CIEL = {"n_nuage_nuit": n_nuage_nuit, "n_nuage_bleu": n_nuage_bleu, "n_nuage_bla
 DOSSIER_CIEL = os.path.join(RACINE, "levels", "nuit")
 
 
+# --- La Cuisine et la Bibliothèque (salles de la Grande Galerie) ------------------------------
+
+def carrelage():
+    """Carrelage de cuisine : grands carreaux crème et terre cuite en damier, joints clairs."""
+    n = bruit(701, 8, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    damier = ((xs // 32) + (ys // 32)) % 2 == 0
+    creme = teinte((232, 220, 192), 10, n)
+    terre = teinte((178, 84, 52), 14, n)
+    tab = np.where(damier[..., None], creme, terre)
+    joint = (xs % 32 < 1) | (ys % 32 < 1)
+    tab[joint] = (206, 200, 186)
+    tab[(xs % 32 == 1) | (ys % 32 == 1)] *= 0.9
+    return image(tab)
+
+
+def faience():
+    """Faïence blanche à petit motif bleu (murs de la cuisine)."""
+    n = bruit(702, 8, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((236, 238, 242), 8, n)
+    u, v = (xs % 32) - 15.5, (ys % 32) - 15.5
+    los = np.abs(u) + np.abs(v)
+    tab[(los < 9) & (los > 6)] = (60, 96, 170)
+    tab[(np.abs(u) < 2) & (np.abs(v) < 2)] = (70, 110, 190)
+    for (a, b) in ((-11, -11), (-11, 11), (11, -11), (11, 11)):
+        tab[(np.abs(u - a) < 1.5) & (np.abs(v - b) < 1.5)] = (90, 130, 200)
+    tab[(xs % 32 == 0) | (ys % 32 == 0)] = (170, 176, 186)
+    return image(tab)
+
+
+def fonte():
+    """Fonte noire de la cuisinière, grenue, avec de petits rivets."""
+    n = bruit(703, 16, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((52, 52, 58), 16, n)
+    for (cx, cy) in ((8, 8), (40, 8), (8, 40), (40, 40)):
+        disque_periodique(tab, cx, cy, 2.2, (96, 96, 104))
+    tab[(ys % 32 == 31)] *= 0.7
+    return image(tab)
+
+
+def plaque():
+    """Plaque chauffante rouge : des anneaux qui rougeoient (image posée une fois sur la plaque)."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    d = np.sqrt((xs - 31.5) ** 2 + (ys - 31.5) ** 2)
+    n = bruit(704, 8, 2)
+    anneau = 0.5 + 0.5 * np.cos(d * 0.9)
+    tab = teinte((214, 60, 24), 40, 0.6 * anneau + 0.4 * n)
+    tab[d < 5] = (255, 170, 60)
+    tab[d > 30.5] = (40, 40, 44)
+    return image(tab)
+
+
+def cuivre():
+    """Cuivre des marmites : reflets verticaux."""
+    n = bruit(705, 4, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    reflet = 0.5 + 0.5 * np.sin(xs * 2 * np.pi / 32)
+    tab = teinte((190, 104, 56), 44, 0.7 * reflet + 0.3 * n)
+    tab[(ys % 64) < 3] = (226, 160, 96)
+    return image(tab)
+
+
+def soupe():
+    """Soupe de légumes qui bout (dessus des marmites)."""
+    n = bruit(706, 8, 3)
+    tab = teinte((214, 128, 46), 30, n)
+    rng = np.random.default_rng(706)
+    for _ in range(9):
+        cx, cy = rng.integers(T), rng.integers(T)
+        disque_periodique(tab, cx, cy, 3.5, (110, 156, 60))     # petits pois, herbes
+    for _ in range(6):
+        cx, cy = rng.integers(T), rng.integers(T)
+        disque_periodique(tab, cx, cy, 2.5, (255, 214, 150))    # bulles
+    return image(tab)
+
+
+def verre():
+    """Verre du bocal : bleuté, avec des reflets en biais."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(707, 4, 2)
+    tab = teinte((176, 214, 226), 12, n)
+    reflet = ((xs + ys) % 64)
+    tab[(reflet > 6) & (reflet < 12)] = (240, 250, 255)
+    tab[(reflet > 16) & (reflet < 18)] = (226, 242, 250)
+    return image(tab)
+
+
+def livres():
+    """Rayonnage : deux rangées de dos de livres (couleurs variées, filets dorés), séparées par une planche."""
+    rng = np.random.default_rng(708)
+    tab = np.zeros((T, T, 3))
+    ys, xs = np.mgrid[0:T, 0:T]
+    couleurs = [(140, 30, 34), (34, 84, 50), (36, 56, 120), (110, 70, 36), (90, 30, 90), (160, 120, 50),
+                (40, 40, 44), (176, 60, 30)]
+    for rangee in range(2):
+        y0 = rangee * 32
+        x = 0
+        while x < T:
+            w = int(rng.integers(4, 9))
+            w = min(w, T - x)
+            haut = int(rng.integers(20, 28))
+            c = np.array(couleurs[int(rng.integers(len(couleurs)))], dtype=float)
+            ombre = np.linspace(0.8, 1.1, w)[None, :, None]
+            tab[y0 + 28 - haut:y0 + 28, x:x + w] = c[None, None, :] * ombre
+            tab[y0 + 28 - haut:y0 + 28, x + w - 1] = c * 0.55               # bord du livre
+            for yb in (y0 + 28 - haut + 3, y0 + 24):                          # filets dorés
+                tab[yb, x + 1:x + w - 1] = (214, 180, 80)
+            tab[y0:y0 + 28 - haut, x:x + w] = (44, 26, 16)                   # le fond du rayon
+            x += w
+        tab[y0 + 28:y0 + 32] = (120, 76, 40)                                  # la planche
+        tab[y0 + 28] = (150, 100, 56)
+    return image(tab)
+
+
+def parquet():
+    """Parquet en lames de chêne, joints décalés."""
+    n = bruit(709, 4, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    fil = np.sin(ys * 0.7 + 5 * np.sin(xs * 0.15) + 8 * n)
+    tab = teinte((168, 110, 60), 16, 0.5 + 0.3 * fil)
+    lame = xs // 16
+    tab[(xs % 16) == 0] = (88, 54, 28)
+    decal = (lame * 24) % 64
+    tab[((ys + decal) % 64) == 0] = (88, 54, 28)
+    rng = np.random.default_rng(709)
+    teintes = rng.normal(0, 10, 4)
+    tab += teintes[lame][..., None]
+    return image(tab)
+
+
+def pages():
+    """Tranche des pages d'un gros livre : crème, fines lignes."""
+    n = bruit(710, 4, 2)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((236, 226, 196), 10, n)
+    tab[(ys % 4) == 0] *= 0.88
+    return image(tab)
+
+
+def couverture():
+    """Couverture de cuir rouge d'un gros livre, avec un cadre doré."""
+    n = bruit(711, 8, 3)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((132, 30, 36), 18, n)
+    cadre = ((np.abs(xs - 31.5) > 24) & (np.abs(xs - 31.5) < 27)) | ((np.abs(ys - 31.5) > 24) & (np.abs(ys - 31.5) < 27))
+    dedans = (np.abs(xs - 31.5) < 27) & (np.abs(ys - 31.5) < 27)
+    tab[cadre & dedans] = (214, 176, 72)
+    return image(tab)
+
+
 CHATEAU = {
     "c_pierre": pierre_chateau,
     "c_tour": pierre_tour,
@@ -1365,6 +1517,17 @@ CHATEAU = {
     "c_haie": haie,
     "c_sable": sable,
     "c_vitrail": vitrail,
+    "c_carrelage": carrelage,
+    "c_faience": faience,
+    "c_fonte": fonte,
+    "c_plaque": plaque,
+    "c_cuivre": cuivre,
+    "c_soupe": soupe,
+    "c_verre": verre,
+    "c_livres": livres,
+    "c_parquet": parquet,
+    "c_pages": pages,
+    "c_couverture": couverture,
 }
 DOSSIER_CHATEAU = os.path.join(RACINE, "levels", "galerie")
 

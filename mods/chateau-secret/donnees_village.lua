@@ -12,7 +12,7 @@ VILLAGE_DONNEES = {
     depart_toits = { -2200, 400, -2100 },
     eaux_egouts = { haute = -700, basse_canal = -1250, basse_citerne = -2450, citerne = { -1800, 1800, -9500, -6000 }, canal = { -350, 350, -6000, 600 } },
     engrenages = { { 0, 2000, 0, 96 }, { 0, 3000, 0, -128 } },
-    engrenages_murs = { { 760, 1400, 200 }, { -760, 2600, -200 } },
+    engrenages_murs = { { 770, 1400, 200 }, { -770, 2600, -200 } },
     etoile_rouges = { 0, 1400, 2600 },
     facteur = { -700, 0, 700 },
     garde_nord = { 700, 0, -6550 },

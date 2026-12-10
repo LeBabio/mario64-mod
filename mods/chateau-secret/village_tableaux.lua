@@ -164,6 +164,8 @@ local migres = {}
 local MIGRATIONS_FETE = {
     { "fete_v2_", { [COURSE_VCUTM] = (1 << 4) | (1 << 5), [COURSE_WMOTR] = 1 << 5 } },
     { "fete_v3_", { [COURSE_VCUTM] = 1 << 5 } },
+    -- ciel v2 : les Îles et le Glacier passent à 2 étoiles (le sommet des îles et l'aiguille de glace sont retirées)
+    { "galerie_v2_", { [COURSE_VCUTM] = 1 << 1, [COURSE_COTMC] = 1 << 1 } },
 }
 local function migrer_fete(m)
     local num = get_current_save_file_num()

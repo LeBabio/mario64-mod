@@ -1,5 +1,5 @@
 -- name: Chateau Secret
--- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, salle de lave, arène, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces) et la Mine de Cristal (quatrième tableau, 25 étoiles : un grand niveau en deux parties, 7 étoiles en format libre, sans sélecteur). 31 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|mine|fontaine, /porte galerie|tour|arsenal|route|salon|essai3, /etage haut|bas|sous-sol|rdc|1|2
+-- description: Agrandit le château d'origine : une salle secrète, une nouvelle aile (Grande Galerie, cuisine, bibliothèque, labyrinthe, Tour) deux niveaux dans les tableaux de la Grande Galerie (les Îles du ciel, le Glacier) un niveau caché dans la fontaine de la cour, l'Arsenal des Bob-ombs, la route derrière la cour (et la grotte secrète de sa rivière), les Collines Sucrées (un vrai niveau en bonbons dans le troisième tableau : sélecteur d'étoiles, 6 missions et 100 pièces) et la Mine de Cristal (quatrième tableau, 25 étoiles : un grand niveau en deux parties, 7 étoiles en format libre, sans sélecteur). 31 nouvelles étoiles.\n\nCommandes : /secret pos, /secret go, /aile 1-5, /niveau iles|glacier|bonbons|mine|fontaine, /porte galerie|tour|arsenal|route|salon|essai3, /etage haut|bas|sous-sol|rdc|1|2
 
 ---------------------------------------------------------------------------
 -- Objets posés par le mod : le jeu les crée en copiant l'orientation de Mario
@@ -46,8 +46,8 @@ local PORTES_GALERIE = {}
 -- Salles de la galerie : nom affiché et étoile (bit du cours « Aquarium secret »).
 local SALLES = {
     [1] = { nom = "Grande Galerie" },
-    [2] = { nom = "Salle de lave",          etoile = 1 },
-    [3] = { nom = "Arène des Goombas",      etoile = 2 },
+    [2] = { nom = "La Cuisine du château",  etoile = 1 },
+    [3] = { nom = "La Bibliothèque",        etoile = 2 },
     [4] = { nom = "Labyrinthe aux secrets", etoile = 3 },
     [5] = { nom = "La Tour",                etoile = 4 },
 }
@@ -58,9 +58,9 @@ local SALLES = {
 local TABLEAUX = {
     -- retour : le noeud de la Grande Galerie devant le tableau (sortie par le menu Start, chute...)
     { nom = "Les Îles du ciel", cle = "iles",    mur = -900, sens = 1,  centre = -750, bas = 220, haut = 580, etoiles = 0,
-      retour = 0x31 },
+      premier = 2, nb = 2, retour = 0x31 },          -- (le n°1, l'ancienne étoile du sommet, est libre)
     { nom = "Le Glacier",       cle = "glacier", mur = 900,  sens = -1, centre = -750, bas = 220, haut = 580, etoiles = 0,
-      retour = 0x33 },
+      premier = 2, nb = 2, retour = 0x33 },          -- (le n°1, l'ancienne aiguille de glace, est libre)
     { nom = "Les Collines Sucrées", cle = "bonbons", mur = -900, sens = 1, centre = -2500, bas = 220, haut = 580, etoiles = 0,
       premier = 0, nb = 7, retour = 0x35 },
     { nom = "La Mine de Cristal", cle = "mine", mur = 900, sens = -1, centre = -2500, bas = 220, haut = 580, etoiles = 0,
@@ -146,11 +146,11 @@ MISSIONS_MINE = { "Le sommet du chevalement", "Le Wagonnet Fou de la carrière",
 -- qu'elle n'est pas trouvée). [cours][numéro de l'étoile] ; COURSE_NONE : étoiles secrètes du château.
 NOMS_ETOILES = {
     [COURSE_NONE]  = { [5] = "Le coffre qui mord" },
-    [COURSE_SA]    = { [1] = "Le pilier de la salle de lave", [2] = "Le sommet de l'arène des Goombas",
+    [COURSE_SA]    = { [1] = "Le bocal à cookies", [2] = "Le plus haut rayon",
                        [3] = "Les secrets du labyrinthe", [4] = "Le sommet de la Tour",
                        [5] = "Les caisses de l'Arsenal", [6] = "Le trésor de la grotte de la rivière" },
-    [COURSE_VCUTM] = { [1] = "Le sommet des îles", [2] = "Les pièces rouges des îles", [3] = "L'escalier caché" },
-    [COURSE_COTMC] = { [1] = "L'aiguille de glace", [2] = "Les pièces rouges du glacier", [3] = "Les secrets du glacier" },
+    [COURSE_VCUTM] = { [2] = "Les pièces rouges des îles", [3] = "L'escalier caché" },
+    [COURSE_COTMC] = { [2] = "Les pièces rouges du glacier", [3] = "Les secrets du glacier" },
     [COURSE_WMOTR] = { [1] = "Le sommet de la vasque", [2] = "Les pièces rouges du jardin", [3] = "La grotte engloutie" },
     [COURSE_CAKE_END] = { [0] = "La cerise sur le gâteau", [1] = "Le Gros Bully du caramel",
                           [2] = "L'épave du lac de chocolat", [3] = "La sucette dans les nuages",
@@ -261,7 +261,7 @@ end
 local function etoiles_galerie()
     local flags = save_file_get_star_flags(fichier(), COURSE_SA - 1)
     local n = 0
-    for zone = 2, 4 do   -- lave, arène, labyrinthe (la Tour s'ouvre depuis le hall, elle est comptée à part)
+    for zone = 2, 4 do   -- cuisine, bibliothèque, labyrinthe (la Tour s'ouvre depuis le hall, elle est comptée à part)
         if a_le_bit(flags, SALLES[zone].etoile) then n = n + 1 end
     end
     return n
@@ -778,6 +778,7 @@ end
 local MODELES_PLATEFORME = {
     gaufrette = { smlua_model_util_get_id("gaufrette_mobile_geo"), smlua_collision_util_get("gaufrette_mobile_collision") },
     plateau = { smlua_model_util_get_id("plateau_tour_geo"), smlua_collision_util_get("plateau_tour_collision") },
+    poele = { smlua_model_util_get_id("poele_geo"), smlua_collision_util_get("poele_collision") },
     wagonnet = { smlua_model_util_get_id("wagonnet_geo"), smlua_collision_util_get("wagonnet_collision") },
 }
 -- niveau et zone sont remplis plus bas (les numéros de niveau ne sont connus qu'après level_register).
@@ -793,6 +794,9 @@ local GAUFRETTES = {
     { cle = "galerie", zone = 5, modele = "plateau", a = { 0, 1500, -600 },   b = { 0, 1500, 600 },    periode = 300, phase = 0.0 },  -- navette 1
     { cle = "galerie", zone = 5, modele = "plateau", a = { -700, 2600, -100 }, b = { 600, 2600, -100 }, periode = 300, phase = 0.25 }, -- navette 2
     { cle = "galerie", zone = 5, modele = "plateau", a = { 450, 2800, 550 },  b = { 450, 3400, 550 },  periode = 210, phase = 0.5 },  -- ascenseur 2
+    -- La Cuisine (galerie, zone 2) : les poêles du porte-casseroles (étagère -> buffet)
+    { cle = "galerie", zone = 2, modele = "poele", a = { -1750, 1680, -3450 }, b = { -1150, 1680, -3450 }, periode = 240, phase = 0.0 },
+    { cle = "galerie", zone = 2, modele = "poele", a = { -650, 1700, -3120 }, b = { -650, 2300, -3120 }, periode = 210, phase = 0.5 },
     -- La Mine de Cristal : la navette du chevalement (palier 2 -> palier 3), les wagonnets de la fonderie
     { cle = "mine", zone = 1, modele = "plateau", a = { -350, 1300, -2000 }, b = { -350, 1900, -2000 }, periode = 240, phase = 0.0 },
     { cle = "mine", zone = 2, modele = "wagonnet", a = { 6800, -1400, 1650 }, b = { 6800, -1400, 650 }, periode = 240, phase = 0.0 },
@@ -1496,7 +1500,7 @@ local function annoncer_salle(niv, zone)
     elseif est_tableau(niv) ~= nil then
         local tb = est_tableau(niv)
         local bits = {}
-        for b = 1, tb.nb or 3 do table.insert(bits, b) end
+        for b = tb.premier or 1, (tb.premier or 1) + (tb.nb or 3) - 1 do table.insert(bits, b) end
         annonce(tb.nom, tb.cours, bits)
     elseif niv == LEVEL_FONTAINE then
         annonce("La Fontaine aux étoiles", COURS_FONTAINE, { 1, 2, 3 })
@@ -1645,6 +1649,42 @@ local function couloir_bowser(m)
     end
 end
 
+-- Deux des cinq secrets du Glacier sont de petites missions. Leurs déclencheurs (bhvHiddenStarTrigger)
+-- attendent sous le niveau (y = -3000) ; quand la mission est faite, on pose le bon sur Mario : il le
+-- prend tout de suite (son, chiffre), comme un secret ordinaire.
+--   - les trois Bullies des glaces de l'arène (au bord ouest) sont tous tombés dans le vide ;
+--   - le petit pingouin est posé dans sa maison (plateau sud-ouest).
+bulliesVus = false
+local MAISON_PINGOUIN = { -1660, -1340, 2140, 2410 }     -- x0, x1, z0, z1 (l'intérieur)
+local function declencheur_cache(cote)
+    local o = obj_get_first_with_behavior_id(id_bhvHiddenStarTrigger)
+    while o ~= nil do
+        if o.oPosY < -2000 and ((cote < 0 and o.oPosX < -2500) or (cote > 0 and o.oPosX > -2500)) then return o end
+        o = obj_get_next_with_same_behavior_id(o)
+    end
+    return nil
+end
+local function poser_sur_mario(o, m)
+    o.oPosX, o.oPosY, o.oPosZ = m.pos.x, m.pos.y + 40, m.pos.z
+end
+function glacier_secrets(m)
+    -- les Bullies : on attend de les avoir vus (le niveau est chargé), puis qu'il n'en reste aucun
+    local nb = obj_count_objects_with_behavior_id(id_bhvSmallChillBully)
+    if nb > 0 then bulliesVus = true end
+    if bulliesVus and nb == 0 then
+        local o = declencheur_cache(-1)
+        if o ~= nil then poser_sur_mario(o, m) end
+    end
+    -- le pingouin : posé (pas tenu) dans sa maison
+    local p = obj_get_first_with_behavior_id(id_bhvSmallPenguin)
+    if p ~= nil and p.oHeldState == HELD_FREE and p.oPosY < 200
+        and p.oPosX > MAISON_PINGOUIN[1] and p.oPosX < MAISON_PINGOUIN[2]
+        and p.oPosZ > MAISON_PINGOUIN[3] and p.oPosZ < MAISON_PINGOUIN[4] then
+        local o = declencheur_cache(1)
+        if o ~= nil then poser_sur_mario(o, m) end
+    end
+end
+
 local function mario_update(m)
     if m.playerIndex ~= 0 then return end
     if delaiMessage > 0 then delaiMessage = delaiMessage - 1 end
@@ -1695,7 +1735,9 @@ local function mario_update(m)
     -- (1030) : dans le Glacier, le sol est à 0, on baisse ce seuil le temps d'y être.
     if niv == LEVEL_GLACIER then
         gBehaviorValues.ChillBullyDeathPosY = -1500
+        glacier_secrets(m)
     else
+        bulliesVus = false
         gBehaviorValues.ChillBullyDeathPosY = SEUIL_BULLY_GLACE
     end
 
@@ -1754,7 +1796,7 @@ end
 local function commande_aile(msg)
     local n = tonumber(msg)
     if n == nil or SALLES[n] == nil then
-        djui_chat_message_create("Utilisation : /aile 1 à 5  (1 galerie, 2 lave, 3 arène, 4 labyrinthe, 5 tour)")
+        djui_chat_message_create("Utilisation : /aile 1 à 5  (1 galerie, 2 cuisine, 3 bibliothèque, 4 labyrinthe, 5 tour)")
         return true
     end
     warp_to_warpnode(LEVEL_GALERIE, n, 0, 0x09)
