@@ -1,4 +1,4 @@
-== village, zone 1 : 11481 triangles (6883 solides)
+== village, zone 1 : 11575 triangles (6963 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu

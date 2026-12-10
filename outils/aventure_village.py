@@ -522,11 +522,17 @@ def fontaine(z):
         z.quads.append(Quad([(xi0, 200, zi0), (xi1, 200, zi0), (xi1, 200, zi1), (xi0, 200, zi1)], (0, ny, 0),
                             TEX["eau"], solide=False, transparent=True))
     z.eaux.append((xi0, zi0, xi1, zi1, 200))
-    # la statue : un socle, une colonne, un grand champignon doré (une pièce rouge dessus)
-    z.quads += bloc(fx - 200, fx + 200, 0, 520, fz - 200, fz + 200, P)
-    z.quads += prisme(fx, fz, 110, 520, 820, P, n=8)[1:]
-    z.quads += prisme(fx, fz, 330, 820, 920, OR, n=12, dessous=True)
-    rouge(z, fx, 980, fz)                                                    # rouge 1 : la statue
+    # la statue : un socle, quatre bornes aux coins, une colonne, un champignon doré (la pièce rouge dessus).
+    # On y monte : margelle (260) -> socle (340, un saut au-dessus de l'eau) -> une borne (500) -> le chapeau (640).
+    # Le chapeau (rayon 200) ne touche pas les bornes, et il reste 220 sous lui : Mario ne s'y coince pas.
+    # (Le socle s'arrête à 250 du centre : le puits du bassin commence à 260.)
+    z.quads += bloc(fx - 250, fx + 250, 0, 340, fz - 250, fz + 250, P)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            z.quads += bloc(fx + sx * 170, fx + sx * 250, 340, 500, fz + sz * 170, fz + sz * 250, P)
+    z.quads += prisme(fx, fz, 90, 340, 560, P, n=8)[1:]
+    z.quads += prisme(fx, fz, 200, 560, 640, OR, n=12, dessous=True)
+    rouge(z, fx, 700, fz)                                                    # rouge 1 : la statue
     # Le passage secret : un puits au fond du bassin, un boyau, une salle sous la place (étoile)
     px0, px1, pz0, pz1 = PUITS
     S0, S1, SZ0, SZ1, SY0, SY1 = SALLE_SECRETE
