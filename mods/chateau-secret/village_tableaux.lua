@@ -2,7 +2,7 @@
 --   - « Le Château de Peach » : ramène au hall du château ;
 --   - « La Fête Foraine » (niveau 60, outils/aventure_fete.py) ;
 --   - « La Galerie sans fin » (niveau 61, outils/aventure_labyrinthe.py) : un labyrinthe de tableaux ;
---   - le tableau secret, « Les Deux Époques » (niveau 64, voyage_epoques.lua).
+--   - le tableau secret, « Les Trois Époques » (niveau 64, voyage_epoques.lua).
 --
 -- Ce fichier est lu après village.lua (ordre alphabétique) : les deux niveaux reçoivent les numéros
 -- 60 et 61, ceux des scripts générés.
@@ -78,6 +78,12 @@ function carnet_a(bit) return lire("carnet") & (1 << bit) ~= 0 end
 -- (pour les autres fichiers : les mécanismes permanents de la Mer de nuages, voute_celeste.lua)
 function carnet_lire(nom) return lire(nom) end
 function carnet_cocher(nom, bit) cocher(nom, bit) end
+function carnet_effacer(nom, bit)
+    local cle = nom .. "_" .. get_current_save_file_num()
+    local v = lire(nom) & ~(1 << bit)
+    cacheCarnet[cle] = v
+    mod_storage_save(cle, tostring(v))
+end
 
 -- Les bits du carnet qui sont vraiment des étoiles (d'anciennes versions du mod en utilisaient d'autres :
 -- la Nuit étoilée et la Mer de nuages avaient 7 étoiles, bits 6 à 12. Ils ne comptent plus).
@@ -324,7 +330,7 @@ local VERS_MAIRIE = {
     fete = function() warp_to_warpnode(LEVEL_FETE, 1, 0, 0x0A) end,
     labyrinthe = function() warp_to_warpnode(LEVEL_LABYRINTHE, 1, 0, 0x0A) end,
     -- le tableau secret (voyage_epoques.lua) : il ne s'ouvre qu'avec toutes les étoiles du mod
-    epoques = function() warp_to_warpnode(LEVEL_EPOQUES, 1, 0, 0x0A) end,
+    epoques = function() warp_to_warpnode(LEVEL_EPOQUES, 2, 0, 0x0A) end,   -- (on arrive à l'Âge d'or)
 }
 local TABLEAUX_MAIRIE = {}
 for _, c in ipairs(DV.cadres_mairie) do

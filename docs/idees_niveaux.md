@@ -4,7 +4,7 @@ Concepts proposés pour le niveau secret de la mairie (décembre 2026). Le joueu
 les **garder pour les prochains niveaux** : on peut les placer n'importe où dans le mod (un tableau, une
 porte, une salle secrète...).
 
-**Préférés du joueur** : les Deux Époques (en cours : `docs/trois_epoques_conception.md`), le Reflet,
+**Préférés du joueur** : les Deux Époques (fait, devenu les Trois Époques : `docs/trois_epoques_conception.md`), le Reflet,
 le Rêve, les Coulisses, le Livre animé. Gardés en réserve aussi : le Château en maquette, la Télé.
 
 L'esprit commun, c'est celui de la Galerie sans fin (« le tableau dans le tableau », le niveau préféré

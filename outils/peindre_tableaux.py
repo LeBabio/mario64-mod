@@ -625,48 +625,59 @@ def village():
 
 
 def epoques():
-    """Les Deux Époques : la même tour, coupée en deux par un sablier. À gauche autrefois (grand
-    soleil, la tour en construction et ses échafaudages, la rivière pleine) ; à droite aujourd'hui
-    (soir doré, la tour finie puis en ruine, couverte de lierre, le lit à sec, l'arbre géant)."""
-    gauche = degrade((70, 140, 230), (190, 225, 255))
-    droite = degrade((70, 50, 120), (245, 160, 100))
-    im = gauche.copy()
-    im.paste(droite.crop((G // 2, 0, G, G)), (G // 2, 0))
+    """Les Trois Époques : la même tour, en trois bandes séparées par deux sabliers. À gauche le
+    Chantier (matin, la tour à moitié bâtie, ses échafaudages, la grue, la rivière pleine) ; au milieu
+    l'Âge d'or (soleil doré, la tour finie, son toit pointu et son horloge, le pont, les fleurs) ; à
+    droite les Ruines (soir, la tour en ruine couverte de lierre, le lit à sec, l'arbre géant)."""
+    t = G // 3
+    im = degrade((70, 140, 230), (190, 225, 255))
+    im.paste(degrade((235, 160, 60), (255, 230, 150)).crop((t, 0, 2 * t, G)), (t, 0))
+    im.paste(degrade((70, 50, 120), (245, 160, 100)).crop((2 * t, 0, G, G)), (2 * t, 0))
     d = ImageDraw.Draw(im)
-    nuage(d, 80, 90, 90)
-    d.ellipse([420, 60, 470, 110], fill=(255, 210, 120))                  # le soleil couchant
-    cx = G // 2
-    # les collines et la colline de la tour
-    d.rectangle([0, 380, cx, G], fill=(95, 180, 75))
-    d.rectangle([cx, 380, G, G], fill=(150, 140, 70))
-    d.ellipse([110, 300, cx + 150, 460], fill=(90, 170, 70))
-    d.pieslice([110, 300, cx + 150, 460], 270, 360, fill=(140, 130, 66))
-    d.rectangle([cx, 380, cx + 150, 460], fill=(140, 130, 66))
-    # la rivière (pleine à gauche, à sec à droite)
-    d.polygon([(0, 440), (cx, 430), (cx, 470), (0, 480)], fill=(70, 130, 220))
-    d.polygon([(cx, 430), (G, 440), (G, 480), (cx, 470)], fill=(170, 140, 100))
-    # la tour : à gauche, à moitié bâtie ; à droite, entière et haute, en ruine
-    d.rectangle([cx - 70, 260, cx, 380], fill=(230, 205, 150))
-    for y in range(140, 380, 40):                                           # les échafaudages
-        d.line([(cx - 110, y), (cx, y)], fill=(140, 90, 50), width=5)
-    for x in (cx - 110, cx - 85):
-        d.line([(x, 130), (x, 380)], fill=(140, 90, 50), width=5)
-    d.line([(cx - 200, 120), (cx - 200, 380)], fill=(140, 90, 50), width=7)  # la grue
-    d.line([(cx - 230, 125), (cx - 60, 110)], fill=(140, 90, 50), width=6)
-    d.rectangle([cx, 90, cx + 70, 380], fill=(140, 136, 124))
-    for (y0, y1) in ((150, 260), (300, 370)):                               # le lierre
-        d.rectangle([cx + 30, y0, cx + 70, y1], fill=(50, 120, 50))
-    d.ellipse([cx + 14, 140, cx + 56, 182], fill=(235, 225, 190), outline=(120, 100, 60), width=3)
-    d.rectangle([cx + 70, 230, cx + 110, 240], fill=(140, 136, 124))       # le balcon
-    # l'arbre géant (à droite)
-    d.rectangle([396, 220, 418, 430], fill=(110, 75, 45))
-    d.ellipse([340, 130, 474, 250], fill=(60, 120, 50))
-    # le sablier au milieu, à cheval sur les deux époques
-    d.polygon([(cx - 34, 300), (cx + 34, 300), (cx, 340)], fill=(200, 230, 245))
-    d.polygon([(cx - 34, 380), (cx + 34, 380), (cx, 340)], fill=(200, 230, 245))
-    d.polygon([(cx - 22, 380), (cx + 22, 380), (cx, 356)], fill=(240, 200, 100))
-    d.rectangle([cx - 44, 292, cx + 44, 302], fill=(220, 170, 50))
-    d.rectangle([cx - 44, 378, cx + 44, 388], fill=(220, 170, 50))
+    nuage(d, 60, 80, 70)
+    d.ellipse([t + 110, 50, t + 160, 100], fill=(255, 245, 180))              # le soleil de l'âge d'or
+    d.ellipse([G - 80, 70, G - 40, 110], fill=(255, 210, 120))              # le soleil couchant
+    # le sol, la rivière (pleine, pleine, à sec)
+    for (x0, x1, herbe, riv) in ((0, t, (95, 180, 75), (70, 130, 220)), (t, 2 * t, (110, 175, 60), (80, 150, 225)),
+                                 (2 * t, G, (150, 140, 70), (170, 140, 100))):
+        d.rectangle([x0, 390, x1, G], fill=herbe)
+        d.rectangle([x0, 445, x1, 478], fill=riv)
+    # Chantier : la tour à moitié bâtie, les échafaudages, la grue
+    cx = t // 2 + 10
+    d.rectangle([cx - 35, 270, cx + 35, 390], fill=(230, 205, 150))
+    for y in range(170, 390, 40):
+        d.line([(cx - 60, y), (cx + 60, y)], fill=(140, 90, 50), width=4)
+    for x in (cx - 60, cx + 60):
+        d.line([(x, 160), (x, 390)], fill=(140, 90, 50), width=4)
+    d.line([(30, 110), (30, 390)], fill=(140, 90, 50), width=6)
+    d.line([(10, 115), (cx + 40, 100)], fill=(140, 90, 50), width=5)
+    # Âge d'or : la tour finie, son toit pointu, l'horloge, le pont de pierre, des fleurs
+    cx = t + t // 2
+    d.rectangle([cx - 35, 150, cx + 35, 390], fill=(225, 200, 150))
+    d.polygon([(cx - 48, 150), (cx + 48, 150), (cx, 60)], fill=(170, 70, 50))
+    d.ellipse([cx - 22, 175, cx + 22, 219], fill=(245, 235, 200), outline=(160, 120, 40), width=3)
+    d.line([(cx, 197), (cx, 182)], fill=(60, 40, 20), width=2)
+    d.line([(cx, 197), (cx + 11, 197)], fill=(60, 40, 20), width=2)
+    d.rectangle([cx + 35, 280, cx + 60, 288], fill=(225, 200, 150))         # le balcon
+    d.arc([t + 20, 420, 2 * t - 20, 500], 180, 360, fill=(200, 180, 140), width=10)
+    for i in range(7):
+        x = t + 15 + i * 24
+        d.ellipse([x, 395, x + 12, 407], fill=(255, 210, 60) if i % 2 else (240, 90, 120))
+    # Ruines : la tour en ruine, le lierre, l'arbre géant
+    cx = 2 * t + t // 2 - 20
+    d.polygon([(cx - 35, 390), (cx - 35, 130), (cx - 10, 115), (cx + 5, 140), (cx + 20, 120), (cx + 35, 150),
+               (cx + 35, 390)], fill=(140, 136, 124))
+    for (y0, y1) in ((160, 250), (290, 380)):
+        d.rectangle([cx + 5, y0, cx + 35, y1], fill=(50, 120, 50))
+    d.rectangle([G - 50, 220, G - 32, 440], fill=(110, 75, 45))
+    d.ellipse([G - 110, 120, G + 10, 240], fill=(60, 120, 50))
+    # les deux sabliers, à cheval sur les bandes
+    for sx in (t, 2 * t):
+        d.polygon([(sx - 26, 310), (sx + 26, 310), (sx, 345)], fill=(200, 230, 245))
+        d.polygon([(sx - 26, 380), (sx + 26, 380), (sx, 345)], fill=(200, 230, 245))
+        d.polygon([(sx - 17, 380), (sx + 17, 380), (sx, 360)], fill=(240, 200, 100))
+        d.rectangle([sx - 34, 302, sx + 34, 311], fill=(220, 170, 50))
+        d.rectangle([sx - 34, 379, sx + 34, 388], fill=(220, 170, 50))
     return finir(im, 41)
 
 

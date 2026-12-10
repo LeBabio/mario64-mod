@@ -51,4 +51,4 @@ niveaux, une étoile ne fait pas sortir ; la Mine et les Collines n'ont pas ét�
 
 `docs/idees_niveaux.md` : concepts gardés pour les prochains niveaux (préférés du joueur : Deux Époques,
 Reflet, Rêve, Coulisses, Livre animé), et le 4ᵉ tableau de la mairie voilé qui se peint au fil des
-étoiles du mod. Les Deux Époques : `docs/trois_epoques_conception.md`.
+étoiles du mod. Les Trois Époques (ex-Deux Époques, le 4ᵉ tableau) : `docs/trois_epoques_conception.md`.

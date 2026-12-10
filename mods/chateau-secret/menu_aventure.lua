@@ -59,7 +59,7 @@ local function construire()
         } },
         -- le tableau secret de la mairie : ses noms restent cachés (« ??? ») tant qu'il est fermé
         { titre = "Le tableau secret", secret = true, lieux = {
-            { nom = "Les Deux Époques", etoiles = depuis_table(carnet[LEVEL_EPOQUES] and carnet[LEVEL_EPOQUES].etoiles) },
+            { nom = "Les Trois Époques", etoiles = depuis_table(carnet[LEVEL_EPOQUES] and carnet[LEVEL_EPOQUES].etoiles) },
         } },
     }
 end
