@@ -40,7 +40,8 @@ local function construire()
     PAGES = {
         { titre = "Le château et la Grande Galerie", lieux = {
             { nom = "Le cachot secret", etoiles = depuis_noms(COURSE_NONE, { 5 }) },
-            { nom = "La nouvelle aile", etoiles = depuis_noms(COURSE_SA, { 1, 2, 3, 4 }) },
+            { nom = "La nouvelle aile", etoiles = depuis_noms(COURSE_SA, { 1, 2, 3 }) },
+            { nom = "La Tour", etoiles = depuis_noms(COURSE_SA, { 4 }) },
             { nom = "L'Arsenal des Bob-ombs", etoiles = depuis_noms(COURSE_SA, { 5 }) },
             { nom = "La grotte de la rivière", etoiles = depuis_noms(COURSE_SA, { 6 }) },
             { nom = "Les Îles flottantes", etoiles = depuis_noms(COURSE_VCUTM, { 2, 3 }) },

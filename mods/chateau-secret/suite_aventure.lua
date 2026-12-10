@@ -70,7 +70,9 @@ end
 
 -- Toutes les étoiles du niveau : sans sortie.
 local COMPORTEMENTS_ETOILE = { id_bhvStar, id_bhvStarSpawnCoordinates, id_bhvSpawnedStarNoLevelExit }
-local function regler_etoiles()
+local function regler_etoiles(zone)
+    -- le Verger (zone 3) est un petit niveau : ses étoiles font sortir (types_niveaux.lua)
+    if regle_niveau(LEVEL_ROUTE, zone, "etoile_sort") then return end
     for _, bhv in ipairs(COMPORTEMENTS_ETOILE) do
         local o = obj_get_first_with_behavior_id(bhv)
         while o ~= nil do
@@ -369,6 +371,18 @@ local function clairiere(m)
         end
         return
     end
+    -- Mario s'en va (loin de la clairière) : la bataille s'arrête, et repartira à son retour
+    if (m.pos.x - c[1]) ^ 2 + (m.pos.z - c[3]) ^ 2 > 3000 * 3000 then
+        local g = obj_get_first_with_behavior_id(id_bhvGoomba)
+        while g ~= nil do
+            local suivant = obj_get_next_with_same_behavior_id(g)
+            if (g.oPosX - c[1]) ^ 2 + (g.oPosZ - c[3]) ^ 2 < 1800 * 1800 then obj_mark_for_deletion(g) end
+            g = suivant
+        end
+        bataille = nil
+        djui_popup_create("Le Roi Goomba attendra ton retour...", 2)
+        return
+    end
     if goombas_clairiere() > 0 then return end
     bataille.pause = bataille.pause + 1
     if bataille.pause < 60 then return end
@@ -605,6 +619,10 @@ hook_event(HOOK_ON_WARP, function()
     local m = gMarioStates[0]
     -- Après une mort dans la route, on repart du relais : la vie revient (sinon elle resterait vide).
     if dans_route() and m.health < 0x100 then m.health = 0x880 end
+    -- Un warp (chute, porte de l'auberge, Verger...) efface la garde du Roi Goomba et son étoile si
+    -- elle n'était pas prise : la bataille repart de zéro quand on revient dans la clairière.
+    bataille = nil
+    if recompenses[10] ~= nil then recompenses[10] = nil end
 end)
 
 hook_event(HOOK_MARIO_UPDATE, function(m)
@@ -637,7 +655,7 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
         actionPrecedente = m.action
         return
     end
-    regler_etoiles()
+    regler_etoiles(zone)
     cent_pieces(m)
     rebonds(m, actionPrecedente)
     if zone == 1 then

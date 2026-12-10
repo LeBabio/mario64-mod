@@ -1085,6 +1085,12 @@ def auberge():
     # arrivée en sortant du tableau (devant le tableau)
     z.objets.append(obj("MODEL_NONE", 0, 0, -500, "bhvInstantActiveWarp", 0x0B << 16, 0))
     z.warps.append("WARP_NODE(0x0B, %s, 0x02, 0x0B, WARP_NO_CHECKPOINT)," % n)
+    # Le Verger est un petit niveau (bonus) : comme les tableaux du château, on en ressort en sautant
+    # hors du tableau après une étoile (menu de sauvegarde, 0x0C), ou à plat ventre après une chute
+    # (une vie en moins, 0x0D). Mario sort à reculons, tourné vers le tableau.
+    for (nd, comp) in ((0x0C, "bhvPaintingStarCollectWarp"), (0x0D, "bhvPaintingDeathWarp")):
+        z.warps.append("WARP_NODE(0x%02X, %s, 0x02, 0x%02X, WARP_NO_CHECKPOINT)," % (nd, n, nd))
+        z.objets.append(obj("MODEL_NONE", 0, 380, TABLEAU_VERGER["mur"] + 200, comp, nd << 16, 180))
     for (x, zz) in ((200, 450), (-200, -350), (650, -400)):
         z.objets.append(obj("E_MODEL_YELLOW_COIN", x, 230, zz, "bhvYellowCoin"))
     return z
@@ -1099,9 +1105,9 @@ def verger():
              fond="BACKGROUND_ABOVE_CLOUDS", terrain="TERRAIN_GRASS", arrivee="bhvSpinAirborneWarp",
              ambiante=(0x80, 0x80, 0x80), diffuse=(0xFF, 0xFF, 0xF0))
     n = numero("LEVEL_ROUTE")
-    # Une chute : retour devant le tableau, dans l'auberge
-    z.warps += ["WARP_NODE(0xF0, %s, 0x02, 0x0B, WARP_NO_CHECKPOINT)," % n,
-                "WARP_NODE(0xF1, %s, 0x02, 0x0B, WARP_NO_CHECKPOINT)," % n]
+    # Une étoile (0xF0) ou une chute (0xF1) : on ressort du tableau de l'auberge (voir auberge())
+    z.warps += ["WARP_NODE(0xF0, %s, 0x02, 0x0C, WARP_NO_CHECKPOINT)," % n,
+                "WARP_NODE(0xF1, %s, 0x02, 0x0D, WARP_NO_CHECKPOINT)," % n]
     H_, T_ = R("herbe"), TEX["terre"]
 
     def ile(cx, cz, r, y, epais=400):
@@ -1136,11 +1142,31 @@ def verger():
         z.quads += prisme(x, zz, 170, y - 30, y, R("feuillage"), n=8, dessous=True)
     # Le grand pommier (au sommet, l'étoile)
     GX, GZ, GY = -1200, -3000, 1600
-    z.quads += bloc(GX - 90, GX + 90, GY, GY + 1100, GZ - 90, GZ + 90, R("ecorce"))
-    for (dy, rc) in ((500, 300), (800, 520), (1100, 380)):
-        z.quads += prisme(GX, GZ, rc, GY + dy, GY + dy + 100, R("feuillage"), n=10, dessous=True)
-    z.quads += bloc(GX - 300, GX - 140, GY + 200, GY + 240, GZ - 60, GZ + 60, R("bois"), dessous=True)  # marchepied
-    etoile(z, 11, GX, GY + 1350, GZ)
+    # On y monte par cinq branches en spirale autour du tronc (180 de haut chacune, un quart de tour
+    # entre deux) : chaque branche porte une touffe de feuilles où l'on se pose. Les touffes ne se
+    # recouvrent pas (sinon on se cogne la tête dessous). La couronne, au sommet, porte l'étoile.
+    RB, PAS = 480, 180
+    z.quads += bloc(GX - 90, GX + 90, GY, GY + PAS * 6 - 100, GZ - 90, GZ + 90, R("ecorce"))   # jusque sous la couronne
+    for k in range(5):
+        a = math.pi + k * math.pi / 2           # la première branche à l'ouest, puis on tourne
+        ca, sa = math.cos(a), math.sin(a)
+        hy = GY + PAS * (k + 1)
+        bx, bz = GX + RB * ca, GZ + RB * sa
+        if k == 0:
+            # la première marche : une souche pleine jusqu'au sol (sous une branche basse, on se coincerait)
+            z.quads += prisme(int(bx), int(bz), 150, GY, hy, R("feuillage"), cote=R("ecorce"), n=10)
+            continue
+        # la branche (du tronc à la touffe), un peu sous la touffe ; la dernière part de sous la
+        # couronne (une branche juste sous la couronne serait un passage trop bas)
+        r0 = 300 if k == 4 else 95
+        xa, xb = sorted((GX + r0 * ca, bx))
+        za, zb = sorted((GZ + r0 * sa, bz))
+        z.quads += bloc(int(xa - 45 * abs(sa)), int(xb + 45 * abs(sa)), hy - 60, hy - 20,
+                        int(za - 45 * abs(ca)), int(zb + 45 * abs(ca)), R("ecorce"), dessous=True)
+        z.quads += prisme(int(bx), int(bz), 150, hy - 40, hy, R("feuillage"), n=10, dessous=True)
+    GH = GY + PAS * 6                            # le dessus de la couronne
+    z.quads += prisme(GX, GZ, 300, GH - 100, GH, R("feuillage"), n=10, dessous=True)
+    etoile(z, 11, GX, GH + 180, GZ)
     # Les 8 pommes d'or (pièces rouges)
     POMMES = [(0, 260, 900), (-1300, 1110, 0), (-800, 760, -700), (1400, 1110, -700), (2400, 1060, -2200),
               (1700, 1250, -2800), (-2600, 1260, -1800), (-1900, 1550, -2400)]

@@ -858,6 +858,20 @@ ajouter("route : course du relais -> etoile", function() return placer(450, 40, 
 etoile_route("de la cascade", 4450, -1790, -4850, COURSE_TOTWC, 4)
 etoile_route("de la cabane", -2000, 3300, -8350, COURSE_TOTWC, 6)
 etoile_route("du col", 0, 3600, -20850, COURSE_BITS, 3)
+-- comme un joueur : on arrive à pied par l'entrée ouest de la clairière, la garde du roi doit sortir
+ajouter("route : le Roi Goomba se reveille quand on entre a pied dans la clairiere", function()
+        placer(1900, 0, -8000, 0x4000, ACT_IDLE)
+        pousser = { yaw = 0x4000 }
+        return true
+    end, function()
+        local n, o = 0, obj_get_first_with_behavior_id(id_bhvGoomba)
+        while o ~= nil do
+            if (o.oPosX - 3900) ^ 2 + (o.oPosZ + 8000) ^ 2 < 1800 * 1800 then n = n + 1 end
+            o = obj_get_next_with_same_behavior_id(o)
+        end
+        if n > 0 then pousser = nil end
+        return n >= 6
+    end, 400)
 ajouter("route : le Roi Goomba (3 vagues) -> etoile", function() return placer(3900, 0, -8000, 0, ACT_IDLE) end, function()
         -- le test écrase les Goombas de la clairière
         local o = obj_get_first_with_behavior_id(id_bhvGoomba)
@@ -890,9 +904,64 @@ ajouter("route : porte de l'auberge", function() return placer(-650, 0, 10800, 0
         return dans_route(2)()
     end, 600)
 ajouter("route : plongeon dans le tableau du Verger", function() return placer(0, 300, -850, 0x8000, ACT_FREEFALL) end, dans_route(3), 400)
-etoile_route("du grand pommier", -1200, 2950, -3000, COURSE_BITS, 6)
-ajouter("route : 8 pommes d'or -> etoile du Verger", function() suiteObjets = nil; return true end,
-    ramasser(pieces_rouges, function() return prendre_etoile_apparue(COURSE_PSS, 2)() end), 1200)
+-- Le grand pommier : cinq touffes en spirale autour du tronc (180 plus haut à chaque fois), puis la
+-- couronne. Chaque saut part du bord de la touffe le plus proche de la suivante, avec un petit élan.
+local GP = { x = -1200, z = -3000, y = 1600 }
+local function touffe(k)    -- k = 0..4 ; k = 5 : la couronne
+    if k == 5 then return GP.x, GP.y + 1080, GP.z end
+    local a = math.pi + k * math.pi / 2
+    return GP.x + 480 * math.cos(a), GP.y + 180 * (k + 1), GP.z + 480 * math.sin(a)
+end
+for k = 0, 4 do
+    ajouter("route : grand pommier, saut de la touffe " .. k .. " a la " .. (k == 4 and "couronne" or ("touffe " .. (k + 1))), function()
+            local m = gMarioStates[0]
+            local x0, y0, z0 = touffe(k)
+            local x1, y1, z1 = touffe(k + 1)
+            local d = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+            local bord = (k == 4) and 0 or 130
+            local yaw = atan2s(z1 - z0, x1 - x0)
+            placer(x0 + (x1 - x0) / d * bord, y0 + 5, z0 + (z1 - z0) / d * bord, yaw, ACT_IDLE)
+            m.forwardVel = (k == 4) and 16 or 24
+            set_mario_action(m, ACT_JUMP, 0)
+            pousser = { yaw = yaw, tenirA = 20 }
+            return true
+        end, function()
+            local m = gMarioStates[0]
+            local x1, y1, z1 = touffe(k + 1)
+            local ok = au_sol() and timer > 5 and math.abs(m.pos.y - y1) < 5
+                and (m.pos.x - x1) ^ 2 + (m.pos.z - z1) ^ 2 < (k == 4 and 300 or 150) ^ 2
+            if ok or au_sol() and timer > 5 then pousser = nil end
+            return ok
+        end, 120)
+end
+-- Le Verger est un petit niveau : une étoile fait ressortir du tableau de l'auberge (menu de sauvegarde)
+local function devant_verger()
+    local m = gMarioStates[0]
+    if get_dialog_id() ~= -1 then reset_dialog_render_state() end
+    return dans_route(2)() and math.abs(m.pos.x) < 400 and m.pos.z < 0 and timer > 30
+end
+ajouter("route : etoile du grand pommier -> on ressort du tableau de l'auberge", function()
+        pousser = nil
+        local x, y, z = touffe(5)
+        return placer(x, y + 5, z, 0, ACT_IDLE)
+    end, function()
+        local m = gMarioStates[0]
+        -- un vrai saut (A tenu) depuis la couronne
+        if dans_route(3)() and au_sol() and timer > 10 and timer < 14 then pousser = { tenirA = 20 }; set_mario_action(m, ACT_JUMP, 0) end
+        if not dans_route(3)() then pousser = nil end
+        return bit_etoile(COURSE_BITS, 6)() and devant_verger()
+    end, 900)
+ajouter("route : plongeon dans le tableau du Verger (apres l'etoile)", function() return placer(0, 300, -850, 0x8000, ACT_FREEFALL) end, dans_route(3), 400)
+ajouter("route : 8 pommes d'or -> etoile du Verger -> on ressort du tableau", function() suiteObjets = nil; return true end,
+    ramasser(pieces_rouges, function()
+        -- (pas pendant la chute après la prise de l'étoile : on casserait la danse, et la sortie)
+        local a = gMarioStates[0].action
+        if dans_route(3)() and a ~= ACT_FALL_AFTER_STAR_GRAB and (a & ACT_GROUP_MASK) ~= ACT_GROUP_CUTSCENE then
+            prendre_etoile_apparue(COURSE_PSS, 2)()
+        end
+        return bit_etoile(COURSE_PSS, 2)() and devant_verger()
+    end), 1500)
+ajouter("route : plongeon dans le tableau du Verger (avant la chute)", function() return placer(0, 300, -850, 0x8000, ACT_FREEFALL) end, dans_route(3), 400)
 ajouter("route : chute du Verger -> retour a l'auberge", function() return placer(0, -2000, 2300, 0, ACT_FREEFALL) end,
     dans_route(2), 900)
 ajouter("route : plongeon dans le tableau du Verger (2)", function() return placer(0, 300, -850, 0x8000, ACT_FREEFALL) end, dans_route(3), 400)
@@ -1835,7 +1904,8 @@ ajouter("epoques : (vers la mairie)", function() pousser = nil; ET().ouvrir(fals
 ajouter("epoques : il manque des etoiles du mod, le tableau est voile (des morceaux)", function() return true end, function()
         local n, nb = ET().du_mod()
         log(string.format("  (etoiles du mod : %d / %d, morceaux du voile : %d)", n, nb, #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo")))
-        return nb == 69 and not ET().ouvert() and #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo") > 0
+        -- 74 étoiles du mod, moins les 7 des Époques
+        return nb == 67 and not ET().ouvert() and #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo") > 0
     end, 120)
 ajouter("epoques : le tableau voile repousse Mario", function() return placer(1740, 400, 700, 0x4000, ACT_FREEFALL) end,
     function() return timer > 90 and dans_village(3)() and gMarioStates[0].pos.x < 1700 end, 200)
