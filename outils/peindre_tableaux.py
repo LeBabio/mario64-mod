@@ -681,12 +681,53 @@ def epoques():
     return finir(im, 41)
 
 
+def coulisses():
+    """La toile du théâtre : le studio de cinéma, la nuit. Les hangars sous les étoiles, le faisceau d'un
+    projecteur, la montagne en mousse qui dépasse d'un toit, une grue de caméra, et un clap au premier plan,
+    le tout entre deux pans de rideau rouge."""
+    im = degrade((20, 20, 60), (90, 60, 120))
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(65)
+    for _ in range(60):
+        x, y = rnd.randint(0, G), rnd.randint(0, 260)
+        d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(255, 250, 220))
+    # le faisceau du projecteur
+    d.polygon([(250, 430), (120, 0), (210, 0)], fill=(120, 110, 150))
+    # les hangars (toits arrondis), la montagne qui dépasse
+    d.polygon([(300, 300), (360, 150), (420, 300)], fill=(150, 146, 160))
+    for (x0, x1, y0, c) in ((10, 200, 250, (214, 204, 176)), (180, 330, 290, (196, 186, 160)),
+                            (300, 500, 270, (220, 210, 184))):
+        d.rectangle([x0, y0, x1, 440], fill=c)
+        d.pieslice([x0, y0 - 50, x1, y0 + 50], 180, 360, fill=(92, 96, 104))
+        d.rectangle([(x0 + x1) // 2 - 30, 360, (x0 + x1) // 2 + 30, 440], fill=(60, 50, 40))
+    d.rectangle([0, 430, G, G], fill=(70, 70, 74))
+    # la grue de caméra
+    d.line([(90, 430), (90, 330)], fill=(40, 40, 46), width=8)
+    d.line([(90, 330), (230, 250)], fill=(40, 40, 46), width=6)
+    d.rectangle([218, 232, 252, 256], fill=(30, 30, 34))
+    # le clap, au premier plan
+    d.rectangle([330, 380, 450, 470], fill=(30, 30, 32))
+    for k in range(5):
+        d.polygon([(330 + k * 24, 360), (342 + k * 24, 360), (330 + k * 24 + 24, 380), (330 + k * 24 + 12, 380)],
+                  fill=(240, 240, 236))
+    d.line([(345, 410), (435, 410)], fill=(240, 240, 236), width=3)
+    d.line([(345, 440), (435, 440)], fill=(240, 240, 236), width=3)
+    # les rideaux rouges, sur les bords
+    for (x0, x1) in ((0, 40), (G - 40, G)):
+        d.rectangle([x0, 0, x1, G], fill=(150, 24, 36))
+        for x in range(x0 + 6, x1, 12):
+            d.line([(x, 0), (x, G)], fill=(110, 16, 26), width=3)
+    d.rectangle([0, 0, G, 26], fill=(150, 24, 36))
+    etoile(im, 140, 110, 30)
+    return finir(im, 65)
+
+
 TABLEAUX = {"iles": iles, "glacier": glacier, "bonbons": bonbons, "mine": mine, "verger": verger,
             "chateau": chateau, "fete": fete, "labyrinthe": labyrinthe, "epoques": epoques,
-            "l_vestibule": l_vestibule, "l_marine": l_marine, "l_dunes": l_dunes, "l_cimes": l_cimes, "l_nuit": l_nuit,
+            "coulisses": coulisses, "l_vestibule": l_vestibule, "l_marine": l_marine, "l_dunes": l_dunes, "l_cimes": l_cimes, "l_nuit": l_nuit,
             "l_atelier": l_atelier, "l_chef": l_chef, "l_crypte": l_crypte, "l_mairie": l_mairie, "village": village}
 DOSSIERS = {"verger": os.path.join(RACINE, "levels", "route")}
-for _n in ("chateau", "fete", "labyrinthe", "epoques"):
+for _n in ("chateau", "fete", "labyrinthe", "epoques", "coulisses"):
     DOSSIERS[_n] = os.path.join(RACINE, "levels", "village")
 for _n in TABLEAUX:
     if _n.startswith("l_"):

@@ -90,10 +90,10 @@ MONTAGNE = [(-300, -8800, 2300, 200), (-800, -9000, 1500, 550), (-500, -9300, 10
 SOMMET = (-400, 1600, -9350)
 Y_CINTRES = 3400
 # les décors suspendus : nom, x, z, rayon, hauteur une fois descendu (ils attendent 1 300 plus haut)
-SUSPENDUS = [("soleil", 450, -9350, 230, 1950), ("lune", 850, -8800, 230, 2300),
-             ("petit_nuage", 300, -8350, 250, 2650)]
+SUSPENDUS = [("soleil", 450, -9350, 230, 1900), ("lune", 850, -8800, 230, 2200),
+             ("petit_nuage", 300, -8350, 250, 2500)]
 MONTEE_SUSPENDUS = 1300
-GRAND_NUAGE = (-400, -8600, 380, 3000)
+GRAND_NUAGE = (-400, -8600, 380, 2800)
 TAQUETS = [(3550, -8000), (0, -11550), (-3550, -8000)]   # (soleil, lune, petit nuage) sur les cintres
 CLAP = (-1500, -5900, 300, 200, 300)        # x, z, demi-largeur (x), demi-profondeur (z), hauteur
 MARQUES = [(-2400, 200, -8600), (-1200, 550, -10300), (300, 900, -9500), (-600, 1250, -9700), SOMMET]
@@ -118,13 +118,13 @@ Y_PLAFOND_DESSOUS = -60
 LEVIER = (-5100, 4800)
 
 # Les dessous : plateformes fixes (x0, x1, z0, z1, dessus) et mobiles (Lua)
-DESSOUS_FIXES = [(-7280, -7120, 2800, 3500, -1000),                  # la poutre vers le sud
+DESSOUS_FIXES = [(-7280, -7120, 2800, 3500, -800),                  # la poutre vers le sud
                  (-8600, -7800, 3500, 4200, -800),                   # le palier du sud-ouest
                  (-8600, -7800, 600, 1300, -900),                    # le palier du nord-ouest
                  (-5900, -5100, 600, 1400, -800),                    # le palier du nord-est
                  (-5580, -5420, 1400, 2600, -800),                   # la poutre vers l'étoile
                  (-5800, -5200, 2600, 3400, -800)]                   # le palier de l'étoile
-MONTE_CHARGE = (-7200, 2400, -1000, -20, 300)        # x, z, bas, haut (au ras du plancher), période
+MONTE_CHARGE = (-7200, 2400, -800, -20, 300)   # (bas à -800 : tomber de la trappe ne blesse pas)        # x, z, bas, haut (au ras du plancher), période
 CONTREPOIDS = [(-7200, 3800, -1300, -700, 150, 0), (-7200, 900, -1200, -600, 180, 0),
                (-6400, 900, -1200, -600, 180, 90)]   # x, z, bas, haut, période, décalage
 TOURNANTE = (-8200, -900, 2400, 0xA0)                # x, dessus, z, vitesse (une barre de 1 300 qui tourne)
@@ -707,7 +707,7 @@ def dessous(z):
         z.quads += non_solide(bloc((a + b) // 2 - 20, (a + b) // 2 + 20, y, Y_PLAFOND_DESSOUS, (c + d) // 2 - 20,
                                    (c + d) // 2 + 20, S("grille")))
     # les pièces : le long du chemin
-    ligne_pieces(z, (-7200, -930, 2900), (-7200, -930, 3400), 2)
+    ligne_pieces(z, (-7200, -730, 2900), (-7200, -730, 3400), 2)
     cercle_pieces(z, -8200, -730, 3850, 220, 3)
     ligne_pieces(z, (-8200, TOURNANTE[1] + 80, 3200), (-8200, TOURNANTE[1] + 80, 1600), 3)
     cercle_pieces(z, -8200, -830, 950, 220, 3)
@@ -857,6 +857,11 @@ def coulisses():
     ETOILES.clear()
     DONNEES.clear()
     z = zone()
+    # le vide (ravin, dessous de la scène) : un sol invisible et mortel tout au fond, en dalles. Sans
+    # sol du tout, le moteur prendrait le vide pour un mur (Mario ne pourrait pas y tomber).
+    for x in range(-12000, 6000, 6000):
+        for zz in range(-13000, 11000, 6000):
+            z.quads += G.vide_mortel(x, x + 6000, zz, min(zz + 6000, 11000), y=-4500)
     z.quads = decouper(z.quads)
     ecrire_niveau("coulisses", "LEVEL_COULISSES", [z])
     acteurs_coulisses()

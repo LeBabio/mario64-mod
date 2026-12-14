@@ -363,6 +363,16 @@ local function tableau_salon(m)
     end
 end
 
+-- La toile du théâtre (zone 5 du village) : elle mène aux Coulisses (voyage_studio.lua)
+local TT = DV.toile_theatre
+local TOILE_THEATRE = { axe = "z", plan = TT.plan, sens = 1, u0 = TT.centre - TT.largeur / 2,
+                        u1 = TT.centre + TT.largeur / 2, v0 = TT.bas, v1 = TT.haut, mode = "mur" }
+local function toile_theatre(m)
+    if touche_tableau(m, TOILE_THEATRE) then
+        plonger(m, function() warp_to_warpnode(LEVEL_COULISSES, 1, 0, 0x0A) end)
+    end
+end
+
 -- Les tableaux de la Galerie sans fin (et la toile du Vestibule, une fois peinte)
 local TOILE = DL.toile
 local TOILE_PEINTE = { zone = 1, axe = "x", plan = TOILE.x + 30, sens = -1, u0 = TOILE.z - TOILE.largeur / 2,
@@ -380,6 +390,8 @@ table.insert(TABLEAUX_DEVANT, function(m)
         for _, t in ipairs(TABLEAUX_MAIRIE) do
             if touche_tableau(m, t) then return true end
         end
+    elseif niv == LEVEL_VILLAGE and zone == 5 then
+        return touche_tableau(m, TOILE_THEATRE)
     elseif niv == LEVEL_ANNEXES and zone == 2 then
         return touche_tableau(m, TABLEAU_SALON)
     elseif niv == LEVEL_LABYRINTHE then
@@ -1074,6 +1086,8 @@ hook_event(HOOK_MARIO_UPDATE, function(m)
     if plongeon_en_cours() then return end
     if niv == LEVEL_VILLAGE and zone == 3 then
         tableaux_mairie(m)
+    elseif niv == LEVEL_VILLAGE and zone == 5 then
+        toile_theatre(m)
     elseif niv == LEVEL_ANNEXES and zone == 2 then
         tableau_salon(m)
     elseif fete then

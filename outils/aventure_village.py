@@ -36,6 +36,15 @@ for _t in TABLEAUX_MAIRIE.values():
     for _i in range(4):
         G.TEXTURES_PERSO["tableau_%s_%d" % (_t, _i)] = ("levels/village/tableau_%s_%d.rgba16" % (_t, _i), 64, 64)
         G.TAILLES_TEX["tableau_%s_%d" % (_t, _i)] = (64, 64)
+# la toile du théâtre (Les Coulisses) et les textures du studio qu'il emprunte
+for _i in range(4):
+    G.TEXTURES_PERSO["tableau_coulisses_%d" % _i] = ("levels/village/tableau_coulisses_%d.rgba16" % _i, 64, 64)
+    G.TAILLES_TEX["tableau_coulisses_%d" % _i] = (64, 64)
+G.TEXTURES_PERSO.setdefault("f_ampoules", ("levels/fete/f_ampoules.rgba16", 64, 64))
+G.TAILLES_TEX.setdefault("f_ampoules", (64, 64))
+for _n in ("velours", "affiche", "plancher"):
+    G.TEXTURES_PERSO["s_" + _n] = ("levels/coulisses/s_%s.rgba16" % _n, 64, 64)
+    G.TAILLES_TEX["s_" + _n] = (64, 64)
 # textures du château (mairie)
 for _n in ("c_marbre", "c_boiserie", "c_tapis", "c_dalles", "c_pierre"):
     G.TAILLES_TEX.setdefault(_n, (64, 64))
@@ -658,9 +667,9 @@ MAISONS_BAS = [
     # le quartier bas, à l'ouest de la place
     (-6600, -5600, -900, 100, 0, 800, 400, "z"), (-5200, -4200, -900, 100, 0, 900, 450, "z"),
     (-3800, -2900, -900, 100, 0, 700, 380, "z"),
-    (-6600, -5600, 700, 1800, 0, 900, 400, "z"), (-5200, -4100, 700, 1800, 0, 1000, 450, "z"),
-    (-6600, -5600, 2400, 3400, 0, 800, 400, "z"), (-5200, -4100, 2400, 3500, 0, 700, 400, "z"),
-    (-3600, -2900, 2600, 3500, 0, 800, 380, "z"),
+    (-6600, -5600, 700, 1800, 0, 900, 400, "z"), None,                  # (à la place : le théâtre)
+    (-6600, -5600, 2400, 3400, 0, 800, 400, "z"), None,
+    None,                                                               # (le parvis du théâtre)
     (-6600, -5500, 4100, 5100, 0, 900, 450, "x"), (-5000, -3900, 4100, 5200, 0, 800, 420, "x"),
     (-3400, -2800, 4300, 5000, 0, 700, 350, "z"),
     (-6500, -5600, 5700, 6600, 0, 700, 380, "x"),
@@ -685,7 +694,10 @@ TOUR_ARRIVEE = (-5500, -4600, -6700, -5800, 1200, 1300)          # la maison-tou
 
 
 def maisons(z):
-    for k, (x0, x1, z0, z1, y, h, t, f) in enumerate(MAISONS_BAS + MAISONS_HAUT):
+    for k, maison_k in enumerate(MAISONS_BAS + MAISONS_HAUT):
+        if maison_k is None:
+            continue
+        x0, x1, z0, z1, y, h, t, f = maison_k
         mur = V(COULEURS[k % 4]) if k % 5 != 3 else R("colombage")
         toit = R("tuiles") if k % 3 != 2 else V("ardoise")
         cote_porte = "S" if f == "x" else ("E" if x1 < 0 else "O")
@@ -803,6 +815,31 @@ def clocher(z):
     DONNEES["panneau_clocher"] = (xm + 700, z1 + 400)
 
 
+THEATRE = (-5200, -4000, 600, 3600, 1300)        # x0, x1, z0, z1, hauteur (porte à l'est)
+
+
+def theatre(z):
+    """Le théâtre du bourg, à l'ouest de la Grand-Place : sa toile mène aux Coulisses (zone 5)."""
+    x0, x1, z0, z1, h = THEATRE
+    M = V("crepi_rose")
+    q = maison(x0, x1, z0, z1, h, 550, M, V("ardoise"), faite="z", portes=(), fenetres=False)
+    zm = (z0 + z1) // 2
+    q, cote = facade_porte(q, "E", x1, z0, z1, 0, h, M, zm, tex_niche=TEX["cadre"])
+    z.quads += q
+    z.porte(cote, zm, 0, x1, 0x0E, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=True)
+    # le péristyle : quatre colonnes, un fronton plat, une frise d'ampoules
+    E_ = TEX["encadrement"]
+    for dz in (-900, -350, 350, 900):
+        z.quads += prisme(x1 + 350, zm + dz, 70, 0, 1050, E_, n=8)
+    z.quads += bloc(x1, x1 + 480, 1050, 1180, zm - 1050, zm + 1050, E_, dessous=True)
+    z.quads += non_solide(bloc(x1 + 480, x1 + 500, 1070, 1160, zm - 1000, zm + 1000, "f_ampoules"))
+    # les affiches, de part et d'autre de la porte
+    for dz in (-650, 650):
+        z.quads.append(Quad([(x1, 250, zm + dz - 180), (x1, 250, zm + dz + 180), (x1, 750, zm + dz + 180),
+                             (x1, 750, zm + dz - 180)], (1, 0, 0), "s_affiche", solide=False))
+    DONNEES["porte_theatre"] = (x1, 0, zm)
+
+
 def hutte_egouts(z):
     x0, x1, z0, z1 = HUTTE_EGOUTS
     q = maison(x0, x1, z0, z1, 700, 300, R("pierre"), V("ardoise"), faite="z", portes=(), fenetres=False)
@@ -868,7 +905,7 @@ def habitants(z):
     # réverbères, bancs, arbres
     for (x, zz) in ((-600, 4900), (600, 4900), (-950, 750), (950, 750), (-2500, 600), (2500, 4400), (-600, 6800)):
         z.quads += lanterne(x, zz)
-    for (x, zz, r, hh, rc) in ((-6600, 7100, 110, 600, 350), (-3300, 1800, 100, 550, 380), (2000, -1100, 120, 650, 420),
+    for (x, zz, r, hh, rc) in ((-6600, 7100, 110, 600, 350), (-3000, 3600, 100, 550, 380), (2000, -1100, 120, 650, 420),
                                (-2200, -800, 110, 600, 400), (3150, -5000, 100, 550, 380)):
         z.quads += arbre(x, zz, r, hh, rc)
     for (x, zz) in ((-1300, 2600), (1300, 2600)):
@@ -918,6 +955,7 @@ def zone_bourg():
     maisons(z)
     clocher(z)
     hutte_egouts(z)
+    theatre(z)
     moulin_a_eau(z)
     habitants(z)
     DONNEES["porte_sud"] = (0, 0, ZI1 + 250)
@@ -1072,6 +1110,54 @@ def zone_mairie():
         z.quads += non_solide(bloc(-10, 10, MH - 200, MH, zz - 10, zz + 10, R("or")))
     for x in (-1400, -1000, 1000, 1400):
         piece_j(z, x, 1060, -MZ + 130)
+    return z
+
+
+# ---------------------------------------------------------------------------
+# Zone 5 : la salle du théâtre (la toile du fond de scène mène aux Coulisses)
+# ---------------------------------------------------------------------------
+TX, TZ, TH = 1500, 2200, 1900
+SCENE = (400, -TZ + 1300)          # hauteur de la scène, son bord
+TOILE = (0, 500, 1800, 1000)       # centre x, bas, largeur, hauteur (sur le mur du nord)
+SORTIES_THEATRE = (0x2C, 0x1C)     # devant la toile : après une étoile, après une chute (ou « Quitter »)
+
+
+def zone_theatre():
+    z = Zone(5, spawn=(0, 0, TZ - 600, 180), noeud_test=0x09, warps_defaut=False, musique="SEQ_LEVEL_INSIDE_CASTLE",
+             ambiante=(0x60, 0x54, 0x58), diffuse=(0xFF, 0xE8, 0xD0))
+    n = numero("LEVEL_VILLAGE")
+    z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n,
+                "WARP_NODE(0xF1, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n]
+    z.quads += piece(-TX, TX, 0, TH, -TZ, TZ, ouvertures=[("S", 0, 0)], tex_sol="s_plancher", tex_mur="c_boiserie",
+                     tex_plafond=TEX["plafond"])
+    z.porte("S", 0, 0, TZ, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
+    Vl = "s_velours"
+    ys, zs = SCENE
+    # la scène, son rideau de devant (relevé), les rideaux des côtés, les marches
+    z.quads += bloc(-TX, TX, 0, ys, -TZ, zs, "s_plancher", tex_cote=R("bois"))
+    for (a, b) in ((-TX, -TX + 260), (TX - 260, TX)):
+        z.quads += bloc(a, b, ys, TH, zs - 200, zs, Vl)
+    z.quads += non_solide(bloc(-TX + 260, TX - 260, TH - 380, TH, zs - 200, zs, Vl, dessous=True))
+    for (x, sens) in ((-1050, -1), (1050, 1)):
+        z.quads += bloc(x - 200, x + 200, 0, 130, zs, zs + 260, R("bois"))
+        z.quads += bloc(x - 200, x + 200, 0, 260, zs, zs + 130, R("bois"))
+    # la toile du fond de scène (un tableau : on y plonge) ; devant, les deux points de sortie
+    cx, bas, larg, haut = TOILE
+    z.quads += G.tableau("N", -TZ, cx, bas, larg, haut, "tableau_coulisses", cadre=R("or"))
+    ne, nm = SORTIES_THEATRE
+    for (nd, comp) in ((ne, "bhvPaintingStarCollectWarp"), (nm, "bhvPaintingDeathWarp")):
+        z.warps.append("WARP_NODE(0x%02X, %s, 0x05, 0x%02X, WARP_NO_CHECKPOINT)," % (nd, n, nd))
+        z.objets.append(obj("MODEL_NONE", cx, ys + 420, -TZ + 200, comp, nd << 16, 180))
+    DONNEES["toile_theatre"] = {"plan": -TZ, "centre": cx, "bas": bas, "haut": bas + haut, "largeur": larg}
+    DONNEES["sorties_theatre"] = {"etoile": ne, "mort": nm, "zone": 5}
+    # les fauteuils : quatre rangées de part et d'autre de l'allée
+    for k, zz in enumerate((-300, 300, 900, 1500)):
+        for (a, b) in ((-TX + 150, -300), (300, TX - 150)):
+            z.quads += bloc(a, b, 0, 180, zz, zz + 260, Vl, tex_cote=Vl)
+            z.quads += bloc(a, b, 0, 420 + 40 * k, zz + 260, zz + 330, Vl, tex_cote=Vl)
+    # un lustre
+    z.quads += non_solide(prisme(0, 600, 300, TH - 320, TH - 260, R("or"), n=8, dessous=True))
+    z.quads += non_solide(bloc(-10, 10, TH - 260, TH, 590, 610, R("or")))
     return z
 
 
@@ -1249,12 +1335,14 @@ def village():
     z2 = zone_clocher()
     z3 = zone_mairie()
     z4 = zone_egouts()
+    z5 = zone_theatre()
     relier("LEVEL_VILLAGE", z1, 0x0B, z2, 0x0A)
     relier("LEVEL_VILLAGE", z1, 0x0C, z3, 0x0A)
     relier("LEVEL_VILLAGE", z1, 0x0D, z4, 0x0A)
-    for zz in (z1, z2, z3, z4):
+    relier("LEVEL_VILLAGE", z1, 0x0E, z5, 0x0A)
+    for zz in (z1, z2, z3, z4, z5):
         zz.quads = decouper(zz.quads)
-    ecrire_niveau("village", "LEVEL_VILLAGE", [z1, z2, z3, z4])
+    ecrire_niveau("village", "LEVEL_VILLAGE", [z1, z2, z3, z4, z5])
     acteurs_village()
     ecrire_donnees()
     n = sum(1 for zz in (z1, z2, z3, z4) for o in zz.objets if "YELLOW_COIN" in o)

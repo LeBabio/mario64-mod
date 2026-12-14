@@ -1,4 +1,4 @@
-== coulisses, zone 1 : 5934 triangles (2808 solides)
+== coulisses, zone 1 : 5958 triangles (2832 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu

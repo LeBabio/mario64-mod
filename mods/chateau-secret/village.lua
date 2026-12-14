@@ -570,6 +570,8 @@ local function annoncer(zone)
         djui_popup_create("La mairie de Bourg-Champignon", 2)
     elseif zone == 4 then
         djui_popup_create("Les égouts", 2)
+    elseif zone == 5 then
+        djui_popup_create("Le théâtre de Bourg-Champignon", 2)
     end
 end
 

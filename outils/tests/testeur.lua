@@ -16,6 +16,7 @@ LEVEL_LABYRINTHE = 61
 LEVEL_NUIT = 62
 LEVEL_NUAGES = 63
 LEVEL_EPOQUES = 64
+LEVEL_COULISSES = 65
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -1904,8 +1905,8 @@ ajouter("epoques : (vers la mairie)", function() pousser = nil; ET().ouvrir(fals
 ajouter("epoques : il manque des etoiles du mod, le tableau est voile (des morceaux)", function() return true end, function()
         local n, nb = ET().du_mod()
         log(string.format("  (etoiles du mod : %d / %d, morceaux du voile : %d)", n, nb, #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo")))
-        -- 74 étoiles du mod, moins les 7 des Époques
-        return nb == 67 and not ET().ouvert() and #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo") > 0
+        -- 81 étoiles du mod, moins les 7 des Époques
+        return nb == 74 and not ET().ouvert() and #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo") > 0
     end, 120)
 ajouter("epoques : le tableau voile repousse Mario", function() return placer(1740, 400, 700, 0x4000, ACT_FREEFALL) end,
     function() return timer > 90 and dans_village(3)() and gMarioStates[0].pos.x < 1700 end, 200)
@@ -2018,6 +2019,189 @@ ajouter("epoques : les 7 etoiles au carnet (bits 16 a 22)", function() return tr
 retour_epoques("pour quitter", AGE_OR)
 ajouter("epoques : Start > Quitter le niveau -> devant le tableau", function()
         level_trigger_warp(gMarioStates[0], WARP_OP_EXIT); return true end, function() return devant_tableau_epoques() and timer > 120 end, 600)
+
+-- Les Coulisses (niveau 65) : la toile du théâtre de Bourg-Champignon (zone 5 du village). Positions
+-- dans donnees_coulisses.lua (COULISSES_DONNEES, concaténé avant ce fichier). Une seule zone.
+local DC = COULISSES_DONNEES
+local PORTE_THEATRE = { -4000, 0, 2100 }   -- (donnees_village.lua : porte_theatre)
+local CT = function() return _G.CoulissesTests end
+local function dans_coulisses() return dans(LEVEL_COULISSES, 1)() end
+local function devant_toile()
+    local m = gMarioStates[0]
+    return dans_village(5)() and math.abs(m.pos.x) < 700 and m.pos.z > -2200 and m.pos.z < -1100
+end
+local function retour_coulisses(quoi)
+    ajouter("coulisses : (on y retourne) " .. quoi, function() pousser = nil; warp_to_warpnode(LEVEL_COULISSES, 1, 0, 0x0A); return true end,
+        function() return dans_coulisses() and timer > 40 end, 600)
+end
+local function etoile_coulisses(nom, idx)
+    local e = DC.etoiles[idx]
+    ajouter("coulisses : etoile " .. nom .. " -> devant la toile du theatre", function()
+            retenir_compteur(); return placer(e[1], e[2] + 100, e[3], 0, ACT_FREEFALL) end, function()
+            aller_etoile_apparue()
+            return gMarioStates[0].numStars == compteurAvant + 1 and devant_toile() and timer > 60
+        end, 900)
+end
+local function pile_coulisses(nom, x, y, z, f, duree)
+    ajouter("coulisses : " .. nom, function() return placer(x, y + 250, z, 0, ACT_GROUND_POUND) end,
+        function() return timer > 10 and f() end, duree or 200)
+end
+local function pose_sur(nom, x, y, z)
+    ajouter("coulisses : on se pose sur " .. nom, function() return placer(x, y + 150, z, 0, ACT_FREEFALL) end,
+        function() local m = gMarioStates[0]; return timer > 30 and au_sol(m) and math.abs(m.pos.y - y) < 40 end, 200)
+end
+
+ajouter("coulisses : (effacer le carnet des coulisses)", function() CT().effacer(); return true end,
+    function() return CT().carnet() == 0 end, 30)
+ajouter("theatre : la porte du bourg mene au theatre (zone 5)", function()
+        pousser = nil; warp_to_warpnode(LEVEL_VILLAGE, 1, 0, 0x0A); return true end,
+    function() return dans_village(1)() and timer > 40 end, 600)
+ajouter("theatre : on passe la porte du theatre", function()
+        local p = PORTE_THEATRE
+        return placer(p[1] + 250, 0, p[3], 0xC000, ACT_IDLE) end,
+    function()
+        if not dans_village(5)() and timer % 30 == 1 then
+            local o = trouver_porte(nil, PORTE_THEATRE[1], PORTE_THEATRE[3])
+            if o then aller_vers(o) end
+        end
+        return dans_village(5)() and timer > 20
+    end, 600)
+sauter_dans("theatre : saut dans la toile du fond de scene -> les Coulisses", 0, 700, DC.toile_z or -2180,
+    LEVEL_COULISSES, 1)
+ajouter("coulisses : les machines sont posees (grue, plaque, 3 contrepoids, monte-charge, trappe, 3 decors, rideau)",
+    function() return true end, function()
+        return timer > 20 and CT().compter("grue_camera") == 1 and CT().compter("plaque_tournante") == 1
+            and CT().compter("contrepoids") == 3 and CT().compter("monte_charge") == 1 and CT().compter("trappe_scene") == 1
+            and CT().compter("suspendu_soleil") == 1 and CT().compter("suspendu_lune") == 1
+            and CT().compter("suspendu_petit_nuage") == 1 and CT().compter("rideau_fer") == 1 and CT().marques() == 0
+    end, 150)
+-- le plateau 1 : derrière la falaise, les échafaudages et la passerelle
+pose_sur("la passerelle du plateau 1", 0, 2400, -1150)
+etoile_coulisses("derriere le decor (crete de la falaise)", 0)
+retour_coulisses("pour la grue")
+ajouter("coulisses : la nacelle de la grue emporte Mario", function()
+        local o = CT().premier("grue_camera")
+        if o == nil then return false end
+        local a = o.oFaceAngleYaw * math.pi / 32768 + 2 * math.pi * 4 / DC.grue.periode
+        return placer(o.oPosX + DC.grue.r * math.cos(a), o.oPosY + 460, o.oPosZ - DC.grue.r * math.sin(a), 0, ACT_FREEFALL)
+    end, function()
+        local m = gMarioStates[0]
+        local o = CT().premier("grue_camera")
+        return timer > 90 and au_sol(m) and m.marioObj.platform == o and math.abs(m.pos.y - (DC.grue.y + 400)) < 40
+    end, 200)
+-- le plateau 2 : les taquets des cintres descendent les décors, qui font un escalier vers le nuage
+for k, t in ipairs(DC.taquets) do
+    pile_coulisses("attaque au sol sur le taquet " .. k .. " -> " .. DC.suspendus[k].nom .. " descend", t[1], t[2], t[3],
+        function()
+            local o = CT().premier("suspendu_" .. DC.suspendus[k].nom)
+            return CT().fait(k - 1) and o ~= nil and math.abs(o.oPosY - DC.suspendus[k].bas) < 2
+        end, 300)
+end
+pose_sur("le sommet de la montagne", DC.sommet[1], DC.sommet[2], DC.sommet[3])
+for k, s in ipairs(DC.suspendus) do pose_sur(s.nom .. " (descendu)", s.x, s.bas, s.z) end
+etoile_coulisses("du nuage en carton", 1)
+-- la dernière prise : trop lent, on la refait ; puis les 5 marques à temps
+retour_coulisses("pour le clap")
+pile_coulisses("attaque au sol sur le clap -> la prise commence, la 1re marque s'allume", DC.clap.x, DC.clap.y, DC.clap.z,
+    function() local p = CT().prise(); return p ~= nil and p.k == 1 and CT().marques() == 1 end)
+ajouter("coulisses : trop lent -> « Coupez ! », plus de marque", function() return true end,
+    function() return CT().prise() == nil and CT().marques() == 0 end, 450)
+pile_coulisses("le clap, prise 2", DC.clap.x, DC.clap.y, DC.clap.z, function() return CT().prise() ~= nil end)
+ajouter("coulisses : les 5 marques a temps -> l'etoile de la derniere prise", function() retenir_compteur(); return true end,
+    function()
+        local p = CT().prise()
+        if p ~= nil and p.k > 0 and timer % 40 == 1 then
+            local mq = DC.marques[p.k]
+            placer(mq[1], mq[2] + 60, mq[3], 0, ACT_FREEFALL)
+        end
+        aller_etoile_apparue()
+        return gMarioStates[0].numStars == compteurAvant + 1 and devant_toile() and timer > 60
+    end, 1500)
+-- le plateau 3 : le donjon, la trappe, les dessous, le levier
+retour_coulisses("pour le donjon")
+etoile_coulisses("du donjon de facade", 3)
+retour_coulisses("pour la trappe")
+pile_coulisses("attaque au sol sur la trappe -> elle s'ouvre, Mario tombe sur le monte-charge",
+    (DC.trappe.x0 + DC.trappe.x1) / 2, 0, (DC.trappe.z0 + DC.trappe.z1) / 2, function()
+        local m = gMarioStates[0]
+
+        return CT().trappe() == 1 and au_sol(m) and math.abs(m.pos.y - DC.monte_charge[3]) < 40 and m.health > 0x700
+            and timer > 60
+    end, 300)
+ajouter("coulisses : on descend du monte-charge sur la poutre du sud (dessous), il reste en bas", function()
+        return placer(DC.monte_charge[1], DC.monte_charge[3] + 150, 3150, 0, ACT_FREEFALL) end,
+    function()
+        local m, mc = gMarioStates[0], CT().premier("monte_charge")
+        return timer > 60 and au_sol(m) and math.abs(m.pos.y - DC.monte_charge[3]) < 40 and mc ~= nil and mc.oAction == 0
+            and math.abs(mc.oPosY - DC.monte_charge[3]) < 2
+    end, 400)
+ajouter("coulisses : on remonte sur le monte-charge -> il remonte jusqu'a la scene", function()
+        return placer(DC.monte_charge[1], DC.monte_charge[3] + 150, DC.monte_charge[2], 0, ACT_FREEFALL) end,
+    function()
+        local m = gMarioStates[0]
+        return timer > 60 and au_sol(m) and m.pos.y > -60 end, 400)
+retour_coulisses("pour les dessous")
+ajouter("coulisses : un contrepoids emporte Mario", plateforme_porte("contrepoids_geo"), function()
+        local m = gMarioStates[0]
+        return timer > 60 and au_sol(m) and m.pos.y < -500 and m.pos.y > -1400
+    end, 200)
+local depart_plaque = nil
+ajouter("coulisses : la plaque tournante emporte Mario", function()
+        local o = CT().premier("plaque_tournante")
+        if o == nil then return false end
+        local a = o.oFaceAngleYaw * math.pi / 32768
+        depart_plaque = { o.oPosX + 600 * math.cos(a), o.oPosZ - 600 * math.sin(a) }
+        return placer(depart_plaque[1], o.oPosY + 80, depart_plaque[2], 0, ACT_FREEFALL) end,
+    function()
+        local m = gMarioStates[0]
+        return timer > 60 and au_sol(m) and math.abs(m.pos.y - DC.tournante[2]) < 40
+            and dist_xz(m, depart_plaque[1], depart_plaque[2]) > 200
+    end, 200)
+etoile_coulisses("des dessous de la scene", 4)
+retour_coulisses("pour le levier")
+pile_coulisses("attaque au sol sur le levier -> le rideau de fer remonte (pour toujours)", DC.levier[1], DC.levier[2], DC.levier[3],
+    function()
+        local o = CT().premier("rideau_fer")
+        return CT().fait(3) and o ~= nil and o.oPosY >= DC.rideau.h
+    end, 400)
+-- les 8 pièces rouges du jeu : l'étoile sort au-dessus du fauteuil du réalisateur
+ajouter("coulisses : les 8 pieces rouges -> l'etoile du fauteuil", function() retenir_compteur(); return true end, function()
+        local m = gMarioStates[0]
+        if timer % 25 == 1 then
+            local o = obj_get_first_with_behavior_id(id_bhvRedCoin)
+            if o ~= nil then placer(o.oPosX, o.oPosY + 20, o.oPosZ, 0, ACT_FREEFALL) end
+        end
+        aller_etoile_apparue()
+        return m.numStars == compteurAvant + 1 and devant_toile() and timer > 60
+    end, 1500)
+retour_coulisses("pour la chute")
+ajouter("coulisses : une chute dans le ravin tue -> devant la toile, une vie en moins", function()
+        gMarioStates[0].numLives = 6
+        compteurAvant = 6
+        return placer(0, -1900, -3300, 0, ACT_FREEFALL)
+    end, function()
+        return devant_toile() and timer > 60 and gMarioStates[0].numLives == compteurAvant - 1
+    end, 900)
+retour_coulisses("pour les 100 pieces")
+ajouter("coulisses : 100 pieces -> l'etoile, on reste dans le niveau", function()
+        retenir_compteur(); gMarioStates[0].numCoins = 100; return true end, function()
+        aller_etoile_apparue()
+        return gMarioStates[0].numStars == compteurAvant + 1 and dans_coulisses() and danse_finie()
+    end, 900)
+ajouter("coulisses : les 7 etoiles au carnet (bits 23 a 29)", function() return true end,
+    function() return (_G.EpoquesTests.carnet() >> 23) & 0x7F == 0x7F end, 30)
+retour_coulisses("(les decors descendus et le rideau ouvert restent)")
+ajouter("coulisses : a la visite suivante, decors en bas et rideau ouvert", function() return true end, function()
+        local ok = timer > 30
+        for _, s in ipairs(DC.suspendus) do
+            local o = CT().premier("suspendu_" .. s.nom)
+            ok = ok and o ~= nil and math.abs(o.oPosY - s.bas) < 2
+        end
+        local r = CT().premier("rideau_fer")
+        return ok and r ~= nil and r.oPosY >= DC.rideau.h
+    end, 150)
+ajouter("coulisses : Start > Quitter le niveau -> devant la toile", function()
+        level_trigger_warp(gMarioStates[0], WARP_OP_EXIT); return true end, function() return devant_toile() and timer > 120 end, 600)
 
 -- Easter egg : le couloir de Bowser. Saut en longueur par-dessus la trappe, à travers le mur
 -- invisible, puis le tableau du fond mène au combat contre Bowser.

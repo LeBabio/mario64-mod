@@ -18,12 +18,14 @@ niveau, le demander.** Quand une modification touche à ces règles, demander au
 | Type | Lieux | Ce qu'on attend |
 |---|---|---|
 | **hub** | la nouvelle aile (annexes), la Grand-Route, la route du château, Bourg-Champignon (et la Grande Galerie, la salle secrète) | Lieux de passage. Une étoile ne fait pas sortir. Une chute ramène au début du lieu. Étoile des 100 pièces seulement à la Grand-Route et au Bourg. |
-| **niveau** (vrai niveau) | Mine de Cristal, Collines Sucrées, Fête Foraine, Galerie sans fin | Derrière un tableau, **comme le jeu d'origine** : étoile des **100 pièces**, qui **ne fait pas sortir** (on reste dans le niveau) ; pièces gardées dans **tout** le niveau (changer de zone avec `changer_zone`, jamais `warp_to_warpnode` dans le même niveau : il recharge le niveau et remet les pièces à zéro) ; une étoile fait **ressortir du tableau** (Mario saute hors du tableau, menu de sauvegarde) ; une chute **tue** (une vie en moins, Mario ressort à plat ventre devant le tableau) ; « Quitter le niveau » : ressort à plat ventre, sans perdre de vie. Environ 7 étoiles (6 + les 100 pièces). |
+| **niveau** (vrai niveau) | Mine de Cristal, Collines Sucrées, Fête Foraine, Galerie sans fin, Trois Époques, Coulisses | Derrière un tableau, **comme le jeu d'origine** : étoile des **100 pièces**, qui **ne fait pas sortir** (on reste dans le niveau) ; pièces gardées dans **tout** le niveau (changer de zone avec `changer_zone`, jamais `warp_to_warpnode` dans le même niveau : il recharge le niveau et remet les pièces à zéro) ; une étoile fait **ressortir du tableau** (Mario saute hors du tableau, menu de sauvegarde) ; une chute **tue** (une vie en moins, Mario ressort à plat ventre devant le tableau) ; « Quitter le niveau » : ressort à plat ventre, sans perdre de vie. Environ 7 étoiles (6 + les 100 pièces). |
 | **bonus** (petit niveau) | les tableaux du château (Îles, Glacier...), la fontaine, le Verger Volant, la Nuit étoilée, la Mer de nuages | Un vrai niveau en miniature : une étoile fait sortir, une chute tue. Pas d'étoile des 100 pièces. **Exception : la Mer de nuages**, où une chute ramène devant le tableau sans mourir. |
 
 Sorties des vrais niveaux de la mairie : dans le niveau, 0xF0 -> noeud 0x1E (étoile) et 0xF1 ->
 0x1F (chute) ; `main.lua` (before_warp) les envoie devant le tableau de la mairie
 (`VILLAGE_DONNEES.sorties_mairie` : `bhvPaintingStarCollectWarp` / `bhvPaintingDeathWarp`).
+Les Coulisses (niveau 65, `voyage_studio.lua`) : on y entre par la toile du théâtre du Bourg (village
+zone 5) ; leurs sorties vont devant cette toile (`VILLAGE_DONNEES.sorties_theatre`, avec `zone = 5`).
 Les niveaux du ciel ressortent au 1er étage du château par 0x64 (point « mort » du tableau de
 Trempe-Sèche : pas de menu de sauvegarde).
 
@@ -54,3 +56,4 @@ les étoiles du labyrinthe et de la Tour font encore sortir (la Cuisine et la Bi
 `docs/idees_niveaux.md` : concepts gardés pour les prochains niveaux (préférés du joueur : Deux Époques,
 Reflet, Rêve, Coulisses, Livre animé), et le 4ᵉ tableau de la mairie voilé qui se peint au fil des
 étoiles du mod. Les Trois Époques (ex-Deux Époques, le 4ᵉ tableau) : `docs/trois_epoques_conception.md`.
+Les Coulisses (fait) : `docs/coulisses_conception.md`. Carnet du mod : bits 13 à 29 pris (6 à 12 à éviter).

@@ -63,9 +63,10 @@ local function construire()
             { nom = "Le Verger Volant", etoiles = depuis_index(ETOILES_ROUTE, { 11, 12 }) },
             { nom = "La Fête Foraine", etoiles = depuis_table(ETOILES_FETE) },
         } },
-        { titre = "Bourg-Champignon et la Galerie sans fin", lieux = {
+        { titre = "Bourg-Champignon, la Galerie et les Coulisses", lieux = {
             { nom = "Bourg-Champignon", etoiles = depuis_table(ETOILES_VILLAGE) },
             { nom = "La Galerie sans fin", etoiles = depuis_table(ETOILES_LABYRINTHE) },
+            { nom = "Les Coulisses", etoiles = depuis_table(carnet[LEVEL_COULISSES] and carnet[LEVEL_COULISSES].etoiles) },
         } },
         -- le tableau secret de la mairie : ses noms restent cachés (« ??? ») tant qu'il est fermé
         { titre = "Le tableau secret", secret = true, lieux = {

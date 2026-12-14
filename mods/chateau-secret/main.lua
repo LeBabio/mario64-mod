@@ -453,15 +453,17 @@ end
 local function before_warp(destLevel, destArea, destWarpNode, arg)
     local niv, zone = niveau_actuel()
 
-    -- Les vrais niveaux de la mairie (Fête Foraine, Galerie sans fin, Deux Époques) : après une étoile (0xF0 ->
+    -- Les vrais niveaux de la mairie (Fête Foraine, Galerie sans fin, Trois Époques) et les Coulisses
+    -- (la toile du théâtre, zone 5) : après une étoile (0xF0 ->
     -- noeud 0x1E) ou une chute (0xF1 -> 0x1F), on ressort de leur tableau comme au château :
     -- en sautant (menu de sauvegarde) ou à plat ventre (une vie en moins).
     local sm = (niv == LEVEL_FETE and VILLAGE_DONNEES.sorties_mairie.fete)
         or (niv == LEVEL_LABYRINTHE and VILLAGE_DONNEES.sorties_mairie.labyrinthe)
-        or (niv == LEVEL_EPOQUES and VILLAGE_DONNEES.sorties_mairie.epoques) or nil
+        or (niv == LEVEL_EPOQUES and VILLAGE_DONNEES.sorties_mairie.epoques)
+        or (niv == LEVEL_COULISSES and VILLAGE_DONNEES.sorties_theatre) or nil
     if sm ~= nil and destLevel == niv and (destWarpNode == 0x1E or destWarpNode == 0x1F) and arg ~= WARP_ARG_EXIT_COURSE then
         sortieEtoileFete = false
-        warp_to_warpnode(LEVEL_VILLAGE, 3, 0, destWarpNode == 0x1E and sm.etoile or sm.mort)
+        warp_to_warpnode(LEVEL_VILLAGE, sm.zone or 3, 0, destWarpNode == 0x1E and sm.etoile or sm.mort)
         return { destLevel = niv, destArea = zone, destWarpNode = 0x0A }
     end
 
@@ -473,7 +475,7 @@ local function before_warp(destLevel, destArea, destWarpNode, arg)
         local tb = est_tableau(niv)
         if tb ~= nil then dest = { LEVEL_GALERIE, 1, tb.retour }
         elseif niv == LEVEL_FONTAINE then dest = { LEVEL_CASTLE_COURTYARD, 1, 0x0B }
-        elseif sm ~= nil then dest = { LEVEL_VILLAGE, 3, sm.mort }        -- (sans perdre de vie)
+        elseif sm ~= nil then dest = { LEVEL_VILLAGE, sm.zone or 3, sm.mort }        -- (sans perdre de vie)
         elseif niv == LEVEL_VILLAGE then dest = { LEVEL_VILLAGE, 1, 0x0A }
         elseif niv == LEVEL_ROUTE and zone == 3 then dest = { LEVEL_ROUTE, 2, 0x0B }    -- le Verger -> l'auberge
         elseif niv == LEVEL_ROUTE then dest = { LEVEL_ROUTE, 1, 0x0A } end
