@@ -1,0 +1,17 @@
+== coulisses, zone 1 : 5934 triangles (2808 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 6 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+   r_tuiles  x -9080..-8320 y 2399..2399 z -9680..-8920  (2960 de bord nu, vers -9060 2399 -9680)
+   s_tole  x -1100..1100 y 1700..1700 z 9880..10000  (1906 de bord nu, vers 916 1700 10000)
+   s_tole  x -1100..1100 y 1300..1700 z 10002..10002  (1906 de bord nu, vers 916 1700 10002)
+   s_tole  x -1100..1100 y 1700..1700 z 9880..10000  (1906 de bord nu, vers 916 1700 10000)
+   s_clap  x -235..100 y 2080..2280 z -9350..-9350  (870 de bord nu, vers -214 2080 -9350)
+   s_clap  x -235..100 y 2080..2280 z -9350..-9350  (870 de bord nu, vers -214 2080 -9350)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés

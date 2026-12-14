@@ -1659,6 +1659,236 @@ EPOQUES = {
 }
 DOSSIER_EPOQUES = os.path.join(RACINE, "levels", "epoques")
 
+
+# ---------------------------------------------------------------------------
+# Les Coulisses (le studio de cinéma) : préfixe s_, dossier levels/coulisses
+# (outils/aventure_coulisses.py)
+# ---------------------------------------------------------------------------
+def s_plancher():
+    """Le plancher des plateaux : larges lames de bois sombre, usées, avec des traces de peinture."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(701, 16, 3)
+    rng = np.random.default_rng(701)
+    lame = xs // 16
+    tab = teinte((112, 86, 64), 12, n) + rng.normal(0, 9, 4)[lame][..., None]
+    fil = bruit(702, 4, 2)
+    tab += ((np.sin((ys + fil * 30) * 0.9) * 0.5 + 0.5)[..., None] - 0.5) * 10
+    tab[xs % 16 == 0] = (58, 44, 34)
+    tab[(ys == 40) & (lame % 2 == 0)] = (70, 54, 40)          # les bouts de lame, décalés
+    tab[(ys == 8) & (lame % 2 == 1)] = (70, 54, 40)
+    for _ in range(5):                                          # des gouttes de peinture
+        x, y = rng.integers(T), rng.integers(T)
+        disque_periodique(tab, x, y, 1.2 + rng.random(), [(220, 220, 210), (60, 120, 200), (210, 60, 50)][rng.integers(3)])
+    return image(tab)
+
+
+def s_tole():
+    """Le bardage des hangars : tôle nervurée peinte en crème, un peu salie en bas."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(703, 8, 3)
+    onde = 0.5 + 0.5 * np.cos(xs * 2 * math.pi / 16)
+    tab = teinte((214, 204, 176), 8, n) * (0.82 + 0.22 * onde[..., None])
+    tab[xs % 16 == 8] *= 0.8
+    sale = np.clip((bruit(704, 4, 2) - 0.6) * 2, 0, 1)[..., None]
+    tab = tab * (1 - 0.3 * sale)
+    return image(tab)
+
+
+def s_toit():
+    """Le toit des hangars : tôle ondulée gris foncé."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    onde = 0.5 + 0.5 * np.sin(xs * 2 * math.pi / 8)
+    tab = teinte((92, 96, 104), 8, bruit(705, 8, 3)) * (0.75 + 0.35 * onde[..., None])
+    return image(tab)
+
+
+def s_asphalte():
+    """Le bitume du studio, gravillonné."""
+    tab = teinte((70, 70, 74), 10, bruit(706, 16, 3))
+    rng = np.random.default_rng(706)
+    for _ in range(260):
+        x, y = rng.integers(T), rng.integers(T)
+        g = int(rng.integers(40, 120))
+        tab[y, x] = (g, g, g + 4)
+    return image(tab)
+
+
+def s_foret():
+    """Un arbre de carton, peint à grands coups de pinceau : feuillage rond cerné de noir, tronc."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    tab = teinte((70, 150, 70), 18, bruit(707, 8, 3))
+    rng = np.random.default_rng(707)
+    for _ in range(9):                                          # les boules de feuillage
+        cx, cy, r = rng.random() * T, rng.random() * T, 9 + rng.random() * 7
+        dx = np.abs(xs - cx); dx = np.minimum(dx, T - dx)
+        dy = np.abs(ys - cy); dy = np.minimum(dy, T - dy)
+        d = np.sqrt(dx * dx + dy * dy)
+        c = np.array([(60, 140, 60), (90, 170, 70), (50, 120, 56)][rng.integers(3)], float)
+        tab[d < r] = c + (dy[d < r, None] - r) * -1.2
+        tab[(d >= r) & (d < r + 1.3)] = (24, 50, 30)
+    for x0 in (14, 46):                                         # les troncs
+        m = (np.abs(xs - x0) < 3)
+        tab[m] = (120, 80, 46)
+        tab[np.abs(np.abs(xs - x0) - 3) < 0.8] = (40, 26, 16)
+    return image(tab)
+
+
+def s_envers():
+    """L'envers d'un décor : contreplaqué brut, tasseaux, une flèche et un numéro à la craie."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(708, 4, 3)
+    tab = teinte((196, 170, 128), 10, n)
+    tab += ((np.sin((xs + bruit(709, 4, 2) * 40) * 0.6) * 0.5 + 0.5)[..., None] - 0.5) * 12
+    for (a, b) in ((0, 6), (32, 38)):                           # les tasseaux
+        tab[(ys >= a) & (ys < b)] = teinte((150, 112, 70), 8, n)[(ys >= a) & (ys < b)]
+        tab[ys == b] = (90, 66, 40)
+    tab[(xs < 5)] = teinte((150, 112, 70), 8, n)[xs < 5]
+    tab[xs == 5] = (90, 66, 40)
+    # « ↑ » à la craie
+    tab[(np.abs(xs - 22) < 1) & (ys > 12) & (ys < 28)] = (240, 240, 236)
+    tab[(np.abs((xs - 22) - (ys - 13)) < 1) & (xs >= 22) & (xs < 27)] = (240, 240, 236)
+    tab[(np.abs((22 - xs) - (ys - 13)) < 1) & (xs <= 22) & (xs > 17)] = (240, 240, 236)
+    return image(tab)
+
+
+def s_falaise():
+    """Une falaise peinte : couches ocre et brunes, contours sombres, coups de pinceau."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(710, 8, 3)
+    onde = ys + 6 * np.sin(xs * 2 * math.pi / 64) + 5 * (n - 0.5) * 2
+    couche = (onde // 16).astype(int) % 4
+    couleurs = np.array([(196, 140, 84), (170, 110, 66), (210, 160, 100), (150, 96, 60)], float)
+    tab = couleurs[couche] + (n[..., None] - 0.5) * 20
+    tab[(onde % 16) < 1.5] = (80, 50, 30)
+    d1, d2, _ = voronoi(711, 6)
+    tab[(d2 - d1) < 0.8] = (110, 70, 40)
+    return image(tab)
+
+
+def s_ciel():
+    """La toile du fond : un ciel bleu peint, des nuages ronds cernés de blanc crème."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    tab = teinte((92, 150, 220), 10, bruit(712, 4, 2))
+    for (cx, cy, r) in ((14, 18, 8), (24, 16, 10), (34, 20, 7), (46, 48, 9), (56, 46, 7)):
+        dx = np.abs(xs - cx); dx = np.minimum(dx, T - dx)
+        dy = np.abs(ys - cy); dy = np.minimum(dy, T - dy)
+        d = np.sqrt(dx * dx + dy * dy)
+        tab[d < r] = (244, 246, 250)
+        tab[(d < r) & (ys > cy + r * 0.3)] = (206, 218, 240)
+    return image(tab)
+
+
+def s_mousse():
+    """La montagne en mousse : gris bleuté, peinte à la brosse, quelques trous dans la mousse."""
+    n = bruit(713, 8, 4)
+    m = bruit(714, 32, 2)
+    tab = teinte((150, 146, 150), 24, 0.6 * n + 0.4 * m)
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab += ((np.sin((xs + ys * 0.6) * 0.8 + n * 6) * 0.5 + 0.5)[..., None] - 0.5) * 16
+    rng = np.random.default_rng(714)
+    for _ in range(30):
+        x, y = rng.integers(T), rng.integers(T)
+        disque_periodique(tab, x, y, 0.9, (96, 92, 98))
+    return image(tab)
+
+
+def s_clap():
+    """Le clap : bandes noires et blanches en biais."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    bande = ((xs + ys) // 16) % 2
+    tab = np.where(bande[..., None] == 0, np.array([236, 236, 230.0]), np.array([28, 28, 30.0]))
+    tab = tab + (bruit(715, 8, 2)[..., None] - 0.5) * 10
+    return image(tab)
+
+
+def s_grille():
+    """Le caillebotis des passerelles et des cintres : acier sombre en losanges."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    tab = teinte((70, 74, 80), 8, bruit(716, 8, 2))
+    a, b = (xs + ys) % 16, (xs - ys) % 16
+    tab[(a < 2) | (b < 2)] = (140, 146, 154)
+    tab[(xs % 32 < 2) | (ys % 32 < 2)] = (110, 116, 124)
+    return image(tab)
+
+
+def s_chateau():
+    """Les pierres peintes du château de façade : grosses pierres claires, contour noir épais."""
+    tab = appareil(717, (226, 214, 196), (40, 34, 30), 16, 32, variation=10)
+    ys, xs = np.mgrid[0:T, 0:T]
+    dec = ((ys // 16) % 2) * 16
+    u, v = (xs + dec) % 32, ys % 16
+    tab[(u <= 1) | (v <= 1)] = (40, 34, 30)
+    tab[(u == 3) & (v > 3) & (v < 13)] += 30
+    return image(tab)
+
+
+def s_marque():
+    """Une marque de tournage : un rond de lumière, et une croix de ruban rouge au milieu."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    d = np.sqrt((xs - 32) ** 2 + (ys - 32) ** 2)
+    tab = np.zeros((T, T, 3)) + np.array([90, 84, 60.0])
+    tab[d < 30] = (250, 236, 150)
+    tab[d < 24] = (255, 248, 190)
+    croix = ((np.abs(xs - ys) < 4) | (np.abs(xs + ys - T) < 4)) & (d < 20)
+    tab[croix] = (214, 30, 36)
+    return image(tab)
+
+
+def s_caisse():
+    """Une caisse de matériel : planches, cadre et croisillon, un pochoir."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    n = bruit(718, 8, 3)
+    tab = teinte((176, 130, 80), 12, n)
+    tab[ys % 16 == 0] = (110, 76, 44)
+    cadre = (xs < 6) | (xs > 57) | (ys < 6) | (ys > 57)
+    diag = (np.abs(xs - ys) < 4) & ~cadre
+    tab[cadre | diag] = teinte((136, 96, 56), 8, n)[cadre | diag]
+    tab[(xs == 6) | (xs == 57) | (ys == 6) | (ys == 57)] = (80, 54, 30)
+    return image(tab)
+
+
+def s_affiche():
+    """L'affiche du théâtre : les masques de la comédie et de la tragédie sur un fond rouge."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    tab = teinte((170, 30, 40), 8, bruit(719, 4, 2))
+    tab[(xs < 3) | (xs > 61) | (ys < 3) | (ys > 61)] = (230, 190, 70)
+    for (cx, coul, sens) in ((22, (250, 244, 220), 1), (42, (210, 200, 230), -1)):
+        d = ((xs - cx) / 10) ** 2 + ((ys - 30) / 13) ** 2
+        tab[d < 1] = coul
+        for ox in (-4, 4):                                      # les yeux
+            tab[((xs - cx - ox) ** 2 + (ys - 26) ** 2) < 4] = (30, 20, 20)
+        bouche = (np.abs(ys - (37 - sens * 0.12 * (xs - cx) ** 2)) < 1.4) & (np.abs(xs - cx) < 6)
+        tab[bouche] = (30, 20, 20)
+    return image(tab)
+
+
+def s_projecteur():
+    """La face d'un projecteur : une lentille de verre qui brille, cerclée de noir."""
+    ys, xs = np.mgrid[0:T, 0:T] + 0.5
+    d = np.sqrt((xs - 32) ** 2 + (ys - 32) ** 2)
+    tab = np.zeros((T, T, 3)) + np.array([36, 36, 40.0])
+    tab[d < 28] = (255, 244, 200)
+    tab[(d < 28) & (np.abs((d % 8) - 4) < 0.8)] = (230, 214, 160)
+    tab[d < 10] = (255, 255, 240)
+    return image(tab)
+
+
+def s_velours():
+    """Le velours rouge des rideaux et des fauteuils du théâtre : plis verticaux, reflets."""
+    ys, xs = np.mgrid[0:T, 0:T]
+    pli = 0.5 + 0.5 * np.sin(xs * 2 * math.pi / 16 + 0.6 * np.sin(ys * 2 * math.pi / 64))
+    tab = teinte((150, 24, 36), 10, bruit(720, 8, 2)) * (0.65 + 0.5 * pli[..., None])
+    return image(tab)
+
+
+COULISSES = {
+    "s_plancher": s_plancher, "s_tole": s_tole, "s_toit": s_toit, "s_asphalte": s_asphalte, "s_foret": s_foret,
+    "s_envers": s_envers, "s_falaise": s_falaise, "s_ciel": s_ciel, "s_mousse": s_mousse, "s_clap": s_clap,
+    "s_grille": s_grille, "s_chateau": s_chateau, "s_marque": s_marque, "s_caisse": s_caisse,
+    "s_affiche": s_affiche, "s_projecteur": s_projecteur, "s_velours": s_velours,
+}
+DOSSIER_COULISSES = os.path.join(RACINE, "levels", "coulisses")
+
 # Textures copiées dans le dossier d'un acteur (les plateformes mobiles en ont besoin).
 ACTEURS = {"gaufrette_mobile": ["gaufrette", "genoise"], "plateau_tour": ["c_planches", "c_tour"],
            "cage_mine": ["m_tole", "m_poutre"], "wagonnet": ["m_tole", "m_charbon"],
@@ -1685,7 +1915,8 @@ def main():
     images = {}
     for (jeu, dossier) in ((TEXTURES, DOSSIER), (CHATEAU, DOSSIER_CHATEAU), (MINE, DOSSIER_MINE), (ROUTE, DOSSIER_ROUTE),
                           (VILLAGE, DOSSIER_VILLAGE), (FETE, DOSSIER_FETE), (LABYRINTHE, DOSSIER_LABYRINTHE),
-                          (CIEL, DOSSIER_CIEL), (EPOQUES, DOSSIER_EPOQUES)):
+                          (CIEL, DOSSIER_CIEL), (EPOQUES, DOSSIER_EPOQUES),
+                          (COULISSES, DOSSIER_COULISSES)):
         os.makedirs(dossier, exist_ok=True)
         for nom, f in jeu.items():
             im = f()
@@ -1708,6 +1939,7 @@ def main():
         planche({n: images[n] for n in LABYRINTHE}, os.path.join(sys.argv[1], "textures_labyrinthe.png"))
         planche({n: images[n] for n in CIEL}, os.path.join(sys.argv[1], "textures_ciel.png"))
         planche({n: images[n] for n in EPOQUES}, os.path.join(sys.argv[1], "textures_epoques.png"))
+        planche({n: images[n] for n in COULISSES}, os.path.join(sys.argv[1], "textures_coulisses.png"))
 
 
 if __name__ == "__main__":

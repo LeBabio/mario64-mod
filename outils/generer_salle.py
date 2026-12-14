@@ -4012,6 +4012,9 @@ if __name__ == "__main__":
     import aventure_fete           # la Fête Foraine (tableau de la mairie)
     import aventure_labyrinthe     # la Galerie sans fin (tableau de la mairie)
     import aventure_ciel           # la Nuit étoilée et la Mer de nuages (tableaux du 1er étage du château)
+    import aventure_epoques        # Les Trois Époques (le 4e tableau de la mairie)
+    import aventure_coulisses      # Les Coulisses (la toile du théâtre du Bourg)
     for n in NIVEAUX + [aventure_route.grand_route, aventure_village.village, aventure_fete.fete,
-                        aventure_labyrinthe.labyrinthe, aventure_ciel.ciel]:
+                        aventure_labyrinthe.labyrinthe, aventure_ciel.ciel, aventure_epoques.epoques,
+                        aventure_coulisses.coulisses]:
         n()
