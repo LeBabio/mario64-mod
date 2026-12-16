@@ -1503,6 +1503,21 @@ def couverture():
     return image(tab)
 
 
+def champi():
+    """Chapeau du mini-champignon : bleu vif, gros pois blancs (posé sur un petit dôme)."""
+    n = bruit(712, 8, 2)
+    tab = teinte((40, 96, 210), 22, n)
+    for (cx, cy, r) in ((14, 14, 8), (46, 18, 6), (30, 44, 9), (56, 50, 5), (4, 40, 5)):
+        disque_periodique(tab, cx, cy, r, (250, 250, 252))
+    return image(tab)
+
+
+def champi_pied():
+    """Pied du mini-champignon : crème."""
+    n = bruit(713, 8, 2)
+    return image(teinte((244, 232, 200), 10, n))
+
+
 CHATEAU = {
     "c_pierre": pierre_chateau,
     "c_tour": pierre_tour,
@@ -1528,6 +1543,8 @@ CHATEAU = {
     "c_parquet": parquet,
     "c_pages": pages,
     "c_couverture": couverture,
+    "c_champi": champi,
+    "c_champi_pied": champi_pied,
 }
 DOSSIER_CHATEAU = os.path.join(RACINE, "levels", "galerie")
 

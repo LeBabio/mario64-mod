@@ -9,7 +9,8 @@
 --            continue à explorer), pièces gardées dans tout le
 --            niveau (toutes ses zones), une étoile fait ressortir du tableau avec le menu de
 --            sauvegarde, une chute tue (une vie en moins) et fait ressortir du tableau à plat ventre.
---   bonus  : les petits niveaux (tableaux du château, fontaine, Verger, Nuit étoilée, Mer de nuages...).
+--   bonus  : les petits niveaux (tableaux du château, fontaine, Verger, Nuit étoilée, Mer de nuages, la
+--            Cuisine et la Bibliothèque géantes où mène le mini-champignon...).
 --            Comme un vrai niveau en miniature : une étoile fait sortir, une chute tue. Pas
 --            d'étoile des 100 pièces.
 
@@ -28,7 +29,7 @@ local exceptions = nil
 local function construire()
     classement = {
         [LEVEL_ANNEXES] = "hub",
-        [LEVEL_GALERIE] = "hub",
+        [LEVEL_GALERIE] = { [2] = "bonus", [3] = "bonus", defaut = "hub" },  -- cuisine et bibliothèque géantes
         [LEVEL_SALLE_SECRETE] = "hub",
         [LEVEL_ROUTE] = { [3] = "bonus", defaut = "hub" },      -- zone 3 : le Verger Volant
         [LEVEL_VILLAGE] = "hub",

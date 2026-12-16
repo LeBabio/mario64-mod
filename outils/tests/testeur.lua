@@ -159,9 +159,9 @@ ajouter("aller au hall", function() warp_to_level(LEVEL_CASTLE, 1, 0); return tr
 ajouter("verrou Galerie (0 etoile)", porte_pos(-2106, 936), nil, 240)   -- doit rester dans le hall
 ajouter("porte Galerie", porte_pos(-2106, 936), dans(LEVEL_GALERIE, 1))
 ajouter("donner 20 etoiles", function() return true end, function() return true end, 5)
-ajouter("galerie -> cuisine", porte_noeud(0x0B), dans(LEVEL_GALERIE, 2))
+ajouter("galerie -> cuisine", porte_noeud(0x0B), dans(LEVEL_GALERIE, 6))
 ajouter("cuisine -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
-ajouter("galerie -> bibliotheque", porte_noeud(0x0C), dans(LEVEL_GALERIE, 3))
+ajouter("galerie -> bibliotheque", porte_noeud(0x0C), dans(LEVEL_GALERIE, 7))
 ajouter("bibliotheque -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
 ajouter("galerie -> labyrinthe", porte_noeud(0x0D), dans(LEVEL_GALERIE, 4))
 ajouter("labyrinthe -> galerie", porte_noeud(0x0A), dans(LEVEL_GALERIE, 1))
@@ -187,7 +187,7 @@ ajouter("Tour : la navette emporte Mario", function()
     end, 300)
 ajouter("Tour -> hall", porte_noeud(0x0A), dans(LEVEL_CASTLE, 1))
 ajouter("retour devant porte Tour", function() return true end, pres_de(-154, 725, 60), 200)
-for i, nom in ipairs({ "galerie", "cuisine", "bibliotheque", "labyrinthe", "tour" }) do
+for i, nom in ipairs({ "galerie", "cuisine geante", "bibliotheque geante", "labyrinthe", "tour", "cuisine", "bibliotheque" }) do
     ajouter("visite " .. nom, function() warp_to_warpnode(LEVEL_GALERIE, i, 0, 0x09); return true end, dans(LEVEL_GALERIE, i))
 end
 -- La Cuisine (zone 2) et la Bibliothèque (zone 3) : salles_aile.lua, docs/cuisine_bibliotheque.md
@@ -196,6 +196,51 @@ local function sa_bit(b)
     return function() return save_file_get_star_flags(get_current_save_file_num() - 1, COURSE_SA - 1) & (1 << b) ~= 0 end
 end
 local vapeurPosee = false
+-- La Cuisine à taille normale (zone 6) : le mini-champignon caché sur le buffet mène à la cuisine géante.
+local function objet_modele(nom)
+    local modele = smlua_model_util_get_id(nom)
+    for _, liste in ipairs({ OBJ_LIST_GENACTOR, OBJ_LIST_SURFACE }) do
+        local o = obj_get_first(liste)
+        while o ~= nil do
+            if obj_has_model_extended(o, modele) ~= 0 then return o end
+            o = obj_get_next(o)
+        end
+    end
+    return nil
+end
+-- un saut au stick (A tenu) de (x0, y0, z0) vers (x1, z1), atterrissage attendu à la hauteur y1
+local function saut(nom, x0, y0, z0, x1, z1, y1, vitesse)
+    ajouter(nom, function()
+            local m = gMarioStates[0]
+            local yaw = atan2s(z1 - z0, x1 - x0)
+            placer(x0, y0 + 5, z0, yaw, ACT_IDLE)
+            m.forwardVel = vitesse or 16
+            set_mario_action(m, ACT_JUMP, 0)
+            pousser = { yaw = yaw, tenirA = 20 }
+            return true
+        end, function()
+            local m = gMarioStates[0]
+            local ok = au_sol() and timer > 5 and math.abs(m.pos.y - y1) < 5
+            if ok or au_sol() and timer > 5 then pousser = nil end
+            return ok
+        end, 120)
+end
+local function revenu_salle(zone)
+    return function()
+        if get_dialog_id() ~= -1 then reset_dialog_render_state() end
+        return dans(LEVEL_GALERIE, zone)() and timer > 30
+    end
+end
+ajouter("cuisine normale : entree", function() warp_to_warpnode(LEVEL_GALERIE, 6, 0, 0x09); return true end, dans(LEVEL_GALERIE, 6))
+ajouter("cuisine normale : le mini-champignon est sur le buffet", function() return true end, function()
+        local o = objet_modele("mini_champignon_geo")
+        return o ~= nil and math.abs(o.oPosX - 330) < 5 and o.oPosY > 415 and math.abs(o.oPosZ + 1730) < 5
+    end, 60)
+saut("cuisine normale : de la cuisiniere a l'etagere a epices", -975, 130, -1300, -975, -1500, 310)
+saut("cuisine normale : de l'etagere au haut du buffet", -470, 310, -1720, -200, -1720, 420)
+ajouter("cuisine normale : le mini-champignon fait rapetisser Mario -> cuisine geante", function()
+        return placer(330, 425, -1730, 0, ACT_IDLE)
+    end, function() return dans(LEVEL_GALERIE, 2)() and au_sol() end, 300)
 ajouter("cuisine : entree", function() warp_to_warpnode(LEVEL_GALERIE, 2, 0, 0x09); vapeurPosee = false; return true end,
     dans(LEVEL_GALERIE, 2))
 ajouter("cuisine : la vapeur de la marmite porte Mario au-dessus de l'etagere", function() return true end, function()
@@ -230,10 +275,16 @@ ajouter("cuisine : la poele qui monte arrive au-dessus du buffet", function()
         suivie = plateforme_proche("poele_geo", -650, -3120)
         return suivie ~= nil and placer(suivie.oPosX, suivie.oPosY + 50, suivie.oPosZ, 0, ACT_FREEFALL)
     end, function() local m = gMarioStates[0]; return au_sol() and m.pos.y > 2150 end, 300)
-ajouter("cuisine : etoile du bocal (on reste dans la cuisine)", function() return placer(450, 2300, -3550, 0, ACT_FREEFALL) end,
-    function() return sa_bit(1)() and dans(LEVEL_GALERIE, 2)() end, 400)
-ajouter("cuisine : toujours dans la cuisine apres l'etoile", function() return true end,
-    function() return timer > 150 and dans(LEVEL_GALERIE, 2)() end, 200)
+ajouter("cuisine : etoile du bocal -> on ressort dans la cuisine normale", function() return placer(450, 2300, -3550, 0, ACT_FREEFALL) end,
+    function() return sa_bit(1)() and revenu_salle(6)() end, 600)
+ajouter("cuisine normale : Mario reprend sa taille", function() return true end,
+    function() return gMarioStates[0].marioObj.header.gfx.scale.x == 1 and timer > 30 end, 200)
+ajouter("cuisine normale : de nouveau le champignon -> cuisine geante", function()
+        return placer(330, 425, -1730, 0, ACT_IDLE)
+    end, function() return dans(LEVEL_GALERIE, 2)() and au_sol() end, 300)
+ajouter("cuisine geante : Start > Quitter le niveau -> cuisine normale", function()
+        level_trigger_warp(gMarioStates[0], WARP_OP_EXIT); return true
+    end, revenu_salle(6), 600)
 local echelleSuivie = nil
 -- (les mécanismes sont lus sur les objets : un mod ne voit pas les fonctions d'un autre)
 local function livres_sortis()
@@ -250,6 +301,33 @@ local function echelle()
     return nil
 end
 local function echelle_z() local o = echelle(); return o and o.oPosZ or 0 end
+-- La Bibliothèque à taille normale (zone 7) : le livre doré ouvre un pan de bibliothèque, derrière
+-- lequel attend le mini-champignon.
+local function pan_biblio() return objet_modele("porte_biblio_geo") end
+ajouter("bibliotheque normale : entree (secret referme)", function()
+        if _G.AileTests then _G.AileTests.fermer_secret() end
+        warp_to_warpnode(LEVEL_GALERIE, 7, 0, 0x09); return true
+    end, function() return dans(LEVEL_GALERIE, 7)() and pan_biblio() ~= nil end)
+ajouter("bibliotheque normale : le pan ferme la niche", function()
+        pousser = { yaw = 0x4000 }; return placer(850, 0, -950, 0x4000, ACT_IDLE)
+    end, function()
+        local m = gMarioStates[0]
+        if timer < 60 then return false end
+        pousser = nil
+        return dans(LEVEL_GALERIE, 7)() and m.pos.x < 1045
+    end, 120)
+ajouter("bibliotheque normale : un coup sur le livre dore fait pivoter le pan", function()
+        placer(930, 0, -1250, 0x4000, ACT_IDLE); set_mario_action(gMarioStates[0], ACT_PUNCHING, 0); return true
+    end, function()
+        local o = pan_biblio()
+        return o ~= nil and o.oFaceAngleYaw == 0x4000
+    end, 120)
+ajouter("bibliotheque normale : on entre dans la niche, le mini-champignon -> bibliotheque geante", function()
+        pousser = { yaw = 0x4000 }; return placer(850, 0, -950, 0x4000, ACT_IDLE)
+    end, function()
+        if dans(LEVEL_GALERIE, 3)() then pousser = nil; return au_sol() end
+        return false
+    end, 400)
 ajouter("bibliotheque : entree", function() warp_to_warpnode(LEVEL_GALERIE, 3, 0, 0x09); return true end, dans(LEVEL_GALERIE, 3))
 ajouter("bibliotheque : sans le livre d'or, pas d'escalier", function() return placer(1600, 1300, -3300, 0, ACT_FREEFALL) end,
     function() local m = gMarioStates[0]; return au_sol() and m.pos.y < 50 end, 150)
@@ -277,8 +355,15 @@ ajouter("bibliotheque : du haut de l'echelle, on saute sur le plus haut rayon", 
         end
         return au_sol() and math.abs(m.pos.y - 2680) < 5
     end, 700)
-ajouter("bibliotheque : etoile du plus haut rayon", function() return placer(-1620, 2700, -800, 0, ACT_FREEFALL) end,
-    function() return sa_bit(2)() and dans(LEVEL_GALERIE, 3)() end, 400)
+ajouter("bibliotheque : etoile du plus haut rayon -> on ressort dans la bibliotheque normale", function()
+        return placer(-1620, 2700, -800, 0, ACT_FREEFALL)
+    end, function() return sa_bit(2)() and revenu_salle(7)() end, 600)
+ajouter("bibliotheque normale : le pan reste ouvert (pour toujours)", function()
+        warp_to_warpnode(LEVEL_GALERIE, 7, 0, 0x09); return true
+    end, function()
+        local o = pan_biblio()
+        return dans(LEVEL_GALERIE, 7)() and o ~= nil and o.oFaceAngleYaw == 0x4000 and timer > 20
+    end, 200)
 -- Le cachot secret (cachot.lua) : 3 pilonnages sur l'emblème du hall, la trappe, le coffre qui mord.
 ajouter("cachot : retour dans le hall", function() warp_to_warpnode(LEVEL_CASTLE, 1, 0, 0x00); return true end, dans(LEVEL_CASTLE, 1), 300)
 local function bulle_cachot() if get_dialog_id() ~= -1 then reset_dialog_render_state() end end

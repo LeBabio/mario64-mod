@@ -10,7 +10,7 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== galerie, zone 2 : 1016 triangles (866 solides)
+== galerie, zone 2 : 1044 triangles (810 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
@@ -22,7 +22,7 @@
 -- 0 volumes ouverts par en dessous (on voit le ciel au travers)
 -- 0 objets mal placés
 
-== galerie, zone 3 : 320 triangles (290 solides)
+== galerie, zone 3 : 348 triangles (234 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
 -- 0 points où deux sols se chevauchent de peu
@@ -49,6 +49,31 @@
 == galerie, zone 5 : 1068 triangles (954 solides)
 -- 0 faces superposées (clignotent)
 -- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== galerie, zone 6 : 932 triangles (458 solides)
+-- 0 faces superposées (clignotent)
+-- 0 faces retournées (le devant est dans un volume plein)
+-- 0 points où deux sols se chevauchent de peu
+-- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
+-- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)
+-- 0 murs à une seule face (Mario les traverse par derrière)
+-- 0 murs trop minces (moins de 30 d'épaisseur : on passe à travers)
+-- 0 faces avec un bord sans épaisseur (feuille de 0 vue par la tranche)
+-- 0 volumes ouverts par en dessous (on voit le ciel au travers)
+-- 0 objets mal placés
+
+== galerie, zone 7 : 480 triangles (364 solides)
+-- 0 faces superposées (clignotent)
+-- 1 faces retournées (le devant est dans un volume plein)
+   c_boiserie  normale (0.00, 0.00, 1.00)  x -1100..1100 y 0..900 z -1800..-1800
 -- 0 points où deux sols se chevauchent de peu
 -- 0 passages trop bas (sol + plafond à moins de 160 : Mario s'y coince)
 -- 0 sols ignorés par le moteur (il prend un sol plus bas : Mario passe à travers)

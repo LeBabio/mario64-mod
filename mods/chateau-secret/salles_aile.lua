@@ -5,6 +5,9 @@
 -- porte-casseroles sont des plateformes mobiles : GAUFRETTES, dans main.lua.)
 -- Bibliothèque : un coup sur le livre d'or fait sortir six livres du rayon (un escalier) pour 10 s ;
 -- l'échelle roulante (un poteau du jeu, qu'on grimpe) va et vient le long du mur ouest.
+-- Ces deux salles géantes (Mario minuscule) sont de petits niveaux (types_niveaux.lua) : on y entre par
+-- un mini-champignon caché dans la Cuisine et la Bibliothèque à taille normale (zones 6 et 7, derrière
+-- les portes de la Grande Galerie) ; une étoile ou une chute ramène dans la salle normale.
 
 local E_LIVRE_MARCHE = smlua_model_util_get_id("livre_marche_geo")
 local COL_LIVRE_MARCHE = smlua_collision_util_get("livre_marche_collision")
@@ -108,9 +111,17 @@ end
 
 local function livre_boucle(o)
     local k = o.oBehParams2ndByte
-    local x = MUR_EST + SORTIE * (1 - sortie_livre(k, get_global_timer()))
+    local e = sortie_livre(k, get_global_timer())
+    local x = MUR_EST + SORTIE * (1 - e)
     o.oVelX = x - o.oPosX
     o.oPosX = x
+    -- rangé, le livre est tout entier derrière le rayon : on ne le dessine pas (sa tranche, posée
+    -- pile sur le mur, clignotait au travers des livres peints)
+    if e <= 0 then
+        o.header.gfx.node.flags = o.header.gfx.node.flags | GRAPH_RENDER_INVISIBLE
+    else
+        o.header.gfx.node.flags = o.header.gfx.node.flags & ~GRAPH_RENDER_INVISIBLE
+    end
     load_object_collision_model()
 end
 
@@ -200,29 +211,166 @@ local function poser_bibliotheque()
     spawn_non_sync_object(id_bhvEchelle, E_ECHELLE, ECHELLE.x, ECHELLE.bas, z_echelle(get_global_timer()), nil)
 end
 
--- Lieux de passage (type « hub », types_niveaux.lua) : l'étoile ne fait pas sortir de la salle.
-local function etoiles_sans_sortie()
-    local o = obj_get_first_with_behavior_id(id_bhvStar)
-    while o ~= nil do
-        o.oInteractionSubtype = o.oInteractionSubtype | INT_SUBTYPE_NO_EXIT
-        o = obj_get_next_with_same_behavior_id(o)
+---------------------------------------------------------------------------
+-- La Cuisine et la Bibliothèque à taille normale (zones 6 et 7) : le mini-champignon
+---------------------------------------------------------------------------
+-- (valeurs de outils/generer_salle.py : CHAMPI_CUISINE, CHAMPI_BIBLIO, LIVRE_SECRET, PAN_BIBLIO)
+local E_CHAMPI = smlua_model_util_get_id("mini_champignon_geo")
+local E_PAN = smlua_model_util_get_id("porte_biblio_geo")
+local COL_PAN = smlua_collision_util_get("porte_biblio_collision")
+local CHAMPIS = { [6] = { x = 330, y = 420, z = -1730, vers = 2 }, [7] = { x = 1250, y = 20, z = -950, vers = 3 } }
+local LIVRE_SECRET = { x = 1040, y = 150, z = -1250 }
+local PAN = { x = 1040, y = 0, z = -800 }
+
+local function fichier() return get_current_save_file_num() - 1 end
+local function cle_secret() return "biblio_secret_" .. fichier() end
+local function secret_ouvert() return mod_storage_load(cle_secret()) == "1" end
+
+-- Le mini-champignon : il tourne sur lui-même et sautille un peu.
+local function champi_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.oDrawingDistance = 8000
+    o.oHomeY = o.oPosY
+end
+
+local function champi_boucle(o)
+    o.oFaceAngleYaw = (o.oFaceAngleYaw + 0x280) & 0xFFFF
+    o.oPosY = o.oHomeY + 4 + 4 * math.sin(o.oTimer * 0.12)
+    if o.oTimer % 45 == 0 then
+        spawn_non_sync_object(id_bhvSparkleSpawn, E_MODEL_SPARKLES, o.oPosX, o.oPosY + 20, o.oPosZ, nil)
     end
 end
+
+local id_bhvMiniChampi = hook_behavior(nil, OBJ_LIST_GENACTOR, true, champi_init, champi_boucle, "bhvChateauMiniChampi")
+
+-- Le pan de bibliothèque secret : il pivote sur sa charnière (vers la salle) une fois le livre doré frappé.
+local function pan_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.collisionData = COL_PAN
+    o.oCollisionDistance = 900
+    o.oDrawingDistance = 8000
+    o.oFaceAngleYaw = secret_ouvert() and 0x4000 or 0
+    o.oMoveAngleYaw = o.oFaceAngleYaw
+end
+
+local function pan_boucle(o)
+    local cible = secret_ouvert() and 0x4000 or 0
+    local d = math.max(-0x180, math.min(0x180, cible - o.oFaceAngleYaw))
+    o.oAngleVelYaw = d
+    o.oFaceAngleYaw = o.oFaceAngleYaw + d
+    o.oMoveAngleYaw = o.oFaceAngleYaw
+    load_object_collision_model()
+end
+
+local id_bhvPanBiblio = hook_behavior(nil, OBJ_LIST_SURFACE, true, pan_init, pan_boucle, "bhvChateauPanBiblio")
+
+-- Le livre doré qui dépasse du rayon (le modèle du livre d'or de la grande bibliothèque, en petit).
+local function livre_secret_init(o)
+    o.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE | OBJ_FLAG_ACTIVE_FROM_AFAR
+    o.oDrawingDistance = 8000
+    obj_scale(o, 0.3)
+end
+
+local function livre_secret_boucle(o)
+    local cible = LIVRE_SECRET.x + (secret_ouvert() and 15 or 0)
+    o.oPosX = o.oPosX + math.max(-2, math.min(2, cible - o.oPosX))
+end
+
+local id_bhvLivreSecret = hook_behavior(nil, OBJ_LIST_GENACTOR, true, livre_secret_init, livre_secret_boucle,
+    "bhvChateauLivreSecret")
+
+local function poser_salle_normale(zone)
+    local c = CHAMPIS[zone]
+    if obj_get_first_with_behavior_id(id_bhvMiniChampi) == nil then
+        spawn_non_sync_object(id_bhvMiniChampi, E_CHAMPI, c.x, c.y, c.z, nil)
+    end
+    if zone == 7 and obj_get_first_with_behavior_id(id_bhvPanBiblio) == nil then
+        spawn_non_sync_object(id_bhvPanBiblio, E_PAN, PAN.x, PAN.y, PAN.z, nil)
+        spawn_non_sync_object(id_bhvLivreSecret, E_LIVRE_OR, LIVRE_SECRET.x, LIVRE_SECRET.y, LIVRE_SECRET.z, nil)
+    end
+end
+
+-- Un coup sur le livre doré : le pan pivote (et reste ouvert pour toujours).
+local function livre_secret(m)
+    if secret_ouvert() or not COUPS[m.action] then return end
+    if math.abs(m.pos.x - LIVRE_SECRET.x) < 170 and math.abs(m.pos.z - LIVRE_SECRET.z) < 130
+        and m.pos.y > LIVRE_SECRET.y - 220 and m.pos.y < LIVRE_SECRET.y + 60 then
+        mod_storage_save(cle_secret(), "1")
+        play_sound(SOUND_GENERAL_OPEN_CHEST, m.marioObj.header.gfx.cameraToObject)
+        djui_popup_create("Un pan de la bibliothèque pivote...", 2)
+    end
+end
+
+-- Toucher le mini-champignon : Mario rapetisse (le plongeon commun des tableaux, main.lua) et se
+-- retrouve, minuscule, dans la version géante de la salle.
+local function champignon(m, zone)
+    if plongeon_en_cours() then return end
+    local o = obj_get_first_with_behavior_id(id_bhvMiniChampi)
+    if o == nil then return end
+    local dx, dz = m.pos.x - o.oPosX, m.pos.z - o.oPosZ
+    if dx * dx + dz * dz < 90 * 90 and m.pos.y > o.oHomeY - 100 and m.pos.y < o.oHomeY + 60 then
+        local vers = CHAMPIS[zone].vers
+        obj_mark_for_deletion(o)
+        djui_popup_create("Mario rapetisse !", 2)
+        plonger_dans(m, function() changer_zone(LEVEL_GALERIE, vers, 0x0A) end, 0x50, 0x90, 0xFF)
+    end
+end
+
+-- Au retour du niveau géant (étoile, chute ou « Quitter »), Mario reprend sa taille.
+local grandir = nil
+local zonePrecedente = nil
+local DUREE_GRANDIR = 24
+
+local function grandir_update(m)
+    if grandir == nil then return end
+    grandir = grandir + 1
+    local e = math.min(1, 0.1 + 0.9 * grandir / DUREE_GRANDIR)
+    m.squishTimer = 0xFF
+    vec3f_set(m.marioObj.header.gfx.scale, e, e, e)
+    if grandir % 3 == 0 then m.particleFlags = m.particleFlags | PARTICLE_SPARKLES end
+    if grandir >= DUREE_GRANDIR then
+        m.squishTimer = 0
+        vec3f_set(m.marioObj.header.gfx.scale, 1, 1, 1)
+        grandir = nil
+    end
+end
+
+hook_event(HOOK_ON_WARP, function(typeWarp, niv, zone)
+    if LEVEL_GALERIE ~= nil and niv == LEVEL_GALERIE and (zone == 6 or zone == 7) and zonePrecedente == zone - 4 then
+        grandir = 0
+    end
+end)
 
 hook_event(HOOK_MARIO_UPDATE, function(m)
     if m.playerIndex ~= 0 then return end
     local np = gNetworkPlayers[0]
     if LEVEL_GALERIE == nil or np.currLevelNum ~= LEVEL_GALERIE then
         livresT0 = nil
+        zonePrecedente = nil
         return
     end
-    if np.currAreaIndex == 2 or np.currAreaIndex == 3 then etoiles_sans_sortie() end
-    if np.currAreaIndex == 2 then
+    local zone = np.currAreaIndex
+    zonePrecedente = zone
+    grandir_update(m)
+    if zone == 2 then
         cuisine(m)
-    elseif np.currAreaIndex == 3 then
+    elseif zone == 3 then
         poser_bibliotheque()
         livres(m)
     else
         livresT0 = nil
     end
+    if zone == 6 or zone == 7 then
+        poser_salle_normale(zone)
+        if zone == 7 then livre_secret(m) end
+        champignon(m, zone)
+    end
 end)
+
+-- Pour les tests (mod séparé)
+_G.AileTests = {
+    secret_ouvert = secret_ouvert,
+    fermer_secret = function() mod_storage_save(cle_secret(), "0") end,
+    champignon = function() return obj_get_first_with_behavior_id(id_bhvMiniChampi) end,
+    pan = function() return obj_get_first_with_behavior_id(id_bhvPanBiblio) end,
+}

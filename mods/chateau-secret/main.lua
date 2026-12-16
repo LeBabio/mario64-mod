@@ -46,10 +46,12 @@ local PORTES_GALERIE = {}
 -- Salles de la galerie : nom affiché et étoile (bit du cours « Aquarium secret »).
 local SALLES = {
     [1] = { nom = "Grande Galerie" },
-    [2] = { nom = "La Cuisine du château",  etoile = 1 },
-    [3] = { nom = "La Bibliothèque",        etoile = 2 },
+    [2] = { nom = "La Cuisine, vue par une souris",  etoile = 1 },     -- (géante : le mini-champignon)
+    [3] = { nom = "La Bibliothèque, vue par une souris", etoile = 2 },
     [4] = { nom = "Labyrinthe aux secrets", etoile = 3 },
     [5] = { nom = "La Tour",                etoile = 4 },
+    [6] = { nom = "La Cuisine du château",  etoile = 1 },              -- (taille normale)
+    [7] = { nom = "La Bibliothèque",        etoile = 2 },
 }
 
 -- Nouveaux niveaux, dans les tableaux de la Grande Galerie (zone 1). On saute dans le tableau.
@@ -478,6 +480,7 @@ local function before_warp(destLevel, destArea, destWarpNode, arg)
         elseif sm ~= nil then dest = { LEVEL_VILLAGE, sm.zone or 3, sm.mort }        -- (sans perdre de vie)
         elseif niv == LEVEL_VILLAGE then dest = { LEVEL_VILLAGE, 1, 0x0A }
         elseif niv == LEVEL_ROUTE and zone == 3 then dest = { LEVEL_ROUTE, 2, 0x0B }    -- le Verger -> l'auberge
+        elseif niv == LEVEL_GALERIE and (zone == 2 or zone == 3) then dest = { LEVEL_GALERIE, zone + 4, 0x21 }  -- salle géante -> salle normale
         elseif niv == LEVEL_ROUTE then dest = { LEVEL_ROUTE, 1, 0x0A } end
         if dest ~= nil then
             -- (un warp normal ne sait pas charger un niveau de mod : DynOS prend la main, comme plus bas)
@@ -1531,7 +1534,11 @@ local function annoncer_salle(niv, zone)
         local s = SALLES[zone]
         local texte = s.nom
         if s.etoile then
-            annonce(s.nom, COURSE_SA, { s.etoile })
+            local extra = nil
+            if (zone == 6 or zone == 7) and not a_le_bit(save_file_get_star_flags(fichier(), COURSE_SA - 1), s.etoile) then
+                extra = "Quelque chose de tout petit se cache ici..."
+            end
+            annonce(s.nom, COURSE_SA, { s.etoile }, extra)
             return
         else
             texte = texte .. "\n" .. etoiles_galerie() .. " / 3 étoiles des salles trouvées\n(la Tour, à droite du hall, en cache une autre)"
@@ -1798,7 +1805,7 @@ end
 local function commande_aile(msg)
     local n = tonumber(msg)
     if n == nil or SALLES[n] == nil then
-        djui_chat_message_create("Utilisation : /aile 1 à 5  (1 galerie, 2 cuisine, 3 bibliothèque, 4 labyrinthe, 5 tour)")
+        djui_chat_message_create("Utilisation : /aile 1 à 7  (1 galerie, 2 cuisine géante, 3 bibliothèque géante, 4 labyrinthe, 5 tour, 6 cuisine, 7 bibliothèque)")
         return true
     end
     warp_to_warpnode(LEVEL_GALERIE, n, 0, 0x09)
@@ -1806,7 +1813,7 @@ local function commande_aile(msg)
 end
 
 hook_chat_command("secret", "[pos|go] Position de Mario, ou aller à la salle secrète", commande_secret)
-hook_chat_command("aile", "[1-5] Aller dans une salle de la nouvelle aile", commande_aile)
+hook_chat_command("aile", "[1-7] Aller dans une salle de la nouvelle aile", commande_aile)
 
 hook_chat_command("niveau", "[iles|glacier|bonbons|mine|fontaine] Aller dans un des nouveaux niveaux", function(msg)
     for _, tb in ipairs(TABLEAUX) do

@@ -1,13 +1,31 @@
 # La Cuisine et la Bibliothèque (salles de la Grande Galerie)
 
-Elles remplacent la salle de lave (porte de gauche, zone 2) et l'arène des Goombas (porte de droite,
-zone 3). Ce sont des lieux de type **hub** (lieux de passage) : une étoile ne fait pas sortir, une chute
-ramène simplement au sol de la salle. Une étoile chacune, aux mêmes places dans la sauvegarde
-(cours « Aquarium secret », bits 1 et 2) : les anciennes étoiles de ces salles restent comptées.
+Derrière les portes de gauche et de droite de la Grande Galerie, une **Cuisine** (zone 6) et une
+**Bibliothèque** (zone 7) à la taille de Mario. Dans chacune, un **mini-champignon** caché fait
+rapetisser Mario, qui tombe dans la même salle vue par une souris : la Cuisine géante (zone 2) et la
+Bibliothèque géante (zone 3). Ces deux salles géantes sont des **petits niveaux** (type bonus) : une
+étoile fait ressortir dans la salle normale (Mario reprend sa taille, menu de sauvegarde), une mort
+aussi, « Quitter le niveau » aussi. Une étoile chacune (cours « Aquarium secret », bits 1 et 2).
+
+## Les salles à taille normale
+
+- **Cuisine (zone 6)** : cuisinière (130 de haut) sur le mur ouest, étagère à épices en équerre (310)
+  dans le coin nord-ouest, buffet (420) contre le mur nord avec le bocal à cookies, table, chaises.
+  Le mini-champignon est sur le haut du buffet, derrière le bocal : cuisinière -> étagère -> buffet.
+  Quelques pièces montrent le chemin.
+- **Bibliothèque (zone 7)** : rayonnages (600) le long des murs, cheminée au nord, tables de lecture,
+  fauteuil, globe, échelle. Un **livre doré** dépasse du rayonnage est : un coup dessus fait pivoter
+  un pan de bibliothèque (ouvert pour toujours, mod_storage), qui découvre une niche dans le mur avec
+  le mini-champignon.
+- Les textures (carreaux, livres) y sont trois fois plus serrées que dans les salles géantes.
+
+## Les salles géantes
+
+On y arrive en tombant du plafond. Sur le mur sud, la porte de la Galerie, géante et fermée (décor).
 
 Coordonnées : x vers l'est, z vers le sud (la porte est au sud), y vers le haut. Mario mesure ~160.
 
-## La Cuisine du château (zone 2, porte de gauche) — « Le bocal à cookies »
+## La Cuisine géante (zone 2) — « Le bocal à cookies »
 
 Mario est minuscule dans une cuisine géante. Salle de 4 400 x 4 400, 2 700 de haut.
 Sol en carrelage, murs en faïence, plafond de bois.
@@ -30,7 +48,7 @@ la vapeur monte -> étagère -> poêle 1 -> poêle 2 (elle monte) -> buffet -> c
 Pas de raccourci : rien de haut près du buffet ni de l'étagère (pas de saut mural possible), la table
 est loin et basse (880).
 
-## La Bibliothèque (zone 3, porte de droite) — « Le plus haut rayon »
+## La Bibliothèque géante (zone 3) — « Le plus haut rayon »
 
 Salle de 3 600 x 4 600, 3 000 de haut. Tous les murs sont des rayonnages de livres géants. Parquet,
 tapis, tables de lecture. Deux livres volants (ceux du manoir de Boo) gardent les lieux.
@@ -57,3 +75,9 @@ tables (400) ; le bas de l'échelle est à 1 300.
   `GAUFRETTES` de `main.lua`), le livre-marche, le livre d'or, l'échelle (modèle) + un poteau du jeu
   (`bhvPoleGrabbing`) qui bouge avec elle.
 - Vapeur, livres et échelle : `salles_aile.lua`.
+- Salles normales : `cuisine_normale()` et `bibliotheque_normale()` (zones 6 et 7, `CHAMPI_*`,
+  `LIVRE_SECRET`, `PAN_BIBLIO`, `SORTIES_MINI`). Acteurs : `mini_champignon` (chapeau bleu à pois),
+  `porte_biblio` (le pan de bibliothèque qui pivote, avec collisions). Le rapetissement reprend le
+  plongeon des tableaux (`plonger_dans`, `main.lua`) puis `changer_zone` vers le noeud 0x0A de la
+  salle géante ; au retour (noeuds 0x20 étoile / 0x21 mort de la salle normale), Mario regrandit
+  (`salles_aile.lua`).

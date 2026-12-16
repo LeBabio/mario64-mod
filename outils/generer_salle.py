@@ -106,7 +106,8 @@ for _n in TEXTURES_MINE:
 # Les salles du château : textures dessinées, rangées avec la galerie (utilisables par tous les niveaux).
 for _n in ["c_pierre", "c_tour", "c_brique", "c_marbre", "c_tapis", "c_boiserie", "c_planches", "c_roche",
            "c_lave", "c_dalles", "c_haie", "c_sable", "c_vitrail", "c_carrelage", "c_faience", "c_fonte",
-           "c_plaque", "c_cuivre", "c_soupe", "c_verre", "c_livres", "c_parquet", "c_pages", "c_couverture"]:
+           "c_plaque", "c_cuivre", "c_soupe", "c_verre", "c_livres", "c_parquet", "c_pages", "c_couverture",
+           "c_champi", "c_champi_pied"]:
     TEXTURES_PERSO[_n] = ("levels/galerie/%s.rgba16" % _n, 64, 64)
 # Textures des acteurs (dans actors/<acteur>/) : nom -> (acteur, fichier sans .png, largeur, hauteur)
 TEXTURES_ACTEURS = {
@@ -138,6 +139,10 @@ TEXTURES_ACTEURS = {
     "act_livre_or_pages": ("livre_or", "c_pages.rgba16", 64, 64),
     "act_echelle_bois": ("echelle", "c_boiserie.rgba16", 64, 64),
     "act_echelle_cuivre": ("echelle", "c_cuivre.rgba16", 64, 64),
+    "act_champi":     ("mini_champignon", "c_champi.rgba16", 64, 64),
+    "act_champi_pied": ("mini_champignon", "c_champi_pied.rgba16", 64, 64),
+    "act_biblio_livres": ("porte_biblio", "c_livres.rgba16", 64, 64),
+    "act_biblio_bois":   ("porte_biblio", "c_boiserie.rgba16", 64, 64),
     "act_plaque_1":  ("plaque_1", "plaque_1.rgba16", 64, 32),
     "act_plaque_15": ("plaque_15", "plaque_15.rgba16", 64, 32),
     "act_plaque_30": ("plaque_30", "plaque_30.rgba16", 64, 32),
@@ -362,6 +367,13 @@ def bloc(x0, x1, y0, y1, z0, z1, texture=None, dessous=False, surface="SURFACE_D
 def non_solide(quads):
     for q in quads:
         q.solide = False
+    return quads
+
+
+def densifier(quads, f=3):
+    """Texture f fois plus serrée (les salles à taille normale : carreaux, livres... à l'échelle de Mario)."""
+    for q in quads:
+        q.uv = [(int(st[0] * f), int(st[1] * f)) for st in (_uv(p, q.normale, verifier=False) for p in q.coins)]
     return quads
 
 
@@ -1002,6 +1014,14 @@ MEZZ_H, MEZZ_Z1 = 1250, -3500                           # la mezzanine (dessus)
 LIVRES_MARCHES = [(200 + 180 * k, -1100 - 440 * k) for k in range(6)]   # (dessus, z) des livres qui sortent
 ECHELLE_X, ECHELLE_BAS, ECHELLE_HAUT, ECHELLE_Z = -1680, 1300, 2650, (-3750, -1150)
 RAYON_H, RAYON_X1, RAYON_Z = 2680, -1400, (-1000, -150)  # le plus haut rayon
+# La Cuisine et la Bibliothèque à taille normale (zones 6 et 7) : on y entre par les portes de la Grande
+# Galerie ; un mini-champignon caché fait rapetisser Mario, qui se retrouve dans la version géante (zones
+# 2 et 3, petits niveaux). salles_aile.lua reprend ces valeurs.
+CHAMPI_CUISINE = (330, 420, -1730)          # sur le haut du buffet, derrière le bocal
+CHAMPI_BIBLIO = (1250, 20, -950)             # dans la niche secrète, derrière le pan de bibliothèque
+LIVRE_SECRET = (1040, 150, -1250)           # le livre doré qui dépasse du rayon (on le frappe)
+PAN_BIBLIO = (1040, 0, -800)                # la charnière du pan de bibliothèque secret
+SORTIES_MINI = {6: (300, 0, -1250, 180), 7: (760, 0, -1250, 270)}   # retour du niveau géant (étoile, chute)
 
 
 def galerie():
@@ -1043,7 +1063,8 @@ def galerie():
     # Mario minuscule dans une cuisine géante : cuisinière (plaques brûlantes), marmites dont la
     # vapeur porte vers le haut (salles_aile.lua), étagère à épices, poêles suspendues (plateformes
     # mobiles, GAUFRETTES de main.lua), buffet, et le bocal à cookies où est l'étoile.
-    cuisine = Zone(2, spawn=(0, 0, 300, 180), ambiante=(0x78, 0x70, 0x66))
+    cuisine = Zone(2, spawn=(0, 0, 300, 180), ambiante=(0x78, 0x70, 0x66), warps_defaut=False)
+    sortie_mini(L, cuisine, 6)
     cuisine.quads += piece(CU_X0, CU_X1, 0, 2700, CU_Z0, 600, ouvertures=[("S", 0, 0)],
                            tex_sol="c_carrelage", tex_mur="c_faience", tex_plafond="c_boiserie")
     # la cuisinière : fonte, porte du four (décor), barre de cuivre
@@ -1105,8 +1126,7 @@ def galerie():
     cuisine.quads += prisme(1050, -400, 170, 0, 220, "c_tapis", cote="c_boiserie")    # le tabouret
     cuisine.quads += prisme(1300, -1600, 300, TABLE_H, TABLE_H + 25, "c_faience")    # l'assiette
     cuisine.quads += bloc(1200, 1450, TABLE_H + 25, TABLE_H + 230, -1700, -1450, "b_creme", tex_cote="b_genoise")  # le gâteau
-    cuisine.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
-    relier(L, hub, 0x0B, cuisine, 0x0A)
+    cuisine.quads += porte_geante(600)
     for zc in (300, 0, -300):
         cuisine.objets.append(obj("E_MODEL_YELLOW_COIN", -700, 60, zc, "bhvYellowCoin"))
     for zc in (-1180, -2030, -2850):                       # entre les plaques, sur la fonte
@@ -1129,7 +1149,9 @@ def galerie():
     # Des rayonnages géants. Le livre d'or (mur est) fait sortir un escalier de livres pour 10 s
     # (salles_aile.lua) jusqu'à la mezzanine ; l'échelle roulante (mur ouest) emporte Mario jusqu'au
     # plus haut rayon, où est l'étoile.
-    biblio = Zone(3, spawn=(0, 0, 300, 180), ambiante=(0x70, 0x64, 0x58), diffuse=(0xFF, 0xE8, 0xC8))
+    biblio = Zone(3, spawn=(0, 0, 300, 180), ambiante=(0x70, 0x64, 0x58), diffuse=(0xFF, 0xE8, 0xC8),
+                  warps_defaut=False)
+    sortie_mini(L, biblio, 7)
     biblio.quads += piece(-BI_X, BI_X, 0, 3300, BI_Z0, 600, ouvertures=[("S", 0, 0)],
                           tex_sol="c_parquet", tex_mur="c_livres", tex_plafond="c_boiserie")
     biblio.quads += bloc(-500, 500, 0, 15, -3300, 300, "c_tapis")
@@ -1150,8 +1172,7 @@ def galerie():
                          tex_cote="c_boiserie", dessous=True)
     biblio.quads += bloc(-BI_X + 40, -BI_X + 200, RAYON_H, RAYON_H + 120, -600, -400, "c_boiserie")
     biblio.quads += non_solide(bloc(-BI_X + 30, -BI_X + 210, RAYON_H + 120, RAYON_H + 140, -650, -350, "c_pages"))
-    biblio.porte("S", 0, 0, 600, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
-    relier(L, hub, 0x0C, biblio, 0x0A)
+    biblio.quads += porte_geante(600)
     for (x, z) in ((-800, -1500), (-800, -2100), (800, -1500), (800, -2100)):
         biblio.objets.append(obj("E_MODEL_YELLOW_COIN", x, 460, z, "bhvYellowCoin"))
     for zc in (200, -400, -1000):
@@ -1255,7 +1276,159 @@ def galerie():
         obj("E_MODEL_STAR", 0, 3650, 0, "bhvStar", 4 << 24),
     ]
 
-    ecrire_niveau("galerie", L, [hub, cuisine, biblio, laby, tour])
+    cuisine_n = cuisine_normale()
+    relier(L, hub, 0x0B, cuisine_n, 0x0A)
+    biblio_n = bibliotheque_normale()
+    relier(L, hub, 0x0C, biblio_n, 0x0A)
+    for (z, n) in ((cuisine_n, 6), (biblio_n, 7)):
+        x, y, zz, a = SORTIES_MINI[n]
+        for (noeud, comportement) in ((0x20, "bhvPaintingStarCollectWarp"), (0x21, "bhvPaintingDeathWarp")):
+            z.warps.append("WARP_NODE(0x%02X, %s, 0x%02X, 0x%02X, WARP_NO_CHECKPOINT)," % (noeud, numero(L), n, noeud))
+            z.objets.append(obj("MODEL_NONE", x, y, zz, comportement, noeud << 16, a))
+
+    ecrire_niveau("galerie", L, [hub, cuisine, biblio, laby, tour, cuisine_n, biblio_n])
+
+
+def sortie_mini(L, zone, vers):
+    """Le niveau géant (Mario minuscule) : arrivée en tombant du ciel (0x0A, après le mini-champignon),
+    et sortie après une étoile (0xF0) ou une chute (0xF1) dans la salle à taille normale."""
+    n = numero(L)
+    zone.warps += ["WARP_NODE(0xF0, %s, 0x%02X, 0x20, WARP_NO_CHECKPOINT)," % (n, vers),
+                   "WARP_NODE(0xF1, %s, 0x%02X, 0x21, WARP_NO_CHECKPOINT)," % (n, vers),
+                   "WARP_NODE(0x0A, %s, 0x%02X, 0x0A, WARP_NO_CHECKPOINT)," % (n, zone.index)]
+    zone.objets.append(obj("MODEL_NONE", 0, 900, -300, "bhvSpinAirborneWarp", 0x0A << 16, 180))
+
+
+def porte_geante(z_mur):
+    """Une porte de la Grande Galerie vue par un Mario minuscule (décor contre le mur sud) : battants de
+    bois, encadrement de pierre, poignée de cuivre."""
+    q = non_solide(bloc(-750, 750, 0, 2400, z_mur - 40, z_mur, "c_boiserie"))
+    q += non_solide(bloc(-900, -750, 0, 2550, z_mur - 60, z_mur, TEX["encadrement"]))
+    q += non_solide(bloc(750, 900, 0, 2550, z_mur - 60, z_mur, TEX["encadrement"]))
+    q += non_solide(bloc(-750, 750, 2400, 2550, z_mur - 60, z_mur, TEX["encadrement"]))
+    q += non_solide(bloc(-12, 12, 0, 2400, z_mur - 46, z_mur - 40, "c_planches"))     # la fente entre les battants
+    q += non_solide(prisme(-200, z_mur - 90, 60, 1050, 1120, "c_cuivre", n=12, dessous=True))
+    # (un prisme vertical sert de bouton : on le couche contre la porte)
+    return [qq for qq in q if not (qq.normale == (0, 0, 1))]      # le dos, contre le mur, ne se voit pas
+
+
+def cuisine_normale():
+    """La Cuisine du château à taille normale (zone 6) : la même cuisine que la version géante, vue
+    par un Mario de taille normale. Le mini-champignon est caché sur le haut du buffet : on y monte
+    par la cuisinière, puis l'étagère à épices (en équerre dans le coin nord-ouest)."""
+    z = Zone(6, spawn=(0, 0, 200, 180), ambiante=(0x78, 0x70, 0x66))
+    z.quads += densifier(piece(-1100, 1100, 0, 800, -1800, 400, ouvertures=[("S", 0, 0)],
+                               tex_sol="c_carrelage", tex_mur="c_faience", tex_plafond="c_boiserie"))
+    # la cuisinière (mur ouest), sa porte de four, ses trois plaques et deux marmites
+    z.quads += bloc(-1100, -850, 0, 130, -1350, -350, "c_fonte")
+    four = non_solide(rect("x", -848, -1150, -550, 20, 105, (1, 0, 0), "c_verre"))
+    for qq in four:
+        qq.sombre = True
+    z.quads += four
+    z.quads += non_solide(bloc(-850, -838, 108, 116, -1120, -580, "c_cuivre"))        # la barre du four
+    for zc in (-550, -850, -1150):
+        z.quads += non_solide(prisme(-975, zc, 58, 130, 134, "c_plaque", cote="c_fonte", image_dessus=True))
+    for zc in (-850, -1150):
+        z.quads += prisme(-975, zc, 48, 130, 200, "c_soupe", cote="c_cuivre")
+        for sz in (-1, 1):
+            z.quads += non_solide(bloc(-985, -965, 180, 190, zc + sz * 48 - (14 if sz < 0 else 0),
+                                       zc + sz * 48 + (14 if sz > 0 else 0), "c_cuivre"))
+    # l'étagère à épices, en équerre : le long du mur ouest puis du mur nord, jusqu'au buffet
+    z.quads += bloc(-1100, -940, 290, 310, -1800, -1400, "c_planches", tex_cote="c_boiserie", dessous=True)
+    z.quads += bloc(-940, -420, 290, 310, -1800, -1640, "c_planches", tex_cote="c_boiserie", dessous=True)
+    for (zc, h) in ((-1450, 50), (-1560, 40)):                           # deux pots d'épices
+        z.quads += bloc(-1100, -1060, 310, 310 + h, zc - 22, zc + 22, "c_cuivre", tex_cote="c_verre")
+    for xc in (-1000, -600):                                              # consoles (décor)
+        z.quads += non_solide(bloc(xc - 10, xc + 10, 200, 290, -1800, -1770, "c_boiserie", dessous=True))
+    # le porte-casseroles au-dessus de l'étagère, et deux petites poêles (décor)
+    z.quads += non_solide(bloc(-1000, -480, 640, 650, -1790, -1780, "c_cuivre", dessous=True))
+    for xc in (-860, -620):
+        z.quads += non_solide(bloc(xc - 2, xc + 2, 560, 640, -1787, -1783, "c_cuivre"))
+        z.quads += non_solide(prisme(xc, -1745, 40, 548, 560, "c_fonte", cote="c_cuivre", dessous=True))
+    # le buffet et ses vitrines, avec le bocal à cookies sur le dessus
+    z.quads += bloc(-400, 400, 0, 420, -1800, -1550, "c_planches", tex_cote="c_boiserie")
+    for xc in (-200, 200):
+        z.quads += non_solide(rect("z", -1548, xc - 150, xc + 150, 200, 390, (0, 0, 1), "c_verre"))
+        z.quads += non_solide(bloc(xc - 160, xc + 160, 90, 100, -1550, -1545, "c_cuivre"))
+    z.quads += prisme(150, -1675, 45, 420, 500, "c_cuivre", cote="c_verre")      # le bocal à cookies
+    z.quads += non_solide(prisme(150, -1675, 12, 500, 515, "c_cuivre"))
+    # la table (une nappe jusqu'au sol), deux chaises et un tabouret
+    z.quads += bloc(350, 950, 0, 100, -1050, -350, "c_planches", tex_cote="c_tapis")
+    z.quads += prisme(650, -700, 70, 100, 104, "c_faience")                          # l'assiette
+    z.quads += bloc(610, 690, 104, 150, -740, -660, "b_creme", tex_cote="b_genoise")  # une part de gâteau
+    for (xc, zc, dos) in ((650, -250, 1), (650, -1150, -1)):
+        z.quads += bloc(xc - 90, xc + 90, 0, 60, zc - 80, zc + 80, "c_planches", tex_cote="c_boiserie")
+        zd = zc + dos * 80
+        z.quads += bloc(xc - 90, xc + 90, 60, 200, min(zd, zd - dos * 30), max(zd, zd - dos * 30), "c_boiserie")
+    z.quads += prisme(180, -250, 55, 0, 70, "c_tapis", cote="c_boiserie")             # le tabouret
+    # une fenêtre (mur est)
+    FEN = TEX["fenetre"]
+    z.quads.append(Quad([(1098, 250, -1000), (1098, 250, -600), (1098, 650, -600), (1098, 650, -1000)],
+                        (-1, 0, 0), FEN, uv=[(0, 4096), (2048, 4096), (2048, 0), (0, 0)], solide=False))
+    z.quads += bloc(1070, 1100, 230, 250, -1030, -570, TEX["encadrement"], dessous=True)
+    z.porte("S", 0, 0, 400, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
+    # quelques pièces : elles montrent le chemin vers le haut du buffet
+    for zc in (-1000, -700):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", -1040, 190, zc, "bhvYellowCoin"))
+    for (x, zc) in ((-1020, -1500), (-800, -1720), (-560, -1720)):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", x, 370, zc, "bhvYellowCoin"))
+    for x in (-400, 0, 400):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", x, 60, 0, "bhvYellowCoin"))
+    return z
+
+
+def bibliotheque_normale():
+    """La Bibliothèque à taille normale (zone 7). Des rayonnages le long des murs, une cheminée, deux
+    tables de lecture. Un livre doré dépasse d'un rayon (mur est) : un coup dessus fait pivoter un pan
+    de bibliothèque, qui découvre une niche où attend le mini-champignon (salles_aile.lua)."""
+    z = Zone(7, spawn=(0, 0, 200, 180), ambiante=(0x70, 0x64, 0x58), diffuse=(0xFF, 0xE8, 0xC8))
+    px, py, pz = CHAMPI_BIBLIO
+    z.quads += piece(-1100, 1100, 0, 900, -1800, 400, ouvertures=[("S", 0, 0), ("E", -950, 0, 300, 420, 320, True)],
+                     tex_sol="c_parquet", tex_mur="c_boiserie", tex_plafond="c_boiserie")
+    z.quads += bloc(px - 60, px + 60, 0, py, pz - 60, pz + 60, "c_couverture", tex_cote="c_pages")   # le socle
+
+    def rayonnage(x0, x1, z0, z1, face):
+        q = bloc(x0, x1, 0, 600, z0, z1, "c_planches", tex_cote="c_boiserie")
+        for qq in q:
+            if qq.normale == face:
+                qq.texture = "c_livres"
+        return densifier(q, 3)
+
+    # rayonnages : mur nord (de part et d'autre de la cheminée), murs ouest et est (le pan secret à part)
+    z.quads += rayonnage(-1100, -360, -1800, -1740, (0, 0, 1))
+    z.quads += rayonnage(360, 1100, -1800, -1740, (0, 0, 1))
+    z.quads += rayonnage(-1100, -1040, -1738, -200, (1, 0, 0))
+    z.quads += rayonnage(1040, 1100, -1738, -1102, (-1, 0, 0))
+    z.quads += rayonnage(1040, 1100, -798, -200, (-1, 0, 0))
+    # la cheminée (mur nord) : manteau de pierre, foyer sombre, braises
+    PI = TEX["encadrement"]
+    z.quads += bloc(-360, -260, 0, 300, -1800, -1700, PI)
+    z.quads += bloc(260, 360, 0, 300, -1800, -1700, PI)
+    z.quads += bloc(-380, 380, 300, 340, -1800, -1680, PI, dessous=True)
+    z.quads += bloc(-260, 260, 0, 20, -1800, -1700, PI)
+    fond = non_solide(rect("z", -1798, -260, 260, 20, 300, (0, 0, 1), "c_fonte"))
+    for qq in fond:
+        qq.sombre = True
+    z.quads += fond
+    z.objets.append(obj("E_MODEL_RED_FLAME", 0, 20, -1760, "bhvFlame"))
+    # deux tables de lecture (pleines) et leurs livres, un fauteuil près du feu, un globe
+    for xc in (-450, 450):
+        z.quads += bloc(xc - 220, xc + 220, 0, 100, -1000, -650, "c_planches", tex_cote="c_boiserie")
+        z.quads += bloc(xc - 60, xc + 60, 100, 130, -880, -780, "c_couverture", tex_cote="c_pages")
+    z.quads += bloc(-700, -520, 0, 60, -1450, -1270, "c_tapis", tex_cote="c_tapis")         # le fauteuil
+    z.quads += bloc(-700, -520, 60, 200, -1450, -1420, "c_tapis")
+    z.quads += prisme(-800, -300, 30, 0, 90, "c_boiserie")                                 # le globe
+    z.quads += prisme(-800, -300, 70, 90, 210, "c_verre", cote="c_cuivre")
+    z.quads += densifier(bloc(-450, 450, 0, 6, -1500, 100, "c_tapis"), 2)                   # le tapis
+    # l'échelle de bibliothèque, appuyée au rayonnage ouest (décor)
+    for zc in (-1350, -1150):
+        z.quads += non_solide(bloc(-1040, -1020, 0, 620, zc - 10, zc + 10, "c_boiserie"))
+    for y in range(80, 600, 90):
+        z.quads += non_solide(bloc(-1036, -1024, y, y + 10, -1340, -1160, "c_cuivre"))
+    z.porte("S", 0, 0, 400, 0x0A, "E_MODEL_CASTLE_CASTLE_DOOR", vers_salle=False)
+    for (x, zc) in ((-450, -830), (450, -830), (0, -300), (0, -1300)):
+        z.objets.append(obj("E_MODEL_YELLOW_COIN", x, 160 if abs(x) > 100 else 60, zc, "bhvYellowCoin"))
+    return z
 
 
 def sortie_vers_tableau(zone, noeud_etoile, noeud_mort):
@@ -3962,9 +4135,17 @@ def acteurs_aile():
     _copier_textures_acteur("echelle", ["levels/galerie/c_boiserie.rgba16.png", "levels/galerie/c_cuivre.rgba16.png"])
     # la poêle : un disque de fonte (dessus à 0), fond de cuivre, un manche (décor) vers +x, la chaîne
     q = prisme(0, 0, 180, -40, 0, "act_poele_fonte", cote="act_poele_cuivre", n=16, dessous=True)
-    q += prisme(0, 0, 180, 0, 30, "act_poele_cuivre", n=16)[8:]         # le rebord (côtés seulement)
-    for qq in q[-16:]:
-        qq.solide = False
+    # le rebord : ses côtés vus de dehors ET de dedans (avant, vu d'au-dessus, le rebord du fond
+    # disparaissait : une seule face), et un anneau de cuivre sur le dessus
+    rebord = prisme(0, 0, 180, 0, 30, "act_poele_cuivre", n=16)[8:]
+    rebord += [Quad(list(qq.coins), (-qq.normale[0], 0, -qq.normale[2]), "act_poele_cuivre", uv=None)
+               for qq in prisme(0, 0, 165, 0, 30, "act_poele_cuivre", n=16)[8:]]
+    ext, inte = polygone(0, 0, 180, 16), polygone(0, 0, 165, 16)
+    for i in range(16):
+        a, b, c, d = ext[i], ext[(i + 1) % 16], inte[(i + 1) % 16], inte[i]
+        rebord.append(Quad([(a[0], 30, a[1]), (b[0], 30, b[1]), (c[0], 30, c[1]), (d[0], 30, d[1])], (0, 1, 0),
+                           "act_poele_cuivre"))
+    q += non_solide(rebord)
     q += non_solide(bloc(170, 420, -10, 20, -25, 25, "act_poele_fonte", dessous=True))
     q += non_solide(bloc(-8, 8, 30, 900, -8, 8, "act_poele_cuivre"))    # la chaîne, jusqu'au porte-casseroles
     ecrire_acteur("poele", q, rayon=1000)
@@ -3991,6 +4172,24 @@ def acteurs_aile():
     for zc in (-110, 110):
         q += non_solide(prisme(-80, zc, 30, H + 30, H + 70, "act_echelle_cuivre", n=8, dessous=True))
     ecrire_acteur("echelle", q, rayon=1600)
+    # le mini-champignon (Cuisine et Bibliothèque à taille normale) : pied crème, chapeau bleu à pois.
+    # Origine : au sol, au milieu. Il fait rapetisser Mario (salles_aile.lua).
+    _copier_textures_acteur("mini_champignon", ["levels/galerie/c_champi.rgba16.png",
+                                                "levels/galerie/c_champi_pied.rgba16.png"])
+    q = prisme(0, 0, 13, 0, 22, "act_champi_pied", n=8)
+    q += prisme(0, 0, 30, 20, 30, "act_champi", n=12, dessous=True, image_dessus=True)
+    q += prisme(0, 0, 22, 30, 38, "act_champi", n=12, image_dessus=True)
+    q += prisme(0, 0, 11, 38, 42, "act_champi", n=12, image_dessus=True)
+    ecrire_acteur("mini_champignon", non_solide(q), rayon=300)
+    # le pan de bibliothèque secret (Bibliothèque à taille normale) : charnière à l'origine, le pan
+    # va de z = -300 à 0, son dos contre le mur (+x) ; la façade (x = 0) montre des livres.
+    _copier_textures_acteur("porte_biblio", ["levels/galerie/c_livres.rgba16.png", "levels/galerie/c_boiserie.rgba16.png"])
+    q = bloc(0, 60, 0, 600, -300, 0, "act_biblio_bois", dessous=True)
+    for qq in q:
+        if qq.normale == (-1, 0, 0):
+            qq.texture = "act_biblio_livres"
+    densifier(q, 3)
+    ecrire_acteur("porte_biblio", q, rayon=800)
 
 
 def acteurs():
