@@ -86,9 +86,19 @@ def pointe(cx, cz, demi, y0, y1, tex):
 
 
 def terrain(z):
-    xs = sorted(set(range(-XB, XB + 1, 500)))
-    zs = sorted(set(range(-15000, 13201, 600)) | {13200})
-    z.quads += relief(xs, zs, hauteur, lambda x, zz: True, R("herbe"), raide=R("falaise"), seuil=0.72)
+    # (mailles plus fines autour du lac : une rive ronde ; et une bande de 600 pour le chemin de terre)
+    xs = sorted(set(range(-XB, -4500, 500)) | set(range(-4500, 4501, 300)) | set(range(5000, XB + 1, 500)))
+    zs = sorted(set(range(-15000, -4500, 600)) | set(range(-4500, 4501, 300)) | set(range(5100, 13201, 600)) | {13200})
+    q = relief(xs, zs, hauteur, lambda x, zz: True, R("herbe"), raide=R("falaise"), seuil=0.72)
+    for qq in q:
+        cx = sum(c[0] for c in qq.coins) / 4
+        cz = sum(c[2] for c in qq.coins) / 4
+        r = math.hypot(cx, cz)
+        route = abs(cx) < 300 and (cz > 4100 or cz < -4100)                  # la route
+        rive = r > 4000 and r < 4700 and cx < 0                               # elle contourne le lac par l'ouest
+        if qq.texture == R("herbe") and (route or rive or r < 4000):          # (et le fond du lac)
+            qq.texture = R("chemin")
+    z.quads += q
     for (pts, n) in ((((-XB, -500, -15000), (-XB, -500, 13200), (-XB, 9000, 13200), (-XB, 9000, -15000)), (1, 0, 0)),
                      (((XB, -500, -15000), (XB, -500, 13200), (XB, 9000, 13200), (XB, 9000, -15000)), (-1, 0, 0)),
                      (((-XB, -500, 13150), (XB, -500, 13150), (XB, 9000, 13150), (-XB, 9000, 13150)), (0, 0, -1)),
