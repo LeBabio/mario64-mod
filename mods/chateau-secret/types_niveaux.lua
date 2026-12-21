@@ -33,6 +33,7 @@ local function construire()
         [LEVEL_SALLE_SECRETE] = "hub",
         [LEVEL_ROUTE] = { [3] = "bonus", defaut = "hub" },      -- zone 3 : le Verger Volant
         [LEVEL_VILLAGE] = "hub",
+        [LEVEL_VALLEE] = "hub",
         [LEVEL_MINE] = "niveau",
         [LEVEL_BONBONS] = "niveau",
         [LEVEL_FETE] = "niveau",

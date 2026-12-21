@@ -418,7 +418,7 @@ local DIALOGUES = {
     { DIALOG_143, "Course sur les toits !\nReste immobile sur la\ndalle au fanion : le\nchrono part. Rejoins le\ntoit plat de la tour, au\nnord-ouest, en moins de\n1 min 15 !" },
     { DIALOG_144, "Je suis Pipo ! Mes 5\ncopains se sont caches\ndans le bourg. Tu les\nretrouves tous ? Il y en\na un sur l'ilot du lac,\net un tout la-haut..." },
     { DIALOG_145, "Bienvenue a Bourg-\nChampignon ! La porte du\nsud ramene a la Grand-\nRoute. La mairie est au\nnord de la place, le\nclocher au nord-est." },
-    { DIALOG_146, "La porte du nord reste\nfermee : la route des\nmontagnes n'est pas\nsure. Monte plutot sur\nles remparts, par la\nrampe du sud-ouest !" },
+    { DIALOG_146, "La porte du nord est\nouverte ! Elle mene a la\nVallee du Miroir. Le lac\ny est si calme qu'on y\nvoit un clocher a\nl'envers... On dit meme\nqu'on peut y entrer !" },
     { DIALOG_147, "Ca ne mord pas... Un\npetit pingouin s'est\nperdu, tout en haut des\nterrasses. Sa maman\nl'attend au bout du\nponton du sud." },
     { DIALOG_148, "Il fait bon sur les\ntoits ! D'ici on voit le\nmoulin a eau : ses aubes\nmontent jusqu'a la\nlucarne du grenier..." },
     { DIALOG_149, "Bienvenue a la mairie !\nTrois tableaux viennent\nd'arriver : l'un ramene\nau chateau de Peach,\nl'autre mene a la Fete\nForaine, et le dernier...\non s'y perd ! Saute\ndedans pour y entrer." },

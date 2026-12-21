@@ -17,7 +17,7 @@ niveau, le demander.** Quand une modification touche à ces règles, demander au
 
 | Type | Lieux | Ce qu'on attend |
 |---|---|---|
-| **hub** | la nouvelle aile (annexes), la Grand-Route, la route du château, Bourg-Champignon (et la Grande Galerie, la salle secrète) | Lieux de passage. Une étoile ne fait pas sortir. Une chute ramène au début du lieu. Étoile des 100 pièces seulement à la Grand-Route et au Bourg. |
+| **hub** | la nouvelle aile (annexes), la Grand-Route, la route du château, Bourg-Champignon, la Vallée du Miroir (et la Grande Galerie, la salle secrète) | Lieux de passage. Une étoile ne fait pas sortir. Une chute ramène au début du lieu. Étoile des 100 pièces seulement à la Grand-Route et au Bourg. |
 | **niveau** (vrai niveau) | Mine de Cristal, Collines Sucrées, Fête Foraine, Galerie sans fin, Trois Époques, Coulisses | Derrière un tableau, **comme le jeu d'origine** : étoile des **100 pièces**, qui **ne fait pas sortir** (on reste dans le niveau) ; pièces gardées dans **tout** le niveau (changer de zone avec `changer_zone`, jamais `warp_to_warpnode` dans le même niveau : il recharge le niveau et remet les pièces à zéro) ; une étoile fait **ressortir du tableau** (Mario saute hors du tableau, menu de sauvegarde) ; une chute **tue** (une vie en moins, Mario ressort à plat ventre devant le tableau) ; « Quitter le niveau » : ressort à plat ventre, sans perdre de vie. Environ 7 étoiles (6 + les 100 pièces). |
 | **bonus** (petit niveau) | les tableaux du château (Îles, Glacier...), la fontaine, le Verger Volant, la Nuit étoilée, la Mer de nuages, la Cuisine et la Bibliothèque géantes (zones 2 et 3 de la Galerie, par le mini-champignon des salles normales, zones 6 et 7) | Un vrai niveau en miniature : une étoile fait sortir, une chute tue. Pas d'étoile des 100 pièces. **Exception : la Mer de nuages**, où une chute ramène devant le tableau sans mourir. |
 
@@ -55,4 +55,6 @@ les étoiles du labyrinthe et de la Tour font encore sortir (vers le hall).
 `docs/idees_niveaux.md` : concepts gardés pour les prochains niveaux (préférés du joueur : Deux Époques,
 Reflet, Rêve, Coulisses, Livre animé), et le 4ᵉ tableau de la mairie voilé qui se peint au fil des
 étoiles du mod. Les Trois Époques (ex-Deux Époques, le 4ᵉ tableau) : `docs/trois_epoques_conception.md`.
-Les Coulisses (fait) : `docs/coulisses_conception.md`. Carnet du mod : bits 13 à 29 pris (6 à 12 à éviter).
+Les Coulisses (fait) : `docs/coulisses_conception.md`. Carnet du mod : bits 13 à 34 pris (6 à 12 à éviter ; entiers de 64 bits, donc libre jusqu'à 62).
+La Vallée du Miroir (niveau 66, `voyage_vallee.lua`, derrière la porte du nord du Bourg) et la suite proposée :
+`docs/vallee_miroir_conception.md`. Son type (hub) a été choisi sans demande précise : à confirmer.

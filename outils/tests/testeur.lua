@@ -17,6 +17,7 @@ LEVEL_NUIT = 62
 LEVEL_NUAGES = 63
 LEVEL_EPOQUES = 64
 LEVEL_COULISSES = 65
+LEVEL_VALLEE = 66
 
 local function log(msg)
     print("TEST: " .. msg)
@@ -1991,7 +1992,7 @@ ajouter("epoques : il manque des etoiles du mod, le tableau est voile (des morce
         local n, nb = ET().du_mod()
         log(string.format("  (etoiles du mod : %d / %d, morceaux du voile : %d)", n, nb, #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo")))
         -- 81 étoiles du mod, moins les 7 des Époques
-        return nb == 74 and not ET().ouvert() and #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo") > 0
+        return nb == 79 and not ET().ouvert() and #objets_modele(OBJ_LIST_DEFAULT, "voile_tableau_geo") > 0
     end, 120)
 ajouter("epoques : le tableau voile repousse Mario", function() return placer(1740, 400, 700, 0x4000, ACT_FREEFALL) end,
     function() return timer > 90 and dans_village(3)() and gMarioStates[0].pos.x < 1700 end, 200)
@@ -2104,6 +2105,46 @@ ajouter("epoques : les 7 etoiles au carnet (bits 16 a 22)", function() return tr
 retour_epoques("pour quitter", AGE_OR)
 ajouter("epoques : Start > Quitter le niveau -> devant le tableau", function()
         level_trigger_warp(gMarioStates[0], WARP_OP_EXIT); return true end, function() return devant_tableau_epoques() and timer > 120 end, 600)
+
+-- La Vallée du Miroir (niveau 66) : positions dans donnees_vallee.lua (VALLEE_DONNEES). Un hub : on y reste.
+local DVAL = VALLEE_DONNEES
+local VT = function() return _G.ValleeTests end
+local function dans_vallee() return dans(LEVEL_VALLEE, 1)() end
+local function etoile_vallee(nom, idx)
+    local e = DVAL.etoiles[idx]
+    ajouter("vallee : etoile " .. nom .. ", sans sortir", function()
+            retenir_compteur(); return placer(e[1], e[2] + (idx == 0 and 0 or 100), e[3], 0, idx == 0 and ACT_WATER_IDLE or ACT_FREEFALL) end,
+        function()
+            aller_etoile_apparue()
+            return gMarioStates[0].numStars == compteurAvant + 1 and dans_vallee() and timer > 60
+        end, 900)
+end
+ajouter("vallee : (le bourg) ", function() pousser = nil; VT().effacer(); warp_to_warpnode(LEVEL_VILLAGE, 1, 0, 0x0A); return true end,
+    function() return dans_village(1)() and timer > 40 end, 600)
+ajouter("vallee : la porte du nord du bourg est ouverte", function() return placer(0, 0, -7250, 0x8000, ACT_WALKING) end,
+    function() return dans_vallee() and timer > 60 and au_sol(gMarioStates[0]) end, 600)
+etoile_vallee("du clocher a l'envers", 0)
+etoile_vallee("du clocher", 1)
+etoile_vallee("des aiguilles", 4)
+saut("vallee : saut de la 1re a la 2e pierre du clocher", -120, 210, 465, 120, 465, 420, 8)
+saut("vallee : saut d'un pilier du belvedere au suivant", -5250, 200, -4250, -5450, -3740, 400, 24)
+saut("vallee : saut d'une aiguille a la suivante", 5150, 215, 4650, 5400, 4160, 430, 24)
+for k, p in ipairs(DVAL.miroirs) do
+    ajouter("vallee : le miroir " .. k .. " s'eveille", function() return placer(p[1], p[2] + 250, p[3], 0, ACT_GROUND_POUND) end,
+        function() return VT().nombre() == k and timer > 20 end, 200)
+end
+etoile_vallee("des trois miroirs", 3)
+ajouter("vallee : les 8 pieces rouges font sortir l'etoile", function() retenir_compteur(); return true end, function()
+        local o = obj_get_first_with_behavior_id(id_bhvRedCoin)
+        if o ~= nil then
+            local m = gMarioStates[0]
+            m.health = 0x880
+            m.pos.x, m.pos.y, m.pos.z = o.oPosX, o.oPosY - 30, o.oPosZ
+        else aller_etoile_apparue() end
+        return gMarioStates[0].numStars == compteurAvant + 1 and dans_vallee() and timer > 60
+    end, 1200)
+ajouter("vallee : la porte du sud ramene au bourg, devant la porte du nord", function() pousser = { yaw = 0 }; return placer(0, 600, 12300, 0, ACT_WALKING) end,
+    function() if gNetworkPlayers[0].currLevelNum == LEVEL_VILLAGE then pousser = nil end; local m = gMarioStates[0]; return dans_village(1)() and timer > 60 and m.pos.z > -7000 and m.pos.z < -6000 end, 600)
 
 -- Les Coulisses (niveau 65) : la toile du théâtre de Bourg-Champignon (zone 5 du village). Positions
 -- dans donnees_coulisses.lua (COULISSES_DONNEES, concaténé avant ce fichier). Une seule zone.

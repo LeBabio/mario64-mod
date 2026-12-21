@@ -479,6 +479,7 @@ local function before_warp(destLevel, destArea, destWarpNode, arg)
         elseif niv == LEVEL_FONTAINE then dest = { LEVEL_CASTLE_COURTYARD, 1, 0x0B }
         elseif sm ~= nil then dest = { LEVEL_VILLAGE, sm.zone or 3, sm.mort }        -- (sans perdre de vie)
         elseif niv == LEVEL_VILLAGE then dest = { LEVEL_VILLAGE, 1, 0x0A }
+        elseif niv == LEVEL_VALLEE then dest = { LEVEL_VALLEE, 1, 0x0A }
         elseif niv == LEVEL_ROUTE and zone == 3 then dest = { LEVEL_ROUTE, 2, 0x0B }    -- le Verger -> l'auberge
         elseif niv == LEVEL_GALERIE and (zone == 2 or zone == 3) then dest = { LEVEL_GALERIE, zone + 4, 0x21 }  -- salle géante -> salle normale
         elseif niv == LEVEL_ROUTE then dest = { LEVEL_ROUTE, 1, 0x0A } end

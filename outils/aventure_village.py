@@ -297,10 +297,10 @@ def hauteur_dehors(x, z):
     dx = max(x0 - x, 0, x - x1)
     dz = max(z0 - z, 0, z - z1)
     d = math.hypot(dx, dz)
-    if z > Z_SUD and abs(x) <= 700:
+    if (z > Z_SUD or z < Z_NORD) and abs(x) <= 700:
         return 0.0
     h = 3800 * _lisse(d / 3600) + 260 * math.sin(x / 830.0) * math.sin(z / 1170.0) * _lisse(d / 1500)
-    if z > Z_SUD and abs(x) < 2200:                # la vallée de la route s'évase doucement
+    if (z > Z_SUD or z < Z_NORD) and abs(x) < 2200:                # la vallée de la route s'évase doucement
         h *= _lisse((abs(x) - 700) / 1500)
     return max(0.0, h)
 
@@ -324,6 +324,7 @@ def terrain(z):
         z.quads.append(Quad(list(pts), n, R("herbe"), visible=False))
     # La route du col, devant la porte du sud (dessin sur l'herbe)
     z.quads += AR.ruban_chemin([(0, Z_SUD), (0, BORD[3] - 300)], 700)
+    z.quads += AR.ruban_chemin([(0, Z_NORD), (0, BORD[2] + 300)], 700)
 
 
 def lac(z):
@@ -450,19 +451,15 @@ def remparts(z):
     z.quads += mur_rempart("z", ZI0, ZI1, X_OUEST, XI0, 1, BRECHES_OUEST)
     for (za, zb) in ((Z_NORD, ZI0), (ZI1, Z_SUD)):                     # les angles (bouts des courtines N et S)
         z.quads += rect("x", X_OUEST, za, zb, 0, H_MUR, (-1, 0, 0), BL)
-    # La courtine du nord, avec la porte du nord (fermée)
-    z.quads += mur_rempart("x", X_OUEST, QUAI, Z_NORD, ZI0, 1, [], trou_int=(-PX, PX, 0, 1000))
+    # La courtine du nord, avec la porte du nord, ouverte (vers la Vallée du Miroir : voyage_vallee.lua)
+    z.quads += mur_rempart("x", X_OUEST, QUAI, Z_NORD, ZI0, 1, [], trou_int=(-PX, PX, 0, 1000), trou_ext=(-PX, PX, 0, 1000))
     z.quads += rect("x", QUAI, Z_NORD, ZI0, 0, H_MUR, (1, 0, 0), BL)
-    PORTES_N = ZI0 - 300
-    z.quads += rect("x", -PX, PORTES_N, ZI0, 0, 1000, (1, 0, 0), BL) + rect("x", PX, PORTES_N, ZI0, 0, 1000, (-1, 0, 0), BL)
-    z.quads += rect("y", 1000, -PX, PX, PORTES_N, ZI0, (0, -1, 0), BL)
-    z.quads += rect("y", 0, -PX, PX, PORTES_N, ZI0, (0, 1, 0), R("paves"))
-    for (xa, xb) in ((-PX, -10), (10, PX)):                          # les deux battants, fermés
-        z.quads += rect("z", PORTES_N, xa, xb, 0, 1000, (0, 0, 1), R("bois"))
-    z.quads += non_solide(bloc(-40, 40, 0, 1000, PORTES_N, PORTES_N + 30, R("pierre")))
-    for x in (-250, 250):                                          # ferrures
-        z.quads += non_solide(bloc(x - 160, x + 160, 300, 340, PORTES_N, PORTES_N + 12, R("or")))
-        z.quads += non_solide(bloc(x - 160, x + 160, 700, 740, PORTES_N, PORTES_N + 12, R("or")))
+    z.quads += rect("x", -PX, Z_NORD, ZI0, 0, 1000, (1, 0, 0), BL) + rect("x", PX, Z_NORD, ZI0, 0, 1000, (-1, 0, 0), BL)
+    z.quads += rect("y", 1000, -PX, PX, Z_NORD, ZI0, (0, -1, 0), BL)
+    z.quads += rect("y", 0, -PX, PX, Z_NORD, ZI0, (0, 1, 0), R("paves"))
+    # (mur invisible au bout : on ne sort pas dans les collines, le passage se fait avant)
+    z.quads.append(Quad([(-PX, 0, Z_NORD + 40), (PX, 0, Z_NORD + 40), (PX, 1000, Z_NORD + 40), (-PX, 1000, Z_NORD + 40)],
+                        (0, 0, 1), BL, visible=False))
     DONNEES["porte_nord"] = (0, 0, ZI0)
     # Les créneaux (bord extérieur)
     z.quads += merlons("x", X_OUEST, QUAI, Z_SUD, 1, BRECHES_SUD)
@@ -942,6 +939,9 @@ def zone_bourg():
     n = numero("LEVEL_VILLAGE")
     z.warps += ["WARP_NODE(0xF0, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n,
                 "WARP_NODE(0xF1, %s, 0x01, 0x0A, WARP_NO_CHECKPOINT)," % n]
+    # Le retour de la Vallée du Miroir : devant la porte du nord, dos au rempart
+    z.objets.append(obj("MODEL_NONE", 0, 0, ZI0 + 400, "bhvInstantActiveWarp", 0x16 << 16, 0))
+    z.warps.append("WARP_NODE(0x16, %s, 0x01, 0x16, WARP_NO_CHECKPOINT)," % n)
     terrain(z)
     lac(z)
     remparts(z)

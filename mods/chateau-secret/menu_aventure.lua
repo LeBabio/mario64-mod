@@ -68,6 +68,9 @@ local function construire()
             { nom = "La Galerie sans fin", etoiles = depuis_table(ETOILES_LABYRINTHE) },
             { nom = "Les Coulisses", etoiles = depuis_table(carnet[LEVEL_COULISSES] and carnet[LEVEL_COULISSES].etoiles) },
         } },
+        { titre = "Au-delà du Bourg", lieux = {
+            { nom = "La Vallée du Miroir", etoiles = depuis_table(carnet[LEVEL_VALLEE] and carnet[LEVEL_VALLEE].etoiles) },
+        } },
         -- le tableau secret de la mairie : ses noms restent cachés (« ??? ») tant qu'il est fermé
         { titre = "Le tableau secret", secret = true, lieux = {
             { nom = "Les Trois Époques", etoiles = depuis_table(carnet[LEVEL_EPOQUES] and carnet[LEVEL_EPOQUES].etoiles) },

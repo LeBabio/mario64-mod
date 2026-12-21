@@ -362,7 +362,23 @@ Comme dans les autres vrais niveaux : une étoile fait ressortir devant la toile
 
 ![Les Coulisses : l'allée des artistes, la forêt de carton et ses échafaudages, la grue du ravin, la montagne et les cintres, la rue des loges, le château de façade et ses dessous, le théâtre du Bourg](docs/coulisses.jpg)
 
-Au total, le mod ajoute **81 étoiles** : 1 (cachot secret) + 4 (aile) + 4 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 11 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon) + 7 (Fête Foraine) + 7 (Galerie sans fin) + 7 (Les Coulisses) + 2 (Nuit étoilée et Mer de nuages) + 7 (Les Trois Époques, le tableau secret).
+### La porte du nord : la Vallée du Miroir (5 étoiles)
+
+La porte du nord de Bourg-Champignon est **ouverte**. Elle mène à une longue vallée de montagne : le bois, le **lac Miroir**, la montée, l'observatoire, et tout au bout **la porte du royaume**, fermée pour l'instant. Au milieu du lac, une île porte un clocher ; ce qu'on prend pour son reflet est un **vrai clocher à l'envers**, sous l'eau, où l'on peut entrer.
+
+| Étoile | Comment |
+|---|---|
+| Le clocher à l'envers | plonger, entrer par une fenêtre du bas, remonter dans le clocher retourné |
+| Le clocher à l'endroit | dix pierres en saillie tournent autour du clocher de l'île |
+| Les 8 pièces rouges de la vallée | l'étoile sort sur l'île |
+| Les trois miroirs | une attaque au sol sur chaque miroir : le grand arbre, le belvédère de l'ouest, le toit de l'observatoire (réveillés pour toujours) |
+| Les aiguilles de l'est | dix piliers étroits jusqu'à la crête |
+
+C'est un lieu de passage, comme la Grand-Route : une étoile ne fait pas sortir, et il n'y a pas d'étoile des 100 pièces. Les étoiles sont dans le carnet du mod (bits 30 à 34). Plan, et suite proposée : `docs/vallee_miroir_conception.md`.
+
+![La Vallée du Miroir](docs/vallee_miroir.jpg)
+
+Au total, le mod ajoute **86 étoiles** : 5 (Vallée du Miroir) + 1 (cachot secret) + 4 (aile) + 4 (Îles et Glacier) + 7 (Collines Sucrées) + 7 (Mine de Cristal) + 3 (fontaine) + 1 (Arsenal) + 1 (grotte de la rivière) + 11 (Grand-Route et Verger Volant) + 12 (Bourg-Champignon) + 7 (Fête Foraine) + 7 (Galerie sans fin) + 7 (Les Coulisses) + 2 (Nuit étoilée et Mer de nuages) + 7 (Les Trois Époques, le tableau secret).
 
 **Dessous des niveaux :** dans les niveaux en plein air, le dessous des sols est texturé (terre sous l'herbe, roche sous la neige…) : on le voit quand on tombe.
 
@@ -393,7 +409,7 @@ Le plan complet (progression, niveaux prévus, où) est dans [`docs/plan_general
 | 1 | La porte de la Grande Galerie, dans le hall (l'aile et ses tableaux) |
 | 15 | La porte de la cour qui donne sur la route du château (puis la Grand-Route et Bourg-Champignon) |
 | 30 | La porte de la mairie de Bourg-Champignon (les tableaux de la Fête Foraine et de la Galerie sans fin) |
-| toutes (74) | Le 4ᵉ tableau de la mairie, voilé : Les Trois Époques (toutes les étoiles du mod, sauf les siennes) |
+| toutes (79) | Le 4ᵉ tableau de la mairie, voilé : Les Trois Époques (toutes les étoiles du mod, sauf les siennes) |
 
 Le reste est libre : Arsenal, Tour, salles de l'aile, fontaine, tableaux de la Galerie (Îles, Glacier, Collines Sucrées, Mine de Cristal), portail de la Grand-Route, théâtre du Bourg (Les Coulisses).
 
@@ -426,6 +442,7 @@ Tape-les dans le chat du jeu (touche `Entrée` par défaut) :
 | `/etage haut`, `/etage bas` | Monte ou descend d'un étage du château |
 | `/etage sous-sol`, `/etage rdc`, `/etage 1`, `/etage 2` | Va directement à un étage du château |
 | `/coulisses` | Va directement dans Les Coulisses (l'allée des artistes) |
+| `/vallee` | Va directement dans la Vallée du Miroir (la porte du Bourg) |
 | `/epoques [1\|2\|3]` | Va directement dans Les Trois Époques (à l'Âge d'or, ou à l'époque donnée) |
 | `/epoques ouvrir` | Ouvre le tableau secret de la mairie sans avoir toutes les étoiles |
 
