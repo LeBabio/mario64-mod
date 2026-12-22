@@ -5,7 +5,7 @@ signal message(texte: String, duree: float)
 signal compte_change
 
 const FICHIER := "user://partie.json"
-const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin"}
+const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]
 var partie := VIDE.duplicate(true)
 var reglages := {"dessin": 1.0, "sensibilite": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9}
@@ -41,19 +41,19 @@ func _ready() -> void:
 func _commandes() -> void:
 	var t := {
 		"avant": [KEY_W, KEY_UP], "arriere": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT],
-		"saut": [KEY_SPACE], "coup": [KEY_J], "bas": [KEY_SHIFT, KEY_CTRL], "parler": [KEY_E, KEY_ENTER],
+		"saut": [KEY_SPACE], "coup": [KEY_J], "bas": [KEY_SHIFT, KEY_CTRL], "parler": [KEY_E, KEY_ENTER], "peindre": [KEY_K], "couleur": [KEY_C, KEY_TAB],
 		"recentrer": [KEY_R], "pause": [KEY_ESCAPE], "aide": [KEY_F1],
 	}
 	var b := {
 		"saut": [JOY_BUTTON_A], "coup": [JOY_BUTTON_X, JOY_BUTTON_B], "parler": [JOY_BUTTON_Y],
-		"bas": [JOY_BUTTON_LEFT_SHOULDER], "recentrer": [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
+		"couleur": [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_STICK], "bas": [JOY_BUTTON_LEFT_SHOULDER], "recentrer": [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
 		"pause": [JOY_BUTTON_START], "aide": [JOY_BUTTON_BACK],
 	}
 	var axes := {
 		"avant": [JOY_AXIS_LEFT_Y, -1.0], "arriere": [JOY_AXIS_LEFT_Y, 1.0], "gauche": [JOY_AXIS_LEFT_X, -1.0], "droite": [JOY_AXIS_LEFT_X, 1.0],
 		"cam_haut": [JOY_AXIS_RIGHT_Y, -1.0], "cam_bas": [JOY_AXIS_RIGHT_Y, 1.0], "cam_gauche": [JOY_AXIS_RIGHT_X, -1.0], "cam_droite": [JOY_AXIS_RIGHT_X, 1.0],
 	}
-	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "pause", "aide",
+	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "pause", "aide", "peindre", "couleur",
 			"cam_haut", "cam_bas", "cam_gauche", "cam_droite"]:
 		InputMap.add_action(a, 0.2)
 		for k in t.get(a, []):
@@ -79,14 +79,22 @@ func _commandes() -> void:
 	g.axis_value = 1.0
 	g.device = -1
 	InputMap.action_add_event("bas", g)
+	var d := InputEventMouseButton.new()       # peindre : clic droit, ou la gâchette droite
+	d.button_index = MOUSE_BUTTON_RIGHT
+	InputMap.action_add_event("peindre", d)
+	g = InputEventJoypadMotion.new()
+	g.axis = JOY_AXIS_TRIGGER_RIGHT
+	g.axis_value = 1.0
+	g.device = -1
+	InputMap.action_add_event("peindre", g)
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.4): manette = true
 	elif e is InputEventKey or e is InputEventMouseButton: manette = false
 
 func touche(action: String) -> String:
-	var m := {"saut": "A", "coup": "X", "bas": "LB", "parler": "Y", "recentrer": "RB", "pause": "Start"}
-	var c := {"saut": "Espace", "coup": "Clic gauche", "bas": "Maj", "parler": "E", "recentrer": "R", "pause": "Échap"}
+	var m := {"saut": "A", "coup": "X", "bas": "LB", "parler": "Y", "recentrer": "RB", "pause": "Start", "peindre": "RT", "couleur": "croix"}
+	var c := {"saut": "Espace", "coup": "Clic gauche", "bas": "Maj", "parler": "E", "recentrer": "R", "pause": "Échap", "peindre": "Clic droit", "couleur": "C"}
 	return (m if manette else c).get(action, action)
 
 # --- sauvegarde
@@ -163,6 +171,9 @@ func pigment(k: String) -> bool: return partie["pigments"].has(k) or not fait("n
 var _pal := [1.0, 1.0, 1.0, 1.0, 1.0]
 func _g(nom: String, v) -> void:
 	RenderingServer.global_shader_parameter_set(nom, v)
+
+func couleurs_a_soi() -> Array:                 # ce qu'Ocre a sur sa palette
+	return ["ocre"] + (PIGMENTS.filter(func(k): return partie["pigments"].has(k)) if fait("nuit") else [])
 
 func palette() -> Array:
 	return PIGMENTS.map(func(k): return 1.0 if pigment(k) else 0.0)

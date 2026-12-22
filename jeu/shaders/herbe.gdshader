@@ -19,6 +19,9 @@ void fragment() {
 	float g = bruit(pm.xz * 0.09 + pm.y * 0.05) * 0.6 + bruit(pm.xz * 0.31) * 0.4;
 	vec2 s = couleur_ici(c, pm);
 	c *= mix(vec3(0.84, 0.90, 1.0), vec3(1.14, 1.08, 0.92), g) * mix(0.62, 1.16, pied);
+	vec3 neuf = c;
+	trace_ici(neuf, pm, vec3(0.0, 1.0, 0.0), s);
+	c = mix(c, neuf, 0.85);
 	crayon = 1.0 - s.x;
 	ALBEDO = mix(mix(vec3(0.62, 0.57, 0.49), vec3(0.86, 0.80, 0.69), pied), c, s.x);
 	EMISSION = s.y * vec3(0.8, 0.72, 0.55);

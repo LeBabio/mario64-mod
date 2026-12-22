@@ -34,6 +34,23 @@ func _ready() -> void:
 	main = Node3D.new()
 	peau.attache("mainD", main)
 	dos.add_child(pinceau)
+	habille()
+
+# les tenues achetées au marché : on échange des teintes
+const TENUES := {"beret": ["e2492f", "a82f20"], "blouse": ["18949c", "127078"]}
+func habille() -> void:
+	var de := PackedVector3Array(); var en := PackedVector3Array()
+	for k in TENUES:
+		var c: String = Jeu.partie["porte"].get(k, "")
+		if c == "": continue
+		for i in 2:
+			var a := Color(TENUES[k][i]).srgb_to_linear()
+			var b := Color(c).darkened(0.28 * i).srgb_to_linear()
+			de.append(Vector3(a.r, a.g, a.b)); en.append(Vector3(b.r, b.g, b.b))
+	var n := de.size()
+	de.resize(4); en.resize(4)
+	for m in peau.matieres:
+		m.set_shader_parameter("de", de); m.set_shader_parameter("en", en); m.set_shader_parameter("echanges", n)
 
 func _mine(h) -> void:
 	var s := 0.7; var b := 0.0; var hu := 0.0; var r := Vector2.ZERO

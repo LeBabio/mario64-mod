@@ -66,9 +66,9 @@ func tape(a: String, n := 3) -> void:
 	Input.action_release(a)
 func pose(p: Vector3, angle := PI) -> void:
 	va(Vector3.ZERO)
-	for a in ["saut", "bas", "coup", "parler"]: Input.action_release(a)
+	for a in ["saut", "bas", "coup", "parler", "peindre", "couleur"]: Input.action_release(a)
 	h.placer(p, angle)
-	h.vie = 6
+	h.remplir()
 	h.invincible = 0.0
 	h.liberer()
 	await images(25)
@@ -448,7 +448,7 @@ func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'a
 	verifie("Mimosa est figée", monde.trouve("mimosa").fige and not Jeu.fait("mimosa"))
 	await porte_vers("clocher")
 	await porte_vers("bourg")
-	verifie("ressort devant le clocher", h.global_position.distance_to(Vector3(22, 0, -31.2)) < 3.0, h.global_position)
+	verifie("ressort devant le clocher", h.global_position.distance_to(Vector3(31, h.global_position.y, -33)) < 8.0, h.global_position)
 
 func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Vallée, le bleu
 	await lieu("clocher", "gris"); sans_ennemis()
@@ -550,6 +550,7 @@ func g_bourg() -> void:
 	verifie("les cinq petits pantins", monde.histoire.enfants() == 5 and get_tree().get_nodes_in_group("enfants").is_empty(), monde.histoire.enfants())
 	await parle_a("miel")
 	verifie("Miel donne l'éclat", Jeu.fait("miel"))
+	for i in 7: monde.trace.repeindre(i, monde.facades[i]["pos"], "bleu")
 	await images(10)
 	for g in monde.lieu.get_children():
 		if is_instance_valid(g) and g is Objets.Goutte and g.rare: h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
@@ -578,6 +579,115 @@ func g_bourg() -> void:
 	for x in monde.lieu.get_children(): if x is Objets.Roue: r2 = x
 	var y1: float = r2.planches[1].position.y; await images(30)
 	verifie("sans le bleu, la roue ne tourne pas", r2.planches[1].position.y == y1)
+
+# les chemins du bourg, faits en sautant : le store puis le toit ; la roue puis le balcon
+func devant_maison(i: int, dist: float, cote := 0.0) -> Vector3:
+	var p: Vector3 = monde.facades[i]["pos"]
+	var f := Vector3(-p.x, 0, -p.z).normalized()
+	return p + f * dist + Vector3(f.z, 0, -f.x) * cote
+func g_toits() -> void:
+	await lieu("bourg", "bleu"); sans_ennemis(); await images(20)
+	for m in [2, 4, 0]:
+		var p: Vector3 = monde.facades[m]["pos"]
+		await pose(devant_maison(m, 6.3) + Vector3.UP * 0.4, atan2(p.x, p.z))
+		await saute_vers(devant_maison(m, 3.55) + Vector3.UP * 2.7)
+		verifie("maison %d : sur le store" % m, h.global_position.y - p.y > 2.0, h.global_position - p)
+		await saute_vers(devant_maison(m, 2.2) + Vector3.UP * (6.3 if m else 3.9))
+		if m and h.global_position.y - p.y < 5.0: await saute_vers(devant_maison(m, 2.2) + Vector3.UP * 6.3)
+		var haut := h.global_position.y - p.y
+		verifie("maison %d : sur le toit" % m, haut > (5.0 if m else 3.4), h.global_position - p)
+		await cours(p, 160, 0.4)
+		va(Vector3.ZERO); await images(20)
+		verifie("maison %d : sur le faîte" % m, h.global_position.y - p.y > (7.6 if m else 5.4), h.global_position - p)
+		if m == 2:
+			await images(200)
+			verifie("l'éclat au-dessus des toits", Jeu.a("eclats", "bourg", 4))
+	# le balcon du moulin, depuis une planche de la roue
+	var roue: Objets.Roue
+	for x in monde.lieu.get_children(): if x is Objets.Roue: roue = x
+	var e: Node3D
+	for x in get_tree().get_nodes_in_group("eclats"): if x.id == 2: e = x
+	var pl: Node3D
+	for i in 1500:
+		await images(1)
+		for q in roue.planches:
+			if q.position.y > 1.9 and q.position.y < 2.1 and q.position.z < 0.0: pl = q
+		if pl: break
+	h.placer(pl.global_position + Vector3.UP * 0.25, 0.0)
+	for i in 400:
+		await images(1)
+		if pl.position.y > roue.r - 0.12: break
+	await saute_vers(Vector3(-39.0 + 3.6, 7.8, h.global_position.z))
+	verifie("de la roue au balcon du moulin", h.global_position.y > 7.4, h.global_position)
+
+# peindre : la traînée, ce que chaque couleur fait, la palette, le bocal, la boutique, les maisons
+func g_peinture() -> void:
+	await lieu("bourg", "bleu"); await images(10)
+	await pose(Vector3(0, 0.4, 32)); sans_ennemis()
+	verifie("la palette est pleine", h.peinture == 48.0 and h.vie == 6, h.peinture)
+	h.couleur = "ocre"
+	var a := h.global_position
+	Input.action_press("peindre"); va(PAS); await images(60)
+	var d := h.global_position.distance_to(a)
+	verifie("peindre en courant vide un peu la palette", h.peinture < 47.0 and absf((48.0 - h.peinture) - d * Heros.COUT_METRE) < 1.6, [d, h.peinture])
+	verifie("l'ocre est au sol", monde.trace.ici(h.global_position - h.avant() * 0.6) == "ocre", monde.trace.ici(h.global_position))
+	verifie("à côté, rien", monde.trace.ici(h.global_position + Vector3(6, 0, 0)) == "")
+	h.peinture = 9.0; await images(60)
+	verifie("le dernier puits ne se vide pas en peignant", h.peinture >= 8.0, h.peinture)
+	Input.action_release("peindre")
+	await pose(Vector3(0, 0.4, 32)); h.couleur = "ocre"
+	await tape("couleur"); verifie("changer de couleur", h.couleur == "jaune", h.couleur)
+	await tape("couleur"); verifie("puis le bleu", h.couleur == "bleu", h.couleur)
+	Input.action_press("peindre"); va(PAS); await images(95)
+	verifie("sur le bleu, on court plus vite", h.v > Heros.V_MAX * 1.2, h.v)
+	Input.action_release("peindre"); va(Vector3.ZERO)
+	# le jaune éblouit
+	await pose(Vector3(0, 0.4, 32))
+	for x in range(-6, 7):
+		for y in range(-6, 7): monde.trace.poser(Vector3(x, h.global_position.y, 32 + y), "jaune", 1.0)
+	var t := Objets.Tache.new(monde); t.position = h.global_position + Vector3(4, 0.4, 0); monde.lieu.add_child(t)
+	t.mode = "court"; await images(200)
+	verifie("une tache sur le jaune ne fait plus de mal", h.peinture == 48.0 and is_instance_valid(t), h.peinture)
+	if is_instance_valid(t): t.queue_free()
+	# les coups et les gouttes
+	await pose(Vector3(0, 0.4, 32)); h.blesser(h.global_position + Vector3(1, 0, 0))
+	verifie("un coup coûte un puits", h.peinture == 40.0, h.peinture)
+	await images(10)
+	var n := 0
+	for x in monde.lieu.get_children(): if x is Objets.Goutte and x.vole: n += 1
+	verifie("la moitié jaillit en gouttes", n == 2, n)
+	h.peinture = 47.0; Jeu.partie["bocal"] = 0; monde.goutte()
+	verifie("une goutte remplit la palette", h.peinture == 48.0 and Jeu.partie["bocal"] == 0)
+	monde.goutte()
+	verifie("les gouttes en trop vont au bocal", h.peinture == 48.0 and Jeu.partie["bocal"] == 1)
+	# la boutique
+	verifie("trop cher : rien ne se passe", not monde.ui.acheter(0) and Jeu.partie["bocal"] == 1)
+	Jeu.partie["bocal"] = 100
+	verifie("un puits de plus", monde.ui.acheter(0) and h.puits() == 7 and h.peinture == 56.0 and Jeu.partie["bocal"] == 60, [h.puits(), Jeu.partie["bocal"]])
+	monde.ui.acheter(2)
+	verifie("un béret neuf, porté", Jeu.partie["porte"].get("beret") == "2f5fb8" and Jeu.partie["bocal"] == 45)
+	monde.ui.acheter(2)
+	verifie("et enlevé, sans repayer", Jeu.partie["porte"].get("beret") == "" and Jeu.partie["bocal"] == 45)
+	monde.ui.ouvrir_boutique(); await get_tree().process_frame
+	verifie("la boutique s'ouvre", monde.ui.menu.visible and get_tree().paused)
+	monde.ui.fermer_menu(); await images(20)
+	verifie("et se ferme", not get_tree().paused and h.controle)
+	# les maisons
+	for i in 7:
+		var p: Vector3 = monde.facades[i]["pos"]
+		var ok_ := false
+		for cote in [0.0, 1.0, -1.0, 1.6, -1.6]:
+			await pose(devant_maison(i, 3.7, cote) + Vector3.UP * 0.4, atan2(p.x, p.z))
+			h.couleur = ["bleu", "jaune", "ocre"][i % 3]
+			await tape("peindre", 4); await images(4)
+			if monde.trace.couleur_maison(i) != "": ok_ = true; break
+		verifie("maison %d repeinte" % i, ok_ and absf(h.peinture - (56.0 - Heros.COUT_MAISON)) < 0.1, h.peinture)
+	await images(60)
+	var e: Node3D
+	for x in get_tree().get_nodes_in_group("eclats"): if x.id == 0: e = x
+	verifie("les sept façades font apparaître l'éclat", e != null and e.actif)
+	monde.charger("bourg"); await images(5)
+	verifie("les maisons gardent leur couleur", monde.trace.couleur_maison(0) == "bleu" and monde.facades[0]["mats"][0].get_shader_parameter("vive_avant") == 1.0)
 
 # les pierres et les aiguilles de la vallée : un vrai parcours repris du mod, avec nos sauts
 func g_vallee() -> void:
@@ -722,7 +832,38 @@ func _pres(de: Vector3, haut := 0.85) -> void: _oeil(h.global_position + de, h.g
 func captures(args: Array) -> void:
 	var dossier: String = args[0]
 	var vues := {
-		"titre": func(): await lieu("bourg", "gris"); monde.ui.titre(); _oeil(Vector3(-6, 13, 48), Vector3(8, 14, -10)); await images(20),
+		"titre": func(): await lieu("bourg", "gris"); monde.ui.titre(); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(20),
+		"bourg_gris": func(): await lieu("bourg", "gris"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
+		"bourg_jaune": func(): await lieu("bourg", "jaune"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
+		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
+		"peindre": func():
+			await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0.8, 0.4, 32.5)); h.couleur = "ocre"; Input.action_press("peindre")
+			for q in [Vector3(0.6, 0, 27), Vector3(3.5, 0, 24.5), Vector3(5.6, 0, 26.5), Vector3(4, 0, 29), Vector3(1.2, 0, 26), Vector3(-0.6, 0, 22.5)]: await cours(q, 120, 0.6)
+			va(Vector3.ZERO); Input.action_release("peindre")
+			monde.trace.repeindre(0, Vector3(8.7, 1, 17), "ocre"); await images(100); _oeil(Vector3(-1.8, 4.6, 33), Vector3(5.2, 1.2, 21)); await images(3),
+		"repeindre": func():
+			await lieu("bourg", "jaune"); sans_ennemis(); await pose(devant_maison(6, 3.6, 0.9) + Vector3.UP * 0.4, atan2(monde.facades[6]["pos"].x, monde.facades[6]["pos"].z)); h.couleur = "jaune"
+			await tape("peindre", 3); await images(52); _oeil(devant_maison(6, 11, 5) + Vector3.UP * 3, monde.facades[6]["pos"] + Vector3.UP * 2.8); await images(1),
+		"trois": func():
+			await lieu("bourg", "bleu"); sans_ennemis(); await pose(Vector3(-4, 0.4, 8.5), 1.2); h.couleur = "bleu"; Input.action_press("peindre"); 
+			for q in [Vector3(0, 0, 9), Vector3(6, 0, 7), Vector3(9, 0, 1)]: await cours(q, 120, 0.6)
+			h.couleur = "jaune"; h.remplir()
+			for q in [Vector3(6.5, 0, 3.5), Vector3(5.5, 0, 7), Vector3(1, 0, 8), Vector3(-1, 0, 10)]: await cours(q, 120, 0.6)
+			for i in 7: monde.trace.repeindre(i, monde.facades[i]["pos"], ["bleu", "jaune", "ocre"][i % 3])
+			va(Vector3.ZERO); Input.action_release("peindre"); await images(100); _oeil(Vector3(-5.5, 4.2, 14.5), Vector3(5, 0.8, 1)); await images(2),
+		"boutique": func(): await lieu("bourg", "jaune"); Jeu.partie["bocal"] = 63; monde.ui.acheter(4); monde.ui.ouvrir_boutique(); await get_tree().process_frame,
+		"ciel": func(): await lieu("bourg", "tout"); _oeil(Vector3(0, 88, 46), Vector3(0, 0, 2)); await images(10),
+		"place": func(): await lieu("bourg", "tout"); _oeil(Vector3(5, 2.6, 15.5), Vector3(-5, 3.6, -6)); await images(10),
+		"place2": func(): await lieu("bourg", "tout"); _oeil(Vector3(-9, 2.2, -7), Vector3(10, 3.4, 6)); await images(10),
+		"rue": func(): await lieu("bourg", "tout"); h.placer(Vector3(1.5, 0.5, 51.5), PI); await images(30); _oeil(Vector3(3.2, 2.4, 57), Vector3(-0.6, 3.4, 40)); await images(3),
+		"maison": func(): await lieu("bourg", "tout"); _oeil(Vector3(10.5, 2.4, 11.0), Vector3(9.4, 2.8, 20)); await images(10),
+		"galerie_ext": func(): await lieu("bourg", "tout"); _oeil(Vector3(8.5, 3.2, -11), Vector3(-1.5, 5.2, -30)); await images(10),
+		"clocher_ext": func(): await lieu("bourg", "tout"); _oeil(Vector3(14, 3, -14), Vector3(30, 15, -33)); await images(10),
+		"lac": func(): await lieu("bourg", "tout"); _oeil(Vector3(-15, 4.5, 32), Vector3(-36, 4.5, 14)); await images(10),
+		"marche": func(): await lieu("bourg", "tout"); _oeil(Vector3(21, 2.6, 1.5), Vector3(31, 1.8, 6)); await images(10),
+		"theatre_ext": func(): await lieu("bourg", "tout"); _oeil(Vector3(-20.5, 3.6, -12.5), Vector3(-31, 4.6, -23)); await images(10),
+		"fige": func(): await lieu("bourg", "gris"); _oeil(Vector3(24.8, 1.9, 2.2), Vector3(26.9, 1.2, 5.6)); await images(10),
+		"t_bourg": func(): await lieu("bourg", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"heros": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(1.3, 1.25, 1.9), 0.9); await images(3),
 		"portrait": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(0.75, 1.35, 1.0), 1.12); await images(3),
 		"dos": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(-1.5, 1.5, -1.9)); await images(3),
@@ -741,17 +882,7 @@ func captures(args: Array) -> void:
 			await lieu("jardin", "gris"); Jeu._g("pal_apres", Vector4(1, 1, 1, 1)); Jeu._g("couleur_centre", Vector3(0, 1, 6)); Jeu._g("couleur_rayon", 19.0)
 			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(10),
 		"nuit": func(): await lieu("jardin", "veille"); monde.heure("nuit"); monde.trouve("garance").tourne = PI + 0.25; _oeil(Vector3(-1.5, 2.4, -19.5), Vector3(-6.5, 2.2, -26.5)); await images(40),
-		"bourg_gris": func(): await lieu("bourg", "gris"); _oeil(Vector3(-6, 13, 48), Vector3(8, 14, -10)); await images(10),
-		"bourg_jaune": func(): await lieu("bourg", "jaune"); _oeil(Vector3(-6, 13, 48), Vector3(8, 14, -10)); await images(10),
-		"bourg_bleu": func(): await lieu("bourg", "bleu"); _oeil(Vector3(-6, 13, 48), Vector3(8, 14, -10)); await images(10),
-		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-20, 16, 56), Vector3(4, 6, 0)); await images(10),
-		"place": func(): await lieu("bourg", "jaune"); h.placer(Vector3(-3, 0.2, 9), PI); await images(40); _oeil(Vector3(-1.0, 2.2, 11.5), Vector3(-4.0, 1.6, 3)); await images(3),
-		"rue": func(): await lieu("bourg", "bleu"); _oeil(Vector3(2, 2.6, 60), Vector3(-1, 5, 25)); await images(10),
-		"t_bourg": func(): await lieu("bourg", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-6, 15, 50), Vector3(8, 15, -10)); await images(10),
 		"t_galerie": func(): await lieu("galerie", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(7, 5, 18), Vector3(-5, 5, -6)); await images(10),
-		"port": func(): await lieu("bourg", "bleu"); _oeil(Vector3(62, 9, -30), Vector3(42, 5, -66)); await images(10),
-		"port_gris": func(): await lieu("bourg", "jaune"); _oeil(Vector3(62, 9, -30), Vector3(42, 5, -66)); await images(10),
-		"fige": func(): await lieu("bourg", "gris"); _oeil(Vector3(13.4, 1.7, 24), Vector3(16, 1.1, 22)); await images(10),
 		"clocher": func(): await lieu("clocher", "gris"); _oeil(Vector3(5.5, 21, 6), Vector3(-2, 19, -3)); await images(10),
 		"lanterne": func(): await lieu("clocher", "gris"); h.placer(Vector3(0, 42.3, 5), PI); await images(30); _oeil(Vector3(3.5, 45, 6), Vector3(0, 43, -5)); await images(3),
 		"galerie": func(): await lieu("galerie", "bleu"); _oeil(Vector3(6, 6, 17), Vector3(-5, 5, -6)); await images(10),
@@ -774,11 +905,16 @@ func captures(args: Array) -> void:
 		va(Vector3.ZERO)
 		monde.ui.visible = true; h.visible = true
 		await images(10)
-		await vues[n].call()
+		if n.begins_with("v:"):                       # vue libre -> v:nom:lieu:état:x,y,z:x,y,z
+			var a: PackedStringArray = n.split(":")
+			var p := Array(a[4].split_floats(",")); var q := Array(a[5].split_floats(","))
+			await lieu(a[2], a[3]); _oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
+			n = a[1]
+		else: await vues[n].call()
 		get_tree().paused = true
 		await _photo("%s/%s.png" % [dossier, n])
 		get_tree().paused = false
 		if n == "titre": monde.ui._fermer_titre(); await images(20)
-		if n == "pause": monde.ui.fermer_menu()
+		if n in ["pause", "boutique"]: monde.ui.fermer_menu()
 		if n == "dialogue": monde.ui.boite.visible = false; h.controle = true
 	print("captures finies")

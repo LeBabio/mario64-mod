@@ -14,6 +14,10 @@ global uniform vec4 peinture4;
 global uniform vec4 peinture5;
 global uniform vec4 peinture6;
 global uniform vec4 peinture7;
+// ce qu'Ocre a peint au sol, vu du ciel : la couleur et sa force ; la hauteur où elle est posée ; le cadre du lieu
+global uniform sampler2D carte_teinte : filter_linear, repeat_disable;
+global uniform sampler2D carte_haut : filter_nearest, repeat_disable;
+global uniform vec4 carte_cadre;
 
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bruit(vec2 p) {
@@ -61,6 +65,24 @@ vec2 couleur_ici(vec3 c, vec3 pm) {
 	s = max(s, goutte(peinture4, pm, n)); s = max(s, goutte(peinture5, pm, n));
 	s = max(s, goutte(peinture6, pm, n)); s = max(s, goutte(peinture7, pm, n));
 	return vec2(clamp(s, 0.0, 1.0), bord);
+}
+// la peinture d'Ocre. Une couleur grise dans la carte, c'est l'ocre : elle rend aux choses leur vraie couleur.
+void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
+	if (carte_cadre.z <= carte_cadre.x || n.y < 0.25) return;
+	vec2 u = (pm.xz - carte_cadre.xy) / (carte_cadre.zw - carte_cadre.xy);
+	if (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return;
+	vec4 t = texture(carte_teinte, u);
+	float f = smoothstep(0.30, 0.55, t.a + 0.20 * (bruit(pm.xz * 4.0) - 0.5));
+	if (f <= 0.0) return;
+	float y = texture(carte_haut, u).r * 100.0 - 30.0;
+	f *= 1.0 - smoothstep(0.9, 1.3, abs(pm.y - y));
+	float mx = max(t.r, max(t.g, t.b)), mn = min(t.r, min(t.g, t.b));
+	float k = smoothstep(0.12, 0.35, (mx - mn) / max(mx, 0.01));
+	float bord = f * (1.0 - smoothstep(0.55, 0.85, t.a));
+	vec3 coul = pow(t.rgb, vec3(2.2)) * (0.90 + 0.22 * bruit(pm.xz * vec2(2.0, 7.0))) * (1.0 - 0.18 * bord);
+	c = mix(c, mix(coul, coul * (0.45 + 1.1 * dot(c, vec3(0.35, 0.5, 0.15))), 0.35), f * k * 0.90);
+	s.x = max(s.x, f);
+	s.y += f * k * 0.16 * step(0.55, t.g) * step(t.b, 0.4);      // le jaune éclaire un peu
 }
 // le même objet, au crayon sur du papier
 vec3 au_crayon(vec3 c, float trait) {

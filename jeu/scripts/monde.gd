@@ -16,8 +16,10 @@ var occupe := false
 var _depuis := ""
 var plume: Plume
 var histoire: Histoire
+var trace: Trace
 var env: Environment
 var mat_ciel: ShaderMaterial
+var facades := {}                   # les maisons qu'on peut repeindre : numéro -> matières
 var papier := []                    # les eaux qui ne sont que du papier (sans le bleu)
 static var _matieres := {}
 static var _touffe: ArrayMesh
@@ -71,7 +73,7 @@ func _ready() -> void:
 	soleil.light_energy = 0.60
 	soleil.shadow_enabled = true
 	soleil.directional_shadow_max_distance = 90.0
-	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	soleil.shadow_blur = 1.2
 	add_child(soleil)
 	if Jeu.reglages["dessin"] < 0.5: dessin()
@@ -92,6 +94,9 @@ func _ready() -> void:
 	histoire = Histoire.new()
 	histoire.monde = self
 	add_child(histoire)
+	trace = Trace.new()
+	trace.monde = self
+	add_child(trace)
 	charger(Jeu.partie["lieu"] if not Jeu.essais else "jardin")
 	if Jeu.essais:
 		var t: Node = load("res://scripts/essais.gd").new()
@@ -147,6 +152,8 @@ func charger(n: String, par := "") -> void:
 	lieu = Node3D.new()
 	add_child(lieu)
 	var octets := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % n)
+	if infos.has("taille"): octets = octets.decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
+	facades = {}
 	# le décor, un maillage par texture
 	var maille := ArrayMesh.new()
 	for g in infos["maillages"]:
@@ -159,15 +166,15 @@ func charger(n: String, par := "") -> void:
 		t[Mesh.ARRAY_TEX_UV] = octets.slice(k + nb * 24, k + nb * 32).to_vector2_array()
 		maille.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
 		maille.surface_set_material(maille.get_surface_count() - 1, matiere(g["texture"]))
-	var decor := MeshInstance3D.new()
-	decor.mesh = maille
-	lieu.add_child(decor)
-	# les collisions
-	var c = infos["collision"]
-	var forme := ConcavePolygonShape3D.new()
-	forme.backface_collision = true
-	forme.set_faces(octets.slice(int(c["debut"]), int(c["debut"]) + int(c["sommets"]) * 12).to_vector3_array())
-	_solide(forme)
+	if maille.get_surface_count() > 0:
+		var decor := MeshInstance3D.new()
+		decor.mesh = maille
+		lieu.add_child(decor)
+	if infos.has("collision"): _solide(_forme(octets, infos["collision"]))
+	_i_lod = 0
+	if infos.has("batis"):
+		var lods := Corps.lire_lods("res://assets/niveaux/%s_lods.bin" % n)
+		for d in infos["batis"]: _bati(d, octets, lods)
 	_herbes(octets)
 	for w in eaux:
 		var m := MeshInstance3D.new()
@@ -193,6 +200,9 @@ func charger(n: String, par := "") -> void:
 			if Jeu.a("eclats", n, int(o["id"])): Jeu.peinture(i_e, pos, _rayon_eclat())
 			i_e += 1
 		_poser(o)
+	var ca: Array = infos.get("carte", [])
+	trace.ouvrir(n, Rect2(ca[0], ca[1], ca[2] - ca[0], ca[3] - ca[1]) if ca.size() == 4 else _cadre())
+	trace.remettre()
 	Jeu.rayon_max = float(infos.get("rayon", 200.0))
 	Jeu.couleurs()
 	heure("jour")
@@ -202,13 +212,69 @@ func charger(n: String, par := "") -> void:
 	if infos.get("arrivees", {}).has(cle): a = infos["arrivees"][cle]
 	heros.placer(Vector3(a[0], a[1], a[2]), deg_to_rad(a[3] if a.size() > 3 else infos["angle"]))
 	heros.visible = true
-	heros.vie = 6 if heros.vie <= 0 or _depuis != nom else heros.vie
+	if heros.vie <= 0 or _depuis != nom: heros.remplir()
 	plume.visible = Jeu.fait("plume")
 	plume.saute_a(heros.global_position + Vector3(1, 2, 0))
 	cam.derriere()
 	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else "bourg"
 	Jeu.sauver()
 	Jeu.compte_change.emit()
+
+func _cadre() -> Rect2:                               # le lieu vu du ciel, en carré
+	var b := AABB()
+	for x in lieu.get_children():
+		if x is MeshInstance3D and x.mesh is ArrayMesh: b = x.get_aabb() if b.size == Vector3.ZERO else b.merge(x.get_aabb())
+	var c := minf(maxf(b.size.x, b.size.z), 260.0)
+	var m := b.get_center()
+	return Rect2(m.x - c / 2, m.z - c / 2, c, c)
+
+func _forme(octets: PackedByteArray, c: Dictionary) -> ConcavePolygonShape3D:
+	var f := ConcavePolygonShape3D.new()
+	f.backface_collision = true
+	f.set_faces(octets.slice(int(c["debut"]), int(c["debut"]) + int(c["sommets"]) * 12).to_vector3_array())
+	return f
+
+# un bâtiment sculpté (outils/bourg.py) : un maillage par matière, et ses collisions
+const MOTIF := {"crepi": 0.30, "uni": 0.5, "bois": 0.55, "pierre": 0.42}
+static func matiere_bati(tex: String) -> Material:
+	if not _matieres.has("b_" + tex):
+		var m := ShaderMaterial.new()
+		if tex == "eau": m.shader = preload("res://shaders/eau.gdshader")
+		else:
+			m.shader = preload("res://shaders/bati.gdshader")
+			m.set_shader_parameter("image", load("res://assets/textures/b_%s" % {"sol": "sol_bourg.webp", "verre": "uni.png"}.get(tex, tex + ".png")))
+			m.set_shader_parameter("par_uv", tex in ["tuile", "sol"])
+			m.set_shader_parameter("sol", tex == "sol")
+			m.set_shader_parameter("echelle", MOTIF.get(tex, 0.5))
+			m.set_shader_parameter("lueur", 0.55 if tex == "verre" else 0.0)
+		_matieres["b_" + tex] = m
+	return _matieres["b_" + tex]
+
+var _i_lod := 0
+func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
+	var n := Node3D.new()
+	n.name = d["nom"]
+	lieu.add_child(n, true)
+	var perso := {}
+	for s in d["surfaces"]:
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Corps.tableaux_bati(s, octets), [], lods[_i_lod] if _i_lod < lods.size() else {})
+		_i_lod += 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = am
+		var mat := matiere_bati(s["tex"])
+		if d.has("facade") and mat is ShaderMaterial:      # chaque maison se repeint : il lui faut ses propres matières
+			if not perso.has(s["tex"]): perso[s["tex"]] = mat.duplicate()
+			mat = perso[s["tex"]]
+		mi.material_override = mat
+		if s["detail"] or s["tex"] in ["verre", "eau", "sol"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if s["detail"]:
+			mi.visibility_range_end = 95.0
+		n.add_child(mi)
+	if d.has("collision"):
+		var c := _solide(_forme(octets, d["collision"]))
+		if d.has("facade"): c.set_meta("facade", int(d["facade"]))
+	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
 func _poser(o: Dictionary) -> Node3D:
 	if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): return null
@@ -226,7 +292,7 @@ func dessin() -> void:                                # complet, ou léger pour 
 	var beau: bool = Jeu.reglages["dessin"] > 0.5
 	for x in get_tree().get_nodes_in_group("herbes"): x.visible = beau
 	get_viewport().msaa_3d = Viewport.MSAA_4X if beau else Viewport.MSAA_DISABLED
-	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if beau else DirectionalLight3D.SHADOW_ORTHOGONAL
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if beau else DirectionalLight3D.SHADOW_ORTHOGONAL
 
 func recharger() -> void:                             # même endroit, objets remis à jour
 	var p := heros.global_position
@@ -368,13 +434,15 @@ func aller(vers: String, par := "") -> void:
 
 func recommencer() -> void:
 	if occupe: return
-	heros.vie = 6
+	heros.remplir()
 	aller(nom)
 
+# une goutte remplit la palette ; quand elle est pleine, le reste va dans le bocal
 func goutte() -> void:
 	gouttes += 1
-	if gouttes % 10 == 0 and heros.vie < 6:            # dix gouttes : une couleur de plus sur la palette
-		heros.vie += 1
+	if heros.peinture < heros.palette_pleine() - 0.5: heros.peinture = minf(heros.palette_pleine(), heros.peinture + 2.0)
+	else:
+		Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 1
 	Jeu.compte_change.emit()
 
 func vermillon() -> void:
@@ -386,6 +454,7 @@ func vermillon() -> void:
 func condition(c: String) -> bool:                    # quand un éclat caché apparaît-il ?
 	match c:
 		"vermillon": return vermillons >= 8
+		"facades": return range(7).all(func(i): return Jeu.partie["maisons"].has(str(i)))
 		"miroirs": return Jeu.nombre("miroirs", nom) >= 3
 	return Jeu.fait(c)
 
@@ -394,7 +463,7 @@ func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	var nouveau: bool = not Jeu.a("eclats", nom, id)
 	Jeu.noter("eclats", nom, id)
 	heros.figer()
-	heros.vie = 6
+	heros.remplir()
 	Jeu.son("eclat")
 	cam.lacet = heros.cap                               # la caméra passe devant lui
 	cam.tangage = -0.12

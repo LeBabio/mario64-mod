@@ -44,28 +44,52 @@ func _init(n: String, v := false) -> void:
 	nom = n
 	vivant = v
 
+static func tableaux(p: Dictionary, o: PackedByteArray) -> Array:
+	var s := func(k: String) -> PackedByteArray: return o.slice(int(p[k][0]), int(p[k][1]))
+	var t := []
+	t.resize(Mesh.ARRAY_MAX)
+	t[Mesh.ARRAY_VERTEX] = s.call("v").to_vector3_array()
+	t[Mesh.ARRAY_NORMAL] = s.call("n").to_vector3_array()
+	t[Mesh.ARRAY_TEX_UV] = s.call("uv").to_vector2_array()
+	var c: PackedByteArray = s.call("col")
+	var cols := PackedColorArray()
+	cols.resize(c.size() / 4)
+	for i in cols.size(): cols[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]).srgb_to_linear()
+	t[Mesh.ARRAY_COLOR] = cols
+	t[Mesh.ARRAY_BONES] = s.call("os").to_int32_array()
+	t[Mesh.ARRAY_WEIGHTS] = s.call("poids").to_float32_array()
+	t[Mesh.ARRAY_INDEX] = s.call("t").to_int32_array()
+	return t
+
+static func tableaux_bati(s: Dictionary, octets: PackedByteArray) -> Array:
+	var t := []
+	t.resize(Mesh.ARRAY_MAX)
+	var ns := int(s["ns"])
+	var lit := func(k: String, w: int) -> PackedByteArray: return octets.slice(int(s[k]), int(s[k]) + w)
+	t[Mesh.ARRAY_VERTEX] = lit.call("v", ns * 12).to_vector3_array()
+	t[Mesh.ARRAY_NORMAL] = lit.call("n", ns * 12).to_vector3_array()
+	t[Mesh.ARRAY_TEX_UV] = lit.call("uv", ns * 8).to_vector2_array()
+	t[Mesh.ARRAY_COLOR] = lit.call("col", ns * 16).to_color_array()
+	t[Mesh.ARRAY_INDEX] = lit.call("i", int(s["nt"]) * 12).to_int32_array()
+	return t
+
+# les versions allégées, pour ce qui est loin (outils/lods.gd)
+static func lire_lods(chemin: String) -> Array:
+	if not FileAccess.file_exists(chemin): return []
+	var f := FileAccess.open(chemin, FileAccess.READ)
+	var n := f.get_64()
+	return bytes_to_var(f.get_buffer(f.get_length() - 8).decompress(n, FileAccess.COMPRESSION_DEFLATE))
+
 static func charger(n: String) -> Dictionary:
 	if _cache.has(n): return _cache[n]
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/persos/%s.json" % n))
 	var o := FileAccess.get_file_as_bytes("res://assets/persos/%s.bin" % n)
 	var m := ArrayMesh.new()
 	var mats := []
+	var lods := lire_lods("res://assets/persos/%s_lods.bin" % n)
 	for p in d["pieces"]:
-		var s := func(k: String) -> PackedByteArray: return o.slice(int(p[k][0]), int(p[k][1]))
-		var t := []
-		t.resize(Mesh.ARRAY_MAX)
-		t[Mesh.ARRAY_VERTEX] = s.call("v").to_vector3_array()
-		t[Mesh.ARRAY_NORMAL] = s.call("n").to_vector3_array()
-		t[Mesh.ARRAY_TEX_UV] = s.call("uv").to_vector2_array()
-		var c: PackedByteArray = s.call("col")
-		var cols := PackedColorArray()
-		cols.resize(c.size() / 4)
-		for i in cols.size(): cols[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]).srgb_to_linear()
-		t[Mesh.ARRAY_COLOR] = cols
-		t[Mesh.ARRAY_BONES] = s.call("os").to_int32_array()
-		t[Mesh.ARRAY_WEIGHTS] = s.call("poids").to_float32_array()
-		t[Mesh.ARRAY_INDEX] = s.call("t").to_int32_array()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
+		var t := tableaux(p, o)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t, [], lods[mats.size()] if lods.size() > mats.size() else {})
 		mats.append(p["matiere"])
 	_cache[n] = {"mesh": m, "matieres": mats, "os": d["os"], "haut": d.get("haut", 1.5)}
 	return _cache[n]

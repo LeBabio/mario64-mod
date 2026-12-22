@@ -6,6 +6,7 @@ uniform sampler2D image : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform vec3 teinte : source_color = vec3(1.0);
 uniform float vent = 0.0;
 varying vec3 pm;
+varying vec3 nm;
 varying float crayon;
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -14,6 +15,7 @@ void vertex() {
 		VERTEX.x += s * vent * max(0.0, VERTEX.y);
 	}
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	nm = NORMAL;
 }
 void fragment() {
 	vec3 peint = texture(image, UV).rgb * teinte;
@@ -21,6 +23,7 @@ void fragment() {
 	float g = bruit(pm.xz * 0.09 + pm.y * 0.05) * 0.6 + bruit(pm.xz * 0.31) * 0.4;
 	vec2 s = couleur_ici(peint, pm);
 	peint *= mix(vec3(0.84, 0.90, 1.0), vec3(1.14, 1.08, 0.92), g);
+	trace_ici(peint, pm, normalize(nm), s);
 	float trait = 0.0;
 	{                  // le motif de la texture, repassé au crayon
 		vec2 e = vec2(1.6 / 256.0, 0.0);

@@ -42,13 +42,16 @@ func parler(qui: String) -> void:
 		"mimosa":
 			if not Jeu.fait("mimosa"):
 				Jeu.faire("mimosa")
-				await dit([["mimosa", "Mes brioches ! Elles sont dorées ! ...Attends. Elles étaient au four depuis combien de temps ?"], ["mimosa", "Tiens, Ocre, prends des forces. Et regarde bien en l'air : j'ai vu quelque chose briller sur les toits."]])
-				h.vie = 6
+				await dit([["mimosa", "Mes brioches ! Elles sont dorées ! ...Attends. Elles étaient au four depuis combien de temps ?"], ["mimosa", "Tiens, Ocre, prends des forces. Et regarde bien en l'air : ça brille, au-dessus de la maison au store vert."]])
+				h.remplir()
 				Objets.jeter_gouttes(monde, h.global_position + Vector3.UP * 1.6, 5)
-			else: await dit([["mimosa", "Huit gouttes vermillon ont sauté du pot, la nuit où tout s'est effacé. Elles sont encore sur la place, j'en suis sûre."]])
+			else:
+				await dit([["mimosa", "Tout ce que ta palette ne peut plus porter va dans ton bocal. Et ce qu'il y a dans ton bocal, moi, ça m'intéresse !" if not Jeu.fait("boutique") else "Alors, qu'est-ce qui te ferait plaisir ?"]])
+				Jeu.faire("boutique")
+				if not Jeu.vite: monde.ui.ouvrir_boutique()
 		"miel": await _miel()
 		"indigo":
-			await dit([["indigo", "Ça mord ! Ah non... c'est juste que l'eau est revenue. C'est encore mieux."], ["indigo", "Tu sais nager ? Sous la fontaine, il y a une salle que même le maire ne connaît pas. Passe par le fond."], ["indigo", "Et le moulin tourne ! Ses planches montent plus haut que mon échelle."]])
+			await dit([["indigo", "Ça mord ! Ah non... c'est juste que l'eau est revenue. C'est encore mieux."], ["indigo", "Tu sais nager ? Tout au fond du lac, là où c'est le plus sombre, j'ai vu quelque chose briller. Mon fil est trop court."], ["indigo", "Et le moulin tourne ! Ses planches montent jusqu'au balcon du meunier."]])
 		_: await dit([["plume", "..."]])
 
 func _garance() -> void:
@@ -72,6 +75,12 @@ func pot(k: String) -> void:
 	Jeu.faire("pot_" + k)
 	Jeu.son("vermillon", 0.9 + 0.1 * pots())
 	Jeu.message.emit(["", "Le pot de %s !   1 / 3" % k, "Le pot de %s !   2 / 3" % k, "Le pot de %s !   Rapporte-les à Garance" % k][pots()], 3.0)
+
+# les façades de la place : une par une, elles retrouvent une couleur
+func facades() -> int: return range(7).filter(func(i): return Jeu.partie["maisons"].has(str(i))).size()
+func maison_repeinte() -> void:
+	var n := facades()
+	if monde.nom == "bourg" and not Jeu.a("eclats", "bourg", 0): Jeu.message.emit("Maisons de la place repeintes : %d / 7" % n, 2.5)
 
 func enfants() -> int:
 	var n := 0
@@ -111,7 +120,7 @@ func conseil() -> void:
 	elif not Jeu.pigment("jaune"):
 		s = "La Lanterne est tout en haut du clocher, au nord-est de la place. On entre par la porte du bas."
 		if monde.nom == "clocher": s = "Monte de corniche en corniche. Quand il n'y en a plus, prends le grand engrenage : il tourne, il t'emmènera de l'autre côté."
-	elif not Jeu.fait("galerie"): s = "Safran, le gardien, est devant la Galerie. C'est la grande maison au nord de la place. Va lui parler !"
+	elif not Jeu.fait("galerie"): s = "Safran, le gardien, est devant la Galerie. C'est la grande maison au dôme bleu, au nord de la place. Va lui parler !"
 	elif not Jeu.pigment("bleu"):
 		s = "La Vallée du Miroir : c'est un tableau de la Galerie. Le bleu y est, je le sens dans mes plis."
 		if monde.nom == "vallee":
@@ -223,12 +232,14 @@ func nuit() -> void:
 func arrivee_bourg() -> void:
 	_debut()
 	Jeu.faire("bourg")
-	vol(vue(Vector3(0, 7, 66), Vector3(0, 8, 20)), vue(Vector3(-6, 13, 50), Vector3(9, 21, -10)), 8.0)
-	monde.plume.saute_a(Vector3(3, 8, 58))
-	monde.plume.but = Vector3(-7.2, 14.3, 43.5)
+	vol(vue(Vector3(1.5, 4.0, 63), Vector3(0, 4.5, 30)), vue(Vector3(-13, 11, 52), Vector3(9, 9, -6)), 8.0)
+	monde.plume.saute_a(Vector3(3, 6, 56))
+	monde.plume.but = Vector3(-10.4, 10.7, 47.2)
 	await attend(1.6)
 	await dit([["plume", "Bourg-Palette... D'habitude, on entend le marché depuis la porte."], ["plume", "Regarde, là-bas, le clocher ! La Lanterne, tout en haut, c'est la première couleur que Garance a posée : le jaune."],
-		["plume", "Si on la rallume, il y aura de la lumière. Et avec de la lumière, on y verra plus clair ! Enfin, tu m'as compris."]])
+		["plume", "Si on la rallume, il y aura de la lumière. Et avec de la lumière, on y verra plus clair ! Enfin, tu m'as compris."],
+		["plume", "Et ton pinceau, il lui reste de l'ocre ! Garde « %s » appuyé en marchant, et tu peindras le chemin. Devant une maison, tu la repeindras tout entière !" % Jeu.touche("peindre")],
+		["plume", "Mais fais attention : la peinture de ta palette, c'est aussi ce qui te tient debout. Les gouttes la remplissent."]])
 	_fin()
 	monde.cam.derriere()
 
@@ -237,7 +248,7 @@ func pigment(k: String, p: Vector3) -> void:
 	_debut()
 	Jeu.couper_musique(0.3)
 	h.figer()
-	h.vie = 6
+	h.remplir()
 	monde.cam.lacet = h.cap
 	monde.cam.tangage = -0.1
 	Jeu.son("pigment")
@@ -249,6 +260,9 @@ func pigment(k: String, p: Vector3) -> void:
 	await attend(3.6)
 	h.liberer()
 	await call("_apres_" + k)
+	h.couleur = k
+	await dit([["plume", {"jaune": "Et il y a du jaune sur ta palette ! C'est de la lumière : les taches n'y voient plus rien, dessus. Essaie d'en peindre un cercle autour de toi !",
+		"bleu": "Et tu as du bleu sur ta palette ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite."}.get(k, "Une nouvelle couleur sur ta palette !")]])
 	_fin()
 	monde.cam.derriere()
 	Jeu.musique(monde.air())
@@ -260,11 +274,12 @@ func _apres_jaune() -> void:
 	Jeu.partie["pigments"].append("jaune")
 	monde.plume.visible = false
 	h.visible = false
-	vol(vue(Vector3(-24, 30, 62), Vector3(8, 16, -12)), vue(Vector3(-10, 17, 46), Vector3(10, 10, -6)), 9.0)
+	vol(vue(Vector3(-26, 26, 56), Vector3(8, 8, -10)), vue(Vector3(-13, 12, 44), Vector3(9, 7, -8)), 9.0)
 	await monde.ui.rideau(0.0, 0.8)
 	await attend(0.6)
 	Jeu.son("eclat")
-	Jeu.onde(Vector3(22, 40, -40), Jeu.palette(), 5.5)
+	var l: Array = monde.infos["clocher"]
+	Jeu.onde(Vector3(l[0], l[1], l[2]), Jeu.palette(), 5.5)
 	monde.jour_doux(4.0)
 	await attend(6.5)
 	await monde.ui.rideau(1.0, 0.7)

@@ -154,13 +154,16 @@ func _dessine() -> void:
 	t.draw_circle(Vector2.ZERO, 58, ENCRE, true, -1, true)
 	t.draw_circle(Vector2.ZERO, 53, Color("c98a52"), true, -1, true)
 	t.draw_circle(Vector2(-22, 24), 11, ENCRE, true, -1, true)
-	for i in 6:
-		var a := -2.95 + i * 0.80
+	var np: int = monde.heros.puits()
+	for i in np:                                     # chaque puits se vide peu à peu
+		var a := -2.95 + i * 4.0 / (np - 1)
 		var p := Vector2(cos(a), sin(a)) * Vector2(36, 35)
-		var plein: bool = i < monde.heros.vie
-		t.draw_circle(p, 13, ENCRE, true, -1, true)
-		t.draw_circle(p, 10, PALETTE[i] if plein else Color("9c6a3c"), true, -1, true)
-		if plein: t.draw_circle(p + Vector2(-3, -4), 3, Color(1, 1, 1, 0.7), true, -1, true)
+		var plein: float = clampf(monde.heros.peinture / Heros.PUITS - i, 0.0, 1.0)
+		var g := 1.0 if np < 8 else 0.88
+		t.draw_circle(p, 13 * g, ENCRE, true, -1, true)
+		t.draw_circle(p, 10 * g, Color("9c6a3c"), true, -1, true)
+		if plein > 0.0: t.draw_circle(p, 10 * g * sqrt(plein), PALETTE[i % 6], true, -1, true)
+		if plein > 0.6: t.draw_circle(p + Vector2(-3, -4), 3, Color(1, 1, 1, 0.7), true, -1, true)
 	t.draw_set_transform(Vector2.ZERO)
 	var l := t.size.x
 	var n: int = Jeu.nombre("eclats", monde.nom)
@@ -170,13 +173,30 @@ func _dessine() -> void:
 		var q := Vector2(l / 2 + (i - 2) * 34, 34)
 		t.draw_circle(q, 13, ENCRE, true, -1, true)
 		t.draw_circle(q, 9.5, Histoire.TEINTES[Jeu.PIGMENTS[i]] if Jeu.pigment(Jeu.PIGMENTS[i]) else Color("cfc4ae"), true, -1, true)
-	_compte(Vector2(l - 58, 108), str(monde.gouttes), "goutte")
+	_compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "bocal")
+	# la couleur active, au bout du pinceau
+	var vive: Color = monde.heros.couleur_vive()
+	var q := Vector2(190, 122)
+	t.draw_line(q + Vector2(34, -34), q, ENCRE, 13, true)
+	t.draw_line(q + Vector2(33, -33), q + Vector2(3, -3), Color("c98a52"), 7, true)
+	for e in [[17.0, ENCRE], [12.5, vive]]: t.draw_colored_polygon(PackedVector2Array(range(20).map(func(i): return q + Vector2(cos(TAU * i / 20), sin(TAU * i / 20)) * e[0] * (1.45 if i == 7 or i == 8 else 1.0))), e[1])
+	if Jeu.couleurs_a_soi().size() > 1: _mot(q + Vector2(30, 14), Jeu.touche("couleur"), 17)
 	if monde.vermillons > 0: _compte(Vector2(l - 58, 162), "%d / 8" % monde.vermillons, "vermillon")
 	if is_instance_valid(_invite) and Time.get_ticks_msec() - _t_invite < 120 and not boite.visible:
 		var p3: Vector3 = _invite.global_position + Vector3.UP * 2.45
 		if not monde.cam.oeil.is_position_behind(p3):
 			var p: Vector2 = monde.cam.oeil.unproject_position(p3)
 			_mot(p, Jeu.touche("parler") + " : " + _verbe, 24, true)
+
+	elif Time.get_ticks_msec() - _t_mur < 120 and not boite.visible and not monde.occupe:
+		var p3 := _mur + Vector3.UP * 1.3
+		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche("peindre") + " : repeindre la maison", 22, true)
+
+var _mur := Vector3.ZERO
+var _t_mur := -1000
+func invite_mur(p: Vector3) -> void:
+	_mur = p
+	_t_mur = Time.get_ticks_msec()
 
 func _mot(p: Vector2, s: String, taille: int, centre := false, droite := false) -> void:
 	var f := preload("res://assets/polices/grandstander-latin-700-normal.woff2")
@@ -194,6 +214,11 @@ func _compte(p: Vector2, s: String, icone: String) -> void:
 		t.draw_colored_polygon(PackedVector2Array(pts.map(func(q): return p + q * 1.28)), ENCRE)
 		for i in 4:
 			t.draw_colored_polygon(PackedVector2Array([p + pts[i], p + pts[(i + 1) % 4], p + Vector2(0, -3)]), Color.from_hsv(fmod(h + i * 0.2, 1.0), 0.6, 1.0))
+	elif icone == "bocal":                             # les gouttes en trop, gardées dans un bocal
+		for e in [[Vector2(-19, -17), Vector2(38, 42), ENCRE], [Vector2(-15, -13), Vector2(30, 34), Color("dff0ee")], [Vector2(-15, 1), Vector2(30, 20), Color("f4b81f")], [Vector2(-14, -25), Vector2(28, 10), ENCRE], [Vector2(-11, -23), Vector2(22, 6), Color("c98a52")]]:
+			var b := StyleBoxFlat.new()
+			b.bg_color = e[2]; b.set_corner_radius_all(9 if e[1].y > 15 else 3)
+			t.draw_style_box(b, Rect2(p + e[0], e[1]))
 	else:
 		var c := Color("f4b81f") if icone == "goutte" else Color("e23a2a")
 		for e in [[1.22, ENCRE], [1.0, c]]:
@@ -427,6 +452,54 @@ func _remplir(ou: int) -> void:
 	a.text = _aide()
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+# --- la boutique de Mimosa : ce que contient le bocal sert ici, et à rien d'autre
+const ETAL := [["palette", "Un puits de plus sur la palette", 40, 2], ["brosse", "Une brosse large : la traînée double", 50, 1],
+	["beret:2f5fb8", "Béret de minuit", 15, 1], ["beret:4f8f3a", "Béret des bois", 15, 1], ["beret:3a3540", "Béret d'encre", 15, 1],
+	["blouse:7a4fb0", "Blouse de théâtre", 25, 1], ["blouse:e08a2c", "Blouse de carnaval", 25, 1]]
+func ouvrir_boutique() -> void:
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu.visible = true
+	_etaler(0)
+
+func _etaler(ou: int) -> void:
+	for c in menu_boutons.get_children():
+		menu_boutons.remove_child(c)
+		c.queue_free()
+	var t := _etiquette(menu_boutons, 32, Color("a82c1e"), 0)
+	t.text = "Chez Mimosa  -  ton bocal : %d gouttes" % int(Jeu.partie["bocal"])
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var b := []
+	for i in ETAL.size():
+		var x: Array = ETAL[i]
+		var n := int(Jeu.partie["achats"].get(x[0], 0))
+		var prix: int = x[2] * (n + 1)
+		var suite := "%d gouttes" % prix
+		var tenue: PackedStringArray = x[0].split(":")
+		if n >= x[3]: suite = "à toi" if tenue.size() == 1 else ("porté" if Jeu.partie["porte"].get(tenue[0], "") == tenue[1] else "mettre")
+		b.append(_bouton("%s   -   %s" % [x[1], suite], func(): acheter(i); _etaler(i)))
+	b.append(_bouton("Au revoir, Mimosa !", fermer_menu))
+	b[ou].grab_focus()
+
+func acheter(i: int) -> bool:
+	var x: Array = ETAL[i]
+	var n := int(Jeu.partie["achats"].get(x[0], 0))
+	var tenue: PackedStringArray = x[0].split(":")
+	if n >= x[3]:                                     # une tenue déjà à soi : on la met ou on l'enlève
+		if tenue.size() > 1: Jeu.partie["porte"][tenue[0]] = "" if Jeu.partie["porte"].get(tenue[0], "") == tenue[1] else tenue[1]
+	elif int(Jeu.partie["bocal"]) < x[2] * (n + 1):
+		Jeu.son("menu", 0.5)
+		return false
+	else:
+		Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) - x[2] * (n + 1)
+		Jeu.partie["achats"][x[0]] = n + 1
+		if tenue.size() > 1: Jeu.partie["porte"][tenue[0]] = tenue[1]
+		if x[0] == "palette": monde.heros.remplir()
+		Jeu.son("vermillon")
+	monde.heros.modele.habille()
+	Jeu.sauver()
+	return true
+
 func _confirmer() -> void:
 	for c in menu_boutons.get_children():
 		menu_boutons.remove_child(c)
@@ -439,8 +512,8 @@ func _confirmer() -> void:
 
 func _aide() -> String:
 	if Jeu.manette:
-		return "A : saut     X ou B : pinceau (plongeon en courant)     LB ou LT : s'accroupir, attaque au sol en l'air\nstick droit : caméra     RB : caméra derrière     Y : parler"
-	return "ZQSD ou flèches : courir     Espace : saut     clic gauche ou J : pinceau (plongeon en courant)\nMaj : s'accroupir, attaque au sol en l'air     souris : caméra     R : caméra derrière     E : parler"
+		return "A : saut     X ou B : pinceau (plongeon en courant)     LB ou LT : s'accroupir, attaque au sol en l'air\nRT : peindre     croix : changer de couleur     stick droit : caméra     RB : caméra derrière     Y : parler"
+	return "ZQSD ou flèches : courir     Espace : saut     clic gauche ou J : pinceau (plongeon en courant)\nMaj : s'accroupir, attaque au sol en l'air     clic droit ou K : peindre     C : changer de couleur\nsouris : caméra     R : caméra derrière     E : parler"
 
 # --- l'écran titre
 func titre() -> void:

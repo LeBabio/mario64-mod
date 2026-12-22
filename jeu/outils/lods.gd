@@ -1,0 +1,40 @@
+extends SceneTree
+# Précalcule les versions allégées de chaque maillage (de loin, moins de triangles), avec l'éditeur Godot :
+#   godot --headless --path jeu -s outils/lods.gd
+# À relancer après outils/bourg.py ou outils/personnages.py.
+
+func allege(t: Array) -> Dictionary:
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, t)
+	im.generate_lods(60.0, 25.0, [])
+	var d := {}
+	var avant: int = t[Mesh.ARRAY_INDEX].size()
+	for i in im.get_surface_lod_count(0):
+		var ix := im.get_surface_lod_indices(0, i)
+		if ix.size() < avant * 0.7 and ix.size() >= 24:         # (inutile de garder deux versions presque pareilles)
+			d[im.get_surface_lod_size(0, i)] = ix
+			avant = ix.size()
+	return d
+
+func ecrire(chemin: String, d: Array) -> void:
+	var b := var_to_bytes(d)
+	var f := FileAccess.open(chemin, FileAccess.WRITE)
+	f.store_64(b.size())
+	f.store_buffer(b.compress(FileAccess.COMPRESSION_DEFLATE))
+	print(chemin.get_file(), " : ", d.size(), " maillages")
+
+func _init() -> void:
+	for n in ["bourg"]:
+		var infos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
+		var o := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % n).decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
+		var l := []
+		for b in infos["batis"]:
+			for s in b["surfaces"]: l.append(allege(Corps.tableaux_bati(s, o)) if s["tex"] not in ["eau"] else {})
+		ecrire("res://assets/niveaux/%s_lods.bin" % n, l)
+	for f in DirAccess.get_files_at("res://assets/persos"):
+		if not f.ends_with(".json"): continue
+		var n := f.get_basename()
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/persos/" + f))
+		var o := FileAccess.get_file_as_bytes("res://assets/persos/%s.bin" % n)
+		ecrire("res://assets/persos/%s_lods.bin" % n, d["pieces"].map(func(p): return allege(Corps.tableaux(p, o))))
+	quit()

@@ -168,6 +168,7 @@ class Tache extends CharacterBody3D:
 	var mode := "rode"
 	var t := 0.0
 	var poussee := Vector3.ZERO
+	var ebloui := 0.0                  # sur la peinture jaune, elle ne voit plus rien
 	func _init(w) -> void: monde = w
 	func _ready() -> void:
 		add_to_group("frappable")
@@ -196,13 +197,19 @@ class Tache extends CharacterBody3D:
 		t += dt
 		age += dt
 		var vit := 1.3
+		ebloui = maxf(0.0, ebloui - dt)
+		if mode != "rode" and monde.trace.ici(global_position + Vector3(sin(cap), 0, cos(cap)) * 0.5) == "jaune":
+			if ebloui <= 0.0: Jeu.son("menu", 0.5, 0.5)
+			ebloui = 1.2
+		if ebloui > 0.0: mode = "rode"; t = 1.0
 		match mode:
 			"rode":
 				if t > 2.5:
 					t = 0.0
 					var r := depart - global_position
 					cap = atan2(r.x, r.z) if Vector2(r.x, r.z).length() > 5.0 else randf() * TAU
-				if plat.length() < 8.5 and absf(d.y) < 3.0 and h.etat != Heros.E.FIGE:
+				if ebloui > 0.0: vit = 0.0; cap += sin(age * 9.0) * 4.0 * dt
+				elif plat.length() < 8.5 and absf(d.y) < 3.0 and h.etat != Heros.E.FIGE:
 					mode = "vu"
 					t = 0.0
 					vy = 6.0
@@ -242,6 +249,7 @@ class Tache extends CharacterBody3D:
 			if h.vy < -0.5 and d.y > 0.35 and h.etat == Heros.E.AIR:
 				h.rebond()
 				eclate(true)
+			elif ebloui > 0.0: pass                  # elle n'y voit plus rien : elle ne fait plus de mal
 			elif h.blesser(global_position):
 				poussee = -plat.normalized() * 6.0
 				mode = "rode"

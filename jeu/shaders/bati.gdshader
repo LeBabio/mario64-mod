@@ -1,0 +1,66 @@
+shader_type spatial;
+render_mode cull_back, specular_disabled;
+#include "couleurs.gdshaderinc"
+// Les bâtiments et le terrain des lieux sculptés : couleur par sommet x matière peinte. L'alpha de la matière porte le trait de crayon.
+uniform sampler2D image : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float echelle = 0.4;          // motifs par mètre (projection sur les trois axes)
+uniform bool par_uv = false;
+uniform bool sol = false;
+uniform float lueur = 0.0;
+// une maison repeinte : la couleur part du coup de pinceau et gagne toute la maison
+uniform vec4 mur = vec4(0.0);         // couleur (linéaire), force
+uniform vec4 mur_avant = vec4(0.0);
+uniform float vive_avant = 0.0;
+uniform vec3 impact = vec3(0.0);
+uniform float etendue = 0.0;
+varying vec3 pm;
+varying vec3 nm;
+varying float crayon;
+void vertex() {
+	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	nm = NORMAL;
+}
+vec4 matiere(vec2 uv, vec3 pos, vec3 nor) {
+	if (par_uv) return texture(image, uv);
+	vec3 p = pos * echelle;
+	vec3 b = pow(abs(normalize(nor)), vec3(6.0));
+	b /= b.x + b.y + b.z;
+	return texture(image, p.zy * vec2(1.0, -1.0)) * b.x + texture(image, p.xz) * b.y + texture(image, p.xy * vec2(1.0, -1.0)) * b.z;
+}
+void fragment() {
+	vec4 m = matiere(UV, pm, nm);
+	m.rgb = sol ? pow(m.rgb, vec3(2.2)) : m.rgb;
+	vec3 vc = pow(COLOR.rgb, vec3(2.2));
+	float dedans = 0.0, front = 0.0;
+	if (etendue > 0.0) {
+		float d = distance(pm, impact) + bruit(pm.xz * 1.3 + pm.y * 1.7) * 1.3 - 0.6;
+		dedans = smoothstep(etendue, etendue - 0.35, d);
+		front = dedans * smoothstep(etendue - 1.1, etendue - 0.2, d) * step(etendue, 24.0);
+	}
+	if (COLOR.a > 0.5) {
+		vec4 k = mix(mur_avant, mur, dedans);
+		vc = mix(vc, k.rgb, k.a);
+	}
+	vec3 peint = m.rgb * vc;
+	if (sol) peint *= 0.93 + 0.14 * bruit(pm.xz * 5.0) * bruit(pm.zx * 11.0 + 3.0) * 2.0;
+	float g = bruit(pm.xz * 0.09 + pm.y * 0.05) * 0.6 + bruit(pm.xz * 0.31 + pm.y * 0.3) * 0.4;
+	vec2 s = couleur_ici(peint, pm);
+	s.x = max(s.x, mix(vive_avant, 1.0, dedans));
+	peint *= mix(vec3(0.88, 0.92, 1.0), vec3(1.10, 1.05, 0.94), g);
+	trace_ici(peint, pm, normalize(nm), s);
+	float trait = 1.0 - m.a;
+	peint *= 1.0 - 0.38 * trait;
+	vec3 papier = au_crayon(peint, trait) * (0.96 + 0.07 * bruit(pm.xz * 14.0 + pm.y * 11.0));
+	crayon = 1.0 - s.x;
+	ALBEDO = mix(papier, peint, s.x);
+	EMISSION = (s.y + front * 1.2) * vec3(0.80, 0.72, 0.55) + peint * lueur * s.x;
+	ROUGHNESS = 1.0;
+}
+void light() {
+	float nl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
+	float t = min(smoothstep(0.32, 0.76, nl), ATTENUATION);
+	vec3 ombre = vec3(0.10, 0.10, 0.26) * (1.0 - t) * (1.0 - crayon);
+	float lim = t * (1.0 - t) * 4.0;
+	vec3 c = LIGHT_COLOR * t + ombre + vec3(0.20, 0.07, 0.0) * lim * (1.0 - crayon);
+	DIFFUSE_LIGHT += c * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * hachures(FRAGCOORD.xy, t, crayon) / PI;
+}

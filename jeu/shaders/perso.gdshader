@@ -9,6 +9,9 @@ uniform float lueur = 0.0;
 uniform float clignote = 0.0;
 uniform float brillant = 0.0;
 uniform float feuillage = 0.0;
+uniform vec3 de[4];               // des teintes remplacées par d'autres : les tenues d'Ocre
+uniform vec3 en[4];
+uniform int echanges = 0;
 varying vec3 pm;
 varying float crayon;
 void vertex() {
@@ -16,6 +19,7 @@ void vertex() {
 }
 void fragment() {
 	vec3 c = teinte * (par_sommet ? COLOR.rgb : vec3(1.0));
+	for (int i = 0; i < echanges; i++) if (distance(c, de[i]) < 0.035) { c = en[i]; break; }
 	if (feuillage > 0.5) {               // des touches de pinceau, en écailles
 		vec3 q = pm * 3.1;
 		float b = bruit(q.xy + q.z * 0.7) * 0.5 + bruit(q.zy * 2.3 + q.x) * 0.5;
