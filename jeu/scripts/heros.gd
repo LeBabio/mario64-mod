@@ -1,0 +1,564 @@
+class_name Heros
+extends CharacterBody3D
+# Le héros : Ocre, l'apprenti peintre. Tous ses mouvements. Unités : mètres et secondes.
+# Les réglages sont tous ici, en haut : c'est ce qu'on ajuste après chaque essai à la manette.
+
+signal impact(point: Vector3)          # une attaque au sol a touché le sol
+
+# --- au sol
+const V_MAX := 9.6
+const ACC_LENT := 42.0                 # départ : vif
+const ACC_VITE := 10.0                 # près de la vitesse maximale : plus doux
+const FREIN := 34.0
+const TOURNE_LENT := 15.0              # rad/s à l'arrêt
+const TOURNE_VITE := 6.0               # rad/s à pleine vitesse
+# --- sauts (vitesses de départ) : 1er ~2,6 m, double ~3,7 m, triple ~6,2 m
+const SAUT_1 := 14.0
+const SAUT_2 := 16.8
+const SAUT_3 := 21.6
+const SAUT_ARRIERE := 20.4
+const SAUT_COTE := 19.6
+const SAUT_LONG := 10.4
+const SAUT_MUR := 17.2
+const SAUT_PILON := 20.6               # juste après une attaque au sol
+const V_LONG := 13.5
+const V_MUR := 8.8
+# --- en l'air
+const G_MONTE := 37.5
+const G_LACHE := 78.0                  # bouton relâché en montant : saut plus court
+const G_TOMBE := 44.0
+const G_LONG := 24.0
+const CHUTE_MAX := 34.0
+const ACC_AIR := 23.0
+const GLISSE_MUR := 4.5                # vitesse de chute, collé contre un mur
+# --- tolérances
+const COYOTE := 0.10
+const TAMPON := 0.14
+const ENCHAINE := 0.24                 # délai au sol pour enchaîner double et triple saut
+
+enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE }
+
+var etat := E.AIR
+var t := 0.0                           # temps passé dans l'état
+var cap := PI                          # direction du regard (0 = +z)
+var v := 0.0                           # vitesse au sol, vers le cap
+var vh := Vector3.ZERO                 # vitesse horizontale en l'air
+var vy := 0.0
+var rang := 0                          # 1, 2, 3 : quel saut de l'enchaînement
+var figure := ""                       # saut, double, triple, long, arriere, cote, mur, roulade, haut : pour l'animation
+var t_sol := 9.0
+var derape := 0.0
+var coup := 0.0                        # temps restant du coup de pinceau
+var coup_n := 0
+var vie := 6
+var invincible := 0.0
+var niveau: Node3D
+var cam: Node3D
+var modele: Node3D
+var controle := true                   # faux : dialogue, menu
+var entrees_test = null                # essais automatiques : {"dir": Vector3}
+
+var _coyote := 0.0
+var _tampon := 0.0
+var _coupable := false                 # le saut peut être raccourci en relâchant le bouton
+var _mur_n := Vector3.ZERO
+var _mur_t := 0.0
+var _colle := false
+var _raide := 0.0                      # peu de contrôle juste après un saut mural
+var _bord_haut := Vector3.ZERO
+var _monte := -1.0
+var _depart := Vector3.ZERO
+var _sur := Vector3.ZERO               # dernier endroit sûr
+var _t_sur := 0.0
+var _pas := 0.0
+var haut_max := 0.0                    # (essais) point le plus haut du dernier saut
+
+func _ready() -> void:
+	add_to_group("heros")
+	collision_layer = 2
+	collision_mask = 1
+	floor_max_angle = deg_to_rad(47)
+	floor_snap_length = 0.45
+	safe_margin = 0.02
+	var c := CollisionShape3D.new()
+	var f := CapsuleShape3D.new()
+	f.radius = 0.34
+	f.height = 1.5
+	c.shape = f
+	c.position.y = 0.75
+	add_child(c)
+	modele = load("res://scripts/heros_modele.gd").new()
+	add_child(modele)
+
+func avant() -> Vector3: return Vector3(sin(cap), 0, cos(cap))
+
+func placer(p: Vector3, angle: float) -> void:
+	global_position = p
+	cap = angle
+	v = 0.0; vy = 0.0; vh = Vector3.ZERO
+	velocity = Vector3.ZERO
+	_sur = p
+	_va(E.AIR)
+	figure = ""; rang = 0
+	reset_physics_interpolation()
+
+func _va(e: int) -> void:
+	etat = e
+	t = 0.0
+
+func _voulu() -> Vector3:
+	if entrees_test != null: return entrees_test.get("dir", Vector3.ZERO)
+	if not controle: return Vector3.ZERO
+	var s := Input.get_vector("gauche", "droite", "avant", "arriere", 0.2)
+	return Vector3(s.x, 0, s.y).rotated(Vector3.UP, cam.lacet if cam else 0.0)
+
+func _appui(a: String) -> bool: return controle and Input.is_action_just_pressed(a)
+func _tenu(a: String) -> bool: return controle and Input.is_action_pressed(a)
+
+# ---------------------------------------------------------------------------
+func _physics_process(dt: float) -> void:
+	t += dt
+	invincible = maxf(0.0, invincible - dt)
+	_tampon = TAMPON if _appui("saut") else maxf(0.0, _tampon - dt)
+	_mur_t = maxf(0.0, _mur_t - dt)
+	_raide = maxf(0.0, _raide - dt)
+	var dir := _voulu()
+	var eau: float = niveau.eau_a(global_position) if niveau else -INF
+	if eau - global_position.y > 1.15 and etat not in [E.NAGE, E.FIGE]:
+		if vy < -6.0:
+			Jeu.son("plouf")
+			Formes.particules(get_parent(), Vector3(global_position.x, eau, global_position.z), Color(0.75, 0.92, 0.95), 18, 6.0)
+		vh = (avant() * v if is_on_floor() else vh) * 0.6
+		vy *= 0.35
+		_va(E.NAGE)
+	match etat:
+		E.SOL: _sol(dt, dir)
+		E.BAS: _bas(dt, dir)
+		E.AIR: _air(dt, dir)
+		E.PLONGEON: _plongeon(dt, dir)
+		E.GLISSE: _glisse(dt, dir)
+		E.PILON: _pilon(dt)
+		E.PILON_SOL: _pilon_sol()
+		E.CORNICHE: _corniche(dt, dir)
+		E.NAGE: _nage(dt, dir, eau)
+		E.BLESSE: _blesse(dt)
+		E.FIGE: _fige(dt)
+	_coup(dt)
+	haut_max = maxf(haut_max, global_position.y)
+	# l'endroit sûr, où l'on revient après une chute dans le vide
+	_t_sur += dt
+	if etat == E.SOL and is_on_floor() and _t_sur > 0.4 and v < V_MAX * 1.1 and _sol_large():
+		_sur = global_position
+		_t_sur = 0.0
+	if niveau and global_position.y < niveau.fond: _tombe_dans_le_vide()
+	rotation.y = cap
+	modele.anime(self, dt)
+
+func _avance(vel: Vector3) -> void:
+	velocity = vel
+	move_and_slide()
+
+# ------------------------------------------------------------------- au sol
+func _sol(dt: float, dir: Vector3) -> void:
+	t_sol += dt
+	if t_sol > ENCHAINE: rang = 0 if t_sol > ENCHAINE and rang != 0 else rang
+	var m := minf(1.0, dir.length())
+	if derape > 0.0:
+		derape -= dt
+		v = move_toward(v, 0.0, 46.0 * dt)
+		if v < 0.6:
+			derape = 0.0
+			if m > 0.1: cap = atan2(dir.x, dir.z); v = 2.5
+	elif m > 0.05:
+		var voulu := atan2(dir.x, dir.z)
+		var ecart := angle_difference(cap, voulu)
+		if v > 5.5 and absf(ecart) > 2.1:
+			derape = 0.35
+			Jeu.son("pas", 0.7, 1.5)
+		else:
+			var k := clampf(v / V_MAX, 0.0, 1.0)
+			cap = rotate_toward(cap, voulu, lerpf(TOURNE_LENT, TOURNE_VITE, k) * dt)
+			var cible := m * V_MAX
+			if is_on_floor(): cible *= 1.0 + 0.35 * clampf(get_floor_normal().dot(avant()), -0.6, 0.6)
+			v = move_toward(v, cible, (lerpf(ACC_LENT, ACC_VITE, k) if v < cible else 20.0) * dt)
+	else:
+		v = move_toward(v, 0.0, FREIN * dt)
+	if _tampon > 0.0:
+		if derape > 0.0:
+			derape = 0.0
+			cap = wrapf(cap + PI, -PI, PI)
+			_saute(SAUT_COTE, avant() * 5.5, "cote", false)
+			Jeu.son("saut2")
+		else:
+			rang = rang + 1 if t_sol < ENCHAINE and rang > 0 else 1
+			if rang == 3 and v < 5.5: rang = 1
+			if rang > 3: rang = 1
+			_saute([SAUT_1, SAUT_2, SAUT_3][rang - 1] + v * 0.1, avant() * v, ["saut", "double", "triple"][rang - 1], true)
+			Jeu.son(["saut", "saut2", "saut3"][rang - 1])
+		return
+	if _appui("bas") or (_tenu("bas") and t > 0.1 and m < 0.1):
+		_va(E.BAS)
+		return
+	if _appui("coup"):
+		if v > 7.2:
+			_saute(7.0, avant() * minf(v + 4.0, 14.5), "", false)
+			_va(E.PLONGEON)
+			Jeu.son("elan")
+			return
+		_donner_un_coup()
+	_pas += v * dt
+	if _pas > 1.9:
+		_pas = 0.0
+		Jeu.son("pas", randf_range(0.85, 1.15), 0.6)
+	_monter_marche(dt)
+	_avance(avant() * v + Vector3(0, -2.0, 0))
+	if is_on_wall():
+		var n := get_wall_normal()
+		var face := -n.dot(avant())
+		if face > 0.5: v = minf(v, lerpf(V_MAX, 2.0, face))
+	if not is_on_floor():
+		_coyote = COYOTE
+		vh = avant() * v
+		vy = 0.0
+		figure = "tombe"
+		_coupable = false
+		_va(E.AIR)
+
+# une petite marche (moins de 40 cm) ne doit pas arrêter le héros
+func _monter_marche(dt: float) -> void:
+	if v < 0.5 or not is_on_floor(): return
+	var pas := avant() * maxf(v * dt, 0.06)
+	if not test_move(global_transform, pas): return
+	var k := KinematicCollision3D.new()
+	test_move(global_transform, pas, k)
+	if k.get_normal().y > 0.7: return
+	for h in [0.2, 0.42]:
+		var g := global_transform.translated(Vector3(0, h, 0))
+		if not test_move(global_transform, Vector3(0, h, 0)) and not test_move(g, pas + avant() * 0.12):
+			global_position.y += h
+			return
+
+func _sol_large() -> bool:
+	for a in 4:
+		var p := global_position + Vector3(cos(a * PI / 2), 0, sin(a * PI / 2)) * 0.9 + Vector3.UP * 0.5
+		if _rayon(p, p + Vector3.DOWN * 1.6).is_empty(): return false
+	return true
+
+func _saute(vitesse: float, h: Vector3, nom: String, coupable: bool) -> void:
+	vy = vitesse
+	vh = h
+	figure = nom
+	_coupable = coupable
+	_tampon = 0.0
+	_coyote = 0.0
+	haut_max = global_position.y
+	_va(E.AIR)
+	if nom != "": Formes.particules(get_parent(), global_position, Color(0.98, 0.95, 0.88), 5, 2.5, 0.09, 0.35)
+
+func _bas(dt: float, dir: Vector3) -> void:
+	v = move_toward(v, 0.0, 13.0 * dt)
+	if dir.length() > 0.3 and v < 1.6:
+		cap = rotate_toward(cap, atan2(dir.x, dir.z), 7.0 * dt)
+		v = 1.6
+	if _tampon > 0.0:
+		rang = 0
+		if v > 3.5:
+			_saute(SAUT_LONG, avant() * clampf(v * 1.55, 10.5, V_LONG), "long", false)
+			Jeu.son("saut2", 0.9)
+		else:
+			_saute(SAUT_ARRIERE, -avant() * 3.2, "arriere", false)
+			Jeu.son("saut3", 0.9)
+		return
+	_avance(avant() * v + Vector3(0, -2.0, 0))
+	if not is_on_floor():
+		vh = avant() * v; vy = 0.0; figure = "tombe"; _coyote = COYOTE
+		_va(E.AIR)
+	elif not _tenu("bas"): _va(E.SOL)
+
+# ------------------------------------------------------------------- en l'air
+func _air(dt: float, dir: Vector3) -> void:
+	_coyote = maxf(0.0, _coyote - dt)
+	if _tampon > 0.0 and _coyote > 0.0 and _tenu("bas") and v > 3.5:      # le saut en longueur aussi a droit au dernier instant
+		rang = 0
+		cap = atan2(vh.x, vh.z)
+		_saute(SAUT_LONG, avant() * clampf(v * 1.55, 10.5, V_LONG), "long", false)
+		Jeu.son("saut2", 0.9)
+		return
+	if _tampon > 0.0 and _coyote > 0.0:
+		rang = 1
+		_saute(SAUT_1 + v * 0.1, vh, "saut", true)
+		Jeu.son("saut")
+		return
+	var long := figure == "long"
+	# contrôle : on pousse la vitesse vers la direction voulue
+	var maxi := maxf(V_MAX, vh.length())
+	var acc := ACC_AIR * (0.35 if long else 1.0) * (0.12 if _raide > 0.0 else 1.0)
+	if dir.length() > 0.05: vh = (vh + dir * acc * dt).limit_length(maxi)
+	else: vh = vh.move_toward(Vector3.ZERO, (3.0 if long else 7.0) * dt)
+	if figure in ["saut", "double", "tombe", "mur", "roulade", "haut"] and _raide <= 0.0 and dir.length() > 0.2:
+		cap = rotate_toward(cap, atan2(dir.x, dir.z), 6.0 * dt)
+	var g := G_LONG if long else (G_TOMBE if vy < 0 else (G_LACHE if _coupable and not _tenu("saut") else G_MONTE))
+	vy = maxf(vy - g * dt, -CHUTE_MAX)
+	# contre un mur : on freine la chute, et on peut rebondir
+	_colle = _mur_t > 0.12 and vy < 0 and dir.dot(_mur_n) < -0.25 and figure != "long"
+	if _colle: vy = maxf(vy, -GLISSE_MUR)
+	if _tampon > 0.0 and _mur_t > 0.0 and not _pres_du_sol():
+		cap = atan2(_mur_n.x, _mur_n.z)
+		var le_long := vh - _mur_n * vh.dot(_mur_n)
+		rang = 0
+		_saute(SAUT_MUR, _mur_n * V_MUR + le_long * 0.4, "mur", false)
+		_raide = 0.2
+		_mur_t = 0.0
+		Jeu.son("mur")
+		return
+	if _appui("bas") and _coyote <= 0.0:
+		_va(E.PILON)
+		vh = Vector3.ZERO
+		Jeu.son("elan", 1.3)
+		return
+	if _appui("coup"):
+		if dir.length() > 0.2: cap = atan2(dir.x, dir.z)
+		vh = avant() * clampf(vh.length() + 3.5, 10.0, 14.5)
+		vy = maxf(vy, 4.5)
+		_va(E.PLONGEON)
+		Jeu.son("elan")
+		return
+	var avant_choc := vh
+	_avance(vh + Vector3(0, vy, 0))
+	if vy > 0 and is_on_ceiling(): vy = 0.0
+	if is_on_floor():
+		_atterrit()
+		return
+	if is_on_wall():
+		var n := get_wall_normal()
+		n.y = 0
+		n = n.normalized()
+		if n.length() > 0.5 and avant_choc.dot(n) < 0.5 and (avant_choc.dot(n) < -1.2 or dir.dot(n) < -0.3):
+			_mur_n = n
+			_mur_t = 0.2
+			vh = avant_choc - n * minf(0.0, avant_choc.dot(n)) * 0.85      # (on garde un appui contre le mur)
+			if vy < 3.0 and _attraper(n): return
+
+func _pres_du_sol() -> bool:
+	return not _rayon(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.45).is_empty()
+
+func _atterrit() -> void:
+	var dure := vy < -20.0
+	v = maxf(0.0, vh.dot(avant()))
+	if figure in ["arriere", "cote", "triple", "long", "haut"]: rang = 0
+	if figure in ["arriere"]: v = 0.0
+	if vh.length() > 2.0 and figure not in ["arriere"]:
+		cap = atan2(vh.x, vh.z)
+		v = minf(vh.length(), V_MAX * 1.25)
+	vy = 0.0
+	t_sol = 0.0
+	figure = ""
+	_mur_t = 0.0
+	Jeu.son("chute", 0.8 if dure else 1.15, 1.0 if dure else 0.55)
+	Formes.particules(get_parent(), global_position, Color(0.96, 0.92, 0.84), 10 if dure else 5, 3.0, 0.1, 0.35)
+	_va(E.SOL)
+
+func _plongeon(dt: float, dir: Vector3) -> void:
+	vy = maxf(vy - 36.0 * dt, -CHUTE_MAX)
+	vh = vh.rotated(Vector3.UP, clampf(angle_difference(atan2(vh.x, vh.z), atan2(dir.x, dir.z)), -1, 1) * 1.6 * dt if dir.length() > 0.3 else 0.0)
+	cap = atan2(vh.x, vh.z)
+	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.5, 1.25, "plongeon")
+	if etat != E.PLONGEON: return
+	var a := vh
+	_avance(vh + Vector3(0, vy, 0))
+	if is_on_floor():
+		v = vh.length()
+		_va(E.GLISSE)
+		Jeu.son("chute", 1.3, 0.6)
+	elif is_on_wall() and a.normalized().dot(get_wall_normal()) < -0.6:
+		_saute(7.5, get_wall_normal() * 4.5, "tombe", false)
+		Jeu.son("chute", 0.7)
+
+func _glisse(dt: float, dir: Vector3) -> void:
+	v = move_toward(v, 0.0, 14.0 * dt)
+	if dir.length() > 0.3: cap = rotate_toward(cap, atan2(dir.x, dir.z), 1.4 * dt)
+	if _tampon > 0.0 or _appui("coup"):
+		rang = 0
+		_saute(11.0, avant() * maxf(v, 5.0), "roulade", false)
+		Jeu.son("saut")
+		return
+	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.4, 1.0, "plongeon")
+	_avance(avant() * v + Vector3(0, -3.0, 0))
+	if v < 0.8:
+		t_sol = 9.0
+		_va(E.SOL)
+	elif not is_on_floor():
+		vh = avant() * v; vy = 0.0; figure = "tombe"
+		_va(E.AIR)
+
+func _pilon(dt: float) -> void:
+	if t < 0.24: vy = 2.2 * (1.0 - t / 0.24)
+	else: vy = -36.0
+	if t > 0.24 and _appui("coup"):                 # on en sort par un plongeon
+		vh = avant() * 9.0; vy = 5.0
+		_va(E.PLONGEON)
+		return
+	_avance(Vector3(0, vy, 0))
+	if t > 0.24:
+		frapper(global_position, 1.3, "pilon")
+		if is_on_floor():
+			Jeu.son("pilon")
+			Formes.particules(get_parent(), global_position, Color(0.89, 0.30, 0.19), 16, 6.5, 0.13)
+			Formes.particules(get_parent(), global_position, Color(0.95, 0.76, 0.20), 12, 5.0, 0.11)
+			if cam: cam.secoue(0.35)
+			frapper(global_position, 2.3, "pilon")
+			impact.emit(global_position)
+			v = 0.0
+			_va(E.PILON_SOL)
+
+func _pilon_sol() -> void:
+	_avance(Vector3(0, -2, 0))
+	if _tampon > 0.0:
+		rang = 0
+		_saute(SAUT_PILON, Vector3.ZERO, "haut", false)
+		Jeu.son("saut3")
+	elif t > 0.34: _va(E.SOL)
+
+# ------------------------------------------------------------------- les rebords
+func _rayon(a: Vector3, b: Vector3) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
+
+func _attraper(n: Vector3) -> bool:
+	var f := -n
+	var tete := global_position + Vector3.UP * 2.2
+	if not _rayon(tete, tete + f * 0.95).is_empty(): return false
+	var h := _rayon(tete + f * 0.62, tete + f * 0.62 + Vector3.DOWN * 1.25)
+	if h.is_empty() or h.normal.y < 0.85 or h.collider is AnimatableBody3D: return false
+	var y: float = h.position.y
+	if not _rayon(h.position + Vector3.UP * 0.1, h.position + Vector3.UP * 1.5).is_empty(): return false
+	if y - global_position.y < 1.0: return false
+	_bord_haut = h.position
+	global_position.y = y - 1.5
+	cap = atan2(f.x, f.z)
+	_mur_n = n
+	_monte = -1.0
+	vh = Vector3.ZERO; vy = 0.0; velocity = Vector3.ZERO
+	_va(E.CORNICHE)
+	Jeu.son("mur", 1.4, 0.6)
+	return true
+
+func _corniche(dt: float, dir: Vector3) -> void:
+	if _monte >= 0.0:
+		_monte += dt / 0.28
+		var p := Vector3(_depart.x, _bord_haut.y, _depart.z)
+		global_position = _depart.lerp(p, minf(1.0, _monte * 1.6)) if _monte < 0.625 else p.lerp(_bord_haut, minf(1.0, (_monte - 0.625) / 0.375))
+		if _monte >= 1.0:
+			global_position = _bord_haut + Vector3.UP * 0.03
+			v = 0.0; t_sol = 9.0
+			_va(E.SOL)
+		return
+	var vers := -_mur_n
+	if _tampon > 0.0 or (t > 0.16 and dir.dot(vers) > 0.5):
+		_tampon = 0.0
+		_monte = 0.0
+		_depart = global_position
+	elif _appui("bas") or (t > 0.25 and dir.dot(vers) < -0.6):
+		vh = _mur_n * 1.5; vy = 0.0; figure = "tombe"
+		_mur_t = 0.0
+		_va(E.AIR)
+
+# ------------------------------------------------------------------- dans l'eau
+func _nage(dt: float, dir: Vector3, eau: float) -> void:
+	if eau == -INF:
+		vy = maxf(vy, 0.0); figure = "tombe"
+		_va(E.AIR)
+		return
+	var prof := eau - global_position.y
+	vh = vh.move_toward(dir * 6.4, 15.0 * dt)
+	if dir.length() > 0.1: cap = rotate_toward(cap, atan2(dir.x, dir.z), 6.0 * dt)
+	var cible := 0.9 if prof > 1.25 else 0.0
+	if _tenu("saut"): cible = 5.6
+	elif _tenu("bas"): cible = -5.8
+	vy = move_toward(vy, cible, 26.0 * dt)
+	var surface := prof < 1.45
+	if surface and _tampon > 0.0:
+		rang = 0
+		_saute(15.6, vh, "saut", true)
+		Jeu.son("plouf", 1.3, 0.6)
+		return
+	if surface and vy > 0.0 and prof <= 1.2:
+		vy = (1.2 - prof) * -2.0
+	_avance(vh + Vector3(0, vy, 0))
+	if is_on_floor() and prof < 1.05:
+		v = vh.length(); vy = 0.0
+		_va(E.SOL)
+	elif surface and is_on_wall() and dir.length() > 0.2:
+		var n := get_wall_normal()
+		n.y = 0
+		if n.length() > 0.5: _attraper(n.normalized())
+
+# ------------------------------------------------------------------- coups, blessures
+func _donner_un_coup() -> void:
+	if coup > 0.12: return
+	coup_n = (coup_n + 1) % 2 if coup > 0.0 else 0
+	coup = 0.32
+	v = maxf(v, 2.5)
+	Jeu.son("pinceau", 1.0 + 0.12 * coup_n)
+
+func _coup(dt: float) -> void:
+	if coup <= 0.0: return
+	coup = maxf(0.0, coup - dt)
+	if etat not in [E.SOL, E.BAS]: coup = 0.0
+	elif coup > 0.1: frapper(global_position + avant() * 1.05 + Vector3.UP * 0.6, 1.25, "coup")
+
+func frapper(p: Vector3, r: float, genre: String) -> void:
+	for o in get_tree().get_nodes_in_group("frappable"):
+		if o.global_position.distance_to(p) < r + o.rayon: o.frappe(genre, self)
+
+func rebond() -> void:                                    # sur la tête d'un ennemi
+	_saute(17.0 if _tenu("saut") else 11.5, vh, "saut", false)
+	rang = 0
+
+func blesser(depuis: Vector3, force := 1) -> bool:
+	if invincible > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON]: return false
+	vie = maxi(0, vie - force)
+	Jeu.compte_change.emit()
+	Jeu.son("mal")
+	if cam: cam.secoue(0.3)
+	var d := global_position - depuis
+	d.y = 0
+	d = d.normalized() if d.length() > 0.05 else -avant()
+	cap = atan2(-d.x, -d.z)
+	vh = d * 7.0; vy = 8.0
+	invincible = 1.8
+	_va(E.BLESSE)
+	return true
+
+func _blesse(dt: float) -> void:
+	vy -= 36.0 * dt
+	vh = vh.move_toward(Vector3.ZERO, 7.0 * dt)
+	_avance(vh + Vector3(0, vy, 0))
+	if t > 0.25 and is_on_floor() or t > 1.5:
+		if vie <= 0: niveau.recommencer()
+		v = 0.0; t_sol = 9.0; vy = 0.0; figure = "tombe"
+		_va(E.SOL if is_on_floor() else E.AIR)
+
+func _tombe_dans_le_vide() -> void:
+	if niveau.occupe: return
+	vie = maxi(0, vie - 1)
+	Jeu.compte_change.emit()
+	Jeu.son("mal", 0.8)
+	if vie <= 0:
+		niveau.recommencer()
+		return
+	placer(_sur + Vector3.UP * 0.6, cap)
+	invincible = 1.8
+	Jeu.message.emit("Oups !", 1.0)
+
+func figer() -> void:                                     # la petite danse de l'éclat
+	vh = Vector3.ZERO; v = 0.0; vy = minf(vy, 0.0)
+	_va(E.FIGE)
+func liberer() -> void:
+	figure = "tombe"; rang = 0; t_sol = 9.0
+	_va(E.SOL if is_on_floor() else E.AIR)
+
+func _fige(dt: float) -> void:
+	if niveau and niveau.eau_a(global_position) > global_position.y + 1.0: vy = 0.0
+	else: vy = maxf(vy - 30.0 * dt, -20.0)
+	_avance(Vector3(0, vy, 0))
+	if is_on_floor(): vy = 0.0
