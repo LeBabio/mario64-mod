@@ -264,17 +264,18 @@ def bourg():
 def clocher():
     z, objets = _depouille(VI.zone_clocher)
     D = VI.DONNEES
+    z.quads += VI.bloc(130, 260, 3970, 4020, -VI.CL, -540, VI.R("bois"), dessous=True)       # une marche de plus avant la poutre
     for o in z.objets:
         r = re.search(r"OBJECT\(\w+, (-?\d+), (-?\d+), (-?\d+), .*bhvYellowCoin", o)
         if r:
             objets.append(objet("goutte", *map(int, r.groups())))
     for (x, y, zz, v) in D["engrenages"]:
-        objets.append(objet("engrenage", x, y - 22, zz, vitesse=0.55 if v > 0 else -0.7, taille=1.32))
+        objets.append(objet("engrenage", x, y - 65, zz, vitesse=0.55 if v > 0 else -0.7, taille=1.32))
     objets.append(objet("pigment", 0, D["cloche"][1] + 150, -560, couleur="jaune", sauf="pigment:jaune"))
     objets.append(objet("porte", 0, 0, 788, angle=180, vers="bourg", taille=1.15))
     objets.append(objet("tache", -300, 0, -300))
     exporter("clocher", z, {"titre": "Le clocher de la Lanterne", "arrivee": m(0, 30, 560) + [180], "angle": 180, "fond": -20, "interieur": True, "objets": objets,
-                            "musique": "gris"})
+                            "musique": "gris", "chemin": [m(*c) for c in D["corniches_clocher"][:-1] + [(410, 3820, -640), (195, 4020, -650)]]})
 
 
 def galerie():
@@ -448,7 +449,7 @@ def jardin():
     for (x, zz) in ((-1500, -300), (1500, -1500), (900, 2600), (2000, 1800), (-900, 2700)):
         o.append(objet("tache", x, h_jardin(x, zz), zz, si="nuit"))
     o.append(objet("gomme", 1700, 0, -900, si="nuit"))
-    for (x, zz) in ((-1600, 700), (1500, 2900), (-900, -1700), (2100, -1700), (-3500, 300), (-600, 3700), (3700, 1200), (1900, -3500),
+    for (x, zz) in ((-1600, 700), (1500, 2900), (-900, -1700), (2650, -1500), (-3500, 300), (-600, 3700), (3700, 1200), (1900, -3500),
                     (-1900, -2900), (300, 3000), (-3900, -900), (3900, -300)):
         o.append(objet("arbre", x, h_jardin(x, zz) - 15, zz, taille=round(0.85 + 0.35 * ((x * 7 + zz * 3) % 100) / 100, 2)))
     g = np.random.default_rng(4)

@@ -97,6 +97,7 @@ func saute_vers(p: Vector3, tenir := 40) -> bool:
 		if i > 8 and h.etat in [Heros.E.SOL, Heros.E.CORNICHE]: break
 	Input.action_release("saut")
 	if h.etat == Heros.E.CORNICHE:
+		va(Vector3.ZERO)
 		await images(12)
 		await tape("saut")
 		await images(35)
@@ -106,6 +107,7 @@ func saute_vers(p: Vector3, tenir := 40) -> bool:
 
 # ------------------------------------------------------------------ les gestes
 func g_gestes() -> void:
+	await lieu("jardin", "tout")
 	sans_ennemis()
 	var d0 := Vector3(-6, 0.2, 3)
 	await pose(d0)
@@ -181,6 +183,7 @@ func g_gestes() -> void:
 
 # ------------------------------------------------------------------ les éclats du jardin
 func g_eclats() -> void:
+	await lieu("jardin", "tout")
 	sans_ennemis()
 	# la cheminée aux deux murs, par sauts muraux seulement
 	await pose(Vector3(29, 0.4, -7.6), PI)
@@ -243,6 +246,7 @@ func g_eclats() -> void:
 	verifie("sort de l'eau", await saute_vers(Vector3(-9, 0.1, 20.5)) and h.etat == Heros.E.SOL, [h.global_position, h.etat])
 
 func g_ilots() -> void:
+	await lieu("jardin", "tout")
 	sans_ennemis()
 	var il := [Vector3(39, 0.6, 30), Vector3(49, 0.9, 39), Vector3(58.5, 1.2, 48), Vector3(69, 1.6, 56)]
 	await pose(Vector3(31.5, 1.6, 24.2), atan2(39 - 31.5, 30 - 24.2))
@@ -280,7 +284,7 @@ func g_ilots() -> void:
 	verifie("chute dans le vide", h.vie == 5 and h.global_position.y > -2.0, [h.vie, h.global_position])
 	# les huit gouttes vermillon
 	for g in monde.lieu.get_children():
-		if g is Objets.Goutte and g.rare:
+		if is_instance_valid(g) and g is Objets.Goutte and g.rare:
 			h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
 	verifie("huit gouttes vermillon", monde.vermillons == 8, monde.vermillons)
 	await pose(Vector3(0, 0.3, 2)); await images(20)
@@ -289,6 +293,7 @@ func g_ilots() -> void:
 
 # ------------------------------------------------------------------ ennemis, dialogues, toile, vallée
 func g_monde() -> void:
+	await lieu("jardin", "tout")
 	var t: Node3D = get_tree().get_nodes_in_group("taches")[0]
 	await pose(t.global_position + Vector3(0, 3.2, 0))
 	for i in 60:
@@ -336,41 +341,242 @@ func g_monde() -> void:
 	var nb: int = monde.lieu.get_children().filter(func(x): return x is Objets.Caisse).size()
 	await pose(Vector3(12, 0.4, 3.4), 0); await tape("coup"); await images(20)
 	verifie("caisse cassée", monde.lieu.get_children().filter(func(x): return x is Objets.Caisse).size() == nb - 1)
-	# parler
-	await pose(Vector3(3.3, 0.3, 5.8), PI); await tape("parler"); await images(10)
-	verifie("dialogue ouvert", monde.ui.boite.visible and not h.controle)
-	for i in 8:
-		var e := InputEventAction.new(); e.action = "saut"; e.pressed = true
-		Input.parse_input_event(e); await images(4)
-		e = InputEventAction.new(); e.action = "saut"; Input.parse_input_event(e); await images(16)
-		if not monde.ui.boite.visible: break
-	await images(20)
-	verifie("dialogue fermé", not monde.ui.boite.visible and h.controle)
-	# la toile
-	await pose(Vector3(-6.5, 0.6, -21), PI)
-	va(PAS); await images(14); await tape("saut", 20); await images(150)
-	verifie("la toile mène à la vallée", monde.nom == "vallee", monde.nom)
+
+# ------------------------------------------------------------------ l'histoire, jouée du début à la fin
+func scene_finie(maxi := 1500) -> void:
+	for i in maxi:
+		await images(1)
+		if not monde.histoire.scene and not monde.occupe and not monde.ui.boite.visible and h.controle: break
+	await images(4)
+func parle_a(qui: String, d := Vector3(0, 0.3, 1.7)) -> void:
+	var p: Node3D = monde.trouve(qui)
+	if p == null: verifie("%s est là" % qui, false); return
+	await pose(p.global_position + p.global_transform.basis * d, p.rotation.y + PI)
+	var n: int = monde.ui.dialogues
+	await tape("parler")
+	await images(3)
+	verifie("%s répond" % qui, monde.ui.dialogues > n, h.global_position - p.global_position)
+	await scene_finie()
+func toile_vers(but: String) -> void:
+	var t: Node3D
+	for x in monde.lieu.get_children(): if (x is Objets.Toile and x.vers == but) or (x is Objets.Sortie and x.o["vers"] == but): t = x
+	if t == null: verifie("toile vers %s" % but, false); return
+	var f: Vector3 = t.global_transform.basis.z * (-1.0 if t is Objets.Sortie else 1.0)
+	var centre := 4.2 if t is Objets.Toile and t.mur else 0.4
+	await pose(t.global_position + f * centre + Vector3.UP * 0.6, atan2(-f.x, -f.z))
+	va(-f); await images(8); await tape("saut", 22); await images(6)
+	for i in 120:
+		await images(1)
+		if monde.occupe or monde.nom == but: break
+	va(Vector3.ZERO)
 	await images(60)
+	await scene_finie()
+	verifie("la toile mène à : " + but, monde.nom == but, [monde.nom, h.global_position])
+func porte_vers(but: String, d := 1.2) -> void:
+	for x in monde.lieu.get_children():
+		if x is Objets.Porte and x.o.get("vers", "") == but:
+			await pose(x.global_position + x.global_transform.basis.z * d + Vector3.UP * 0.3, x.rotation.y + PI)
+			await tape("parler"); await images(80); await scene_finie()
+			verifie("la porte mène à : " + but, monde.nom == but and h.etat == Heros.E.SOL, [monde.nom, h.global_position, h.etat])
+			return
+	verifie("porte vers " + but, false)
+
+func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'arrivée au bourg
+	Jeu.partie = Jeu.VIDE.duplicate(true)
+	monde.charger("jardin"); await images(5)
+	verifie("la veille, tout est en couleurs", Jeu.palette() == [1.0, 1.0, 1.0, 1.0, 1.0] and not monde.plume.visible)
+	verifie("pas d'ennemi ni d'éclat la veille", get_tree().get_nodes_in_group("taches").is_empty() and get_tree().get_nodes_in_group("eclats").is_empty())
+	monde.histoire.ouverture(); await scene_finie()
+	verifie("ouverture finie", Jeu.fait("accueil") and not monde.ui.feuille.visible and not monde.ui.voile.visible)
+	await parle_a("garance")
+	verifie("la mission", Jeu.fait("mission"))
+	await images(10)
+	var pots := {}
+	for x in monde.lieu.get_children(): if x is Objets.Pot: pots[x.couleur] = x.global_position
+	verifie("les trois pots sont apparus", pots.size() == 3, pots)
+	if pots.size() < 3: return
+	# le rouge : on grimpe l'escalier de mesure, marche après marche
+	await pose(Vector3(13.5, 0.4, 8.5), PI / 2)
+	for q in [Vector3(16.3, 1.0, 8.5), Vector3(18.9, 2.0, 8.5), Vector3(21.5, 3.0, 8.5), Vector3(24.1, 4.0, 8.5), Vector3(26.7, 5.0, 8.5), Vector3(29.3, 6.0, 8.5)]:
+		if Jeu.fait("pot_rouge"): break
+		var sol := h._rayon(Vector3(q.x, 20, q.z), Vector3(q.x, -1, q.z))
+		if not sol.is_empty(): q.y = sol["position"].y
+		var bien := await saute_vers(q)
+		print("   marche ", q, " ", bien, " ", h.global_position)
+	await cours(pots["rouge"], 60, 0.3); va(Vector3.ZERO); await images(10)
+	verifie("pot rouge, par l'escalier", Jeu.fait("pot_rouge"), h.global_position)
+	print("   pot jaune : ", pots["jaune"])
+	for i in 12:                                # le jaune : ce qui l'entoure
+		var a := TAU * i / 12
+		for r in [2.5, 4.5]:
+			var q: Vector3 = pots["jaune"] + Vector3(cos(a) * r, 8, sin(a) * r)
+			var sol := h._rayon(q, q + Vector3.DOWN * 20)
+			if r == 2.5 or i % 3 == 0: printraw(" %.1f" % sol["position"].y if not sol.is_empty() else " -")
+	print("")
+	await pose(Vector3(20.5, 0.6, -15.6), PI)
+	verifie("première marche du pot jaune", await saute_vers(Vector3(20.5, 2.8, -20)), [h.global_position, h.etat])
+	await images(20)
+	await saute_vers(pots["jaune"]); await cours(pots["jaune"], 60, 0.3); va(Vector3.ZERO); await images(10)
+	verifie("pot jaune", Jeu.fait("pot_jaune"))
+	await pose(Vector3(-9, 0.3, 20.5), -PI / 2)
+	va(Vector3(-1, 0, 0)); await images(60)
+	for i in 500:
+		vers(pots["bleu"])
+		if h.global_position.distance_to(pots["bleu"]) < 9.0 and h.global_position.y > pots["bleu"].y: Input.action_press("bas")
+		else: Input.action_release("bas")
+		await images(1)
+		if Jeu.fait("pot_bleu"): break
+	Input.action_release("bas")
+	verifie("pot bleu, au fond de l'étang", Jeu.fait("pot_bleu"), h.global_position)
+	await parle_a("garance")
+	verifie("la Nuit Blanche", Jeu.fait("nuit") and Jeu.fait("plume") and monde.trouve("garance") == null, monde.nom)
+	verifie("le monde n'a plus de couleur", Jeu.palette() == [0.0, 0.0, 0.0, 0.0, 0.0] and Jeu._pal == [0.0, 0.0, 0.0, 0.0, 0.0], Jeu._pal)
+	verifie("le joueur reprend la main", h.controle and h.visible and monde.plume.visible and not monde.ui.feuille.visible and monde.cam.fixe == null)
+	await pose(Vector3(-19, 0.4, 20.5)); await images(20)
+	verifie("l'étang n'est plus que du papier : on marche dessus", h.etat == Heros.E.SOL, [h.etat, h.global_position])
+	var nd: int = monde.ui.dialogues
+	await tape("parler"); await images(3)
+	verifie("Plume donne un conseil", monde.ui.dialogues > nd); await scene_finie()
+	await toile_vers("bourg")
+	verifie("arrivée au bourg", Jeu.fait("bourg") and h.controle and h.etat == Heros.E.SOL, h.global_position)
+	await parle_a("mimosa", Vector3(0, 0.3, 1.9))
+	verifie("Mimosa est figée", monde.trouve("mimosa").fige and not Jeu.fait("mimosa"))
+	await porte_vers("clocher")
+	await porte_vers("bourg")
+	verifie("ressort devant le clocher", h.global_position.distance_to(Vector3(22, 0, -31.2)) < 3.0, h.global_position)
+
+func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Vallée, le bleu
+	await lieu("clocher", "gris"); sans_ennemis()
+	for x in monde.lieu.get_children(): if x is Objets.Pigment: h.placer(x.global_position - Vector3.UP * 0.6, 0.0)
+	await images(10)
+	verifie("le pigment jaune lance sa scène", monde.histoire.scene)
+	await scene_finie()
+	verifie("le jaune est revenu", Jeu.partie["pigments"] == ["jaune"] and Jeu._pal[0] == 1.0 and Jeu._pal[1] == 0.0, Jeu._pal)
+	verifie("de retour au pied du clocher", monde.nom == "bourg" and h.visible and h.controle and h.etat == Heros.E.SOL, [monde.nom, h.global_position])
+	verifie("la porte de la Galerie est encore fermée", not Jeu.fait("galerie"))
+	await parle_a("mimosa", Vector3(0, 0.3, 1.9))
+	verifie("Mimosa est réveillée", Jeu.fait("mimosa") and not monde.trouve("mimosa").fige)
+	await parle_a("safran")
+	verifie("Safran ouvre la Galerie", Jeu.fait("galerie"))
+	await images(10)
+	await porte_vers("galerie")
+	var cadres: Array = monde.lieu.get_children().filter(func(x): return x is Objets.Cadre)
+	verifie("trois tableaux voilés", cadres.size() == 3)
+	var ca: Node3D = cadres[0]
+	await pose(ca.global_position + ca.global_transform.basis.z * 2.0 + Vector3.UP * 0.3)
+	var nd: int = monde.ui.dialogues
+	await tape("parler"); await images(3); verifie("Plume parle du tableau voilé", monde.ui.dialogues > nd); await scene_finie()
+	await toile_vers("vallee")
 	verifie("arrivée debout dans la vallée", h.etat == Heros.E.SOL and h.global_position.y > 4.0, h.global_position)
+	sans_ennemis()
+	await pose(Vector3(20, 1.0, 20)); await images(30)
+	verifie("le lac est en papier", h.etat == Heros.E.SOL, [h.global_position, h.etat])
 	for x in monde.lieu.get_children().filter(func(q): return q is Objets.Miroir):
 		await pose(x.global_position + Vector3.UP * 0.4)
 		await tape("saut", 14); await tape("bas"); await images(50)
 	verifie("les trois miroirs", Jeu.nombre("miroirs", "vallee") == 3)
-	for e in get_tree().get_nodes_in_group("eclats"):
-		if e.condition == "miroirs": verifie("leur éclat apparaît", e.actif, e.global_position)
-	# plonger dans le lac et entrer sous l'eau
+	for x in monde.lieu.get_children():
+		if x is Objets.Pigment:
+			verifie("le pigment bleu apparaît", x.actif, x.global_position)
+			var sol := h._rayon(x.global_position, x.global_position + Vector3.DOWN * 5.0)
+			verifie("un sol sous le pigment", not sol.is_empty())
+			h.placer(x.global_position - Vector3.UP * 0.6, 0.0)
+	await images(10); await scene_finie(); await images(330)
+	verifie("le bleu est revenu", Jeu.pigment("bleu") and Jeu._pal[1] == 1.0 and Jeu.fait("chapitre1"), Jeu._pal)
+	verifie("fin du chapitre : on joue encore", h.controle and not monde.ui.feuille.visible and monde.cam.fixe == null)
 	await pose(Vector3(20, 0.5, 20)); await images(60)
 	verifie("le lac se nage", h.etat == Heros.E.NAGE, [h.global_position, h.etat])
-	# retour par la toile de la vallée
+	await toile_vers("galerie")
+	verifie("devant le tableau de la Vallée", h.global_position.distance_to(Vector3(-13.8, 0, -7)) < 3.0, h.global_position)
+
+func g_clocher() -> void:                      # la montée, corniche après corniche, puis les engrenages
+	await lieu("clocher", "gris"); sans_ennemis()
+	var pts := []
+	for c in monde.infos["chemin"]: pts.append(Vector3(c[0], c[1], c[2]))
+	await pose(Vector3(0, 0.3, 2)); await cours(Vector3(pts[0].x * 0.55, 0, pts[0].z * 0.75), 100, 0.4); va(Vector3.ZERO); await images(10)
+	var y0 := 0.0
+	for i in pts.size():
+		var p: Vector3 = pts[i]
+		if p.y - y0 > 2.5:                     # le grand engrenage remplace une corniche
+			var e: Node3D
+			for x in monde.lieu.get_children(): if x is Objets.Engrenage and absf(x.position.y - y0 - 2.0) < 1.0: e = x
+			var bord := Vector3(h.global_position.x, 0, h.global_position.z).normalized() * 2.2
+			var r := await saute_vers(Vector3(bord.x, e.position.y + 0.22, bord.z))
+			verifie("saute sur l'engrenage à %.0f m" % e.position.y, r, h.global_position)
+			var a0 := atan2(h.global_position.x, h.global_position.z)
+			await images(60)
+			verifie("l'engrenage emmène Ocre", absf(angle_difference(atan2(h.global_position.x, h.global_position.z), a0)) > 0.3 and h.etat == Heros.E.SOL, h.global_position)
+			for k in 900:                      # il attend d'être en face
+				await images(1)
+				if absf(angle_difference(atan2(h.global_position.x, h.global_position.z), atan2(p.x, p.z))) < 0.25: break
+		var b := await saute_vers(p)
+		if not b: b = h.etat == Heros.E.SOL and h.global_position.y > p.y - 0.3
+		if not b:
+			verifie("corniche %d (%.0f m)" % [i, p.y], false, [p, h.global_position, h.etat]); return
+		y0 = p.y
+	verifie("toutes les corniches", true, h.global_position)
+	var poutre := Vector3(0, 42, 0)
+	for q in [Vector3(0, 42, 6.6), Vector3(0, 42, -6.6), Vector3(6.6, 42, 0), Vector3(-6.6, 42, 0)]:
+		if q.distance_to(h.global_position) < poutre.distance_to(h.global_position) or poutre.x == 0 and poutre.z == 0: poutre = q
+	print("   départ ", h.global_position, " poutre ", poutre)
+	verifie("sur la poutre du beffroi", await saute_vers(poutre), [h.global_position, h.etat])
+	for q in [Vector3(poutre.x * 0.25, 0, poutre.z * 0.25), Vector3(1.4, 0, -1.4), Vector3(0, 0, -3.0), Vector3(0, 0, -5.4)]:
+		for i in 240:
+			var f: Vector3 = q - h.global_position - h.velocity * 0.15; f.y = 0
+			va(f.limit_length(0.5)); await images(1)
+			if f.length() < 0.35 or monde.histoire.scene: break
+	va(Vector3.ZERO); await images(4)
+	verifie("la Lanterne", monde.histoire.scene or Jeu.pigment("jaune"), h.global_position)
+	await scene_finie()
+
+func g_bourg() -> void:
+	await lieu("bourg", "bleu"); sans_ennemis(); await images(30)
+	verifie("arrivée debout", h.etat == Heros.E.SOL, h.global_position)
 	for x in monde.lieu.get_children():
-		if x is Objets.Sortie: g = x
-	await pose(g.global_position + Vector3(0, 0.5, -5), 0.0)
-	va(-PAS); await images(12); await tape("saut", 20); await images(20); va(Vector3.ZERO); await images(150)
-	verifie("retour au jardin, devant la toile", monde.nom == "jardin" and h.global_position.distance_to(Vector3(-6.5, 0, -23.5)) < 3.0, [monde.nom, h.global_position])
+		if x is Objets.Pantin or x is Objets.Enfant or x is Objets.Eclat:
+			var p: Vector3 = x.global_position
+			var sol := h._rayon(p + Vector3.UP * 0.6, p + Vector3.DOWN * 3.0)
+			verifie("un sol sous %s" % (x.qui if x is Objets.Pantin else ("l'enfant %d" % x.id if x is Objets.Enfant else "l'éclat %d" % x.id)), not sol.is_empty() or monde.eau_a(p) > -99, [p, sol.get("position", "eau")])
+	for q in ["mimosa", "safran", "indigo", "miel", "lilas", "carmin", "pistache"]: await parle_a(q, Vector3(0, 0.3, 1.9 if q == "mimosa" else 1.7))
+	for i in 5:
+		for x in get_tree().get_nodes_in_group("enfants"):
+			if x.id == i: h.placer(x.global_position + Vector3(0.6, 0.3, 0), 0.0); await images(10); await scene_finie(); break
+	await images(120)
+	verifie("les cinq petits pantins", monde.histoire.enfants() == 5 and get_tree().get_nodes_in_group("enfants").is_empty(), monde.histoire.enfants())
+	await parle_a("miel")
+	verifie("Miel donne l'éclat", Jeu.fait("miel"))
+	await images(10)
+	for g in monde.lieu.get_children():
+		if is_instance_valid(g) and g is Objets.Goutte and g.rare: h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
+	verifie("huit gouttes vermillon", monde.vermillons == 8, monde.vermillons)
+	for i in 6:
+		for e in get_tree().get_nodes_in_group("eclats"):
+			if e.id == i:
+				h.liberer(); h.placer(e.global_position - Vector3.UP * 0.6, 0.0); await images(200); break
+		verifie("éclat %d du bourg" % i, Jeu.a("eclats", "bourg", i))
+	# la roue du moulin : une planche emmène Ocre vers le haut
+	var roue: Objets.Roue
+	for x in monde.lieu.get_children(): if x is Objets.Roue: roue = x
+	var pl: Node3D = roue.planches[0]
+	for q in roue.planches: if q.global_position.y < pl.global_position.y and q.global_position.y > roue.global_position.y - 4: pl = q
+	for i in 1500:
+		if i % 30 == 0 and h.etat != Heros.E.SOL: h.placer(pl.global_position + Vector3.UP * 0.3, 0.0)
+		await images(1)
+		if pl.global_position.y > roue.global_position.y - 2.0 and pl.global_position.y < roue.global_position.y: break
+	h.placer(pl.global_position + Vector3.UP * 0.25, 0.0); await images(10)
+	var y := h.global_position.y
+	await images(150)
+	verifie("la roue du moulin monte Ocre", absf(h.global_position.y - y) > 2.0 and h.global_position.distance_to(pl.global_position) < 1.2, [y, h.global_position, pl.global_position])
+	await toile_vers("jardin")
+	await lieu("bourg", "gris")
+	var r2: Objets.Roue
+	for x in monde.lieu.get_children(): if x is Objets.Roue: r2 = x
+	var y1: float = r2.planches[1].position.y; await images(30)
+	verifie("sans le bleu, la roue ne tourne pas", r2.planches[1].position.y == y1)
 
 # les pierres et les aiguilles de la vallée : un vrai parcours repris du mod, avec nos sauts
 func g_vallee() -> void:
-	monde.charger("vallee"); await images(20); sans_ennemis()
+	await lieu("vallee", "bleu"); await images(20); sans_ennemis()
 	var pts := []
 	for o in monde.infos["objets"]:
 		if o["genre"] == "eclat": pts.append([int(o["id"]), Vector3(o["pos"][0], o["pos"][1], o["pos"][2])])
@@ -392,8 +598,6 @@ func _place(p: Vector3, a: float, lacet: float, tangage := -0.25) -> void:
 	monde.cam.tangage = tangage
 
 func demo() -> void:
-	Jeu.partie["eclats"] = {}
-	Jeu.couleurs(Jeu.saturation(0, 5))
 	_place(Vector3(0, 0.3, 19), PI, 0.35)
 	await images(50)
 	va(PAS); await images(35)                          # course, triple saut
@@ -503,6 +707,8 @@ func captures(args: Array) -> void:
 		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-20, 16, 56), Vector3(4, 6, 0)); await images(10),
 		"place": func(): await lieu("bourg", "jaune"); h.placer(Vector3(-3, 0.2, 9), PI); await images(40); _oeil(Vector3(-1.0, 2.2, 11.5), Vector3(-4.0, 1.6, 3)); await images(3),
 		"rue": func(): await lieu("bourg", "bleu"); _oeil(Vector3(2, 2.6, 60), Vector3(-1, 5, 25)); await images(10),
+		"t_bourg": func(): await lieu("bourg", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-13, 9, 52), Vector3(4, 11, 0)); await images(10),
+		"t_galerie": func(): await lieu("galerie", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(7, 5, 18), Vector3(-5, 5, -6)); await images(10),
 		"port": func(): await lieu("bourg", "bleu"); _oeil(Vector3(62, 9, -30), Vector3(42, 5, -66)); await images(10),
 		"port_gris": func(): await lieu("bourg", "jaune"); _oeil(Vector3(62, 9, -30), Vector3(42, 5, -66)); await images(10),
 		"fige": func(): await lieu("bourg", "gris"); _oeil(Vector3(13.4, 1.7, 24), Vector3(16, 1.1, 22)); await images(10),

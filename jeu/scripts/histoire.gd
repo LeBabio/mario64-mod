@@ -58,6 +58,7 @@ func _garance() -> void:
 			["garance", "Mais j'ai laissé traîner mes pots de couleur, comme d'habitude. Tu veux bien me les rapporter ?"],
 			["garance", "Le rouge est en haut de l'escalier de pierre. Le jaune est sur une colonne de pierre, au nord-est. Et le bleu... je crois que je l'ai laissé tomber dans l'étang."]])
 		Jeu.faire("mission")
+		monde.poser_genre("pot")
 		Jeu.message.emit("Trois pots de couleur à trouver", 3.0)
 	elif n < 3: await dit([["garance", ["Pas encore de pot ? Prends ton temps. Un bon peintre se promène beaucoup.", "Un sur trois ! Cours, accroupis-toi, saute : on va plus loin comme ça.", "Plus qu'un ! Celui de l'étang est au fond : il faut plonger."][n]]])
 	else: await nuit()

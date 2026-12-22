@@ -285,7 +285,9 @@ func banniere(s: String, c: Color) -> void:
 var _passe := false
 var _attente := 0.0
 var auto := 0.0                    # la démonstration filmée tourne les pages toute seule
+var dialogues := 0                 # (compté pour les essais)
 func dialogue(pages: Array) -> void:
+	dialogues += 1
 	_pages = pages.duplicate()
 	monde.heros.controle = false
 	boite.visible = true

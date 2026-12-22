@@ -191,12 +191,7 @@ func charger(n: String, par := "") -> void:
 			o["rang"] = i_e
 			if Jeu.a("eclats", n, int(o["id"])): Jeu.peinture(i_e, pos, _rayon_eclat())
 			i_e += 1
-		if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): continue
-		var x: Node3D = Objets.creer(o, self)
-		if x:
-			x.position = pos
-			x.rotation.y = deg_to_rad(o.get("angle", 0))
-			lieu.add_child(x)
+		_poser(o)
 	Jeu.rayon_max = float(infos.get("rayon", 200.0))
 	Jeu.couleurs()
 	heure("jour")
@@ -213,6 +208,18 @@ func charger(n: String, par := "") -> void:
 	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else "bourg"
 	Jeu.sauver()
 	Jeu.compte_change.emit()
+
+func _poser(o: Dictionary) -> Node3D:
+	if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): return null
+	var x: Node3D = Objets.creer(o, self)
+	if x:
+		x.position = Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+		x.rotation.y = deg_to_rad(o.get("angle", 0))
+		lieu.add_child(x)
+	return x
+
+func poser_genre(g: String) -> void:                  # des objets qui n'arrivent qu'en cours de route
+	for o in infos["objets"]: if o["genre"] == g: _poser(o)
 
 func recharger() -> void:                             # même endroit, objets remis à jour
 	var p := heros.global_position

@@ -1,25 +1,19 @@
-#!/usr/bin/env python3
-"""Peint les toiles des chevalets d'après des captures du jeu :  peindre_toiles.py <dossier des captures>"""
+"""Peint les toiles des tableaux à partir de vues du jeu (essais.gd, vues t_bourg et t_galerie).
+
+    python3 peindre_toiles.py <dossier des vues>
+"""
 import os
 import sys
-import numpy as np
-from PIL import Image
-from repeindre import pinceau, ICI
 
-for nom in ("vallee", "jardin"):
-    rng = np.random.default_rng(3)
-    im = Image.open(os.path.join(sys.argv[1], nom + "_toile.png")).convert("RGB").crop((160, 0, 1120, 720)).resize((1024, 768), Image.LANCZOS)
-    src = np.asarray(im, float)
-    g = src.mean(2)
-    gx, gy = np.roll(g, -3, 1) - np.roll(g, 3, 1), np.roll(g, -3, 0) - np.roll(g, 3, 0)
-    t = np.full_like(src, 1.0) * np.array([228, 206, 168])
-    for (n, lo, la, f) in ((2600, 90, 30, 0.85), (7000, 48, 15, 0.85), (11000, 24, 8, 0.9)):
-        for _ in range(n):
-            y, x = rng.integers(0, 768), rng.integers(0, 1024)
-            a = np.arctan2(gx[y, x], -gy[y, x]) if np.hypot(gx[y, x], gy[y, x]) > 14 else rng.normal(0.25, 0.35)
-            p, d = pinceau(rng, lo * rng.uniform(.7, 1.2), la * rng.uniform(.7, 1.3), a)
-            y0, y1, x0, x1 = max(0, y - d), min(768, y + d + 1), max(0, x - d), min(1024, x + d + 1)
-            p = p[y0 - y + d:y1 - y + d, x0 - x + d:x1 - x + d, None] * f
-            c = src[y, x] * rng.normal(1, 0.05) + rng.normal(0, 5, 3)
-            t[y0:y1, x0:x1] += (c - t[y0:y1, x0:x1]) * p
-    Image.fromarray(np.clip(t, 0, 255).astype(np.uint8)).save(os.path.join(ICI, "..", "assets", "textures", "toile_%s.png" % nom))
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+
+SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "textures")
+for nom in ("bourg", "galerie"):
+    im = Image.open(os.path.join(sys.argv[1], "t_%s.png" % nom)).convert("RGB").crop((160, 0, 1120, 720)).resize((640, 480), Image.LANCZOS)
+    g = im.filter(ImageFilter.MedianFilter(7)).filter(ImageFilter.ModeFilter(7))            # des touches de pinceau
+    im = ImageEnhance.Color(Image.blend(im.filter(ImageFilter.GaussianBlur(0.7)), g, 0.8)).enhance(1.12)
+    a = np.asarray(im, float)
+    y, x = np.mgrid[0:480, 0:640]
+    trame = 1 + 0.03 * (((x // 2 + y // 2) % 2) - 0.5) + np.random.default_rng(1).normal(0, 0.012, (480, 640))      # le grain de la toile
+    Image.fromarray(np.clip(a * trame[..., None], 0, 255).astype(np.uint8)).save(os.path.join(SORTIE, "toile_%s.png" % nom))
