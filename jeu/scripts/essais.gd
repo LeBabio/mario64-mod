@@ -344,26 +344,25 @@ func g_monde() -> void:
 	sans_ennemis()
 	var g: Node3D
 	for x in monde.lieu.get_children(): if x is Objets.Gomme: g = x
-	await pose(Vector3(g.global_position.x + 1.0, 0.6, g.global_position.z + 0.2))
-	for i in 120:
+	await pose(Vector3(g.global_position.x + 2.5, 0.6, g.global_position.z + 0.2))
+	monde.trace.poser(g.global_position, "bleu", 1.6)
+	for i in 400:
 		await images(1)
 		if h.vie < 6: break
-	verifie("la gomme écrase", h.vie == 4, h.vie)
-	# posée au sol, on lui saute sur le dos puis attaque au sol
-	await pose(Vector3(g.global_position.x + 3.2, 0.6, g.global_position.z))
-	for i in 600:
+	verifie("la gomme fait un plat sur Ocre", h.vie == 5 and g.mode == "plat", [h.vie, g.mode])
+	verifie("elle efface la peinture", monde.trace.ici(g.global_position) == "", monde.trace.ici(g.global_position))
+	# un coup de pinceau quand elle est debout : du caoutchouc, elle rebondit
+	for i in 400:
 		await images(1)
-		if g.mode == "guette": break
-	for i in 60:
-		vers(g.global_position); await images(1)
-		if g.mode == "tremble": break
-	va(Vector3(1, 0, 0)); await images(17); va(Vector3.ZERO)
-	for i in 100:
+		if g.mode == "court" and h.etat == Heros.E.SOL: break
+	g.frappe("coup", h); await images(4)
+	verifie("debout, elle rebondit", is_instance_valid(g) and g.mode == "rebond", g.mode)
+	for i in 80:
 		await images(1)
-		if g.mode == "pose": break
-	await saute_vers(Vector3(g.global_position.x, g.bas_y + 1.7, g.global_position.z))
-	await tape("saut", 14); await tape("bas"); await images(60)
-	verifie("gomme vaincue par l'attaque au sol", not is_instance_valid(g), h.global_position)
+		if g.mode == "plat" and g.t > 0.5: break
+	# sonnée, un coup de pinceau suffit
+	await pose(g.global_position + Vector3(1.1, 0.3, 0), -PI / 2); await tape("coup"); await images(25)
+	verifie("gomme vaincue, sonnée, au pinceau", not is_instance_valid(g))
 	var nb: int = monde.lieu.get_children().filter(func(x): return x is Objets.Caisse).size()
 	await pose(Vector3(12, 0.4, 3.4), 0); await tape("coup"); await images(20)
 	verifie("caisse cassée", monde.lieu.get_children().filter(func(x): return x is Objets.Caisse).size() == nb - 1)
@@ -1711,16 +1710,31 @@ func captures(args: Array) -> void:
 		"ennemis": func():
 			await lieu("jardin", "tout"); var t = get_tree().get_nodes_in_group("taches")[1]; h.placer(t.global_position + Vector3(-5, 0.4, 1), PI / 2); await images(48)
 			_oeil(t.global_position + Vector3(-1.0, 1.3, 3.6), t.global_position + Vector3(-0.6, 0.6, 0)); await images(1),
-		"gomme": func(): await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5); await images(30); _oeil(Vector3(13.5, 2.2, -4.0), Vector3(16.5, 3.4, -9)); await images(2),
+		"gomme": func(): await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5); await images(80); var g: Node3D = get_tree().get_nodes_in_group("gommes")[0]; _oeil(g.global_position + Vector3(-1.2, 1.5, 3.6), g.global_position + Vector3(0.4, 0.6, 0)); await images(2),
+		"gomme2": func():
+			await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5)
+			var g: Node3D = get_tree().get_nodes_in_group("gommes")[0]
+			for i in 400:
+				await images(1); h.peinture = 60.0
+				if g.mode == "elan" and g.t > 0.5: break
+			_oeil(g.global_position + Vector3(4.2, 2.6, 3.8), g.global_position + Vector3(0.0, 0.6, 0)); await images(2),
+		"gomme3": func():
+			await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5)
+			var g: Node3D = get_tree().get_nodes_in_group("gommes")[0]
+			for i in 500:
+				await images(1); h.peinture = 60.0
+				if g.mode == "plat" and g.t > 0.5: break
+			_oeil(g.global_position + Vector3(2.6, 2.0, 3.0), g.global_position + Vector3(0.0, 0.5, 0)); await images(2),
 		"dialogue": func():
 			await lieu("jardin", "veille"); h.placer(Vector3(-4.6, 0.5, -22.3), PI); monde.cam.derriere(); await images(20); monde.histoire.parler("garance"); await images(90),
 		"pause": func(): await lieu("bourg", "jaune"); monde.ui.ouvrir_menu(); await get_tree().process_frame,
 		"eclat": func(): await lieu("jardin", "gris"); h.placer(Vector3(29, 14.3, -9), 0.6); await images(20); monde.eclat_pris(h, 1, "La cheminée aux deux murs", 0); await images(110),
 		"persos": func():
 			await lieu("jardin", "tout"); h.visible = false; monde.ui.visible = false; monde.plume.visible = false
+			for x in monde.lieu.get_children(): if x is Objets.Goutte: x.queue_free()
 			for i in 13:
 				var c := Corps.new(["ocre", "garance", "petite", "tache", "gomme", "plume", "pantin_mimosa", "pantin_safran", "pantin_indigo", "pantin_pistache", "pantin_carmin", "pantin_vermeil", "pantin_lilas"][i], true)
-				monde.lieu.add_child(c); c.global_position = Vector3((i % 7) * 1.25 - 3.75 + 0.6 * (i / 7), 0.12 + (0.5 if i == 5 else 0.0), 8.0 - 1.9 * (i / 7)); c.vit(0.01)
+				monde.lieu.add_child(c); c.global_position = Vector3((i % 7) * 1.25 - 3.75 + 0.6 * (i / 7), 0.05 + (0.5 if i == 5 else 0.0), 8.0 - 1.9 * (i / 7)); c.vit(0.01)
 				if c.os.has("brasG"): c.os["brasG"].rotation.z = 0.4; c.os["brasD"].rotation.z = -0.4
 			_oeil(Vector3(0, 1.9, 12.6), Vector3(0, 0.8, 7.0)); await images(4),
 		"plume": func(): await lieu("jardin", "gris"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(90); _pres(Vector3(0.9, 1.7, 2.6), 1.3); await images(3),

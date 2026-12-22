@@ -1,3 +1,4 @@
+// Le moteur (Compatibility) affiche les couleurs telles quelles : tout est donc écrit et calculé en couleurs d'écran, sans conversion.
 // Le coeur du jeu : quelle part de sa couleur chaque point a-t-il retrouvée ?
 // Cinq pigments (jaune, bleu, vert, rouge, violet), rendus un par un au monde entier ; et des « peintures »,
 // les coins repeints pour de bon par les éclats.
@@ -30,7 +31,7 @@ float bande(float h, float a, float b) { return smoothstep(a - 0.018, a + 0.018,
 
 // la part de chaque famille dans une couleur (jaune, bleu, vert, rouge | violet), et sa part de gris
 void familles(vec3 c, out vec4 f, out float violet, out float gris) {
-	vec3 s = sqrt(max(c, vec3(0.0)));
+	vec3 s = max(c, vec3(0.0));
 	float mx = max(s.r, max(s.g, s.b)), mn = min(s.r, min(s.g, s.b));
 	float d = mx - mn;
 	float h = 0.0;
@@ -100,7 +101,7 @@ void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 	float mx = max(t.r, max(t.g, t.b)), mn = min(t.r, min(t.g, t.b));
 	float k = smoothstep(0.12, 0.35, (mx - mn) / max(mx, 0.01));
 	float bord = f * (1.0 - smoothstep(0.50, 0.62, t.a));
-	vec3 coul = pow(t.rgb, vec3(2.2)) * (0.90 + 0.22 * bruit(pm.xz * vec2(2.0, 7.0))) * (1.0 - 0.26 * bord);
+	vec3 coul = t.rgb * (0.90 + 0.22 * bruit(pm.xz * vec2(2.0, 7.0))) * (1.0 - 0.26 * bord);
 	c = mix(c, mix(coul, coul * (0.45 + 1.1 * dot(c, vec3(0.35, 0.5, 0.15))), 0.35), f * k * 0.90);
 	s.x = max(s.x, f);
 	s.y += f * k * 0.16 * step(0.55, t.g) * step(t.b, 0.4);      // le jaune éclaire un peu
@@ -108,7 +109,7 @@ void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 // le même objet, au crayon sur du papier
 vec3 au_crayon(vec3 c, float trait) {
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
-	vec3 p = mix(vec3(0.30, 0.26, 0.25), vec3(0.82, 0.76, 0.64), smoothstep(0.0, 0.32, l));
+	vec3 p = mix(vec3(0.40, 0.36, 0.35), vec3(0.92, 0.87, 0.77), smoothstep(0.08, 0.80, l));
 	return p * (1.0 - 0.6 * trait);
 }
 float hachures(vec2 e, float t, float crayon) {

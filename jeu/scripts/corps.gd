@@ -56,7 +56,7 @@ static func tableaux(p: Dictionary, o: PackedByteArray) -> Array:
 	var c: PackedByteArray = s.call("col")
 	var cols := PackedColorArray()
 	cols.resize(c.size() / 4)
-	for i in cols.size(): cols[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]).srgb_to_linear()
+	for i in cols.size(): cols[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3])
 	t[Mesh.ARRAY_COLOR] = cols
 	t[Mesh.ARRAY_BONES] = s.call("os").to_int32_array()
 	t[Mesh.ARRAY_WEIGHTS] = s.call("poids").to_float32_array()

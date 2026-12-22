@@ -287,93 +287,239 @@ static func flaque(monde, p: Vector3, c: Color) -> void:
 	f.scale = Vector3(0.1, 1, 0.1)
 	f.create_tween().tween_property(f, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-# ---------------------------------------------------------------- la gomme : elle attend en l'air, et s'écrase sur qui passe dessous
-class Gomme extends AnimatableBody3D:
+# ---------------------------------------------------------------- la gomme : elle trottine en effaçant la peinture, et fait des plats sur qui l'approche
+class Gomme extends CharacterBody3D:
+	const PLAT := 1.65                       # la portée de son plat (en mètres)
 	var monde
-	var rayon := 1.0
-	var bas_y := 0.0
-	var haut_y := 0.0
-	var pret := false
-	var mode := "guette"
+	var rayon := 0.65
+	var mode := "attend"
 	var t := 0.0
+	var age := randf() * 5.0
+	var cap := 0.0
 	var vy := 0.0
-	var m: Node3D
+	var vh := Vector3.ZERO
+	var depart := Vector3.ZERO
+	var but := Vector3.ZERO
+	var corps: Node3D
 	var peau: Corps
+	var cible: Node3D
+	var etoiles: Node3D
+	var _bascule := 0.0
+	var _tasse := 1.0
+	var _frotte := 0.0
 	func _init(w) -> void: monde = w
 	func _ready() -> void:
 		add_to_group("frappable")
 		add_to_group("gommes")
-		sync_to_physics = false
-		collision_layer = 0                 # (solide une fois le sol trouvé)
-		collision_mask = 0
+		collision_layer = 0
+		collision_mask = 1
+		floor_max_angle = deg_to_rad(50)
+		floor_snap_length = 0.3
 		var c := CollisionShape3D.new()
-		var b := BoxShape3D.new()
-		b.size = Vector3(1.9, 1.7, 1.3)
-		c.shape = b
-		c.position.y = 0.85
+		var s := SphereShape3D.new()
+		s.radius = 0.48
+		c.shape = s
+		c.position.y = 0.49
 		add_child(c)
-		m = Formes.noeud(self)
+		corps = Formes.noeud(self)
 		peau = Corps.new("gomme", true)
-		m.add_child(peau)
+		corps.add_child(peau)
+		cap = rotation.y
+		rotation = Vector3.ZERO
+		# où elle va tomber : un rond blanc qui se referme
+		var blanc := StandardMaterial3D.new()
+		blanc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		blanc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		blanc.albedo_color = Color(1.0, 0.36, 0.48, 0.55)
+		cible = Node3D.new()
+		cible.top_level = true
+		add_child(cible)
+		var an := TorusMesh.new()
+		an.inner_radius = 0.90; an.outer_radius = 1.0; an.rings = 40; an.ring_segments = 5
+		Formes.pose(cible, an, blanc, Vector3.ZERO, Vector3(PLAT, 0.25, PLAT))
+		Formes.pose(cible, Formes.cylindre(1.0, 1.0, 0.02, 32), blanc, Vector3.ZERO, Vector3(0.1, 1.0, 0.1))
+		for x in cible.get_children(): x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cible.visible = false
+		# sonnée : trois petites étoiles tournent au-dessus d'elle
+		etoiles = Formes.noeud(self, Vector3(0, 1.15, 0))
+		var jaune := Formes.matiere(Color("ffd34d"), 0.5)
+		jaune.set_shader_parameter("vivant", 1.0)
+		for i in 3: Formes.pose(etoiles, Formes.boule(0.09, 6), jaune, Vector3(cos(TAU * i / 3) * 0.55, 0, sin(TAU * i / 3) * 0.55))
+		etoiles.visible = false
+	func _va(m: String) -> void:
+		mode = m
+		t = 0.0
+	func _sol(p: Vector3) -> Dictionary: return monde.heros._rayon(p + Vector3.UP * 1.4, p + Vector3.DOWN * 2.2)
 	func _physics_process(dt: float) -> void:
 		var h: Heros = monde.heros
-		if not pret:
+		t += dt
+		age += dt
+		if mode == "attend":                 # le temps que le sol soit là : elle se pose dessus
 			var r: Dictionary = h._rayon(global_position + Vector3.UP * 2.0, global_position + Vector3.DOWN * 12.0)
-			if r.is_empty() and t < 1.0:
-				t += dt
-				return
-			pret = true
-			collision_layer = 1
-			bas_y = r.position.y if not r.is_empty() else global_position.y
-			haut_y = bas_y + 3.6
-			global_position.y = haut_y
+			if r.is_empty() and t < 1.0: return
+			if not r.is_empty(): global_position = r.position + Vector3.UP * 0.02
+			depart = global_position
+			_va("flane")
 		var d := h.global_position - global_position
 		var plat := Vector3(d.x, 0, d.z)
 		if plat.length() > 60.0: return
-		t += dt
-		peau.vit(dt)
-		peau.mine("regard", Vector2(0, -0.7 if mode in ["guette", "tremble"] else 0.0))
+		var vers := atan2(plat.x, plat.z)
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.occupe and not monde.histoire.scene
+		var vit := 0.0
+		var penche := 0.0                     # couchée sur le ventre : 1
+		var tasse := 1.0
+		var hum := 0.35; var sou := 0.7; var bou := 0.0
 		match mode:
-			"guette":
-				global_position.y = haut_y + sin(t * 2.0) * 0.12
-				rotation.y = rotate_toward(rotation.y, atan2(plat.x, plat.z), 1.8 * dt)
-				if plat.length() < 1.9 and d.y < 0.5 and h.etat != Heros.E.OMBRE:
-					mode = "tremble"
-					t = 0.0
-			"tremble":
-				m.position.x = sin(t * 70.0) * 0.06
-				if t > 0.38:
-					mode = "tombe"
-					m.position.x = 0.0
-					vy = 0.0
-			"tombe":
-				vy = minf(vy + 75.0 * dt, 26.0)
-				global_position.y = maxf(bas_y, global_position.y - vy * dt)
-				var l := global_basis.inverse() * d
-				if absf(l.x) < 1.2 and absf(l.z) < 0.95 and d.y < 0.3 and d.y > -1.9: h.blesser(global_position, 2)
-				if global_position.y <= bas_y + 0.01:
-					mode = "pose"
-					t = 0.0
+			"flane":
+				vit = 1.5
+				if t > 3.0:
+					t = randf() * 1.0
+					var r := depart - global_position
+					cap = atan2(r.x, r.z) if Vector2(r.x, r.z).length() > 5.0 else randf() * TAU
+				if fmod(age, 7.0) > 5.6: vit = 0.0; tasse = 1.0 + 0.03 * sin(age * 9.0)      # elle souffle un peu
+				if libre and plat.length() < 9.0 and absf(d.y) < 3.0:
+					_va("vu")
+					vy = 5.5
+					Jeu.son("boing", 1.25, 0.6)
+			"vu":
+				cap = rotate_toward(cap, vers, 10.0 * dt)
+				hum = -0.6; sou = 0.0; bou = 0.7
+				if t > 0.55: _va("court")
+			"court":
+				vit = 3.6
+				hum = 1.0; sou = 0.3
+				cap = rotate_toward(cap, vers, 3.2 * dt)
+				if not libre or plat.length() > 14.0 or absf(d.y) > 5.0 or global_position.distance_to(depart) > 20.0: _va("flane"); t = 3.0
+				elif plat.length() < 4.4 and absf(d.y) < 1.8 and is_on_floor(): _va("elan"); Jeu.son("frotte", 1.2, 0.5)
+			"elan":                               # elle se ramasse, tremble : c'est le moment de filer
+				cap = rotate_toward(cap, vers, 5.0 * dt * (1.0 if t < 0.35 else 0.0))
+				tasse = 1.0 - 0.32 * smoothstep(0.0, 0.35, t)
+				corps.position.x = sin(t * 62.0) * 0.04
+				hum = 1.0; sou = -0.4
+				if t < 0.36:
+					but = global_position + (plat + h.vh * 0.10).limit_length(5.0)
+					var r := _sol(but)
+					for i in 6:                       # jamais dans le vide
+						if not r.is_empty(): break
+						but = global_position.lerp(but, 0.72)
+						r = _sol(but)
+					if not r.is_empty(): but = r.position
+				cible.visible = true
+				cible.global_position = but + Vector3.UP * 0.05
+				var k := smoothstep(0.0, 1.0, t / 1.2)
+				cible.get_child(1).scale = Vector3(PLAT * k, 1.0, PLAT * k)
+				if t > 0.72:
+					corps.position.x = 0.0
+					_va("saute")
+					vy = 12.0
+					var dy := but.y - global_position.y
+					var duree := (vy + sqrt(maxf(1.0, vy * vy - 2.0 * 30.0 * dy))) / 30.0
+					vh = Vector3(but.x - global_position.x, 0, but.z - global_position.z) / duree
+					Jeu.son("boing", 0.9)
+			"saute":
+				tasse = 1.12
+				penche = smoothstep(0.18, 0.62, t)
+				hum = 1.0; bou = 1.0
+				cible.get_child(1).scale = Vector3(PLAT, 1.0, PLAT) * smoothstep(0.0, 1.0, 0.6 + t * 0.5) + Vector3(0, 1.0, 0)
+				if is_on_floor() and t > 0.15:
+					vh = Vector3.ZERO
+					cible.visible = false
+					_va("plat")
+					_tasse = 0.55
 					Jeu.son("gomme")
-					if plat.length() < 14.0: monde.cam.secoue(0.3)
-					Formes.particules(monde.lieu, global_position, Color("f7ecd6"), 16, 6.0)
-			"pose":
-				m.scale.y = lerpf(m.scale.y, 1.0 if t > 0.12 else 0.72, 1.0 - exp(-20.0 * dt))
-				if t > 2.2:
-					mode = "monte"
-			"monte":
-				m.scale.y = 1.0
-				global_position.y = minf(haut_y, global_position.y + 2.2 * dt)
-				if global_position.y >= haut_y - 0.01:
-					mode = "guette"
-					t = 0.0
-	func frappe(genre: String, h) -> void:              # seule une attaque au sol, sur son dos, en vient à bout
-		if genre != "pilon" or h.global_position.y < global_position.y + 1.4 or is_queued_for_deletion(): return
+					monde.trace.effacer(global_position, PLAT * 1.15)
+					Formes.particules(monde.lieu, global_position + Vector3.UP * 0.2, Color("fff3df"), 18, 6.0, 0.13)
+					Formes.particules(monde.lieu, global_position + Vector3.UP * 0.2, Color("ff9fb0"), 10, 5.0, 0.11)
+					if plat.length() < 14.0: monde.cam.secoue(0.18)
+					if plat.length() < PLAT and d.y < 0.9 and d.y > -1.2: h.blesser(global_position)
+			"plat":                               # à plat ventre, sonnée : c'est là qu'on l'a
+				penche = 1.0
+				hum = -1.0; sou = -1.0
+				if t > 2.6: _va("leve"); vy = 5.0
+			"leve":
+				penche = 1.0 - smoothstep(0.0, 0.45, t)
+				hum = -0.3
+				if t > 0.8: _va("court")
+			"rebond":                             # on lui a sauté sur la tête : du caoutchouc !
+				tasse = 1.0 + 0.45 * sin(t * 26.0) * exp(-t * 5.0)
+				hum = -1.0; sou = -0.6; bou = 0.8
+				if t > 0.55: _va("plat"); t = 0.4
+		var av := Vector3(sin(cap), 0, cos(cap))
+		if vit > 0.0 and is_on_floor() and h._rayon(global_position + av * 0.95 + Vector3.UP * 0.5, global_position + av * 0.95 + Vector3.DOWN * 1.4).is_empty():
+			vit = 0.0                         # pas de saut dans le vide
+			if mode == "flane": cap += 2.5 * dt
+		if vit > 0.0 and is_on_wall() and mode == "flane": cap += 3.0 * dt
+		vy = maxf(vy - 30.0 * dt, -25.0)
+		velocity = av * vit + (vh if mode == "saute" else Vector3.ZERO) + Vector3(0, vy, 0)
+		move_and_slide()
+		if is_on_floor() and vy < 0.0: vy = -1.0
+		if global_position.y < monde.fond or monde.eau_a(global_position) > global_position.y + 0.5:
+			Formes.particules(monde.lieu, global_position + Vector3.UP * 0.4, Color("ff9fb0"), 18, 6.0, 0.13)
+			queue_free()
+			return
+		# en trottinant, elle efface ce qu'Ocre a peint
+		if vit > 0.0 and is_on_floor():
+			_frotte -= dt
+			if _frotte <= 0.0:
+				_frotte = 0.12
+				if monde.trace.ici(global_position) != "":
+					monde.trace.effacer(global_position, 0.75)
+					Formes.particules(monde.lieu, global_position + Vector3.UP * 0.1, Color("ff9fb0"), 3, 2.0, 0.07)
+					if plat.length() < 14.0: Jeu.son("frotte", randf_range(0.9, 1.1), 0.35)
+		# le corps
+		_bascule = lerpf(_bascule, penche, 1.0 - exp(-24.0 * dt))
+		_tasse = lerpf(_tasse, tasse, 1.0 - exp(-(9.0 if mode == "plat" else 22.0) * dt))
+		var pas := age * (13.0 if mode == "court" else 8.0)
+		var marche := (1.0 if vit > 0.0 else 0.0) * (1.0 - _bascule)
+		rotation.y = cap
+		corps.rotation = Vector3(_bascule * PI / 2, 0, sin(pas) * 0.13 * marche)
+		corps.position.y = 0.36 * _bascule + absf(sin(pas)) * 0.09 * marche
+		corps.position.z = -0.62 * _bascule
+		var large := 1.0 / sqrt(maxf(0.3, _tasse))
+		corps.scale = Vector3(large, _tasse, large) if _bascule < 0.5 else Vector3(large, large, _tasse)
+		etoiles.visible = mode == "plat" and t > 0.15
+		etoiles.rotation.y += 4.0 * dt
+		peau.vit(dt)
+		peau.mine("humeur", hum); peau.mine("sourire", sou); peau.mine("bouche", bou)
+		var o := peau.os
+		var agite := sin(age * 22.0) if mode in ["plat", "saute"] else 0.0
+		for i in 2:
+			var c := "G" if i == 0 else "D"
+			var s := 1.0 if i == 0 else -1.0
+			var leve := 1.3 if mode in ["saute", "vu", "plat"] else (0.7 if mode == "court" else 0.1)
+			o["bras" + c].rotation = Vector3(-0.5 * sin(pas + PI * i) * marche, 0, s * (leve + 0.35 * agite * s))
+			o["pied" + c].rotation = Vector3(0.75 * maxf(0.0, sin(pas + PI * i)) * marche + 0.6 * agite * s, 0, 0)
+			o["pied" + c].decale = Vector3(0, 0.10 * maxf(0.0, sin(pas + PI * i)) * marche, 0)
+		# on lui saute dessus
+		if h.etat == Heros.E.AIR and h.vy < -0.5 and plat.length() < 1.0 and d.y > (0.25 if penche > 0.5 else 0.75) and d.y < 1.7 and libre:
+			if mode == "plat":
+				h.rebond()
+				_vaincue()
+			elif mode not in ["saute", "rebond"]:
+				h.rebondir(14.5)
+				Jeu.son("boing", 1.0)
+				cible.visible = false
+				corps.position.x = 0.0
+				_va("rebond")
+	func frappe(genre: String, h) -> void:
+		if is_queued_for_deletion() or mode in ["attend", "saute"]: return
+		if mode == "plat" or genre == "pilon": _vaincue()
+		elif mode != "rebond":                    # debout, elle est en caoutchouc : le coup rebondit
+			Jeu.son("boing", 1.1)
+			cible.visible = false
+			corps.position.x = 0.0
+			var r: Vector3 = global_position - h.global_position
+			cap = atan2(-r.x, -r.z)
+			_va("rebond")
+			vy = 6.0
+	func _vaincue() -> void:
 		remove_from_group("frappable")
-		Jeu.son("splotch", 0.7)
-		Formes.particules(monde.lieu, global_position + Vector3.UP, Color("ee8f9d"), 26, 8.0, 0.18)
-		Formes.particules(monde.lieu, global_position + Vector3.UP, Color("5a78c8"), 26, 8.0, 0.18)
-		Objets.jeter_gouttes(monde, global_position + Vector3.UP * 1.2, 5)
+		remove_from_group("gommes")
+		Jeu.son("splotch", 0.8)
+		Jeu.son("boing", 1.5, 0.5)
+		for k in [["ff9fb0", 24, 0.15], ["5b86e6", 14, 0.13], ["fff3df", 12, 0.11]]: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color(k[0]), k[1], 7.0, k[2])
+		Objets.flaque(monde, global_position, Color("ff9fb0"))
+		Objets.jeter_gouttes(monde, global_position + Vector3.UP * 0.9, 4)
 		queue_free()
 
 # ---------------------------------------------------------------- les pantins de bois : les habitants

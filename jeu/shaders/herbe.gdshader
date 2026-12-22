@@ -7,7 +7,7 @@ varying float pied;
 varying float crayon;
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	pied = clamp(VERTEX.y / 0.42, 0.0, 1.0);
+	pied = clamp(VERTEX.y / 0.32, 0.0, 1.0);
 	float s = sin(TIME * 1.7 + p.x * 0.35 + p.z * 0.25) + 0.5 * sin(TIME * 3.1 + p.x * 1.3);
 	VERTEX.x += s * 0.16 * VERTEX.y;
 	VERTEX *= 1.0 - smoothstep(48.0, 74.0, distance(p, CAMERA_POSITION_WORLD));      // au loin, elle rentre dans le sol
@@ -15,10 +15,10 @@ void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
-	vec3 c = COLOR.rgb;
+	vec3 c = COLOR.a < 0.4 ? vec3(1.0, 0.80, 0.26) : (COLOR.a < 0.8 ? vec3(0.42, 0.72, 0.30) : COLOR.rgb);
 	float g = bruit(pm.xz * 0.09 + pm.y * 0.05) * 0.6 + bruit(pm.xz * 0.31) * 0.4;
 	vec2 s = couleur_ici(c, pm);
-	c *= mix(vec3(0.84, 0.90, 1.0), vec3(1.14, 1.08, 0.92), g) * mix(0.62, 1.16, pied);
+	c *= mix(vec3(0.84, 0.90, 1.0), vec3(1.14, 1.08, 0.92), g) * (COLOR.a < 0.95 ? 1.0 : mix(0.98, 1.24, pied));
 	vec3 neuf = c;
 	trace_ici(neuf, pm, vec3(0.0, 1.0, 0.0), s);
 	c = mix(c, neuf, 0.85);

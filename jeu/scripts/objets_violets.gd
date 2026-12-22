@@ -104,7 +104,7 @@ class Rideau extends Passable:
 					var x := (u - 0.5) * l_
 					var pli := sin(x * 8.0 + 0.7 * sin(x * 1.7)) * (0.07 + 0.09 * (1.0 - k)) + 0.05 * sin(x * 2.1 + 3.0 * k)
 					var y := bas + (h_ - bas) * k + (0.05 * sin(x * 8.0) if j == 0 else 0.0)
-					st.set_color((c.darkened(0.30 - 0.30 * clampf(0.5 + pli * 4.0 * f, 0.0, 1.0)) if j > 1 else Color("e0a92e")).srgb_to_linear())
+					st.set_color(c.darkened(0.30 - 0.30 * clampf(0.5 + pli * 4.0 * f, 0.0, 1.0)) if j > 1 else Color("e0a92e"))
 					st.set_smooth_group(0)
 					st.add_vertex(Vector3(x, y, pli + 0.012 * f))
 		for f in 2:
@@ -536,7 +536,7 @@ class Cauchemar extends Node3D:
 		gomme = Formes.noeud(self)
 		peau = Corps.new("gomme", true)
 		gomme.add_child(peau)
-		peau.scale = Vector3.ONE * 2.1
+		peau.scale = Vector3.ONE * 2.9
 		_range()
 	func _range() -> void:
 		mode = "dort"

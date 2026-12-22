@@ -50,6 +50,8 @@ SONS = {
     "papier": ("large sheet of paper burning up and crumbling to ash", 1.8, 1, -17, 0.6),
     "fusee": ("distant single firework burst with soft crackle", 1.8, 3, -15, 0.6),
     "gomme": ("huge rubber eraser block slamming on the ground, dull rubbery thump", 0.7, 2, -16, 0.6),
+    "boing": ("one cute small rubber boing, toy bouncing, round and soft, cartoon", 0.6, 2, -18, 0.5),
+    "frotte": ("pencil eraser rubbing quickly on paper, short squeaky rub", 0.6, 2, -23, 0.6),
     "soufflet": ("one single long exhale of a giant leather forge bellows, one slow big breath of air", 1.6, 1, -16, 0.7),
     "plane": ("paper wings gliding, steady soft air and paper flutter", 2.0, 1, -25, 0.6),
     "engrenage": ("big wooden clock gears turning slowly, deep wooden clunk", 1.5, 1, -22, 0.6),

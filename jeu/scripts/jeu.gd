@@ -25,7 +25,7 @@ const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan",
 const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve"]
 const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
-const REPLI := {"pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon",
+const REPLI := {"pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir"}
 var _onde: Tween
 

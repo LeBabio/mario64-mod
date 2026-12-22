@@ -11,7 +11,7 @@ uniform sampler2D image_roche : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 teinte_roche : source_color = vec3(0.86, 0.68, 0.50);
 uniform float lueur = 0.0;
 // une maison repeinte : la couleur part du coup de pinceau et gagne toute la maison
-uniform vec4 mur = vec4(0.0);         // couleur (linéaire), force
+uniform vec4 mur = vec4(0.0);         // couleur, force
 uniform vec4 mur_avant = vec4(0.0);
 uniform float vive_avant = 0.0;
 uniform vec3 impact = vec3(0.0);
@@ -41,7 +41,6 @@ void fragment() {
 				mix(textureLod(image, o.xw, 0.0), textureLod(image, o.zw, 0.0), g.x), g.y);
 			m = mix(m, b, pres);
 		}
-		m.rgb = pow(m.rgb, vec3(2.2));
 		m.a = smoothstep(0.42, 0.72, m.a);
 		// de près : des touches de pinceau et du grain, pour que le sol ne soit pas flou
 		float fin = 1.0 - smoothstep(9.0, 22.0, length(VERTEX));
@@ -58,7 +57,7 @@ void fragment() {
 		vec4 t = texture(image_roche, q.zy * vec2(1.0, -1.0)) * b.x + texture(image_roche, q.xz) * b.y + texture(image_roche, q.xy * vec2(1.0, -1.0)) * b.z;
 		m = mix(m, vec4(t.rgb * teinte_roche * (0.86 + 0.22 * smoothstep(-6.0, 16.0, pm.y)), t.a), r);
 	}
-	vec3 vc = pow(COLOR.rgb, vec3(2.2));
+	vec3 vc = COLOR.rgb;
 	float dedans = 0.0, front = 0.0;
 	if (etendue > 0.0) {
 		float d = distance(pm, impact) + bruit(pm.xz * 1.3 + pm.y * 1.7) * 1.3 - 0.6;
@@ -77,7 +76,7 @@ void fragment() {
 	peint *= mix(vec3(0.88, 0.92, 1.0), vec3(1.10, 1.05, 0.94), g);
 	trace_ici(peint, pm, normalize(nm), s);
 	float trait = 1.0 - m.a;
-	peint *= 1.0 - 0.38 * trait;
+	peint *= 1.0 - (sol ? 0.20 : 0.30) * trait;
 	vec3 papier = au_crayon(peint, trait) * (0.96 + 0.07 * bruit(pm.xz * 14.0 + pm.y * 11.0));
 	crayon = 1.0 - s.x;
 	ALBEDO = mix(papier, peint, s.x);

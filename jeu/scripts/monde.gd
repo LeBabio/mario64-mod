@@ -52,8 +52,8 @@ func _ready() -> void:
 	e.fog_sky_affect = 0.0
 	e.glow_enabled = true
 	e.glow_intensity = 0.55
-	e.glow_bloom = 0.04
-	e.glow_hdr_threshold = 1.05
+	e.glow_bloom = 0.0
+	e.glow_hdr_threshold = 1.12
 	we.environment = e
 	add_child(we)
 	# l'encre : un trait autour des formes, tiré de la profondeur de l'image
@@ -375,8 +375,8 @@ func _herbes(octets: PackedByteArray) -> void:
 		_mat_herbe = ShaderMaterial.new()
 		_mat_herbe.shader = preload("res://shaders/herbe.gdshader")
 		_mat_herbe.render_priority = 101
-		_touffe = _brins(6, 0.42, 0.030, 0.0)
-		_fleur = _brins(1, 0.40, 0.014, 0.12)
+		_touffe = _brins(6, 0.36, 0.046, 0.0)
+		_fleur = _brins(1, 0.38, 0.016, 0.15)
 	for g in infos.get("herbes", []):
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -396,26 +396,35 @@ func _herbes(octets: PackedByteArray) -> void:
 static func _brins(n: int, haut: float, larg: float, fleur: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in n:
-		var a := TAU * i / n + 0.4 * (i % 3)
+	# l'alpha dit ce que c'est : 1 la feuille ou le pétale (teinté), 0,6 la tige, 0,2 le coeur
+	var tri := func(q: Array, k: float) -> void:
+		st.set_color(Color(1, 1, 1, k))
+		for x in q: st.add_vertex(x)
+	for i in n:                                     # une feuille large, courbée, au bout rond
+		var a := TAU * i / n + 0.5 * (i % 3)
 		var d := Vector3(cos(a), 0, sin(a))
-		var l := Vector3(-d.z, 0, d.x) * larg
-		var p := d * 0.05 * float(n > 1)
-		var h := haut * (0.65 + 0.35 * ((i * 5) % 7) / 6.0)
-		var m := p + d * 0.05 + Vector3.UP * h * 0.55
-		var b := p + d * (0.17 if n > 1 else 0.03) + Vector3.UP * h
-		for q in [p - l, p + l, m + l * 0.75, p - l, m + l * 0.75, m - l * 0.75, m - l * 0.75, m + l * 0.75, b]:
-			st.set_color(Color(1, 1, 1) if fleur == 0.0 else Color(0.25, 0.5, 0.2))
-			st.add_vertex(q)
+		var l := Vector3(-d.z, 0, d.x)
+		var h := haut * (0.62 + 0.38 * ((i * 5) % 7) / 6.0)
+		var pts := []
+		for k in 5:
+			var u := k / 4.0
+			var c := d * ((0.03 + 0.19 * u * u) if fleur == 0.0 else 0.03 * u) + Vector3.UP * h * (u - 0.14 * u * u * float(fleur == 0.0))
+			pts.append([c, larg * [0.62, 1.0, 1.0, 0.74, 0.20][k] if fleur == 0.0 else larg])
+		for k in 4:
+			var p: Array = pts[k]; var q: Array = pts[k + 1]
+			tri.call([p[0] - l * p[1], p[0] + l * p[1], q[0] + l * q[1], p[0] - l * p[1], q[0] + l * q[1], q[0] - l * q[1]], 1.0 if fleur == 0.0 else 0.6)
 	if fleur > 0.0:
+		var c := Vector3(0.03, haut, 0)
 		for i in 5:
 			var a := TAU * i / 5.0
-			var c := Vector3(0.03, haut, 0)
-			var u := Vector3(cos(a), 0.35, sin(a)) * fleur
-			var w := Vector3(-sin(a), 0, cos(a)) * fleur * 0.5
-			for q in [c, c + u * 0.6 - w, c + u, c, c + u, c + u * 0.6 + w]:
-				st.set_color(Color(1, 1, 1))
-				st.add_vertex(q)
+			var u := Vector3(cos(a), 0.18, sin(a)) * fleur
+			var w := Vector3(-sin(a), 0, cos(a)) * fleur
+			var bout := c + u * 1.02
+			for q in [[c, c + u * 0.45 - w * 0.40, c + u * 0.85 - w * 0.36], [c, c + u * 0.85 - w * 0.36, bout], [c, bout, c + u * 0.85 + w * 0.36], [c, c + u * 0.85 + w * 0.36, c + u * 0.45 + w * 0.40]]: tri.call(q, 1.0)
+		for i in 6:
+			var a := TAU * i / 6.0; var b := TAU * (i + 1) / 6.0
+			var y := c + Vector3.UP * fleur * 0.16
+			tri.call([y + Vector3.UP * fleur * 0.14, y + Vector3(cos(a), 0, sin(a)) * fleur * 0.32, y + Vector3(cos(b), 0, sin(b)) * fleur * 0.32], 0.2)
 	st.generate_normals()
 	return st.commit()
 
@@ -436,24 +445,24 @@ func _jour() -> Array:
 	match infos.get("ambiance", ""):
 		"coulisses":                                      # derrière la toile : la pénombre, et la scène quand les projecteurs sont allumés
 			var k := 0.10 * histoire.projecteurs() / 3.0
-			return [Color(1.0, 0.92, 0.84), 0.30 + k, Color(0.90, 0.82, 1.0), 0.74 + k, Color(0.20, 0.14, 0.30), 0.0]
-		"reve": return [Color(0.88, 0.84, 1.0), 0.50, Color(0.74, 0.66, 1.0), 0.66, Color(0.42, 0.34, 0.72), 1.0]
+			return [Color(1.0, 0.92, 0.84), 0.26 + k, Color(0.90, 0.82, 1.0), 0.72 + k, Color(0.20, 0.14, 0.30), 0.0]
+		"reve": return [Color(0.88, 0.84, 1.0), 0.32, Color(0.74, 0.68, 1.0), 0.72, Color(0.42, 0.34, 0.72), 1.0]
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
-		return [Color(0.92, 0.92, 1.0), 0.34, Color(0.96, 0.88, 0.92) if chaud else Color(0.86, 0.88, 1.0), 0.78 if chaud else 0.68, Color(0.34, 0.32, 0.50), 0.0]
+		return [Color(0.92, 0.92, 1.0), 0.26, Color(0.96, 0.88, 0.92) if chaud else Color(0.86, 0.88, 1.0), 0.74 if chaud else 0.66, Color(0.34, 0.32, 0.50), 0.0]
 	if infos.get("interieur", false):
 		var clair: bool = Jeu.pigment("jaune")
-		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.60 if clair else 0.44, Color(1.0, 0.90, 0.80) if clair else Color(0.9, 0.9, 1.0), 0.68 if clair else 0.58, Color(0.5, 0.45, 0.5), 0.0]
-	if not Jeu.pigment("jaune"): return [Color(1.0, 0.98, 0.96), 0.46, Color(0.90, 0.90, 1.0), 0.50, Color(0.92, 0.88, 0.80), 0.0]
-	if not Jeu.pigment("bleu"): return [Color(1.0, 0.88, 0.68), 0.50, Color(0.95, 0.90, 0.94), 0.47, Color(0.98, 0.86, 0.66), 0.0]
-	return [Color(1.0, 0.92, 0.76), 0.64, Color(0.78, 0.82, 1.0), 0.54, Color(0.74, 0.85, 0.95), 0.0]
+		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.28 if clair else 0.24, Color(1.0, 0.92, 0.84) if clair else Color(0.92, 0.92, 1.0), 0.70 if clair else 0.66, Color(0.5, 0.45, 0.5), 0.0]
+	if not Jeu.pigment("jaune"): return [Color(1.0, 0.97, 0.92), 0.27, Color(0.93, 0.91, 0.96), 0.66, Color(0.92, 0.88, 0.80), 0.0]
+	if not Jeu.pigment("bleu"): return [Color(1.0, 0.88, 0.68), 0.33, Color(0.96, 0.91, 0.93), 0.63, Color(0.98, 0.86, 0.66), 0.0]
+	return [Color(1.0, 0.92, 0.74), 0.36, Color(0.82, 0.87, 1.0), 0.64, Color(0.80, 0.89, 0.97), 0.0]
 
 func heure(q: String) -> void:
 	var dedans := _clos()
 	soleil.shadow_enabled = not dedans
 	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
 	env.fog_depth_end = 420.0
-	_lumiere([Color(0.62, 0.72, 1.0), 0.30, Color(0.36, 0.42, 0.85), 0.36, Color(0.10, 0.12, 0.28), 1.0] if q == "nuit" else _jour())
+	_lumiere([Color(0.62, 0.72, 1.0), 0.24, Color(0.46, 0.52, 0.92), 0.52, Color(0.10, 0.12, 0.28), 1.0] if q == "nuit" else _jour())
 
 func jour_doux(d: float) -> void:
 	var a := _lum.duplicate()

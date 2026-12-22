@@ -21,9 +21,9 @@ void sky() {
 	vec3 so = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
 	float au_soleil = max(0.0, dot(d, so));
 	// le papier nu ; puis l'or du jaune ; puis le bleu
-	vec3 papier = vec3(0.93, 0.88, 0.78);
+	vec3 papier = vec3(0.955, 0.92, 0.84);
 	vec3 or_ = mix(vec3(1.0, 0.72, 0.36), vec3(0.98, 0.90, 0.72), smoothstep(-0.05, 0.45, y));
-	vec3 bleu = mix(vec3(0.72, 0.87, 0.95), vec3(0.13, 0.42, 0.85), smoothstep(-0.02, 0.55, y));
+	vec3 bleu = mix(vec3(0.76, 0.90, 0.97), vec3(0.28, 0.58, 0.92), smoothstep(-0.02, 0.62, y));
 	bleu = mix(bleu, vec3(1.0, 0.90, 0.74), (1.0 - smoothstep(-0.04, 0.16, abs(y))) * 0.75 * pal.x);
 	bleu = mix(bleu, vec3(0.52, 0.72, 0.90), smoothstep(0.0, -0.35, y));
 	vec3 c = mix(papier, or_, pal.x * 0.85);

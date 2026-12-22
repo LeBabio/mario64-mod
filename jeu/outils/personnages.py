@@ -50,8 +50,8 @@ def ocre():
     crane = fondre(0.12, oeuf((0, 1.005, 0), (0.315, 0.275, 0.295)), symetrique(oeuf((0.125, 0.895, 0.075), (0.165, 0.125, 0.165))))
     peau = fondre(0.02, crane, boule((0, 0.905, 0.284), 0.021))
     peau = fondre(0.02, peau, symetrique(oeuf((0.318, 0.945, -0.01), (0.04, 0.062, 0.05), rot(0, 20, -8))))
-    p.piece("peau", "ffd8bd", peau, ["tete", "torse"], 0.0095, 2600, 0.02)
-    frimousse(p, "visage", "ffd8bd", crane, (0, 0.945), 0.50, 0.40)
+    p.piece("peau", "ffd0b0", peau, ["tete", "torse"], 0.0095, 2600, 0.02)
+    frimousse(p, "visage", "ffd0b0", crane, (0, 0.945), 0.50, 0.40)
     # les cheveux : une calotte et de grosses boucles molles
     m = [ronger(oeuf((0, 1.035, -0.030), (0.345, 0.305, 0.325)), oeuf((0, 0.90, 0.33), (0.315, 0.245, 0.30)))]
     for (a, b, c, r) in (((-0.06, 1.25, 0.18), (-0.17, 1.17, 0.285), (-0.235, 1.045, 0.262), 0.078),
@@ -76,18 +76,18 @@ def ocre():
     p.piece("pompon", "ffd34d", onduler(boule(c + V(-0.075, 0.150, -0.045), 0.062), 0.008, 60, 5), ["beret"], 0.007, 420)
     # la blouse de peintre : une cloche
     bl = tour([(0.245, 0.215), (0.265, 0.226), (0.30, 0.220), (0.40, 0.186), (0.50, 0.160), (0.59, 0.138), (0.645, 0.098), (0.66, 0.07)], plis=7, creux=0.010, zplat=0.94)
-    p.piece("blouse", "2fb0b4", bl, ["bassin", "torse", "cuisseG", "cuisseD"], 0.0095, 2200, 0.05)
-    p.piece("ourlet", "1f8a92", garder(gonfler(bl, 0.006), lambda q: np.abs(q[:, 1] - 0.268) - 0.017), ["bassin", "cuisseG", "cuisseD"], 0.008, 900, 0.05)
+    p.piece("blouse", "2ba3ac", bl, ["bassin", "torse", "cuisseG", "cuisseD"], 0.0095, 2200, 0.05)
+    p.piece("ourlet", "1e858f", garder(gonfler(bl, 0.006), lambda q: np.abs(q[:, 1] - 0.268) - 0.017), ["bassin", "cuisseG", "cuisseD"], 0.008, 900, 0.05)
     po = garder(gonfler(bl, 0.014), lambda q: np.maximum(np.maximum(np.hypot(q[:, 0], np.minimum(q[:, 1] - 0.365, 0)) - 0.082, q[:, 1] - 0.415), -q[:, 2]))
-    p.piece("poche", "1f8a92", po, ["torse", "bassin"], 0.0065, 520, 0.05)
+    p.piece("poche", "1e858f", po, ["torse", "bassin"], 0.0065, 520, 0.05)
     for (x, y, r, co) in ((0.115, 0.47, 0.034, "ffcb3d"), (-0.125, 0.33, 0.040, "f2553d"), (0.155, 0.315, 0.026, "fff3df")):
         p.piece("tache", co, garder(garder(gonfler(bl, 0.004), lambda q, x=x, y=y, r=r: np.hypot(q[:, 0] - x, q[:, 1] - y) - r), lambda q: -q[:, 2]), ["torse", "bassin"], 0.005, 220, 0.05, trait=0)
     for (c, s) in (("G", 1), ("D", -1)):
         f = fondre(0.03, boudin((s * 0.125, 0.59, 0), (s * 0.158, 0.47, 0.0), 0.060, 0.062), boudin((s * 0.158, 0.47, 0), (s * 0.166, 0.425, 0.0), 0.062, 0.064))
-        p.piece("manche", "2fb0b4", f, ["torse", "bras" + c, "avbras" + c], 0.009, 620, 0.03)
+        p.piece("manche", "2ba3ac", f, ["torse", "bras" + c, "avbras" + c], 0.009, 620, 0.03)
         p.piece("revers", "fff3df", anneau((s * 0.166, 0.412, 0.0), 0.047, 0.022, None, (1, 1.05, 1)), ["avbras" + c, "bras" + c], 0.007, 420, 0.02)
         f = fondre(0.03, boudin((s * 0.166, 0.43, 0), (s * 0.170, 0.345, 0.0), 0.038, 0.036), mitaine(s, 0.170, 0.305, 0.064))
-        p.piece("main", "ffd8bd", f, ["avbras" + c, "main" + c], 0.007, 900, 0.03)
+        p.piece("main", "ffd0b0", f, ["avbras" + c, "main" + c], 0.007, 900, 0.03)
         # un pantalon court, de grosses chaussures rondes
         p.piece("jambe", "5a5a9e", boudin((s * 0.088, 0.31, 0), (s * 0.09, 0.15, 0), 0.080, 0.070), ["bassin", "cuisse" + c, "tibia" + c], 0.009, 420, 0.04)
         bo = fondre(0.05, boudin((s * 0.092, 0.135, -0.008), (s * 0.094, 0.08, -0.005), 0.076, 0.082), oeuf((s * 0.102, 0.078, 0.058), (0.092, 0.080, 0.135)))
@@ -126,8 +126,8 @@ def garance():
     crane = fondre(0.10, oeuf((0, 1.315, 0), (0.270, 0.250, 0.255)), symetrique(oeuf((0.10, 1.215, 0.06), (0.145, 0.11, 0.145))))
     peau = fondre(0.02, crane, boule((0, 1.245, 0.246), 0.022))
     peau = fondre(0.02, peau, symetrique(oeuf((0.272, 1.26, -0.01), (0.034, 0.052, 0.042))))
-    p.piece("peau", "f7c39d", peau, ["tete", "torse"], 0.009, 2300, 0.025)
-    frimousse(p, "visage", "f7c39d", crane, (0, 1.265), 0.43, 0.36)
+    p.piece("peau", "f3bd97", peau, ["tete", "torse"], 0.009, 2300, 0.025)
+    frimousse(p, "visage", "f3bd97", crane, (0, 1.265), 0.43, 0.36)
     m = [ronger(oeuf((0, 1.345, -0.028), (0.298, 0.278, 0.285)), oeuf((0, 1.21, 0.285), (0.268, 0.225, 0.262))), oeuf((0.02, 1.665, -0.09), (0.175, 0.150, 0.165)), oeuf((0.13, 1.735, -0.07), (0.075, 0.07, 0.07)), oeuf((-0.10, 1.74, -0.10), (0.07, 0.065, 0.07))]
     for (a, b, c, r) in (((0, 1.55, 0.13), (-0.14, 1.485, 0.225), (-0.235, 1.33, 0.19), 0.068), ((0, 1.55, 0.13), (0.14, 1.485, 0.225), (0.235, 1.33, 0.19), 0.068),
                          ((-0.245, 1.36, 0.09), (-0.285, 1.20, 0.10), (-0.25, 1.08, 0.12), 0.046), ((0.245, 1.36, 0.09), (0.285, 1.20, 0.10), (0.25, 1.10, 0.12), 0.044)):
@@ -153,7 +153,7 @@ def garance():
     for (c, s) in (("G", 1), ("D", -1)):
         f = fondre(0.03, boudin((s * 0.135, 0.93, 0), (s * 0.168, 0.76, 0), 0.060, 0.062), boudin((s * 0.168, 0.76, 0), (s * 0.176, 0.655, 0.0), 0.062, 0.076))
         p.piece("manche", "7a68c8", f, ["torse", "bras" + c, "avbras" + c], 0.010, 700, 0.03)
-        p.piece("main", "f7c39d", fondre(0.03, boudin((s * 0.176, 0.67, 0), (s * 0.18, 0.60, 0.0), 0.036, 0.034), mitaine(s, 0.180, 0.560, 0.060)), ["avbras" + c], 0.008, 800)
+        p.piece("main", "f3bd97", fondre(0.03, boudin((s * 0.176, 0.67, 0), (s * 0.18, 0.60, 0.0), 0.036, 0.034), mitaine(s, 0.180, 0.560, 0.060)), ["avbras" + c], 0.008, 800)
         f = fondre(0.04, oeuf((s * 0.10, 0.062, 0.075), (0.082, 0.066, 0.135)), boudin((s * 0.09, 0.22, 0), (s * 0.094, 0.08, 0), 0.055))
         p.piece("bottine", "8a5530", garder(f, lambda q: 0.004 - q[:, 1]), ["tibia" + c], 0.009, 500)
     p.ecrire()
@@ -167,8 +167,8 @@ def petite():
     os_["couetteD"] = ("tete", (-0.27, 1.03, -0.05), (-0.40, 0.86, -0.06))
     p = Perso("petite", os_, haut=1.25)
     crane = fondre(0.12, oeuf((0, 0.875, 0), (0.290, 0.258, 0.272)), symetrique(oeuf((0.115, 0.775, 0.07), (0.155, 0.118, 0.155))))
-    p.piece("peau", "f7c39d", fondre(0.02, crane, boule((0, 0.785, 0.263), 0.019)), ["tete", "torse"], 0.009, 2200, 0.025)
-    frimousse(p, "visage", "f7c39d", crane, (0, 0.82), 0.47, 0.37)
+    p.piece("peau", "f3bd97", fondre(0.02, crane, boule((0, 0.785, 0.263), 0.019)), ["tete", "torse"], 0.009, 2200, 0.025)
+    frimousse(p, "visage", "f3bd97", crane, (0, 0.82), 0.47, 0.37)
     m = [ronger(oeuf((0, 0.90, -0.028), (0.318, 0.288, 0.302)), oeuf((0, 0.765, 0.305), (0.290, 0.225, 0.275)))]
     for (a, b, c, r) in (((0, 1.11, 0.13), (-0.15, 1.05, 0.235), (-0.25, 0.92, 0.205), 0.066), ((0, 1.11, 0.13), (0.03, 1.06, 0.265), (-0.03, 0.965, 0.292), 0.060), ((0, 1.11, 0.13), (0.16, 1.04, 0.23), (0.25, 0.92, 0.20), 0.066)):
         m.append(chemin([a, b, c], [r, r * 0.82, r * 0.22]))
@@ -178,8 +178,8 @@ def petite():
         p.piece("ruban", "ffcb3d", oeuf((s * 0.300, 1.005, -0.045), (0.040, 0.052, 0.052)), ["couette" + c], 0.008, 240)
         f = fondre(0.03, boudin((s * 0.11, 0.50, 0), (s * 0.138, 0.36, 0), 0.052, 0.062))
         p.piece("manche", "bfe3f5", f, ["torse", "bras" + c, "avbras" + c], 0.009, 520, 0.03)
-        p.piece("main", "f7c39d", mitaine(s, 0.145, 0.27, 0.052), ["avbras" + c], 0.007, 600)
-        p.piece("pied", "f7c39d", garder(fondre(0.03, oeuf((s * 0.082, 0.045, 0.035), (0.062, 0.048, 0.092)), boudin((s * 0.078, 0.20, 0), (s * 0.08, 0.06, 0), 0.045)), lambda q: 0.004 - q[:, 1]), ["tibia" + c], 0.008, 420)
+        p.piece("main", "f3bd97", mitaine(s, 0.145, 0.27, 0.052), ["avbras" + c], 0.007, 600)
+        p.piece("pied", "f3bd97", garder(fondre(0.03, oeuf((s * 0.082, 0.045, 0.035), (0.062, 0.048, 0.092)), boudin((s * 0.078, 0.20, 0), (s * 0.08, 0.06, 0), 0.045)), lambda q: 0.004 - q[:, 1]), ["tibia" + c], 0.008, 420)
     lun = symetrique(anneau((0.108, 0.822, 0.272), 0.082, 0.010, rot(90, 0, 0) @ rot(0, 0, -16)))
     p.piece("lunettes", "4a3a78", unir(lun, chemin([(-0.03, 0.83, 0.29), (0, 0.838, 0.293), (0.03, 0.83, 0.29)], [0.009] * 3)), ["tete"], 0.006, 1000, trait=0)
     ro = tour([(0.10, 0.220), (0.12, 0.230), (0.30, 0.185), (0.46, 0.140), (0.54, 0.105), (0.575, 0.075)], plis=8, creux=0.012, zplat=0.94)

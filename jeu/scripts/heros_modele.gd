@@ -68,15 +68,15 @@ func _ready() -> void:
 	habille()
 
 # les tenues achetées au marché : on échange des teintes
-const TENUES := {"beret": ["f2553d", "c23c2a"], "blouse": ["2fb0b4", "1f8a92"]}
+const TENUES := {"beret": ["f2553d", "c23c2a"], "blouse": ["2ba3ac", "1e858f"]}
 func habille() -> void:
 	var de := PackedVector3Array(); var en := PackedVector3Array()
 	for k in TENUES:
 		var c: String = Jeu.partie["porte"].get(k, "")
 		if c == "": continue
 		for i in 2:
-			var a := Color(TENUES[k][i]).srgb_to_linear()
-			var b := Color(c).darkened(0.28 * i).srgb_to_linear()
+			var a := Color(TENUES[k][i])
+			var b := Color(c).darkened(0.20 * i)
 			de.append(Vector3(a.r, a.g, a.b)); en.append(Vector3(b.r, b.g, b.b))
 	var n := de.size()
 	de.resize(4); en.resize(4)

@@ -74,6 +74,27 @@ func poser(p: Vector3, k: String, rayon: float) -> void:
 				grille[(c.y * G + c.x) * 2 + 1] = roundi(_h(p.y) * 255.0)
 	sale = true
 
+# un coup de gomme : la peinture s'en va
+var _ronds := {}
+func effacer(p: Vector3, rayon: float) -> void:
+	if cadre.size.x <= 0.0: return
+	var u := (Vector2(p.x, p.z) - cadre.position) / cadre.size
+	if u.x < 0.01 or u.y < 0.01 or u.x > 0.99 or u.y > 0.99: return
+	var r := maxi(2, roundi(rayon / cadre.size.x * T))
+	if not _ronds.has(r):
+		var m := Image.create(r * 2 + 1, r * 2 + 1, false, Image.FORMAT_RGBA8)
+		for y in r * 2 + 1:
+			for x in r * 2 + 1: if Vector2(x - r, y - r).length() <= r: m.set_pixel(x, y, Color.WHITE)
+		_ronds[r] = [Image.create(r * 2 + 1, r * 2 + 1, false, Image.FORMAT_RGBA8), m]
+	teinte.blit_rect_mask(_ronds[r][0], _ronds[r][1], Rect2i(0, 0, r * 2 + 1, r * 2 + 1), Vector2i(u * T) - Vector2i(r, r))
+	var g := Vector2i(u * G)
+	var q := maxi(1, roundi(rayon / cadre.size.x * G))
+	for y in range(-q, q + 1):
+		for x in range(-q, q + 1):
+			var c := g + Vector2i(x, y)
+			if x * x + y * y <= q * q and c.x >= 0 and c.y >= 0 and c.x < G and c.y < G: grille[(c.y * G + c.x) * 2] = 0
+	sale = true
+
 # la couleur peinte à cet endroit ("" : rien)
 func ici(p: Vector3) -> String:
 	if cadre.size.x <= 0.0: return ""
@@ -96,7 +117,7 @@ func _regle(f: Dictionary, k: String, v) -> void:
 	for m in f["mats"]: if m is ShaderMaterial: m.set_shader_parameter(k, v)
 func _mur(k: String) -> Vector4:
 	if not MURS.has(k): return Vector4.ZERO
-	var c: Color = MURS[k].srgb_to_linear()
+	var c: Color = MURS[k]
 	return Vector4(c.r, c.g, c.b, 1.0)
 
 func couleur_maison(i: int) -> String: return Jeu.partie["maisons"].get(str(i), "")

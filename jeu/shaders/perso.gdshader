@@ -44,7 +44,7 @@ void fragment() {
 	ALBEDO = mix(a, vec3(1.0), clignote);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	float haut = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.6 + 0.5, 0.0, 1.0);
-	EMISSION = a * lueur * s.x + mix(a, vec3(1.0), 0.35) * fr * haut * 0.34 * s.x;
+	EMISSION = a * lueur * s.x + mix(a, vec3(1.0), 0.35) * fr * haut * 0.24 * s.x;
 	ROUGHNESS = 1.0;
 }
 void light() {
@@ -53,7 +53,7 @@ void light() {
 	float t = mix(LIGHT_IS_DIRECTIONAL ? doux : 0.0, 1.0, min(smoothstep(0.40, 0.62, nl), LIGHT_IS_DIRECTIONAL ? o : 1.0));
 	float dem = smoothstep(0.30, 0.50, nl) * (1.0 - smoothstep(0.50, 0.70, nl)) * o * (1.0 - crayon);
 	float att = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
-	DIFFUSE_LIGHT += (LIGHT_COLOR * t + vec3(0.62, 0.20, 0.10) * dem * 0.55 * LIGHT_COLOR) * att * hachures(FRAGCOORD.xy, t, crayon) / PI;
+	DIFFUSE_LIGHT += (LIGHT_COLOR * t + vec3(0.55, 0.16, 0.10) * dem * 0.22 * LIGHT_COLOR) * att * hachures(FRAGCOORD.xy, t, crayon) / PI;
 	vec3 h = normalize(LIGHT + VIEW);
 	SPECULAR_LIGHT += LIGHT_COLOR * att * o * smoothstep(0.970, 0.982, dot(NORMAL, h)) * brillant * (1.0 - crayon) / PI;
 }
