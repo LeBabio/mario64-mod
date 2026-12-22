@@ -740,7 +740,7 @@ func demo(partie: String) -> void:
 			await _demo_maison(0, "ocre")
 			etat("jaune"); monde.charger("bourg"); h.couleur = "jaune"; sans_ennemis()
 			await _demo_maison(6, "jaune")
-			etat("bleu"); monde.charger("bourg"); sans_ennemis(); _place(Vector3(-9.5, 0.4, 2), 0.5, 0.5, -0.4); h.couleur = "bleu"; await images(14)
+			etat("bleu"); monde.charger("bourg"); sans_ennemis(); _place(Vector3(-9.5, 0.4, 2), 0.5, -2.2, -0.3); h.couleur = "bleu"; await images(14)
 			Input.action_press("peindre")
 			for q in [Vector3(-6, 0, 8.0), Vector3(0, 0, 10.2), Vector3(6.5, 0, 7.8), Vector3(10, 0, 1.5), Vector3(8, 0, -6), Vector3(1, 0, -10)]: await cours(q, 120, 1.2)
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
@@ -797,7 +797,8 @@ func demo(partie: String) -> void:
 			_place(Vector3(14, 3, 30), PI, 0.2, -0.3); va(PAS); await images(130); va(Vector3.ZERO)
 
 func _demo_maison(i: int, c: String) -> void:
-	_place(devant_maison(i, 4.2, 0.9) + Vector3.UP * 0.4, atan2(monde.facades[i]["pos"].x, monde.facades[i]["pos"].z), 0.55, -0.12)
+	var c0 := atan2(monde.facades[i]["pos"].x, monde.facades[i]["pos"].z)
+	_place(devant_maison(i, 4.2, 0.9) + Vector3.UP * 0.4, c0, wrapf(c0 + PI + 0.5, -PI, PI), -0.12)
 	h.couleur = c; monde.cam.distance = 9.5; await images(26)
 	await tape("peindre", 3); await images(70); monde.cam.distance = 7.2
 
@@ -857,6 +858,8 @@ func captures(args: Array) -> void:
 		"bourg_gris": func(): await lieu("bourg", "gris"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"bourg_jaune": func(): await lieu("bourg", "jaune"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
+		"leger": func(): Jeu.reglages["dessin"] = 0.0; await lieu("bourg", "jaune"); monde.dessin(); h.placer(Vector3(0.6, 0.4, 56), PI); monde.cam.derriere(); await images(10),
+		"beau": func(): Jeu.reglages["dessin"] = 1.0; await lieu("bourg", "jaune"); monde.dessin(); h.placer(Vector3(0.6, 0.4, 56), PI); monde.cam.derriere(); await images(10),
 		"peindre": func():
 			await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0.8, 0.4, 32.5)); h.couleur = "ocre"; Input.action_press("peindre")
 			for q in [Vector3(0.6, 0, 27), Vector3(3.5, 0, 24.5), Vector3(5.6, 0, 26.5), Vector3(4, 0, 29), Vector3(1.2, 0, 26), Vector3(-0.6, 0, 22.5)]: await cours(q, 120, 0.6)

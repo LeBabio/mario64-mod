@@ -276,7 +276,7 @@ def jardin(peindre):
     json.dump(infos, open(os.path.join(SORTIE, "jardin.json"), "w"), ensure_ascii=False)
     print("jardin : %d bâtis, %dk triangles, %.1f Mo" % (len(N.batis), sum(s["nt"] for b in N.batis for s in b["surfaces"]) // 1000, N.n / 1e6))
     if peindre:
-        BG.sol(2048, "jardin", D, masques, lambda x, z: lisse(36, 45, np.hypot(x, z)), 7.8, False)
+        BG.sol(2560, "jardin", D, masques, lambda x, z: lisse(36, 45, np.hypot(x, z)), 7.8, False)
 
 
 if __name__ == "__main__":

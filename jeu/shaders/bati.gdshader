@@ -29,7 +29,10 @@ vec4 matiere(vec2 uv, vec3 pos, vec3 nor) {
 }
 void fragment() {
 	vec4 m = matiere(UV, pm, nm);
-	m.rgb = sol ? pow(m.rgb, vec3(2.2)) : m.rgb;
+	if (sol) {                       // de près, le trait reste net même si l'image est étirée
+		m.rgb = pow(m.rgb, vec3(2.2));
+		m.a = smoothstep(0.30, 0.78, m.a);
+	}
 	vec3 vc = pow(COLOR.rgb, vec3(2.2));
 	float dedans = 0.0, front = 0.0;
 	if (etendue > 0.0) {

@@ -456,7 +456,7 @@ def masques(x, z):
     return pave + n * 0.7, terre + n, sable + n
 
 
-def sol(taille=2560, nom="bourg", D=D, masques=masques, pente=lambda x, z: lisse(2, 9, bord(x, z)), centre=12.9, puits=True):
+def sol(taille=4096, nom="bourg", D=D, masques=masques, pente=lambda x, z: lisse(2, 9, bord(x, z)), centre=12.9, puits=True):
     """La peinture du sol, vue du ciel."""
     from PIL import Image
     ax = (np.arange(taille) + 0.5) / taille * 2 * D - D

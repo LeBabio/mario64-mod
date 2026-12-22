@@ -394,7 +394,7 @@ func _jour() -> Array:
 		var clair: bool = Jeu.pigment("jaune")
 		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.60 if clair else 0.44, Color(1.0, 0.90, 0.80) if clair else Color(0.9, 0.9, 1.0), 0.68 if clair else 0.58, Color(0.5, 0.45, 0.5), 0.0]
 	if not Jeu.pigment("jaune"): return [Color(1.0, 0.98, 0.96), 0.46, Color(0.90, 0.90, 1.0), 0.50, Color(0.92, 0.88, 0.80), 0.0]
-	if not Jeu.pigment("bleu"): return [Color(1.0, 0.86, 0.62), 0.62, Color(0.95, 0.88, 0.92), 0.50, Color(0.98, 0.86, 0.66), 0.0]
+	if not Jeu.pigment("bleu"): return [Color(1.0, 0.88, 0.68), 0.50, Color(0.95, 0.90, 0.94), 0.47, Color(0.98, 0.86, 0.66), 0.0]
 	return [Color(1.0, 0.92, 0.76), 0.64, Color(0.78, 0.82, 1.0), 0.54, Color(0.74, 0.85, 0.95), 0.0]
 
 func heure(q: String) -> void:
