@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""
+La Vallée du Miroir, sculptée : un lac rond et très profond, une île au milieu, et le même clocher deux fois, à l'endroit et à l'envers.
+
+    python3 outils/vallee.py           # le lieu
+    python3 outils/vallee.py --sol     # la peinture du sol
+"""
+import math
+import sys
+
+import numpy as np
+
+import bati as B
+from bati import Piece, Toit, arche, maille, plan_rond, ry, smax
+from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
+from pays import Pays, points_plateaux, solide
+from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, tour, unir
+
+D, Y_EAU = 92.0, -0.6
+OBS, BEL, ARBRE = (0.0, -64.0), (-58.0, -8.0), (-28.0, 54.0)
+VERT = (-40.0, -50.0)
+RUES = [(lisser_pts(p), w) for (p, w) in (
+    ([(0, 80), (2, 66), (-3, 54), (0, 43), (0, 35)], 1.9), ([(-3, 54), (-14, 56), (-23, 55)], 1.2),
+    ([(0, 40), (-20, 34), (-34, 20), (-39, 0), (-32, -22), (-16, -36), (0, -41)], 1.6), ([(0, 40), (20, 34), (34, 20), (39, 0), (32, -22), (16, -36), (0, -41)], 1.6),
+    ([(-39, 0), (-46, 5)], 1.3), ([(39, 2), (46, 5)], 1.3), ([(-25, -30), (-33, -38), (-36, -43)], 1.3))]
+
+
+def rive(x, z):
+    a = np.arctan2(z, x)
+    return np.hypot(x, z) - (29.0 + 1.1 * np.sin(3 * a + 1) + 0.6 * np.sin(5 * a))
+
+
+def relief(x, z):
+    r, a = np.hypot(x, z), np.arctan2(z, x)
+    y = 1.3 + 0.35 * np.sin(x / 8.0 + 0.8) * np.cos(z / 9.0) + 0.12 * np.sin(x / 3.3 + z / 4.1)
+    y = y + 3.6 * lisse(46, 76, z) + 4.8 * lisse(36, 56, -z) * lisse(60, 25, np.abs(x)) + 2.0 * lisse(42, 58, x)
+    y = y + 7.6 * lisse(12.6, 9.2, np.hypot(x - BEL[0], z - BEL[1]) + 0.6 * np.sin(np.arctan2(x - BEL[0], z - BEL[1]) * 4))
+    b = r - (77 + 3.0 * np.sin(3 * a + 0.6) + 1.6 * np.sin(5 * a))
+    y = y + (17 + 2.4 * np.sin(a * 9) + 1.2 * np.sin(a * 21)) * lisse(0, 13, b)
+    d = rive(x, z)
+    return y * lisse(-0.6, 5.0, d) - 5.6 * lisse(1.0, -7.0, d) - 30.0 * lisse(-12.5, -17.0, d)
+
+
+def masques(x, z):
+    n = 0.30 * bruit2(x, z, 2.6, 1) + 0.18 * bruit2(x, z, 1.0, 2)
+    pave = np.minimum(np.hypot(x - OBS[0], z - OBS[1]) - 11.0, dist_rue(x, z, [(0, -41), (0, -58)]) - 2.4)
+    terre = np.min([dist_rue(x, z, p) - w for (p, w) in RUES], axis=0)
+    return pave + n * 0.6, terre + n, rive(x, z) - 1.9 + n
+
+
+# ------------------------------------------------------------------------------------------------ les bâtiments
+def clocher(envers=False):
+    fut = tour([(-2.0, 3.7), (0, 3.5), (0.9, 3.1), (19.3, 2.75), (19.9, 3.25), (20.5, 3.25), (20.6, 3.0)])
+    haut = tour([(20.3, 3.0), (24.6, 3.05)])
+    vide = unir(*[lambda p, a=a: arche(2.5, 3.4, -4, 4)((p - V(0, 20.62, 0)) @ ry(a)) for a in (0, 90)])
+    creux = tour([(2.0 if envers else 20.62, 2.25), (24.4, 2.3)])
+    corps = lambda p: np.maximum(np.maximum(np.minimum(fut(p), haut(p)), -vide(p)), -creux(p))
+    T = Toit("cone", 3.0, 3.0, 24.3, 7.4, 0.75, 1.35)
+    ft = T.champ()
+    P = [P_("pierre", "f0dfbd", corps, (-4, -2, -4), (4, 24.7, 4), 0.14, 5200)]
+    v, n, t = maille(ft, (-4.2, 23.6, -4.2), (4.2, 32.6, 4.2), 0.13, 2000)
+    P.append(Piece("tuile", "5a7fc4", v, n, t, T.uv(v)))
+    P.append(P_("uni", "e6b23c", unir(boudin((0, 31, 0), (0, 32.8, 0), 0.07), boule((0, 32.0, 0), 0.22), boule((0, 32.8, 0), 0.12)), (-0.4, 30.8, -0.4), (0.4, 33.1, 0.4), 0.05, 300))
+    for (y, r) in ((1.1, 3.14), (10.0, 2.98), (16.2, 2.85)):
+        P.append(P_("uni", "f9efdb", anneau((0, y, 0), r, 0.15), (-3.6, y - 0.3, -3.6), (3.6, y + 0.3, 3.6), 0.09, 700))
+    for i, y in enumerate((4.0, 7.4, 12.6)):
+        for a in (45 + 60 * i, 225 + 60 * i):
+            P += [k.place(V(*ry(a) @ V(0, y, 3.05 - 0.018 * y)), ry(a)) for k in B.fenetre(volets=False, fleurs=False, cadre="d8c39c")]
+    if not envers:
+        P.append(P_("uni", "e0a838", lambda p: np.maximum(tour([(22.6, 0.85), (22.8, 0.78), (23.4, 0.55), (23.9, 0.35), (24.1, 0.1)])(p), -tour([(22, 0.72), (22.7, 0.68), (23.4, 0.42)])(p)), (-1, 22.4, -1), (1, 24.3, 1), 0.06, 700))
+    S = [maille(corps, (-4, -2, -4), (4, 24.7, 4), 0.21, 3200), maille(ft, (-4.2, 23.6, -4.2), (4.2, 32.6, 4.2), 0.3, 500)]
+    if envers:                                             # le même, retourné comme dans un miroir
+        m = V(1, -1, 1)
+        P = [Piece(k.tex, k.couleur, k.v * m, k.n * m, k.t[:, [0, 2, 1]], k.uv) for k in P]
+        S = [(v * m, n * m, t[:, [0, 2, 1]]) for (v, n, t) in S]
+    return P, S
+
+
+def observatoire():
+    bas = lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 7.2, np.maximum(p[:, 1] - 5.4, -2 - p[:, 1]), 0.12)
+    ht = tour([(5.0, 4.3), (8.2, 4.2), (8.4, 4.5), (8.9, 4.5), (9.0, 4.2)])
+    fente = boite((0, 12.0, 4.0), (0.75, 3.4, 4.2), 0.1)
+    dome = lambda p: np.maximum(smax(np.sqrt(p[:, 0] ** 2 + p[:, 2] ** 2 + ((p[:, 1] - 8.9) * 1.05) ** 2) - 4.25, 8.85 - p[:, 1], 0.1), -fente(p))
+    P = [P_("crepi", "f6ead2", bas, (-7.6, -2, -7.6), (7.6, 5.6, 7.6), 0.16, 2400), P_("crepi", "bcd9e6", ht, (-4.8, 4.8, -4.8), (4.8, 9.2, 4.8), 0.13, 1500)]
+    v, n, t = maille(dome, (-4.6, 8.7, -4.6), (4.6, 13.4, 4.6), 0.12, 2400)
+    P.append(Piece("tuile", "4a78c0", v, n, t, np.column_stack([np.arctan2(v[:, 0], v[:, 2]) * 8 / 6.2832, np.arctan2(np.hypot(v[:, 0], v[:, 2]), v[:, 1] - 8.9) * 4.2 / 3.4])))
+    lun = unir(boudin((0, 9.8, 0.4), (0, 12.6, 4.6), 0.55, 0.62), boudin((0, 12.4, 4.3), (0, 13.6, 6.1), 0.82, 0.86))
+    P += [P_("uni", "e0a838", lun, (-1.1, 9, -0.4), (1.1, 14.6, 7.2), 0.08, 1100), P_("verre", "9fdcf4", oeuf((0, 13.65, 6.2), (0.72, 0.62, 0.42)), (-1, 12.8, 5.4), (1, 14.5, 7), 0.07, 260),
+          P_("uni", "f9efdb", unir(anneau((0, 5.35, 0), 7.2, 0.24), anneau((0, 8.8, 0), 4.4, 0.16)), (-7.8, 5, -7.8), (7.8, 9.1, 7.8), 0.12, 2600),
+          P_("pierre", "c9bda9", lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 7.45, np.maximum(p[:, 1] - 0.7, -2 - p[:, 1]), 0.1), (-7.8, -2, -7.8), (7.8, 0.9, 7.8), 0.16, 900)]
+    for i in range(8):
+        if i:
+            P += [k.place(V(*ry(45 * i) @ V(0, 1.4, 7.18)), ry(45 * i)) for k in B.fenetre(l=1.2, h=2.3, volets=False, fleurs=i % 2 == 0)]
+    P += [k.place((0, 0, 7.2)) for k in B.porte(l=1.5, h=2.6, bois="4a6f9c")]
+    # l'escalier de caisses de pierre, sur le côté
+    S = []
+    for (a, y, r) in ((62, 1.6, 1.25), (86, 3.4, 1.15)):
+        f = lambda p, a=a, y=y, r=r: smax(np.hypot(p[:, 0] - 8.3 * math.sin(math.radians(a)), p[:, 2] - 8.3 * math.cos(math.radians(a))) - r, np.maximum(p[:, 1] - y, -2 - p[:, 1]), 0.12)
+        A = solide("pierre", "e0cba4", f, (5, -2, -2), (10.4, y + 0.2, 6), 0.11, 700)
+        P.append(A[0])
+        S.append(A[1])
+    corps = unir(bas, ht, dome, lun)
+    return P, S + [maille(corps, (-7.6, -2, -7.6), (7.6, 14.6, 7.6), 0.26, 3600)]
+
+
+def belvedere():
+    pod = lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 4.4, np.maximum(p[:, 1] - 0.45, -1.5 - p[:, 1]), 0.1)
+    socle = lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 1.9, np.maximum(p[:, 1] - 0.95, -p[:, 1]), 0.08)
+    cols = unir(*[tour([(0.3, 0.42), (0.7, 0.4), (0.85, 0.28), (5.2, 0.25), (5.4, 0.42), (5.8, 0.42)], c=(3.8 * math.cos(a), 0, 3.8 * math.sin(a))) for a in np.arange(8) * 0.7854])
+    T = Toit("cone", 4.0, 4.0, 5.7, 3.4, 0.7, 1.3)
+    P = [P_("pierre", "e9dcc3", unir(pod, socle), (-4.8, -1.5, -4.8), (4.8, 1.1, 4.8), 0.11, 1600), P_("uni", "f9efdb", cols, (-4.5, 0.2, -4.5), (4.5, 6, 4.5), 0.09, 3600)]
+    v, n, t = maille(T.champ(), (-5.2, 5.0, -5.2), (5.2, 9.8, 5.2), 0.13, 1900)
+    return P + [Piece("tuile", "4f9a8a", v, n, t, T.uv(v))], [maille(unir(pod, socle, cols), (-4.8, -1.5, -4.8), (4.8, 6, 4.8), 0.17, 2400), maille(T.champ(), (-5.2, 5.0, -5.2), (5.2, 9.8, 5.2), 0.3, 500)]
+
+
+def roche_lierre(l=6.0, h=10.0, prof=4.0, c="d2b88e", fond=6.0, graine=1):
+    """Un grand rocher au dessus plat, dont la face (+z) est droite : une treille s'y accroche."""
+    pl = plan_rond(l / 2, prof / 2, 1.2)
+    g = np.random.default_rng(graine)
+    a = g.uniform(0, 6, 3)
+    def f(p):
+        q = p.copy()
+        w = 0.30 * np.sin(p[:, 1] * 0.9 + a[0]) + 0.22 * np.sin(p[:, 1] * 1.9 + p[:, 0] + a[1])
+        evase = 1 + 0.10 * np.clip(1 - p[:, 1] / h, 0, 1.5)
+        d = pl(q[:, 0] / evase, (q[:, 2] + prof / 2) / evase) - w * lisse(-0.6, -2.0, p[:, 2])
+        d = np.maximum(d, p[:, 2])
+        return smax(d * 0.85, np.maximum(p[:, 1] - h, -fond - p[:, 1]), 0.12)
+    e = l / 2 + 1.6
+    A = solide("roche", c, f, (-e, -fond, -prof - 2.2), (e, h + 0.2, 0.6), 0.17, 2200, 0.28)
+    M = P_("uni", "8fc24e", lambda p: smax(pl(p[:, 0], p[:, 2] + prof / 2) - 0.12, np.abs(p[:, 1] - h + 0.10) - 0.14, 0.10), (-e, h - 0.5, -prof - 1), (e, h + 0.2, 0.9), 0.10, 700)
+    return [A[0], M], [A[1]]
+
+
+def vallee(sol):
+    W = Pays("vallee", D, relief, masques)
+    if sol:
+        return W.peindre(3584, lambda x, z: lisse(74, 84, np.hypot(x, z)))
+    W.socle(*OBS, 11.0, 7.2, 5)
+    W.socle(ARBRE[0], ARBRE[1], 4.0)
+    W.socle(VERT[0], VERT[1] + 1, 6.0, 4.5, 4)
+    W.sans += [(0, 0, 30), (*BEL, 12), (0, 40, 3)]
+    pl = [(115, 1.5, 1.35), (165, 3.4, 1.3), (215, 5.3, 1.3), (265, 7.2, 1.3), (318, 9.1, 2.1)]
+    W.plan.append(("pays", "grand_arbre", dict(h=15.0, r=1.7, plateaux=tuple(pl), couronne=5.6), *ARBRE, 0, None, {}))
+    W.sans.append((*ARBRE, 5.0))
+    pts = points_plateaux(15.0, 1.7, pl, ARBRE[0], W.H(*ARBRE), ARBRE[1])
+    W.chemins["arbre"] = pts
+    # l'île et ses deux clochers
+    W.plan.append(("pays", "ilot", dict(r=8.6, graine=2, h=2.6), 0, 0, 0, 0.6, {}))
+    W.mets("vallee", "clocher", 0, 0, 45, 0.6)
+    W.mets("vallee", "clocher", 0, 0, 45, -1.4, envers=True)
+    p10 = []
+    for k in range(10):
+        a, y = math.radians(20 + 41 * k), 0.6 + 1.7 + 1.92 * k
+        x, z = 5.7 * math.sin(a), 5.7 * math.cos(a)
+        W.plan.append(("pays", "rocher_plat", dict(r=1.25, h=1.1, graine=k % 3), x, z, 40 * k, y, {}))
+        p10.append([round(x, 3), round(y, 3), round(z, 3)])
+    W.chemins["clocher"] = p10
+    W.mets("vallee", "observatoire", *OBS, 0, None, 9.0)
+    yb = W.H(*BEL)
+    W.mets("vallee", "belvedere", *BEL, 0, yb)
+    # les rochers qui montent au belvédère
+    L = []
+    for k, (x, z, y) in enumerate(((-46.2, 5.5, 2.9), (-49.5, 9.2, 4.7), (-54.0, 8.4, 6.6), (-56.6, 4.8, 8.4))):
+        W.plan.append(("pays", "aiguille", dict(h=round(y + 0.0 - W.H(x, z), 2), r=1.35, graine=k), x, z, 0, W.H(x, z), {}))
+        W.sans.append((x, z, 2))
+        L.append([x, y, z])
+    W.chemins["belvedere"] = L
+    # les aiguilles de l'est
+    L = []
+    for k in range(10):
+        a = math.radians(-62 + 27 * k)
+        x, z, y = 55.5 - 12.5 * math.sin(a), -9 + 12.5 * math.cos(a), 4.6 + 1.5 * k
+        sol_ = W.H(x, z)
+        W.plan.append(("pays", "aiguille", dict(h=round(y - sol_, 2), r=1.15 if k < 9 else 1.7, graine=k % 4), x, z, 0, sol_, {}))
+        W.sans.append((x, z, 2))
+        L.append([round(x, 3), round(y, 3), round(z, 3)])
+    W.chemins["aiguilles"] = L
+    W.mets("vallee", "roche_lierre", VERT[0], VERT[1], 40, 4.5, 5.0)
+    W.plan.append(("pays", "aiguille", dict(h=13.0, r=2.0, graine=5), 21.5, -9.0, 0, -6.0, {}))
+    W.plan.append(("bourg", "ponton", {}, 0, 33.5, 180, 0.0, {}))
+    W.sans.append((0, 33, 4))
+    for (x, z, a) in ((5.0, 41.5, 200), (-7.5, -52.5, 60), (7.5, -52.5, 300), (-41.5, 12.0, 100)):
+        W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
+        W.sans.append((x, z, 1.4))
+    for i, (x, z) in enumerate(((3.6, 70), (-3.4, 62), (4.8, -48), (-4.8, -48), (9.5, -53), (-9.5, -53))):
+        W.plan.append(("bourg", "massif", dict(c=("e8566c", "f2b63c", "9a70d0", "5a90e0")[i % 4], graine=i, l=1.0), x, z, 0, None, {}))
+        W.sans.append((x, z, 1.5))
+    W.batir()
+    W.terrain(mur=86)
+    ob = W.ob
+    ob("sortie", 0, 84, vers="galerie")
+    for (qui, x, z, a) in (("pistache", 4.6, 74.0, 20), ("carmin", -8.4, -49.0, 130)):
+        ob("pantin", x, z, qui=qui, angle=a)
+        W.sans.append((x, z, 1))
+    ob("miroir", pts[4][0], pts[4][2], y=pts[4][1], id=0)
+    ob("miroir", *BEL, y=yb + 0.95, id=1)
+    a = math.radians(-20)
+    yo = 7.2 + 5.4
+    ob("miroir", OBS[0] + 5.75 * math.sin(a), OBS[1] + 5.75 * math.cos(a), y=yo, id=2)
+    ob("pigment", 0, -50.5, 1.5, couleur="bleu", condition="miroirs", sauf="pigment:bleu")
+    ob("eclat", 0, 0, y=-6.2, id=0, nom="Le clocher à l'envers")
+    ob("eclat", 0, 0, y=22.4, id=1, nom="Le clocher à l'endroit")
+    ob("eclat", 4.5, 4.5, y=2.0, id=2, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", L[9][0], L[9][2], y=L[9][1] + 1.3, id=3, nom="Les aiguilles de l'est")
+    xv, zv = VERT[0] - 2.0 * math.sin(math.radians(40)), VERT[1] - 2.0 * math.cos(math.radians(40))
+    ob("eclat", xv, zv, y=4.5 + 10 + 1.3, id=4, nom="Le rocher aux lierres")
+    ob("eclat", 21.5, -9.0, y=7.0 + 1.3, id=5, nom="Le vent du lac")
+    s, c = math.sin(math.radians(40)), math.cos(math.radians(40))
+    ob("lierre", VERT[0] + 0.05 * s, VERT[1] + 0.05 * c, y=4.5, angle=40, l=4.0, h=10.0, id=0)
+    ob("brasero", 5.5, 35.2, id=0, haut=24.0, r=2.4)
+    W.sans.append((5.5, 35.2, 2))
+    for (x, z, y) in ((0, 27.4, 1.0), (pts[2][0], pts[2][2], pts[2][1] + 1.0), (-4.6, -5.2, 1.6), (0, 0, -33.0), (19.5, 12.0, -4.6), (BEL[0] - 2.0, BEL[1] - 6.4, yb + 0.9), (L[4][0], L[4][2], L[4][1] + 0.9), (0, OBS[1] - 9.4, 8.1)):
+        ob("vermillon", x, z, y=y)
+    for (x, z) in ((9, 60), (-15, 64), (26, 44), (-46, 22), (14, -52), (-15, -48)):
+        ob("tache", x, z, 0.2)
+    for (x, z) in ((0, 58), (0, -55.5)):
+        ob("gomme", x, z, 1.0)
+    W.file([(0, 76), (2, 66), (-3, 54), (0, 43)], 8)
+    W.file([(-10, 56), (-20, 55)], 3)
+    W.file([(-20, 34), (-34, 20), (-39, 0), (-32, -22)], 8)
+    W.file([(20, 34), (34, 20), (39, 0), (32, -22)], 8)
+    W.file([(0, -42), (0, -48)], 3)
+    for q in p10[1::2] + L[1::2] + W.chemins["belvedere"][:3:2]:
+        ob("goutte", q[0], q[2], y=q[1] + 0.7)
+    W.rond(0, 0, 11.5, 8, y=-3.0)
+    W.rond(0, 0, 1.3, 5, y=-14.0)
+    for (x, z) in ((3.2, 78), (-3.2, 78), (3.4, 50), (-3.4, 45), (3.4, -44), (-3.4, -44)):
+        ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
+        W.sans.append((x, z, 0.6))
+    W.bois(96, 36, 76, 5)
+    y0 = W.H(0, 76)
+    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0]),
+             (lambda x, z: np.hypot(x, z) < 80, 80, 26000))
+
+
+if __name__ == "__main__":
+    vallee("--sol" in sys.argv)

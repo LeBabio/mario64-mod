@@ -24,6 +24,8 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"arbre": return Decor.new({"nom": ["arbre_a", "arbre_b"][absi(int(o["pos"][0] * 7.0 + o["pos"][2] * 3.0)) % 2], "taille": o["taille"], "solide": 0.34})
 		"toile": return Toile.new(monde, o)
 		"sortie": return Sortie.new(monde, o)
+	var x := ObjetsC.creer(o, monde)
+	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
 
@@ -639,7 +641,9 @@ class Cadre extends Node3D:                   # un tableau voilé de la Galerie
 		if absf(d.x) > 3.0 or d.z > 3.2 or d.z < 0.0 or absf(d.y) > 1.5 or monde.occupe or monde.histoire.scene: return
 		monde.ui.invite(self, "regarder")
 		if monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
-			monde.histoire.dit([["plume", o["texte"]]])
+			var p := [["plume", o["texte"]]]
+			if o.has("eclats"): p.append(["plume", "Le voile est encore épais. Il s'envolera quand on aura %d éclats. On en a %d." % [int(o["eclats"]), Jeu.total_eclats()] if Jeu.total_eclats() < int(o["eclats"]) else o.get("attend", "...")])
+			monde.histoire.dit(p)
 
 # ---------------------------------------------------------------- ce qui tourne
 class Engrenage extends AnimatableBody3D:

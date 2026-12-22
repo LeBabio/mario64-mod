@@ -118,6 +118,12 @@ func anime(h, dt: float) -> void:
 					tour_x = q * TAU * 1.0; direct = q < 1.0
 					if q < 1.0: cx = [-1.7, -1.7]; gx = [1.9, 1.9]; bx = [-1.2, -1.2]; ax = [-1.2, -1.2]; tor.x = 0.5
 					else: bx = [-2.6, -2.6]; bz = [0.8, -0.8]; cx = [-0.3, 0.3]
+				"plane":
+					bx = [-3.05, -3.05]; ax = [-0.1, -0.1]; bz = [0.10, -0.10]; tor.x = 0.12; tet.x = -0.2
+					cx = [-0.35 + 0.22 * sin(p * 4.0), -0.15 - 0.22 * sin(p * 4.0)]; gx = [0.5, 0.7]
+				"vert":
+					var q := clampf(p / 0.7, 0.0, 1.0)
+					bx = [-2.7, -2.7]; bz = [0.7, -0.7]; cx = [-0.2, 0.25]; cz = [0.2, -0.2]; tor.y = q * TAU; if q >= 1.0: tor.y = 0.0
 				"haut":
 					bx = [-3.0, -3.0]; cx = [0.1, 0.1]; bz = [0.1, -0.1]
 				"arriere", "cote":
@@ -147,6 +153,11 @@ func anime(h, dt: float) -> void:
 		E.CORNICHE:
 			bx = [-2.95, -2.95]; bz = [0.12, -0.12]; ax = [-0.1, -0.1]; cx = [-0.25, 0.1]; gx = [0.5, 0.3]; tet.x = -0.35
 			if h._monte >= 0.0: bx = [-1.0, -1.0]; cx = [-1.5, 0.2]; tor.x = 0.7
+		E.GRIMPE:
+			phase += (absf(h.vy) + h.vh.length()) * dt * 1.7
+			var s := sin(phase)
+			bx = [-2.4 - 0.5 * s, -2.4 + 0.5 * s]; bz = [0.25, -0.25]; ax = [-0.5, -0.5]
+			cx = [-0.9 + 0.5 * s, -0.9 - 0.5 * s]; gx = [1.3, 1.3]; cz = [0.3, -0.3]; tet.x = -0.3
 		E.NAGE:
 			var dv: float = h.vh.length()
 			phase += (3.0 + dv * 0.9) * dt

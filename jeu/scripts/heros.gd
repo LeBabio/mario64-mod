@@ -30,13 +30,18 @@ const G_TOMBE := 44.0
 const G_LONG := 24.0
 const CHUTE_MAX := 34.0
 const ACC_AIR := 23.0
+const REBOND_VERT := 19.0               # sur un tapis de feuilles ; plus haut si on tient le saut, encore plus après une attaque au sol
+const REBOND_VERT_HAUT := 26.5          # ~9,4 m
+const REBOND_VERT_PILON := 30.0         # ~12 m
+const PLANE_CHUTE := 2.6                # accroché à Plume : on descend tout doucement
+const PLANE_V := 9.0
 const GLISSE_MUR := 4.5                # vitesse de chute, collé contre un mur
 # --- tolérances
 const COYOTE := 0.10
 const TAMPON := 0.14
 const ENCHAINE := 0.24                 # délai au sol pour enchaîner double et triple saut
 
-enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE }
+enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE }
 
 var etat := E.AIR
 var t := 0.0                           # temps passé dans l'état
@@ -63,6 +68,8 @@ var peint := false                     # il est en train de peindre
 var _trait := Vector3.INF
 var _glisse_bleu := 0.0
 var invincible := 0.0
+var plane := false                     # accroché à Plume
+var lierre: Node3D                     # la treille qu'il escalade
 var niveau: Node3D
 var cam: Node3D
 var modele: Node3D
@@ -110,7 +117,7 @@ func placer(p: Vector3, angle: float) -> void:
 	velocity = Vector3.ZERO
 	_sur = p
 	_va(E.AIR)
-	figure = ""; rang = 0
+	figure = ""; rang = 0; plane = false
 	reset_physics_interpolation()
 
 func puits() -> int: return 6 + int(Jeu.partie["achats"].get("palette", 0))
@@ -134,10 +141,22 @@ func _peindre(_dt: float) -> void:
 		return
 	var mur := maison_devant()
 	if not mur.is_empty(): niveau.ui.invite_mur(mur.position)
+	var chose := chose_devant()
+	if chose: niveau.ui.invite_mur(chose.global_position + Vector3.UP * 1.4, chose.consigne())
 	var appui := _tenu("peindre") and not _tenait
 	_tenait = _tenu("peindre")
 	if appui:
 		_trait = Vector3.INF
+		if chose:
+			if couleur != chose.couleur: Jeu.message.emit(chose.refus(), 2.0); Jeu.son("menu", 0.5)
+			elif depense(COUT_MAISON):
+				coup = 0.32
+				Jeu.son("pinceau", 0.8)
+				Jeu.son("splotch", 0.9)
+				Formes.particules(get_parent(), global_position + avant() * 0.9 + Vector3.UP, couleur_vive(), 34, 7.0, 0.13)
+				chose.peint_en(couleur, global_position)
+			_attend_relache = true
+			return
 		if not mur.is_empty():
 			var i: int = mur.collider.get_meta("facade")
 			if niveau.trace.couleur_maison(i) == couleur: Jeu.message.emit("Cette maison a déjà cette couleur", 1.5)
@@ -179,8 +198,17 @@ func maison_devant() -> Dictionary:
 	var h := _rayon(global_position + Vector3.UP * 0.9, global_position + Vector3.UP * 0.9 + avant() * 1.7)
 	return h if not h.is_empty() and h.collider.has_meta("facade") else {}
 
+# une treille, un mur de papier, un braséro : ce qui réagit à une couleur
+func chose_devant() -> Node3D:
+	for o in get_tree().get_nodes_in_group("peignables"):
+		if o.devant(self): return o
+	return null
+
+func vol_possible() -> bool: return Jeu.fait("nuit") and Jeu.partie["pigments"].has("rouge")
+
 func _va(e: int) -> void:
 	etat = e
+	if e != E.AIR: plane = false
 	t = 0.0
 
 func _voulu() -> Vector3:
@@ -220,6 +248,7 @@ func _physics_process(dt: float) -> void:
 		E.NAGE: _nage(dt, dir, eau)
 		E.BLESSE: _blesse(dt)
 		E.FIGE: _fige(dt)
+		E.GRIMPE: _grimpe(dt, dir)
 	_coup(dt)
 	_t_sec = maxf(0.0, _t_sec - dt)
 	_peindre(dt)
@@ -287,6 +316,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 			Jeu.son("elan")
 			return
 		_donner_un_coup()
+	if v > 0.5 and is_on_wall() and _sur_lierre(dir): return
 	_pas += v * dt
 	if _pas > 1.9:
 		_pas = 0.0
@@ -404,6 +434,8 @@ func _air(dt: float, dir: Vector3) -> void:
 		_va(E.PLONGEON)
 		Jeu.son("elan")
 		return
+	if vy < 9.0 and dir.length() > 0.2 and _sur_lierre(dir): return
+	_planer(dt, dir)
 	var avant_choc := vh
 	_avance(vh + Vector3(0, vy, 0))
 	if vy > 0 and is_on_ceiling(): vy = 0.0
@@ -420,10 +452,87 @@ func _air(dt: float, dir: Vector3) -> void:
 			vh = avant_choc - n * minf(0.0, avant_choc.dot(n)) * 0.85      # (on garde un appui contre le mur)
 			if vy < 3.0 and _attraper(n): return
 
+# --- Plume se déplie : on plane, et l'air chaud fait monter
+func _planer(dt: float, dir: Vector3) -> void:
+	if not plane:
+		if _appui("saut") and vol_possible() and _coyote <= 0.0 and _mur_t <= 0.0 and t > 0.1 and not _pres_du_sol():
+			plane = true
+			figure = "plane"
+			_tampon = 0.0
+			_coupable = false
+			Jeu.son("elan", 0.7)
+		return
+	if not _tenu("saut"):
+		plane = false
+		figure = "tombe"
+		return
+	var s: float = niveau.souffle_a(global_position) if niveau else 0.0
+	if s > 0.0: vy = move_toward(vy, s, 60.0 * dt) + (G_TOMBE if vy < 0 else G_MONTE) * dt * float(vy < s)
+	else: vy = maxf(vy, -PLANE_CHUTE)
+	# on se dirige sans glisser : la vitesse suit le stick
+	vh = vh.move_toward(dir * PLANE_V, (16.0 if s > 0.0 else 11.0) * dt)
+	if dir.length() > 0.2: cap = rotate_toward(cap, atan2(dir.x, dir.z), 4.0 * dt)
+
+# --- le lierre
+func _sur_lierre(dir: Vector3) -> bool:
+	for l in get_tree().get_nodes_in_group("lierres"):
+		if l.vif and l.contient(global_position) and dir.dot(l.normale()) < -0.35:
+			lierre = l
+			vh = Vector3.ZERO; vy = 0.0
+			cap = atan2(-l.normale().x, -l.normale().z)
+			_va(E.GRIMPE)
+			Jeu.son("mur", 1.4, 0.6)
+			return true
+	return false
+
+func _grimpe(dt: float, dir: Vector3) -> void:
+	if not is_instance_valid(lierre): _va(E.AIR); return
+	var n: Vector3 = lierre.normale()
+	var cote := Vector3(n.z, 0, -n.x)
+	var haut := -dir.dot(n)
+	_mur_n = n
+	if _tampon > 0.0:
+		cap = atan2(n.x, n.z)
+		rang = 0
+		_saute(SAUT_MUR, n * V_MUR * 0.8, "mur", false)
+		_raide = 0.2
+		Jeu.son("mur")
+		return
+	if _appui("bas"):
+		vh = n * 1.5; vy = 0.0; figure = "tombe"
+		_va(E.AIR)
+		return
+	vy = haut * 5.0
+	vh = cote * dir.dot(cote) * 3.6
+	_pas += (absf(vy) + vh.length()) * dt
+	if _pas > 1.1:
+		_pas = 0.0
+		Jeu.son("pas", 1.3, 0.5)
+	var l: Vector3 = lierre.to_local(global_position)
+	if haut > 0.3 and _attraper(n): return
+	_avance(vh + Vector3(0, vy, 0) + -n * clampf((l.z - 0.42) * 8.0, -3.0, 3.0))
+	cap = rotate_toward(cap, atan2(-n.x, -n.z), 12.0 * dt)
+	if is_on_floor() and haut < -0.1:
+		v = 0.0; vy = 0.0
+		_va(E.SOL)
+	elif not lierre.contient(global_position):
+		vy = maxf(vy, 0.0); figure = "tombe"
+		_va(E.AIR)
+
+# propulsé vers le haut : tapis de feuilles, fleurs à ressort
+func rebondir(force: float) -> void:
+	rang = 0
+	_saute(force, vh if etat == E.AIR else avant() * v, "vert", false)
+	Jeu.son("feuille", randf_range(0.95, 1.1))
+	Formes.particules(get_parent(), global_position, Histoire.TEINTES["vert"], 14, 6.0, 0.11)
+
 func _pres_du_sol() -> bool:
 	return not _rayon(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.45).is_empty()
 
 func _atterrit() -> void:
+	if vy < -5.0 and not _tenu("bas") and niveau and niveau.trace.ici(global_position) == "vert":
+		rebondir(REBOND_VERT_HAUT if _tenu("saut") else REBOND_VERT)
+		return
 	var dure := vy < -20.0
 	v = maxf(0.0, vh.dot(avant()))
 	if figure in ["arriere", "cote", "triple", "long", "haut"]: rang = 0
@@ -490,6 +599,10 @@ func _pilon(dt: float) -> void:
 			frapper(global_position, 2.3, "pilon")
 			impact.emit(global_position)
 			v = 0.0
+			if niveau and niveau.trace.ici(global_position) == "vert":
+				vh = Vector3.ZERO
+				rebondir(REBOND_VERT_PILON)
+				return
 			_va(E.PILON_SOL)
 
 func _pilon_sol() -> void:
@@ -507,6 +620,7 @@ func _rayon(a: Vector3, b: Vector3) -> Dictionary:
 func _attraper(n: Vector3) -> bool:
 	var f := -n
 	var tete := global_position + Vector3.UP * 2.2
+	if not _rayon(global_position + Vector3.UP * 0.1, tete).is_empty(): return false       # (rien au-dessus : sinon on entrerait dans un toit)
 	if not _rayon(tete, tete + f * 0.95).is_empty(): return false
 	var h := _rayon(tete + f * 0.62, tete + f * 0.62 + Vector3.DOWN * 1.25)
 	if h.is_empty() or h.normal.y < 0.62 or h.collider is AnimatableBody3D: return false

@@ -22,6 +22,17 @@ func _process(dt: float) -> void:
 	var av := Vector3(sin(h.cap), 0, cos(h.cap))
 	var voulu: Vector3 = but if but != null else p + Vector3(av.z, 0, -av.x) * 0.95 - av * 0.35 + Vector3.UP * (1.75 + 0.12 * sin(age * 2.1))
 	var d := voulu - global_position
+	if h.plane and but == null:             # dépliée au-dessus d'Ocre, comme un cerf-volant
+		_v = Vector3.ZERO
+		global_position = global_position.lerp(p + Vector3.UP * 2.02 - av * 0.05, 1.0 - exp(-22.0 * dt))
+		rotation.y = lerp_angle(rotation.y, h.cap, 1.0 - exp(-14.0 * dt))
+		corps.scale = corps.scale.lerp(Vector3.ONE * 2.7, 1.0 - exp(-14.0 * dt))
+		corps.rotation.x = -0.05 - clampf(h.vy * 0.03, -0.3, 0.3)
+		corps.os["aileG"].rotation = Vector3(0, 0, 0.10 + 0.07 * sin(age * 9.0))
+		corps.os["aileD"].rotation = Vector3(0, 0, -0.10 - 0.07 * sin(age * 9.0))
+		corps.vit(dt)
+		return
+	corps.scale = corps.scale.lerp(Vector3.ONE * 1.35, 1.0 - exp(-10.0 * dt))
 	if d.length() > 25.0: saute_a(voulu)
 	_v = _v.lerp((d * 4.5).limit_length(14.0), 1.0 - exp(-6.0 * dt))
 	global_position += _v * dt

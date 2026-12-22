@@ -28,7 +28,7 @@ func _ready() -> void:
 	_commandes()
 	if not essais: charger()
 	for f in ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch",
-			"mal", "plouf", "miroir", "toile", "menu", "parle", "vent", "pigment", "porte", "tic", "m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit"]:
+			"mal", "plouf", "miroir", "toile", "menu", "parle", "vent", "pigment", "porte", "tic", "m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "feuille", "pousse", "feu"]:
 		_sons[f] = load("res://assets/sons/%s.wav" % f)
 	for i in 12:
 		var v := AudioStreamPlayer.new()

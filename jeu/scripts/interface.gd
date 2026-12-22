@@ -190,12 +190,14 @@ func _dessine() -> void:
 
 	elif Time.get_ticks_msec() - _t_mur < 120 and not boite.visible and not monde.occupe:
 		var p3 := _mur + Vector3.UP * 1.3
-		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche("peindre") + " : repeindre la maison", 22, true)
+		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche("peindre") + " : " + _mur_texte, 22, true)
 
 var _mur := Vector3.ZERO
 var _t_mur := -1000
-func invite_mur(p: Vector3) -> void:
+var _mur_texte := ""
+func invite_mur(p: Vector3, texte := "repeindre la maison") -> void:
 	_mur = p
+	_mur_texte = texte
 	_t_mur = Time.get_ticks_msec()
 
 func _mot(p: Vector2, s: String, taille: int, centre := false, droite := false) -> void:

@@ -97,8 +97,23 @@ def pierre():
     ecrire("pierre", 0.70 * (1 - j) + v * j, 0.85 * L(0.022, 0.006, e))
 
 
+def roche():
+    """La roche des falaises : des couches douces, un peu penchées, et quelques fissures."""
+    y = Y + 0.035 * bruit(70, 40, 21) + 0.010 * bruit(18, 12, 22)
+    k = y * 5
+    g = np.random.default_rng(23)
+    ton = g.uniform(0.82, 1.0, 5)
+    i = np.floor(k).astype(int)
+    u = k - i
+    a, b = ton[i % 5], ton[(i + 1) % 5]
+    v = a + (b - a) * L(0.72, 1.0, u)
+    v = v * (0.90 + 0.10 * L(0.0, 0.16, u)) * (1 + 0.030 * bruit(26, 7, 24) + 0.014 * bruit(5, 3, 25))
+    fissure = bruit(3.0, 34, 26) + 0.4 * bruit(9, 60, 27)
+    ecrire("roche", v, np.maximum(0.60 * L(0.055, 0.015, np.minimum(u, 1 - u)) * L(-0.5, 0.6, bruit(40, 14, 28)), 0.55 * L(2.75, 3.1, fissure)))
+
+
 if __name__ == "__main__":
-    for f in (crepi, uni, bois, tuile, pierre):
+    for f in (crepi, uni, bois, tuile, pierre, roche):
         f()
     Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(os.path.join(SORTIE, "carte_vide.png"))
     print("matières peintes")

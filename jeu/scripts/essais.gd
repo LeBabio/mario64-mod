@@ -41,6 +41,9 @@ func etat(q: String) -> void:
 	if q in ["bleu", "tout"]:
 		Jeu.partie["pigments"].append("bleu")
 		Jeu.partie["etapes"]["galerie"] = 1
+	if q in ["vert", "rouge"]:
+		Jeu.partie["pigments"] = ["jaune", "bleu", "vert"] + (["rouge"] if q == "rouge" else [])
+		for x in ["galerie", "mimosa", "safran_vu", "chapitre1", "roi"] + (["chapitre2"] if q == "rouge" else []): Jeu.partie["etapes"][x] = 1
 	if q == "tout": Jeu.partie["pigments"] = Jeu.PIGMENTS.duplicate()
 func lieu(n: String, q := "gris", par := "") -> void:
 	etat(q)
@@ -691,19 +694,112 @@ func g_peinture() -> void:
 	verifie("les maisons gardent leur couleur", monde.trace.couleur_maison(0) == "bleu" and monde.facades[0]["mats"][0].get_shader_parameter("vive_avant") == 1.0)
 
 # les pierres et les aiguilles de la vallée : un vrai parcours repris du mod, avec nos sauts
+func chemin(k: String) -> Array: return monde.infos["chemins"][k].map(func(c): return Vector3(c[0], c[1], c[2]))
+func eclat(id: int) -> Vector3:
+	for o in monde.infos["objets"]: if o["genre"] == "eclat" and int(o["id"]) == id: return Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+	return Vector3.INF
+# d'un appui au suivant, en sautant pour de bon
+func suit(nom: String, pts: Array) -> bool:
+	for i in pts.size():
+		await images(6)
+		var r := await saute_vers(pts[i])
+		if not r:                                # (un deuxième essai, comme tout le monde)
+			if i > 0: await pose(pts[i - 1] + Vector3.UP * 0.3)
+			r = i > 0 and await saute_vers(pts[i], 60)
+		if not r:
+			verifie("%s : appui %d" % [nom, i], false, [h.global_position, pts[i], h.etat])
+			return false
+	verifie("%s : tous les sauts passent" % nom, true)
+	return true
+
 func g_vallee() -> void:
 	await lieu("vallee", "bleu"); await images(20); sans_ennemis()
-	var pts := []
 	for o in monde.infos["objets"]:
-		if o["genre"] == "eclat": pts.append([int(o["id"]), Vector3(o["pos"][0], o["pos"][1], o["pos"][2])])
-	for p in pts:
-		var sol := h._rayon(p[1], p[1] + Vector3.DOWN * 6.0)
-		verifie("éclat %d de la vallée : un sol dessous" % p[0], not sol.is_empty() or monde.eau_a(p[1]) > -99.0, sol.get("position", "eau"))
-	for id in [0, 1, 4]:
-		for p in pts:
-			if p[0] == id:
-				h.placer(p[1] - Vector3.UP * 0.6, 0.0); await images(190)
-		verifie("éclat %d pris" % id, Jeu.a("eclats", "vallee", id))
+		if o["genre"] == "eclat":
+			var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+			var sol := h._rayon(p, p + Vector3.DOWN * 12.0)
+			verifie("éclat %d de la vallée : un sol dessous" % o["id"], not sol.is_empty() or monde.eau_a(p) > -99.0, sol.get("position", "eau"))
+	var a := chemin("arbre")
+	await pose(Vector3(-24, monde.infos["arrivee"][1], 59)); await images(30)
+	await cours(a[0] + Vector3(2.6, 0, 1.0), 200, 0.6)
+	await suit("le grand arbre", a)
+	var b := chemin("belvedere")
+	await pose(Vector3(-43, 4, 3.5)); await images(20)
+	if await suit("les rochers du belvédère", b):
+		await saute_vers(Vector3(-57.5, 9.3, -2.0)); await images(10)
+		verifie("en haut du belvédère", h.global_position.y > 8.6, h.global_position)
+	var g := chemin("aiguilles")
+	await pose(g[0] + Vector3(0, 0.4, 0))
+	await suit("les aiguilles", g.slice(1)); await cours(eclat(3), 80, 0.3); va(Vector3.ZERO); await images(200)
+	verifie("éclat des aiguilles", Jeu.a("eclats", "vallee", 3))
+	var c := chemin("clocher")
+	await pose(Vector3(6.2, 1.2, 5.0)); await images(10)
+	if await suit("le clocher à l'endroit", c):
+		await saute_vers(Vector3(0, 21.2, 0), 14); await cours(Vector3(0, 21.2, 0), 60, 0.3); va(Vector3.ZERO); await images(200)
+		verifie("éclat du clocher", Jeu.a("eclats", "vallee", 1), h.global_position)
+	h.placer(Vector3(8, -8, 8), 0.0); await images(20)
+	var trou := false
+	for w in [Vector3(4.6, -22.8, 4.6), Vector3(0, -22.6, 0), Vector3(0, -14, 0), Vector3(0, -7.0, 0)]:
+		for i in 700:
+			vers(w)
+			if h.global_position.y > w.y + 0.3: Input.action_press("bas"); Input.action_release("saut")
+			elif h.global_position.y < w.y - 0.5: Input.action_release("bas"); Input.action_press("saut") if i % 20 < 8 else Input.action_release("saut")
+			await images(1)
+			if h.global_position.distance_to(w) < 0.9: break
+	Input.action_release("bas"); Input.action_release("saut"); va(Vector3.ZERO); await images(200)
+	verifie("le clocher à l'envers, à la nage", Jeu.a("eclats", "vallee", 0), h.global_position)
+
+func g_pouvoirs() -> void:                      # le vert et le rouge
+	await lieu("vallee", "vert"); sans_ennemis(); await images(10)
+	await pose(Vector3(12, 8, 58)); await images(30); h.couleur = "vert"
+	var y0 := h.global_position.y
+	await tape("peindre", 6); verifie("un tapis de feuilles", monde.trace.ici(h.global_position) == "vert")
+	await tape("saut", 30)
+	var haut := 0.0
+	Input.action_press("saut")
+	for i in 150: await images(1); haut = maxf(haut, h.global_position.y - y0)
+	Input.action_release("saut")
+	verifie("le tapis fait rebondir", haut > 6.0, haut)
+	await pose(h.global_position + Vector3.UP * 0.2); await images(60); haut = 0.0
+	await tape("saut", 14); await tape("bas")
+	for i in 150: await images(1); haut = maxf(haut, h.global_position.y - y0)
+	verifie("après une attaque au sol, encore plus haut", haut > 9.0, haut)
+	var l: Node3D = get_tree().get_nodes_in_group("lierres")[0]
+	var n: Vector3 = l.normale()
+	await pose(l.global_position + n * 1.6 + Vector3.UP * 0.3, atan2(-n.x, -n.z)); await images(20)
+	verifie("la treille est nue", not l.vif and h.chose_devant() == l)
+	h.couleur = "bleu"; await tape("peindre", 4); await images(5); verifie("le bleu n'y fait rien", not l.vif)
+	h.couleur = "vert"; await tape("peindre", 4); await images(5); verifie("le vert fait pousser le lierre", l.vif)
+	va(-n)
+	var grimpe := false
+	for i in 400:
+		await images(1)
+		grimpe = grimpe or h.etat == Heros.E.GRIMPE
+		if h.etat == Heros.E.SOL and h.global_position.y > l.global_position.y + 9.0: break
+	await cours(eclat(4), 80, 0.4); va(Vector3.ZERO); await images(200)
+	verifie("Ocre escalade le lierre jusqu'en haut", grimpe and h.global_position.y > l.global_position.y + 9.0, h.global_position)
+	verifie("éclat du rocher aux lierres", Jeu.a("eclats", "vallee", 4), h.global_position)
+	await lieu("vallee", "rouge"); sans_ennemis(); await images(10)
+	var b: Node3D
+	for x in monde.lieu.get_children(): if x is ObjetsC.Brasero: b = x
+	await pose(b.global_position + Vector3(1.7, 0.3, 0), -PI / 2); await images(20)
+	h.couleur = "rouge"; await tape("peindre", 4); await images(10)
+	verifie("le rouge allume le braséro", b.vif)
+	vers(b.global_position); Input.action_press("saut"); await images(16); Input.action_release("saut"); await images(3); Input.action_press("saut"); await images(3)
+	verifie("Plume se déplie", h.plane, [h.etat, h.vy])
+	haut = 0.0
+	for i in 260:
+		vers(b.global_position, 0.6 if h.global_position.distance_to(Vector3(b.global_position.x, h.global_position.y, b.global_position.z)) > 0.4 else 0.0); await images(1); haut = maxf(haut, h.global_position.y - b.global_position.y)
+	verifie("l'air chaud le fait monter", haut > 20.0, haut)
+	var but := eclat(5)
+	for i in 700:
+		vers(but); await images(1)
+		if h.is_on_floor(): break
+	Input.action_release("saut"); va(Vector3.ZERO); await images(220)
+	verifie("de là-haut, il plane jusqu'à l'éclat du lac", Jeu.a("eclats", "vallee", 5), h.global_position)
+	await lieu("vallee", "vert"); sans_ennemis(); await pose(Vector3(12, 12, 58)); await images(2)
+	await pose(Vector3(12, 14, 58)); await tape("saut", 6); await images(3)
+	verifie("sans le rouge, Plume ne porte pas", not h.plane)
 
 # ------------------------------------------------------------------ la petite démonstration filmée
 func _place(p: Vector3, a: float, lacet: float, tangage := -0.25) -> void:

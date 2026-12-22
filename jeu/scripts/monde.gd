@@ -130,6 +130,8 @@ func vrai(c: String) -> bool:                       # une condition écrite dans
 	for x in c.split("&"):
 		if x.begins_with("pigment:"):
 			if not (Jeu.fait("nuit") and Jeu.pigment(x.substr(8))): return false
+		elif x.begins_with("eclats:"):
+			if Jeu.total_eclats() < int(x.substr(7)): return false
 		elif not Jeu.fait(x): return false
 	return true
 
@@ -235,7 +237,7 @@ func _forme(octets: PackedByteArray, c: Dictionary) -> ConcavePolygonShape3D:
 	return f
 
 # un bâtiment sculpté (outils/bourg.py) : un maillage par matière, et ses collisions
-const MOTIF := {"crepi": 0.30, "uni": 0.5, "bois": 0.55, "pierre": 0.42}
+const MOTIF := {"crepi": 0.30, "roche": 0.24, "uni": 0.5, "bois": 0.55, "pierre": 0.42}
 static func matiere_bati(tex: String) -> Material:
 	if not _matieres.has("b_" + tex):
 		var m := ShaderMaterial.new()
@@ -245,6 +247,7 @@ static func matiere_bati(tex: String) -> Material:
 			m.set_shader_parameter("image", load("res://assets/textures/b_%s" % ("uni.png" if tex == "verre" else tex + (".webp" if tex.begins_with("sol") else ".png"))))
 			m.set_shader_parameter("par_uv", tex == "tuile" or tex.begins_with("sol"))
 			m.set_shader_parameter("sol", tex.begins_with("sol"))
+			m.set_shader_parameter("image_roche", load("res://assets/textures/b_roche.png"))
 			m.set_shader_parameter("echelle", MOTIF.get(tex, 0.5))
 			m.set_shader_parameter("lueur", 0.55 if tex == "verre" else 0.0)
 		_matieres["b_" + tex] = m
@@ -263,6 +266,9 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = am
 		var mat := matiere_bati(s["tex"])
+		if infos.has("roche") and s["tex"].begins_with("sol"):
+			mat.set_shader_parameter("falaise", true)
+			mat.set_shader_parameter("teinte_roche", Color(infos["roche"]))
 		if d.has("facade") and mat is ShaderMaterial:      # chaque maison se repeint : il lui faut ses propres matières
 			if not perso.has(s["tex"]): perso[s["tex"]] = mat.duplicate()
 			mat = perso[s["tex"]]
@@ -310,6 +316,11 @@ func air() -> String:
 	if nom in ["bourg", "galerie"]: return "bourg" if Jeu.pigment("jaune") else "gris"
 	if nom == "clocher": return "gris"
 	return infos["musique"] if nom != "jardin" or Jeu.pigment("jaune") else "gris"
+
+func souffle_a(p: Vector3) -> float:                  # l'air chaud : à quelle vitesse il emporte vers le haut
+	var s := 0.0
+	for b in get_tree().get_nodes_in_group("souffles"): s = maxf(s, b.souffle(p))
+	return s
 
 func _rayon_eclat() -> float: return float(infos.get("rayon_eclat", 20.0))
 

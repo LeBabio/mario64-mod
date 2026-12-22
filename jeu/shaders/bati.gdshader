@@ -6,6 +6,9 @@ uniform sampler2D image : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float echelle = 0.4;          // motifs par mètre (projection sur les trois axes)
 uniform bool par_uv = false;
 uniform bool sol = false;
+uniform bool falaise = false;         // les pentes raides du terrain montrent la roche
+uniform sampler2D image_roche : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 teinte_roche : source_color = vec3(0.86, 0.68, 0.50);
 uniform float lueur = 0.0;
 // une maison repeinte : la couleur part du coup de pinceau et gagne toute la maison
 uniform vec4 mur = vec4(0.0);         // couleur (linéaire), force
@@ -32,6 +35,14 @@ void fragment() {
 	if (sol) {                       // de près, le trait reste net même si l'image est étirée
 		m.rgb = pow(m.rgb, vec3(2.2));
 		m.a = smoothstep(0.30, 0.78, m.a);
+	}
+	if (falaise) {
+		float r = 1.0 - smoothstep(0.60, 0.72, normalize(nm).y + 0.22 * (bruit(pm.xz * 0.9 + pm.y * 0.7) - 0.5));
+		vec3 q = pm * 0.13;
+		vec3 b = pow(abs(normalize(nm)), vec3(5.0)) * vec3(1.0, 0.35, 1.0);
+		b /= b.x + b.y + b.z;
+		vec4 t = texture(image_roche, q.zy * vec2(1.0, -1.0)) * b.x + texture(image_roche, q.xz) * b.y + texture(image_roche, q.xy * vec2(1.0, -1.0)) * b.z;
+		m = mix(m, vec4(t.rgb * teinte_roche * (0.86 + 0.22 * smoothstep(-6.0, 16.0, pm.y)), t.a), r);
 	}
 	vec3 vc = pow(COLOR.rgb, vec3(2.2));
 	float dedans = 0.0, front = 0.0;
