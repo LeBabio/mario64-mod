@@ -12,6 +12,8 @@ import tempfile
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
+
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "sons")
 JEU = ", for a cozy hand-painted 3D cartoon adventure game, clean, dry, no music, no voice"
 # nom : (phrase, durée en secondes, variantes, volume visé en dB, fidélité à la phrase)
@@ -30,7 +32,7 @@ SONS = {
     "elan": ("quick fast whoosh of a body diving through the air", 0.5, 2, -20, 0.6),
     "pinceau": ("big wet paintbrush swung fast through the air, soft swish with a few paint drops", 0.5, 3, -20, 0.6),
     "peinture": ("wet paint brush sliding on canvas, thick creamy paint stroke", 0.6, 4, -25, 0.6),
-    "goutte": ("tiny bright water drop pop, cute collectible pickup", 0.5, 3, -22, 0.5),
+    "goutte": ("one single tiny bright water drop, one cute bubble pop, collectible pickup", 0.5, 3, -22, 0.6),
     "vermillon": ("rare collectible pickup, sparkling glass chime with a round paint drop", 0.9, 1, -18, 0.5),
     "splotch": ("ink blob creature bursting into paint, wet cartoon splat", 0.7, 3, -17, 0.6),
     "mal": ("cartoon character bump, dull thud with a paint splash, not painful", 0.6, 2, -17, 0.6),
@@ -38,7 +40,7 @@ SONS = {
     "nage": ("single gentle swimming stroke in calm water", 0.8, 3, -24, 0.6),
     "miroir": ("large glass mirror resonating like a singing crystal bowl, magical shimmer", 2.2, 1, -17, 0.5),
     "toile": ("jumping into a magic painting, canvas ripple and airy paint swirl whoosh", 1.6, 1, -16, 0.5),
-    "menu": ("soft wooden click, small paint brush tapped on a glass jar", 0.5, 2, -24, 0.6),
+    "menu": ("one single soft wooden click, small paint brush tapped once on a glass jar", 0.5, 2, -24, 0.6),
     "vent": ("ominous huge gust of wind blowing white paper sheets away, rising then fading", 4.5, 1, -14, 0.5),
     "porte": ("old heavy wooden door unlocking and opening with a gentle creak", 1.4, 1, -18, 0.6),
     "tic": ("single tick of a small wooden clock", 0.5, 1, -27, 0.7),
@@ -48,20 +50,22 @@ SONS = {
     "papier": ("large sheet of paper burning up and crumbling to ash", 1.8, 1, -17, 0.6),
     "fusee": ("distant single firework burst with soft crackle", 1.8, 3, -15, 0.6),
     "gomme": ("huge rubber eraser block slamming on the ground, dull rubbery thump", 0.7, 2, -16, 0.6),
-    "soufflet": ("giant leather forge bellows pumping one big breath of air", 1.8, 1, -16, 0.6),
+    "soufflet": ("one single long exhale of a giant leather forge bellows, one slow big breath of air", 1.6, 1, -16, 0.7),
     "plane": ("paper wings gliding, steady soft air and paper flutter", 2.0, 1, -25, 0.6),
     "engrenage": ("big wooden clock gears turning slowly, deep wooden clunk", 1.5, 1, -22, 0.6),
-    "ballon": ("rubber balloon pop, cheerful fairground", 0.5, 3, -18, 0.6),
+    "ballon": ("one single rubber balloon popping, bright and close", 0.5, 3, -18, 0.6),
     "carillon": ("small town church bell ringing once, warm bronze", 3.0, 1, -17, 0.6),
     "parle": ("one short cute mumbled syllable by a small wooden puppet, gibberish, friendly", 0.5, 6, -22, 0.4),
 }
+# ceux où il ne faut qu'une seule frappe : on garde la plus nette, au plus tant de secondes
+UNE = {"pas": 0.26, "pas_herbe": 0.32, "pas_pierre": 0.24, "pas_bois": 0.24, "pas_papier": 0.32, "goutte": 0.30, "menu": 0.22, "chute": 0.35, "ballon": 0.40, "tic": 0.12, "gomme": 0.5, "mur": 0.32, "soufflet": 1.4}
 # les ambiances : elles tournent en boucle, tout doucement, sous la musique
 AMBIANCES = {
     "a_jardin": "calm country garden in the morning, a few birds, light breeze in leaves, seamless ambience",
     "a_bourg": "peaceful small village square ambience, distant quiet market murmur, birds, fountain far away",
-    "a_vallee": "mountain lake ambience, tiny waves on the shore, light wind, distant birds",
-    "a_collines": "green hills in summer ambience, crickets, breeze in tall grass, songbirds",
-    "a_mine": "large crystal cave ambience, slow water drips with long echo, faint crystal hum",
+    "a_vallee": "calm lake ambience, very gentle continuous water lapping, light steady breeze, distant birds",
+    "a_collines": "soft warm breeze in tall grass on green hills, a few distant songbirds, no insects, calm ambience",
+    "a_mine": "steady deep cave room tone with rare soft water drips far away, very calm continuous ambience",
     "a_fete": "distant happy fairground ambience, soft crowd murmur and laughter, mechanical rides creaking",
     "a_blanc": "empty white world ambience, faint cold wind and dry paper rustling, very quiet",
     "a_dedans": "quiet museum hall interior, soft room tone, faint wooden creaks",
@@ -78,6 +82,33 @@ def demande(texte, duree, fidelite, boucle=False):
         return f.read()
 
 
+def une_frappe(w, maxi):
+    """Ne garde que la frappe la plus forte du fichier, jusqu'à la suivante."""
+    F = 44100
+    x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", w, "-ac", "1", "-ar", str(F), "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
+    h = 220
+    e = np.sqrt(np.convolve(x ** 2, np.ones(660) / 660, "same"))[::h]
+    s = 0.30 * e.max()
+    debuts = [i for i in range(1, len(e)) if e[i] >= s and e[i - 1] < s] or [0]
+    if e[0] >= s:
+        debuts = [0] + debuts
+    regroupe = [debuts[0]]
+    for d in debuts[1:]:                                    # deux attaques à moins de 70 ms : la même frappe
+        if (d - regroupe[-1]) * h / F > 0.07:
+            regroupe.append(d)
+    force = [e[d:d + 12].max() for d in regroupe]
+    k = int(np.argmax(force))
+    a = max(0, regroupe[k] * h - 500)
+    b = min(len(x), a + int(maxi * F), regroupe[k + 1] * h - 600 if k + 1 < len(regroupe) else len(x))
+    y = x[a:b].copy()
+    if len(y) < 0.11 * F:
+        raise ValueError("frappe trop courte")
+    n = min(len(y), int(0.045 * F))
+    y[-n:] *= np.linspace(1, 0, n) ** 2
+    y[:80] *= np.linspace(0, 1, 80)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(F), "-ac", "1", "-i", "-", w], input=y.astype(np.float32).tobytes(), check=True)
+
+
 def range_(mp3, nom, db, boucle=False):
     """Coupe les silences du début et de la fin, met tout le monde au même volume, écrit un ogg."""
     with tempfile.NamedTemporaryFile(suffix=".mp3") as t:
@@ -87,6 +118,8 @@ def range_(mp3, nom, db, boucle=False):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", t.name, "-af", coupe + "aformat=channel_layouts=%s,alimiter=limit=0.95" % ("stereo" if boucle else "mono"),
                         "-ar", "44100", os.path.join(SORTIE, nom + ".tmp.wav")], check=True)
     w = os.path.join(SORTIE, nom + ".tmp.wav")
+    if nom.rsplit("_", 1)[0] in UNE or nom in UNE:
+        une_frappe(w, UNE.get(nom, UNE.get(nom.rsplit("_", 1)[0])))
     m = subprocess.run(["ffmpeg", "-i", w, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
     moy = float(m.split("mean_volume:")[1].split()[0])
     pic = float(m.split("max_volume:")[1].split()[0])
@@ -97,17 +130,22 @@ def range_(mp3, nom, db, boucle=False):
 
 def fait(x):
     nom, texte, duree, db, fid, boucle = x
-    try:
-        range_(demande(texte, duree, fid, boucle), nom, db, boucle)
-        return nom, None
-    except Exception as e:
-        d = e.read().decode()[:200] if hasattr(e, "read") else ""
-        return nom, "%s %s" % (e, d)
+    err = None
+    for _ in range(4):
+        try:
+            range_(demande(texte, duree, fid, boucle), nom, db, boucle)
+            return nom, None
+        except Exception as e:
+            err = "%s %s" % (e, e.read().decode()[:200] if hasattr(e, "read") else "")
+            t = os.path.join(SORTIE, nom + ".tmp.wav")
+            if os.path.exists(t):
+                os.remove(t)
+    return nom, err
 
 
 if __name__ == "__main__":
     voulus = sys.argv[1:]
-    liste = [("%s_%d" % (n, i + 1) if v > 1 else n, t + JEU, d, db, f, False) for n, (t, d, v, db, f) in SONS.items() for i in range(v) if not voulus or n in voulus]
+    liste = [("%s_%d" % (n, i + 1) if v > 1 else n, t + JEU, d, db, f, False) for n, (t, d, v, db, f) in SONS.items() for i in range(v) if not voulus or n in voulus or "%s_%d" % (n, i + 1) in voulus]
     liste += [(n, t + ", no music", 22, -32, 0.5, True) for n, t in AMBIANCES.items() if not voulus or n in voulus]
     liste = [x for x in liste if voulus or not os.path.exists(os.path.join(SORTIE, x[0] + ".ogg"))]
     with ThreadPoolExecutor(3) as ex:
