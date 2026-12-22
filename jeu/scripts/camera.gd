@@ -90,7 +90,7 @@ func _process(dt: float) -> void:
 	q.shape = f
 	q.transform = Transform3D(Basis.IDENTITY, _pivot)
 	q.motion = recul * dist
-	q.collision_mask = 1
+	q.collision_mask = 9
 	var libre := dist * get_world_3d().direct_space_state.cast_motion(q)[0]
 	_recul = libre if libre < _recul else lerpf(_recul, libre, 1.0 - exp(-5.0 * dt))
 	_secousse = maxf(0.0, _secousse - dt * 1.3)

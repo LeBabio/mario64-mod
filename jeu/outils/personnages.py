@@ -38,7 +38,12 @@ def ocre():
     os_["foulard2"] = ("foulard1", (0.07, 0.83, -0.33), (0.08, 0.78, -0.45))
     os_["meche"] = ("tete", (0.02, 1.40, 0.10), (0.05, 1.47, 0.2))
     os_["dos"] = ("torse", (0, 0.72, -0.24), (0, 0.72, -0.24))
-    os_["mainD"] = ("avbrasD", (-0.198, 0.49, 0.0), (-0.198, 0.45, 0.0))
+    os_["mainG"] = ("avbrasG", (0.198, 0.535, 0.0), (0.198, 0.44, 0.0))
+    os_["mainD"] = ("avbrasD", (-0.198, 0.513, 0.0), (-0.198, 0.42, 0.0))
+    for (c, m) in (("G", 1), ("D", -1)):
+        os_["pied" + c] = ("tibia" + c, (m * 0.09, 0.085, -0.01), (m * 0.096, 0.04, 0.15))
+    os_["beret"] = ("tete", (0, 1.34, -0.02), (-0.03, 1.5, -0.04))
+    os_["nuque"] = ("tete", (0, 1.10, -0.19), (0, 0.96, -0.26))
     p = Perso("ocre", os_, haut=1.5)
     # la tête : un oeuf large, des joues, un petit nez retroussé
     crane = fondre(0.09, oeuf((0, 1.19, -0.005), (0.235, 0.225, 0.222)), symetrique(oeuf((0.095, 1.085, 0.055), (0.115, 0.098, 0.125))),
@@ -46,9 +51,9 @@ def ocre():
     peau = fondre(0.028, crane, oeuf((0, 1.118, 0.236), (0.026, 0.023, 0.03)))
     peau = fondre(0.02, peau, symetrique(oeuf((0.232, 1.13, -0.01), (0.034, 0.055, 0.044), rot(0, 20, -12))))
     peau = fondre(0.03, peau, boudin((0, 1.05, -0.01), (0, 0.88, -0.01), 0.068))
-    p.piece("peau", "f6c6a0", peau, ["tete", "torse"], 0.0085, 2800, 0.02)
+    p.piece("peau", "fad2b2", peau, ["tete", "torse"], 0.0085, 2800, 0.02)
     v, n, t, uv = projeter(crane, -0.2, 0.2, 0.99, 1.325, 26, 24)
-    p.brut("visage", "f6c6a0", v, n, t, ["tete"], matiere="visage", trait=0, uv=uv)
+    p.brut("visage", "fad2b2", v, n, t, ["tete"], matiere="visage", trait=0, uv=uv)
     # les cheveux : une masse, creusée devant, et des mèches en bataille
     masse = ronger(oeuf((0, 1.225, -0.028), (0.262, 0.248, 0.25)), oeuf((0, 1.10, 0.23), (0.235, 0.185, 0.2)))
     m = [masse]
@@ -63,16 +68,16 @@ def ocre():
                          ((-0.07, 1.12, -0.21), (-0.09, 1.02, -0.245), (-0.12, 0.965, -0.29), 0.065),
                          ((0.07, 1.12, -0.21), (0.08, 1.02, -0.245), (0.09, 0.955, -0.30), 0.065)):
         m.append(chemin([a, b, c], [r, r * 0.8, r * 0.18]))
-    p.piece("cheveux", "7a4427", fondre(0.022, *m), ["tete"], 0.0085, 3400)
+    p.piece("cheveux", "8f5230", fondre(0.022, *m), ["tete", "nuque"], 0.0085, 3400, 0.05, matiere="cheveux")
     # une mèche trempée dans la peinture
-    p.piece("meche", "19b3a6", chemin([(0.07, 1.335, 0.225), (0.056, 1.293, 0.262), (0.04, 1.262, 0.263)], [0.034, 0.028, 0.006]), ["tete"], 0.006, 300)
+    p.piece("meche", "19b3a6", chemin([(0.07, 1.335, 0.225), (0.056, 1.293, 0.262), (0.04, 1.262, 0.263)], [0.034, 0.028, 0.006]), ["tete", "meche"], 0.006, 300, 0.05)
     # le béret, large et mou, de travers
     R = rot(-12, 0, 14)
     c = V(-0.035, 1.405, -0.04)
     b = fondre(0.05, oeuf(c, (0.292, 0.085, 0.285), R), oeuf(c + V(-0.10, 0.012, -0.05), (0.18, 0.082, 0.18), R))
-    p.piece("beret", "e2492f", onduler(b, 0.006, 16, 2), ["tete"], 0.010, 1500)
-    p.piece("bord", "a82f20", anneau((-0.012, 1.352, -0.02), 0.223, 0.024, R, (1, 1, 1)), ["tete"], 0.008, 900)
-    p.piece("tige", "a82f20", chemin([c + V(0.0, 0.075, 0), c + V(-0.01, 0.115, 0.005), c + V(-0.03, 0.14, 0.01)], [0.018, 0.014, 0.017]), ["tete"], 0.005, 160)
+    p.piece("beret", "e2492f", onduler(b, 0.006, 16, 2), ["beret"], 0.010, 1500)
+    p.piece("bord", "a82f20", anneau((-0.012, 1.352, -0.02), 0.223, 0.024, R, (1, 1, 1)), ["beret"], 0.008, 900)
+    p.piece("tige", "a82f20", chemin([c + V(0.0, 0.075, 0), c + V(-0.01, 0.115, 0.005), c + V(-0.03, 0.14, 0.01)], [0.018, 0.014, 0.017]), ["beret"], 0.005, 160)
     # la blouse : courte, évasée, avec des plis
     bl = tour([(0.44, 0.243), (0.47, 0.244), (0.56, 0.212), (0.68, 0.178), (0.78, 0.168), (0.85, 0.155), (0.89, 0.12), (0.915, 0.08)], plis=7, creux=0.017, zplat=0.86)
     bl = fondre(0.04, bl, symetrique(boule((0.135, 0.845, 0), 0.062)))
@@ -87,16 +92,16 @@ def ocre():
         f = fondre(0.03, boudin((s * 0.155, 0.845, 0), (s * 0.186, 0.70, 0.0), 0.058, 0.06), boudin((s * 0.186, 0.70, 0), (s * 0.19, 0.655, 0.003), 0.063, 0.058))
         p.piece("manche", "18949c", f, ["torse", "bras" + c, "avbras" + c], 0.009, 700, 0.03)
         p.piece("revers", "f7ecd6", anneau((s * 0.19, 0.645, 0.003), 0.046, 0.019, None, (1, 1.05, 1)), ["avbras" + c, "bras" + c], 0.007, 420, 0.02)
-        f = fondre(0.025, boudin((s * 0.19, 0.68, 0), (s * 0.197, 0.545 - k, 0.004), 0.038, 0.031), main(s, 0.198, 0.535 - k))
-        p.piece("main", "f6c6a0", f, ["avbras" + c], 0.006, 1300, 0.02)
+        f = fondre(0.025, boudin((s * 0.19, 0.68, 0), (s * 0.197, 0.545 - k, 0.004), 0.040, 0.034), main(s, 0.198, 0.535 - k, 1.2))
+        p.piece("main", "fad2b2", f, ["avbras" + c, "main" + c], 0.006, 1500, 0.03)
         # les jambes et de bonnes bottes
         f = boudin((s * 0.088, 0.50, 0), (s * 0.09, 0.19, 0), 0.083, 0.068)
         p.piece("jambe", "3b3a66", f, ["bassin", "cuisse" + c, "tibia" + c], 0.009, 600, 0.04)
         bo = fondre(0.05, boudin((s * 0.09, 0.215, -0.005), (s * 0.09, 0.09, -0.005), 0.078, 0.07), oeuf((s * 0.096, 0.072, 0.052), (0.077, 0.066, 0.132)))
         bo = garder(bo, lambda q: 0.012 - q[:, 1])
-        p.piece("botte", "c47b3c", bo, ["tibia" + c], 0.008, 1100)
+        p.piece("botte", "c47b3c", bo, ["tibia" + c, "pied" + c], 0.008, 1300, 0.03)
         p.piece("rebord", "e6b070", anneau((s * 0.09, 0.225, -0.005), 0.068, 0.02), ["tibia" + c], 0.007, 420)
-        p.piece("semelle", "6b3f22", garder(gonfler(bo, 0.007), lambda q: np.abs(q[:, 1] - 0.012) - 0.017), ["tibia" + c], 0.008, 420)
+        p.piece("semelle", "6b3f22", garder(gonfler(bo, 0.007), lambda q: np.abs(q[:, 1] - 0.012) - 0.017), ["tibia" + c, "pied" + c], 0.008, 420, 0.03)
     # le foulard et ses deux pans
     f = fondre(0.02, anneau((0, 0.925, -0.005), 0.098, 0.05, rot(8, 0, 3), (1.05, 0.95, 1.0)), anneau((0, 0.955, 0.0), 0.088, 0.036, rot(-4, 0, -6)))
     p.piece("foulard", "f4b81f", onduler(f, 0.006, 32, 3), ["torse"], 0.008, 1500)
@@ -112,6 +117,12 @@ def ocre():
     p.piece("sacoche", "a9683a", boite((-0.232, 0.525, 0.01), (0.085, 0.07, 0.04), 0.022, R), ["bassin", "torse"], 0.008, 500, 0.05)
     p.piece("rabat", "8a5530", boite((-0.255, 0.555, 0.01), (0.09, 0.046, 0.026), 0.014, R), ["bassin", "torse"], 0.008, 400, 0.05)
     p.piece("boucle", "f4c94a", boule((-0.287, 0.525, 0.005), 0.014), ["bassin", "torse"], 0.005, 90, 0.05)
+    # trois petites fioles de couleur, à la ceinture
+    for k, (a, co) in enumerate(((118, "f4b81f"), (142, "2f7fd0"), (166, "e2492f"))):
+        x, z = 0.215 * np.sin(np.radians(a)), 0.19 * np.cos(np.radians(a))
+        p.piece("fiole", co, tour([(0.545, 0.024), (0.56, 0.031), (0.605, 0.029), (0.625, 0.016), (0.64, 0.016)], c=(x, 0, z)), ["bassin", "torse"], 0.006, 220, 0.05, matiere="metal")
+        p.piece("bouchon", "d8a86a", boudin((x, 0.635, z), (x, 0.66, z), 0.019), ["bassin", "torse"], 0.006, 90, 0.05)
+    p.piece("ceinture", "8a5530", garder(gonfler(bl, 0.008), lambda q: np.abs(q[:, 1] - 0.585) - 0.013), ["bassin", "torse"], 0.008, 700, 0.05)
     p.ecrire()
     pinceau()
 
@@ -122,7 +133,7 @@ def pinceau():
     p.piece("bague", "e2492f", boudin((0, -0.50, 0), (0, -0.44, 0), 0.026, 0.028), ["os"], 0.006, 200, zone=((-.3, -.8, -.3), (.3, 1.2, .3)))
     p.piece("virole", "cdd3e0", tour([(0.34, 0.03), (0.38, 0.034), (0.42, 0.045), (0.53, 0.06), (0.55, 0.058)]), ["os"], 0.006, 500, matiere="metal", zone=((-.3, -.8, -.3), (.3, 1.2, .3)))
     t = tour([(0.52, 0.055), (0.58, 0.078), (0.66, 0.090), (0.74, 0.072), (0.82, 0.036), (0.88, 0.006)], plis=9, creux=0.004)
-    p.piece("poils", "e2492f", t, ["os"], 0.007, 900, matiere="poils", zone=((-.3, -.8, -.3), (.3, 1.2, .3)))
+    p.piece("poils", "ffffff", t, ["os"], 0.007, 900, matiere="poils", zone=((-.3, -.8, -.3), (.3, 1.2, .3)))
     p.ecrire()
 
 

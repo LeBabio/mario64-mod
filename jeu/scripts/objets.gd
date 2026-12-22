@@ -25,6 +25,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"toile": return Toile.new(monde, o)
 		"sortie": return Sortie.new(monde, o)
 	var x := ObjetsC.creer(o, monde)
+	if x == null: x = ObjetsV.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
@@ -211,7 +212,7 @@ class Tache extends CharacterBody3D:
 					var r := depart - global_position
 					cap = atan2(r.x, r.z) if Vector2(r.x, r.z).length() > 5.0 else randf() * TAU
 				if ebloui > 0.0: vit = 0.0; cap += sin(age * 9.0) * 4.0 * dt
-				elif plat.length() < 8.5 and absf(d.y) < 3.0 and h.etat != Heros.E.FIGE:
+				elif plat.length() < 8.5 and absf(d.y) < 3.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE]:
 					mode = "vu"
 					t = 0.0
 					vy = 6.0
@@ -223,7 +224,7 @@ class Tache extends CharacterBody3D:
 			"court":
 				vit = 5.0
 				cap = rotate_toward(cap, atan2(plat.x, plat.z), 2.4 * dt)
-				if plat.length() > 13.0 or absf(d.y) > 6.0 or global_position.distance_to(depart) > 22.0:
+				if plat.length() > 13.0 or absf(d.y) > 6.0 or h.etat == Heros.E.OMBRE or global_position.distance_to(depart) > 22.0:
 					mode = "rode"
 					t = 0.0
 		var av := Vector3(sin(cap), 0, cos(cap))
@@ -247,7 +248,7 @@ class Tache extends CharacterBody3D:
 			eclate(false)
 			return
 		# la rencontre
-		if plat.length() < 0.95 and d.y < 1.15 and d.y > -1.3 and h.etat not in [Heros.E.FIGE, Heros.E.CORNICHE]:
+		if plat.length() < 0.95 and d.y < 1.15 and d.y > -1.3 and h.etat not in [Heros.E.FIGE, Heros.E.CORNICHE, Heros.E.OMBRE]:
 			if h.vy < -0.5 and d.y > 0.35 and h.etat == Heros.E.AIR:
 				h.rebond()
 				eclate(true)
@@ -336,7 +337,7 @@ class Gomme extends AnimatableBody3D:
 			"guette":
 				global_position.y = haut_y + sin(t * 2.0) * 0.12
 				rotation.y = rotate_toward(rotation.y, atan2(plat.x, plat.z), 1.8 * dt)
-				if plat.length() < 1.9 and d.y < 0.5:
+				if plat.length() < 1.9 and d.y < 0.5 and h.etat != Heros.E.OMBRE:
 					mode = "tremble"
 					t = 0.0
 			"tremble":
@@ -353,7 +354,7 @@ class Gomme extends AnimatableBody3D:
 				if global_position.y <= bas_y + 0.01:
 					mode = "pose"
 					t = 0.0
-					Jeu.son("pilon", 0.8, 0.9)
+					Jeu.son("gomme")
 					if plat.length() < 14.0: monde.cam.secoue(0.3)
 					Formes.particules(monde.lieu, global_position, Color("f7ecd6"), 16, 6.0)
 			"pose":

@@ -3,8 +3,8 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "": ""}
-const TOTAL := 41                   # les éclats de tout le jeu
+	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "voix": "Une voix", "": ""}
+const TOTAL := 57                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -42,6 +42,10 @@ func parler(qui: String) -> void:
 			elif not Jeu.pigment("vert"): await dit([["safran", "J'entends la fontaine d'ici ! Tu l'as fait, petit."], ["safran", "Les autres cadres sont encore voilés, mais les voiles s'usent. Chaque éclat que tu rapportes tire un peu dessus. À huit, le tableau d'à côté s'ouvrira."]])
 			elif not Jeu.pigment("rouge"): await dit([["safran", "Le tableau du fond sent la fumée, tu ne trouves pas ? Avec quatorze éclats, son voile ne tiendra plus."], ["safran", "Repasse dans les tableaux que tu connais déjà. Avec du vert, on n'y marche plus de la même façon."]])
 			elif Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): await dit([["safran", "J'ai fermé les volets de la Galerie. Il ne prendra pas les tableaux. Va, petit, brûle-moi ce papier !"]])
+			elif Jeu.fait("chapitre4"): await dit([["safran", "Elle se cache dans SES tableaux ? Alors elle est chez moi, en somme. Et je ne lui ai même pas fait payer l'entrée."]])
+			elif Jeu.pigment("violet"): await dit([["safran", "On passe derrière, c'est ça ? Trente ans que je garde ces tableaux, et je n'ai jamais pensé à regarder au dos."]])
+			elif Jeu.fait("chapitre3") and Jeu.total_eclats() >= 24: await dit([["safran", "Le voile violet est tombé tout seul, cette nuit. Le tableau est vide... On dirait qu'on voit l'envers."]])
+			elif Jeu.fait("chapitre3"): await dit([["safran", "Le dernier voile, le violet... On dirait que quelqu'un le tient, de l'autre côté. À vingt-quatre éclats, tu tireras plus fort que lui."]])
 			else: await dit([["safran", "Il ne reste qu'un voile, le violet. Celui-là ne s'use pas. On dirait qu'on le tient, de l'autre côté."]])
 		"mimosa":
 			if not Jeu.fait("mimosa"):
@@ -58,6 +62,7 @@ func parler(qui: String) -> void:
 		"pistache": await _pistache()
 		"carmin": await _carmin()
 		"vermeil": await _vermeil()
+		"lilas": await _lilas()
 		"indigo":
 			await dit([["indigo", "Ça mord ! Ah non... c'est juste que l'eau est revenue. C'est encore mieux."], ["indigo", "Tu sais nager ? Tout au fond du lac, là où c'est le plus sombre, j'ai vu quelque chose briller. Mon fil est trop court."], ["indigo", "Et le moulin tourne ! Ses planches montent jusqu'au balcon du meunier."]])
 		_: await dit([["plume", "..."]])
@@ -127,7 +132,13 @@ func objectif() -> String:
 	if not Jeu.fait("bourg_sauve"): return "Brûler les murs de papier du bourg (%d / 5)" % papiers()
 	if not Jeu.fait("fete"): return "Prendre la montgolfière, à l'entrée du bourg"
 	if not Jeu.fait("chapitre3"): return "Allumer les trois lampions de la Fête (%d / 3)" % lampions()
-	return "Chapitre 3 terminé. Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), TOTAL]
+	if not Jeu.pigment("violet"):
+		if Jeu.total_eclats() < 24: return "Trouver des éclats pour dévoiler le dernier tableau (%d / 24)" % Jeu.total_eclats()
+		if not Jeu.fait("coulisses"): return "Sauter dans le tableau du violet, à la Galerie"
+		return "Allumer les trois projecteurs de la grande scène (%d / 3)" % projecteurs() if not Jeu.fait("ombre_vue") else "Ramasser le pigment violet, au milieu de la scène"
+	if not Jeu.fait("reve"): return "Trouver la loge de Garance, dans les Coulisses"
+	if not Jeu.fait("chapitre4"): return "Dans le rêve de Garance : monter jusqu'au grand blanc"
+	return "Chapitre 4 terminé. Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), TOTAL]
 
 # ce que Plume conseille quand on l'appelle sans avoir personne devant soi
 func conseil() -> void:
@@ -147,7 +158,8 @@ func conseil() -> void:
 			s = ["Il faut réveiller trois miroirs. Une attaque au sol sur chacun : saute, puis accroupis-toi en l'air. Il y en a un dans le grand arbre du bois.",
 				"Encore deux miroirs ! Regarde du côté du belvédère, à l'ouest.", "Un dernier miroir ! L'observatoire en a un sur son toit.", "Le pigment est là ! Je le vois briller devant l'observatoire !"][mini(3, Jeu.nombre("miroirs", "vallee"))]
 	elif not Jeu.pigment("vert"): s = _conseil_vert()
-	else: s = _conseil_rouge()
+	elif not Jeu.fait("chapitre3"): s = _conseil_rouge()
+	else: s = _conseil_violet()
 	await dit([["plume", s]])
 
 # ------------------------------------------------------------------ les scènes
@@ -155,6 +167,7 @@ func _debut() -> void:
 	scene = true
 	h.controle = false
 	monde.ui.cinema(true)
+	for x in get_tree().get_nodes_in_group("gommes"): x.visible = false          # (elles se mettaient devant l'image)
 func _fin() -> void:
 	if _vol: _vol.kill()
 	monde.cam.fixe = null
@@ -163,6 +176,7 @@ func _fin() -> void:
 	monde.ui.cinema(false)
 	scene = false
 	h.controle = true
+	for x in get_tree().get_nodes_in_group("gommes"): x.visible = true
 func attend(s: float) -> void: await get_tree().create_timer(0.05 if Jeu.vite else s).timeout
 func vue(de: Vector3, vers: Vector3) -> Transform3D: return Transform3D(Basis.looking_at(vers - de), de)
 var _vol: Tween
@@ -251,7 +265,7 @@ func nuit() -> void:
 	Jeu.message.emit("%s sans personne devant toi : demander à Plume" % Jeu.touche("parler"), 4.0)
 
 # la première visite d'un lieu
-func a_une_arrivee(n: String) -> bool: return Jeu.fait("nuit") and (n in ["bourg", "collines", "mine", "fete"] and not Jeu.fait(n) or n == "bourg" and Jeu.pigment("rouge") and not Jeu.fait("blanc_bourg"))
+func a_une_arrivee(n: String) -> bool: return Jeu.fait("nuit") and (n in ["bourg", "collines", "mine", "fete", "coulisses", "reve"] and not Jeu.fait(n) or n == "bourg" and Jeu.pigment("rouge") and not Jeu.fait("blanc_bourg"))
 func arrivee(n: String) -> void: await call("retour_du_blanc" if Jeu.fait(n) else "arrivee_" + n)
 
 func arrivee_bourg() -> void:
@@ -289,7 +303,8 @@ func pigment(k: String, p: Vector3) -> void:
 	await dit([["plume", {"jaune": "Et il y a du jaune sur ta palette ! C'est de la lumière : les taches n'y voient plus rien, dessus. Essaie d'en peindre un cercle autour de toi !",
 		"bleu": "Et tu as du bleu sur ta palette ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite.",
 		"vert": "Et du vert sur ta palette ! Ça pousse : peins un tapis de feuilles, saute dessus, et il te renvoie en l'air. Une attaque au sol, et c'est encore plus haut. Et sur une treille nue... du lierre !",
-		"rouge": "Et du rouge sur ta palette ! Ça brûle le papier et ça allume les braséros. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, et je t'emmène !"}.get(k, "Une nouvelle couleur sur ta palette !")]])
+		"rouge": "Et du rouge sur ta palette ! Ça brûle le papier et ça allume les braséros. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, et je t'emmène !",
+		"violet": "Et du violet sur ta palette ! C'est la couleur des ombres. Tant que tu l'as en main, les ombres te portent... et les mots cachés se montrent. Et regarde ton ombre à toi : reste accroupi, et tu te couches dedans ! Plus rien ne t'arrête, ni rideau, ni barreau."}.get(k, "Une nouvelle couleur sur ta palette !")]])
 	_fin()
 	monde.cam.derriere()
 	Jeu.musique(monde.air())
@@ -434,9 +449,11 @@ func _vol_puis_ocre(a: Transform3D, b: Transform3D, d: float) -> void:
 func arrivee_mine() -> void:
 	_debut()
 	Jeu.faire("mine")
-	vol(vue(Vector3(5, 4.5, 63), Vector3(0, 3, 40)), vue(Vector3(9, 10, 20), Vector3(-2, 1, -8)), 8.0)
+	vol(vue(Vector3(5, 4.5, 62), Vector3(0, 3, 40)), vue(Vector3(2.5, 3.4, 52), Vector3(0, 2.6, 34)), 6.0)
 	await attend(1.6)
-	await dit([["plume", "La Mine de Cristal. D'habitude, on entend le marteau de Carmin jusqu'ici."], ["plume", "La forge est au fond. C'est là que Garance faisait cuire son rouge."],
+	await dit([["plume", "La Mine de Cristal. D'habitude, on entend le marteau de Carmin jusqu'ici."]])
+	vol(vue(Vector3(14, 11, 20), Vector3(-4, 1, -8)), vue(Vector3(5, 9, 20), Vector3(-1, 3, -20)), 8.0)
+	await dit([["plume", "La forge est au fond. C'est là que Garance faisait cuire son rouge."],
 		["plume", "Elle est froide... Il lui faut de l'air. Trois soufflets, je crois : un en haut d'une treille, un sur l'eau, un dans le grand puits. Saute dessus de tout ton poids !"]])
 	_fin()
 	monde.cam.derriere()
@@ -489,8 +506,9 @@ func retour_du_blanc() -> void:
 	Jeu.faire("blanc_bourg")
 	monde.charger("bourg", "galerie")
 	h.controle = false
+	h.placer(h.global_position + Vector3(0, 0.3, 3.2), PI)
 	var p := h.global_position
-	plan(p + Vector3(2.6, 1.9, 3.8), p + Vector3(0.2, 1.2, 0))
+	plan(p + Vector3(1.6, 1.9, 4.6), p + Vector3(-0.5, 1.3, 0))
 	Jeu.musique("gris")
 	await monde.ui.blanc(0.0, 1.4)
 	await dit([["plume", "Il est revenu. Le Blanc est revenu ! La moitié du bourg..."], ["plume", "Attends. Les maisons que tu as repeintes, elles tiennent bon ! Il ne peut pas effacer ce que TU as peint."],
@@ -598,3 +616,148 @@ func _vermeil() -> void:
 	if d[0].reste > 0.0: await dit([["vermeil", "Ne me regarde pas, regarde les ballons !"]]); return
 	await dit([["vermeil", "Approchez, approchez ! Dix ballons, quarante secondes ! Le pinceau, la tête, tout est permis !"], ["vermeil", "Prêt ? ...Partez !"]])
 	d[0].commence()
+
+# ------------------------------------------------------------------ chapitre 4 : derrière la toile
+func projecteurs() -> int: return _compte("projecteur_coulisses", 3)
+func mots() -> int: return _compte("mot_coulisses", 4)
+
+func _conseil_violet() -> String:
+	if not Jeu.pigment("violet"):
+		if Jeu.total_eclats() < 24: return "Le rouge ouvre des chemins partout : un braséro au jardin, un près du lac de la Vallée, un mur de papier dans les Collines... Avec vingt-quatre éclats, le dernier voile tombera. On en a %d." % Jeu.total_eclats()
+		if monde.nom != "coulisses": return "Le voile violet est tombé ! Allons voir ce qu'il y a derrière. Enfin... passe devant, toi."
+		if Jeu.fait("ombre_vue"): return "Elle a laissé quelque chose au milieu de la scène. Va voir."
+		for x in [[0, "Il y a un projecteur en haut du château de carton. Derrière, une treille nue monte jusqu'au toit : un peu de vert..."], [1, "Le projecteur de l'est est sur un échafaudage. Trop haut pour sauter. Mais il y a un poêle, pas loin : du rouge, et on plane !"],
+			[2, "Un projecteur est tout en haut de la montagne de carton. Il y a un creux dans chaque crête : on passe de l'une à l'autre."]]:
+			if not Jeu.fait("projecteur_coulisses_%d" % x[0]): return x[1]
+	if monde.nom == "coulisses":
+		if not Jeu.fait("reve"): return "Une petite tente rayée, à l'ouest. Un rideau, de la lumière dessous... C'est sa loge ! Prends le violet, reste accroupi, et glisse-toi."
+		return ["Elle a écrit quelque chose, tout près de l'entrée. On ne le voit qu'avec du violet.", "Il y a d'autres mots cachés. Regarde au dos de la grande toile.", "Des mots, encore... Sous la scène, peut-être ? Il y a une grille, dans le plancher.", "Plus qu'un mot. Tu as bien regardé dans la loge ?", "On a lu tous ses mots. Elle n'est pas fâchée contre nous, tu sais."][mini(4, mots())]
+	if monde.nom == "reve":
+		if not Jeu.fait("petite"): return "Il y a quelqu'un, là-bas, avec une lampe. Une petite fille !"
+		if not Jeu.fait("chapitre4"): return "Le grand blanc est tout en haut, derrière la lune. Si quelque chose se réveille... on court, d'accord ?"
+		return "C'est joli, chez elle, quand elle n'a pas peur."
+	if not Jeu.fait("reve"): return "Sa loge est dans les Coulisses, à l'ouest. Je suis sûr qu'elle y dort !"
+	if not Jeu.fait("chapitre4"): return "Retournons dans son rêve. L'oreiller est encore tiède."
+	return "Avec du violet, il y a des choses à trouver au jardin, dans la Vallée et à la mine. Les ombres aussi ont leurs chemins !"
+
+func arrivee_coulisses() -> void:
+	_debut()
+	Jeu.faire("coulisses")
+	vol(vue(Vector3(1.5, 2.6, 41), Vector3(0, 4, 20)), vue(Vector3(0, 9, 34), Vector3(0, 4, 0)), 8.0)
+	await attend(1.8)
+	await dit([["plume", "On n'est pas dans le tableau. On est DERRIÈRE !"], ["plume", "Les arbres sont en carton. Le ciel, là-haut, c'est un drap. Cousu à la main, même."]])
+	vol(vue(Vector3(10, 11, 20), Vector3(0, 2, -8)), vue(Vector3(6, 7, 15), Vector3(0, 4, -12)), 7.0)
+	await dit([["plume", "Et ça, c'est une scène. Il y a trois projecteurs autour : un sur le château, un sur la montagne, un sur l'échafaudage."], ["plume", "Avec un peu de jaune, on y verrait plus clair. Et toi, tu n'as pas l'impression qu'on nous regarde ?"]])
+	_fin()
+	monde.cam.derriere()
+
+func projecteur() -> void:
+	var n := projecteurs()
+	Jeu.message.emit("Projecteurs allumés : %d / 3" % n, 2.5)
+	monde.jour_doux(1.5)
+	if n < 3 or Jeu.fait("ombre_vue"): return
+	_debut()
+	await attend(1.4)
+	Jeu.couper_musique(0.8)
+	var g: Node3D = get_tree().get_first_node_in_group("silhouette")
+	g.visible = true
+	var x0 := g.position.x
+	vol(vue(Vector3(7, 4, 13), Vector3(0, 5, -14)), vue(Vector3(2.5, 3.6, 8), Vector3(0, 6, -14)), 8.0)
+	await attend(2.6)
+	await dit([["plume", "Ocre... Sur la toile. C'est ELLE."], ["voix", "...Non. Plus à gauche. Non, c'est raté. On recommence."], ["plume", "Garance ! GARANCE ! C'est nous !"]])
+	create_tween().tween_property(g.corps, "rotation:y", 0.0, 0.05 if Jeu.vite else 0.5)
+	await attend(1.0)
+	await dit([["voix", "Ocre ? Ne regarde pas ! Il n'est pas fini. Il n'est pas... Oh, il ne sera jamais fini."]])
+	g.corps.rotation.y = -PI / 2
+	create_tween().tween_property(g, "position:x", x0 - 13.0, 0.05 if Jeu.vite else 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	Jeu.son("elan", 0.6)
+	await attend(1.8)
+	g.visible = false
+	g.position.x = x0
+	Jeu.faire("ombre_vue")
+	Jeu.son("miroir", 0.8)
+	plan(Vector3(3.4, 3.6, 7.5), Vector3(0, 2.4, 0))
+	await attend(1.4)
+	await dit([["plume", "Elle est partie. Personne ne l'a enlevée, alors ? Elle se cache ?"], ["plume", "Regarde. Elle a laissé tomber sa dernière couleur."]])
+	_fin()
+	monde.cam.derriere()
+	Jeu.musique(monde.air())
+
+func _apres_violet() -> void:
+	h.controle = false
+	await _vol_puis_ocre(vue(Vector3(16, 13, 16), Vector3(-10, 5, -6)), vue(Vector3(-4, 9, 16), Vector3(-24, 5, 2)), 7.0)
+	await dit([["plume", "Même les ombres ont une couleur, maintenant. Je ne savais pas qu'il en manquait."], ["plume", "Elle est partie vers l'ouest. Il y a une petite tente, là-bas, avec de la lumière sous le rideau."]])
+
+func decor_descendu() -> void:
+	var n := _compte("levier_coulisses", 3)
+	Jeu.message.emit("Décors descendus : %d / 3" % n if n < 3 else "Le soleil, la lune, le nuage : le ciel est complet !", 2.8)
+
+# les mots de Garance (invisibles sans le violet)
+const MOTS := ["« J'ai peint le ciel en dernier. J'avais peur de me tromper de bleu. »", "« Ce soir, ils dormaient tous. J'ai regardé leur monde, et je n'ai vu que mes erreurs. »",
+	"« Les brouillons sont tombés de la corbeille. Je les entends pleurer sous la scène. Je n'ose pas descendre. »", "« Quand je dors, il est fini. Il est si beau. Et puis je me réveille. »"]
+func mot(i: int, cle: String) -> void:
+	_debut()
+	Jeu.son("murmure")
+	var neuf: bool = not Jeu.fait(cle)
+	Jeu.faire(cle)
+	await dit([["garance", MOTS[i]]])
+	if neuf and i == 2: await dit([["plume", "Les taches... Ce sont ses brouillons. Elles ne sont pas méchantes, elles sont vexées."]])
+	if neuf and i == 3: await dit([["plume", "Voilà pourquoi elle dort tout le temps."]])
+	_fin()
+	if neuf: Jeu.message.emit("Mots cachés : %d / 4" % mots() if mots() < 4 else "Les quatre mots sont lus. Quelque chose brille, devant la loge...", 3.0)
+
+func lit(o: Dictionary) -> void:
+	if o["vers"] == "reve":
+		_debut()
+		if not Jeu.fait("reve"):
+			await dit([["plume", "Sa loge. Son lit est encore tiède... Elle vient de partir."], ["plume", "Attends. Il est resté quelque chose sur l'oreiller. Un rêve ! Elle est sortie si vite qu'elle l'a oublié."], ["plume", "On ne devrait pas. ...On y va ?"]])
+		_fin()
+	monde.aller(o["vers"])
+
+func arrivee_reve() -> void:
+	_debut()
+	Jeu.faire("reve")
+	var r: Array = monde.infos["vues"]["arrivee"]
+	vol(vue(_v(r[0]), _v(r[1])), vue(_v(r[2]), _v(r[3])), 9.0)
+	await attend(2.0)
+	await dit([["plume", "Alors c'est ça, qu'elle voit quand elle ferme les yeux ?"], ["plume", "Tout est léger, ici. Essaie de sauter, pour voir ! Moi, j'ai l'impression de savoir voler."], ["plume", "Il y a une petite lampe, là-bas. Quelqu'un dessine."]])
+	_fin()
+	monde.cam.derriere()
+static func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+
+func petite(q: Node3D) -> void:
+	_debut()
+	var d := q.global_position + Vector3.UP * 0.9
+	plan(d + q.global_basis * Vector3(1.6, 0.9, 3.4), d)
+	if not Jeu.fait("petite"):
+		await dit([["petite", "Chut ! Elle dort. La grande."], ["plume", "La grande qui ?"], ["petite", "Ben, moi. Garance ! Quand je serai grande, je serai peintre. Je le suis déjà un peu, d'ailleurs."],
+			["petite", "Je dessine un bonhomme. Il est tout de travers. Il a un bras trop long. Mais il est gentil, alors je le garde."], ["petite", "La grande, elle, elle ne garde plus rien. Elle a peur du blanc, là-haut, derrière la lune. Elle dit qu'il ne faut pas se tromper."],
+			["petite", "Moi, je me trompe tout le temps ! C'est comme ça que je trouve."]])
+		Jeu.faire("petite")
+	elif not Jeu.fait("chapitre4"): await dit([["petite", "Le blanc est tout là-haut. Il y a un cauchemar qui dort devant. Si tu cours vite, il ne t'attrape pas !"], ["petite", "Et compte bien les moutons. Sept, sans poser le pied. Moi, je m'endors toujours à cinq."]])
+	else: await dit([["petite", "Tu l'as vue ? Dis-lui que mon bonhomme est toujours là. Elle comprendra."]])
+	_fin()
+	monde.cam.derriere()
+
+func cauchemar_fini() -> void:
+	if Jeu.fait("chapitre4"): return
+	_debut()
+	await attend(1.2)
+	Jeu.couper_musique(0.8)
+	var r: Array = monde.infos["vues"]["blanc"]
+	vol(vue(_v(r[0]), _v(r[1])), vue(_v(r[2]), _v(r[3])), 9.0)
+	await attend(2.4)
+	await dit([["plume", "Le grand blanc. C'était ça... Une toile. Une toile vide."], ["voix", "Dans ma tête, il est parfait."], ["voix", "Et chaque fois que je pose le pinceau, il l'est un peu moins. Alors j'efface. J'efface, et j'efface..."],
+		["plume", "Garance ? On ne t'en veut pas, tu sais. Reviens !"], ["voix", "Si vous saviez tout ce que j'ai effacé. Des villes entières. Je ne me souviens même plus de leurs noms."], ["plume", "Elle a peur. Ocre, elle n'a pas été enlevée, elle n'est pas perdue. Elle a juste... peur."]])
+	Jeu.faire("chapitre4")
+	await monde.ui.cartes(["Fin du quatrième chapitre", "Elle se souvient d'une ville dont elle a perdu le nom. C'est là qu'il faut aller la chercher."], true)
+	Jeu.musique(monde.air())
+	_fin()
+	monde.cam.derriere()
+
+func _lilas() -> void:
+	if not Jeu.fait("lilas"):
+		Jeu.faire("lilas")
+		await dit([["lilas", "...treize ! Où en étais-je ? Ah, l'ourlet. Tiens, il fait jour ?"], ["lilas", "Oh, tu as du violet ! Alors tu vois les ombres. Un bon tailleur coud toujours l'ombre avec l'habit, tu sais. Sinon, elle bâille."],
+			["lilas", "Garance venait souvent me voir, avant. Elle regardait mes coutures. « Et si on voit le point de travers ? » Je lui disais : c'est à ça qu'on reconnaît la main."]])
+	else: await dit([["lilas", "Une ombre bien cousue, ça passe partout. Sous les portes, entre les barreaux... Reste accroupi, avec du violet, et laisse-toi aller."]])

@@ -7,6 +7,6 @@ python3 outils/bourg.py
 python3 outils/jardin.py
 python3 outils/interieurs.py
 python3 outils/vallee.py
-for l in collines mine fete; do python3 outils/$l.py; done
+for l in collines mine fete coulisses reve; do python3 outils/$l.py; done
 "$1" --headless --path . --import > /dev/null
 "$1" --headless --path . -s outils/lods.gd

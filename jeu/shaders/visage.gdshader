@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled;
 #include "couleurs.gdshaderinc"
 // Un visage dessiné : yeux, sourcils, bouche et joues, en mètres sur la peau.
+uniform float doux = 0.0;          // les ombres restent claires sur les visages et les habits
 uniform float vivant = 0.0;
 uniform vec2 taille = vec2(0.40, 0.335);       // du masque
 uniform vec2 oeil = vec2(0.085, -0.002);       // position de l'oeil gauche depuis le centre
@@ -86,7 +87,7 @@ void fragment() {
 void light() {
 	float nl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
 	float o = LIGHT_IS_DIRECTIONAL ? ATTENUATION : 1.0;
-	float t = min(smoothstep(0.40, 0.62, nl), o);
+	float t = mix(LIGHT_IS_DIRECTIONAL ? doux : 0.0, 1.0, min(smoothstep(0.40, 0.62, nl), o));
 	float dem = smoothstep(0.30, 0.50, nl) * (1.0 - smoothstep(0.50, 0.70, nl)) * o * (1.0 - crayon);
 	DIFFUSE_LIGHT += (LIGHT_COLOR * t + vec3(0.62, 0.20, 0.10) * dem * 0.55 * LIGHT_COLOR) * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * hachures(FRAGCOORD.xy, t, crayon) / PI;
 }

@@ -35,13 +35,15 @@ const REBOND_VERT_HAUT := 26.5          # ~9,4 m
 const REBOND_VERT_PILON := 30.0         # ~12 m
 const PLANE_CHUTE := 2.6                # accroché à Plume : on descend tout doucement
 const PLANE_V := 9.0
+const OMBRE_V := 8.4                    # couché dans son ombre : il file sous les rideaux et à travers les grilles
+const COUT_OMBRE := 0.35               # peinture par mètre
 const GLISSE_MUR := 4.5                # vitesse de chute, collé contre un mur
 # --- tolérances
 const COYOTE := 0.10
 const TAMPON := 0.14
 const ENCHAINE := 0.24                 # délai au sol pour enchaîner double et triple saut
 
-enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE }
+enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE }
 
 var etat := E.AIR
 var t := 0.0                           # temps passé dans l'état
@@ -69,8 +71,14 @@ var _trait := Vector3.INF
 var _glisse_bleu := 0.0
 var invincible := 0.0
 var plane := false                     # accroché à Plume
+var ombre: Node3D                      # la flaque d'ombre où il se couche
+var _forme := CapsuleShape3D.new()
+var _coll := CollisionShape3D.new()
+var _passe := 0.0                      # il vient de tomber à travers une grille
+var _fait := 0.0
 var lierre: Node3D                     # la treille qu'il escalade
 var niveau: Node3D
+var pesanteur := 1.0                   # plus légère dans le rêve
 var cam: Node3D
 var modele: Node3D
 var controle := true                   # faux : dialogue, menu
@@ -94,17 +102,18 @@ var haut_max := 0.0                    # (essais) point le plus haut du dernier 
 func _ready() -> void:
 	add_to_group("heros")
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 9                          # (8 : les rideaux et les grilles, que son ombre traverse)
 	floor_max_angle = deg_to_rad(51)            # (les toits à deux pentes se grimpent)
 	floor_snap_length = 0.45
 	safe_margin = 0.02
-	var c := CollisionShape3D.new()
-	var f := CapsuleShape3D.new()
-	f.radius = 0.34
-	f.height = 1.5
-	c.shape = f
-	c.position.y = 0.75
-	add_child(c)
+	_forme.radius = 0.34
+	_forme.height = 1.5
+	_coll.shape = _forme
+	_coll.position.y = 0.75
+	add_child(_coll)
+	ombre = load("res://scripts/ombre.gd").new()
+	add_child(ombre)
+	ombre.visible = false
 	modele = load("res://scripts/heros_modele.gd").new()
 	add_child(modele)
 
@@ -124,9 +133,9 @@ func puits() -> int: return 6 + int(Jeu.partie["achats"].get("palette", 0))
 func palette_pleine() -> float: return puits() * PUITS
 func remplir() -> void: peinture = palette_pleine()
 
-func changer_couleur() -> void:
+func changer_couleur(sens := 1) -> void:
 	var c: Array = Jeu.couleurs_a_soi()
-	couleur = c[(c.find(couleur) + 1) % c.size()]
+	couleur = c[posmod(c.find(couleur) + sens, c.size())]
 	Jeu.son("menu", 1.2)
 	Jeu.compte_change.emit()
 
@@ -134,6 +143,7 @@ func changer_couleur() -> void:
 func _peindre(_dt: float) -> void:
 	if not Jeu.couleurs_a_soi().has(couleur): couleur = "ocre"
 	if _appui("couleur"): changer_couleur()
+	elif _appui("couleur_avant"): changer_couleur(-1)
 	peint = false
 	if niveau == null or etat not in [E.SOL, E.BAS, E.GLISSE]:
 		_trait = Vector3.INF
@@ -176,8 +186,8 @@ func _peindre(_dt: float) -> void:
 	var pas := 0.42 if _trait == Vector3.INF else minf(1.0, _trait.distance_to(global_position))
 	if not depense(pas * COUT_METRE): peint = false; return
 	_trait = global_position
-	niveau.trace.poser(global_position, couleur, 1.5 if Jeu.partie["achats"].has("brosse") else 0.95)
-	if randf() < 0.5: Formes.particules(get_parent(), global_position - avant() * 0.4, couleur_vive(), 3, 2.0, 0.07, 0.35)
+	niveau.trace.poser(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 1.5 if Jeu.partie["achats"].has("brosse") else 0.95)
+	if randf() < 0.5: Formes.particules(get_parent(), modele.pointe(), couleur_vive(), 4, 2.6, 0.07, 0.35)
 	Jeu.son("peinture", randf_range(0.9, 1.15), 0.5)
 var _attend_relache := false
 var _tenait := false
@@ -207,6 +217,7 @@ func chose_devant() -> Node3D:
 func vol_possible() -> bool: return Jeu.fait("nuit") and Jeu.partie["pigments"].has("rouge")
 
 func _va(e: int) -> void:
+	if etat == E.OMBRE and e != E.OMBRE: _ombre_fin()
 	etat = e
 	if e != E.AIR: plane = false
 	t = 0.0
@@ -227,6 +238,8 @@ func _physics_process(dt: float) -> void:
 	_tampon = TAMPON if _appui("saut") else maxf(0.0, _tampon - dt)
 	_mur_t = maxf(0.0, _mur_t - dt)
 	_raide = maxf(0.0, _raide - dt)
+	_passe = maxf(0.0, _passe - dt)
+	collision_mask = 1 if etat == E.OMBRE or _passe > 0.0 else 9
 	var dir := _voulu()
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
 	if eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE]:       # (en train de sauter hors de l'eau : on le laisse partir)
@@ -249,6 +262,7 @@ func _physics_process(dt: float) -> void:
 		E.BLESSE: _blesse(dt)
 		E.FIGE: _fige(dt)
 		E.GRIMPE: _grimpe(dt, dir)
+		E.OMBRE: _ombre(dt, dir)
 	_coup(dt)
 	_t_sec = maxf(0.0, _t_sec - dt)
 	_peindre(dt)
@@ -320,6 +334,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 	_pas += v * dt
 	if _pas > 1.9:
 		_pas = 0.0
+		if v > 7.5: Formes.particules(get_parent(), global_position - avant() * 0.3, Color(0.96, 0.92, 0.84), 2, 1.6, 0.08, 0.3)
 		Jeu.son(niveau.pas_sous(global_position) if niveau else "pas", randf_range(0.9, 1.1), 0.6)
 	_monter_marche(dt)
 	_avance(avant() * v + Vector3(0, -2.0, 0))
@@ -368,6 +383,9 @@ func _saute(vitesse: float, h: Vector3, nom: String, coupable: bool) -> void:
 
 func _bas(dt: float, dir: Vector3) -> void:
 	v = move_toward(v, 0.0, 13.0 * dt)
+	if t > 0.2 and v < 4.5 and ombre_possible():
+		_ombre_debut()
+		return
 	if dir.length() > 0.3 and v < 1.6:
 		cap = rotate_toward(cap, atan2(dir.x, dir.z), 7.0 * dt)
 		v = 1.6
@@ -385,6 +403,64 @@ func _bas(dt: float, dir: Vector3) -> void:
 		vh = avant() * v; vy = 0.0; figure = "tombe"; _coyote = COYOTE
 		_va(E.AIR)
 	elif not _tenu("bas"): _va(E.SOL)
+
+# --- le violet : accroupi, il se couche dans son ombre
+func ombre_possible() -> bool:
+	return Jeu.fait("nuit") and Jeu.partie["pigments"].has("violet") and (couleur == "violet" or niveau and niveau.trace.ici(global_position) == "violet")
+
+func _ombre_debut() -> void:
+	_va(E.OMBRE)
+	_forme.height = 0.70
+	_coll.position.y = 0.36
+	collision_mask = 1
+	modele.visible = false
+	ombre.sort()
+	_fait = 0.0
+	Jeu.son("ombre")
+	Formes.particules(get_parent(), global_position, Color("5a3a9a"), 14, 4.0, 0.12)
+	if niveau: niveau.trace.poser(global_position, "violet", 0.8)
+
+func _ombre_fin() -> void:
+	_forme.height = 1.5
+	_coll.position.y = 0.75
+	modele.visible = true
+	ombre.visible = false
+	Formes.particules(get_parent(), global_position, Color("5a3a9a"), 14, 5.0, 0.12)
+
+# y a-t-il la place de se relever ?
+func debout_possible() -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var f := CapsuleShape3D.new()
+	f.radius = 0.30; f.height = 1.36
+	q.shape = f
+	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 0.84)
+	q.collision_mask = 9
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+func _ombre(dt: float, dir: Vector3) -> void:
+	if dir.length() > 0.05: cap = rotate_toward(cap, atan2(dir.x, dir.z), 14.0 * dt)
+	v = move_toward(v, minf(1.0, dir.length()) * OMBRE_V, 42.0 * dt)
+	if t > 0.12 and (_tampon > 0.0 or not _tenu("bas")) and debout_possible():
+		if _tampon > 0.0:                                   # il jaillit
+			rang = 0
+			_saute(SAUT_ARRIERE, avant() * v * 0.7, "haut", false)
+			Jeu.son("saut3", 0.9)
+		else:
+			t_sol = 9.0
+			_va(E.SOL)
+		return
+	_fait += v * dt
+	if _fait > 0.6:
+		_fait = 0.0
+		if peinture - 0.6 * COUT_OMBRE > PUITS: peinture -= 0.6 * COUT_OMBRE
+		if niveau: niveau.trace.poser(global_position, "violet", 0.75)
+		Jeu.son("peinture", 0.7, 0.35)
+	_avance(avant() * v + Vector3(0, -3.0, 0))
+	if not is_on_floor():
+		vh = avant() * v; vy = -2.0; figure = "tombe"; _coyote = 0.0
+		_va(E.AIR)
+		_passe = 0.45
+		collision_mask = 1
 
 # ------------------------------------------------------------------- en l'air
 func _air(dt: float, dir: Vector3) -> void:
@@ -409,7 +485,7 @@ func _air(dt: float, dir: Vector3) -> void:
 	if figure in ["saut", "double", "tombe", "mur", "roulade", "haut"] and _raide <= 0.0 and dir.length() > 0.2:
 		cap = rotate_toward(cap, atan2(dir.x, dir.z), 6.0 * dt)
 	var g := G_LONG if long else (G_TOMBE if vy < 0 else (G_LACHE if _coupable and not _tenu("saut") else G_MONTE))
-	vy = maxf(vy - g * dt, -CHUTE_MAX)
+	vy = maxf(vy - g * pesanteur * dt, -CHUTE_MAX * pesanteur)
 	# contre un mur : on freine la chute, et on peut rebondir
 	_colle = _mur_t > 0.12 and vy < 0 and dir.dot(_mur_n) < -0.25 and figure != "long"
 	if _colle: vy = maxf(vy, -GLISSE_MUR)
@@ -460,7 +536,7 @@ func _planer(dt: float, dir: Vector3) -> void:
 			figure = "plane"
 			_tampon = 0.0
 			_coupable = false
-			Jeu.son("elan", 0.7)
+			Jeu.son("plane")
 		return
 	if not _tenu("saut"):
 		plane = false
@@ -714,7 +790,7 @@ func rebond() -> void:                                    # sur la tête d'un en
 	rang = 0
 
 func blesser(depuis: Vector3, force := 1) -> bool:
-	if invincible > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON]: return false
+	if invincible > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
 	peinture = maxf(0.0, peinture - force * PUITS)
 	Jeu.compte_change.emit()
 	Jeu.son("mal")

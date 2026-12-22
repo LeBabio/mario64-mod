@@ -22,18 +22,18 @@ var _fond: AudioStreamPlayer              # l'ambiance du lieu, en boucle
 # les sons : un .ogg (outils/bruitages.py), parfois en plusieurs variantes (nom_1, nom_2...), sinon le .wav de outils/composer_sons.py
 const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch", "mal", "plouf", "miroir", "toile", "menu",
 	"parle", "vent", "pigment", "porte", "tic", "feuille", "pousse", "feu"]
-const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete"]
-const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans"]
+const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve"]
+const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
 const REPLI := {"pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon",
-	"soufflet": "elan", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir"}
+	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir"}
 var _onde: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	vite = args.has("--essais")
-	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure")
+	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule")
 	_commandes()
 	if not essais: charger()
 	for f in SONS + MUSIQUES + AMBIANCES: _sons[f] = _variantes(f)
@@ -53,19 +53,19 @@ func _ready() -> void:
 func _commandes() -> void:
 	var t := {
 		"avant": [KEY_W, KEY_UP], "arriere": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT],
-		"saut": [KEY_SPACE], "coup": [KEY_J], "bas": [KEY_SHIFT, KEY_CTRL], "parler": [KEY_E, KEY_ENTER], "peindre": [KEY_K], "couleur": [KEY_C, KEY_TAB],
+		"saut": [KEY_SPACE], "coup": [KEY_J], "bas": [KEY_SHIFT, KEY_CTRL], "parler": [KEY_E, KEY_ENTER], "peindre": [KEY_K], "couleur": [KEY_C], "couleur_avant": [KEY_TAB, KEY_X],
 		"recentrer": [KEY_R], "pause": [KEY_ESCAPE], "aide": [KEY_F1],
 	}
 	var b := {
 		"saut": [JOY_BUTTON_A], "coup": [JOY_BUTTON_X, JOY_BUTTON_B], "parler": [JOY_BUTTON_Y],
-		"couleur": [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_STICK], "bas": [JOY_BUTTON_LEFT_SHOULDER], "recentrer": [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
+		"couleur": [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_STICK], "couleur_avant": [JOY_BUTTON_DPAD_LEFT], "bas": [JOY_BUTTON_LEFT_SHOULDER], "recentrer": [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
 		"pause": [JOY_BUTTON_START], "aide": [JOY_BUTTON_BACK],
 	}
 	var axes := {
 		"avant": [JOY_AXIS_LEFT_Y, -1.0], "arriere": [JOY_AXIS_LEFT_Y, 1.0], "gauche": [JOY_AXIS_LEFT_X, -1.0], "droite": [JOY_AXIS_LEFT_X, 1.0],
 		"cam_haut": [JOY_AXIS_RIGHT_Y, -1.0], "cam_bas": [JOY_AXIS_RIGHT_Y, 1.0], "cam_gauche": [JOY_AXIS_RIGHT_X, -1.0], "cam_droite": [JOY_AXIS_RIGHT_X, 1.0],
 	}
-	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "pause", "aide", "peindre", "couleur",
+	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "pause", "aide", "peindre", "couleur", "couleur_avant",
 			"cam_haut", "cam_bas", "cam_gauche", "cam_droite"]:
 		InputMap.add_action(a, 0.2)
 		for k in t.get(a, []):

@@ -33,8 +33,22 @@ vec4 matiere(vec2 uv, vec3 pos, vec3 nor) {
 void fragment() {
 	vec4 m = matiere(UV, pm, nm);
 	if (sol) {                       // de près, le trait reste net même si l'image est étirée
+		float pres = 1.0 - smoothstep(20.0, 32.0, length(VERTEX));
+		if (pres > 0.0 && par_uv) {
+			vec4 o; vec2 g;
+			lisse_poids(UV, vec2(textureSize(image, 0)), o, g);
+			vec4 b = mix(mix(textureLod(image, o.xy, 0.0), textureLod(image, o.zy, 0.0), g.x),
+				mix(textureLod(image, o.xw, 0.0), textureLod(image, o.zw, 0.0), g.x), g.y);
+			m = mix(m, b, pres);
+		}
 		m.rgb = pow(m.rgb, vec3(2.2));
-		m.a = smoothstep(0.30, 0.78, m.a);
+		m.a = smoothstep(0.42, 0.72, m.a);
+		// de près : des touches de pinceau et du grain, pour que le sol ne soit pas flou
+		float fin = 1.0 - smoothstep(9.0, 22.0, length(VERTEX));
+		if (fin > 0.0) {
+			float t = bruit(pm.xz * vec2(3.0, 9.0)) * 0.5 + bruit(pm.zx * vec2(7.0, 23.0) + 5.0) * 0.3 + bruit(pm.xz * 41.0) * 0.2;
+			m.rgb *= mix(1.0, 0.78 + 0.44 * t, fin);
+		}
 	}
 	if (falaise) {
 		float r = 1.0 - smoothstep(0.60, 0.72, normalize(nm).y + 0.22 * (bruit(pm.xz * 0.9 + pm.y * 0.7) - 0.5));

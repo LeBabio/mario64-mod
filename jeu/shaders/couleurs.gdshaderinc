@@ -72,20 +72,35 @@ vec2 couleur_ici(vec3 c, vec3 pm) {
 	}
 	return vec2(clamp(s, 0.0, 1.0), bord);
 }
+// une image étirée, sans marches d'escalier : quatre lectures qui en valent seize (B-spline)
+void lisse_poids(vec2 uv, vec2 ts, out vec4 o, out vec2 g) {
+	vec2 p = uv * ts - 0.5, f = fract(p);
+	p = floor(p);
+	vec2 q = 1.0 - f, w0 = q * q * q / 6.0, w3 = f * f * f / 6.0;
+	vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w2 = 1.0 - w0 - w1 - w3;
+	g = w2 + w3;
+	o = vec4((p - 0.5 + w1 / (w0 + w1)) / ts, (p + 1.5 + w3 / g) / ts);
+}
 // la peinture d'Ocre. Une couleur grise dans la carte, c'est l'ocre : elle rend aux choses leur vraie couleur.
 void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 	if (carte_cadre.z <= carte_cadre.x || n.y < 0.25) return;
 	vec2 u = (pm.xz - carte_cadre.xy) / (carte_cadre.zw - carte_cadre.xy);
 	if (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return;
 	vec4 t = texture(carte_teinte, u);
-	float f = smoothstep(0.30, 0.55, t.a + 0.20 * (bruit(pm.xz * 4.0) - 0.5));
+	if (t.a <= 0.02) return;
+	vec4 o; vec2 g;
+	lisse_poids(u, vec2(textureSize(carte_teinte, 0)), o, g);
+	vec4 b = mix(mix(textureLod(carte_teinte, o.xy, 0.0), textureLod(carte_teinte, o.zy, 0.0), g.x),
+		mix(textureLod(carte_teinte, o.xw, 0.0), textureLod(carte_teinte, o.zw, 0.0), g.x), g.y);
+	t = vec4(b.rgb / max(b.a, 0.02) * b.a + t.rgb * (1.0 - b.a), b.a);
+	float f = smoothstep(0.38, 0.46, t.a + 0.16 * (bruit(pm.xz * 2.6) - 0.5) + 0.07 * (bruit(pm.xz * 9.0) - 0.5));
 	if (f <= 0.0) return;
 	float y = texture(carte_haut, u).r * 100.0 - 30.0;
 	f *= 1.0 - smoothstep(0.9, 1.3, abs(pm.y - y));
 	float mx = max(t.r, max(t.g, t.b)), mn = min(t.r, min(t.g, t.b));
 	float k = smoothstep(0.12, 0.35, (mx - mn) / max(mx, 0.01));
-	float bord = f * (1.0 - smoothstep(0.55, 0.85, t.a));
-	vec3 coul = pow(t.rgb, vec3(2.2)) * (0.90 + 0.22 * bruit(pm.xz * vec2(2.0, 7.0))) * (1.0 - 0.18 * bord);
+	float bord = f * (1.0 - smoothstep(0.50, 0.62, t.a));
+	vec3 coul = pow(t.rgb, vec3(2.2)) * (0.90 + 0.22 * bruit(pm.xz * vec2(2.0, 7.0))) * (1.0 - 0.26 * bord);
 	c = mix(c, mix(coul, coul * (0.45 + 1.1 * dot(c, vec3(0.35, 0.5, 0.15))), 0.35), f * k * 0.90);
 	s.x = max(s.x, f);
 	s.y += f * k * 0.16 * step(0.55, t.g) * step(t.b, 0.4);      // le jaune éclaire un peu

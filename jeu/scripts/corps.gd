@@ -34,6 +34,7 @@ var sk := Skeleton3D.new()
 var os := {}
 var matieres: Array[ShaderMaterial] = []
 var visage: ShaderMaterial
+var poils: ShaderMaterial          # la touffe d'un pinceau : elle prend la couleur choisie
 var vivant := false
 var clin := 2.0
 var parle := 0.0
@@ -136,12 +137,14 @@ func _ready() -> void:
 				mat.set_shader_parameter("par_sommet", true)
 				if d["matieres"][i] in ["metal", "encre"]: mat.set_shader_parameter("brillant", 0.9)
 				match d["matieres"][i]:
-					"poils": mat.set_shader_parameter("lueur", 0.15)
+					"poils": mat.set_shader_parameter("lueur", 0.15); mat.set_shader_parameter("teinte", Color("e2492f")); poils = mat
 					"lampe": mat.set_shader_parameter("lueur", 1.6)
 					"feuilles": mat.set_shader_parameter("feuillage", 1.0)
+					"cheveux": mat.set_shader_parameter("meches", 1.0)
 				if d["matieres"][i] == "teinte": mat.set_shader_parameter("teinte", teinte)
 				if d["matieres"][i] != "lampe": mat.next_pass = trait_
 		mat.set_shader_parameter("vivant", 1.0 if vivant else 0.0)
+		mat.set_shader_parameter("doux", 0.24)
 		mi.set_surface_override_material(i, mat)
 		matieres.append(mat)
 

@@ -4,17 +4,21 @@ render_mode specular_disabled;
 // Les personnages et les objets : aplats doux, ombre franche et chaude, liseré de lumière.
 uniform vec3 teinte : source_color = vec3(1.0);
 uniform bool par_sommet = false;
+uniform float doux = 0.0;          // les ombres restent claires sur les visages et les habits
 uniform float vivant = 0.0;       // 1 : garde toujours ses couleurs (Ocre, les éclats...)
 uniform float lueur = 0.0;
 uniform float clignote = 0.0;
 uniform float brillant = 0.0;
 uniform float feuillage = 0.0;
+uniform float meches = 0.0;        // des cheveux : des mèches, et un reflet en couronne
 uniform vec3 de[4];               // des teintes remplacées par d'autres : les tenues d'Ocre
 uniform vec3 en[4];
 uniform int echanges = 0;
 varying vec3 pm;
+varying vec3 pl;
 varying float crayon;
 void vertex() {
+	pl = VERTEX;
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
@@ -24,6 +28,13 @@ void fragment() {
 		vec3 q = pm * 3.1;
 		float b = bruit(q.xy + q.z * 0.7) * 0.5 + bruit(q.zy * 2.3 + q.x) * 0.5;
 		c *= mix(vec3(0.74, 0.84, 0.92), vec3(1.22, 1.13, 0.86), smoothstep(0.30, 0.70, b));
+	}
+	if (meches > 0.5) {
+		float a = atan(pl.x, pl.z);
+		float b = bruit(vec2(a * 9.0, pl.y * 2.2)) * 0.6 + bruit(vec2(a * 21.0 + 7.0, pl.y * 3.0)) * 0.4;
+		c *= 0.72 + 0.62 * b;
+		float ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y + (b - 0.5) * 0.55;
+		c = mix(c, vec3(0.86, 0.50, 0.26), smoothstep(0.10, 0.20, ny) * (1.0 - smoothstep(0.34, 0.44, ny)) * 0.55);
 	}
 	vec2 s = vivant > 0.5 ? vec2(1.0, 0.0) : couleur_ici(c, pm);
 	crayon = 1.0 - s.x;
@@ -37,7 +48,7 @@ void fragment() {
 void light() {
 	float nl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
 	float o = mix(0.0, 1.0, ATTENUATION);
-	float t = min(smoothstep(0.40, 0.62, nl), LIGHT_IS_DIRECTIONAL ? o : 1.0);
+	float t = mix(LIGHT_IS_DIRECTIONAL ? doux : 0.0, 1.0, min(smoothstep(0.40, 0.62, nl), LIGHT_IS_DIRECTIONAL ? o : 1.0));
 	float dem = smoothstep(0.30, 0.50, nl) * (1.0 - smoothstep(0.50, 0.70, nl)) * o * (1.0 - crayon);
 	float att = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
 	DIFFUSE_LIGHT += (LIGHT_COLOR * t + vec3(0.62, 0.20, 0.10) * dem * 0.55 * LIGHT_COLOR) * att * hachures(FRAGCOORD.xy, t, crayon) / PI;

@@ -18,6 +18,9 @@ func _ready() -> void:
 		await captures(args.slice(args.find("--captures") + 1))
 		get_tree().quit()
 		return
+	if args.has("--pellicule"):
+		await pellicule(args.slice(args.find("--pellicule") + 1))
+		return
 	if args.has("--mesure"):
 		printerr("mesure ", Time.get_ticks_msec())
 		await mesure(args[args.find("--mesure") + 1])
@@ -69,7 +72,7 @@ func tape(a: String, n := 3) -> void:
 	Input.action_release(a)
 func pose(p: Vector3, angle := PI) -> void:
 	va(Vector3.ZERO)
-	for a in ["saut", "bas", "coup", "parler", "peindre", "couleur"]: Input.action_release(a)
+	for a in ["saut", "bas", "coup", "parler", "peindre", "couleur", "couleur_avant"]: Input.action_release(a)
 	h.placer(p, angle)
 	h.remplir()
 	h.invincible = 0.0
@@ -1136,6 +1139,168 @@ func g_retours() -> void:                       # les nouveaux passages des anci
 	await tape("saut", 30); va(Vector3.ZERO); await images(200)
 	verifie("bourg : le chapeau de la Galerie", Jeu.a("eclats", "bourg", 6), h.global_position)
 
+# ------------------------------------------------------------------ chapitre 4
+# se coucher dans son ombre, et avancer vers p
+func rampe_vers(p: Vector3, maxi := 200) -> bool:
+	h.couleur = "violet"
+	Input.action_press("bas"); await images(20)
+	var r := h.etat == Heros.E.OMBRE
+	await cours(p, maxi, 0.4)
+	va(Vector3.ZERO); Input.action_release("bas"); await images(20)
+	return r
+
+func g_violet() -> void:                        # le pouvoir : l'ombre d'Ocre, et les ombres qui portent
+	await lieu("coulisses", "tout"); Jeu.partie["etapes"]["coulisses"] = 1; monde.charger("coulisses"); await images(6); sans_ennemis()
+	var r := objet(ObjetsV.Rideau, 0)
+	var f: Vector3 = r.global_basis.z
+	await pose(r.global_position + f * 2.4 + Vector3.UP * 0.3, atan2(-f.x, -f.z))
+	h.couleur = "violet"; va(-f); await images(60); va(Vector3.ZERO)
+	verifie("debout, le rideau arrête", f.dot(h.global_position - r.global_position) > 0.3, h.global_position)
+	var p0 := h.peinture
+	verifie("il se couche dans son ombre", await rampe_vers(r.global_position - f * 2.5), h.etat)
+	verifie("il est passé dessous", f.dot(h.global_position - r.global_position) < -1.0 and h.etat == Heros.E.SOL, [h.global_position, h.etat])
+	verifie("l'ombre coûte un peu de peinture", h.peinture < p0 and h.peinture > p0 - 2.0, p0 - h.peinture)
+	# il ne se relève pas sous un rideau ; sans violet, pas d'ombre
+	h.couleur = "bleu"; Input.action_press("bas"); await images(30); Input.action_release("bas")
+	verifie("sans violet, pas d'ombre", h.etat != Heros.E.OMBRE, h.etat); await images(10)
+	# une tache ne voit pas une ombre
+	monde.charger("coulisses"); await images(6)
+	var t: Node3D
+	for x in get_tree().get_nodes_in_group("taches"): if x.global_position.y > -1.0: t = x; break
+	await pose(t.global_position + Vector3(1.6, 0.3, 0)); h.couleur = "violet"; p0 = h.peinture
+	Input.action_press("bas"); await images(150)
+	verifie("les taches ne voient pas l'ombre", h.etat == Heros.E.OMBRE and h.peinture > p0 - 2.0, [h.peinture, p0]); Input.action_release("bas"); await images(5)
+	sans_ennemis()
+	# les plateformes d'ombre
+	var om := chemin("ombres")
+	h.couleur = "ocre"; await pose(om[1] + Vector3.UP * 0.6); h.couleur = "ocre"; await images(30)
+	verifie("sans violet, on passe au travers", h.global_position.y < om[1].y - 1.0, h.global_position)
+	h.couleur = "violet"; h.placer(om[1] + Vector3.UP * 0.6, 0.0); await images(30)
+	verifie("avec le violet, l'ombre porte", h.is_on_floor() and h.global_position.y > om[1].y - 0.3, h.global_position)
+	var n: String = h.couleur; await tape("couleur_avant"); await images(3); var m: String = h.couleur; await tape("couleur"); await images(3)
+	verifie("on change de couleur dans les deux sens", n == "violet" and m == "rouge" and h.couleur == "violet", [n, m, h.couleur])
+
+func g_coulisses() -> void:                     # l'arrivée, les trois projecteurs, l'ombre, le violet, la loge
+	await lieu("galerie", "rouge")
+	for x in ["chapitre2", "chapitre3", "blanc_bourg", "bourg_sauve", "fete", "mine"]: Jeu.partie["etapes"][x] = 1
+	Jeu.partie["eclats"] = {"jardin": range(6), "bourg": range(7), "collines": range(6), "mine": range(5)}
+	monde.charger("galerie"); await images(6)
+	await toile_vers("coulisses")
+	verifie("arrivée dans les Coulisses", Jeu.fait("coulisses") and h.etat == Heros.E.SOL and h.controle, h.global_position)
+	sans_ennemis()
+	# le château : le lierre
+	await grimpe(objet(ObjetsC.Lierre), 7.6)
+	verifie("en haut du château", h.global_position.y > 7.7, h.global_position)
+	await _projecteur(0)
+	# l'échafaudage : l'air chaud, en planant
+	var b := objet(ObjetsC.Brasero); var v := chemin("vol")
+	await allume(b); await plane_vers(b, v[1], 15.0)
+	verifie("posé sur l'échafaudage", h.global_position.distance_to(v[1]) < 3.0, [h.global_position, v[1]])
+	await _projecteur(1)
+	# la montagne : de crête en crête
+	var c := chemin("montagne")
+	await pose(Vector3(c[0].x, 0.3, c[0].z + 4.0), PI)
+	await suit("la montagne : la première crête", c.slice(0, 1))
+	for k in c.size() - 1:                       # on marche le long de la crête jusqu'au creux de la suivante
+		await cours(Vector3(c[k + 1].x, 0, c[k].z), 300, 0.4); va(Vector3.ZERO); await images(8)
+		await suit("la montagne : crête %d" % (k + 2), [c[k + 1]])
+	await _projecteur(2)
+	await scene_finie(2500)
+	verifie("l'ombre de Garance", Jeu.fait("ombre_vue") and h.controle)
+	var p := objet(Objets.Pigment)
+	await images(10); verifie("le pigment violet apparaît", p.actif)
+	h.placer(p.global_position - Vector3.UP * 0.5, 0.0); await images(10); await scene_finie(2500)
+	verifie("le violet est revenu", Jeu.pigment("violet") and h.controle and h.couleur == "violet", [Jeu._pal, h.couleur])
+	# la loge, et le lit
+	var l := objet(ObjetsV.Lit); var r := objet(ObjetsV.Rideau, 0); var f: Vector3 = r.global_basis.z
+	await pose(r.global_position + f * 2.4 + Vector3.UP * 0.3, atan2(-f.x, -f.z))
+	await rampe_vers(r.global_position - f * 2.6)
+	await cours(l.global_position + f * 1.6, 200, 0.6); va(Vector3.ZERO); await images(10)
+	verifie("dans la loge", h.global_position.distance_to(l.global_position) < 2.6, h.global_position)
+	await tape("parler"); await images(10); await scene_finie(2500)
+	verifie("le lit mène au rêve", monde.nom == "reve", monde.nom)
+func _projecteur(i: int) -> void:
+	var p: Node3D
+	for x in monde.lieu.get_children(): if x is ObjetsV.Projecteur and int(x.o["id"]) == i: p = x
+	var d := h.global_position - p.global_position; d.y = 0.0
+	await cours(p.global_position + d.normalized() * 1.3, 150, 0.4)
+	va(Vector3.ZERO); await images(20)
+	for k in 40:                                 # (il se tourne vers lui)
+		vers(p.global_position, 0.4); await images(1)
+		if h.avant().dot((p.global_position - h.global_position).normalized()) > 0.8: break
+	va(Vector3.ZERO); h.couleur = "jaune"; h.remplir(); await tape("peindre", 4); await images(20)
+	verifie("projecteur %d allumé" % i, Jeu.fait("projecteur_coulisses_%d" % i), [h.global_position, p.global_position, h.avant(), h.etat, h.peinture, h.controle, h.couleur, h.chose_devant(), Input.is_action_pressed("peindre")])
+
+func g_coulisses2() -> void:                    # les éclats
+	await lieu("coulisses", "tout")
+	for x in ["coulisses", "ombre_vue"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("coulisses"); await images(6); sans_ennemis()
+	# l'arbre de carton
+	var a := chemin("arbre")
+	await pose(Vector3(a[0].x, 0.3, a[0].z + 3.0), PI)
+	await suit("l'arbre de carton", a); await cours(eclat(0), 60, 0.3); va(Vector3.ZERO); await images(200)
+	verifie("éclat de la cime", Jeu.a("eclats", "coulisses", 0), h.global_position)
+	# les ombres, jusqu'au lustre
+	var o := chemin("ombres")
+	await pose(o[0] + Vector3.UP * 0.3); h.couleur = "violet"
+	await suit("les ombres", o.slice(1)); await cours(eclat(2), 60, 0.3); va(Vector3.ZERO); await images(200)
+	verifie("éclat du lustre", Jeu.a("eclats", "coulisses", 2), h.global_position)
+	# l'air chaud, jusqu'à la nacelle du décorateur
+	var b := objet(ObjetsC.Brasero); var v := chemin("vol")
+	await allume(b); await plane_vers(b, v[2], 16.5); await cours(eclat(6), 60, 0.3); va(Vector3.ZERO); await images(200)
+	verifie("éclat de la nacelle", Jeu.a("eclats", "coulisses", 6), h.global_position)
+	# les trois leviers, puis le ciel
+	for i in 3:
+		var l := objet(ObjetsV.Levier, i)
+		var d0 := Vector3(-0.75, 0.3, 0.6) if i == 2 else Vector3(0.0, 0.3, 1.0)
+		await pose(l.global_position + d0, atan2(-d0.x, -d0.z)); await tape("coup"); await images(20)
+		verifie("levier %d" % i, l.tire, h.global_position)
+	await images(40)
+	var c := chemin("cintres")
+	await pose(Vector3(c[0].x + 4.0, 0.3, c[0].z), -PI / 2)
+	await suit("les cintres", c); await cours(eclat(1), 80, 0.3); va(Vector3.ZERO); await images(200)
+	verifie("éclat du grand nuage", Jeu.a("eclats", "coulisses", 1), h.global_position)
+
+func g_coulisses3() -> void:                    # les dessous, les mots
+	await lieu("coulisses", "tout")
+	for x in ["coulisses", "ombre_vue"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("coulisses"); await images(6); sans_ennemis()
+	var g := objet(ObjetsV.Grille)
+	await pose(g.global_position + Vector3(0, 0.4, 3.0), PI)
+	h.couleur = "violet"; va(Vector3.ZERO); await cours(g.global_position, 100, 0.4); va(Vector3.ZERO); await images(20)
+	verifie("la grille porte Ocre debout", h.global_position.y > 0.8, h.global_position)
+	Input.action_press("bas"); await images(60); Input.action_release("bas"); await images(60)
+	verifie("son ombre tombe entre les barreaux", h.global_position.y < -6.0 and h.etat == Heros.E.SOL, [h.global_position, h.etat])
+	verifie("à travers la grille du fond", await rampe_vers(Vector3(0, -7, -1.2)) and h.global_position.z < 0.4, h.global_position)
+	# le socle, par une ombre
+	var e := eclat(3)
+	await suit("le socle", [Vector3(-4.2, -4.7, -1.0), Vector3(e.x, e.y - 1.35, e.z)]); await images(200)
+	verifie("éclat des dessous", Jeu.a("eclats", "coulisses", 3), h.global_position)
+	# derrière le rideau : le monte-charge
+	await pose(Vector3(3.0, -6.7, -3.0), PI); await rampe_vers(Vector3(3.0, -7, -8.4))
+	verifie("sous le rideau du fond", h.global_position.z < -6.0, h.global_position)
+	var n := objet(ObjetsC.Nacelle)
+	for i in 900:
+		await images(1)
+		if n.global_position.y < -6.8: break
+	await cours(n.global_position, 120, 0.4); va(Vector3.ZERO)
+	for i in 900:
+		await images(1)
+		if h.global_position.y > 0.8: break
+	verifie("le monte-charge remonte sur la scène", h.global_position.y > 0.8, h.global_position)
+	# les mots
+	for i in 4:
+		var m := objet(ObjetsV.Mot, i)
+		await pose(m.global_position + m.global_basis.z * 1.3 + Vector3.UP * 0.3); h.couleur = "violet"; await images(30)
+		await tape("parler"); await images(4); await scene_finie()
+	verifie("les quatre mots", monde.histoire.mots() == 4, monde.histoire.mots())
+	await images(10); h.placer(eclat(4) - Vector3.UP * 1.0, 0.0); await images(200)
+	verifie("éclat des mots", Jeu.a("eclats", "coulisses", 4), h.global_position)
+	# les vermillons sont tous atteignables à vue ; les huit font apparaître l'éclat
+	var nb := 0
+	for x in monde.infos["objets"]: if x["genre"] == "vermillon": nb += 1
+	verifie("huit vermillons", nb == 8, nb)
+
 func g_pouvoirs() -> void:                      # le vert et le rouge
 	await lieu("vallee", "vert"); sans_ennemis(); await images(10)
 	await pose(Vector3(12, 8, 58)); await images(30); h.couleur = "vert"
@@ -1338,7 +1503,7 @@ func demo_rouge() -> void:
 	va(-n); await images(16); va(Vector3.ZERO); h.couleur = "rouge"; await tape("peindre", 4); await images(110)
 	Jeu.partie["etapes"]["bourg_sauve"] = 1; Jeu.partie["etapes"].erase("fete"); monde.charger("fete"); await monde.histoire.arrivee_fete(); sans_ennemis()
 	var b := objet(ObjetsC.Brasero, 4); var v := chemin("vol")
-	await allume(b, Vector3(-1.7, 0.3, 0)); monde.cam.lacet = -1.2; monde.cam.tangage = -0.15; await images(10)
+	await allume(b); monde.cam.lacet = -1.2; monde.cam.tangage = -0.15; await images(10)
 	await plane_vers(b, v[0], 24.0); await images(20)
 	for k in 3: Jeu.partie["etapes"]["brasero_fete_%d" % k] = 1
 	await monde.histoire.feu_artifice()
@@ -1398,6 +1563,70 @@ func mesure(n: String) -> void:
 	await chrono.call("... ni halo")
 
 func _pres(de: Vector3, haut := 0.85) -> void: _oeil(h.global_position + de, h.global_position + Vector3(0, haut, 0))
+
+# des pellicules : chaque mouvement d'Ocre en plusieurs images, sur une même planche (pour juger les animations)
+func pellicule(args: Array) -> void:
+	var dossier: String = args[0]
+	var cote := Vector3(3.2, 0.5, 0.0); var face := Vector3(1.2, 0.5, 3.0)
+	var saut := func(n: int): Input.action_press("saut"); await images(n); Input.action_release("saut")
+	# nom : [préparation, images entre deux photos, d'où on regarde (dans son repère), ce qui se passe pendant]
+	var films := {
+		"repos": [func(): await images(40), 12, face, null],
+		"marche": [func(): va(PAS * 0.35); await images(50), 5, cote, null],
+		"course": [func(): va(PAS); await images(60), 3, cote, null],
+		"course_face": [func(): va(PAS); await images(60), 3, face, null],
+		"virage": [func(): va(PAS); await images(50); va(Vector3(1, 0, -0.4).normalized()), 3, Vector3(0.6, 1.2, -3.4), null],
+		"demi_tour": [func(): va(PAS); await images(60); va(-PAS), 4, cote, null],
+		"saut": [func(): va(PAS * 0.5); await images(20); Input.action_press("saut"), 6, cote, null],
+		"double": [func(): va(PAS); await images(20); await saut.call(16); await au_sol(); Input.action_press("saut"), 6, cote, null],
+		"atterrit": [func(): h.placer(h.global_position + Vector3.UP * 9.0, h.cap); h._va(Heros.E.AIR); h.figure = "tombe"; await images(36), 3, face, null],
+		"long": [func(): va(PAS); await images(50); Input.action_press("bas"); await images(1); Input.action_press("saut"), 5, cote, null],
+		"pilon": [func(): await saut.call(14); Input.action_press("bas"), 5, face, null],
+		"plongeon": [func(): va(PAS); await images(50); Input.action_press("coup"), 5, cote, null],
+		"coup": [func(): h.coup = 0.0; await images(20); Input.action_press("coup"), 2, face, null],
+		"coup2": [func(): await tape("coup", 2); await images(20); Input.action_press("coup"), 2, face, null],
+		"peint": [func(): h.couleur = "bleu"; Input.action_press("peindre"); va(PAS * 0.5); await images(30), 4, face, null],
+		"peint_vite": [func(): h.couleur = "rouge"; Input.action_press("peindre"); va(PAS); await images(50), 4, cote, null],
+		"peint_place": [func(): h.couleur = "jaune"; Input.action_press("peindre"); await images(20), 4, face, null],
+		"sort": [func(): h.couleur = "vert"; await images(20); Input.action_press("peindre"), 2, face, null],
+		"range": [func(): await tape("peindre", 8); await images(70), 5, Vector3(-1.5, 0.6, -2.8), null],
+		"eclat": [func(): h._va(Heros.E.FIGE), 6, face, null],
+		"baisse": [func(): Input.action_press("bas"); await images(20); va(PAS), 5, cote, null],
+		"jongle": [func(): h.modele._repos = 5.2, 9, face, null],
+		"beret": [func(): h.modele._repos = 10.2, 9, face, null],
+		"etire": [func(): h.modele._repos = 15.2, 9, face, null],
+		"assis": [func(): h.modele._repos = 27.0; await images(20), 12, face, null],
+		"plane": [func(): h.placer(h.global_position + Vector3.UP * 14.0, h.cap); h._va(Heros.E.AIR); h.figure = "plane"; h.plane = true; va(PAS), 8, face, null],
+		"nage": [func(): h.placer(Vector3(0, 0, 0), h.cap), 8, cote, null],
+		"blesse": [func(): h.blesser(h.global_position + h.avant()), 5, cote, null],
+	}
+	const L := 232; const H := 300; const N := 8
+	await lieu("jardin", "tout"); sans_ennemis()
+	monde.ui.visible = false; monde.plume.visible = false
+	for x in get_tree().get_nodes_in_group("herbes"): x.visible = false
+	get_window().size = Vector2i(560, 420)
+	for n in args.slice(1):
+		RenderingServer.render_loop_enabled = false
+		await pose(Vector3(0, 0.2, 14), PI); h.remplir(); h.invincible = 0.0; h.modele.tenue = 0.0; h.modele._repos = 0.0
+		await images(30)
+		await films[n][0].call()
+		var planche := Image.create(L * N, H, false, Image.FORMAT_RGB8)
+		for i in N:
+			var d: Vector3 = Basis(Vector3.UP, h.cap if n not in ["virage", "demi_tour"] else PI) * films[n][2]
+			var c: Vector3 = h.global_position + Vector3.UP * 0.8
+			_oeil(c + d, c)
+			RenderingServer.render_loop_enabled = true
+			await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			var k := float(H) / im.get_height()
+			im.resize(int(im.get_width() * k), H)
+			planche.blit_rect(im, Rect2i((im.get_width() - L) / 2, 0, L, H), Vector2i(L * i, 0))
+			RenderingServer.render_loop_enabled = false
+			await images(films[n][1])
+		for a in ["saut", "bas", "coup", "peindre"]: Input.action_release(a)
+		planche.save_png(dossier + "/film_%s.png" % n)
+	get_tree().quit()
 
 func captures(args: Array) -> void:
 	var dossier: String = args[0]

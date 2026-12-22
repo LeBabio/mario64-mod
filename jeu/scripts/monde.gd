@@ -217,6 +217,7 @@ func charger(n: String, par := "") -> void:
 	if infos.get("arrivees", {}).has(cle): a = infos["arrivees"][cle]
 	heros.placer(Vector3(a[0], a[1], a[2]), deg_to_rad(a[3] if a.size() > 3 else infos["angle"]))
 	heros.visible = true
+	heros.pesanteur = float(infos.get("pesanteur", 1.0))
 	if heros.vie <= 0 or _depuis != nom: heros.remplir()
 	plume.visible = Jeu.fait("plume")
 	plume.saute_a(heros.global_position + Vector3(1, 2, 0))
@@ -429,7 +430,14 @@ func _lumiere(l: Array) -> void:                       # couleur et force du sol
 	env.fog_light_color = l[4]
 	mat_ciel.set_shader_parameter("nuit", l[5])
 
+func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses"]
+
 func _jour() -> Array:
+	match infos.get("ambiance", ""):
+		"coulisses":                                      # derrière la toile : la pénombre, et la scène quand les projecteurs sont allumés
+			var k := 0.10 * histoire.projecteurs() / 3.0
+			return [Color(1.0, 0.92, 0.84), 0.30 + k, Color(0.90, 0.82, 1.0), 0.74 + k, Color(0.20, 0.14, 0.30), 0.0]
+		"reve": return [Color(0.88, 0.84, 1.0), 0.50, Color(0.74, 0.66, 1.0), 0.66, Color(0.42, 0.34, 0.72), 1.0]
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
 		return [Color(0.92, 0.92, 1.0), 0.34, Color(0.96, 0.88, 0.92) if chaud else Color(0.86, 0.88, 1.0), 0.78 if chaud else 0.68, Color(0.34, 0.32, 0.50), 0.0]
@@ -441,7 +449,7 @@ func _jour() -> Array:
 	return [Color(1.0, 0.92, 0.76), 0.64, Color(0.78, 0.82, 1.0), 0.54, Color(0.74, 0.85, 0.95), 0.0]
 
 func heure(q: String) -> void:
-	var dedans: bool = infos.get("interieur", false) or infos.get("ambiance", "") == "mine"
+	var dedans := _clos()
 	soleil.shadow_enabled = not dedans
 	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
 	env.fog_depth_end = 420.0
@@ -499,6 +507,8 @@ func condition(c: String) -> bool:                    # quand un éclat caché a
 		"vermillon": return vermillons >= 8
 		"facades": return range(7).all(func(i): return Jeu.partie["maisons"].has(str(i)))
 		"miroirs": return Jeu.nombre("miroirs", nom) >= 3
+		"projecteurs": return Jeu.fait("ombre_vue")
+		"mots": return histoire.mots() >= 4
 	return Jeu.fait(c)
 
 func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:

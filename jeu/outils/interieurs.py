@@ -59,7 +59,7 @@ TABLEAUX = (("vallee", 240), ("vert", 300), ("violet", 60), ("rouge", 120))
 R_G = 11.0
 
 
-OUVRE = dict(vert=("collines", "chapitre1", 8), rouge=("mine", "chapitre2", 14))
+OUVRE = dict(vert=("collines", "chapitre1", 8), rouge=("mine", "chapitre2", 14), violet=("coulisses", "chapitre3", 24))
 
 
 def galerie():

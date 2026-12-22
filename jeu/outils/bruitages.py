@@ -55,6 +55,11 @@ SONS = {
     "engrenage": ("big wooden clock gears turning slowly, deep wooden clunk", 1.5, 1, -22, 0.6),
     "ballon": ("one single rubber balloon popping, bright and close", 0.5, 3, -18, 0.6),
     "carillon": ("small town church bell ringing once, warm bronze", 3.0, 1, -17, 0.6),
+    "projecteur": ("big old theater spotlight switched on, heavy metal switch clunk then a warm electric hum", 1.3, 1, -17, 0.6),
+    "levier": ("one heavy wooden stage lever pulled, wooden clack and rope creak", 0.8, 1, -17, 0.6),
+    "mouton": ("bouncing on a fluffy soft pillow, plump springy puff with a tiny cute sheep baa", 0.7, 3, -18, 0.5),
+    "ombre": ("slipping into a shadow, soft dark liquid whoosh going down, short and mysterious", 0.6, 2, -20, 0.5),
+    "murmure": ("soft magical whisper of invisible ink appearing, airy shimmer", 1.2, 1, -21, 0.5),
     "parle": ("one short cute mumbled syllable by a small wooden puppet, gibberish, friendly", 0.5, 6, -22, 0.4),
 }
 # ceux où il ne faut qu'une seule frappe : on garde la plus nette, au plus tant de secondes
@@ -68,8 +73,35 @@ AMBIANCES = {
     "a_mine": "steady deep cave room tone with rare soft water drips far away, very calm continuous ambience",
     "a_fete": "distant happy fairground ambience, soft crowd murmur and laughter, mechanical rides creaking",
     "a_blanc": "empty white world ambience, faint cold wind and dry paper rustling, very quiet",
+    "a_coulisses": "backstage of a big empty old theater, deep quiet room tone, faint wood and rope creaks far away",
+    "a_reve": "dreamy night sky ambience, very soft slow airy pad like wind through clouds, faint distant glass chimes",
     "a_dedans": "quiet museum hall interior, soft room tone, faint wooden creaks",
 }
+
+# les musiques : une minute chacune, le début et la fin fondus l'un dans l'autre
+MUSIQUES = {
+    "m_coulisses": "instrumental, mysterious and playful backstage waltz, pizzicato strings, bass clarinet, celesta, soft brushes, curious tiptoe mood, cozy storybook adventure game, 92 bpm, steady loop",
+    "m_reve": "instrumental, slow dreamy lullaby, music box and celesta melody, soft warm synth pads, gentle harp, floating among clouds at night, tender and slightly melancholic, cozy storybook adventure game, 72 bpm, steady loop",
+}
+
+
+def musique(nom):
+    r = urllib.request.Request("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", json.dumps({"prompt": MUSIQUES[nom], "music_length_ms": 60000}).encode(),
+                               {"xi-api-key": os.environ["ELEVENLABS_CLE"], "Content-Type": "application/json"})
+    with urllib.request.urlopen(r, timeout=400) as f:
+        boucle_musique(f.read(), nom)
+
+
+def boucle_musique(mp3, nom, F=44100):
+    x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-ac", "2", "-ar", str(F), "-f", "f32le", "-"], input=mp3, capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).copy()
+    fort = np.nonzero(np.abs(x).max(axis=1) > 0.004)[0]
+    x = x[fort[0]:fort[-1] + 1]
+    n = 3 * F
+    k = np.sin(np.linspace(0, np.pi / 2, n))[:, None]
+    x[:n] = x[:n] * k + x[-n:] * k[::-1]
+    x = x[:-n]
+    x *= min(0.95 / np.abs(x).max(), 10 ** (-18 / 20) / np.sqrt((x ** 2).mean()))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(F), "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", os.path.join(SORTIE, nom + ".ogg")], input=x.astype(np.float32).tobytes(), check=True)
 
 
 def demande(texte, duree, fidelite, boucle=False):
@@ -151,3 +183,7 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(3) as ex:
         for nom, err in ex.map(fait, liste):
             print(nom, err or "ok", flush=True)
+    for nom in MUSIQUES:                                    # (chères : seulement si elles manquent, ou si on les demande)
+        if nom in voulus or not voulus and not os.path.exists(os.path.join(SORTIE, nom + ".ogg")):
+            musique(nom)
+            print(nom, "ok")

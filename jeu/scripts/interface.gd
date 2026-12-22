@@ -73,6 +73,8 @@ func _ready() -> void:
 	add_child(tableau)
 	texte_centre = _etiquette(self, 40)
 	texte_centre.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	texte_centre.custom_minimum_size.x = 960                            # (les longs messages passent à la ligne)
+	texte_centre.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texte_centre.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	texte_centre.offset_top = 128
 	texte_centre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

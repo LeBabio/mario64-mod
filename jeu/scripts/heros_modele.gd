@@ -1,39 +1,69 @@
 extends Node3D
 # Les animations d'Ocre : tout est calculé (pas de fichier d'animation). Le corps vient de outils/personnages.py.
-# Il regarde vers +z ; l'origine est aux pieds.
+# Il regarde vers +z ; l'origine est aux pieds. Chaque état donne une pose visée ; des ressorts l'y emmènent (d'où les
+# petits dépassements), puis les mains vont se poser sur le manche du pinceau (cinématique inverse).
+
+class Ressort:
+	var x := Vector3.ZERO
+	var v := Vector3.ZERO
+	func pas(but: Vector3, w: float, z: float, dt: float) -> Vector3:
+		v += ((but - x) * w * w - v * 2.0 * z * w) * dt
+		x += v * dt
+		return x
 
 var peau := Corps.new("ocre", true)
 var pinceau := Corps.new("pinceau", true)
+var os := {}
 var corps: Corps.Os        # tourne sur lui-même pour les saltos (pivot au centre)
 var bassin: Corps.Os
 var torse: Corps.Os
 var tete: Corps.Os
 var bras: Array[Corps.Os] = []
 var avbras: Array[Corps.Os] = []
+var paume: Array[Corps.Os] = []
 var cuisse: Array[Corps.Os] = []
 var tibia: Array[Corps.Os] = []
+var pied: Array[Corps.Os] = []
 var foulard: Array[Corps.Os] = []
-var dos: Node3D
-var main: Node3D
 var phase := 0.0
-var geste := ""             # une pose demandée par l'histoire : "dort", "salue", "surpris"
+var geste := ""             # une pose demandée par l'histoire : "dort", "salue", "surpris", "triste", "assis"
+var _r := {}                # un ressort par os
 var _ecrase := 1.0
 var _bas_y := -0.28
 var _corps_y := 0.8
+# le pinceau
+var tenue := 0.0            # combien de temps il le garde encore en main
+var _sorti := 0.0           # 0 : dans le dos ; 1 : en main
+var _w := [0.0, 0.0]        # la force avec laquelle chaque main tient le manche
+var _balai := 0.0
+var _teinte := Color("d98f35")
+var ruban := Ruban.new()
+# ce qui réagit
+var _choc := 0.0; var _choc_v := 0.0      # l'enfoncement à l'atterrissage
+var _vy_avant := 0.0
+var _cap_avant := 0.0
+var _penche := 0.0                        # dans les virages
+var _elan := 0.0                          # à l'accélération et au freinage
+var _v_avant := 0.0
+var _vel := Vector3.ZERO
+var _repos := 0.0                         # depuis combien de temps il ne fait rien
+var _regard := Vector2.ZERO
+var _cherche := 0.0
+var _vers_quoi := Vector2.ZERO
+var _bord := false
 
 func _ready() -> void:
 	add_child(peau)
-	var o := peau.os
-	corps = o["corps"]; bassin = o["bassin"]; torse = o["torse"]; tete = o["tete"]
+	os = peau.os
+	corps = os["corps"]; bassin = os["bassin"]; torse = os["torse"]; tete = os["tete"]
 	for c in ["G", "D"]:
-		bras.append(o["bras" + c]); avbras.append(o["avbras" + c]); cuisse.append(o["cuisse" + c]); tibia.append(o["tibia" + c])
-	for i in 3: foulard.append(o["foulard%d" % i])
-	dos = Node3D.new()
-	dos.rotation = Vector3(0, 0, 0.75)
-	peau.attache("dos", dos)
-	main = Node3D.new()
-	peau.attache("mainD", main)
-	dos.add_child(pinceau)
+		bras.append(os["bras" + c]); avbras.append(os["avbras" + c]); paume.append(os["main" + c])
+		cuisse.append(os["cuisse" + c]); tibia.append(os["tibia" + c]); pied.append(os["pied" + c])
+	for i in 3: foulard.append(os["foulard%d" % i])
+	for n in os: _r[n] = Ressort.new()
+	peau.sk.add_child(pinceau)
+	ruban.top_level = true
+	add_child(ruban)
 	habille()
 
 # les tenues achetées au marché : on échange des teintes
@@ -53,171 +83,426 @@ func habille() -> void:
 		m.set_shader_parameter("de", de); m.set_shader_parameter("en", en); m.set_shader_parameter("echanges", n)
 
 func _mine(h) -> void:
-	var s := 0.7; var b := 0.0; var hu := 0.0; var r := Vector2.ZERO
+	var s := 0.7; var b := 0.0; var hu := 0.0; var r := _regard
 	match h.etat:
 		Heros.E.BLESSE: s = -0.9; b = 0.8; hu = -1.0
 		Heros.E.FIGE: s = 1.3; b = 0.9
 		Heros.E.PILON, Heros.E.PLONGEON: s = 0.2; hu = 0.8; b = 0.3
 		Heros.E.AIR:
-			s = 1.0; b = 0.6 if h.figure in ["triple", "long", "haut"] else 0.0
+			s = 1.0; b = 0.6 if h.figure in ["triple", "long", "haut", "plane", "vert"] else 0.0
 			if h.vy < -14.0: s = -0.5; b = 0.7; hu = -0.9
 		Heros.E.NAGE: s = 0.3
 	if h.coup > 0.0: hu = 0.8; s = 0.4; b = 0.35
+	elif h.peint: hu = 0.35; s = 0.9; r = Vector2(0, -0.45)
+	if _bord: s = -0.7; b = 0.6; hu = -1.0; r = Vector2(0, -0.8)
 	if h.vie == 1 and h.etat == Heros.E.SOL: s = -0.4; hu = -0.8
 	match geste:
 		"surpris": s = -0.3; b = 1.0; hu = -1.0; r = Vector2(0, 0.5)
 		"triste": s = -0.8; hu = -1.0; r = Vector2(0, -0.5)
-	if h.etat == Heros.E.SOL and h.v < 0.3 and geste == "": r = Vector2(sin(Time.get_ticks_msec() * 0.0007) * 0.6, 0.0)
 	peau.mine("sourire", s); peau.mine("humeur", hu); peau.mine("regard", r)
 	if peau.parle <= 0.0: peau.mine("bouche", b)
 	if geste == "dort": peau.clin = -0.07; peau.mine("ouvert", 0.0)
 
-func _vers(n: Corps.Os, r: Vector3, k: float) -> void:
-	n.rotation = n.rotation.lerp(r, k)
+# --- la cinématique inverse : la main c va en « cible », le coude pointe vers « coude » (repère du squelette)
+func _tend(c: int, cible: Vector3, coude: Vector3, w: float) -> void:
+	if w < 0.01: return
+	var sk := peau.sk
+	var b := bras[c]; var a := avbras[c]
+	var p := sk.get_bone_global_pose(sk.get_bone_parent(b.i))
+	var s := p * b.repos
+	var l1 := a.repos.length()
+	var r2 := paume[c].repos + Vector3(0, -0.045, 0)
+	var l2 := r2.length()
+	var d := cible - s
+	var n := clampf(d.length(), 0.08, l1 + l2 - 0.002)
+	var u := d.normalized()
+	var ca := clampf((l1 * l1 + n * n - l2 * l2) / (2.0 * l1 * n), -1.0, 1.0)
+	var pole := (coude - u * coude.dot(u)).normalized()
+	var e := u * l1 * ca + pole * l1 * sqrt(1.0 - ca * ca)
+	var q1 := Quaternion(a.repos.normalized(), (p.basis.inverse() * e.normalized()).normalized())
+	sk.set_bone_pose_rotation(b.i, Quaternion.from_euler(b.rotation).slerp(q1, w))
+	var g := p.basis * Basis(q1)
+	var q2 := Quaternion(r2.normalized(), (g.inverse() * (u * n - e).normalized()).normalized())
+	sk.set_bone_pose_rotation(a.i, Quaternion.from_euler(a.rotation).slerp(q2, w))
+
+func _main_ou(c: int) -> Vector3: return peau.sk.get_bone_global_pose(paume[c].i) * Vector3(0, -0.045, 0.02)
+
+# le pinceau tenu en m, la touffe dans la direction y ; « prise » : où la main tient le manche
+static func _tige(m: Vector3, y: Vector3, prise: float) -> Transform3D:
+	y = y.normalized()
+	var x := y.cross(Vector3(0, 0, 1) if absf(y.z) < 0.9 else Vector3(0, 1, 0)).normalized()
+	return Transform3D(Basis(x, y, x.cross(y)), m - y * prise)
+const POINTE := 0.86
+func pointe() -> Vector3: return pinceau.global_transform * Vector3(0, POINTE, 0)
+
+# --- ce qui l'intéresse : quelqu'un, un éclat, une tache
+func _observe(h) -> Vector2:
+	var m := Vector2.ZERO; var best := 7.0
+	for g in ["pantins", "enfants", "taches", "eclats", "petite"]:
+		for x in h.get_tree().get_nodes_in_group(g):
+			if x.is_queued_for_deletion() or not x.is_visible_in_tree() or x.get("actif") == false: continue
+			var d: Vector3 = x.global_position + Vector3.UP * (1.1 if g == "pantins" else 0.3) - h.global_position - Vector3.UP * 1.2
+			var l := d.length()
+			if l > best: continue
+			var a := angle_difference(h.cap, atan2(d.x, d.z))
+			if absf(a) > 1.9: continue
+			best = l
+			m = Vector2(clampf(a, -1.05, 1.05), clampf(-atan2(d.y, Vector2(d.x, d.z).length()), -0.6, 0.5))
+	return m
+
+# --- au bord du vide : rien sous la pointe des pieds
+func _au_bord(h) -> bool:
+	var p: Vector3 = h.global_position + Vector3.UP * 0.3
+	return h._rayon(p + h.avant() * 0.42, p + h.avant() * 0.42 + Vector3.DOWN * 1.6).is_empty() and h._rayon(p + h.avant() * 0.75, p + h.avant() * 0.75 + Vector3.DOWN * 1.6).is_empty()
 
 func anime(h, dt: float) -> void:
-	var k := 1.0 - exp(-18.0 * dt)
 	const E = Heros.E
-	# (rotations visées : bras 0 = gauche, 1 = droit ; x négatif = vers l'avant)
-	var bx := [0.0, 0.0]; var bz := [0.18, -0.18]; var ax := [-0.35, -0.35]
-	var cx := [0.0, 0.0]; var gx := [0.05, 0.05]; var cz := [0.0, 0.0]
-	var tor := Vector3.ZERO; var tet := Vector3.ZERO; var bas_y := -0.28; var tour_x := 0.0; var direct := false
-	var en_main := false
+	var tps := Time.get_ticks_msec() * 0.001
+	# --- ce qui a changé depuis la dernière image
+	var vel: Vector3 = Basis(Vector3.UP, h.cap).inverse() * h.velocity
+	var acc := (vel - _vel) / maxf(dt, 0.001)
+	_vel = vel
+	var vire := angle_difference(_cap_avant, h.cap) / maxf(dt, 0.001)
+	_cap_avant = h.cap
+	_penche = lerpf(_penche, clampf(vire * h.v * 0.0085, -0.34, 0.34) if h.etat == E.SOL else 0.0, 1.0 - exp(-9.0 * dt))
+	_elan = lerpf(_elan, clampf((h.v - _v_avant) / maxf(dt, 0.001) * 0.008, -0.30, 0.26) if h.etat == E.SOL else 0.0, 1.0 - exp(-10.0 * dt))
+	_v_avant = h.v
+	if h.etat in [E.SOL, E.BAS] and _vy_avant < -3.0: _choc_v = -clampf(-_vy_avant, 4.0, 30.0) * 0.33
+	_vy_avant = h.vy if h.etat == E.AIR else 0.0
+	_choc_v += (-_choc * 420.0 - _choc_v * 25.0) * dt
+	_choc = clampf(_choc + _choc_v * dt, -0.26, 0.04)
+	var calme: bool = h.etat == E.SOL and h.v < 0.3 and geste == "" and not h.peint and h.coup <= 0.0
+	_repos = _repos + dt if calme else 0.0
+	_cherche -= dt
+	if _cherche <= 0.0:
+		_cherche = 0.25
+		_vers_quoi = _observe(h) if h.etat in [E.SOL, E.BAS] and geste == "" else Vector2.ZERO
+		_bord = calme and _au_bord(h)
+	# --- la pose visée (bras 0 = gauche, 1 = droit ; x négatif = vers l'avant)
+	var bx := [0.0, 0.0]; var bz := [0.16, -0.16]; var ax := [-0.30, -0.30]; var az := [0.0, 0.0]
+	var cx := [0.0, 0.0]; var gx := [0.05, 0.05]; var cz := [0.03, -0.03]; var px := [0.0, 0.0]
+	var tor := Vector3.ZERO; var tet := Vector3.ZERO; var bas := Vector3.ZERO; var bas_y := -0.28
+	var tour_x := 0.0; var tour_y := 0.0; var saute_y := 0.0; var direct := false
+	var mode := ""                              # ce qu'il fait du pinceau : porte, peint, frappe, brandit, jongle
+	var vif_bras := 24.0; var vif_jambes := 30.0
 	var vitesse: float = h.v
 	match h.etat:
 		E.SOL:
-			var u := clampf(vitesse / 9.6, 0.0, 1.2)
-			phase += vitesse * dt * 1.55 + (0.0 if vitesse > 0.3 else dt * 0.0)
-			var s := sin(phase)
+			var u := clampf(vitesse / 9.6, 0.0, 1.25)
+			phase += vitesse * dt * 1.72
+			var s := sin(phase); var c := cos(phase)
 			if h.derape > 0.0:
-				tor.x = -0.35; cx = [-0.9, -0.3]; gx = [0.4, 0.2]; bx = [-0.8, 0.6]; bz = [0.7, -0.7]; bas_y = -0.34
+				tor = Vector3(-0.42, 0.25, 0); cx = [-1.05, -0.35]; gx = [0.45, 0.30]; px = [-0.35, -0.2]; bx = [-1.1, 0.7]; bz = [0.9, -0.9]; bas_y = -0.37; tet.x = 0.15
 			elif vitesse > 0.3:
-				cx = [-s * (0.35 + 0.75 * u), s * (0.35 + 0.75 * u)]
-				gx = [0.15 + maxf(0.0, -cos(phase)) * 1.5 * u, 0.15 + maxf(0.0, cos(phase)) * 1.5 * u]
-				bx = [s * (0.3 + 0.8 * u), -s * (0.3 + 0.8 * u)]
-				ax = [-0.4 - 0.9 * u, -0.4 - 0.9 * u]
-				tor.x = 0.06 + 0.26 * u; tor.y = s * 0.16 * u; tet.x = -0.18 * u
-				bas_y = -0.28 + absf(cos(phase)) * 0.055 * u - 0.03 * u
+				var a := 0.42 + 0.62 * u                                # l'amplitude des jambes
+				for i in 2:
+					var q := s if i == 0 else -s                        # cette jambe-ci est devant quand q > 0
+					var avance := c if i == 0 else -c                   # ... et elle avance quand c'est positif
+					cx[i] = -q * a - 0.16 * u
+					gx[i] = 0.10 + 0.12 * u + maxf(0.0, avance) * (0.75 + 1.05 * u) + maxf(0.0, -q) * 0.35 * u
+					px[i] = maxf(0.0, -q) * (0.35 + 0.5 * u) - maxf(0.0, q) * 0.30
+					bx[i] = q * (0.35 + 0.85 * u) + 0.10 * u
+					ax[i] = -0.35 - 1.15 * u - maxf(0.0, -q) * 0.35 * u
+					bz[i] = (0.16 + 0.10 * u) * (1.0 if i == 0 else -1.0)
+				bas = Vector3(0.05 * u, -0.20 * s * minf(1.0, u + 0.35), 0.05 * c * u)
+				tor = Vector3(0.05 + 0.24 * u, 0.36 * s * minf(1.0, u + 0.3), -0.04 * c * u)
+				tet = Vector3(-0.20 * u, -0.16 * s * u, 0.0)
+				bas_y = -0.285 + 0.062 * u * s * s - 0.030 * u - 0.012 * (1.0 - u) * c * c
 			else:
-				var r := sin(Time.get_ticks_msec() * 0.0022)
-				tor.x = 0.02 * r; bas_y = -0.285 + 0.006 * r; bz = [0.2 + 0.02 * r, -0.2 - 0.02 * r]
-				tet.y = 0.35 * sin(Time.get_ticks_msec() * 0.0006) * smoothstep(1.5, 3.0, h.t)
+				var r := sin(tps * 2.1); var l := sin(tps * 0.55)
+				tor = Vector3(0.025 * r, 0.03 * l, -0.03 * l); bas = Vector3(0, -0.05 * l, 0.045 * l); bas_y = -0.292 + 0.006 * r
+				cz = [0.05 - 0.045 * l, -0.05 - 0.045 * l]; bz = [0.20 + 0.03 * r, -0.20 - 0.03 * r]; bx = [0.05, 0.05]
+				ax = [-0.38, -0.38]; tet = Vector3(-0.02 * r, 0.30 * sin(tps * 0.6) * smoothstep(1.5, 3.0, _repos), 0.05 * l)
+				if _bord:                                                # il se rattrape
+					var g := tps * 11.0
+					tor = Vector3(-0.22 + 0.10 * sin(g * 0.5), 0, 0.10 * sin(g * 0.37)); bx = [-1.5 + 1.0 * sin(g), -1.5 - 1.0 * sin(g)]; bz = [1.1 + 0.3 * cos(g), -1.1 - 0.3 * cos(g)]; ax = [-0.2, -0.2]
+					cx = [0.12, -0.35 - 0.2 * sin(g * 0.5)]; gx = [0.2, 0.5]; px = [0.25, 0.1]; bas_y = -0.31; tet = Vector3(0.45, 0, 0); _repos = 0.0
+				elif _vers_quoi == Vector2.ZERO and not h.niveau.histoire.scene: mode = _s_occupe(tps, bx, bz, ax, cx, gx, cz)
+				match _pose:
+					"beret": tet = Vector3(0.10, 0.0, -0.18 + 0.06 * sin(tps * 9.0)); tor.z = 0.05
+					"etire": tor = Vector3(-0.22, 0, 0.12 * sin(tps * 2.0)); tet.x = -0.35; bas_y = -0.27; px = [0.25, 0.25]
+					"assis": bas_y = -0.64; tor = Vector3(-0.10, 0, 0); tet = Vector3(-0.22 + 0.05 * r, 0.25 * l, 0.06 * l)
+					"jongle": tet = Vector3(-0.12, -0.35, 0)
+			tor.z -= _penche; bas.z -= _penche * 0.5; tet.z += _penche * 0.6; tor.x += _elan; bas.x += _elan * 0.3
 		E.BAS:
-			phase += vitesse * dt * 2.2
-			cx = [-1.35 + sin(phase) * 0.3, -1.35 - sin(phase) * 0.3]; gx = [1.9, 1.9]; bas_y = -0.46; tor.x = 0.55; tet.x = -0.45; bx = [-0.6, -0.6]
+			phase += vitesse * dt * 2.3
+			var s := sin(phase)
+			cx = [-1.42 + s * 0.34, -1.42 - s * 0.34]; gx = [2.0, 2.0]; px = [-0.45, -0.45]; bas_y = -0.50; tor = Vector3(0.52, 0.12 * s, 0); tet.x = -0.45
+			bx = [-0.75 - 0.3 * s, -0.75 + 0.3 * s]; bz = [0.35, -0.35]; ax = [-0.9, -0.9]
 		E.AIR:
 			var p: float = h.t
 			match h.figure:
 				"saut", "tombe":
 					var m: bool = h.vy > 0.0
-					bx = [-2.5 if m else -1.2, 0.5]; bz = [0.25, -0.5]; cx = [-0.9, 0.35] if m else [-0.5, 0.15]; gx = [1.1, 0.5]; tor.x = 0.1
+					var f := clampf(-h.vy / 22.0, 0.0, 1.0)             # plus il tombe, plus il bat des bras
+					if m: bx = [-2.55, 0.65]; bz = [0.30, -0.55]; ax = [-0.25, -1.0]; cx = [-1.75, 0.55]; gx = [1.75, 0.75]; px = [0.35, 0.9]; tor = Vector3(0.05, -0.22, 0)
+					else:
+						bx = [-1.5 + 0.7 * f * sin(p * 26.0), -1.5 - 0.7 * f * sin(p * 26.0)]; bz = [1.0, -1.0]; ax = [-0.35, -0.35]; cx = [-0.95 - 0.25 * f * sin(p * 21.0), 0.25 + 0.25 * f * sin(p * 21.0)]; gx = [1.05, 0.75]; px = [0.2, 0.5]; tor.x = 0.12; tet.x = 0.22
 				"double":
-					bx = [-2.7, -2.7]; bz = [0.35, -0.35]; cx = [-0.25, 0.3]; gx = [0.5, 0.9]
+					var q := smoothstep(0.0, 0.42, p)
+					tour_y = q * TAU if q < 1.0 else 0.0; direct = q < 1.0
+					bx = [-2.7, -2.7] if h.vy > 0.0 else [-1.4, -1.4]; bz = [0.35, -0.35] if h.vy > 0.0 else [1.0, -1.0]; cx = [-1.1, 0.65]; gx = [1.7, 1.25]; px = [0.6, 0.8]
 				"triple":
-					var q := clampf((p - 0.05) / 0.62, 0.0, 1.0)
-					tour_x = q * TAU * 1.0; direct = q < 1.0
-					if q < 1.0: cx = [-1.7, -1.7]; gx = [1.9, 1.9]; bx = [-1.2, -1.2]; ax = [-1.2, -1.2]; tor.x = 0.5
-					else: bx = [-2.6, -2.6]; bz = [0.8, -0.8]; cx = [-0.3, 0.3]
+					var q := clampf((p - 0.04) / 0.66, 0.0, 1.0)
+					tour_x = smoothstep(0.0, 1.0, q) * TAU * 2.0; direct = q < 1.0
+					if q < 1.0: cx = [-1.9, -1.9]; gx = [2.1, 2.1]; bx = [-1.3, -1.3]; ax = [-1.5, -1.5]; tor.x = 0.6; tet.x = 0.3
+					else: bx = [-2.7 + 0.2 * sin(p * 14.0), -2.7 - 0.2 * sin(p * 14.0)]; bz = [0.9, -0.9]; cx = [-0.4, 0.35]; gx = [0.5, 0.7]; px = [0.6, 0.6]; cz = [0.25, -0.25]
 				"plane":
-					bx = [-3.05, -3.05]; ax = [-0.1, -0.1]; bz = [0.10, -0.10]; tor.x = 0.12; tet.x = -0.2
-					cx = [-0.35 + 0.22 * sin(p * 4.0), -0.15 - 0.22 * sin(p * 4.0)]; gx = [0.5, 0.7]
+					var b := sin(p * 3.6)
+					bx = [-3.05, -3.05]; ax = [-0.12, -0.12]; bz = [0.10, -0.10]; tor = Vector3(0.10 + clampf(vel.z * 0.02, -0.1, 0.25), 0, 0.06 * b); tet.x = -0.25
+					cx = [-0.40 + 0.26 * b, -0.15 - 0.26 * b]; gx = [0.55 + 0.2 * b, 0.75 - 0.2 * b]; px = [0.6, 0.6]
 				"vert":
 					var q := clampf(p / 0.7, 0.0, 1.0)
-					bx = [-2.7, -2.7]; bz = [0.7, -0.7]; cx = [-0.2, 0.25]; cz = [0.2, -0.2]; tor.y = q * TAU; if q >= 1.0: tor.y = 0.0
+					bx = [-2.7, -2.7]; bz = [0.8, -0.8]; cx = [-0.2, 0.25]; cz = [0.3, -0.3]; px = [0.7, 0.7]; tour_y = smoothstep(0.0, 1.0, q) * TAU * 2.0 if q < 1.0 else 0.0; direct = q < 1.0
 				"haut":
-					bx = [-3.0, -3.0]; cx = [0.1, 0.1]; bz = [0.1, -0.1]
+					bx = [-3.0, -3.0]; cx = [0.1, 0.1]; bz = [0.1, -0.1]; px = [0.8, 0.8]
 				"arriere", "cote":
 					var q := clampf(p / 0.6, 0.0, 1.0)
-					tour_x = -q * TAU; direct = q < 1.0
-					cx = [-1.1, -1.1]; gx = [1.3, 1.3]; bx = [-1.6, -1.6]
+					tour_x = -smoothstep(0.0, 1.0, q) * TAU; direct = q < 1.0
+					if q < 1.0: cx = [-1.2, -1.2]; gx = [1.4, 1.4]; bx = [-1.7, -1.7]; tor.x = -0.2
+					else: cx = [-0.5, -0.1]; gx = [0.7, 0.5]; bx = [-1.6, -1.6]; bz = [1.0, -1.0]
 				"long":
-					tor.x = 0.85; tet.x = -0.6; bx = [-2.4, -2.4]; cx = [0.6, 0.9]; gx = [0.3, 0.3]; bas_y = -0.2
+					tor.x = 0.95; tet.x = -0.7; bx = [-2.6, -2.6]; bz = [0.25, -0.25]; ax = [-0.05, -0.05]; cx = [0.65, 0.95]; gx = [0.30, 0.25]; px = [0.8, 0.8]; bas_y = -0.2
 				"mur":
-					bx = [-1.8, 0.7]; bz = [0.5, -0.9]; cx = [-1.2, 0.4]; gx = [1.4, 0.2]; tor.x = 0.15
+					bx = [-1.8, 0.7]; bz = [0.5, -0.9]; cx = [-1.2, 0.5]; gx = [1.5, 0.3]; tor = Vector3(0.15, 0.3, 0); px = [0.4, 0.8]
 				"roulade":
 					var q := clampf(p / 0.4, 0.0, 1.0)
 					tour_x = q * TAU; direct = q < 1.0
 					cx = [-1.8, -1.8]; gx = [2.0, 2.0]; bx = [-1.0, -1.0]; tor.x = 0.7
 			if h._colle:
-				tor.x = -0.1; bx = [-2.6, -2.6]; bz = [0.5, -0.5]; cx = [-1.0, -0.4]; gx = [1.4, 1.0]; tet.x = -0.3
+				tor.x = -0.1; bx = [-2.6, -2.6]; bz = [0.5, -0.5]; cx = [-1.1, -0.4]; gx = [1.5, 1.0]; px = [-0.3, -0.3]; tet = Vector3(-0.2, 0.7, 0); tour_x = 0.0; tour_y = 0.0; direct = false
 		E.PLONGEON:
-			tour_x = 1.35 - clampf(h.vy, -6, 6) * 0.05; bx = [-2.9, -2.9]; ax = [0, 0]; cx = [0.15, -0.1]; tet.x = -0.7
+			tour_x = 1.35 - clampf(h.vy, -6, 6) * 0.05; bx = [-2.95, -2.95]; ax = [0, 0]; bz = [0.12, -0.12]; cx = [0.18, -0.12]; gx = [0.15, 0.25]; px = [0.9, 0.9]; tet.x = -0.8
 		E.GLISSE:
-			tour_x = 1.5; bx = [-2.9, -2.9]; ax = [0, 0]; cx = [0.1, 0.1]; tet.x = -0.9; bas_y = -0.28
+			tour_x = 1.5; bx = [-2.95, -2.95]; ax = [0, 0]; cx = [0.1 + 0.08 * sin(h.t * 14.0), 0.1 - 0.08 * sin(h.t * 14.0)]; gx = [0.35, 0.15]; px = [0.9, 0.9]; tet.x = -1.0; bas_y = -0.28
 		E.PILON:
 			var q := clampf(h.t / 0.24, 0.0, 1.0)
 			tour_x = q * TAU; direct = q < 1.0
-			cx = [-1.6, -1.6]; gx = [1.0, 1.0]; tor.x = 0.1; bx = [-0.4, -0.4]; bz = [1.0, -1.0]
+			cx = [-1.75, -1.75]; gx = [1.0, 1.0]; cz = [0.2, -0.2]; tor.x = 0.15; bx = [-0.5, -0.5] if q < 1.0 else [-2.6, -2.6]; bz = [1.0, -1.0]; px = [-0.3, -0.3]
 		E.PILON_SOL:
-			cx = [-1.5, -1.5]; gx = [0.4, 0.4]; cz = [0.3, -0.3]; bas_y = -0.62; bx = [0.3, 0.3]; bz = [0.9, -0.9]
+			cx = [-1.5, -1.5]; gx = [0.4, 0.4]; cz = [0.35, -0.35]; bas_y = -0.62; bx = [0.4, 0.4]; bz = [0.9, -0.9]; tet.z = 0.12 * sin(h.t * 30.0)
 		E.CORNICHE:
-			bx = [-2.95, -2.95]; bz = [0.12, -0.12]; ax = [-0.1, -0.1]; cx = [-0.25, 0.1]; gx = [0.5, 0.3]; tet.x = -0.35
-			if h._monte >= 0.0: bx = [-1.0, -1.0]; cx = [-1.5, 0.2]; tor.x = 0.7
+			var r := sin(tps * 2.6)
+			bx = [-2.95, -2.95]; bz = [0.12, -0.12]; ax = [-0.1, -0.1]; cx = [-0.25 + 0.12 * r, 0.1 - 0.12 * r]; gx = [0.5, 0.3]; px = [0.6, 0.6]; tet.x = -0.35; bas.z = 0.05 * r
+			if h._monte >= 0.0: bx = [-1.0, -1.0]; bz = [0.5, -0.5]; ax = [-1.0, -1.0]; cx = [-1.6, 0.2]; gx = [1.5, 0.4]; tor.x = 0.7
 		E.GRIMPE:
 			phase += (absf(h.vy) + h.vh.length()) * dt * 1.7
 			var s := sin(phase)
-			bx = [-2.4 - 0.5 * s, -2.4 + 0.5 * s]; bz = [0.25, -0.25]; ax = [-0.5, -0.5]
-			cx = [-0.9 + 0.5 * s, -0.9 - 0.5 * s]; gx = [1.3, 1.3]; cz = [0.3, -0.3]; tet.x = -0.3
+			bx = [-2.4 - 0.55 * s, -2.4 + 0.55 * s]; bz = [0.25, -0.25]; ax = [-0.5 + 0.3 * s, -0.5 - 0.3 * s]; tor.z = 0.08 * s; bas.z = -0.08 * s
+			cx = [-0.95 + 0.55 * s, -0.95 - 0.55 * s]; gx = [1.4 - 0.4 * s, 1.4 + 0.4 * s]; cz = [0.35, -0.35]; tet.x = -0.35
 		E.NAGE:
-			var dv: float = h.vh.length()
-			phase += (3.0 + dv * 0.9) * dt
-			tour_x = 0.25 + clampf(dv / 6.4, 0, 1) * 0.95 - clampf(h.vy, -6, 6) * 0.10
-			var s := sin(phase)
-			bx = [-1.9 + s * 0.9, -1.9 + s * 0.9]; bz = [0.6 + 0.6 * cos(phase), -0.6 - 0.6 * cos(phase)]
-			cx = [s * 0.5, -s * 0.5]; gx = [0.4, 0.4]; tet.x = -0.6 * clampf(dv / 6.4, 0, 1)
+			var dv: float = h.vh.length() + absf(h.vy) * 0.5
+			phase += (2.6 + dv * 0.75) * dt
+			var k := clampf(dv / 6.0, 0.0, 1.0)
+			tour_x = 0.25 + clampf(h.vh.length() / 6.4, 0, 1) * 0.95 - clampf(h.vy, -6, 6) * 0.10
+			var s := sin(phase); var tire := 0.5 + 0.5 * s                # la brasse : on tend, on écarte, on ramène
+			bx = [lerpf(-2.9, -1.2, tire), lerpf(-2.9, -1.2, tire)]; bz = [lerpf(0.05, 1.25, tire), lerpf(-0.05, -1.25, tire)]; ax = [lerpf(0.0, -0.9, tire), lerpf(0.0, -0.9, tire)]
+			var plie := maxf(0.0, sin(phase + 0.9))
+			cx = [-0.9 * plie * k + 0.12 * (1.0 - k) * s, -0.9 * plie * k - 0.12 * (1.0 - k) * s]; gx = [1.7 * plie * k + 0.3, 1.7 * plie * k + 0.3]; cz = [0.15 + 0.45 * plie, -0.15 - 0.45 * plie]; px = [0.8, 0.8]
+			tet.x = -0.6 * k
 		E.BLESSE:
-			tour_x = -0.7; bx = [-1.6, -1.6]; bz = [0.9, -0.9]; cx = [-1.0, -0.8]; gx = [0.4, 0.6]; tet.x = 0.4
-		E.FIGE:
-			var q := smoothstep(0.1, 0.45, h.t)
-			tour_x = 0.0; en_main = true
-			bx = [-0.2, -3.0 * q]; bz = [0.9 * q, -0.15]; ax = [-1.1 * q, -0.1]; cz = [0.15, -0.15]; tet.x = -0.25 * q
+			tour_x = -0.7; bx = [-1.7, -1.7]; bz = [1.0, -1.0]; cx = [-1.1, -0.8]; gx = [0.4, 0.7]; px = [-0.3, -0.3]; tet.x = 0.4
+		E.FIGE:                                                          # un éclat ! un tour sur lui-même, et le pinceau vers le ciel
+			var q := smoothstep(0.0, 0.42, h.t)
+			tour_y = q * TAU if q < 1.0 else 0.0; direct = q < 1.0; saute_y = 0.42 * sin(PI * clampf(h.t / 0.42, 0.0, 1.0))
+			mode = "brandit"
+			bx = [-0.4, -2.9 * q]; bz = [1.15 * q, -0.20]; ax = [-1.7 * q, -0.1]; cz = [0.16, -0.16]; tet = Vector3(-0.28 * q, 0, 0.08)
+			if q < 1.0: cx = [-0.7, -0.7]; gx = [1.1, 1.1]
+			else: bas_y = -0.285 + 0.012 * sin(h.t * 9.0); tor.z = 0.05 * sin(h.t * 4.5)
+	# --- peindre : la touffe balaie le sol devant lui
+	if h.peint and h.etat in [E.SOL, E.BAS]:
+		var u := clampf(vitesse / 8.0, 0.0, 1.0)
+		_balai += dt * lerpf(9.0, 13.0, u)
+		mode = "peint"
+		var s := sin(_balai)
+		tor = Vector3(lerpf(0.42, 0.40, u), -0.10 + lerpf(0.34, 0.16, u) * s, -0.05); tet = Vector3(lerpf(0.12, -0.12, u), 0.12 - 0.2 * s * (1.0 - u), 0.0)
+		bx[0] = lerpf(0.35, 0.55, u) - 0.25 * s; bz[0] = lerpf(0.65, 1.05, u); ax[0] = -0.75
+		if u < 0.3: cx = [-0.35, 0.18]; gx = [0.45, 0.30]; px = [-0.1, 0.1]; bas_y = -0.33
+	# --- le coup de pinceau : un grand moulinet
+	var q_coup := 0.0
 	if h.coup > 0.0:
-		en_main = true
-		var q: float = 1.0 - h.coup / 0.32
+		mode = "frappe"
+		q_coup = smoothstep(0.0, 0.72, 1.0 - h.coup / 0.32)
 		var sens := 1.0 if h.coup_n == 0 else -1.0
-		tor.y = lerpf(-1.1, 1.1, smoothstep(0.0, 0.6, q)) * sens
-		bx[1] = -1.55; bz[1] = 0.0; ax[1] = 0.0; k = 1.0 - exp(-45.0 * dt)
+		tor.y = lerpf(-0.95, 0.85, q_coup) * sens; tor.x = 0.22; bas.y = lerpf(-0.35, 0.35, q_coup) * sens; bx[0] = 0.5; bz[0] = 1.0; vif_bras = 48.0
+		if vitesse < 2.0: cx = [-0.55, 0.40]; gx = [0.55, 0.35]; bas_y = -0.33
 	match geste:
-		"dort": tour_x = -1.45; bx = [0.1, 0.1]; bz = [0.5, -0.5]; ax = [-0.2, -0.9]; cx = [-0.1, -0.5]; gx = [0.1, 0.9]; tet = Vector3(0.1, 0.4, 0)
-		"salue": bx[1] = -2.9; bz[1] = -0.25 + sin(Time.get_ticks_msec() * 0.012) * 0.35; ax[1] = -0.3
-		"surpris": bx = [-0.9, -0.9]; bz = [0.9, -0.9]; ax = [-1.0, -1.0]; tor.x = -0.18; tet.x = -0.1
+		"dort": tour_x = -1.45; bx = [0.1, 0.1]; bz = [0.5, -0.5]; ax = [-0.2, -0.9]; cx = [-0.1, -0.5]; gx = [0.1, 0.9]; tet = Vector3(0.1, 0.4, 0); tor = Vector3(0.03 * sin(tps * 1.6), 0, 0)
+		"salue": bx[1] = -2.9; bz[1] = -0.25 + sin(tps * 12.0) * 0.35; ax[1] = -0.3; tor.z = 0.06; tet.z = 0.10
+		"surpris": bx = [-0.9, -0.9]; bz = [0.9, -0.9]; ax = [-1.0, -1.0]; tor.x = -0.18; tet.x = -0.1; cx = [0.1, -0.2]
 		"triste": tet.x = 0.4; tor.x = 0.12; bx = [0.05, 0.05]; ax = [-0.1, -0.1]
+		"assis": _assis(bx, bz, ax, cx, gx, cz); bas_y = -0.64; tor.x = -0.10
+	# --- la tête suit ce qui l'intéresse
+	var vu := _vers_quoi if h.etat in [E.SOL, E.BAS] and h.coup <= 0.0 and not h.peint and geste == "" else Vector2.ZERO
+	if vu != Vector2.ZERO:
+		var f := 1.0 if vitesse < 1.0 else 0.45
+		tet.y = clampf(vu.x * 0.75, -0.8, 0.8) * f; tet.x += vu.y * 0.7 * f; tor.y += clampf(vu.x * 0.18, -0.2, 0.2) * f
+	var oeil := Vector2(clampf(vu.x * 0.9, -0.9, 0.9), clampf(-vu.y, -0.7, 0.7)) if vu != Vector2.ZERO else (Vector2(sin(tps * 0.7) * 0.6, 0.0) if _repos > 0.4 else Vector2.ZERO)
+	_regard = _regard.lerp(oeil, 1.0 - exp(-14.0 * dt))
+	# --- l'enfoncement à l'atterrissage : le bassin descend, les genoux plient, les pieds restent au sol
+	var enfonce := maxf(0.0, -_choc) if h.etat in [E.SOL, E.BAS] else 0.0
+	if enfonce > 0.002:
+		var a := acos(clampf(1.0 - enfonce / 0.40, -1.0, 1.0))
+		for i in 2: cx[i] -= a; gx[i] += 2.0 * a; px[i] -= a; bx[i] -= 1.6 * enfonce; bz[i] += 3.0 * enfonce * (1.0 if i == 0 else -1.0)
+		tor.x += 1.7 * enfonce; tet.x -= 1.0 * enfonce
+	# --- on y va
+	dt = minf(dt, 0.034)
+	var k := 1.0 - exp(-vif_jambes * dt)
 	for i in 2:
-		_vers(bras[i], Vector3(bx[i], 0, bz[i]), k)
-		_vers(avbras[i], Vector3(ax[i], 0, 0), k)
-		_vers(cuisse[i], Vector3(cx[i], 0, cz[i]), k)
-		_vers(tibia[i], Vector3(gx[i], 0, 0), k)
-	_vers(torse, tor, k)
-	_vers(tete, tet, k)
+		var c: String = ["G", "D"][i]
+		bras[i].rotation = _r["bras" + c].pas(Vector3(bx[i], 0, bz[i]), vif_bras, 0.72, dt)
+		avbras[i].rotation = _r["avbras" + c].pas(Vector3(ax[i], 0, az[i]), vif_bras * 0.9, 0.62, dt)
+		paume[i].rotation = _r["main" + c].pas(Vector3(clampf(-_r["avbras" + c].v.x * 0.05, -0.5, 0.5), 0, 0), 20.0, 0.5, dt)
+		cuisse[i].vers(Vector3(cx[i], 0, cz[i]), k)
+		tibia[i].vers(Vector3(gx[i], 0, 0), k)
+		pied[i].vers(Vector3(px[i], 0, 0), k)
+	bassin.vers(bas, k)
+	torse.rotation = _r["torse"].pas(tor, 22.0 if h.coup <= 0.0 else 44.0, 0.72, dt)
+	tete.rotation = _r["tete"].pas(tet, 17.0, 0.62, dt)
 	_bas_y = lerpf(_bas_y, bas_y, k)
-	bassin.decale = Vector3(0, _bas_y + 0.28, 0)
+	bassin.decale = Vector3(0, _bas_y + 0.28 - enfonce, 0)
 	var rx: float = corps.rotation.x
 	if direct: rx = tour_x
 	else:
 		if absf(rx) > PI: rx = wrapf(rx, -PI, PI)
-		rx = lerpf(rx, tour_x, k * 0.8)
-	corps.rotation = Vector3(rx, 0, 0)
-	_corps_y = lerpf(_corps_y, 0.8 if h.etat != E.GLISSE else 0.34, k)
-	corps.decale = Vector3(0, _corps_y - 0.8, 0)
-	# le pinceau change de place
-	var ou := main if en_main else dos
-	if pinceau.get_parent() != ou:
-		pinceau.reparent(ou, false)
-		pinceau.position = Vector3(0, 0.12, 0.0) if not en_main else Vector3(0, -0.1, 0.3)
-		pinceau.rotation = Vector3.ZERO if not en_main else Vector3(PI * 0.62, 0, 0)
-	if h.etat == E.FIGE and en_main: pinceau.rotation = Vector3(PI, 0, 0); pinceau.position = Vector3(0, -0.35, 0)
+		rx = lerpf(rx, tour_x, (1.0 - exp(-18.0 * dt)) * 0.8)
+	corps.rotation = Vector3(rx, tour_y, 0)
+	_corps_y = lerpf(_corps_y, 0.8 if h.etat != E.GLISSE else 0.34, 1.0 - exp(-18.0 * dt))
+	corps.decale = Vector3(0, _corps_y - 0.8 + saute_y, 0)
+	_souple(h, vel, acc, dt)
+	_tient(h, mode, q_coup, dt)
 	_mine(h)
 	peau.vit(dt)
-	# le foulard vole avec la vitesse
-	var vent := clampf(Vector3(h.velocity.x, 0, h.velocity.z).length() / 9.0, 0.0, 1.3)
-	for i in 3:
-		var o := sin(Time.get_ticks_msec() * 0.009 - i * 0.9) * (0.08 + 0.22 * vent)
-		foulard[i].rotation = foulard[i].rotation.lerp(Vector3((0.95 if i == 0 else 0.15) * (vent - 1.0) + (0.35 if i == 0 else 0.0) + clampf(h.velocity.y * 0.03, -0.6, 0.6), o, 0), k)
 	# écrasement et étirement
 	var cible := 1.0
-	if h.etat == E.AIR: cible = 1.0 + clampf(absf(h.vy) * 0.006, 0.0, 0.1)
-	elif h.etat == E.SOL and h.t < 0.09 and h.t_sol < 0.1: cible = 0.84
-	elif h.etat == E.PILON_SOL: cible = 0.8 if h.t < 0.12 else 1.0
+	if h.etat == E.AIR: cible = 1.0 + clampf(absf(h.vy) * 0.007, 0.0, 0.13)
+	elif h.etat == E.SOL and h.t < 0.09 and h.t_sol < 0.1: cible = 0.86
+	elif h.etat == E.PILON_SOL: cible = 0.76 if h.t < 0.12 else 1.0
 	_ecrase = lerpf(_ecrase, cible, 1.0 - exp(-26.0 * dt))
 	peau.scale = Vector3(1.0 / sqrt(_ecrase), _ecrase, 1.0 / sqrt(_ecrase))
-	visible = h.invincible <= 0.0 or h.etat == E.BLESSE or fmod(h.invincible, 0.16) > 0.07
+	visible = h.etat != E.OMBRE and (h.invincible <= 0.0 or h.etat == E.BLESSE or fmod(h.invincible, 0.16) > 0.07)
+
+# --- quand il ne fait rien : il s'occupe, puis il s'assoit
+var _pose := ""
+func _s_occupe(tps: float, bx: Array, bz: Array, ax: Array, cx: Array, gx: Array, cz: Array) -> String:
+	_pose = ""
+	if _repos > 26.0:
+		_pose = "assis"
+		_assis(bx, bz, ax, cx, gx, cz)
+		return ""
+	var i := int(_repos / 5.0)                      # toutes les cinq secondes, quelque chose
+	var t := fmod(_repos, 5.0)
+	if i == 0 or t > 2.2: return ""
+	match (i - 1) % 3:
+		0:                                          # il fait tourner son pinceau
+			_pose = "jongle"
+			bx[1] = -1.15; bz[1] = -0.45; ax[1] = -1.0
+			return "jongle"
+		1:                                          # il rajuste son béret
+			_pose = "beret"
+			bx[1] = -2.6; bz[1] = -0.35; ax[1] = -1.5
+		2:                                          # il s'étire
+			_pose = "etire"
+			bx[0] = -3.0; bx[1] = -3.0; bz[0] = 0.35 + 0.1 * sin(tps * 3.0); bz[1] = -0.35 - 0.1 * sin(tps * 3.0); ax[0] = -0.1; ax[1] = -0.1
+	return ""
+func _assis(bx: Array, bz: Array, ax: Array, cx: Array, gx: Array, cz: Array) -> void:
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		bx[i] = 0.75; bz[i] = 0.35 * s; ax[i] = 0.0; cx[i] = -1.55; gx[i] = 0.20 if i == 0 else 0.55; cz[i] = 0.14 * s
+
+# --- le béret, la mèche, la nuque, le foulard : ils traînent derrière le mouvement
+func _souple(h, vel: Vector3, acc: Vector3, dt: float) -> void:
+	var a := acc.limit_length(90.0)
+	var tps := Time.get_ticks_msec() * 0.001
+	os["beret"].rotation = _r["beret"].pas(Vector3(clampf(-a.z * 0.0035 + vel.y * 0.010 - vel.z * 0.010, -0.30, 0.22), 0, clampf(a.x * 0.004, -0.2, 0.2) - _penche * 0.5), 19.0, 0.32, dt)
+	os["beret"].decale = Vector3(0, clampf(-vel.y * 0.0022, -0.01, 0.055), 0)
+	os["nuque"].rotation = _r["nuque"].pas(Vector3(clampf(-vel.z * 0.05 + vel.y * 0.035 - a.z * 0.004, -0.75, 0.5), 0, _penche), 15.0, 0.35, dt)
+	os["meche"].rotation = _r["meche"].pas(Vector3(clampf(-vel.z * 0.03 + vel.y * 0.03, -0.6, 0.5), 0, 0.08 * sin(tps * 3.0)), 17.0, 0.3, dt)
+	var vent := clampf(Vector2(vel.x, vel.z).length() / 9.0, 0.0, 1.35)
+	for i in 3:
+		var o := sin(tps * (7.0 + 3.0 * vent) - i * 1.0) * (0.06 + 0.24 * vent)
+		var but := Vector3((1.0 if i == 0 else 0.18) * (vent - 1.0) + (0.35 if i == 0 else 0.0) + clampf(vel.y * 0.035, -0.7, 0.9), o - _penche, 0.3 * o)
+		foulard[i].rotation = _r["foulard%d" % i].pas(but, 16.0 - 3.0 * i, 0.42, dt)
+
+# --- le pinceau : dans le dos, ou en main
+func _tient(h, mode: String, q_coup: float, dt: float) -> void:
+	const E = Heros.E
+	var libre: bool = h.etat in [E.SOL, E.BAS, E.AIR, E.FIGE, E.PILON, E.PILON_SOL] and geste == ""
+	if mode in ["peint", "frappe"]: tenue = 1.5
+	elif mode != "": tenue = maxf(tenue, 0.2)
+	if not libre: tenue = 0.0
+	tenue = maxf(0.0, tenue - dt)
+	if mode == "" and tenue > 0.0: mode = "porte"
+	var vite := 0.07 if mode == "frappe" else 0.15
+	_sorti = move_toward(_sorti, 1.0 if mode != "" else 0.0, dt / vite)
+	if mode == "" and _sorti > 0.0: mode = "porte"
+	var sk := peau.sk
+	var dos := sk.get_bone_global_pose(os["dos"].i) * Transform3D(Basis(Vector3(0, 0, 1), 0.75), Vector3(-0.0818, 0.0878, 0))
+	var m := _main_ou(1)
+	var but := dos
+	var prise := -0.12
+	var w := 0.0; var w2 := 0.0
+	match mode:
+		"porte": but = _tige(m, Vector3(-0.30, 0.90, -0.30) if h.v > 2.0 else Vector3(-0.18, 0.97, 0.10), prise)
+		"jongle":
+			var a := smoothstep(0.35, 1.8, fmod(_repos, 5.0)) * TAU * 3.0
+			but = _tige(m, Vector3(-0.12, cos(a), sin(a)), 0.05)
+		"brandit": but = _tige(m, Vector3(-0.10, 1.0, 0.05), -0.05)
+		"peint":
+			var u := clampf(h.v / 8.0, 0.0, 1.0)
+			var s := sin(_balai)
+			var p := Vector3(-0.24 + 0.10 * s, 0.60, lerpf(0.30, 0.34, u))
+			var sol := Vector3(-0.14 + lerpf(0.55, 0.26, u) * s, 0.03, lerpf(0.86, 0.98, u))
+			prise = POINTE - p.distance_to(sol)
+			but = _tige(p, sol - p, prise)
+			w = 1.0
+		"frappe":
+			var sens := 1.0 if h.coup_n == 0 else -1.0
+			var a := lerpf(-2.1, 1.75, q_coup) * sens
+			var d := Vector3(sin(a), 0.32 - 0.62 * q_coup, cos(a)).normalized()
+			but = _tige(Vector3(-0.05, 0.80, 0.02) + d * 0.34, d, -0.34)
+			prise = -0.34
+			w = 1.0
+	var q := smoothstep(0.0, 1.0, _sorti)
+	var tr := but if q >= 1.0 else (dos if q <= 0.0 else dos.interpolate_with(but, q).translated(Vector3(-0.16, 0.18, 0.0) * sin(PI * q)))
+	if _sorti > 0.0 and _sorti < 1.0: w = maxf(w, sin(PI * minf(1.0, _sorti * 0.5 + 0.35)))       # la main va le chercher
+	_w[1] = move_toward(_w[1], w, dt * 14.0)
+	_w[0] = move_toward(_w[0], w2, dt * 10.0)
+	pinceau.transform = tr
+	if _w[1] > 0.0: _tend(1, tr * Vector3(0, prise, 0), Vector3(-0.8, -0.5, -0.5), _w[1])
+	# la touffe prend la couleur choisie ; un ruban de couleur suit le coup
+	var c: Color = h.couleur_vive()
+	_teinte = _teinte.lerp(c, 1.0 - exp(-10.0 * dt))
+	if pinceau.poils: pinceau.poils.set_shader_parameter("teinte", _teinte)
+	ruban.suit(mode == "frappe" and q_coup < 0.98, pinceau.global_transform * Vector3(0, 0.35, 0), pointe(), c)
+
+# ---------------------------------------------------------------- le ruban de couleur que laisse le pinceau
+class Ruban extends MeshInstance3D:
+	const N := 14
+	var pts := []
+	var im := ImmediateMesh.new()
+	func _init() -> void:
+		mesh = im
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		m.render_priority = 102
+		material_override = m
+		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	func suit(actif: bool, a: Vector3, b: Vector3, c: Color) -> void:
+		global_transform = Transform3D.IDENTITY
+		if actif: pts.push_front([a, b, c])
+		elif pts.size() > 0: pts.pop_back()
+		if pts.size() > N: pts.pop_back()
+		im.clear_surfaces()
+		if pts.size() < 2: return
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in pts.size():
+			var k := 1.0 - float(i) / (pts.size() - 1)
+			var q: Color = pts[i][2]
+			im.surface_set_color(Color(q.r, q.g, q.b, 0.0)); im.surface_add_vertex(pts[i][0].lerp(pts[i][1], 0.25 * (1.0 - k)))
+			im.surface_set_color(Color(q.r, q.g, q.b, 0.95 * sqrt(k))); im.surface_add_vertex(pts[i][1])
+		im.surface_end()
