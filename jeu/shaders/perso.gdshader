@@ -10,6 +10,7 @@ uniform float lueur = 0.0;
 uniform float clignote = 0.0;
 uniform float brillant = 0.0;
 uniform float feuillage = 0.0;
+uniform float encre = 0.0;         // de l'encre épaisse : plus claire en bas, un reflet net
 uniform float meches = 0.0;        // des cheveux : des mèches, et un reflet en couronne
 uniform vec3 de[4];               // des teintes remplacées par d'autres : les tenues d'Ocre
 uniform vec3 en[4];
@@ -29,12 +30,13 @@ void fragment() {
 		float b = bruit(q.xy + q.z * 0.7) * 0.5 + bruit(q.zy * 2.3 + q.x) * 0.5;
 		c *= mix(vec3(0.74, 0.84, 0.92), vec3(1.22, 1.13, 0.86), smoothstep(0.30, 0.70, b));
 	}
+	if (encre > 0.5) c = mix(c * vec3(1.35, 1.25, 1.45), c * vec3(0.72, 0.66, 0.92), smoothstep(0.05, 0.75, pl.y));
 	if (meches > 0.5) {
 		float a = atan(pl.x, pl.z);
 		float b = bruit(vec2(a * 9.0, pl.y * 2.2)) * 0.6 + bruit(vec2(a * 21.0 + 7.0, pl.y * 3.0)) * 0.4;
-		c *= 0.72 + 0.62 * b;
+		c *= 0.86 + 0.30 * b;
 		float ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y + (b - 0.5) * 0.55;
-		c = mix(c, vec3(0.86, 0.50, 0.26), smoothstep(0.10, 0.20, ny) * (1.0 - smoothstep(0.34, 0.44, ny)) * 0.55);
+		c = mix(c, c * 1.5 + vec3(0.10, 0.07, 0.04), smoothstep(0.10, 0.20, ny) * (1.0 - smoothstep(0.34, 0.44, ny)) * 0.55);
 	}
 	vec2 s = vivant > 0.5 ? vec2(1.0, 0.0) : couleur_ici(c, pm);
 	crayon = 1.0 - s.x;
@@ -53,5 +55,5 @@ void light() {
 	float att = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
 	DIFFUSE_LIGHT += (LIGHT_COLOR * t + vec3(0.62, 0.20, 0.10) * dem * 0.55 * LIGHT_COLOR) * att * hachures(FRAGCOORD.xy, t, crayon) / PI;
 	vec3 h = normalize(LIGHT + VIEW);
-	SPECULAR_LIGHT += LIGHT_COLOR * att * o * smoothstep(0.90, 0.96, dot(NORMAL, h)) * brillant * (1.0 - crayon) / PI;
+	SPECULAR_LIGHT += LIGHT_COLOR * att * o * smoothstep(0.970, 0.982, dot(NORMAL, h)) * brillant * (1.0 - crayon) / PI;
 }

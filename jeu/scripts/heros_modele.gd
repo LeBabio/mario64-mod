@@ -32,6 +32,7 @@ var _ecrase := 1.0
 var _bas_y := -0.28
 var _corps_y := 0.8
 # le pinceau
+const JAMBE := 0.62         # ses jambes sont courtes : le bassin descend d'autant moins
 var tenue := 0.0            # combien de temps il le garde encore en main
 var _sorti := 0.0           # 0 : dans le dos ; 1 : en main
 var _w := [0.0, 0.0]        # la force avec laquelle chaque main tient le manche
@@ -67,7 +68,7 @@ func _ready() -> void:
 	habille()
 
 # les tenues achetées au marché : on échange des teintes
-const TENUES := {"beret": ["e2492f", "a82f20"], "blouse": ["18949c", "127078"]}
+const TENUES := {"beret": ["f2553d", "c23c2a"], "blouse": ["2fb0b4", "1f8a92"]}
 func habille() -> void:
 	var de := PackedVector3Array(); var en := PackedVector3Array()
 	for k in TENUES:
@@ -345,6 +346,12 @@ func anime(h, dt: float) -> void:
 		var a := acos(clampf(1.0 - enfonce / 0.40, -1.0, 1.0))
 		for i in 2: cx[i] -= a; gx[i] += 2.0 * a; px[i] -= a; bx[i] -= 1.6 * enfonce; bz[i] += 3.0 * enfonce * (1.0 if i == 0 else -1.0)
 		tor.x += 1.7 * enfonce; tet.x -= 1.0 * enfonce
+	# --- de petits bras, une grosse tête : les bras s'écartent quand ils se lèvent, et ne rentrent pas dans la blouse
+	for i in 2:
+		var c := 1.0 if i == 0 else -1.0
+		var leve := smoothstep(1.1, 2.3, -bx[i] - ax[i] * 0.45)
+		bz[i] = c * maxf(bz[i] * c, lerpf(0.34, 0.92, leve))
+		az[i] = -c * 0.35 * leve
 	# --- on y va
 	dt = minf(dt, 0.034)
 	var k := 1.0 - exp(-vif_jambes * dt)
@@ -360,7 +367,7 @@ func anime(h, dt: float) -> void:
 	torse.rotation = _r["torse"].pas(tor, 22.0 if h.coup <= 0.0 else 44.0, 0.72, dt)
 	tete.rotation = _r["tete"].pas(tet, 17.0, 0.62, dt)
 	_bas_y = lerpf(_bas_y, bas_y, k)
-	bassin.decale = Vector3(0, _bas_y + 0.28 - enfonce, 0)
+	bassin.decale = Vector3(0, (_bas_y + 0.28 - enfonce) * JAMBE, 0)
 	var rx: float = corps.rotation.x
 	if direct: rx = tour_x
 	else:
@@ -437,7 +444,7 @@ func _tient(h, mode: String, q_coup: float, dt: float) -> void:
 	_sorti = move_toward(_sorti, 1.0 if mode != "" else 0.0, dt / vite)
 	if mode == "" and _sorti > 0.0: mode = "porte"
 	var sk := peau.sk
-	var dos := sk.get_bone_global_pose(os["dos"].i) * Transform3D(Basis(Vector3(0, 0, 1), 0.75), Vector3(-0.0818, 0.0878, 0))
+	var dos := sk.get_bone_global_pose(os["dos"].i) * Transform3D(Basis(Vector3(0, 0, 1), 1.12), Vector3(-0.10, 0.02, 0))
 	var m := _main_ou(1)
 	var but := dos
 	var prise := -0.12
@@ -451,7 +458,7 @@ func _tient(h, mode: String, q_coup: float, dt: float) -> void:
 		"peint":
 			var u := clampf(h.v / 8.0, 0.0, 1.0)
 			var s := sin(_balai)
-			var p := Vector3(-0.24 + 0.10 * s, 0.60, lerpf(0.30, 0.34, u))
+			var p := Vector3(-0.24 + 0.09 * s, 0.47, lerpf(0.25, 0.28, u))
 			var sol := Vector3(-0.14 + lerpf(0.55, 0.26, u) * s, 0.03, lerpf(0.86, 0.98, u))
 			prise = POINTE - p.distance_to(sol)
 			but = _tige(p, sol - p, prise)
@@ -460,8 +467,8 @@ func _tient(h, mode: String, q_coup: float, dt: float) -> void:
 			var sens := 1.0 if h.coup_n == 0 else -1.0
 			var a := lerpf(-2.1, 1.75, q_coup) * sens
 			var d := Vector3(sin(a), 0.32 - 0.62 * q_coup, cos(a)).normalized()
-			but = _tige(Vector3(-0.05, 0.80, 0.02) + d * 0.34, d, -0.34)
-			prise = -0.34
+			but = _tige(Vector3(-0.05, 0.56, 0.02) + d * 0.30, d, -0.30)
+			prise = -0.30
 			w = 1.0
 	var q := smoothstep(0.0, 1.0, _sorti)
 	var tr := but if q >= 1.0 else (dos if q <= 0.0 else dos.interpolate_with(but, q).translated(Vector3(-0.16, 0.18, 0.0) * sin(PI * q)))

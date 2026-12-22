@@ -1,0 +1,316 @@
+extends Node
+# L'inspection des collisions d'un lieu (--collisions <lieu>) : ce qu'on voit est-il solide ? ce qui est solide se voit-il ?
+# peut-on tomber dans un trou sans sortie, passer derrière le décor, se coincer ?  Chargé seulement par les essais.
+
+const PAS := 0.6                       # la maille du parcours
+const VU := 1 << 10                    # la couche de ce qu'on voit
+var m                                  # le monde
+var h
+var ss: PhysicsDirectSpaceState3D
+var noms := {}                         # le corps visible -> nom du bâti
+var capsule := CapsuleShape3D.new()
+var noeuds := {}                       # Vector2i -> [hauteurs où l'on tient debout]
+var atteints := {}                     # Vector3i(x, rang, z) -> true
+var venu := {}                         # d'où l'on y est arrivé la première fois
+var retour := {}                       # arêtes à l'envers
+var _debout := {}
+
+func _rayon(a: Vector3, b: Vector3, masque: int, dos := true) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(a, b, masque)
+	q.hit_back_faces = dos
+	return ss.intersect_ray(q)
+
+func _libre(p: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = capsule
+	q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.80)
+	q.collision_mask = 9
+	return ss.intersect_shape(q, 1).is_empty()
+
+func _passe(a: Vector3, b: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = capsule
+	q.transform = Transform3D(Basis.IDENTITY, a + Vector3.UP * 0.80)
+	q.motion = b - a
+	q.collision_mask = 1
+	return ss.cast_motion(q)[1] >= 1.0
+
+func _lieu3(c: Vector2i, i: int) -> Vector3: return Vector3(c.x * PAS, noeuds[c][i], c.y * PAS)
+
+func _colonne(c: Vector2i, haut: float, bas: float) -> Array:
+	if noeuds.has(c): return noeuds[c]
+	var l := []
+	var y := haut
+	for k in 24:
+		var r := _rayon(Vector3(c.x * PAS, y, c.y * PAS), Vector3(c.x * PAS, bas, c.y * PAS), 1)
+		if r.is_empty(): break
+		if r.normal.y > 0.62 and _libre(r.position + Vector3.UP * 0.06): l.append(r.position.y)
+		y = r.position.y - 0.12
+	noeuds[c] = l
+	return l
+
+func _groupes(points: Array, rayon := 2.5) -> Array:            # [[centre, nombre, nom]] : des points voisins et de même nom
+	var g := []
+	for p in points:
+		var mis := false
+		for x in g:
+			if x[2] == p[1] and x[0].distance_to(p[0]) < rayon: x[0] = x[0].lerp(p[0], 1.0 / (x[1] + 1)); x[1] += 1; mis = true; break
+		if not mis: g.append([p[0], 1, p[1]])
+	g.sort_custom(func(a, b): return a[1] > b[1])
+	return g
+
+func _ecrit(titre: String, points: Array, mini: int, rayon := 2.5) -> void:
+	var g := _groupes(points, rayon).filter(func(x): return x[1] >= mini)
+	print("== %s : %d endroits" % [titre, g.size()])
+	for x in g.slice(0, 14): print("   %-22s (%.1f, %.1f, %.1f)  x%d" % [x[2], x[0].x, x[0].y, x[0].z, x[1]])
+
+func inspecte(monde, nom: String) -> void:
+	m = monde; h = m.heros
+	capsule.radius = 0.28; capsule.height = 1.30
+	var t0 := Time.get_ticks_msec()
+	# --- la copie visible du décor
+	var infos: Dictionary = m.infos
+	var octets := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % nom).decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
+	var vus := []                          # [faces, nom du bâti, détail]
+	var solides := []
+	for b in infos["batis"]:
+		for s in b["surfaces"]:
+			if s["tex"] == "eau": continue
+			var t: Array = Corps.tableaux_bati(s, octets)
+			var v: PackedVector3Array = t[Mesh.ARRAY_VERTEX]
+			var f := PackedVector3Array()
+			for i in t[Mesh.ARRAY_INDEX]: f.append(v[i])
+			vus.append([f, b["nom"], s["detail"]])
+			var forme := ConcavePolygonShape3D.new()
+			forme.set_faces(f)
+			var c := StaticBody3D.new()
+			c.collision_layer = VU; c.collision_mask = 0
+			var cs := CollisionShape3D.new()
+			cs.shape = forme
+			c.add_child(cs)
+			add_child(c)
+			noms[c] = b["nom"]
+		if b.has("collision"):
+			var c: Dictionary = b["collision"]
+			solides.append([octets.slice(int(c["debut"]), int(c["debut"]) + int(c["sommets"]) * 12).to_vector3_array(), b["nom"]])
+	for i in 3: await get_tree().physics_frame
+	ss = m.get_world_3d().direct_space_state
+	# --- le parcours : où peut-on tenir debout, et aller ?
+	var boite := AABB()
+	for s in solides: for p in s[0]: boite = AABB(p, Vector3.ZERO) if boite.size == Vector3.ZERO and boite.position == Vector3.ZERO else boite.expand(p)
+	var haut := boite.end.y + 3.0
+	var bas := maxf(boite.position.y - 1.0, float(infos.get("fond", -60)) - 2.0)
+	var file := []
+	var depart := []
+	var seme := func(p: Vector3, l: Array):
+		var c := Vector2i(roundi(p.x / PAS), roundi(p.z / PAS))
+		for d in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var col := _colonne(c + d, haut, bas)
+			var best := -1
+			for i in col.size(): if col[i] < p.y + 0.6 and col[i] > p.y - 9.0 and (best < 0 or col[i] > col[best]): best = i
+			if best < 0: continue
+			var n := Vector3i(c.x + d.x, best, c.y + d.y)
+			if not _rayon(p + Vector3.UP * 0.2, _lieu3(c + d, best) + Vector3.UP * 0.5, 1).is_empty(): continue        # (l'intérieur creux d'un mur)
+			l.append(n)
+			if not atteints.has(n): atteints[n] = true; file.append(n)
+			return
+	var arr: Array = infos["arrivee"]
+	seme.call(Vector3(arr[0], arr[1], arr[2]), depart)
+	for o in infos["objets"]:
+		if o["genre"] in ["goutte", "eclat", "vermillon", "pantin", "tache", "bocal"]: seme.call(Vector3(o["pos"][0], o["pos"][1], o["pos"][2]), [])
+	var sorties := {}
+	var tete := 0
+	while tete < file.size() and Time.get_ticks_msec() - t0 < 45000:
+		var n: Vector3i = file[tete]; tete += 1
+		var c := Vector2i(n.x, n.z)
+		var p := _lieu3(c, n.y) + Vector3.UP * 0.06
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var col := _colonne(c + d, haut, bas)
+			var q := Vector3((c.x + d.x) * PAS, 0, (c.y + d.y) * PAS)
+			var vide := true
+			for i in col.size():
+				var dy: float = col[i] - n_y(n)
+				if dy > 3.6: continue
+				q.y = col[i] + 0.06
+				var y := maxf(p.y, q.y) + (0.12 if absf(dy) < 0.45 else 0.30)
+				var a := Vector3(p.x, y, p.z); var b := Vector3(q.x, y, q.z)
+				if not _passe(p, a) or not _passe(a, b): continue
+				if not _passe(b, q): continue
+				vide = false
+				var v := Vector3i(c.x + d.x, i, c.y + d.y)
+				if not retour.has(v): retour[v] = []
+				retour[v].append(n)
+				if not atteints.has(v): atteints[v] = true; file.append(v); venu[v] = n
+				if dy > -0.1: continue
+				break
+			if vide and _passe(p + Vector3.UP * 0.3, Vector3(q.x, p.y + 0.3, q.z)) and _rayon(Vector3(q.x, p.y + 0.3, q.z), Vector3(q.x, bas, q.z), 1).is_empty(): sorties[n] = true
+			elif vide:                                                      # une pente raide : on glisse jusqu'où ?
+				var x := Vector3(q.x, p.y + 0.4, q.z)
+				if not _passe(p + Vector3.UP * 0.4, x): continue
+				for k in 60:
+					var r := _rayon(x, Vector3(x.x, bas, x.z), 1)
+					if r.is_empty(): sorties[n] = true; break
+					if r.normal.y > 0.62:
+						var cc := Vector2i(roundi(x.x / PAS), roundi(x.z / PAS))
+						var l := _colonne(cc, haut, bas)
+						for i in l.size():
+							if absf(l[i] - r.position.y) > 0.9: continue
+							var v := Vector3i(cc.x, i, cc.y)
+							if not retour.has(v): retour[v] = []
+							retour[v].append(n)
+							if not atteints.has(v): atteints[v] = true; file.append(v); venu[v] = n
+							break
+						break
+					var pente := Vector3(r.normal.x, 0, r.normal.z).normalized()
+					var w: Vector3 = r.position + pente * 0.35 + Vector3.UP * 0.5
+					if not _rayon(r.position + r.normal * 0.3, w, 1).is_empty(): sorties[n] = true; break       # (une paroi : on ne sait pas, on laisse)
+					x = w
+	print("%s : %d endroits où l'on tient, parcourus en %.0f s%s" % [nom, atteints.size(), (Time.get_ticks_msec() - t0) / 1000.0, "" if tete >= file.size() else "  (INCOMPLET)"])
+	# --- les trous sans sortie : d'où l'on ne revient ni au départ, ni au vide (qui ramène)
+	var ok := {}
+	var pile := depart.duplicate()
+	for s in sorties: pile.append(s)
+	for n in atteints:                                                # dans l'eau, on nage
+		var p := _lieu3(Vector2i(n.x, n.z), n.y)
+		for e in infos["eaux"]: if p.x > e[0] and p.z > e[1] and p.x < e[2] and p.z < e[3] and p.y < e[4]: pile.append(n)
+	for s in pile: ok[s] = true
+	while pile.size() > 0:
+		var n = pile.pop_back()
+		for a in retour.get(n, []): if not ok.has(a): ok[a] = true; pile.append(a)
+	var pieges := []; var pieges_n := {}
+	for n in atteints: if not ok.has(n) and not _dans(_lieu3(Vector2i(n.x, n.z), n.y) + Vector3.UP * 0.8): pieges.append([_lieu3(Vector2i(n.x, n.z), n.y), "trou"]); pieges_n[n] = true
+	_ecrit("sans retour (sauts de 3,6 m)", pieges, 1, 5.0)
+	var dits := 0
+	for n in pieges_n:                                                # par où y entre-t-on ?
+		var a = venu.get(n)
+		if a != null and pieges_n.has(a): continue
+		dits += 1
+		if dits < 9: print("      entrée : ", _lieu3(Vector2i(a.x, a.z), a.y).snapped(Vector3.ONE * 0.1) if a != null else "un objet posé là", " -> ", _lieu3(Vector2i(n.x, n.z), n.y).snapped(Vector3.ONE * 0.1))
+	# --- derrière le décor : autour de lui, ce sont des envers
+	var envers := []
+	for n in atteints:
+		var p: Vector3 = _lieu3(Vector2i(n.x, n.z), n.y) + Vector3.UP * 0.9
+		var dos := 0
+		for d in [Vector3.UP, Vector3(1, 0.15, 0), Vector3(-1, 0.15, 0), Vector3(0, 0.15, 1), Vector3(0, 0.15, -1)]:
+			var r1 := _rayon(p, p + d * 90.0, VU, true)
+			if r1.is_empty(): continue
+			var r2 := _rayon(p, p + d * 90.0, VU, false)
+			if r2.is_empty() or r2.position.distance_to(p) > r1.position.distance_to(p) + 0.02: dos += 1
+		if dos >= 3: envers.append([p, "envers"])
+	_ecrit("derrière le décor", envers, 2, 5.0)
+	# --- ce qu'on voit mais qu'on traverse ; ce qui arrête sans qu'on le voie
+	# --- des objets enfermés dans un mur, ou loin de tout endroit où l'on tient
+	var murs := []; var loin := []
+	for o in infos["objets"]:
+		if o["genre"] not in ["goutte", "eclat", "vermillon", "pantin", "tache", "bocal"]: continue
+		var p := Vector3(o["pos"][0], o["pos"][1] + 0.35, o["pos"][2])
+		if _dans(p): murs.append([p, o["genre"]])
+		elif o["genre"] in ["goutte", "vermillon", "eclat"]:
+			var best := 99.0
+			for dx in range(-4, 5): for dz in range(-4, 5):
+				var c := Vector2i(roundi(p.x / PAS) + dx, roundi(p.z / PAS) + dz)
+				for i in noeuds.get(c, []).size():
+					if atteints.has(Vector3i(c.x, i, c.y)) and noeuds[c][i] < p.y + 0.8: best = minf(best, p.y - noeuds[c][i])
+			if best > 4.6: loin.append([p, o["genre"] + (" (%.0f m)" % best)])
+	_ecrit("objets dans un mur", murs, 1, 0.1)
+	_ecrit("objets à plus de 4,6 m de tout appui", loin, 1, 0.1)
+	var pres := {}
+	for n in atteints:
+		var y: float = n_y(n)
+		for dx in range(-2, 3): for dz in range(-2, 3):
+			var k := Vector2i(n.x + dx, n.z + dz)
+			if not pres.has(k): pres[k] = []
+			pres[k].append(y)
+	var touche := func(p: Vector3) -> bool:
+		for y in pres.get(Vector2i(roundi(p.x / PAS), roundi(p.z / PAS)), []): if p.y > y + 0.15 and p.y < y + 1.7: return true
+		return false
+	var g := RandomNumberGenerator.new(); g.seed = 7
+	var echantillon := func(f: PackedVector3Array, densite: float) -> Array:
+		var l := []
+		var reste := g.randf()
+		for i in range(0, f.size(), 3):
+			var e1 := f[i + 1] - f[i]; var e2 := f[i + 2] - f[i]
+			var x := e1.cross(e2)
+			var aire := x.length() * 0.5
+			reste += aire * densite
+			while reste >= 1.0:
+				reste -= 1.0
+				var u := g.randf(); var v := g.randf()
+				if u + v > 1.0: u = 1.0 - u; v = 1.0 - v
+				l.append([f[i] + e1 * u + e2 * v, -x.normalized()])        # (sens horaire vu de dehors)
+		return l
+	var mous := []; var fantomes := []
+	for v in vus:
+		if v[2]: continue
+		for e in echantillon.call(v[0], 3.0):
+			var p: Vector3 = e[0]; var n: Vector3 = e[1]
+			if absf(n.y) > 0.75 or not touche.call(p): continue
+			var a := p + n * 0.5
+			if not _rayon(p + n * 0.02, a, VU).is_empty() or _dans(a): continue           # un creux, ou l'intérieur d'un mur
+			if not _rayon(a, a + n * 1.0, 1).is_empty(): continue                          # une paroi nous arrête avant
+			if _rayon(a, p - n * 0.45, 1).is_empty() and _rayon(p - n * 0.45, a, 1).is_empty():
+				var d := _rayon(a, p - n * 2.0, 1)
+				mous.append([p, v[1] + (" (rien)" if d.is_empty() else " (%.1f m)" % (d.position.distance_to(p)))])
+	for s in solides:
+		for e in echantillon.call(s[0], 3.0):
+			var p: Vector3 = e[0]; var n: Vector3 = e[1]
+			if not touche.call(p + Vector3.UP * (0.3 if n.y > 0.6 else 0.0)): continue
+			if _rayon(p + n * 0.4, p - n * 0.4, VU).is_empty() and _rayon(p - n * 0.4, p + n * 0.4, VU).is_empty(): fantomes.append([p, s[1]])
+	_ecrit("on passe à travers", mous, 3)
+	_ecrit("on bute sur du vide", fantomes, 3)
+	print("(%.0f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+
+# à l'intérieur d'un solide ? la première paroi rencontrée est alors vue de dos (dans deux directions sur trois)
+func _dans(p: Vector3) -> bool:
+	var n := 0
+	for d in [Vector3(0.013, 1, 0.017), Vector3(1, 0.31, 0.12), Vector3(-0.2, 0.33, 1)]:
+		var q := PhysicsRayQueryParameters3D.create(p, p + d * 60.0, 1)
+		q.hit_back_faces = true
+		var r := ss.intersect_ray(q)
+		if r.is_empty(): continue
+		q.hit_back_faces = false
+		var f := ss.intersect_ray(q)
+		if f.is_empty() or f.position.distance_to(p) > r.position.distance_to(p) + 0.02: n += 1
+	return n >= 2
+
+func n_y(n: Vector3i) -> float: return noeuds[Vector2i(n.x, n.z)][n.y]
+
+# --- lâché partout, il gigote : reste-t-il coincé ? passe-t-il sous le sol ?
+func chutes(monde, nom: String, essais) -> void:
+	m = monde; h = m.heros
+	ss = m.get_world_3d().direct_space_state
+	var g := RandomNumberGenerator.new(); g.seed = 11
+	var pts := []
+	for o in m.infos["objets"]: pts.append(Vector3(o["pos"][0], o["pos"][1], o["pos"][2]))
+	var coinces := []; var dessous := []; var fait := 0
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 45000:
+		var o: Vector3 = pts[g.randi() % pts.size()]
+		var p := o + Vector3(g.randf_range(-6, 6), g.randf_range(1, 6), g.randf_range(-6, 6))
+		if not _rayon(o + Vector3.UP * 0.6, p, 1).is_empty() or _dans(p): continue
+		fait += 1
+		h.remplir(); h.invincible = 5.0
+		h.placer(p, g.randf() * TAU)
+		var angle := g.randf() * TAU
+		var immobile := 0; var air := 0
+		var avant: Vector3 = p; var pose := Vector3.INF; var ecart := 0.0
+		for k in 150:
+			if k % 25 == 0: angle += g.randf_range(-1.5, 1.5)
+			if k % 40 == 20: Input.action_press("saut")
+			if k % 40 == 30: Input.action_release("saut")
+			essais.va(Vector3(sin(angle), 0, cos(angle)))
+			await get_tree().physics_frame
+			if h.etat == Heros.E.AIR and h.global_position.distance_to(avant) < 0.012: air += 1
+			else: air = 0
+			avant = h.global_position
+			if air > 25: coinces.append([avant, "en l'air"]); break
+			if k == 45: pose = h.global_position
+			if k > 45: ecart = maxf(ecart, h.global_position.distance_to(pose))
+			if h.global_position.distance_to(p) > 60.0 or m.nom != nom: break
+			if k == 149:
+				if ecart < 0.8: coinces.append([avant, "au sol (%s)" % Heros.E.keys()[h.etat]])
+				elif _dans(avant + Vector3.UP * 0.75): coinces.append([avant, "dans un mur"])
+		Input.action_release("saut")
+		if m.nom != nom: await essais.lieu(nom, "tout"); essais.sans_ennemis(); ss = m.get_world_3d().direct_space_state; continue
+	print("%s : %d chutes" % [nom, fait])
+	_ecrit("coincé", coinces, 1, 1.5)

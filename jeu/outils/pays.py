@@ -208,7 +208,7 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
     f = fondre(0.35, tronc, *br)
     e = couronne + 1.0
     A = solide("bois", ecorce, tronc, (-r * 2.8, -1.4, -r * 2.8), (r * 2.8, h + 0.2, r * 2.8), 0.18, 3600, 0.34)
-    P, S = [A[0], P_("bois", ecorce, unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.18, 2200)], [A[1]]
+    P, S = [A[0], P_("bois", ecorce, unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.18, 2200)], [A[1], maille(unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.24, 1300)]
     for (a, y, q) in plateaux:
         d = float(R(y)) + q * 0.62
         c = V(math.sin(math.radians(a)) * d + float(cx(y)), y, math.cos(math.radians(a)) * d)

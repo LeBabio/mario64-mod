@@ -639,7 +639,7 @@ class Garance2 extends Node3D:
 # ---------------------------------------------------------------- dans le rêve : Garance, quand elle était petite
 class Petite extends StaticBody3D:
 	var monde
-	var corps := Corps.new("garance", true)
+	var corps := Corps.new("petite", true)
 	var qui := "petite"
 	var age := 0.0
 	func _init(w, _o: Dictionary) -> void: monde = w
@@ -653,7 +653,6 @@ class Petite extends StaticBody3D:
 		c.position.y = 0.55
 		add_child(c)
 		add_child(corps)
-		corps.scale = Vector3.ONE * 0.60
 		var p := Corps.new("pinceau", true)
 		p.scale = Vector3.ONE * 0.36
 		p.rotation = Vector3(PI * 0.55, 0, 0)

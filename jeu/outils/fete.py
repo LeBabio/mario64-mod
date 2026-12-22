@@ -79,6 +79,15 @@ def rail(pts):
         f = unir(chemin([a + 0.75 * b for a, b in zip(q, l)], [0.10] * (pas + 1)), chemin([a - 0.75 * b for a, b in zip(q, l)], [0.10] * (pas + 1)), *[boudin(a + 0.8 * b, a - 0.8 * b, 0.08) for a, b in zip(q[:-1:2], l[:-1:2])], chemin([a - V(0, 0.28, 0) for a in q], [0.13] * (pas + 1)))
         lo, hi = np.min(q, 0) - 1.3, np.max(q, 0) + 1.3
         P.append(P_("uni", ("e2574c", "f2b63c")[k // pas % 2], f, lo, hi, 0.085, 1500))
+        # on bute dessus, on marche dessus : un ruban plein
+        v, tr = [], []
+        for i, (c, b) in enumerate(zip(q, l)):
+            v += [c + 0.85 * b + V(0, 0.10, 0), c - 0.85 * b + V(0, 0.10, 0), c - 0.85 * b - V(0, 0.38, 0), c + 0.85 * b - V(0, 0.38, 0)]
+            if i:
+                for j in range(4):
+                    m, n_ = 4 * (i - 1) + j, 4 * (i - 1) + (j + 1) % 4
+                    tr += [(m, n_, m + 4), (n_, n_ + 4, m + 4)]
+        S.append((np.array(v), np.zeros((len(v), 3)), np.array(tr)))
         a = q[0]
         gene = False                                         # pas de pile là où le train passe en dessous
         for s in (-1, 1):
@@ -107,7 +116,7 @@ def montgolfiere(c1="4f86c8", c2="f7ecd6", graine=0):
     env = lambda p: np.abs(np.sqrt((p[:, 0] / 4.6) ** 2 + ((p[:, 1] - 13.0) / 5.4) ** 2 + (p[:, 2] / 4.6) ** 2) * 4.6 - 4.6) - 0.12
     P = [P_("bois", "c08a4c", nac, (-2.5, -1.8, -2.5), (2.5, 0.6, 2.5), 0.09, 1400)] + raies(lambda p: np.maximum(env(p), 8.9 - p[:, 1]), 8, c1, c2, (-5, 8.6, -5), (5, 18.7, 5), 0.24, 4200)
     P.append(P_("bois", "8a5a36", unir(*[boudin((2.1 * math.cos(a), 0.2, 2.1 * math.sin(a)), (3.0 * math.cos(a), 9.4, 3.0 * math.sin(a)), 0.05) for a in np.arange(8) * 0.7854]), (-3.2, 0, -3.2), (3.2, 9.6, 3.2), 0.09, 900))
-    return P, [maille(nac, (-2.5, -1.8, -2.5), (2.5, 0.6, 2.5), 0.16, 600)]
+    return P, [maille(nac, (-2.5, -1.8, -2.5), (2.5, 0.6, 2.5), 0.16, 600), maille(lambda p: np.maximum(env(p), 8.9 - p[:, 1]), (-5, 8.6, -5), (5, 18.7, 5), 0.42, 900)]
 
 
 def boucle_train():
@@ -208,7 +217,7 @@ def fete(sol):
     for (x, z) in ((-18, -24), (22, 26), (-44, 14), (30, 26), (-16, 44)):
         ob("tache", x, z, 0.2)
     ob("gomme", 0, 27, 1.0)
-    for (pts, nb) in (([(0, 50), (0, 36), (0, 16)], 8), ([(-14, 2), (-20, 1), (-28, -2)], 4), ([(12, 1), (19, 4), (21, 6)], 3), ([(-6, 31), (-14, 32), (-20, 31)], 4), ([(6, 33), (18, 34), (32, 36), (43, 37)], 7), ([(0, -12), (0, -24)], 3)):
+    for (pts, nb) in (([(0, 50), (0, 36), (0, 16)], 8), ([(-14, 2), (-20, 1), (-28, -2)], 4), ([(12, 1), (16, 2.6), (18.4, 3.9)], 3), ([(-6, 31), (-14, 32), (-20, 31)], 4), ([(6, 33), (18, 34), (32, 36), (43, 37)], 7), ([(0, -12), (0, -24)], 3)):
         W.file(pts, nb)
     W.rond(*CHAPI, 7.5, 8, 0.6)
     for k in range(10, len(b) - 10, 14):

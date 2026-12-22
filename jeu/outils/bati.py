@@ -318,6 +318,7 @@ def maison(a=2.8, b=2.5, h=3.0, toit="pignon", ht=3.0, mur="f2d9a0", tuile="d969
             return lg
         fm = murs(a, b, h, r, 0.05, T, 2.6)
         P.append(Piece("bois", "84512f", *maille(lambda p: smax(np.abs(fm(p)) - 0.055, raye(p), 0.03), (-A, 2.6, -B), (A, h + 0.2, B), 0.065, 1500)))
+    luc = None
     if lucarne and toit != "cone" and ht > 2.2 and b > 2.3:
         yl = h + ht * 0.16
         zl = b * 0.62
@@ -332,6 +333,7 @@ def maison(a=2.8, b=2.5, h=3.0, toit="pignon", ht=3.0, mur="f2d9a0", tuile="d969
         P.append(Piece("tuile", tuile, v, n, t, np.column_stack([v[:, 2] / 3.4, np.abs(v[:, 0]) * 1.45 / 3.4])).place((0, yl, zl)))
         for k in oculus(0.30):
             P.append(k.place((0, yl + 0.62, zl + 0.95)))
+        luc = lambda p: unir(cap, toutc)(p - V(0, yl, zl))
     if chem:
         y = T.dessus(np.array([[chem[0], 0, chem[1]]]))[0]
         for k in cheminee(1.7):
@@ -339,9 +341,9 @@ def maison(a=2.8, b=2.5, h=3.0, toit="pignon", ht=3.0, mur="f2d9a0", tuile="d969
     if g.random() < 0.6 and not rond:
         for k in lierre(min(h - 0.2, 3.2), int(g.integers(1, 4))):
             P.append(k.place((a * 0.93, 0, b * 0.78), ry(48)))
-    ch = boite((chem[0], T.dessus(np.array([[chem[0], 0, chem[1]]]))[0] + 0.7, chem[1]), (0.36, 1.2, 0.36), 0.08) if chem else None
-    plein = lambda p: np.min([q(p) for q in (m, ft, pied) + ((ch,) if ch else ())], axis=0)
-    solides = [maille(plein, (-A - 0.2, -0.9, -B - 0.2), (A + 0.2, h + ht + 2.4, B + 0.2), 0.16, 1500)]
+    ch = boite((chem[0], T.dessus(np.array([[chem[0], 0, chem[1]]]))[0] + 0.85, chem[1]), (0.37, 1.35, 0.37), 0.08) if chem else None
+    plein = lambda p: np.min([q(p) for q in (m, ft, pied) + ((ch,) if ch else ()) + ((luc,) if luc else ())], axis=0)
+    solides = [maille(plein, (-A - 0.2, -0.9, -B - 0.2), (A + 0.2, h + ht + 2.4, B + 0.2), 0.16, 1800)]
     if boutique:
         lg = round(a * 1.72, 2)
         zz = zmur(0, 3.58)

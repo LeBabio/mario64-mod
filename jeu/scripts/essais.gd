@@ -18,6 +18,16 @@ func _ready() -> void:
 		await captures(args.slice(args.find("--captures") + 1))
 		get_tree().quit()
 		return
+	for x in ["--collisions", "--chutes"]:
+		if args.has(x):
+			var n: String = args[args.find(x) + 1]
+			await lieu(n, "tout"); sans_ennemis()
+			var audit = load("res://scripts/audit.gd").new()
+			add_child(audit)
+			if x == "--chutes": await audit.chutes(monde, n, self)
+			else: await audit.inspecte(monde, n)
+			get_tree().quit()
+			return
 	if args.has("--pellicule"):
 		await pellicule(args.slice(args.find("--pellicule") + 1))
 		return
@@ -1706,6 +1716,13 @@ func captures(args: Array) -> void:
 			await lieu("jardin", "veille"); h.placer(Vector3(-4.6, 0.5, -22.3), PI); monde.cam.derriere(); await images(20); monde.histoire.parler("garance"); await images(90),
 		"pause": func(): await lieu("bourg", "jaune"); monde.ui.ouvrir_menu(); await get_tree().process_frame,
 		"eclat": func(): await lieu("jardin", "gris"); h.placer(Vector3(29, 14.3, -9), 0.6); await images(20); monde.eclat_pris(h, 1, "La cheminée aux deux murs", 0); await images(110),
+		"persos": func():
+			await lieu("jardin", "tout"); h.visible = false; monde.ui.visible = false; monde.plume.visible = false
+			for i in 13:
+				var c := Corps.new(["ocre", "garance", "petite", "tache", "gomme", "plume", "pantin_mimosa", "pantin_safran", "pantin_indigo", "pantin_pistache", "pantin_carmin", "pantin_vermeil", "pantin_lilas"][i], true)
+				monde.lieu.add_child(c); c.global_position = Vector3((i % 7) * 1.25 - 3.75 + 0.6 * (i / 7), 0.12 + (0.5 if i == 5 else 0.0), 8.0 - 1.9 * (i / 7)); c.vit(0.01)
+				if c.os.has("brasG"): c.os["brasG"].rotation.z = 0.4; c.os["brasD"].rotation.z = -0.4
+			_oeil(Vector3(0, 1.9, 12.6), Vector3(0, 0.8, 7.0)); await images(4),
 		"plume": func(): await lieu("jardin", "gris"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(90); _pres(Vector3(0.9, 1.7, 2.6), 1.3); await images(3),
 	}
 	var noms: Array = args.slice(1) if args.size() > 1 else vues.keys()

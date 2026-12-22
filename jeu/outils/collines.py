@@ -198,6 +198,8 @@ def collines(sol):
     for r, k in ((18.2, 5), (13.7, 4), (9.2, 3)):
         for i in range(k):
             a = 0.7 + 6.283 * i / k
+            while any(r0 < r < r1 and abs((a - math.radians(q) + math.pi) % (2 * math.pi) - math.pi) * r < 1.6 for (r0, r1, q) in CLOISONS):        # (pas dans une haie)
+                a += 0.05
             ob("goutte", LABY[0] + r * math.sin(a), LABY[1] + r * math.cos(a), 0.6)
     for q in c[1:8:2]:
         ob("goutte", q[0], q[2], y=q[1] + 0.7)

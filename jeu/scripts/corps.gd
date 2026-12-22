@@ -3,11 +3,12 @@ extends Node3D
 # Un personnage sculpté (outils/personnages.py) : un squelette, une peau, un visage qui s'anime.
 
 const VISAGES := {
-	"ocre": {"taille": Vector2(0.40, 0.335), "oeil": Vector2(0.083, -0.006), "grand": Vector2(0.038, 0.055), "iris": Color("1c9aa0"), "bouche_y": -0.098, "bouche_l": 0.036},
-	"garance": {"taille": Vector2(0.29, 0.28), "oeil": Vector2(0.061, 0.006), "grand": Vector2(0.025, 0.032), "iris": Color("8a5a2a"), "sourcil": Color("8f1f30"), "bouche_y": -0.077, "bouche_l": 0.028, "joues": 0.6},
-	"tache": {"taille": Vector2(0.54, 0.44), "oeil": Vector2(0.115, 0.0), "grand": Vector2(0.075, 0.095), "iris": Color("241a38"), "cil": Color("120c22"), "genre": 2, "joues": 0.0, "humeur": 0.8},
-	"gomme": {"taille": Vector2(1.04, 0.68), "oeil": Vector2(0.23, 0.02), "grand": Vector2(0.105, 0.115), "iris": Color("4a2030"), "cil": Color("6b2838"), "genre": 2, "joues": 0.0, "humeur": 1.0},
-	"pantin": {"taille": Vector2(0.30, 0.29), "oeil": Vector2(0.062, 0.018), "grand": Vector2(0.016, 0.027), "genre": 1, "sourcil": Color("6b3f22"), "bouche_y": -0.068, "bouche_l": 0.034},
+	"ocre": {"taille": Vector2(0.50, 0.40), "oeil": Vector2(0.128, -0.020), "grand": Vector2(0.051, 0.078), "iris": Color("1fa7a6"), "bouche_y": -0.128, "bouche_l": 0.036, "sourcil": Color("8a4d24")},
+	"garance": {"taille": Vector2(0.43, 0.36), "oeil": Vector2(0.100, 0.004), "grand": Vector2(0.037, 0.054), "iris": Color("a5642c"), "sourcil": Color("a82740"), "bouche_y": -0.102, "bouche_l": 0.030, "joues": 0.9},
+	"petite": {"taille": Vector2(0.47, 0.37), "oeil": Vector2(0.110, 0.002), "grand": Vector2(0.043, 0.062), "iris": Color("a5642c"), "sourcil": Color("a82740"), "bouche_y": -0.108, "bouche_l": 0.028},
+	"tache": {"taille": Vector2(0.68, 0.46), "oeil": Vector2(0.128, 0.034), "grand": Vector2(0.088, 0.108), "iris": Color("2a1c5a"), "cil": Color("2a1f5e"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.052, "croc": 1.0},
+	"gomme": {"taille": Vector2(0.70, 0.42), "oeil": Vector2(0.150, 0.010), "grand": Vector2(0.044, 0.064), "cil": Color("6b2440"), "sourcil": Color("b84560"), "genre": 1, "rose": Color("ff5f86"), "bouche_y": -0.082, "bouche_l": 0.040, "humeur": 0.4},
+	"pantin": {"taille": Vector2(0.44, 0.36), "oeil": Vector2(0.105, 0.002), "grand": Vector2(0.027, 0.043), "genre": 1, "sourcil": Color("a5652f"), "rose": Color("ff7f66"), "bouche_y": -0.082, "bouche_l": 0.038},
 }
 static var _cache := {}
 static var _shader_perso: Shader = preload("res://shaders/perso.gdshader")
@@ -140,6 +141,7 @@ func _ready() -> void:
 					"poils": mat.set_shader_parameter("lueur", 0.15); mat.set_shader_parameter("teinte", Color("e2492f")); poils = mat
 					"lampe": mat.set_shader_parameter("lueur", 1.6)
 					"feuilles": mat.set_shader_parameter("feuillage", 1.0)
+					"encre": mat.set_shader_parameter("encre", 1.0)
 					"cheveux": mat.set_shader_parameter("meches", 1.0)
 				if d["matieres"][i] == "teinte": mat.set_shader_parameter("teinte", teinte)
 				if d["matieres"][i] != "lampe": mat.next_pass = trait_

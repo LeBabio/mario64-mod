@@ -402,9 +402,9 @@ class Pantin extends StaticBody3D:
 		add_child(c)
 		angle0 = rotation.y
 		fige = Histoire.COULEUR.has(qui) and not Jeu.pigment(Histoire.COULEUR[qui])
-		corps = Corps.new("garance" if qui == "garance" else "pantin_" + ("mimosa" if petit else qui), qui == "garance")
+		corps = Corps.new("garance" if qui == "garance" else "pantin_" + qui, qui == "garance")
 		add_child(corps)
-		if petit: corps.scale = Vector3.ONE * 0.62
+		if petit: corps.scale = Vector3.ONE * 0.72
 		if qui == "garance":
 			var p := Corps.new("pinceau")
 			p.scale = Vector3.ONE * 0.36
@@ -458,7 +458,7 @@ class Pantin extends StaticBody3D:
 class Enfant extends Node3D:
 	var monde
 	var id: int
-	var corps := Corps.new("pantin_mimosa", true)
+	var corps := Corps.new("pantin_miel", true)
 	var age := randf() * 4.0
 	var t := -1.0
 	func _init(w, o: Dictionary) -> void:
@@ -466,7 +466,7 @@ class Enfant extends Node3D:
 		id = int(o["id"])
 	func _ready() -> void:
 		add_child(corps)
-		corps.scale = Vector3.ONE * 0.55
+		corps.scale = Vector3.ONE * 0.62
 		add_to_group("enfants")
 	func _physics_process(dt: float) -> void:
 		age += dt

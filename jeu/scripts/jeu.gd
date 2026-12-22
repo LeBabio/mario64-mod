@@ -33,7 +33,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	vite = args.has("--essais")
-	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule")
+	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule") or args.has("--collisions") or args.has("--chutes")
 	_commandes()
 	if not essais: charger()
 	for f in SONS + MUSIQUES + AMBIANCES: _sons[f] = _variantes(f)

@@ -76,11 +76,11 @@ def fourneau():
     f = lambda p: np.maximum(corps(p), -gueule(p))
     A = solide("pierre", "c98a6a", f, (-5.8, -0.8, -5.8), (5.8, 10.9, 5.8), 0.15, 5200, 0.26)
     cer = unir(*[anneau((0, y, 0), r, 0.20) for (y, r) in ((1.0, 4.9), (4.4, 4.92), (8.0, 3.36), (10.45, 2.75))])
-    feu = P_("verre", "ff9a3c", lambda p: np.maximum(gueule(p) + 0.05, p[:, 2] - 4.0), (-2, 0.5, 2.4), (2, 4.2, 4.2), 0.12, 400)
+    feu = P_("verre", "ff9a3c", lambda p: np.maximum(gueule(p) + 0.05, p[:, 2] - 4.55), (-2, 0.5, 2.4), (2, 4.2, 4.8), 0.12, 400)
     ench = boite((3.6, 0.55, 5.9), (0.35, 0.55, 0.35), 0.06)
     encl = fondre(0.1, boite((3.6, 1.25, 5.9), (0.75, 0.2, 0.32), 0.08), boudin((4.3, 1.28, 5.9), (4.9, 1.34, 5.9), 0.17, 0.04))
     E = solide("uni", "5a6a86", encl, (2.6, 0.8, 5.4), (5.1, 1.7, 6.5), 0.06, 500, 0.12)
-    return [A[0], P_("uni", "5a6a86", cer, (-5.4, 0.6, -5.4), (5.4, 10.9, 5.4), 0.10, 4200), feu, P_("bois", "8a5a36", ench, (3, -0.1, 5.4), (4.2, 1.2, 6.4), 0.07, 260), E[0]], [A[1], E[1]]
+    return [A[0], P_("uni", "5a6a86", cer, (-5.4, 0.6, -5.4), (5.4, 10.9, 5.4), 0.10, 4200), feu, P_("bois", "8a5a36", ench, (3, -0.1, 5.4), (4.2, 1.2, 6.4), 0.07, 260), E[0]], [maille(lambda p: np.maximum(corps(p), -np.maximum(gueule(p), 4.6 - p[:, 2])), (-5.8, -0.8, -5.8), (5.8, 10.9, 5.8), 0.26, 2600), E[1], maille(ench, (3, -0.1, 5.4), (4.2, 1.2, 6.4), 0.1, 60)]
 
 
 def etai(l=5.2, h=4.0):
@@ -136,14 +136,16 @@ def stalagmite(h=3.0, r=0.9, c="b4b8dc", graine=0):
 def champignons(c="6fe0d0", graine=0, e=1.0):
     """Des champignons qui luisent dans le noir."""
     g = np.random.default_rng(graine)
-    P = []
+    P, S = [], []
     for k in range(4):
         a, q, h = 1.7 * k + g.uniform(0, 0.6), (0.0 if k == 0 else 0.75), (1.35, 0.8, 0.6, 0.95)[k]
         x, z, r = q * math.cos(a), q * math.sin(a), h * 0.48
         P.append(P_("uni", "efe4cf", boudin((x, -0.2, z), (x, h, z), 0.13 * h + 0.03, 0.09 * h + 0.03), (x - 0.4, -0.3, z - 0.4), (x + 0.4, h + 0.2, z + 0.4), 0.06, 160))
         ch = lambda p, x=x, z=z, h=h, r=r: smax(oeuf((x, h, z), (r, r * 0.72, r))(p), h - 0.04 - p[:, 1], 0.06)
         P.append(P_("verre", c, ch, (x - r - 0.1, h - 0.2, z - r - 0.1), (x + r + 0.1, h + r, z + r + 0.1), 0.06, 360))
-    return [k.place((0, 0, 0), e=e) for k in P], []
+        v, n, t = maille(lambda p, x=x, z=z, h=h, ch=ch: np.minimum(ch(p), boudin((x, -0.2, z), (x, h, z), 0.13 * h + 0.03, 0.09 * h + 0.03)(p)), (x - r - 0.1, -0.3, z - r - 0.1), (x + r + 0.1, h + r, z + r + 0.1), 0.09, 200)
+        S.append((v * e, n, t))
+    return [k.place((0, 0, 0), e=e) for k in P], S
 
 
 def mine():
@@ -234,7 +236,7 @@ def mine():
     for (pts, nb) in (([(0, 58), (0, 46), (0, 34), (0, 22)], 8), ([(16, 12), (20, 4), (16, -6)], 4), ([(0, -12), (0, -24), (0, -38)], 6), ([(-22, 7), (-33, 8)], 3), ([(22, 6), (34, 6)], 3), ([(-8, -46), (-16, -46)], 3)):
         W.file(pts, nb)
     W.rond(LAC[0], LAC[1], 6.0, 6, y=-3.0)
-    W.rond(0, -46.5, 5.0, 6, 0.6)
+    W.rond(0, -45.8, 3.4, 6, 0.6)
     for k in range(5):
         ob("goutte", 45.5, 7.5, y=5.0 + 4.2 * k)
     for (x, z) in ((10, 57), (11.2, 58), (-15, 46), (17, -36)):

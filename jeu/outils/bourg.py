@@ -210,8 +210,8 @@ def galerie():
          P_("uni", "f9efdb", unir(por, *[col(x) for x in (-3.4, -1.75, 1.75, 3.4)]), (-4.6, 0.2, 6.2), (4.6, 7.0, 12.2), 0.08, 4200), P_("pierre", "d9cbb2", marches, (-5, -0.3, 5.5), (5, 0.8, 13), 0.09, 700)]
     v, n, t = maille(dome, (-8.6, 5.9, -8.6), (8.6, 12.4, 8.6), 0.17, 2600)
     P.append(Piece("tuile", "4a78c0", v, n, t, np.column_stack([np.arctan2(v[:, 0], v[:, 2]) * 14 / 6.2832, np.arctan2(np.hypot(v[:, 0], v[:, 2]), (v[:, 1] - 6.1) * 1.38) * 8.0 / 3.4])))
-    P.append(P_("uni", "f9efdb", unir(tour([(11.4, 1.35), (11.9, 1.2), (12.0, 0.95), (13.3, 0.95), (13.4, 1.25), (13.65, 1.25)]), anneau((0, 6.0, 0), R + 0.42, 0.20)), (-9, 5.6, -9), (9, 14, 9), 0.13, 2400))
-    P.append(P_("uni", "e6b23c", unir(tour([(13.5, 1.15), (13.9, 1.0), (14.4, 0.55), (14.8, 0.2)]), boudin((0, 14.6, 0), (0, 15.6, 0), 0.08), boule((0, 15.4, 0), 0.24)), (-1.4, 13.4, -1.4), (1.4, 15.9, 1.4), 0.07, 700))
+    P.append(P_("uni", "f9efdb", unir(tour([(11.0, 1.45), (11.7, 1.35), (11.85, 1.1), (12.35, 1.1), (12.45, 1.4), (12.6, 1.4)]), anneau((0, 6.0, 0), R + 0.42, 0.20)), (-9, 5.6, -9), (9, 14, 9), 0.13, 2400))
+    P.append(P_("uni", "e6b23c", unir(tour([(12.5, 1.32), (12.75, 1.2), (12.95, 0.7), (13.05, 0.3)]), boudin((0, 13.0, 0), (0, 13.3, 0), 0.07), boule((0, 13.35, 0), 0.17)), (-1.6, 12.4, -1.6), (1.6, 13.7, 1.6), 0.07, 700))
     f = [k for k in B.fenetre(l=1.5, h=2.9, volets=False, fleurs=False)]
     pil = tour([(0.5, 0.42), (0.8, 0.40), (0.95, 0.30), (4.9, 0.27), (5.05, 0.40), (5.6, 0.44)])
     pi = P_("uni", "f9efdb", pil, (-0.6, 0.4, -0.6), (0.6, 5.8, 0.6), 0.08, 420)
@@ -228,8 +228,10 @@ def galerie():
     for i, c in enumerate(("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")):
         a = 2.6 - i * 0.72
         P.append(P_("uni", c, boule((0.55 * math.cos(a) + 0.08, 0.36 * math.sin(a), 0.07), 0.105), (-0.9, -0.7, -0.1), (0.9, 0.7, 0.25), 0.035, 120).place((0, 5.62, 11.75)))
-    plein = unir(corps, marches, por, *[col(x) for x in (-3.4, -1.75, 1.75, 3.4)])
-    return P, [maille(plein, (-9, -1.1, -9), (9, 7, 13), 0.17, 3600), maille(dome, (-8.6, 5.9, -8.6), (8.6, 12.4, 8.6), 0.3, 900)]
+    pils = [tour([(0.5, 0.42), (0.95, 0.30), (4.9, 0.27), (5.6, 0.44)], c=tuple(ry(q) @ V(0, 0, R))) for q in (360 * (i + 0.5) / 14 for i in range(14)) if min(q, 360 - q) > 33]
+    plein = unir(corps, *pils, marches, por, *[col(x) for x in (-3.4, -1.75, 1.75, 3.4)])
+    return P, [maille(plein, (-9, -1.1, -9), (9, 7, 13), 0.17, 3600), maille(dome, (-8.6, 5.9, -8.6), (8.6, 12.4, 8.6), 0.3, 900),
+               maille(tour([(11.0, 1.42), (12.4, 1.38), (12.75, 1.3), (12.95, 0.8), (13.05, 0.3)]), (-1.7, 10.8, -1.7), (1.7, 13.3, 1.7), 0.12, 400)]
 
 
 def moulin():
@@ -249,7 +251,8 @@ def moulin():
     for (a, y) in ((120, 1.1), (240, 1.1), (0, 4.4), (180, 4.4), (270, 5.2)):
         P += [k.place(V(*ry(a) @ V(0, y, 3.25 - 0.068 * (y + 0.6))), ry(a)) for k in B.fenetre(volet="5f8f5a", teinte_fleur="f2b63c")]
     P += [k.place(V(*ry(250) @ V(0, 7.7, 2.75)), ry(250)) for k in B.porte(l=1.05, h=1.75, bois="5f8f5a")[:4]]
-    return P, [maille(unir(fut, ft), (-3.9, -1.6, -3.9), (3.9, 15.2, 3.9), 0.2, 1500), maille(bal, (-4.4, 7.2, -4.4), (4.4, 7.9, 4.4), 0.11, 900)]
+    return P, [maille(unir(fut, ft), (-3.9, -1.6, -3.9), (3.9, 15.2, 3.9), 0.2, 1500), maille(bal, (-4.4, 7.2, -4.4), (4.4, 7.9, 4.4), 0.11, 900),
+               maille(unir(boudin((2.5, 2.9, 0), (7.1, 2.9, 0), 0.24), boudin((7.15, -3, -1.0), (7.15, 3.1, 0), 0.20), boudin((7.15, -3, 1.0), (7.15, 3.1, 0), 0.20)), (2, -3, -1.4), (7.7, 3.5, 1.4), 0.12, 500)]
 
 
 def theatre():
@@ -269,6 +272,7 @@ def theatre():
     yeux = unir(oeuf((-0.22, 0.12, 0.1), (0.09, 0.14, 0.2)), oeuf((0.22, 0.12, 0.1), (0.09, 0.14, 0.2)), chemin([(-0.30, -0.16, 0.12), (-0.14, -0.32, 0.12), (0.14, -0.32, 0.12), (0.30, -0.16, 0.12)], [0.05] * 4))
     P.append(P_("uni", "e6b23c", masque, (-0.7, -0.7, -0.2), (0.7, 0.7, 0.2), 0.05, 260).place((0, 5.0, zf + 0.35)))
     P.append(P_("uni", "4a2a35", yeux, (-0.5, -0.5, 0.0), (0.5, 0.4, 0.22), 0.03, 500).place((0, 5.0, zf + 0.35)))
+    S += [maille(unir(fr, *[boudin((m * 1.68, 0.0, zf + 0.30), (m * 1.50, 3.4, zf + 0.30), 0.40, 0.42) for m in (-1, 1)], boite((0, 3.4, zf + 0.42), (2.6, 0.22, 0.12), 0.05)), (-3.6, -0.5, 2.6), (3.6, 6.6, 4.4), 0.14, 700)]
     return P, S
 
 
@@ -301,7 +305,8 @@ def etal(c1="e2564a", c2="f7ecd6", fruits=("e8662f", "e23a2a", "7fb53a"), graine
         P.append(P_("uni", c, unir(*[boule((x + 0.21 * (i - 1) + g.uniform(-0.03, 0.03), 1.16 + g.uniform(0, 0.05) + 0.10 * (i == 1 and j == 1), 0.38 + 0.21 * (j - 1)), 0.12) for i in range(3) for j in range(3)]), (x - 0.45, 1.0, 0), (x + 0.45, 1.5, 0.8), 0.045, 420))
     bas = boite((0, 0.5, 0.35), (1.5, 0.52, 0.58), 0.06)
     dessus = lambda p: np.maximum(np.maximum(toile(p) - 0.03, np.abs(p[:, 2] - 0.05) - 1.38), np.abs(p[:, 0]) - 1.93)
-    return P, [maille(bas, (-1.7, -0.1, -0.4), (1.7, 1.2, 1.1), 0.1, 100), maille(dessus, (-2.1, 2.2, -1.6), (2.1, 3.3, 1.7), 0.09, 260)]
+    return P, [maille(bas, (-1.7, -0.1, -0.4), (1.7, 1.2, 1.1), 0.1, 100), maille(dessus, (-2.1, 2.2, -1.6), (2.1, 3.3, 1.7), 0.09, 260),
+               maille(unir(*[boudin((x, -0.2, z), (x * 1.02, 2.62, z), 0.10) for x in (-1.6, 1.6) for z in (-0.85, 0.95)]), (-1.9, -0.3, -1.1), (1.9, 2.8, 1.2), 0.08, 240)]
 
 
 def arcade():
@@ -326,7 +331,7 @@ def ponton():
     pl = unir(*[boite((0.05 * math.sin(i * 7), 0.0 + 0.02 * math.sin(i * 5), 0.26 + i * 0.50), (1.15, 0.07, 0.225), 0.04, rot(0, 1.6 * math.sin(i * 3), 0)) for i in range(15)])
     po = unir(*[boudin((x, -4, z), (x, 0.55 if z > 2 else 0.2, z), 0.13) for x in (-1.12, 1.12) for z in (0.8, 3.8, 7.0)])
     return [P_("bois", "b9773f", pl, (-1.4, -0.2, -0.1), (1.4, 0.2, l + 0.2), 0.05, 1500), P_("bois", "84512f", po, (-1.4, -4, 0.4), (1.4, 0.8, 7.4), 0.08, 600)], \
-        [maille(boite((0, 0, l / 2), (1.18, 0.08, l / 2 + 0.05), 0.04), (-1.4, -0.3, -0.2), (1.4, 0.3, l + 0.3), 0.1, 200)]
+        [maille(boite((0, 0, l / 2), (1.18, 0.08, l / 2 + 0.05), 0.04), (-1.4, -0.3, -0.2), (1.4, 0.3, l + 0.3), 0.1, 200), maille(po, (-1.4, -4, 0.4), (1.4, 0.8, 7.4), 0.11, 360)]
 
 
 def banc():
@@ -688,7 +693,7 @@ def bourg(peindre):
     ob("sortie", 0, 60.5, vers="jardin")
     ob("gomme", 14.0, -14.0, 3)
     ob("gomme", 35.5, 24.0, 3)
-    for (x, z) in ((20.0, 27.5), (-27.0, -9.0), (10.5, -27.5), (-12.0, 38.5)):
+    for (x, z) in ((20.0, 27.5), (-27.0, -9.0), (10.5, -27.5), (-6.6, 40.0)):
         ob("tache", x, z)
     # les gouttes : le long des rues, en file
     def file(pts, nb, dy=0.6, y=None):
@@ -707,6 +712,9 @@ def bourg(peindre):
                  carte=[-D, -D, D, D], socles={str(i): [round(float(c), 3) for c in p] for i, p in ph.items()},
                  arrivees=dict(fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
     eclats_et_rouges(ob, ph, yc, yg, yt)
+    murs = [(x, z, float(hauteur(x, z)) if y is None else y) for (nom, k, x, z, a, y, plus) in plan if nom == "maison"]           # rien d'enfermé dans une maison
+    dedans = lambda o: o["genre"] in ("goutte", "tache") and any(math.hypot(o["pos"][0] - x, o["pos"][2] - z) < 4.0 and o["pos"][1] - y < 2.2 for (x, z, y) in murs)
+    O[:] = [o for o in O if not dedans(o)]
     infos["objets"] = O
     infos["herbes"] = herbes(N, sans)
     infos["batis"] = N.batis
@@ -731,7 +739,7 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     ob("eclat", -4.4, 14.6, 1.4, id=5, nom="Cache-cache", condition="miel")
     x, h, z = ph[0]
     d = math.hypot(x, z)
-    ob("eclat", 0, GALERIE[1], y=yg + 13.6, id=6, nom="Le chapeau de la Galerie")
+    ob("eclat", 0, GALERIE[1], y=yg + 14.0, id=6, nom="Le chapeau de la Galerie")
     ob("eclat", -4.0, 9.6, 1.4, id=7, nom="Cinq murs de papier", condition="bourg_sauve")
     ob("vermillon", x, z, y=h + 7.3)                                              # sur un toit de la place
     ob("vermillon", 0, 0, y=5.5)                                                  # au sommet de la fontaine

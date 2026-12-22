@@ -145,7 +145,7 @@ def velours(i, n=12):
 def hall():
     P, S = plancher(R + 0.8, 0.0, BOIS, larg=0.9, r0=R_S - 0.6, graine=1)
     P = P[-1:]
-    S += dur(cylindre("uni", "ffffff", R - 0.4, -1, HAUT + 6, True, 64))
+    S += dur(cylindre("uni", "ffffff", R - 0.95, -1, HAUT + 6, True, 64))
     # le ciel, vu de derrière : des toiles cousues, tenues par des poutres
     for i in range(-4, 5):
         for j in range(-4, 5):

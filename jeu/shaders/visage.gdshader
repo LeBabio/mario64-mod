@@ -1,18 +1,20 @@
 shader_type spatial;
 render_mode specular_disabled;
 #include "couleurs.gdshaderinc"
-// Un visage dessiné : yeux, sourcils, bouche et joues, en mètres sur la peau.
+// Un visage dessiné : de grands yeux ronds, des joues, une petite bouche, en mètres sur la peau.
 uniform float doux = 0.0;          // les ombres restent claires sur les visages et les habits
 uniform float vivant = 0.0;
-uniform vec2 taille = vec2(0.40, 0.335);       // du masque
-uniform vec2 oeil = vec2(0.085, -0.002);       // position de l'oeil gauche depuis le centre
-uniform vec2 grand = vec2(0.037, 0.053);
+uniform vec2 taille = vec2(0.50, 0.40);        // du masque
+uniform vec2 oeil = vec2(0.128, -0.022);       // position de l'oeil gauche depuis le centre
+uniform vec2 grand = vec2(0.050, 0.076);
 uniform vec3 iris : source_color = vec3(0.10, 0.45, 0.48);
-uniform vec3 cil : source_color = vec3(0.17, 0.09, 0.10);
-uniform vec3 sourcil : source_color = vec3(0.36, 0.18, 0.10);
-uniform float bouche_y = -0.098;
-uniform float bouche_l = 0.034;
-uniform int genre = 0;                         // 0 : Ocre, Garance ; 1 : pantin peint ; 2 : tache, gomme
+uniform vec3 cil : source_color = vec3(0.20, 0.10, 0.14);
+uniform vec3 sourcil : source_color = vec3(0.45, 0.24, 0.12);
+uniform vec3 rose : source_color = vec3(1.0, 0.50, 0.46);
+uniform float bouche_y = -0.130;
+uniform float bouche_l = 0.036;
+uniform int genre = 0;                         // 0 : de grands yeux colorés ; 1 : des yeux de jouet, peints ; 2 : des yeux ronds de créature
+uniform float croc = 0.0;                      // une petite dent qui dépasse
 // ce qui bouge
 uniform float ouvert = 1.0;
 uniform vec2 regard = vec2(0.0);
@@ -25,60 +27,74 @@ varying float crayon;
 void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 float net(float d) { float w = fwidth(d) + 0.0002; return 1.0 - smoothstep(-w, w, d); }
 float ell(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
+// un trait courbe : y = haut - courbe * x²
+float arc(vec2 p, float l, float haut, float courbe, float ep) { return max(abs(p.y - haut + courbe * p.x * p.x) / sqrt(1.0 + 4.0 * courbe * courbe * p.x * p.x) - ep * (1.0 - 0.45 * smoothstep(0.4, 1.0, abs(p.x) / l)), abs(p.x) - l); }
 void fragment() {
 	vec2 q = vec2((UV.x - 0.5) * taille.x, (0.5 - UV.y) * taille.y);
 	vec3 c = COLOR.rgb;
 	float s = q.x < 0.0 ? -1.0 : 1.0;
 	vec2 m = vec2(abs(q.x), q.y);
-	// les joues
-	c = mix(c, c * vec3(1.05, 0.62, 0.55), joues * (1.0 - smoothstep(0.012, 0.046, length((m - vec2(oeil.x * 1.32, oeil.y - grand.y * 1.18)) * vec2(1.0, 1.4)))) * 0.75);
+	// les joues : deux pastilles roses, douces au bord
+	vec2 jo = (m - vec2(oeil.x + grand.x * 0.62, oeil.y - grand.y * 1.10)) / vec2(grand.x * 1.05, grand.x * 0.72);
+	c = mix(c, mix(c, rose, 0.62), joues * (1.0 - smoothstep(0.55, 1.10, length(jo))));
 	// l'oeil
-	vec2 e = m - oeil;
 	float o = clamp(ouvert, 0.0, 1.0);
-	if (genre == 1) {
-		vec2 r = vec2(grand.x, grand.y * max(o, 0.10));
-		c = mix(c, cil, net(ell(e, r)));
-		c = mix(c, vec3(1.0), net(length(vec2(e.x * s, e.y) - vec2(-0.3, 0.35) * r) - r.x * 0.28) * step(0.4, o));
-	} else {
-		vec2 r = vec2(grand.x, grand.y * max(o, 0.05));
-		float dedans = net(ell(e, r));
-		vec2 g = vec2(e.x * s, e.y) - regard * grand * 0.42 - vec2(-s * 0.004, -0.002);
-		vec3 oe = mix(vec3(1.0, 0.985, 0.96), vec3(0.72, 0.76, 0.88), smoothstep(0.25, 1.0, e.y / grand.y) * 0.8);
-		vec2 ri = grand * vec2(0.78, 0.74);
-		float di = ell(g, ri);
-		vec3 ir = mix(iris * 0.35, iris * 1.55 + 0.06, smoothstep(0.5, -0.9, g.y / ri.y));
-		oe = mix(oe, ir, net(di));
-		oe = mix(oe, cil * 0.6, net(abs(di + 0.0016) - 0.0016));
-		oe = mix(oe, vec3(0.03, 0.02, 0.04), net(ell(g, ri * 0.50)));
-		oe = mix(oe, vec3(1.0), net(ell(g - vec2(-0.34, 0.42) * ri, ri * vec2(0.30, 0.26))));
-		oe = mix(oe, vec3(1.0), net(ell(g - vec2(0.36, -0.44) * ri, ri * 0.13)) * 0.85);
-		c = mix(c, oe, dedans);
-		// la paupière du haut, le cil
-		float arc = abs(length(e / vec2(r.x * 1.06, max(r.y, 0.006))) - 1.0) * min(r.x, max(r.y, 0.010));
-		float haut = smoothstep(-0.15, 0.35, e.y / max(r.y, 0.004));
-		float ferme = 1.0 - smoothstep(0.05, 0.25, o);
-		c = mix(c, cil, net(arc - mix(0.0028, 0.0052, haut)) * mix(0.35, 1.0, max(haut, ferme)) * (genre == 2 ? 0.0 : 1.0));
-		if (ferme > 0.5) c = mix(COLOR.rgb, cil, net(abs(e.y + 0.012 - e.x * e.x * 14.0) - 0.0036) * step(abs(e.x), r.x));
+	float ferme = 1.0 - smoothstep(0.05, 0.25, o);
+	float rit = smoothstep(1.15, 1.25, sourire) * (1.0 - ferme);
+	vec2 e = m - oeil;                                             // en miroir : le coin extérieur est toujours à droite
+	vec2 g = vec2(e.x * s, e.y);                                   // tel quel : le reflet est du même côté dans les deux yeux
+	vec2 r = vec2(grand.x, grand.y * max(o, 0.06));
+	vec3 oe;
+	float dedans;
+	if (genre == 2) {                                              // du blanc, et une grosse pupille qui suit
+		dedans = net(ell(e, r));
+		oe = mix(vec3(1.0, 0.99, 0.97), vec3(0.80, 0.80, 0.95), smoothstep(0.2, 1.0, e.y / grand.y) * 0.7);
+		vec2 k = g - regard * grand * 0.30, ri = grand * vec2(0.66, 0.70);
+		oe = mix(oe, mix(iris * 0.5, iris * 2.4 + 0.03, smoothstep(0.3, -1.0, k.y / ri.y)), net(ell(k, ri)));
+		oe = mix(oe, vec3(1.0), net(ell(k - vec2(-0.30, 0.38) * ri, ri * vec2(0.34, 0.30))));
+		oe = mix(oe, vec3(1.0), net(ell(k - vec2(0.36, -0.42) * ri, ri * 0.15)) * 0.9);
+		c = mix(c, c * 0.45, net(ell(e, r + 0.008)) * (1.0 - rit));
+	} else {                                                       // tout l'oeil est sombre et brillant, la couleur monte du bas
+		vec2 k = g - regard * vec2(0.014, 0.012);
+		vec2 km = vec2(k.x * s, k.y);
+		dedans = net(ell(k, r));
+		vec2 n = k / r;
+		vec3 fonce = cil * 0.42;
+		if (genre == 0) {
+			oe = mix(fonce, iris * 0.55, net(ell(k, r * vec2(0.86, 0.90))));
+			oe = mix(oe, mix(iris * 0.75, iris * 2.1 + 0.05, smoothstep(0.15, -0.85, n.y)), net(ell(k - vec2(0.0, -0.10) * r, r * vec2(0.80, 0.80))) * smoothstep(0.55, -0.25, n.y));
+			oe = mix(oe, fonce * 0.6, net(ell(k - vec2(0.0, 0.06) * r, r * vec2(0.42, 0.46))));
+		} else oe = mix(fonce, fonce * 2.6, smoothstep(0.2, -1.0, n.y));
+		oe = mix(oe, vec3(1.0), net(ell(k - vec2(-0.26, 0.42) * r, r * vec2(0.34, 0.27))));
+		oe = mix(oe, vec3(1.0), net(ell(k - vec2(0.34, -0.44) * r, r * 0.15)) * 0.92);
+		// la paupière, et deux cils au coin
+		if (genre == 0) {
+			float pa = max(abs(length(km / vec2(r.x * 1.04, max(r.y, 0.006) * 1.03)) - 1.0) * min(r.x, max(r.y, 0.010)) - 0.0042 * smoothstep(-0.05, 0.5, n.y), -(n.y - 0.0) * r.y);
+			vec2 c1 = km - vec2(0.90, 0.58) * r;
+			float ci = max(abs(dot(c1, normalize(vec2(-0.55, 0.84)))) - 0.0030, abs(dot(c1, normalize(vec2(0.84, 0.55))) - 0.007) - 0.009);
+			c = mix(c, cil, max(net(pa), net(ci)) * (1.0 - ferme) * (1.0 - rit));
+		}
 	}
-	// les sourcils
-	vec2 b = m - vec2(oeil.x + 0.002, oeil.y + grand.y * 1.62 + 0.006 * (1.0 - o) * -1.0);
-	float pente = humeur * -0.42 + 0.10;
-	b.y -= -b.x * pente * -1.0 - b.x * b.x * 7.0;
-	float ep = genre == 2 ? 0.013 : 0.0062;
-	c = mix(c, genre == 2 ? cil : sourcil, net(abs(b.y) - ep * (1.0 - 0.45 * smoothstep(0.0, grand.x, b.x))) * net(abs(b.x) - grand.x * 1.02));
+	c = mix(c, oe, dedans * (1.0 - ferme) * (1.0 - rit));
+	c = mix(c, genre == 2 ? cil * 0.6 : cil, net(arc(e, grand.x * 0.98, -grand.y * 0.42, -0.42 * grand.y / (grand.x * grand.x), 0.0052 + 0.02 * grand.x)) * ferme);
+	c = mix(c, genre == 2 ? cil * 0.6 : cil, net(arc(e, grand.x * 0.98, grand.y * 0.30, 0.60 * grand.y / (grand.x * grand.x), 0.0056 + 0.02 * grand.x)) * rit);
+	// les sourcils : deux petites virgules
+	vec2 b = m - vec2(oeil.x + grand.x * 0.10, oeil.y + grand.y * (1.42 + 0.10 * max(0.0, -humeur) + 0.16 * bouche));
+	b.y -= b.x * (humeur * 0.55 - 0.10);
+	c = mix(c, genre == 2 ? cil * 0.6 : sourcil, net(arc(b, grand.x * (genre == 2 ? 0.95 : 0.62), 0.0, 5.0, genre == 2 ? 0.014 : 0.0072)) * (genre == 2 ? smoothstep(0.15, 0.4, abs(humeur)) : 1.0));
 	// la bouche
-	if (genre != 2) {
-		vec2 k = vec2(q.x, q.y - bouche_y);
-		float l = bouche_l * mix(1.0, 0.72, bouche);
-		float cb = k.y + sourire * 0.016 - k.x * k.x * sourire * 13.0;
-		if (bouche > 0.05) {
-			float bas = k.y + sourire * 0.004 + bouche * 0.030 * sqrt(max(0.0, 1.0 - k.x * k.x / (l * l)));
-			float in_ = max(max(cb - 0.001, -bas), abs(k.x) - l);
-			vec3 int_ = mix(vec3(0.30, 0.05, 0.08), vec3(0.85, 0.32, 0.32), smoothstep(-0.012, -0.022, k.y));
-			c = mix(c, cil, net(in_ - 0.0028));
-			c = mix(c, int_, net(in_));
-		} else c = mix(c, cil, net(max(abs(cb) - 0.0032, abs(k.x) - l)));
-	}
+	vec2 k = vec2(q.x, q.y - bouche_y);
+	float l = bouche_l * mix(1.0, 0.86, bouche);
+	float so = clamp(sourire, -1.2, 1.2) * bouche_l * 0.42;
+	float haut = -so + so * (k.x * k.x) / (bouche_l * bouche_l) * 1.7;
+	if (bouche > 0.05) {
+		float bas = haut - bouche * bouche_l * 1.05 * sqrt(max(0.0, 1.0 - k.x * k.x / (l * l)));
+		float in_ = max(max(k.y - haut, bas - k.y), abs(k.x) - l);
+		vec3 int_ = mix(vec3(0.42, 0.07, 0.12), vec3(1.0, 0.42, 0.42), net(ell(k - vec2(0.0, haut - bouche * bouche_l * 0.98), vec2(l * 0.62, bouche * bouche_l * 0.42))));
+		c = mix(c, cil, net(in_ - 0.0036));
+		c = mix(c, int_, net(in_));
+	} else c = mix(c, cil, net(max(abs(k.y - haut) - 0.0044, abs(k.x) - l)));
+	if (croc > 0.5) c = mix(c, vec3(1.0, 0.98, 0.94), net(max(abs(k.x - l * 0.52) - 0.010 * (1.0 - clamp((haut - k.y) / 0.026, 0.0, 1.0)), max(k.y - haut, haut - 0.024 - k.y))));
 	vec2 sa = vivant > 0.5 ? vec2(1.0, 0.0) : couleur_ici(COLOR.rgb, pm);
 	crayon = 1.0 - sa.x;
 	ALBEDO = mix(au_crayon(c, 0.0), c, sa.x);
