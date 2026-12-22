@@ -49,7 +49,7 @@ class Pays:
         self.socles.append((x, z, r, h, flou))
         return h
 
-    def terrain(self, pas=1.0, mur=None):
+    def terrain(self, pas=1.0, mur=None, vide=-40):
         D, N = self.D, self.N
         n = int(2 * D / pas) + 1
         ax = np.linspace(-D, D, n)
@@ -67,6 +67,9 @@ class Pays:
                 k = np.arange(h * l).reshape(h, l)
                 a, b, c, d = k[:-1, :-1].ravel(), k[:-1, 1:].ravel(), k[1:, 1:].ravel(), k[1:, :-1].ravel()
                 t = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+                t = t[v[sj, si].reshape(-1, 3)[t][:, :, 1].max(1) > vide]        # (un pays perché s'arrête dans les nuages)
+                if not len(t):
+                    continue
                 w, nn = v[sj, si].reshape(-1, 3), Nn[sj, si].reshape(-1, 3)      # (les pentes raides : en roche, dans bati.gdshader)
                 surf.append(N.surface("sol_" + self.nom, w, nn, uv[sj, si].reshape(-1, 2), np.tile((255, 255, 255, 0), (len(w), 1)), t))
                 coll.append(w[t].reshape(-1, 3))

@@ -18,6 +18,7 @@ global uniform vec4 peinture7;
 global uniform sampler2D carte_teinte : filter_linear, repeat_disable;
 global uniform sampler2D carte_haut : filter_nearest, repeat_disable;
 global uniform vec4 carte_cadre;
+global uniform vec4 blanc;          // ce que le Blanc a repris : direction (x, z), à partir d'où, force
 
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bruit(vec2 p) {
@@ -64,6 +65,11 @@ vec2 couleur_ici(vec3 c, vec3 pm) {
 	s = max(s, goutte(peinture2, pm, n)); s = max(s, goutte(peinture3, pm, n));
 	s = max(s, goutte(peinture4, pm, n)); s = max(s, goutte(peinture5, pm, n));
 	s = max(s, goutte(peinture6, pm, n)); s = max(s, goutte(peinture7, pm, n));
+	if (blanc.w > 0.0) {
+		float e = dot(pm.xz, blanc.xy) - blanc.z + n * 0.7;
+		s *= 1.0 - blanc.w * smoothstep(-0.8, 0.8, e);
+		bord += 0.7 * blanc.w * smoothstep(-2.2, -0.4, e) * (1.0 - smoothstep(-0.4, 0.8, e));
+	}
 	return vec2(clamp(s, 0.0, 1.0), bord);
 }
 // la peinture d'Ocre. Une couleur grise dans la carte, c'est l'ocre : elle rend aux choses leur vraie couleur.

@@ -257,6 +257,7 @@ def pantins():
     pantin("indigo", "3f86cf", dict(large=1.08, bas="2c5f9e", pieds="1c4f8c"), pecheur)
     pantin("pistache", "7cbd4a", dict(large=0.92, bas="4f7a3a", manches=True), jardinier)
     pantin("carmin", "d9583c", dict(large=1.18, bas="7a3328"), forgeronne)
+    pantin("vermeil", "ef6f4e", dict(large=0.95, bas="f3e3c4", pieds="7a3328", manches=True), gardien)
     pantin("lilas", "9a78d6", dict(large=0.86, robe=True, manches=True), tailleur)
 
 

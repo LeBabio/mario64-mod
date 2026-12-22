@@ -11,6 +11,13 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"nacelle": return Nacelle.new(monde, o)
 		"ballon": return Ballon.new(monde, o)
 		"roi": return Roi.new(monde, o)
+		"lumiere": return Lumiere.new(monde, o)
+		"soufflet": return Soufflet.new(monde, o)
+		"grande_roue": return GrandeRoue.new(monde, o)
+		"manege": return Manege.new(monde, o)
+		"wagon": return Wagon.new(monde, o)
+		"defi": return Defi.new(monde, o)
+		"guirlande": return Guirlande.new(monde, o)
 	return null
 
 # ---------------------------------------------------------------- la base : une chose qu'on peint
@@ -196,6 +203,7 @@ class Brasero extends Peignable:
 		if vite: return
 		Jeu.son("feu")
 		Jeu.message.emit("L'air chaud monte : saute, puis garde « %s » en l'air pour planer !" % Jeu.touche("saut"), 4.0)
+		monde.histoire.brasero_allume.call_deferred()
 	func souffle(p: Vector3) -> float:
 		var d := p - global_position
 		if d.y < -0.5 or d.y > haut + 1.0 or Vector2(d.x, d.z).length() > r: return 0.0
@@ -497,3 +505,322 @@ class Roi extends CharacterBody3D:
 			Jeu.faire("roi")
 			monde.histoire.roi_battu(self)
 		else: Jeu.message.emit("%d / 3" % coups, 1.5)
+
+
+# ---------------------------------------------------------------- une lumière posée dans un lieu sombre
+class Lumiere extends OmniLight3D:
+	var monde
+	var cond := ""
+	var force := 1.5
+	func _init(w, o: Dictionary) -> void:
+		monde = w
+		light_color = Color(o.get("couleur", "ffd08a"))
+		omni_range = float(o.get("portee", 10.0))
+		force = float(o.get("force", 1.5))
+		cond = o.get("condition", "")
+	func _ready() -> void:
+		light_energy = force if cond == "" or monde.condition(cond) else 0.0
+		distance_fade_enabled = true
+		distance_fade_begin = 55.0
+		distance_fade_length = 15.0
+	func _process(dt: float) -> void:
+		if cond != "" and light_energy < force and monde.condition(cond): light_energy = minf(force, light_energy + dt)
+
+# ---------------------------------------------------------------- les soufflets de la forge : une attaque au sol les remet en marche
+class Soufflet extends Node3D:
+	var monde
+	var id := 0
+	var rayon := 1.2
+	var plis: Node3D
+	var marche := false
+	var age := 0.0
+	func _init(w, o: Dictionary) -> void:
+		monde = w
+		id = int(o["id"])
+	func _ready() -> void:
+		add_to_group("frappable")
+		add_to_group("soufflets")
+		var cuir := Formes.matiere(Color("b5533c"))
+		var bois := Formes.matiere(Color("a8703c"))
+		Formes.pose(self, Formes.cylindre(1.30, 1.30, 0.14, 26), bois, Vector3(0, 0.07, 0))
+		plis = Formes.noeud(self, Vector3(0, 0.12, 0))
+		for i in 4: Formes.pose(plis, Formes.tour([Vector2(0, 0), Vector2(0.92, 0), Vector2(1.16, 0.11), Vector2(0.92, 0.22), Vector2(0, 0.22)], 24), cuir, Vector3(0, 0.22 * i, 0))
+		Formes.pose(plis, Formes.cylindre(1.22, 1.22, 0.12, 26), bois, Vector3(0, 0.94, 0))
+		Formes.pose(self, Formes.cylindre(0.10, 0.22, 0.9, 10), Formes.matiere(Color("5a6a86")), Vector3(0, 0.22, 1.5), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		marche = Jeu.fait(cle())
+		if not marche: plis.scale.y = 0.9
+	func cle() -> String: return "soufflet_%s_%d" % [monde.nom, id]
+	func _process(dt: float) -> void:
+		if not marche: return
+		age += dt
+		plis.scale.y = 0.62 + 0.34 * sin(age * 2.2)
+	func frappe(genre: String, _h) -> void:
+		if genre != "pilon" or marche: return
+		marche = true
+		age = -1.2
+		Jeu.faire(cle())
+		Jeu.son("elan", 0.6)
+		Jeu.son("feu", 0.8)
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color("ffcf8a"), 26, 8.0)
+		monde.histoire.soufflet.call_deferred()
+
+# ---------------------------------------------------------------- un corps qui porte Ocre
+class Porteur extends AnimatableBody3D:
+	func _ready() -> void:
+		sync_to_physics = false
+		collision_layer = 1
+		collision_mask = 0
+		bati()
+	func bati() -> void: pass
+	func forme(s: Shape3D, p := Vector3.ZERO) -> void:
+		var c := CollisionShape3D.new()
+		c.shape = s
+		c.position = p
+		add_child(c)
+
+# ---------------------------------------------------------------- la grande roue : huit nacelles qui restent droites
+class GrandeRoue extends Node3D:
+	var r := 11.0
+	var duree := 44.0
+	var a := 0.0
+	var jantes: Node3D
+	var nacelles: Array[Nacelle2] = []
+	func _init(_w, o: Dictionary) -> void:
+		r = o["r"]; duree = o["duree"]
+	func _ready() -> void:
+		jantes = Formes.noeud(self)
+		var rouge := Formes.matiere(Color("e2574c"))
+		var or_ := Formes.matiere(Color("f4d27a"))
+		for z in [-1.7, 1.7]:
+			var t := TorusMesh.new()
+			t.inner_radius = r - 0.16; t.outer_radius = r + 0.16
+			t.rings = 64; t.ring_segments = 8
+			Formes.pose(jantes, t, rouge, Vector3(0, 0, z), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for i in 4: Formes.pose(jantes, Formes.boite(Vector3(0.16, r * 2, 0.12)), or_, Vector3(0, 0, z), Vector3.ONE, Vector3(0, 0, TAU * i / 8))
+		Formes.pose(jantes, Formes.cylindre(0.9, 0.9, 3.8, 20), or_, Vector3.ZERO, Vector3.ONE, Vector3(PI / 2, 0, 0))
+		for i in 8:
+			var b := TAU * i / 8
+			Formes.pose(jantes, Formes.cylindre(0.07, 0.07, 3.6, 8), or_, Vector3(cos(b) * r, sin(b) * r, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			var n := Nacelle2.new()
+			n.teinte = [Color("4f86c8"), Color("f2b63c"), Color("6cb04a"), Color("e88ab0")][i % 4]
+			add_child(n)
+			nacelles.append(n)
+		_physics_process(0.0)
+	func _physics_process(dt: float) -> void:
+		a += TAU / duree * dt
+		jantes.rotation.z = a
+		for i in 8:
+			var b := a + TAU * i / 8
+			nacelles[i].position = Vector3(cos(b) * r, sin(b) * r, 0)
+
+class Nacelle2 extends Porteur:                # suspendue sous son axe : le plancher est à l'axe
+	var teinte := Color.WHITE
+	func bati() -> void:
+		var k := CylinderShape3D.new()
+		k.radius = 1.5; k.height = 0.4
+		forme(k, Vector3(0, -0.2, 0))
+		Formes.pose(self, Formes.tour([Vector2(0, -0.75), Vector2(0.9, -0.65), Vector2(1.42, -0.3), Vector2(1.5, -0.05), Vector2(1.44, 0.0), Vector2(0, 0.0)], 24), Formes.matiere(teinte))
+		var t := TorusMesh.new()
+		t.inner_radius = 1.40; t.outer_radius = 1.56
+		Formes.pose(self, t, Formes.matiere(Color("f7ecd6")), Vector3(0, -0.02, 0))
+
+# ---------------------------------------------------------------- le manège : il tourne, et ses chevaux montent et descendent
+class Manege extends Porteur:
+	var r := 6.0
+	var vit := 0.3
+	var age := 0.0
+	var chevaux: Array[Node3D] = []
+	func _init(_w, o: Dictionary) -> void:
+		r = o["r"]; vit = o["vitesse"]
+	func bati() -> void:
+		var k := CylinderShape3D.new()
+		k.radius = r; k.height = 0.4
+		forme(k, Vector3(0, 0.2, 0))
+		var m := CylinderShape3D.new()
+		m.radius = 1.1; m.height = 5.0
+		forme(m, Vector3(0, 2.5, 0))
+		var toit := CylinderShape3D.new()
+		toit.radius = r - 0.4; toit.height = 0.4
+		forme(toit, Vector3(0, 5.0, 0))
+		var creme := Formes.matiere(Color("f7ecd6")); var rouge := Formes.matiere(Color("e2574c")); var or_ := Formes.matiere(Color("f4d27a"))
+		Formes.pose(self, Formes.tour([Vector2(0, 0), Vector2(r, 0), Vector2(r + 0.08, 0.2), Vector2(r, 0.4), Vector2(0, 0.4)], 48), rouge)
+		Formes.pose(self, Formes.cylindre(r - 0.5, r - 0.5, 0.02, 48), Formes.matiere(Color("d9a066")), Vector3(0, 0.41, 0))
+		Formes.pose(self, Formes.cylindre(1.05, 1.05, 4.8, 24), creme, Vector3(0, 2.6, 0))
+		Formes.pose(self, Formes.tour([Vector2(0, 4.8), Vector2(r, 4.8), Vector2(r + 0.12, 5.0), Vector2(r, 5.2), Vector2(r * 0.55, 5.9), Vector2(r * 0.2, 7.0), Vector2(0, 7.4)], 48), Formes.matiere(Color("4f86c8")))
+		Formes.pose(self, Formes.boule(0.4), or_, Vector3(0, 7.6, 0))
+		for i in 24:                           # le feston
+			var b := TAU * i / 24
+			Formes.pose(self, Formes.boule(0.42, 10), rouge if i % 2 else creme, Vector3(cos(b) * (r - 0.02), 4.75, sin(b) * (r - 0.02)), Vector3(1, 0.9, 1))
+		for i in 6:
+			var b := TAU * i / 6
+			var p := Vector3(cos(b), 0, sin(b)) * (r - 1.6)
+			Formes.pose(self, Formes.cylindre(0.05, 0.05, 4.5, 8), or_, p + Vector3(0, 2.6, 0))
+			var c := Formes.noeud(self, p)
+			c.rotation.y = -b if vit > 0 else PI - b
+			_cheval(c, [Color("f7ecd6"), Color("c98a5a"), Color("8fb4dc")][i % 3], [Color("e2574c"), Color("4f86c8"), Color("f2b63c")][i % 3])
+			chevaux.append(c)
+	func _cheval(n: Node3D, robe: Color, selle: Color) -> void:       # tourné vers -z
+		var m := Formes.matiere(robe); var s := Formes.matiere(selle); var cr := Formes.matiere(Color("6b3f22"))
+		Formes.pose(n, Formes.boule(0.42, 16), m, Vector3(0, 1.0, 0), Vector3(0.8, 0.85, 1.45))
+		Formes.pose(n, Formes.gelule(0.20, 0.95), m, Vector3(0, 1.45, -0.62), Vector3.ONE, Vector3(-0.55, 0, 0))
+		Formes.pose(n, Formes.gelule(0.17, 0.58), m, Vector3(0, 1.80, -0.98), Vector3.ONE, Vector3(-1.9, 0, 0))
+		Formes.pose(n, Formes.boule(0.26, 12), cr, Vector3(0, 1.62, -0.50), Vector3(0.35, 1.5, 0.7), Vector3(-0.5, 0, 0))
+		Formes.pose(n, Formes.boule(0.20, 12), cr, Vector3(0, 1.0, 0.72), Vector3(0.6, 1.5, 0.8), Vector3(-0.5, 0, 0))
+		Formes.pose(n, Formes.boule(0.40, 14), s, Vector3(0, 1.12, 0.02), Vector3(0.92, 0.75, 0.8))
+		for x in [-1, 1]:
+			Formes.pose(n, Formes.gelule(0.09, 0.7), m, Vector3(x * 0.2, 0.55, -0.42), Vector3.ONE, Vector3(0.7, 0, 0))
+			Formes.pose(n, Formes.gelule(0.09, 0.7), m, Vector3(x * 0.2, 0.52, 0.42), Vector3.ONE, Vector3(-0.5, 0, 0))
+			Formes.pose(n, Formes.boule(0.035, 8), Formes.matiere(Color("2a2238")), Vector3(x * 0.14, 1.86, -1.05))
+	func _physics_process(dt: float) -> void:
+		age += dt
+		rotate_y(vit * dt)
+		for i in chevaux.size(): chevaux[i].position.y = 0.55 + 0.35 * sin(age * 2.0 + i * PI)
+
+# ---------------------------------------------------------------- le petit train : il attend au quai, part quand on monte, et fait le tour
+class Wagon extends Porteur:
+	const H_SOL := 0.32
+	var monde
+	var pts: Array = []
+	var s := 0.0                           # où il en est, en points
+	var roule := false
+	var pause := 0.6
+	var caisse: Node3D
+	func _init(w, _o: Dictionary) -> void:
+		monde = w
+		pts = w.infos["chemins"]["train"].map(func(p): return Vector3(p[0], p[1], p[2]))
+	func bati() -> void:
+		var b := BoxShape3D.new()
+		b.size = Vector3(2.1, 0.3, 2.7)
+		forme(b, Vector3(0, H_SOL - 0.15, 0))
+		caisse = Formes.noeud(self)
+		var rouge := Formes.matiere(Color("e2574c")); var or_ := Formes.matiere(Color("f4d27a")); var gris := Formes.matiere(Color("5a6a86"))
+		Formes.pose(caisse, Formes.boite(Vector3(2.1, 0.3, 2.7)), rouge, Vector3(0, H_SOL - 0.15, 0))
+		for x in [-1, 1]:
+			Formes.pose(caisse, Formes.gelule(0.10, 2.8), or_, Vector3(x * 1.03, H_SOL + 0.04, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+			for z in [-0.85, 0.85]: Formes.pose(caisse, Formes.cylindre(0.24, 0.24, 0.14, 16), gris, Vector3(x * 0.78, 0.06, z), Vector3.ONE, Vector3(0, 0, PI / 2))
+		Formes.pose(caisse, Formes.boule(0.62, 18), rouge, Vector3(0, H_SOL + 0.02, 1.35), Vector3(1.55, 0.75, 0.75))
+		Formes.pose(caisse, Formes.boule(0.18, 12), or_, Vector3(0, H_SOL + 0.18, 1.80))
+		_place()
+	func _place() -> void:
+		var n := pts.size()
+		var i := int(s) % n
+		var a: Vector3 = pts[i]; var b: Vector3 = pts[(i + 1) % n]
+		var p: Vector3 = a.lerp(b, s - floorf(s))
+		var d: Vector3 = ((pts[(i + 3) % n] - pts[(i + 1) % n]).lerp(b - a, 1.0 - (s - floorf(s)))).normalized()
+		global_position = p
+		rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), 0.25 if roule else 1.0)
+		caisse.rotation.x = -asin(clampf(d.y, -0.6, 0.6)) * 0.5
+	func dessus() -> bool:
+		var q := to_local(monde.heros.global_position)
+		return absf(q.x) < 1.2 and absf(q.z) < 1.5 and q.y > 0.0 and q.y < 0.9 and monde.heros.is_on_floor()
+	func _physics_process(dt: float) -> void:
+		if not roule:
+			pause = pause - dt if dessus() else 0.6
+			if pause <= 0.0:
+				roule = true
+				Jeu.son("porte", 1.3)
+			return
+		var debut := minf(1.0, 0.25 + s / 14.0)
+		s += 6.2 * debut * dt / 0.8
+		if s >= pts.size():
+			s = 0.0
+			roule = false
+			pause = 1.6
+		_place()
+
+# ---------------------------------------------------------------- les dix ballons : à éclater avant la fin du temps
+class Defi extends Node3D:
+	const DUREE := 40.0
+	var monde
+	var reste := 0.0
+	var ballons: Array[Ballonnet] = []
+	func _init(w, _o: Dictionary) -> void: monde = w
+	func _ready() -> void: add_to_group("defi")
+	func commence() -> void:
+		_vide()
+		reste = DUREE
+		for i in monde.infos["chemins"]["ballons"].size():
+			var p: Array = monde.infos["chemins"]["ballons"][i]
+			var b := Ballonnet.new(self, i)
+			monde.lieu.add_child(b)
+			b.global_position = Vector3(p[0], p[1], p[2])
+			ballons.append(b)
+		Jeu.message.emit("Éclate les dix ballons !", 2.5)
+	func _vide() -> void:
+		for b in ballons: if is_instance_valid(b): b.queue_free()
+		ballons = []
+	func eclate(b: Ballonnet) -> void:
+		ballons.erase(b)
+		Jeu.message.emit("%d / 10   -   %d s" % [10 - ballons.size(), ceili(reste)], 1.2)
+		if ballons.is_empty():
+			reste = 0.0
+			Jeu.faire("defi_ballons")
+	func _physics_process(dt: float) -> void:
+		if reste <= 0.0: return
+		var avant := ceili(reste)
+		reste -= dt
+		if ceili(reste) != avant and avant <= 11 and avant > 1: Jeu.message.emit("%d..." % (avant - 1), 0.9)
+		if reste <= 0.0:
+			_vide()
+			Jeu.message.emit("Trop tard ! Reparle à Vermeil pour recommencer", 3.0)
+
+class Ballonnet extends Node3D:
+	var defi
+	var i := 0
+	var rayon := 0.65
+	var age := 0.0
+	var corps: Node3D
+	func _init(d, k: int) -> void:
+		defi = d
+		i = k
+	func _ready() -> void:
+		add_to_group("frappable")
+		corps = Formes.noeud(self)
+		var c: Color = [Color("ec5a48"), Color("f2b63c"), Color("4f9ae0"), Color("6cb04a"), Color("b07ae0")][i % 5]
+		var m := Formes.matiere(c, 0.15)
+		m.set_shader_parameter("vivant", 1.0)
+		Formes.pose(corps, Formes.boule(0.55, 18), m, Vector3.ZERO, Vector3(1, 1.18, 1))
+		Formes.pose(corps, Formes.cylindre(0.0, 0.10, 0.14, 8), m, Vector3(0, -0.68, 0))
+		Formes.pose(corps, Formes.cylindre(0.015, 0.015, 1.2, 5), Formes.matiere(Color("f7ecd6")), Vector3(0, -1.3, 0))
+	func _physics_process(dt: float) -> void:
+		age += dt
+		corps.position = Vector3(0.15 * sin(age + i), 0.18 * sin(age * 1.6 + i * 2.0), 0)
+		var d: Vector3 = defi.monde.heros.global_position + Vector3.UP * 0.8 - global_position
+		if absf(d.y) < 1.45 and Vector2(d.x, d.z).length() < 0.85: frappe("", null)
+	func frappe(_g: String, _h) -> void:
+		if is_queued_for_deletion(): return
+		Jeu.son("splotch", 1.4 + 0.05 * i)
+		Formes.particules(defi.monde.lieu, global_position, Color("fbe9c4"), 14, 6.0)
+		remove_from_group("frappable")
+		queue_free()
+		defi.eclate(self)
+
+# ---------------------------------------------------------------- une guirlande de fanions entre deux mâts
+class Guirlande extends Node3D:
+	var o: Dictionary
+	func _init(_w, d: Dictionary) -> void: o = d
+	func _ready() -> void:
+		var b := Vector3(o["vers"][0], o["vers"][1], o["vers"][2])
+		var hm: float = o.get("h", 5.0)
+		var bois := Formes.matiere(Color("b9794a")); var or_ := Formes.matiere(Color("f4d27a"))
+		for q in ([Vector3.ZERO, b] if o.get("mats", 2) == 2 else [Vector3.ZERO]):
+			Formes.pose(self, Formes.cylindre(0.07, 0.10, hm + 0.6, 10), bois, q + Vector3(0, hm / 2 - 0.2, 0))
+			Formes.pose(self, Formes.boule(0.17, 12), or_, q + Vector3(0, hm + 0.15, 0))
+		var n := maxi(6, roundi(b.length() / 0.75))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var lat := Vector3(b.z, 0, -b.x).normalized() * 0.02
+		var pt := func(u: float) -> Vector3: return b * u + Vector3(0, hm - b.length() * 0.10 * 4.0 * u * (1.0 - u), 0)
+		var cs := [Color("e2574c"), Color("f2b63c"), Color("4f86c8"), Color("6cb04a"), Color("f7ecd6")]
+		for i in n:
+			var p: Vector3 = pt.call(float(i) / n); var q: Vector3 = pt.call(float(i + 1) / n)
+			st.set_color(Color("8a5a36"))
+			for x in [p + Vector3.UP * 0.03, q + Vector3.UP * 0.03, q, p + Vector3.UP * 0.03, q, p]: st.add_vertex(x)
+			st.set_color(cs[i % 5])
+			var u := p.lerp(q, 0.12); var v := p.lerp(q, 0.88); var w := p.lerp(q, 0.5) + Vector3.DOWN * 0.55
+			for x in [u, v, w + lat, v - lat, u - lat, w - lat]: st.add_vertex(x)
+		st.generate_normals()
+		var m := Formes.matiere(Color.WHITE, 0.0, false)
+		m = m.duplicate()
+		m.set_shader_parameter("par_sommet", true)
+		Formes.pose(self, st.commit(), m)

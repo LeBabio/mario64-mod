@@ -207,6 +207,7 @@ func charger(n: String, par := "") -> void:
 	trace.remettre()
 	Jeu.rayon_max = float(infos.get("rayon", 200.0))
 	Jeu.couleurs()
+	histoire.poser_blanc()
 	heure("jour")
 	Jeu.musique(air())
 	var a: Array = infos["arrivee"]
@@ -401,6 +402,9 @@ func _lumiere(l: Array) -> void:                       # couleur et force du sol
 	mat_ciel.set_shader_parameter("nuit", l[5])
 
 func _jour() -> Array:
+	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
+		var chaud: bool = Jeu.fait("soufflets")
+		return [Color(0.78, 0.84, 1.0), 0.20, Color(0.80, 0.78, 0.95) if chaud else Color(0.72, 0.78, 1.0), 0.50 if chaud else 0.44, Color(0.20, 0.20, 0.34), 0.0]
 	if infos.get("interieur", false):
 		var clair: bool = Jeu.pigment("jaune")
 		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.60 if clair else 0.44, Color(1.0, 0.90, 0.80) if clair else Color(0.9, 0.9, 1.0), 0.68 if clair else 0.58, Color(0.5, 0.45, 0.5), 0.0]
@@ -409,7 +413,7 @@ func _jour() -> Array:
 	return [Color(1.0, 0.92, 0.76), 0.64, Color(0.78, 0.82, 1.0), 0.54, Color(0.74, 0.85, 0.95), 0.0]
 
 func heure(q: String) -> void:
-	var dedans: bool = infos.get("interieur", false)
+	var dedans: bool = infos.get("interieur", false) or infos.get("ambiance", "") == "mine"
 	soleil.shadow_enabled = not dedans
 	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
 	env.fog_depth_end = 420.0

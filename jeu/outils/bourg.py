@@ -27,6 +27,7 @@ TEXTURES = os.path.join(ICI, "..", "assets", "textures")
 D = 75.0                                                     # le terrain va de -D à D
 LAC, R_LAC, Y_EAU = (-30.0, 25.0), 11.5, -0.7
 MOULIN, MOYEU, R_ROUE = (-39.0, 14.5), (-33.0, 2.9, 14.5), 3.4
+BALLON = (8.6, 50.5)
 CLOCHER, GALERIE, THEATRE = (31.0, -33.0), (0.0, -33.0), (-31.0, -23.0)
 
 
@@ -665,7 +666,7 @@ def bourg(peindre):
     # les habitants
     face = lambda x, z, x2=0.0, z2=0.0: round(math.degrees(math.atan2(x2 - x, z2 - z)), 1)
     for (qui, x, z, a) in (("mimosa", 26.6, 5.2, None), ("safran", 2.6, -18.6, 0), ("indigo", -16.6, 21.2, 290), ("pistache", -23.2, -18.6, None), ("carmin", 25.6, -23.6, None), ("lilas", 5.2, 19.6, 200), ("miel", -5.6, 12.6, 150)):
-        ob("pantin", x, z, angle=face(x, z) if a is None else a, qui=qui)
+        ob("pantin", x, z, angle=face(x, z) if a is None else a, qui=qui, **{"pistache": dict(sauf="pigment:vert"), "carmin": dict(sauf="bourg_sauve")}.get(qui, {}))      # (réveillés, ils partent travailler)
         sans.append((x, z, 0.8))
     ENF = [(CLOCHER[0] + 5.2, CLOCHER[1] - 3.0), (-20.4, 26.6), (3.0, -43.2), (33.6, 5.0), (-35.4, -18.6)]
     for i, (x, z) in enumerate(ENF):
@@ -675,6 +676,14 @@ def bourg(peindre):
     ob("porte", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, vers="clocher", taille=0.95)
     tx, tz = math.sin(math.radians(at)) * 3.3, math.cos(math.radians(at)) * 3.3
     ob("porte", THEATRE[0] + tx, THEATRE[1] + tz, y=yt, angle=round(at, 1), taille=0.95, texte="Le théâtre. « Relâche jusqu'au retour des ombres. » Bon.")
+    # le chapitre 3 : la fête se prépare, les murs de papier, la montgolfière
+    for (a0, a1) in ((40, 130), (140, 215), (225, 320)):
+        (ax, az), (bx, bz) = pol(a0, 12.4), pol(a1, 12.4)
+        ob("guirlande", ax, az, vers=[round(bx - ax, 2), round(H(bx, bz) - H(ax, az), 2), round(bz - az, 2)], h=5.2, si="pigment:rouge")
+    for i, (x, z, a, l) in enumerate(((-21.5, -4.9, 73, 6.6), (-12.8, 12.5, 128, 6.0), (-27.5, 8.8, 90, 5.0), (-21.2, -21.2, 315, 5.6), (-4.6, 40.4, 90, 4.6))):
+        ob("papier", x, z, -0.2, id=i, l=l, h=4.6, angle=a, si="blanc_bourg")
+    ob("ballon", *BALLON, vers="fete", cle="bourg_sauve", texte="La montgolfière de Carmin ! Mais avec tout ce Blanc, personne ne s'envole.", si="pigment:rouge")
+    ob("bourgeon", -7.6, -24.2, id=0, force=29.5)
     ob("roue", MOYEU[0], MOYEU[2], y=MOYEU[1], r=R_ROUE)
     ob("sortie", 0, 60.5, vers="jardin")
     ob("gomme", 14.0, -14.0, 3)
@@ -696,7 +705,7 @@ def bourg(peindre):
             ob("goutte", x - x / d * 3.35 - z / d * s, z - z / d * 3.35 + x / d * s, y=h + 3.35)
     infos = dict(titre="Bourg-Palette", arrivee=[0.6, H(0.6, 56) + 0.3, 56], angle=180, fond=-40, rayon=170, rayon_eclat=26, musique="bourg", eaux=[[-46, 9, -15.5, 39.5, Y_EAU]], maillages=[], ambiance_eau=True,
                  carte=[-D, -D, D, D], socles={str(i): [round(float(c), 3) for c in p] for i, p in ph.items()},
-                 arrivees=dict(clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
+                 arrivees=dict(fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
     eclats_et_rouges(ob, ph, yc, yg, yt)
     infos["objets"] = O
     infos["herbes"] = herbes(N, sans)
@@ -722,6 +731,8 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     ob("eclat", -4.4, 14.6, 1.4, id=5, nom="Cache-cache", condition="miel")
     x, h, z = ph[0]
     d = math.hypot(x, z)
+    ob("eclat", 0, GALERIE[1], y=yg + 13.6, id=6, nom="Le chapeau de la Galerie")
+    ob("eclat", -4.0, 9.6, 1.4, id=7, nom="Cinq murs de papier", condition="bourg_sauve")
     ob("vermillon", x, z, y=h + 7.3)                                              # sur un toit de la place
     ob("vermillon", 0, 0, y=5.5)                                                  # au sommet de la fontaine
     ob("vermillon", -26.0, 23.2, y=1.2)                                           # au bout du ponton

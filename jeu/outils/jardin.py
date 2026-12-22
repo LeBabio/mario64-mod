@@ -220,6 +220,12 @@ def jardin(peindre):
     for (x, z) in ((9.2, -28.6), (0.4, -30.2)):
         pose("tonneau", tonneau(), x, z, x * 40)
 
+    # les retours, avec le vert puis le rouge : un rocher à treille, une île où l'on n'arrive qu'en planant
+    from vallee import roche_lierre
+    pose("rocher", roche_lierre(6.0, 9.0, 4.5, fond=3.0, graine=7), -36.0, 15.5, 100, 0.0, 5.0)
+    pose("ilot_haut", ilot(3.0), 49.0, -33.0, 20, 15.5)
+
+    sans.append((38.5, -23.5, 3.0))
     O = []
 
     def ob(genre, x, y, z, **k):
@@ -235,6 +241,11 @@ def jardin(peindre):
     ob("eclat", *(ETANG[0], -4.5, ETANG[1]), id=2, nom="Le fond de l'étang", si="nuit")
     ob("eclat", 69, 3.2, 56, id=3, nom="Les îlots du vide", si="nuit")
     ob("eclat", 0, 1.7, 0, id=4, nom="Les huit gouttes vermillon", condition="vermillon", si="nuit")
+    c, q = math.cos(math.radians(100)), math.sin(math.radians(100))
+    ob("lierre", -36.0 + 0.05 * q, 0.0, 15.5 + 0.05 * c, id=0, l=4.4, h=9.0, angle=100, si="nuit")
+    ob("eclat", -36.0 - 2.3 * q, 10.4, 15.5 - 2.3 * c, id=5, nom="Le rocher aux lierres", si="nuit")
+    ob("brasero", 38.5, H(38.5, -23.5), -23.5, id=0, haut=21.0, r=2.4, si="nuit")
+    ob("eclat", 49.0, 17.0, -33.0, id=6, nom="L'île du vent chaud", si="nuit")
     for k in range(4):
         ob("goutte", 29, 2.2 + 2.3 * k, -9)
     for k in (1, 3, 5):
@@ -269,7 +280,7 @@ def jardin(peindre):
         ob("decor", x, H(x, z) - 0.06, z, nom="buisson" if n % 3 else "rocher", taille=round(g.uniform(0.8, 1.5), 2))
         n += 1
     infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0]), musique="jardin", maillages=[],
-                 eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=5)
+                 eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=7)
     infos["herbes"] = BG.herbes(N, sans, haut, masques, lambda x, z: np.hypot(x, z) < rebord(np.arctan2(z, x)) - 0.7, 47, 13000)
     infos |= dict(batis=N.batis, taille=N.n)
     open(os.path.join(SORTIE, "jardin.bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
