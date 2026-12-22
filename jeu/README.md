@@ -7,6 +7,8 @@ Maître Garance a peint un monde où l'on peut marcher. En voulant finir son der
 Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses couleurs. L'histoire entière : `docs/histoire.md`
 (attention, elle raconte aussi la fin).
 
+![Le chapitre 1](docs/chapitre1.jpg)
+
 ## Ce qu'on peut jouer
 1. **La veille** : le Jardin de l'Atelier en couleurs, Garance, et trois pots à rapporter (les premiers gestes).
 2. **La Nuit Blanche**, puis l'arrivée à **Bourg-Palette**, devenu un croquis. Ses habitants sont figés.

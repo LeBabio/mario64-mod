@@ -417,7 +417,7 @@ class Pantin extends StaticBody3D:
 		if plat > 60.0: return
 		var pres: bool = plat < 2.4 and absf(d.y) < 1.5
 		if not fige:
-			var but := atan2(d.x, d.z) if plat < 6.0 and not monde.histoire.scene else angle0
+			var but := atan2(d.x, d.z) if plat < 6.0 else angle0
 			if monde.histoire.scene and corps.parle > 0.0 and tourne == null: but = atan2(d.x, d.z)
 			if tourne != null: but = tourne
 			rotation.y = rotate_toward(rotation.y, but, 3.5 * dt)
@@ -809,7 +809,7 @@ class Toile extends Node3D:
 	func _physics_process(dt: float) -> void:
 		onde = move_toward(onde, 0.0, dt * 0.7)
 		var q: Vector3 = to_local(monde.heros.global_position + Vector3.UP * 0.75)
-		if absf(q.x) < l / 2 and absf(q.y - y) < h / 2 + 0.2 and q.z < 0.75 and q.z > -0.5 and not monde.occupe and not monde.histoire.scene and monde.heros.etat != Heros.E.SOL:
+		if absf(q.x) < l / 2 and q.y - y < h / 2 + 0.2 and q.y - y > -h / 2 - (1.3 if mur else 0.2) and q.z < (1.0 if mur else 0.75) and q.z > -0.5 and not monde.occupe and not monde.histoire.scene and monde.heros.etat != Heros.E.SOL:
 			mat.set_shader_parameter("point", Vector2(q.x / l + 0.5, 0.5 - (q.y - y) / h))
 			onde = 1.0
 			monde.heros.visible = false

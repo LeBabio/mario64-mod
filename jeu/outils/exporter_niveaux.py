@@ -196,7 +196,7 @@ def vallee():
         elif bhv == "bhvToadMessage":
             objets.append(objet("pantin", x, y, zz, angle=angle, qui="pistache" if param >> 24 == 123 else "carmin"))
     x, y, zz = VA.DONNEES["etoile_miroirs"]
-    objets.append(objet("pigment", x, y, zz, couleur="bleu", condition="miroirs", sauf="pigment:bleu"))
+    objets.append(objet("pigment", x, y - 100, zz, couleur="bleu", condition="miroirs", sauf="pigment:bleu"))
     for k, (x, y, zz) in enumerate(VA.DONNEES["miroirs"]):
         objets.append(objet("miroir", x, y, zz, id=k))
     objets.append(objet("sortie", 0, 600, VA.Z_SUD + 250, vers="galerie"))

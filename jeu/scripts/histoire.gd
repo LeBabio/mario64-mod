@@ -126,6 +126,7 @@ func _debut() -> void:
 	h.controle = false
 	monde.ui.cinema(true)
 func _fin() -> void:
+	if _vol: _vol.kill()
 	monde.cam.fixe = null
 	monde.plume.but = null
 	h.modele.geste = ""
@@ -134,11 +135,15 @@ func _fin() -> void:
 	h.controle = true
 func attend(s: float) -> void: await get_tree().create_timer(0.05 if Jeu.vite else s).timeout
 func vue(de: Vector3, vers: Vector3) -> Transform3D: return Transform3D(Basis.looking_at(vers - de), de)
-func plan(de: Vector3, vers: Vector3) -> void: monde.cam.fixe = vue(de, vers)
+var _vol: Tween
+func plan(de: Vector3, vers: Vector3) -> void:
+	if _vol: _vol.kill()
+	monde.cam.fixe = vue(de, vers)
 func vol(a: Transform3D, b: Transform3D, d: float) -> void:
+	if _vol: _vol.kill()
 	monde.cam.fixe = a
-	var tw := create_tween()
-	tw.tween_method(func(k: float): monde.cam.fixe = a.interpolate_with(b, k), 0.0, 1.0, 0.05 if Jeu.vite else d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_vol = create_tween()
+	_vol.tween_method(func(k: float): monde.cam.fixe = a.interpolate_with(b, k), 0.0, 1.0, 0.05 if Jeu.vite else d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func ouverture() -> void:
 	_debut()
@@ -218,7 +223,9 @@ func nuit() -> void:
 func arrivee_bourg() -> void:
 	_debut()
 	Jeu.faire("bourg")
-	vol(vue(Vector3(0, 7, 66), Vector3(0, 6, 20)), vue(Vector3(-6, 13, 48), Vector3(8, 14, -10)), 8.0)
+	vol(vue(Vector3(0, 7, 66), Vector3(0, 8, 20)), vue(Vector3(-6, 13, 50), Vector3(9, 21, -10)), 8.0)
+	monde.plume.saute_a(Vector3(3, 8, 58))
+	monde.plume.but = Vector3(-7.2, 14.3, 43.5)
 	await attend(1.6)
 	await dit([["plume", "Bourg-Palette... D'habitude, on entend le marché depuis la porte."], ["plume", "Regarde, là-bas, le clocher ! La Lanterne, tout en haut, c'est la première couleur que Garance a posée : le jaune."],
 		["plume", "Si on la rallume, il y aura de la lumière. Et avec de la lumière, on y verra plus clair ! Enfin, tu m'as compris."]])

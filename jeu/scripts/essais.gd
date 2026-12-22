@@ -618,6 +618,9 @@ func demo(partie: String) -> void:
 			monde.charger("jardin")
 			await monde.histoire.ouverture()
 			for x in ["mission", "pot_rouge", "pot_jaune", "pot_bleu"]: Jeu.partie["etapes"][x] = 1
+			await demo("nuit")
+		"nuit":
+			if Jeu.partie["etapes"].is_empty(): etat("veille"); monde.charger("jardin")
 			_place(Vector3(-2.5, 0.5, -17.5), PI, 0.35)
 			await images(20)
 			vers(Vector3(-4.6, 0, -22.4)); await images(28); va(Vector3.ZERO); await images(20)
@@ -633,21 +636,27 @@ func demo(partie: String) -> void:
 			monde.charger("clocher"); await images(10)
 			_place(Vector3(0, 20.2, 2.6), 0.0, 0.6, -0.35); await images(200)
 			_place(Vector3(0.3, 42.2, -2.6), PI, 0.35, -0.2); await images(60)
-			va(PAS * 0.35); await images(40); va(Vector3.ZERO)
+			va(PAS * 0.35)
+			for i in 200:
+				await images(1)
+				if monde.histoire.scene: break
+			va(Vector3.ZERO)
+			printerr("lanterne : ", monde.histoire.scene, " ", h.global_position)
 			while monde.histoire.scene: await images(1)
 			await images(50)
 		"3":                                          # la Galerie, la Vallée, le bleu
 			etat("jaune"); Jeu.partie["etapes"]["galerie"] = 1; Jeu.partie["miroirs"] = {"vallee": [0, 1]}
 			monde.charger("bourg"); _place(Vector3(-1.5, 0.3, 17), PI, 0.3); await images(20)
 			va(PAS); await images(50); va(Vector3.ZERO); await images(60)
-			monde.charger("galerie"); _place(Vector3(-6.5, 0.3, -7), -PI / 2, PI / 2, -0.12); await images(40)
-			va(Vector3(-1, 0, 0)); await images(16); await tape("saut", 20); va(Vector3.ZERO)
+			monde.charger("galerie"); _place(Vector3(-6.0, 0.3, -7), -PI / 2, PI / 2, -0.05); await images(50)
+			va(Vector3(-1, 0, 0)); await images(50); await tape("saut", 20); va(Vector3.ZERO)
 			while monde.nom != "vallee" or monde.occupe: await images(1)
 			await images(20); va(PAS); await images(110); va(Vector3.ZERO)
 			for x in monde.lieu.get_children():
 				if x is Objets.Miroir and not Jeu.a("miroirs", "vallee", x.id):
 					_place(x.global_position + Vector3.UP * 0.4, PI, 0.4, -0.3); await images(40)
 					await tape("saut", 14); await tape("bas"); await images(100)
+			printerr("miroirs : ", Jeu.partie["miroirs"], " ", h.global_position)
 			var pg: Node3D
 			for x in monde.lieu.get_children(): if x is Objets.Pigment: pg = x
 			_place(pg.global_position + Vector3(0, -0.8, 6.0), PI, 0.3, -0.15); await images(40)
@@ -657,6 +666,7 @@ func demo(partie: String) -> void:
 				await images(1)
 				if monde.histoire.scene: break
 			va(Vector3.ZERO)
+			printerr("bleu : ", monde.histoire.scene, " ", h.global_position, " ", pg.global_position if is_instance_valid(pg) else "pris")
 			while monde.histoire.scene: await images(1)
 			_place(Vector3(14, 3, 30), PI, 0.2, -0.3); va(PAS); await images(130); va(Vector3.ZERO)
 
@@ -737,7 +747,7 @@ func captures(args: Array) -> void:
 		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-20, 16, 56), Vector3(4, 6, 0)); await images(10),
 		"place": func(): await lieu("bourg", "jaune"); h.placer(Vector3(-3, 0.2, 9), PI); await images(40); _oeil(Vector3(-1.0, 2.2, 11.5), Vector3(-4.0, 1.6, 3)); await images(3),
 		"rue": func(): await lieu("bourg", "bleu"); _oeil(Vector3(2, 2.6, 60), Vector3(-1, 5, 25)); await images(10),
-		"t_bourg": func(): await lieu("bourg", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-13, 9, 52), Vector3(4, 11, 0)); await images(10),
+		"t_bourg": func(): await lieu("bourg", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-6, 15, 50), Vector3(8, 15, -10)); await images(10),
 		"t_galerie": func(): await lieu("galerie", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(7, 5, 18), Vector3(-5, 5, -6)); await images(10),
 		"port": func(): await lieu("bourg", "bleu"); _oeil(Vector3(62, 9, -30), Vector3(42, 5, -66)); await images(10),
 		"port_gris": func(): await lieu("bourg", "jaune"); _oeil(Vector3(62, 9, -30), Vector3(42, 5, -66)); await images(10),
