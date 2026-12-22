@@ -204,6 +204,16 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
     for i in range(6):
         a, y = 1.05 * i + g.uniform(-0.2, 0.2), h * g.uniform(0.80, 0.94)
         L = couronne * g.uniform(0.7, 0.95)
+        def gene(a):                                       # une branche ne passe pas devant quelqu'un qui saute sur un champignon
+            for u in np.linspace(0.15, 1.0, 12):
+                q = V(L * u * math.sin(a), y + L * 0.55 * u, L * u * math.cos(a))
+                for (b_, yb, k) in plateaux:
+                    d = float(R(yb)) + k * 0.62
+                    c = V(math.sin(math.radians(b_)) * d, yb, math.cos(math.radians(b_)) * d)
+                    if math.hypot(q[0] - c[0], q[2] - c[2]) < k + 1.0 and -1.2 < q[1] - yb < 4.2: return True
+            return False
+        a = next((a + e for e in (0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1.0, -1.0) if not gene(a + e)), None)
+        if a is None: continue
         br.append(chemin([(0, y, 0), (L * 0.45 * math.sin(a), y + L * 0.22, L * 0.45 * math.cos(a)), (L * math.sin(a), y + L * 0.55, L * math.cos(a))], [r * 0.42, r * 0.26, r * 0.12]))
     f = fondre(0.35, tronc, *br)
     e = couronne + 1.0

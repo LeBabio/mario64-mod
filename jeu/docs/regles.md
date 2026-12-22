@@ -29,9 +29,16 @@ Le croisillon, C ou Tab change de couleur. Chaque pigment retrouvé ajoute sa co
 | **Bleu** | glisse : on court presque moitié plus vite | fait |
 | **Vert** | pousse : un tapis de feuilles qui fait rebondir ; sur un mur, un lierre qu'on escalade ; les bourgeons s'ouvrent et lancent Ocre | fait |
 | **Rouge** | chaleur : brûle les murs de papier, allume les braséros ; dans l'air chaud, Plume porte Ocre et il plane (saut tenu) | fait |
-| **Violet** | ombre : on marche sur les ombres, on voit ce qui est caché | à faire (chapitre 4) |
+| **Violet** | ombre : accroupi, Ocre se couche dans son ombre et file sous les rideaux et entre les barreaux ; on marche sur les ombres, on lit les mots cachés | fait |
 
 Plus tard, les **mélanges** : deux traînées qui se croisent (jaune + bleu, bleu + rouge...) font une troisième couleur.
+
+## Les ennemis
+Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
+- La **tache** (un brouillon vexé) court vers Ocre. Un coup de pinceau, un saut dessus ou une attaque au sol, et elle éclate en couleur.
+- La **gomme** marche sur le sol (rien ne tombe plus du ciel) et efface la peinture sous ses pieds. Quand elle voit Ocre, elle prend son
+  élan, un rond rose montre où elle va tomber, et elle fait un plat. Debout, elle est en caoutchouc : on rebondit dessus. À plat ventre et
+  sonnée (des étoiles), n'importe quel coup la bat. L'attaque au sol marche toujours.
 
 ## Les éclats et les lieux
 - Un **éclat** repeint pour de bon un coin du lieu. Un **pigment** rend une couleur au monde entier.
@@ -40,6 +47,8 @@ Plus tard, les **mélanges** : deux traînées qui se croisent (jaune + bleu, bl
 - Les niveaux du mod sont des **idées**, pas des plans à recopier.
 
 ## Le dessin
+- Les personnages sont **mignons et enfantins** : grosse tête, grands yeux, mains en moufles, corps court (`outils/personnages.py`).
+- Toutes les couleurs sont des **couleurs d'écran** : jamais de conversion (`srgb_to_linear`, `pow(…, 2.2)`) dans les shaders ni les scripts.
 - Tout est **sculpté, rond et lisse** (`outils/bati.py`) : plus rien en blocs. Les maisons sont à la taille d'Ocre (1,50 m) : une porte fait 2,15 m, un étage 3 m.
 - Un lieu a une forme qu'on reconnaît vu du ciel. Le bourg est une palette ; le lac est le trou du pouce.
 - Les couleurs dominantes d'un lieu sont celles déjà retrouvées à ce moment du jeu : une couleur qui manque reste grise.

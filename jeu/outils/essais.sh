@@ -1,5 +1,5 @@
 #!/bin/bash
 # Lance les essais automatiques, un processus par groupe :  jeu/outils/essais.sh <godot> [dossier des journaux]
-cd "$(dirname "$0")/.."; D=${2:-/tmp}; G="gestes eclats ilots monde vallee histoire1 histoire2 clocher bourg toits peinture pouvoirs collines verger mine mine2 fete fete2 fete3 histoire3 retours"
+cd "$(dirname "$0")/.."; D=${2:-/tmp}; G="gestes eclats ilots monde vallee histoire1 histoire2 clocher bourg toits peinture pouvoirs collines verger mine mine2 fete fete2 fete3 histoire3 retours violet coulisses coulisses2 coulisses3"
 echo $G | tr ' ' '\n' | xargs -P 4 -I{} sh -c "timeout 90 '$1' --headless --path . --fixed-fps 60 -- --essais {} > $D/essai_{}.log 2>&1"
 for g in $G; do echo "== $g : $(grep '^FIN' $D/essai_$g.log)"; grep "^RATE\|SCRIPT ERROR\|Parse Error\|^   " $D/essai_$g.log | grep -v "   at: c" | head -20; done

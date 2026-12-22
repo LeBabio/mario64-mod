@@ -1700,6 +1700,7 @@ func captures(args: Array) -> void:
 		"mur_papier": func(): await lieu("bourg", "rouge"); Jeu.partie["etapes"]["blanc_bourg"] = 1; monde.charger("bourg"); sans_ennemis(); h.placer(Vector3(-15.5, 0.6, -3.2), -1.3); await images(30); _oeil(Vector3(-11, 3.0, -0.5), Vector3(-20, 2.0, -4.6)); await images(3),
 		"preparatifs": func(): await lieu("bourg", "rouge"); _oeil(Vector3(1.5, 4.4, 15), Vector3(-2, 3, -2)); await images(10),
 		"artifice": func(): await lieu("fete", "rouge"); monde.heure("nuit"); h.placer(Vector3(0, 0.8, 24), PI); _oeil(Vector3(3, 2.2, 33), Vector3(-3, 15, -10)); await images(5); for i in 7: Formes.fusee(monde.lieu, Vector3(-24 + 8 * i, 20 + (i * 5) % 11, -20), [Color("ff6a4a"), Color("ffd24a"), Color("5ab0ff"), Color("8ae06a")][i % 4]); await images(4 if i < 6 else 20),
+		"t_coulisses": func(): await lieu("coulisses", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-13, 9, 21), Vector3(3, 7, -16)); await images(10),
 		"t_galerie": func(): await lieu("galerie", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(4.5, 3.4, 8.6), Vector3(-3.5, 2.8, -7)); await images(10),
 		"clocher": func(): await lieu("clocher", "gris"); _oeil(Vector3(5.5, 21, 6), Vector3(-2, 19, -3)); await images(10),
 		"lanterne": func(): await lieu("clocher", "gris"); h.placer(Vector3(0, 42.3, 5), PI); await images(30); _oeil(Vector3(3.5, 45, 6), Vector3(0, 43, -5)); await images(3),

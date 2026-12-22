@@ -69,7 +69,7 @@ class Passable extends StaticBody3D:
 			if not dit.has(monde.nom + mot_sans):
 				dit[monde.nom + mot_sans] = 1
 				Jeu.message.emit(mot_sans, 3.0)
-		elif h.couleur != "violet": monde.ui.invite_mur(global_position + Vector3.UP * 1.4, "")
+		elif h.couleur != "violet": monde.ui.invite_mur(global_position + Vector3.UP * 1.4, "passer au violet")
 		else: Jeu.message.emit("%s (tenir) : se coucher dans son ombre" % Jeu.touche("bas"), 0.3)
 
 class Rideau extends Passable:

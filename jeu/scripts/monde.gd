@@ -449,7 +449,7 @@ func _jour() -> Array:
 		"reve": return [Color(0.88, 0.84, 1.0), 0.32, Color(0.74, 0.68, 1.0), 0.72, Color(0.42, 0.34, 0.72), 1.0]
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
-		return [Color(0.92, 0.92, 1.0), 0.26, Color(0.96, 0.88, 0.92) if chaud else Color(0.86, 0.88, 1.0), 0.74 if chaud else 0.66, Color(0.34, 0.32, 0.50), 0.0]
+		return [Color(0.92, 0.92, 1.0), 0.26, Color(0.84, 0.78, 1.0) if chaud else Color(0.76, 0.80, 1.0), 0.72 if chaud else 0.66, Color(0.28, 0.25, 0.48), 0.0]
 	if infos.get("interieur", false):
 		var clair: bool = Jeu.pigment("jaune")
 		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.28 if clair else 0.24, Color(1.0, 0.92, 0.84) if clair else Color(0.92, 0.92, 1.0), 0.70 if clair else 0.66, Color(0.5, 0.45, 0.5), 0.0]

@@ -69,6 +69,8 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
   personnage ; lieux bien agencés. Les niveaux du mod sont des idées, pas des plans à recopier. Règles : `jeu/docs/regles.md` ; déroulé : `jeu/docs/scenario.md`.
 - La peinture est à la fois la vie, l'outil et la monnaie. Chaque pigment ajoute une couleur à peindre, et chaque couleur fait quelque chose.
 - Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, `vallee.py`, `collines.py`, `mine.py`, `fete.py` (briques communes : `pays.py`), puis `lods.gd`. Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
+- Couleurs : tout s'écrit en **couleurs d'écran** (le moteur affiche ALBEDO tel quel) ; jamais de `srgb_to_linear` ni de `pow(…, 2.2)`.
+- Personnages **mignons et enfantins** (demande du joueur). Après un changement de `personnages.py` : `lods.gd -- persos`.
 - Vocabulaire : éclat de couleur, goutte, goutte vermillon, tache, gomme, pantin.
 - Après un changement : `jeu/outils/essais.sh <godot>`. Godot se télécharge depuis le miroir SourceForge `godot-engine.mirror`.
 - Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : le violet (chapitre 4), puis les souvenirs de Garance.

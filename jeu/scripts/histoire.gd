@@ -709,6 +709,10 @@ func mot(i: int, cle: String) -> void:
 func lit(o: Dictionary) -> void:
 	if o["vers"] == "reve":
 		_debut()
+		if not FileAccess.file_exists("res://assets/niveaux/%s.json" % o["vers"]):
+			await dit([["plume", "Sa loge. Son lit est encore tiède... Elle vient de partir. (La suite du chapitre 4 est en train d'être peinte !)"]])
+			_fin()
+			return
 		if not Jeu.fait("reve"):
 			await dit([["plume", "Sa loge. Son lit est encore tiède... Elle vient de partir."], ["plume", "Attends. Il est resté quelque chose sur l'oreiller. Un rêve ! Elle est sortie si vite qu'elle l'a oublié."], ["plume", "On ne devrait pas. ...On y va ?"]])
 		_fin()
