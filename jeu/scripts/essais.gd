@@ -18,8 +18,13 @@ func _ready() -> void:
 		await captures(args.slice(args.find("--captures") + 1))
 		get_tree().quit()
 		return
+	if args.has("--mesure"):
+		printerr("mesure ", Time.get_ticks_msec())
+		await mesure(args[args.find("--mesure") + 1])
+		get_tree().quit()
+		return
 	if args.has("--demo"):
-		await demo()
+		await demo(args[args.find("--demo") + 1])
 		get_tree().quit()
 		return
 	for g in args.slice(args.find("--essais") + 1):
@@ -597,65 +602,63 @@ func _place(p: Vector3, a: float, lacet: float, tangage := -0.25) -> void:
 	monde.cam.lacet = lacet
 	monde.cam.tangage = tangage
 
-func demo() -> void:
-	_place(Vector3(0, 0.3, 19), PI, 0.35)
-	await images(50)
-	va(PAS); await images(35)                          # course, triple saut
-	for i in 3:
-		await tape("saut", 26); await au_sol(); await images(3)
-	await images(40); va(Vector3.ZERO); await images(30)
-	# une tache d'encre, écrasée d'un saut
-	var t: Node3D
-	for x in get_tree().get_nodes_in_group("taches"):
-		if t == null or x.global_position.distance_to(Vector3(15, 0, -15)) < t.global_position.distance_to(Vector3(15, 0, -15)): t = x
-	_place(t.global_position + Vector3(-7, 0.5, 2.5), PI / 2, -0.9)
-	await images(45)
-	va(Vector3.ZERO)
-	for i in 160:
-		if not is_instance_valid(t): break
-		var d := h.global_position.distance_to(t.global_position)
-		vers(t.global_position, 0.55)
-		if d < 2.1 and h.coup <= 0.0: await tape("coup", 2)
-		await images(1)
-	va(Vector3.ZERO); await images(50)
-	# la tour, et l'éclat qui rend ses couleurs au jardin
-	var a := deg_to_rad(80 - 58 * 5)
-	_place(Vector3(-29 + 5.2 * cos(a), 12.6, -13 + 5.2 * sin(a)), 0.0, 2.6, -0.15)
-	await images(40)
-	await saute_vers(Vector3(-29, 15.0, -13))
-	for i in 70:
-		var f := Vector3(-29, 0, -13) - h.global_position - h.velocity * 0.2; f.y = 0
-		va(f.limit_length(0.6)); await images(1)
-	va(Vector3.ZERO)
-	await tape("saut", 20)
-	await images(70)
-	var haut := Transform3D(Basis.looking_at(Vector3(6, -4, 2) - Vector3(-39, 24, -26)), Vector3(-39, 24, -26))
-	await images(100)
-	monde.cam.fixe = haut
-	await images(190)
-	monde.cam.fixe = null
-	# les îlots, en longueur
-	_place(Vector3(39 - 0.9, 0.8, 30 - 0.8), 0.85, 0.85 + PI, -0.3)
-	await images(40)
-	for k in 2:
-		var il := [Vector3(39, 0.6, 30), Vector3(49, 0.9, 39), Vector3(58.5, 1.2, 48)]
-		var dd: Vector3 = (il[k + 1] - il[k]); dd.y = 0; dd = dd.normalized()
-		for i in 70:
-			var f: Vector3 = il[k] - dd * 1.9 - h.global_position - h.velocity * 0.2; f.y = 0
-			va(f.limit_length(0.6)); await images(1)
-		for i in 60:
-			va(dd); await images(1)
-			if (h.global_position - il[k]).dot(dd) > 1.1: break
-		Input.action_press("bas"); await images(2); await tape("saut", 4); Input.action_release("bas")
-		await saute_fin(il[k + 1])
-	# la toile, puis la vallée
-	_place(Vector3(-6.3, 0.6, -18.5), PI, 0.25)
-	await images(30)
-	va(PAS); await images(24); await tape("saut", 20); va(Vector3.ZERO)
-	await images(130)
-	monde.cam.lacet = 0.2
-	va(PAS); await images(150)
-	va(Vector3.ZERO); await images(20)
+func _avance() -> void:
+	printerr("film ", Engine.get_process_frames(), " images")
+	get_tree().create_timer(1.0).timeout.connect(_avance)
+
+# le film : trois morceaux, filmés chacun de leur côté
+func demo(partie: String) -> void:
+	monde.ui.auto = 1.1
+	monde.soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	monde.soleil.directional_shadow_max_distance = 60.0
+	get_tree().create_timer(1.0).timeout.connect(_avance)
+	match partie:
+		"1":                                          # la veille, puis la Nuit Blanche
+			Jeu.partie = Jeu.VIDE.duplicate(true)
+			monde.charger("jardin")
+			await monde.histoire.ouverture()
+			for x in ["mission", "pot_rouge", "pot_jaune", "pot_bleu"]: Jeu.partie["etapes"][x] = 1
+			_place(Vector3(-2.5, 0.5, -17.5), PI, 0.35)
+			await images(20)
+			vers(Vector3(-4.6, 0, -22.4)); await images(28); va(Vector3.ZERO); await images(20)
+			await monde.histoire.nuit()
+			await images(60)
+		"2":                                          # le bourg sans couleurs, le clocher, la Lanterne
+			etat("gris"); Jeu.partie["etapes"].erase("bourg")
+			monde.charger("bourg"); await monde.histoire.arrivee_bourg()
+			_place(Vector3(3, 0.3, 40), PI, 0.15); await images(20)
+			va(PAS); await images(40)
+			for i in 3: await tape("saut", 26); await au_sol(); await images(3)
+			va(Vector3.ZERO); await images(20)
+			monde.charger("clocher"); await images(10)
+			_place(Vector3(0, 20.2, 2.6), 0.0, 0.6, -0.35); await images(200)
+			_place(Vector3(0.3, 42.2, -2.6), PI, 0.35, -0.2); await images(60)
+			va(PAS * 0.35); await images(40); va(Vector3.ZERO)
+			while monde.histoire.scene: await images(1)
+			await images(50)
+		"3":                                          # la Galerie, la Vallée, le bleu
+			etat("jaune"); Jeu.partie["etapes"]["galerie"] = 1; Jeu.partie["miroirs"] = {"vallee": [0, 1]}
+			monde.charger("bourg"); _place(Vector3(-1.5, 0.3, 17), PI, 0.3); await images(20)
+			va(PAS); await images(50); va(Vector3.ZERO); await images(60)
+			monde.charger("galerie"); _place(Vector3(-6.5, 0.3, -7), -PI / 2, PI / 2, -0.12); await images(40)
+			va(Vector3(-1, 0, 0)); await images(16); await tape("saut", 20); va(Vector3.ZERO)
+			while monde.nom != "vallee" or monde.occupe: await images(1)
+			await images(20); va(PAS); await images(110); va(Vector3.ZERO)
+			for x in monde.lieu.get_children():
+				if x is Objets.Miroir and not Jeu.a("miroirs", "vallee", x.id):
+					_place(x.global_position + Vector3.UP * 0.4, PI, 0.4, -0.3); await images(40)
+					await tape("saut", 14); await tape("bas"); await images(100)
+			var pg: Node3D
+			for x in monde.lieu.get_children(): if x is Objets.Pigment: pg = x
+			_place(pg.global_position + Vector3(0, -0.8, 6.0), PI, 0.3, -0.15); await images(40)
+			va(PAS * 0.6); await images(10)
+			for i in 90:
+				vers(pg.global_position, 0.6) if is_instance_valid(pg) else va(Vector3.ZERO)
+				await images(1)
+				if monde.histoire.scene: break
+			va(Vector3.ZERO)
+			while monde.histoire.scene: await images(1)
+			_place(Vector3(14, 3, 30), PI, 0.2, -0.3); va(PAS); await images(130); va(Vector3.ZERO)
 
 func saute_fin(b: Vector3) -> void:
 	for i in 100:
@@ -676,6 +679,33 @@ func _oeil(de: Vector3, vers_: Vector3) -> void:
 	monde.cam.fixe = Transform3D(Basis.looking_at(vers_ - de), de)
 	monde.cam.global_transform = monde.cam.fixe
 	monde.cam.reset_physics_interpolation()
+
+# combien coûte une image, et à cause de quoi
+func mesure(n: String) -> void:
+	await lieu(n, "tout")
+	var chrono := func(nom: String):
+		for i in 2: await get_tree().process_frame
+		var a := Time.get_ticks_msec()
+		for i in 3: await get_tree().process_frame
+		var vp := get_viewport().get_viewport_rid()
+		printerr("%-28s %5d ms   %d triangles, %d objets, %d appels" % [nom, (Time.get_ticks_msec() - a) / 3, RenderingServer.viewport_get_render_info(vp, 0, 1), RenderingServer.viewport_get_render_info(vp, 0, 0), RenderingServer.viewport_get_render_info(vp, 0, 2)])
+	await chrono.call("tout")
+	for x in get_tree().get_nodes_in_group("herbes"): x.visible = false
+	await chrono.call("sans herbe")
+	monde.soleil.shadow_enabled = false
+	await chrono.call("... ni ombres")
+	for x in monde.lieu.get_children(): if x is Objets.Decor or x is Objets.Pantin: x.visible = false
+	await chrono.call("... ni décor sculpté")
+	monde.cam.oeil.get_child(0).visible = false
+	await chrono.call("... ni encre")
+	get_viewport().msaa_3d = 0
+	await chrono.call("... ni lissage")
+	h.visible = false; monde.plume.visible = false
+	await chrono.call("... ni Ocre")
+	monde.env.background_mode = Environment.BG_COLOR
+	await chrono.call("... ni ciel")
+	monde.env.glow_enabled = false
+	await chrono.call("... ni halo")
 
 func _pres(de: Vector3, haut := 0.85) -> void: _oeil(h.global_position + de, h.global_position + Vector3(0, haut, 0))
 

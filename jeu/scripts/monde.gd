@@ -74,6 +74,7 @@ func _ready() -> void:
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	soleil.shadow_blur = 1.2
 	add_child(soleil)
+	if Jeu.reglages["dessin"] < 0.5: dessin()
 	cam = load("res://scripts/camera.gd").new()
 	add_child(cam)
 	cam.oeil.add_child(encre)
@@ -221,6 +222,12 @@ func _poser(o: Dictionary) -> Node3D:
 func poser_genre(g: String) -> void:                  # des objets qui n'arrivent qu'en cours de route
 	for o in infos["objets"]: if o["genre"] == g: _poser(o)
 
+func dessin() -> void:                                # complet, ou léger pour les petites machines
+	var beau: bool = Jeu.reglages["dessin"] > 0.5
+	for x in get_tree().get_nodes_in_group("herbes"): x.visible = beau
+	get_viewport().msaa_3d = Viewport.MSAA_4X if beau else Viewport.MSAA_DISABLED
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if beau else DirectionalLight3D.SHADOW_ORTHOGONAL
+
 func recharger() -> void:                             # même endroit, objets remis à jour
 	var p := heros.global_position
 	var c := heros.cap
@@ -275,6 +282,8 @@ func _herbes(octets: PackedByteArray) -> void:
 		mi.material_override = _mat_herbe
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 78.0
+		mi.add_to_group("herbes")
+		mi.visible = Jeu.reglages["dessin"] > 0.5
 		lieu.add_child(mi)
 
 static func _brins(n: int, haut: float, larg: float, fleur: float) -> ArrayMesh:

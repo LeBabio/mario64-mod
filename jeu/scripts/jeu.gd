@@ -8,7 +8,7 @@ const FICHIER := "user://partie.json"
 const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin"}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]
 var partie := VIDE.duplicate(true)
-var reglages := {"sensibilite": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9}
+var reglages := {"dessin": 1.0, "sensibilite": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9}
 var manette := false
 var passe_dialogues := true
 var vite := false              # essais : les scènes et les dialogues passent tout seuls
@@ -24,7 +24,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	vite = args.has("--essais")
-	essais = args.has("--essais") or args.has("--captures") or args.has("--demo")
+	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure")
 	_commandes()
 	if not essais: charger()
 	for f in ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch",
@@ -94,7 +94,7 @@ func charger() -> void:
 	if not FileAccess.file_exists(FICHIER): return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(FICHIER))
 	if d is Dictionary:
-		partie.merge(d.get("partie", {}), true)
+		if d.get("partie", {}).has("etapes"): partie.merge(d["partie"], true)      # (les parties du prototype repartent de zéro)
 		reglages.merge(d.get("reglages", {}), true)
 
 func sauver() -> void:

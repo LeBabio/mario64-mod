@@ -1,17 +1,22 @@
-# Le Monde sans Couleurs (nom provisoire) — prototype
+# Le Monde sans Couleurs (nom provisoire) — chapitre 1
 
 Un jeu de plateforme 3D indépendant, tiré des idées du mod *Château Secret*. Il ne contient **rien** de Nintendo :
 ni personnage, ni image, ni son, ni code. Il tourne seul, sans ROM et sans sm64coopdx (moteur : Godot 4.8).
 
-Ocre, un apprenti peintre, vit dans un monde devenu croquis. Chaque **éclat de couleur** trouvé envoie une vague
-qui repeint le lieu autour de lui.
+Maître Garance a peint un monde où l'on peut marcher. En voulant finir son dernier tableau, elle a trop effacé, et le
+Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses couleurs. L'histoire entière : `docs/histoire.md`
+(attention, elle raconte aussi la fin).
 
-## Ce qu'il y a dans ce prototype
-- **Le Jardin de l'Atelier** : la zone d'essai, 5 éclats, un par famille de gestes (triple saut, saut mural, nage,
-  saut en longueur, exploration avec les 8 gouttes vermillon).
-- **La Vallée du Miroir** : le lieu du mod, repris tel quel par `outils/exporter_niveaux.py`, 5 éclats. On y entre
-  par la toile du jardin.
-- Deux ennemis (la **tache** d'encre, la **gomme** qui écrase), les habitants (pantins de bois), la sauvegarde, la pause.
+## Ce qu'on peut jouer
+1. **La veille** : le Jardin de l'Atelier en couleurs, Garance, et trois pots à rapporter (les premiers gestes).
+2. **La Nuit Blanche**, puis l'arrivée à **Bourg-Palette**, devenu un croquis. Ses habitants sont figés.
+3. **Le clocher** : une montée de corniche en engrenage jusqu'à la Lanterne. C'est le pigment **jaune**.
+4. **La Galerie** : le gardien réveillé ouvre la porte ; un tableau est ouvert, trois sont voilés.
+5. **La Vallée du Miroir** : trois miroirs à réveiller, puis le pigment **bleu** ; l'eau redevient de l'eau.
+
+15 éclats en tout : 5 au jardin, 6 au bourg, 4 dans la Vallée. Chaque éclat repeint son coin ; chaque pigment rend une
+couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet) et réveille les habitants qui en portent.
+Tant que le bleu manque, l'eau est du papier : on marche dessus.
 
 ## Commandes
 | | Manette | Clavier (AZERTY) |
@@ -20,7 +25,7 @@ qui repeint le lieu autour de lui.
 | Sauter (3 fois de suite en courant : triple saut) | A | Espace |
 | Pinceau ; en courant ou en l'air : plongeon | X ou B | clic gauche ou J |
 | S'accroupir ; en l'air : attaque au sol | LB ou LT | Maj |
-| Parler | Y | E |
+| Parler, ouvrir une porte ; sans personne devant soi : demander conseil à Plume | Y | E |
 | Caméra derrière | RB | R |
 | Pause | Start | Échap |
 
@@ -30,10 +35,18 @@ côté. Contre un mur : saut mural. Juste après une attaque au sol : grand saut
 ## Fabriquer
 ```
 python3 outils/exporter_niveaux.py     # les niveaux (mêmes briques que le mod)
-python3 outils/repeindre.py            # les textures du mod, repeintes à la gouache
+python3 outils/personnages.py [nom]    # les personnages et le décor sculptés (demande scikit-image, scipy, fast_simplification)
+python3 outils/repeindre.py [--tout]   # les textures du mod, repeintes à la gouache
+python3 outils/peindre_toiles.py <vues># les toiles des tableaux, d'après des vues du jeu
 python3 outils/composer_sons.py        # les bruitages et les musiques, synthétisés
 godot --headless --path . --import
 outils/essais.sh <godot>               # les essais automatiques
 godot --headless --path . --export-release Windows construit/LeMondeSansCouleurs.exe
 ```
 Les réglages des sauts sont en haut de `scripts/heros.gd`. Sauvegarde : `%appdata%\Godot\app_userdata\Le Monde sans Couleurs\`.
+
+## Où est quoi
+`scripts/histoire.gd` : dialogues, objectifs, scènes. `scripts/objets.gd` : tout ce qu'on touche. `scripts/corps.gd` : les
+personnages sculptés et leur visage. `shaders/couleurs.gdshaderinc` : quelle couleur appartient à quel pigment.
+Un objet de niveau peut porter `si` / `sauf` (une étape de l'histoire ou `pigment:bleu`) : il n'existe qu'à ce moment-là.
+Polices : Grandstander et Patrick Hand (licence OFL, dans `assets/polices/`).

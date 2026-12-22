@@ -90,6 +90,16 @@ func _miel() -> void:
 		await dit([["miel", "Ils sont tous là ! Tiens, on avait trouvé ça en jouant. Ça brille, mais toi, tu en as plus besoin que nous."]])
 		Jeu.faire("miel")
 
+# l'objectif en cours, pour le menu pause
+func objectif() -> String:
+	if not Jeu.fait("mission"): return "Aller voir Garance, devant son chevalet"
+	if not Jeu.fait("nuit"): return "Rapporter les trois pots de couleur à Garance (%d / 3)" % pots()
+	if not Jeu.fait("bourg"): return "Sauter dans la toile du bourg"
+	if not Jeu.pigment("jaune"): return "Rallumer la Lanterne, tout en haut du clocher"
+	if not Jeu.fait("galerie"): return "Parler à Safran, devant la Galerie"
+	if not Jeu.pigment("bleu"): return "Retrouver le bleu dans la Vallée du Miroir (miroirs : %d / 3)" % Jeu.nombre("miroirs", "vallee")
+	return "Chapitre 1 terminé. Éclats retrouvés : %d / 15" % Jeu.total_eclats()
+
 # ce que Plume conseille quand on l'appelle sans avoir personne devant soi
 func conseil() -> void:
 	if not Jeu.fait("plume"):

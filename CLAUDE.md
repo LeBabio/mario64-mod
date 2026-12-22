@@ -61,9 +61,11 @@ La Vallée du Miroir (niveau 66, `voyage_vallee.lua`, derrière la porte du nord
 
 ## Le jeu indépendant (`jeu/`)
 
-Prototype Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt.
+Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Le chapitre 1 est jouable.
+- L'histoire, les personnages et les cinq pigments : `jeu/docs/histoire.md`. S'y tenir ; ne pas révéler la fin (Ocre) dans les messages sans prévenir.
+- Les personnages et objets sont sculptés par `jeu/outils/personnages.py` ; les scènes et dialogues sont dans `jeu/scripts/histoire.gd`.
 - **Rien de Nintendo** : ni nom, ni personnage, ni image, ni son, ni code. `exporter_niveaux.py` refuse les textures du jeu d'origine.
 - `jeu/assets/niveaux/` et `jeu/assets/textures/` sont générés par `jeu/outils/` (100 unités du mod = 1 mètre).
 - Correspondances : étoile = éclat de couleur, pièce = goutte, pièce rouge = goutte vermillon, Goomba = tache, Toad = pantin.
 - Après un changement : `jeu/outils/essais.sh <godot>`. Godot se télécharge depuis le miroir SourceForge `godot-engine.mirror`.
-- La suite prévue : le village comme cœur du jeu avec la Galerie dedans, puis les niveaux un par un.
+- Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : les autres tableaux, un par pigment (vert, rouge, violet).

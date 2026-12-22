@@ -259,8 +259,10 @@ func cartes(textes: Array, ferme := false) -> void:
 		tw.tween_property(feuille_texte, "modulate:a", 1.0, 0.05 if Jeu.vite else 0.7)
 		await tw.finished
 		_passe = false
-		var fin: int = Time.get_ticks_msec() + (50 if Jeu.vite else 1200 + s.length() * 52)
-		while Time.get_ticks_msec() < fin and not _passe: await get_tree().process_frame
+		var reste: float = 0.05 if Jeu.vite else (3.0 if auto > 0.0 else 1.2 + s.length() * 0.052)
+		while reste > 0.0 and not _passe:
+			await get_tree().process_frame
+			reste -= get_process_delta_time()
 		tw = create_tween()
 		tw.tween_property(feuille_texte, "modulate:a", 0.0, 0.05 if Jeu.vite else 0.4)
 		await tw.finished
@@ -403,6 +405,10 @@ func _remplir(ou: int) -> void:
 	var t := _etiquette(menu_boutons, 32, Color("a82c1e"), 0)
 	t.text = "Pause  -  %s" % monde.infos["titre"]
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var o := _etiquette(menu_boutons, 26, ENCRE, 0)
+	o.add_theme_font_override("font", preload("res://assets/polices/patrick-hand-latin-400-normal.woff2"))
+	o.text = monde.histoire.objectif()
+	o.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var b := [
 		_bouton("Reprendre", fermer_menu),
 		_bouton("Vitesse de la caméra : %d %%" % roundi(r["sensibilite"] * 100), func(): r["sensibilite"] = 0.5 if r["sensibilite"] >= 2.0 else r["sensibilite"] + 0.25; _remplir(1)),
@@ -411,6 +417,7 @@ func _remplir(ou: int) -> void:
 		_bouton("Plein écran : %s" % ("oui" if get_window().mode == Window.MODE_FULLSCREEN else "non"), func():
 			get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 			_remplir(4)),
+		_bouton("Dessin : %s" % ("complet" if r["dessin"] > 0.5 else "léger (si le jeu rame)"), func(): r["dessin"] = 0.0 if r["dessin"] > 0.5 else 1.0; monde.dessin(); _remplir(5)),
 		_bouton("Recommencer ce lieu" if monde.nom in ["jardin", "bourg"] else "Retourner au bourg", func(): fermer_menu(); monde.aller(monde.nom if monde.nom in ["jardin", "bourg"] else "bourg")),
 		_bouton("Effacer la partie", func(): _confirmer()),
 		_bouton("Quitter le jeu", func(): Jeu.sauver(); get_tree().quit()),
