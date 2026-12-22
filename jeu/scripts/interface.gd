@@ -65,12 +65,12 @@ func _ready() -> void:
 	bandeau = _etiquette(self, 54, Color("ffe28a"), 14)
 	bandeau.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	bandeau.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bandeau.offset_top = -210
+	bandeau.offset_top = -165
 	bandeau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bandeau2 = _etiquette(self, 30)
 	bandeau2.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	bandeau2.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bandeau2.offset_top = -130
+	bandeau2.offset_top = -88
 	bandeau2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# les dialogues
 	boite = PanelContainer.new()

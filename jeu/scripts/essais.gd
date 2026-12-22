@@ -395,8 +395,8 @@ func demo() -> void:
 	for i in 160:
 		if not is_instance_valid(t): break
 		var d := h.global_position.distance_to(t.global_position)
-		vers(t.global_position, 0.75)
-		if d < 3.4 and h.etat == Heros.E.SOL: await tape("saut", 10)
+		vers(t.global_position, 0.55)
+		if d < 2.1 and h.coup <= 0.0: await tape("coup", 2)
 		await images(1)
 	va(Vector3.ZERO); await images(50)
 	# la tour, et l'éclat qui rend ses couleurs au jardin
@@ -460,10 +460,10 @@ func captures(args: Array) -> void:
 	var dossier: String = args[0]
 	var vues := {
 		"titre": func():
-			await images(60); monde.ui.titre(); Jeu.couleurs(0.16); _oeil(Vector3(8, 4, 17), Vector3(-3, 3, 0)); await images(20),
-		"depart": func(): Jeu.couleurs(0.16); await images(30),
+			await images(60); monde.ui.titre(); Jeu.couleurs(0.08); _oeil(Vector3(8, 4, 17), Vector3(-3, 3, 0)); await images(20),
+		"depart": func(): Jeu.couleurs(0.08); await images(30),
 		"onde": func():
-			Jeu.couleurs(0.16); Jeu._g("couleur_apres", 1.0); Jeu._g("couleur_centre", Vector3(0, 1, 6)); Jeu._g("couleur_rayon", 19.0)
+			Jeu.couleurs(0.08); Jeu._g("couleur_apres", 0.9); Jeu._g("couleur_centre", Vector3(0, 1, 6)); Jeu._g("couleur_rayon", 19.0)
 			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(20),
 		"jardin": func(): Jeu.couleurs(1.0); _oeil(Vector3(30, 24, 42), Vector3(-3, 0, 0)); await images(20),
 		"heros": func():
@@ -497,7 +497,7 @@ func captures(args: Array) -> void:
 		"vallee_toile": func():
 			monde.charger("vallee"); Jeu.couleurs(1.0); monde.ui.visible = false; h.visible = false; await images(10); _oeil(Vector3(24, 11, 62), Vector3(-2, 9, -4)); await images(10),
 		"jardin_toile": func(): Jeu.couleurs(1.0); monde.ui.visible = false; await images(10); _oeil(Vector3(16, 13, 40), Vector3(-4, 3, -6)); await images(10),
-		"vallee_jeu": func(): monde.charger("vallee"); Jeu.couleurs(0.16); await images(60),
+		"vallee_jeu": func(): monde.charger("vallee"); Jeu.couleurs(0.08); await images(60),
 		"vallee_eau": func(): monde.charger("vallee"); Jeu.couleurs(1.0); h.placer(Vector3(12, -6, 14), -2.4); await images(20); monde.cam.derriere(); await images(20),
 	}
 	var noms: Array = args.slice(1) if args.size() > 1 else vues.keys()

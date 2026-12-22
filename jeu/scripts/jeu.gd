@@ -146,7 +146,7 @@ func _g(nom: String, v) -> void:
 	RenderingServer.global_shader_parameter_set(nom, v)
 
 func saturation(n: int, total: int) -> float:
-	return clampf(0.16 + 0.84 * float(n) / maxf(1.0, total), 0.0, 1.0)
+	return clampf(0.08 + 0.92 * sqrt(float(n) / maxf(1.0, total)), 0.0, 1.0)       # (le premier éclat se voit tout de suite)
 
 func couleurs(sat: float) -> void:
 	if _onde: _onde.kill()

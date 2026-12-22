@@ -15,7 +15,7 @@ void fragment() {
 	float ligne = smoothstep(0.045, 0.0, abs(fract(a * 1.6) - 0.5) - 0.02);
 	vec3 bleu = mix(vec3(0.05, 0.36, 0.55), vec3(0.14, 0.62, 0.72), a * 0.6);
 	bleu = mix(bleu, vec3(0.85, 0.97, 0.95), ligne * 0.75);
-	vec3 gris = mix(vec3(0.72, 0.69, 0.66), vec3(0.98, 0.95, 0.88), a * 0.5 + ligne * 0.5);
+	vec3 gris = mix(vec3(0.42, 0.40, 0.40), vec3(0.86, 0.80, 0.68), a * 0.5 + ligne * 0.5);
 	ALBEDO = mix(gris, bleu, couleur_ciel);
 	ALPHA = 0.66 + 0.25 * ligne;
 	ROUGHNESS = 1.0;

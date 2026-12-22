@@ -36,14 +36,14 @@ void fragment() {
 	float dedans = smoothstep(couleur_rayon, couleur_rayon - 1.2, d);
 	float sat = mix(couleur_avant, couleur_apres, dedans);
 	float l = dot(peint, vec3(0.3, 0.55, 0.15));
-	vec3 papier = mix(vec3(0.52, 0.47, 0.45), vec3(0.95, 0.90, 0.80), smoothstep(0.0, 0.30, l));
+	vec3 papier = mix(vec3(0.27, 0.22, 0.20), vec3(0.86, 0.79, 0.65), smoothstep(0.0, 0.34, l));
 	// le motif de la texture, repassé au crayon
 	if (!par_sommet) {
 		vec2 e = vec2(1.6 / 256.0, 0.0);
 		vec3 k = vec3(0.3, 0.55, 0.15);
 		float gx = dot(texture(image, UV + e.xy).rgb - texture(image, UV - e.xy).rgb, k);
 		float gy = dot(texture(image, UV + e.yx).rgb - texture(image, UV - e.yx).rgb, k);
-		papier *= 1.0 - 0.5 * smoothstep(0.035, 0.16, length(vec2(gx, gy)));
+		papier *= 1.0 - 0.6 * smoothstep(0.035, 0.16, length(vec2(gx, gy)));
 	}
 	papier *= 0.96 + 0.07 * bruit(pm.xz * 14.0 + pm.y * 11.0);
 	crayon = 1.0 - sat;
