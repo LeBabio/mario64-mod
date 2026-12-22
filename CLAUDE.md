@@ -61,16 +61,16 @@ La Vallée du Miroir (niveau 66, `voyage_vallee.lua`, derrière la porte du nord
 
 ## Le jeu indépendant (`jeu/`)
 
-Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Les chapitres 1 à 3 sont jouables.
+Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Les chapitres 1 à 4 sont jouables.
 - L'histoire, les personnages et les cinq pigments : `jeu/docs/histoire.md`. S'y tenir ; ne pas révéler la fin (Ocre) dans les messages sans prévenir.
 - Les personnages et objets sont sculptés par `jeu/outils/personnages.py` ; les scènes et dialogues sont dans `jeu/scripts/histoire.gd`.
 - **Rien de Nintendo** : ni nom, ni personnage, ni image, ni son, ni code. `exporter_niveaux.py` refuse les textures du jeu d'origine.
 - **On oublie le style et les règles de Mario 64** (demande du joueur) : bâtiments ronds, lisses, qui ressemblent à de vraies maisons, à la taille du
   personnage ; lieux bien agencés. Les niveaux du mod sont des idées, pas des plans à recopier. Règles : `jeu/docs/regles.md` ; déroulé : `jeu/docs/scenario.md`.
 - La peinture est à la fois la vie, l'outil et la monnaie. Chaque pigment ajoute une couleur à peindre, et chaque couleur fait quelque chose.
-- Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, `vallee.py`, `collines.py`, `mine.py`, `fete.py` (briques communes : `pays.py`), puis `lods.gd`. Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
+- Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, `vallee.py`, `collines.py`, `mine.py`, `fete.py`, `coulisses.py`, `reve.py` (briques communes : `pays.py`), puis `lods.gd`. Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
 - Couleurs : tout s'écrit en **couleurs d'écran** (le moteur affiche ALBEDO tel quel) ; jamais de `srgb_to_linear` ni de `pow(…, 2.2)`.
 - Personnages **mignons et enfantins** (demande du joueur). Après un changement de `personnages.py` : `lods.gd -- persos`.
 - Vocabulaire : éclat de couleur, goutte, goutte vermillon, tache, gomme, pantin.
 - Après un changement : `jeu/outils/essais.sh <godot>`. Godot se télécharge depuis le miroir SourceForge `godot-engine.mirror`.
-- Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : le violet (chapitre 4), puis les souvenirs de Garance.
+- Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : les souvenirs de Garance (chapitre 5 : le Livre animé, puis Sépia, la ville aux trois époques), puis le dernier tableau.

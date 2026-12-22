@@ -181,7 +181,7 @@ def cubes(tour_=((0, 0, 0, 0), (0.2, 1, 0.1, 25)), t=1.7, graine=0):
         S.append(A[1])
         for q in range(4):                                    # un rond peint sur chaque face
             R = ry(a + 90 * q)
-            d = lambda p, c=c, R=R: (lambda w: np.maximum(np.hypot(w[:, 0], w[:, 1]) - t * 0.52, np.abs(w[:, 2] - t) - 0.03))((p - c) @ R)
+            d = lambda p, c=c, R=R: (lambda w: np.maximum(np.hypot(w[:, 0], w[:, 1]) - t * 0.52, np.abs(w[:, 2] - t + 0.10) - 0.16))((p - c) @ R)
             P.append(P_("uni", CREME, d, c + R @ V(0, 0, t) - t * 0.62, c + R @ V(0, 0, t) + t * 0.62, 0.11, 160))
     return P, S
 

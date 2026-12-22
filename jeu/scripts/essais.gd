@@ -1571,6 +1571,7 @@ func demo(partie: String) -> void:
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
 		"vert": await demo_vert()
 		"rouge": await demo_rouge()
+		"reve1", "reve2", "reve3": await demo_reve(partie)
 		"nuit":
 			if Jeu.partie["etapes"].is_empty(): etat("veille"); monde.charger("jardin")
 			_place(Vector3(-2.5, 0.5, -17.5), PI, 0.35)
@@ -1684,6 +1685,51 @@ func demo_rouge() -> void:
 	for k in 3: Jeu.partie["etapes"]["brasero_fete_%d" % k] = 1
 	await monde.histoire.feu_artifice()
 	await images(30)
+
+func demo_reve(partie: String) -> void:
+	await lieu("coulisses", "tout")
+	for x in ["coulisses", "ombre_vue", "reve"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("reve"); await images(4); monde.ui.visible = partie != "reve1"
+	match partie:
+		"reve1":
+			var r: Array = monde.infos["vues"]["arrivee"]
+			var v := func(a): return Vector3(a[0], a[1], a[2])
+			monde.histoire.vol(monde.histoire.vue(v.call(r[0]), v.call(r[1])), monde.histoire.vue(v.call(r[2]), v.call(r[3])), 6.0)
+			await images(380); monde.histoire._fin(); monde.ui.visible = true; monde.cam.derriere()
+			await images(20); await saute_vers(Vector3(0, 4.75, 38.5)); await saute_vers(Vector3(-4, 4.75, 41))
+			await moutons(); await images(60)
+		"reve2":
+			var t := chemin("tour")
+			sans_ennemis()
+			await pose(Vector3(t[0].x, 13.8, t[0].z) + (Vector3(t[0].x, 0, t[0].z) - Vector3(-14, 0, -50)).normalized() * 2.6); await images(20)
+			await saute_vers(t[0]); Input.action_press("saut")
+			for i in 200:
+				var g: Vector3 = t[1] - h.global_position - h.velocity * 0.22; g.y = 0
+				va((g * 1.2).limit_length(1.0)); await images(1)
+				if i > 40 and h.vy > 12.0: break
+			Input.action_release("saut")
+			for i in 260:
+				var f: Vector3 = t[2] - h.global_position - h.velocity * 0.22; f.y = 0
+				va((f * 1.2).limit_length(1.0) if h.global_position.y > t[1].y + 3.0 else Vector3.ZERO); await images(1)
+				if h.etat in [Heros.E.SOL, Heros.E.CORNICHE] and h.global_position.y > t[1].y + 3.0: break
+			if h.etat == Heros.E.CORNICHE: await images(10); await tape("saut"); await images(40)
+			await saute_vers(t[3]); await saute_vers(t[4]); await images(200)
+			for p in chemin("lune"): await saute_vers(p)
+			for p in chemin("croissant"): await saute_vers(p)
+			await cours(eclat(0), 100, 0.4); va(Vector3.ZERO); await images(200)
+		"reve3":
+			var q: ObjetsV.Cauchemar = get_tree().get_nodes_in_group("cauchemar")[0]
+			await pose(q.pts[0] + Vector3(0, 0.4, 3.0), PI); monde.cam.derriere(); await images(20)
+			var trous: Array = q.o["trous"].map(func(x): return int(x))
+			for i in 2200:
+				var k := int(q.avance())
+				if q.mode in ["fini", "rate"]: break
+				if k < 0: await images(1); continue
+				vers(q.pts[-1] + Vector3(0, 0, -4) if k >= q.pts.size() - 4 else q.pts[mini(k + 3, q.pts.size() - 1)])
+				if h.is_on_floor() and (k + 1 in trous): Input.action_press("saut")
+				elif not h.is_on_floor() and h.vy < 2.0: Input.action_release("saut")
+				await images(1)
+			Input.action_release("saut"); va(Vector3.ZERO); await images(420)
 
 func _demo_maison(i: int, c: String) -> void:
 	var c0 := atan2(monde.facades[i]["pos"].x, monde.facades[i]["pos"].z)

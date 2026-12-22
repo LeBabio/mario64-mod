@@ -7,19 +7,19 @@ le bourg change et l'histoire avance.
 
 | Chapitre | L'histoire | Grands lieux | Petits lieux | Ce qu'on gagne |
 |---|---|---|---|---|
-| **1. La Nuit Blanche** (jouable) | Le Blanc déborde, Garance disparaît | Jardin de l'Atelier (7), Bourg-Palette (8), Vallée du Miroir (6) | *Le Reflet*, Glacier | **jaune** : éblouir ; **bleu** : glisser, nager |
+| **1. La Nuit Blanche** (jouable) | Le Blanc déborde, Garance disparaît | Jardin de l'Atelier (8), Bourg-Palette (8), Vallée du Miroir (7) | *Le Reflet*, Glacier | **jaune** : éblouir ; **bleu** : glisser, nager |
 | **2. Le vert** (jouable) | Le Roi des taches a avalé le vert ; il devient un ami | Les Collines (7), avec le grand chêne, le labyrinthe de haies et le verger volant | | **vert** : rebondir, faire pousser |
-| **3. Le rouge** (jouable) | Le bourg prépare une fête, mais le Blanc revient et en efface la moitié | Mine de Cristal (6), Fête Foraine (7) | | **rouge** : brûler le papier, s'envoler en ballon |
-| **4. Le violet** | On passe derrière la toile | Coulisses, *Le Rêve* | Nuit étoilée, Mer de nuages | **violet** : marcher sur les ombres, voir l'invisible |
-| **5. Les souvenirs** | Pourquoi Garance n'arrivait pas à finir | *Livre animé*, Trois Époques | | les mélanges |
+| **3. Le rouge** (jouable) | Le bourg prépare une fête, mais le Blanc revient et en efface la moitié | Mine de Cristal (7), Fête Foraine (7) | | **rouge** : brûler le papier, s'envoler en ballon |
+| **4. Le violet** (jouable) | On passe derrière la toile ; Garance n'a pas été enlevée, elle se cache | Coulisses (7), Le Rêve (6) | | **violet** : se coucher dans son ombre, marcher sur les ombres, lire les mots cachés |
+| **5. Les souvenirs** | Pourquoi Garance n'arrivait pas à finir : une ville dont elle a perdu le nom | *Livre animé*, *Sépia, la ville aux trois époques* | | le **couteau à palette** : gratter la peinture pour changer d'époque, même en plein saut |
 | **6. Le dernier tableau** | De tableau en tableau, jusqu'à elle | Galerie sans fin, puis la fin | | |
 
 *En italique : à inventer. Les autres partent d'une idée du mod.*
 
 ## Ce qui fait durer
-- Une centaine d'éclats (41 aujourd'hui, entre parenthèses dans le tableau).
-- Des **tableaux voilés** qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, puis vers 24, 36 et 48.
-- Des **retours** : chaque couleur ouvre des passages dans les anciens lieux (treilles et bourgeons pour le vert, braséros et murs de papier pour le rouge).
+- Une centaine d'éclats (57 aujourd'hui, entre parenthèses dans le tableau).
+- Des **tableaux voilés** qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet, puis vers 36 et 48.
+- Des **retours** : chaque couleur ouvre des passages dans les anciens lieux (treilles et bourgeons pour le vert, braséros et murs de papier pour le rouge, ombres et barreaux pour le violet).
 - Le bourg vivant : des habitants réveillés à chaque couleur, avec leurs petites demandes ; des maisons à repeindre.
 - Après la fin : la Maquette (tous les éclats) et un second personnage jouable.
 
