@@ -59,6 +59,9 @@ TABLEAUX = (("vallee", 240), ("vert", 300), ("violet", 60), ("rouge", 120))
 R_G = 11.0
 
 
+OUVRE = dict(vert=("collines", "chapitre1", 8), rouge=("mine", "chapitre2", 16))
+
+
 def galerie():
     R = R_G
     salle = lambda p: -tour([(-1, R), (14, R)])(p)
@@ -96,9 +99,19 @@ def galerie():
         P += au_mur(K, a, R - 0.28, 2.5)
         x, z = pol(a, R - 0.24)
         o = dict(pos=[round(x, 3), 0.0, round(z, 3)], angle=(a + 180) % 360, l=L, h=H, centre=2.5)
-        texte = dict(vert="Sous le voile, ça sent la pomme et l'herbe coupée. Il attend le vert.", rouge="Celui-là est tout chaud. On entend une musique de fête, très loin. Il attend le rouge.",
+        texte = dict(vert="Sous le voile, ça sent la pomme et l'herbe coupée. C'est le tableau du vert.", rouge="Celui-là est tout chaud. On entend une musique de fête, très loin. C'est le tableau du rouge.",
                      violet="Je n'aime pas trop celui-là. On dirait qu'il nous regarde. Il attend le violet.")
-        O.append(dict(genre="toile", vers=qui) | o if qui == "vallee" else dict(genre="cadre", couleur=qui, texte=texte[qui]) | o)
+        # un voile s'envole quand le chapitre d'avant est fini et qu'on a assez d'éclats
+        if qui == "vallee":
+            O.append(dict(genre="toile", vers=qui) | o)
+        else:
+            c = dict(genre="cadre", couleur=qui, texte=texte[qui]) | o
+            if qui in OUVRE:
+                vers, etape, n = OUVRE[qui]
+                cle = "%s&eclats:%d" % (etape, n)
+                O.append(dict(genre="toile", vers=vers, si=cle) | o)
+                c |= dict(eclats=n, sauf=cle, attend="Le voile tremble... Il attend qu'on ait fini ailleurs.")
+            O.append(c)
     # entre les tableaux : des colonnes, et au nord, le vitrail aux cinq couleurs
     f_col = tour([(-0.1, 0.55), (0.35, 0.52), (0.5, 0.36), (5.0, 0.31), (5.15, 0.46), (5.7, 0.55)])
     col = P_("uni", "f9efdb", f_col, (-0.7, -0.1, -0.7), (0.7, 5.8, 0.7), 0.08, 700)
@@ -139,8 +152,11 @@ def galerie():
         dur.append((ds[0] + V(x, 0, z), ds[1], ds[2]))
         O.append(dict(genre="goutte", pos=[round(x, 3), 1.75, round(z, 3)]))
     O += [dict(genre="porte", pos=[0.0, 0.0, R - 0.12], angle=180, vers="bourg", taille=1.15), dict(genre="pantin", pos=[0.0, 0.0, -7.2], angle=0, qui="lilas")]
-    x, z = pol(240, 7.0)
-    ecrire("galerie", P, dur, dict(titre="La Galerie", arrivee=[0.0, 0.3, 8.6, 180], arrivees=dict(vallee=[round(x, 3), 0.3, round(z, 3), 60]), musique="bourg", objets=O, carte=[-12, -12, 12, 12]))
+    ar = {}
+    for (qui, a) in TABLEAUX:
+        x, z = pol(a, 7.0)
+        ar[OUVRE[qui][0] if qui in OUVRE else qui] = [round(x, 3), 0.3, round(z, 3), (a + 180) % 360]
+    ecrire("galerie", P, dur, dict(titre="La Galerie", arrivee=[0.0, 0.3, 8.6, 180], arrivees=ar, musique="bourg", objets=O, carte=[-12, -12, 12, 12]))
 
 
 # ------------------------------------------------------------------------------------------------ le clocher

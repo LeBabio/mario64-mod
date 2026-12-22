@@ -190,7 +190,7 @@ def vallee(sol):
     ob = W.ob
     ob("sortie", 0, 84, vers="galerie")
     for (qui, x, z, a) in (("pistache", 4.6, 74.0, 20), ("carmin", -8.4, -49.0, 130)):
-        ob("pantin", x, z, qui=qui, angle=a)
+        ob("pantin", x, z, qui=qui, angle=a, sauf="pigment:" + dict(pistache="vert", carmin="rouge")[qui])      # (réveillés, ils rentrent chez eux)
         W.sans.append((x, z, 1))
     ob("miroir", pts[4][0], pts[4][2], y=pts[4][1], id=0)
     ob("miroir", *BEL, y=yb + 0.95, id=1)

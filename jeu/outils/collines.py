@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""
+Les Collines (chapitre 2, le vert) : une ferme ronde, un chêne géant, un labyrinthe de haies, la clairière du Roi des taches,
+et au-dessus, un verger qui flotte.
+
+    python3 outils/collines.py           # le lieu
+    python3 outils/collines.py --sol     # la peinture du sol
+"""
+import math
+import sys
+
+import numpy as np
+
+from bati import maille, smax
+from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
+from pays import Pays, points_plateaux, solide
+from sculpture import V, boite, boule, boudin, fondre, tour, unir
+
+D = 104.0
+CHENE, LABY, ROI, FALAISE, GROTTE, FERME = (4.0, 2.0), (-56.0, 20.0), (0.0, -60.0), (58.0, -26.0), (-50.0, -44.0), (36.0, 54.0)
+R_LABY = 20.5
+RUES = [(lisser_pts(p), w) for (p, w) in (
+    ([(0, 92), (3, 76), (-3, 58), (2, 40), (2, 22), (3, 12)], 2.0), ([(0, 52), (14, 54), (26, 56)], 1.5), ([(-2, 46), (-16, 38), (-30, 26), (-36, 20)], 1.5),
+    ([(-2, 8), (-10, -8), (-6, -26), (0, -42)], 1.8), ([(8, -4), (24, -12), (40, -20), (52, -24)], 1.4), ([(-12, -14), (-28, -28), (-42, -38)], 1.3))]
+
+
+def relief(x, z):
+    r, a = np.hypot(x, z), np.arctan2(z, x)
+    y = 2.6 + 2.0 * np.sin(x / 15.0 + 1.1) * np.cos(z / 17.0 - 0.4) + 1.1 * np.sin(x / 8.0 - z / 11.0) + 0.12 * np.sin(x / 3.1 + z / 3.9)
+    y = y + 5.0 * np.exp(-((x - 30) ** 2 + (z - 24) ** 2) / 130.0) + 4.0 * np.exp(-((x + 24) ** 2 + (z - 62) ** 2) / 160.0) + 2.5 * np.exp(-((x + 26) ** 2 + (z + 8) ** 2) / 120.0)
+    # la falaise de l'est : un plateau de 12 m, tout droit
+    c = np.maximum(np.abs(z - FALAISE[1]) - 13.0, FALAISE[0] + 2.5 * np.sin(z / 6.0) * lisse(5, 9, np.abs(z - FALAISE[1])) - x)
+    y = y * lisse(-3.0, 3.0, c) + 14.5 * lisse(1.2, -0.6, c) + 2.5 * (1 - lisse(-3.0, 3.0, c)) * lisse(-0.6, 1.2, c)
+    b = r - (88 + 3.0 * np.sin(3 * a + 2.0) + 1.6 * np.sin(5 * a))
+    return y + (19 + 2.6 * np.sin(a * 8) + 1.2 * np.sin(a * 19)) * lisse(0, 14, b)
+
+
+def masques(x, z):
+    n = 0.30 * bruit2(x, z, 2.6, 1) + 0.18 * bruit2(x, z, 1.0, 2)
+    terre = np.min([dist_rue(x, z, p) - w for (p, w) in RUES] + [np.hypot(x - LABY[0], z - LABY[1]) - 19.6, np.hypot(x - ROI[0], z - ROI[1]) - 5.5], axis=0)
+    return 9 + 0 * x, terre + n, 9 + 0 * x
+
+
+# ------------------------------------------------------------------------------------------------ les haies
+ANNEAUX = ((R_LABY, 90), (16.0, 250), (11.5, 60), (7.0, 215))          # rayon, angle du passage (0 = +z, 90 = +x)
+CLOISONS = ((16.0, R_LABY, 112), (11.5, 16.0, 272), (7.0, 11.5, 40), (11.5, 16.0, 150))
+
+
+def haies(h=3.3):
+    e = 0.62
+    def f(p):
+        r, a = np.hypot(p[:, 0], p[:, 2]), np.arctan2(p[:, 0], p[:, 2])
+        d = np.full(len(p), 9.0)
+        for (R, g) in ANNEAUX:
+            t = np.abs((a - math.radians(g) + math.pi) % (2 * math.pi) - math.pi) * R
+            d = np.minimum(d, np.hypot(np.maximum(np.abs(r - R), 0), np.maximum(1.75 + e - t, 0)) - e)
+        for (r0, r1, g) in CLOISONS:
+            u = V(math.sin(math.radians(g)), 0, math.cos(math.radians(g)))
+            s = p @ u
+            q = np.abs(p @ V(u[2], 0, -u[0]))
+            d = np.minimum(d, np.hypot(q, np.maximum(np.maximum(r0 - s, s - r1), 0)) - e)
+        on = 0.10 * np.sin(p[:, 0] * 2.1 + p[:, 1]) * np.sin(p[:, 2] * 2.3) + 0.07 * np.sin(p[:, 0] * 4.7) * np.sin(p[:, 2] * 4.3 + p[:, 1] * 3)
+        return smax(d + on * 0.6, np.maximum(p[:, 1] - h, -1.4 - p[:, 1]) + on * 0.5, 0.35)
+    P, S, m = [], [], 11.0
+    for i in range(4):
+        for j in range(4):
+            lo = V(-22 + i * m, -1.4, -22 + j * m)
+            g = lambda p, lo=lo: np.maximum(f(p), np.max(np.abs(p[:, [0, 2]] - (lo[[0, 2]] + m / 2)), axis=1) - m / 2 - 0.02)
+            if np.min(f(np.stack(np.meshgrid(*[np.linspace(lo[k], lo[k] + (m if k != 1 else 4.6), 12) for k in range(3)]), -1).reshape(-1, 3))) > 0.4:
+                continue
+            P.append(P_("uni", ("4f9238", "579c3c")[(i + j) % 2], g, lo - V(0.3, 0.2, 0.3), lo + V(m + 0.3, 5.2, m + 0.3), 0.24, 1500))
+            S.append(maille(g, lo - V(0.3, 0.2, 0.3), lo + V(m + 0.3, 5.2, m + 0.3), 0.32, 420))
+    return P, S
+
+
+def grotte():
+    """Une bosse de roche creuse ; l'entrée est en +z, et une feuille du Blanc la ferme."""
+    dehors = lambda p: np.sqrt((p[:, 0] / 1.15) ** 2 + (p[:, 1] / 0.95) ** 2 + p[:, 2] ** 2) - 7.2 + 0.35 * np.sin(p[:, 0] * 1.3 + 1) * np.sin(p[:, 1] * 1.1) * np.sin(p[:, 2] * 1.5)
+    dedans = lambda p: np.sqrt((p[:, 0] / 1.15) ** 2 + (p[:, 1] / 0.95) ** 2 + p[:, 2] ** 2) - 5.6
+    couloir = lambda p: np.maximum(np.maximum(np.where(p[:, 1] > 1.9, np.hypot(p[:, 0], p[:, 1] - 1.9), np.abs(p[:, 0])) - 1.75, -1.0 - p[:, 1]), -p[:, 2])
+    f = lambda p: smax(np.maximum(dehors(p), -np.minimum(dedans(p), couloir(p))), -2.0 - p[:, 1], 0.1)
+    A = solide("roche", "e2b98c", f, (-9, -2.2, -8), (9, 7.6, 8), 0.20, 5000, 0.30)
+    m = lambda p: np.maximum(np.abs(dehors(p) - 0.05) - 0.16, 4.6 + 0.5 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 6) - p[:, 1])
+    return [A[0], P_("uni", "7dbb45", m, (-9, 3.6, -8), (9, 7.8, 8), 0.16, 2200)], [A[1]]
+
+
+def souche(r=1.2, h=1.1):
+    A = solide("bois", "a8764a", tour([(-0.6, r * 1.25), (0.1, r * 1.08), (h - 0.08, r), (h, r - 0.06)]), (-r - 0.5, -0.8, -r - 0.5), (r + 0.5, h + 0.2, r + 0.5), 0.10, 500)
+    return [A[0], P_("uni", "f0d5a4", tour([(h - 0.03, r - 0.16), (h + 0.03, r - 0.18)]), (-r, h - 0.2, -r), (r, h + 0.2, r), 0.07, 200)], [A[1]]
+
+
+def collines(sol):
+    W = Pays("collines", D, relief, masques)
+    if sol:
+        W.socle(*ROI, 16, 3.0)
+        return W.peindre(3584, lambda x, z: lisse(84, 96, np.hypot(x, z)))
+    W.socle(*CHENE, 5.0)
+    W.socle(*LABY, R_LABY + 1.5, 3.0, 5)
+    W.socle(*ROI, 16, 3.0, 6)
+    W.socle(*GROTTE, 9.0, 3.4, 4)
+    W.socle(*FERME, 9.0, 3.6, 5)
+    W.socle(FERME[0] + 13, FERME[1] - 9, 5.0, 3.6, 5)
+    W.socle(FALAISE[0] - 4.5, FALAISE[1], 4.0, 2.5, 3)
+    ob, H = W.ob, W.H
+    # le grand chêne : neuf champignons
+    pl = tuple((20 + 48 * k, 1.9 + 2.1 * k, 1.55 if k < 8 else 2.3) for k in range(9))
+    W.plan.append(("pays", "grand_arbre", dict(h=24.0, r=2.6, plateaux=pl, couronne=8.6, champignon="e0705a"), *CHENE, 0, None, {}))
+    W.sans.append((*CHENE, 7.0))
+    c = W.chemins["chene"] = points_plateaux(24.0, 2.6, pl, CHENE[0], H(*CHENE), CHENE[1])
+    # le labyrinthe
+    W.mets("collines", "haies", *LABY, 0, 3.0, R_LABY + 1.5)
+    # la clairière du Roi : des souches et des rochers tout autour
+    for k in range(14):
+        a = 2 * math.pi * k / 14
+        if abs(math.degrees(a)) < 20 or abs(math.degrees(a) - 360) < 20:
+            continue
+        x, z = ROI[0] + 16.6 * math.sin(a), ROI[1] + 16.6 * math.cos(a)
+        W.plan.append(("collines", "souche", dict(r=0.9 + 0.25 * (k % 3), h=0.8 + 0.4 * (k % 2)), x, z, 30 * k, None, {}))
+        W.sans.append((x, z, 1.8))
+    W.sans += [(*ROI, 15.5), (FALAISE[0] - 3, FALAISE[1], 5.0)]
+    xl = FALAISE[0] - 2.2                                  # une dalle de roche bien droite, pour la treille
+    W.plan.append(("vallee", "roche_lierre", dict(l=8.0, h=12.05, prof=5.0, c="e2b98c", fond=3.0, graine=2), xl, FALAISE[1], 270, 2.5, {}))
+    # la ferme
+    W.plan.append(("bati", "maison", dict(a=3.4, b=2.8, h=3.0, ht=3.3, mur="f7e6c4", tuile="c8553d", volet="5f9c3f", fleur="f2b63c", graine=11), *FERME, 200, 3.6, {}))
+    W.plan.append(("bati", "maison", dict(a=2.0, b=2.0, h=3.6, ht=3.0, toit="cone", mur="f3c9a0", tuile="7fa64a", volet="8a5233", chem=None, graine=12), FERME[0] - 6.6, FERME[1] - 1.8, 160, 3.6, {}))
+    W.plan.append(("bourg", "moulin", {}, FERME[0] + 13, FERME[1] - 9, 215, 3.6, {}))
+    W.sans += [(*FERME, 5.5), (FERME[0] - 6.6, FERME[1] - 1.8, 3.4), (FERME[0] + 13, FERME[1] - 9, 5)]
+    for i in range(12):                                    # le potager
+        x, z = FERME[0] - 6 + 2.6 * (i % 4), FERME[1] - 9.5 - 2.6 * (i // 4)
+        W.plan.append(("bourg", "massif", dict(c=("e8662f", "f2b63c", "9a70d0", "e8566c")[i // 4], graine=i // 4, l=0.9), x, z, 40 * i, None, {}))
+        W.sans.append((x, z, 1.4))
+    for (x, z, a) in ((FERME[0] - 8.6, FERME[1] - 11.4, 90), (FERME[0] - 8.6, FERME[1] - 15.4, 90), (FERME[0] + 4.6, FERME[1] - 11.4, 90), (FERME[0] + 4.6, FERME[1] - 15.4, 90),
+                      (4.6, 70, 85), (4.4, 65, 100), (-6.4, 57, 80), (-1.6, 34, 90), (-1.8, 29.6, 90)):
+        W.plan.append(("pays", "barriere", dict(l=4.0), x, z, a, None, {}))
+        W.sans.append((x, z, 1.4))
+    # la pierre haute : on n'y arrive qu'avec le plus grand des rebonds
+    xh, zh = 24.0, -44.0
+    W.plan.append(("pays", "aiguille", dict(h=12.9, r=2.0, graine=2), xh, zh, 0, None, {}))
+    W.sans.append((xh, zh, 3.0))
+    # la grotte murée
+    W.mets("collines", "grotte", *GROTTE, 45, 3.4, 9.0)
+    # le verger qui flotte
+    iles, vol = [(30.0, 8.0, 14.0, 4.6)], []
+    x0, z0 = 26.0, 17.6
+    for (dx, dz, dy, r) in ((8.5, -10.5, 5.6, 4.2), (-6.0, -12.5, 5.6, 4.2), (-14.5, -7.0, 5.6, 6.2)):
+        x, z, y, _ = iles[-1]
+        iles.append((x + dx, z + dz, y + dy, r))
+    for k, (x, z, y, r) in enumerate(iles):
+        W.plan.append(("pays", "ilot", dict(r=r, graine=k), x, z, 0, y, {}))
+        if k < 3:
+            nx, nz = iles[k + 1][0] - x, iles[k + 1][1] - z
+            n = math.hypot(nx, nz)
+            bx, bz = x + nx / n * (r - 1.6), z + nz / n * (r - 1.6)
+            ob("bourgeon", bx, bz, y=y, id=k + 1, force=27.0)
+            vol.append([round(bx, 3), y, round(bz, 3)])
+        g = np.random.default_rng(40 + k)
+        for i in range((2, 2, 2, 5)[k]):
+            a = 2.2 + 6.283 * i / (2, 2, 2, 5)[k] + math.atan2(1, 1) * k
+            ob("arbre", x + (r - 1.3) * math.cos(a) * 0.9, z + (r - 1.3) * math.sin(a) * 0.9, y=y - 0.1, taille=0.72 + 0.1 * (i % 3))
+    ybase = H(x0, z0)
+    n = math.hypot(iles[0][0] - x0, iles[0][1] - z0)
+    ob("bourgeon", x0, z0, 0.0, id=0, force=29.5)
+    W.sans.append((x0, z0, 2.0))
+    print("premier bourgeon : %.1f -> %.1f, à %.1f m" % (ybase, iles[0][2], n))
+    W.chemins["verger"] = [[x0, ybase, z0]] + vol
+    W.chemins["iles"] = [[x, y, z] for (x, z, y, r) in iles]
+    for i, (x, z) in enumerate(((3.4, 82), (-3.4, 82), (-4.4, 50), (5.4, 34), (-13, -4), (-2.6, -38), (4.0, -40), (22, -8.6), (46, -18.6))):
+        ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
+        W.sans.append((x, z, 0.8))
+    W.batir()
+    W.terrain(mur=97)
+    ob("sortie", 0, 95, vers="galerie")
+    ob("roi", *ROI, y=3.0)
+    ob("pigment", *ROI, 1.5, couleur="vert", condition="roi", sauf="pigment:vert")
+    ob("pantin", FERME[0] - 3.6, FERME[1] - 5.6, qui="pistache", angle=200, si="pigment:vert")
+    ob("eclat", *LABY, 1.4, id=0, nom="Le coeur du labyrinthe")
+    ob("eclat", c[8][0], c[8][2], y=c[8][1] + 1.3, id=1, nom="Le grand chêne")
+    ob("eclat", 2.0, 27.0, 1.4, id=2, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", FALAISE[0] + 6.0, FALAISE[1], y=H(FALAISE[0] + 6, FALAISE[1]) + 1.4, id=3, nom="La falaise aux lierres")
+    ob("eclat", iles[3][0], iles[3][1], y=iles[3][2] + 1.4, id=4, nom="Le verger volant")
+    ob("eclat", xh, zh, y=H(xh, zh) + 12.9 + 1.3, id=5, nom="La pierre haute")
+    ob("eclat", GROTTE[0], GROTTE[1], y=3.4 + 1.3, id=6, nom="La grotte murée")
+    s = math.radians(45)
+    ob("papier", GROTTE[0] + 6.9 * math.sin(s), GROTTE[1] + 6.9 * math.cos(s), y=3.2, id=0, l=3.9, h=4.3, angle=45)
+    ob("lierre", xl - 0.05, FALAISE[1], y=2.5, id=0, l=5.0, h=12.0, angle=270)
+    W.chemins["lierre"] = [[xl, 2.5, FALAISE[1]]]
+    e = R_LABY - 2.2
+    for (x, z, y) in ((LABY[0] + e * math.sin(math.radians(130)), LABY[1] + e * math.cos(math.radians(130)), 3.9), (LABY[0] + 13.7 * math.sin(math.radians(165)), LABY[1] + 13.7 * math.cos(math.radians(165)), 3.9),
+                      (c[4][0], c[4][2], c[4][1] + 0.9), (-24, 62, H(-24, 62) + 1.0), (FERME[0], FERME[1] + 5.6, 4.5), (iles[1][0], iles[1][1], iles[1][2] + 0.9),
+                      (ROI[0], ROI[1] - 15.0, 4.0), (30, 24, H(30, 24) + 1.0)):
+        ob("vermillon", x, z, y=y)
+    for (x, z) in ((14, 40), (-20, 44), (20, 2), (-24, -18), (30, -18), (-60, -14), (40, 20)):
+        ob("tache", x, z, 0.2)
+    ob("gomme", -3, -30, 1.0)
+    ob("gomme", LABY[0], LABY[1] + 9.2, 1.0)
+    for (pts, nb) in (([(0, 88), (3, 76), (-3, 58), (2, 40), (2, 24)], 10), ([(-8, 42), (-16, 38), (-30, 26)], 4), ([(-10, -8), (-6, -26), (0, -42)], 5), ([(12, -6), (24, -12), (40, -20), (50, -24)], 6), ([(-20, -20), (-28, -28), (-40, -37)], 3)):
+        W.file(pts, nb)
+    for r, k in ((18.2, 5), (13.7, 4), (9.2, 3)):
+        for i in range(k):
+            a = 0.7 + 6.283 * i / k
+            ob("goutte", LABY[0] + r * math.sin(a), LABY[1] + r * math.cos(a), 0.6)
+    for q in c[1:8:2]:
+        ob("goutte", q[0], q[2], y=q[1] + 0.7)
+    for (x, z, y, r) in iles[1:]:
+        W.rond(x, z, r * 0.45, 4, y=y + 0.1)
+    for k in range(4):
+        ob("goutte", xl - 0.8, FALAISE[1], y=4.0 + 2.6 * k)
+    W.bois(110, 14, 87, 8)
+    W.ecrire(dict(titre="Les Collines", arrivee=[0, H(0, 86) + 0.4, 87.0], rayon=250, rayon_eclat=30, musique="collines", roche="e6b48a"),
+             (lambda x, z: np.hypot(x, z) < 91, 90, 30000))
+
+
+if __name__ == "__main__":
+    collines("--sol" in sys.argv)

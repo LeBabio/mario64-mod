@@ -435,9 +435,9 @@ func aller(vers: String, par := "") -> void:
 	charger(vers, par)
 	await get_tree().create_timer(0.15).timeout
 	occupe = false
-	if vers == "bourg" and Jeu.fait("nuit") and not Jeu.fait("bourg"):
+	if histoire.a_une_arrivee(vers):                     # la première fois, une scène
 		ui.rideau(0.0, 0.8)
-		await histoire.arrivee_bourg()
+		await histoire.arrivee(vers)
 		return
 	heros.controle = true
 	await ui.rideau(0.0, 0.8)
