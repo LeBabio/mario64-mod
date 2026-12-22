@@ -66,7 +66,7 @@ func _process(dt: float) -> void:
 		if vit > 2.5:
 			# sur le côté, elle suit ; de face (le héros court vers nous), elle ne bouge pas
 			var e := angle_difference(lacet, der)
-			lacet += sin(e) * 1.15 * clampf(vit / 9.6, 0.0, 1.2) * dt
+			lacet += sin(e) * 1.15 * clampf(vit / Heros.V_MAX, 0.0, 1.2) * dt
 			tangage = lerpf(tangage, -0.32, 1.0 - exp(-0.8 * dt))
 	tangage = clampf(tangage, -1.35, 0.75)
 	lacet = wrapf(lacet, -PI, PI)

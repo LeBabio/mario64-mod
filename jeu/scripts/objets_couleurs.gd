@@ -139,7 +139,7 @@ class Bourgeon extends Peignable:
 			h.vh *= 0.5
 			h.global_position.y = global_position.y + 0.95
 			h.etat = Heros.E.AIR
-			h.rebondir(float(o.get("force", 27.0)))
+			h.rebondir(float(o.get("force", 27.0)) * 0.894)
 			tasse = 1.0
 
 # ---------------------------------------------------------------- le braséro : peint en rouge, il brûle et souffle de l'air chaud

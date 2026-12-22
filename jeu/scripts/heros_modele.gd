@@ -189,7 +189,7 @@ func anime(h, dt: float) -> void:
 	var vitesse: float = h.v
 	match h.etat:
 		E.SOL:
-			var u := clampf(vitesse / 9.6, 0.0, 1.25)
+			var u := clampf(vitesse / Heros.V_MAX, 0.0, 1.25)
 			phase += vitesse * dt * 1.72
 			var s := sin(phase); var c := cos(phase)
 			if h.derape > 0.0:
@@ -456,7 +456,7 @@ func _tient(h, mode: String, q_coup: float, dt: float) -> void:
 			but = _tige(m, Vector3(-0.12, cos(a), sin(a)), 0.05)
 		"brandit": but = _tige(m, Vector3(-0.10, 1.0, 0.05), -0.05)
 		"peint":
-			var u := clampf(h.v / 8.0, 0.0, 1.0)
+			var u := clampf(h.v / 6.4, 0.0, 1.0)
 			var s := sin(_balai)
 			var p := Vector3(-0.24 + 0.09 * s, 0.47, lerpf(0.25, 0.28, u))
 			var sol := Vector3(-0.14 + lerpf(0.55, 0.26, u) * s, 0.03, lerpf(0.86, 0.98, u))

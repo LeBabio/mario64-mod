@@ -496,7 +496,7 @@ class Gomme extends CharacterBody3D:
 				h.rebond()
 				_vaincue()
 			elif mode not in ["saute", "rebond"]:
-				h.rebondir(14.5)
+				h.rebondir(13.0)
 				Jeu.son("boing", 1.0)
 				cible.visible = false
 				corps.position.x = 0.0

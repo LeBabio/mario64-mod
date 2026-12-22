@@ -259,8 +259,11 @@ static func matiere_bati(tex: String) -> Material:
 
 var _i_lod := 0
 func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
-	var n := Node3D.new()
+	var mob: bool = d.has("mobile")                   # un morceau qui bouge : tout est posé autour de son axe
+	var axe := Vector3(d["pos"][0], d["pos"][1], d["pos"][2]) if mob else Vector3.ZERO
+	var n: Node3D = Mobile.new(d["mobile"]) if mob else Node3D.new()
 	n.name = d["nom"]
+	n.position = axe
 	lieu.add_child(n, true)
 	var perso := {}
 	for s in d["surfaces"]:
@@ -280,9 +283,16 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		if s["detail"] or s["tex"] in ["verre", "eau"] or s["tex"].begins_with("sol"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if s["detail"]:
 			mi.visibility_range_end = 95.0
+		mi.position = -axe
 		n.add_child(mi)
-	if d.has("collision"):
+	if d.has("collision") and mob:
+		var cs := CollisionShape3D.new()
+		cs.shape = _forme(octets, d["collision"])
+		cs.position = -axe
+		n.add_child(cs)
+	elif d.has("collision"):
 		var c := _solide(_forme(octets, d["collision"]))
+		if d.has("fin"): c.collision_layer = 16      # (un poteau : Ocre s'y cogne, la caméra l'ignore)
 		var gros := ""; var nt := 0
 		for s in d["surfaces"]: if not s["detail"] and int(s["nt"]) > nt: nt = int(s["nt"]); gros = s["tex"]
 		c.set_meta("matiere", "sol" if gros.begins_with("sol") else gros)

@@ -16,7 +16,7 @@ import numpy as np
 import bati as B
 from bati import Piece, arche, maille, plan_rond, ry, smax
 from bourg import SORTIE, Niveau, P_, banc, pol
-from sculpture import V, anneau, boite, boudin, boule, oeuf, tour, unir
+from sculpture import V, anneau, boite, boudin, boule, chemin, oeuf, rot, tour, unir
 
 COULEURS = ("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")
 
@@ -43,11 +43,16 @@ def sol_dur(r, y=0.0):
     return k.v, k.n, k.t
 
 
-def ecrire(nom, P, S, infos):
+def ecrire(nom, P, S, infos, mobiles=(), fins=()):
+    """mobiles : (nom, (pièces, collisions), position, mouvement) ; fins : des collisions que la caméra ignore."""
     N = Niveau()
     lots = np.array_split(np.arange(len(P)), max(1, len(P) // 40))
     for i, l in enumerate(lots):                             # (par paquets : la caméra n'en dessine qu'une partie)
         N.bati("%s%d" % (nom, i), [P[j] for j in l], S if i == 0 else [], (0, 0, 0), 0)
+    for (n, (p, d), pos, m) in mobiles:
+        N.bati(n, p, d, pos, 0, mobile=m)
+    if fins:
+        N.bati("fins", [], list(fins), (0, 0, 0), 0, fin=1)
     infos |= dict(interieur=True, fond=-20, angle=180, maillages=[], herbes=[], eaux=[], eclats=0, batis=N.batis, taille=N.n)
     open(os.path.join(SORTIE, nom + ".bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
     json.dump(infos, open(os.path.join(SORTIE, nom + ".json"), "w"), ensure_ascii=False)
@@ -160,63 +165,209 @@ def galerie():
 
 
 # ------------------------------------------------------------------------------------------------ le clocher
-R_C = 7.9
-GEARS = {9: (19.35, 0.55), 14: (29.35, -0.7)}                # l'engrenage remplace cette corniche-là
-Y_POUTRE = 42.0
+R_C = 10.6
+PENTE_C = 0.030                          # mètres par degré : on monte de 10,8 m par tour, il y a toujours la place de sauter
+
+
+def marche(l=5.6, r0=7.3, r1=R_C + 0.15):
+    """Une marche du colimaçon (le dessus : y = 0), prise dans le mur."""
+    def f(p):
+        r, a = np.hypot(p[:, 0], p[:, 2]), np.degrees(np.arctan2(p[:, 0], p[:, 2]))
+        d = np.maximum((np.abs(a) - l / 2) * r * math.pi / 180, np.maximum(r0 - r, r - r1))
+        bas = 0.34 + 0.62 * np.clip((r - r0) / (r1 - r0), 0, 1) ** 1.6
+        return smax(d, np.maximum(p[:, 1], -bas - p[:, 1]), 0.06)
+    return f
+
+
+def volee(P, S, a0, a1, y0, bois=False):
+    """Un morceau d'escalier, de l'angle a0 à l'angle a1 ; renvoie la hauteur d'arrivée."""
+    n = max(1, round((a1 - a0) / 5.6))
+    l = (a1 - a0) / n
+    y1 = y0 + (a1 - a0) * PENTE_C
+    m = P_("pierre", ("f0dfbd", "e6d0a6")[0], marche(l + 0.25), (-1.0, -1.1, 7.1), (1.0, 0.15, R_C + 0.3), 0.075, 420)
+    nez = P_("uni", "f9efdb", lambda p: smax(np.maximum((np.abs(np.degrees(np.arctan2(p[:, 0], p[:, 2]))) - l / 2 - 0.1) * 0.13, np.abs(np.hypot(p[:, 0], p[:, 2]) - 7.36) - 0.13), np.abs(p[:, 1] + 0.10) - 0.26, 0.06), (-0.8, -0.5, 7.0), (0.8, 0.25, 7.6), 0.06, 220)
+    for i in range(n):
+        a, y = a0 + l * (i + 0.5), y0 + (y1 - y0) * (i + 0.5) / n
+        P += [m.place((0, y, 0), ry(a), couleur=("f0dfbd", "e8d3aa", "f4e6c8")[i % 3]), nez.place((0, y, 0), ry(a))]
+    am, sp = (a0 + a1) / 2, (a1 - a0) / 2 + 0.2
+
+    def dur(p):                                              # on marche sur une rampe lisse, pas sur des marches
+        r, a = np.hypot(p[:, 0], p[:, 2]), np.degrees(np.arctan2(p[:, 0], p[:, 2]))
+        y = y0 + (y1 - y0) * (a + (a1 - a0) / 2) / (a1 - a0)
+        bas = 0.34 + 0.62 * np.clip((r - 7.3) / 3.4, 0, 1) ** 1.6
+        d = np.maximum((np.abs(a) - sp) * r * math.pi / 180, np.maximum(7.22 - r, r - R_C - 0.5))
+        return smax(d, np.maximum(p[:, 1] - y, y - bas - p[:, 1]) * 0.98, 0.05)
+    morceaux = max(1, math.ceil((a1 - a0) / 90))
+    k = maille(dur, (-R_C - 0.8, min(y0, y1) - 1.3, -R_C - 0.8), (R_C + 0.8, max(y0, y1) + 0.3, R_C + 0.8), 0.17, 500 * morceaux)
+    S.append((k[0] @ ry(am).T, k[1] @ ry(am).T, k[2]))
+    return y1
+
+
+def balcon(P, S, a0, a1, y, r0=5.6, garde=()):
+    """Un palier de bois en croissant, porté par de grosses consoles. garde : les morceaux de bord fermés par une rambarde."""
+    am, sp = (a0 + a1) / 2, (a1 - a0) / 2
+    pol2 = lambda p: (np.hypot(p[:, 0], p[:, 2]), np.degrees(np.arctan2(p[:, 0], p[:, 2])))
+
+    def plan(p, m=0.0):
+        r, a = pol2(p)
+        return smax((np.abs(a) - sp) * np.maximum(r, 1) * math.pi / 180 - m, r0 - r - m, 0.9)
+    f = lambda p: smax(np.maximum(plan(p), np.hypot(p[:, 0], p[:, 2]) - R_C - 0.2), np.abs(p[:, 1] + 0.16) - 0.16, 0.06)
+    lo, hi = (-R_C - 0.4, -0.5, -R_C - 0.4), (R_C + 0.4, 0.2, R_C + 0.4)
+    pl = P_("bois", "c08650", f, lo, hi, 0.13, 3200)
+    bord_ = P_("uni", "f9efdb", lambda p: np.maximum(smax(np.abs(plan(p, 0.02)) - 0.11, np.abs(p[:, 1] + 0.18) - 0.24, 0.06), np.hypot(p[:, 0], p[:, 2]) - R_C), lo, hi, 0.09, 3000)
+    P += [k.place((0, y, 0), ry(am)) for k in (pl, bord_)]
+    k = maille(f, lo, hi, 0.22, 700)
+    S.append((k[0] @ ry(am).T + V(0, y, 0), k[1] @ ry(am).T, k[2]))
+    con = P_("bois", "8a5233", unir(boudin((0, -0.42, r0 + 0.5), (0, -0.42, R_C), 0.17), chemin([(0, -0.45, r0 + 1.0), (0, -1.1, r0 + 2.6), (0, -2.6, R_C - 0.3)], [0.13, 0.16, 0.19])), (-0.4, -3.0, r0), (0.4, 0, R_C + 0.2), 0.09, 420)
+    for a in np.arange(a0 + 9, a1 - 4, 21):
+        P.append(con.place((0, y, 0), ry(a)))
+    for (b0, b1) in garde:
+        n = max(1, round((b1 - b0) * 6.0 * math.pi / 180 / 1.3))
+        A = np.linspace(b0, b1, n + 1)
+        r = r0 + 0.35
+        pot = P_("bois", "8a5233", unir(boudin((0, -0.1, 0), (0, 0.95, 0), 0.09), boule((0, 1.05, 0), 0.15)), (-0.25, -0.2, -0.25), (0.25, 1.3, 0.25), 0.05, 200)
+        q = [(r * math.sin(math.radians(a)), y, r * math.cos(math.radians(a))) for a in A]
+        P += [pot.place(c) for c in q]
+        li = chemin([(c[0], y + 0.82, c[2]) for c in q], [0.07] * len(q))
+        L = V(*q)
+        P.append(P_("uni", "d98f62", li, tuple(L.min(0) + V(-0.3, 0.5, -0.3)), tuple(L.max(0) + V(0.3, 1.1, 0.3)), 0.06, 160 * n))
+        mur = lambda p: np.min([np.maximum(np.abs(p[:, 1] - y - 0.45) - 0.50, _seg(p, q[i], q[i + 1]) - 0.09) for i in range(n)], 0)
+        S.append(maille(mur, tuple(L.min(0) + V(-0.4, -0.3, -0.4)), tuple(L.max(0) + V(0.4, 1.3, 0.4)), 0.13, 160 * n))
+
+
+def _seg(p, a, b):
+    d = V(b[0] - a[0], b[2] - a[2])
+    q = np.stack([p[:, 0] - a[0], p[:, 2] - a[2]], 1)
+    t = np.clip((q @ d) / (d @ d), 0, 1)
+    return np.linalg.norm(q - t[:, None] * d, axis=1)
+
+
+def roue_dentee(r=4.1, dents=14, h=0.44, c="e0a838", c2="c98b3a"):
+    """Une vraie roue d'horloge : des dents arrondies, cinq rayons, un moyeu. Le dessus est plein pour qu'on y tienne."""
+    def contour_(p):
+        a = np.arctan2(p[:, 0], p[:, 2])
+        return (np.hypot(p[:, 0], p[:, 2]) - r - 0.27 * np.tanh(2.6 * np.cos(a * dents))) * 0.8
+    f = lambda p: smax(contour_(p), np.abs(p[:, 1] + h / 2) - h / 2, 0.09)
+    e = r + 0.5
+    A = P_("uni", c, f, (-e, -h - 0.2, -e), (e, 0.2, e), 0.10, 4200)
+    ray = lambda p: np.maximum(np.minimum(np.abs(np.hypot(p[:, 0], p[:, 2]) - r + 0.75) - 0.12, np.maximum(np.hypot(p[:, 0], p[:, 2]) - r + 0.8, np.min([np.abs(p[:, 0] * math.cos(u) - p[:, 2] * math.sin(u)) for u in np.arange(5) * math.pi / 5], 0) - 0.14)), np.abs(p[:, 1] - 0.0) - 0.05)
+    B_ = P_("uni", c2, ray, (-e, -0.2, -e), (e, 0.2, e), 0.08, 2600)
+    moy = P_("uni", c2, tour([(-h - 0.35, 0.55), (-h, 0.7), (0.05, 0.75), (0.3, 0.55), (0.42, 0.28)]), (-1, -h - 0.6, -1), (1, 0.6, 1), 0.08, 600)
+    k = maille(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - r - 0.05, np.abs(p[:, 1] + h / 2) - h / 2), (-e, -h - 0.4, -e), (e, 0.3, e), 0.2, 500)
+    return [A, B_, moy], [k, maille(tour([(-0.2, 0.7), (0.05, 0.72), (0.3, 0.55), (0.42, 0.28)]), (-1, -0.4, -1), (1, 0.6, 1), 0.12, 200)]
+
+
+def contrepoids(h=3.0):
+    """Un gros poids de fonte au bout de sa corde. Le dessus est plat."""
+    f = tour([(-1.5, 0.35), (-1.3, 0.95), (-0.5, 1.55), (-0.12, 1.62), (0.0, 1.55)])
+    A = P_("uni", "6f7a96", f, (-1.9, -1.8, -1.9), (1.9, 0.3, 1.9), 0.10, 1300)
+    b = P_("uni", "f2c43c", anneau((0, -0.42, 0), 1.58, 0.11), (-1.9, -0.7, -1.9), (1.9, -0.1, 1.9), 0.07, 900)
+    co = P_("uni", "c9a06a", unir(*[boudin((1.25 * math.sin(u), -0.1, 1.25 * math.cos(u)), (0, 2.6, 0), 0.05) for u in (0.4, 2.5, 4.6)], boudin((0, 2.5, 0), (0, h, 0), 0.07)), (-1.5, -0.2, -1.5), (1.5, h + 0.2, 1.5), 0.07, 700)
+    return [A, b, co], [maille(f, (-1.9, -1.8, -1.9), (1.9, 0.3, 1.9), 0.17, 400)]
+
+
+def balancier(l=9.0):
+    """Le balancier de l'horloge (rien que pour les yeux), accroché en y = 0."""
+    return [P_("uni", "c98b3a", boudin((0, 0, 0), (0, -l, 0), 0.10), (-0.3, -l - 0.2, -0.3), (0.3, 0.2, 0.3), 0.08, 300),
+            P_("uni", "f2c43c", oeuf((0, -l, 0), (1.15, 1.15, 0.26)), (-1.4, -l - 1.4, -0.5), (1.4, -l + 1.4, 0.5), 0.08, 1100), P_("uni", "c98b3a", anneau((0, -l, 0), 1.0, 0.1, rot(90, 0, 0)), (-1.4, -l - 1.4, -0.5), (1.4, -l + 1.4, 0.5), 0.06, 700)], []
 
 
 def clocher():
-    R = R_C
-    salle = lambda p: -tour([(-2, R), (60, R)])(p)
-    coupole = lambda p: -(np.sqrt(p[:, 0] ** 2 + p[:, 2] ** 2 + ((p[:, 1] - 47) * 1.1) ** 2) - (R - 0.2)) * 0.9
-    P = [P_("pierre", ("e2cba0", "ecd8b0", "e2cba0", "ecd8b0", "f3e3c0")[i], salle, (-8.4, 9.5 * i - 0.3, -8.4), (8.4, 9.5 * i + 9.6, 8.4), 0.3, 900) for i in range(5)]
-    P.append(P_("bois", "8a5233", coupole, (-8.2, 47, -8.2), (8.2, 55, 8.2), 0.3, 1400))
-    for y in (9.4, 18.9, 28.4, 37.9, 47.0):
-        P.append(P_("uni", "f9efdb", anneau((0, y, 0), R + 0.02, 0.22), (-8.3, y - 0.35, -8.3), (8.3, y + 0.35, 8.3), 0.11, 1800))
+    R, H_ = R_C, 38.0
+    salle = lambda p: -(np.hypot(p[:, 0], p[:, 2]) - R)
+    coupole = lambda p: -(np.sqrt(p[:, 0] ** 2 + p[:, 2] ** 2 + ((p[:, 1] - H_) * 1.15) ** 2) - (R - 0.2)) * 0.9
+    P = [P_("pierre", ("e8d4ae", "efdfbd")[i % 2], salle, (-R - 0.5, 9.5 * i - 0.3, -R - 0.5), (R + 0.5, 9.5 * i + 9.6, R + 0.5), 0.35, 1100) for i in range(4)]
+    P.append(P_("bois", "8a5233", coupole, (-R - 0.3, H_, -R - 0.3), (R + 0.3, H_ + 9.6, R + 0.3), 0.35, 1600))
+    for y in (H_,):
+        P.append(P_("uni", "f9efdb", anneau((0, y, 0), R + 0.02, 0.24), (-R - 0.4, y - 0.4, -R - 0.4), (R + 0.4, y + 0.4, R + 0.4), 0.12, 2200))
+    P.append(P_("uni", "f9efdb", anneau((0, 0.12, 0), R + 0.02, 0.2), (-R - 0.4, -0.2, -R - 0.4), (R + 0.4, 0.5, R + 0.4), 0.11, 2000))
     for i in range(16):
-        P += [dalle("pierre", ("d9c29a", "c9ae84")[i % 2], 3.2, R + 0.1, 22.5 * i, 22.5 * i + 22.5)]
-    P.append(dalle("bois", "a96a3e", 0, 3.2, 0, 360))
-    dur = [maille(salle, (-8.6, -0.5, -8.6), (8.6, 54, 8.6), 0.5, 1600), sol_dur(R + 0.5)]
-    # les corniches montent en colimaçon : une planche arrondie sur deux corbeaux de pierre
-    def planche(p):
-        r = np.hypot(p[:, 0], p[:, 2])
-        q = np.stack([np.abs(np.arctan2(p[:, 0], p[:, 2])) * r - 1.25, np.abs(p[:, 1] + 0.17) - 0.02, np.abs(r - 6.9) - 1.2], 1)
-        return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - 0.15
-    corbeaux = unir(*[oeuf((s * 0.8, -0.55, 7.6), (0.24, 0.42, 0.9)) for s in (-1, 1)])
-    cp, cc = P_("bois", "b9794a", planche, (-1.8, -0.5, 5.2), (1.8, 0.2, 8.4), 0.07, 700), P_("pierre", "f3e3c0", corbeaux, (-1.3, -1.2, 6.5), (1.3, 0.0, 8.0), 0.08, 400)
-    dp = maille(planche, (-1.8, -0.5, 5.2), (1.8, 0.2, 8.4), 0.12, 300)
-    O, chemin = [], []
-    for k in range(20):
-        if k in GEARS:
-            continue
-        a, y = 250 + 45 * k, 2.2 + 2 * k
-        x, z = pol(a, 6.6)
-        P += [q.place((0, y, 0), ry(a)) for q in (cp, cc)]
-        dur.append((dp[0] @ ry(a).T + V(0, y, 0), dp[1] @ ry(a).T, dp[2]))
-        chemin.append([round(x, 3), y, round(z, 3)])
-        if k % 2 == 0:
-            O.append(dict(genre="goutte", pos=[round(x, 3), y + 0.7, round(z, 3)]))
-    # l'arbre de l'horloge traverse les deux engrenages
-    arbre = unir(boudin((0, -1, 0), (0, 41, 0), 0.24), *[boule((0, y, 0), 0.52) for y in (19.35, 29.35, 0.1, 12.0, 36.0)])
-    P.append(P_("uni", "c98b3a", arbre, (-0.7, -0.2, -0.7), (0.7, 41, 0.7), 0.10, 1600))
-    dur.append(maille(arbre, (-0.7, -0.2, -0.7), (0.7, 41, 0.7), 0.14, 700))
-    for (y, v) in GEARS.values():
-        O.append(dict(genre="engrenage", pos=[0.0, y, 0.0], vitesse=v, taille=1.32))
-    # le beffroi : un plancher rond, quatre poutres, la cloche, et la Lanterne au nord
-    rond = lambda x, z, r: (lambda p: smax(np.hypot(p[:, 0] - x, p[:, 2] - z) - r, np.abs(p[:, 1] - Y_POUTRE + 0.17) - 0.17, 0.08))
-    poutres = unir(rond(0, 0, 2.2), rond(0, -5.6, 1.5), *[boite((0, Y_POUTRE - 0.25, 0), v, 0.10) for v in ((8.0, 0.25, 0.6), (0.6, 0.25, 8.0))])
-    P.append(P_("bois", "a96a3e", poutres, (-8.1, 41.3, -8.1), (8.1, 42.2, 8.1), 0.09, 3600))
-    dur.append(maille(poutres, (-8.1, 41.3, -8.1), (8.1, 42.2, 8.1), 0.15, 1400))
-    cloche = tour([(45.0, 1.62), (45.15, 1.55), (45.6, 1.22), (46.6, 0.98), (47.1, 0.72), (47.3, 0.2)])
-    P += [P_("uni", "e0a838", lambda p: np.maximum(cloche(p), -tour([(44, 1.45), (45.0, 1.42), (45.6, 1.05), (46.6, 0.8)])(p)), (-1.8, 44.8, -1.8), (1.8, 47.5, 1.8), 0.09, 1800),
-          P_("uni", "8a5a2a", unir(boudin((0, 46.6, 0), (0, 45.1, 0), 0.07), boule((0, 45.0, 0), 0.24)), (-0.4, 44.6, -0.4), (0.4, 46.8, 0.4), 0.07, 240),
-          P_("bois", "6b4128", unir(boite((0, 47.6, 0), (7.9, 0.28, 0.28), 0.1), boudin((0, 47.6, 0), (0, 47.1, 0), 0.12)), (-8, 47, -0.5), (8, 48, 0.5), 0.10, 700),
-          P_("uni", "e0a838", unir(tour([(41.9, 0.55), (42.15, 0.5), (42.25, 0.28), (42.6, 0.28), (42.7, 0.5), (42.8, 0.5)], c=(0, 0, -5.6))), (-0.8, 41.9, -6.4), (0.8, 43, -4.8), 0.06, 500)]
-    fen = [k for k in B.fenetre(l=1.3, h=2.6, volets=False, fleurs=False)]
-    for i in range(12):
-        P += au_mur(fen, 250 + 45 * i * 1.6 + 22, R - 0.02, 3.6 + 3.4 * i)
-    O += [dict(genre="pigment", pos=[0.0, 43.5, -5.6], couleur="jaune", sauf="pigment:jaune"), dict(genre="porte", pos=[0.0, 0.0, R - 0.08], angle=180, vers="bourg", taille=1.15), dict(genre="tache", pos=[-3.6, 0.0, -3.6])]
-    ecrire("clocher", P, dur, dict(titre="Le clocher de la Lanterne", arrivee=[0.0, 0.3, 5.6, 180], musique="gris", chemin=chemin, objets=O, carte=[-9, -9, 9, 9]))
+        P += [dalle("pierre", ("e2cda4", "d0b78c")[i % 2], 4.4, R + 0.1, 22.5 * i, 22.5 * i + 22.5)]
+    P.append(dalle("bois", "b9794a", 0, 4.4, 0, 360))
+    P.append(P_("uni", "f9efdb", lambda p: np.maximum(np.abs(np.hypot(p[:, 0], p[:, 2]) - 4.4) - 0.14, np.abs(p[:, 1]) - 0.03), (-5, -0.2, -5), (5, 0.2, 5), 0.10, 900))
+    dur = [maille(salle, (-R - 0.6, -0.5, -R - 0.6), (R + 0.6, H_ + 6, R + 0.6), 0.6, 1600), sol_dur(R + 0.5)]
+    chem = []
+    ici = lambda a, y, r=8.9: chem.append([round(pol(a, r)[0], 3), round(y, 3), round(pol(a, r)[1], 3)])
+    # --- 1. l'escalier, avec sa première marche manquante
+    y = volee(P, dur, 45, 170, 0.0)
+    ici(166, y - 0.1); ici(192, y + 0.6)
+    y = volee(P, dur, 187, 311, y + 0.45)                    # (le trou : 2,6 m)
+    yb1 = round(y, 2)
+    # --- 2. le premier palier, au-dessus de la porte ; de là, la grande roue emmène de l'autre côté
+    balcon(P, dur, 311, 412, yb1, garde=((312, 338), (384, 412)))
+    roue1 = yb1 + 0.75
+    yb2 = round(yb1 + 1.3, 2)
+    balcon(P, dur, 150, 236, yb2, garde=((150, 172), (206, 219)))
+    # --- 3. l'escalier effondré : trois pierres tiennent encore au mur
+    y = volee(P, dur, 236, 330, yb2)
+    ici(325, y - 0.1)
+    for i, a in enumerate((344.5, 365, 385.5)):
+        y += 0.55
+        volee(P, dur, a - 6.4, a + 6.4, y - 0.19)
+        ici(a, y)
+    y = volee(P, dur, 399, 498, y + 0.40)
+    ici(402, y - 99 * PENTE_C + 0.1)
+    # --- 4. le deuxième palier et ses contrepoids
+    yb3 = round(y, 2)
+    balcon(P, dur, 498, 600, yb3, garde=((500, 545), (585, 600)))
+    yb4 = round(yb3 + 5.0, 2)
+    balcon(P, dur, 668, 770, yb4, garde=((670, 690), (742, 770)))
+    # --- 5. la dernière roue, et le beffroi
+    roue2 = yb4 + 0.75
+    yb5 = round(yb4 + 1.35, 2)
+    balcon(P, dur, 868, 952, yb5, garde=((868, 893), (925, 952)))
+    arbre = unir(boudin((0, -1, 0), (0, H_ + 6, 0), 0.24), *[boule((0, y_, 0), 0.5) for y_ in (0.1, roue1 - 1.0, roue1 + 0.9, roue2 - 1.0, roue2 + 0.9)])
+    P.append(P_("uni", "c98b3a", arbre, (-0.7, -0.2, -0.7), (0.7, H_ + 6, 0.7), 0.11, 1600))
+    fin_ = [maille(arbre, (-0.7, -0.2, -0.7), (0.7, H_ + 6, 0.7), 0.16, 700)]
+    # la cloche, sous la coupole, et la Lanterne au bout du beffroi (au nord)
+    lan = pol(910, 8.7)
+    yc = yb5 + 6.0
+    cloche = tour([(yc, 1.92), (yc + 0.18, 1.84), (yc + 0.7, 1.45), (yc + 1.9, 1.16), (yc + 2.5, 0.85), (yc + 2.75, 0.24)], c=(0, 0, 0))
+    dedans = tour([(yc - 1, 1.72), (yc, 1.69), (yc + 0.7, 1.25), (yc + 1.9, 0.95)])
+    P += [P_("uni", "e0a838", lambda p: np.maximum(cloche(p), -dedans(p)), (-2.2, yc - 0.2, -2.2), (2.2, yc + 3, 2.2), 0.10, 2000),
+          P_("bois", "6b4128", unir(boite((0, yc + 3.1, 0), (R, 0.3, 0.3), 0.1), boite((0, yc + 3.1, 0), (0.3, 0.3, R), 0.1)), (-R, yc + 2.6, -R), (R, yc + 3.6, R), 0.13, 900)]
+    P += [k.place((lan[0], yb5, lan[1])) for k in (P_("uni", "e0a838", tour([(-0.05, 0.75), (0.2, 0.7), (0.32, 0.38), (0.75, 0.34), (0.9, 0.7), (1.02, 0.74)]), (-1, -0.2, -1), (1, 1.2, 1), 0.07, 700),)]
+    cad = P_("bois", "8a5233", chemin([(-1.5, 0, 0), (-1.45, 2.6, 0), (0, 3.9, 0), (1.45, 2.6, 0), (1.5, 0, 0)], [0.17] * 5), (-1.9, -0.1, -0.4), (1.9, 4.2, 0.4), 0.09, 900)
+    P.append(cad.place((lan[0], yb5, lan[1]), ry(910 + 180)))
+    # --- les fenêtres, les caisses, les lampes
+    fen = [k for k in B.fenetre(l=1.5, h=2.9, volets=False, fleurs=False)]
+    for (a, y_) in ((20, 4.2), (340, 5.0), (108, 7.2), (236, 9.6), (60, 14.4), (190, 16.0), (292, 17.2), (98, 20.6), (20, 23.5), (150, 25.2), (240, 24.4), (320, 29.0), (60, 30.5), (190, 32.0)):
+        P += au_mur(fen, a, R - 0.02, y_)
+    lampes = [k for k in B.lampe()]
+    for (a, y_) in ((75, 3.4), (225, 8.3), (345, yb1 + 2.6), (200, yb2 + 2.8), (290, 13.8), (500, yb3 + 2.4), (715, yb4 + 2.8)):
+        P += au_mur(lampes, a, R - 0.05, y_)
+    ca = solide_("bois", "b9794a", boite((0, 0.55, 0), (0.55, 0.55, 0.55), 0.09), (-0.7, 0, -0.7), (0.7, 1.2, 0.7), 0.08, 500)
+    cer = P_("uni", "8a5233", unir(*[boite((0, q, 0), (0.59, 0.07, 0.59), 0.03) for q in (0.14, 0.96)]), (-0.7, 0, -0.7), (0.7, 1.2, 0.7), 0.06, 500)
+    for (a, r, y_, t) in ((-24, 9.5, 0, 12), (-31, 9.0, 0, 40), (-27, 9.3, 1.1, 25), (400, 9.6, yb1, 8), (225, 9.7, yb2, 20), (592, 9.6, yb3, 15), (586, 8.4, yb3, 50)):
+        x, z = pol(a, r)
+        P += [k.place((x, y_, z), ry(t)) for k in (ca[0], cer)]
+        dur.append((ca[1][0] @ ry(t).T + V(x, y_, z), ca[1][1] @ ry(t).T, ca[1][2]))
+    O = []
+    ob = lambda genre, x, y_, z, **k: O.append(dict(genre=genre, pos=[round(float(x), 3), round(float(y_), 3), round(float(z), 3)], **k))
+    for a in (60, 90, 120, 150):
+        ob("goutte", *[(q[0], (a - 45) * PENTE_C + 0.7, q[1]) for q in [pol(a, 8.9)]][0])
+    for i, c in enumerate(chem[3:7]):
+        ob("goutte", c[0], c[1] + 0.8, c[2])
+    for (a, y_) in ((355, yb1), (193, yb2), (555, yb3), (575, yb3), (720, yb4), (735, yb4)):
+        ob("goutte", pol(a, 8.2)[0], y_ + 0.7, pol(a, 8.2)[1])
+    ob("pigment", lan[0], yb5 + 1.75, lan[1], couleur="jaune", sauf="pigment:jaune")
+    ob("porte", 0.0, 0.0, R - 0.08, angle=180, vers="bourg", taille=1.15)
+    ob("tache", -4.2, 0.0, -4.2)
+    ob("tache", pol(560, 8.0)[0], yb3, pol(560, 8.0)[1])
+    mob = []
+    for (nom, q, y_, x, z, m) in (("roue", roue_dentee(), roue1, 0, 0, dict(type="tour", vit=0.42)), ("roue", roue_dentee(c="d98f62", c2="b06a42"), roue2, 0, 0, dict(type="tour", vit=-0.5))):
+        mob.append((nom, q, (x, y_, z), m))
+    p1, p2 = pol(618, 7.9), pol(648, 7.9)
+    mob.append(("poids", contrepoids(20.0), (p1[0], yb3 - 0.2, p1[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.0)))
+    mob.append(("poids", contrepoids(20.0), (p2[0], yb3 - 0.2, p2[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.0)))
+    mob.append(("balancier", balancier(8.5), (0, roue2 - 1.0, 2.0), dict(type="pendule", angle=24, duree=3.4)))
+    infos = dict(titre="Le clocher de la Lanterne", arrivee=[0.0, 0.3, R - 2.4, 180], musique="gris", chemins=dict(trou=chem[:2], pierres=chem[2:7]),
+                 paliers=[yb1, roue1, yb2, yb3, yb4, roue2, yb5], lanterne=[round(lan[0], 3), yb5, round(lan[1], 3)], poids=[[round(p1[0], 3), round(p1[1], 3)], [round(p2[0], 3), round(p2[1], 3)]], objets=O, carte=[-11, -11, 11, 11])
+    ecrire("clocher", P, dur, infos, mob, fin_)
+
+
+def solide_(tex, c, f, lo, hi, pas, faces):
+    return P_(tex, c, f, lo, hi, pas, faces), maille(f, lo, hi, pas * 2, max(100, faces // 4))
 
 
 if __name__ == "__main__":

@@ -18,13 +18,14 @@ func _ready() -> void:
 		await captures(args.slice(args.find("--captures") + 1))
 		get_tree().quit()
 		return
-	for x in ["--collisions", "--chutes"]:
+	for x in ["--collisions", "--chutes", "--sauts"]:
 		if args.has(x):
 			var n: String = args[args.find(x) + 1]
 			await lieu(n, "tout"); sans_ennemis()
 			var audit = load("res://scripts/audit.gd").new()
 			add_child(audit)
 			if x == "--chutes": await audit.chutes(monde, n, self)
+			elif x == "--sauts": await audit.sauts(monde, n, self, Array(args.slice(args.find(x) + 2)))
 			else: await audit.inspecte(monde, n)
 			get_tree().quit()
 			return
@@ -67,6 +68,7 @@ func images(n: int) -> void:
 	for i in n: await get_tree().physics_frame
 
 func verifie(nom: String, vrai: bool, detail = "") -> void:
+	if h.cognes.size() > 0: print("   (se cogne la tête : %s)" % ", ".join(h.cognes)); h.cognes = []
 	if vrai: ok += 1
 	else: rates += 1
 	print("%s  %s  %s" % ["OK  " if vrai else "RATE", nom, detail])
@@ -135,15 +137,15 @@ func g_gestes() -> void:
 	var y := h.global_position.y
 	verifie("il tient debout", h.etat == Heros.E.SOL and absf(y) < 0.1, h.global_position)
 	await tape("saut", 40); await au_sol()
-	verifie("saut simple", h.haut_max - y > 2.3 and h.haut_max - y < 3.0, "%.2f m" % (h.haut_max - y))
+	verifie("saut simple", h.haut_max - y > 2.0 and h.haut_max - y < 2.6, "%.2f m" % (h.haut_max - y))
 	await images(30)
 	await tape("saut", 2); await au_sol()
-	verifie("petit saut (bouton relâché)", h.haut_max - y < 1.7, "%.2f m" % (h.haut_max - y))
+	verifie("petit saut (bouton relâché)", h.haut_max - y < 1.4, "%.2f m" % (h.haut_max - y))
 	# course puis triple saut, sur la place et l'allée du sud
 	await pose(Vector3(0, 0.3, 14), PI)
 	va(PAS)
 	await images(45)
-	verifie("vitesse de course", h.v > 9.0 and h.v < 10.5, "%.1f m/s" % h.v)
+	verifie("vitesse de course", h.v > 7.0 and h.v < 8.0, "%.1f m/s" % h.v)
 	var hauteurs := []
 	for i in 3:
 		var y0 := h.global_position.y
@@ -151,13 +153,13 @@ func g_gestes() -> void:
 		await au_sol()
 		hauteurs.append(h.haut_max - y0)
 		await images(3)
-	verifie("double saut", hauteurs[1] > 3.2 and hauteurs[1] < 4.4, "%.2f m" % hauteurs[1])
-	verifie("triple saut", hauteurs[2] > 5.5 and hauteurs[2] < 7.0, "%.2f m" % hauteurs[2])
+	verifie("double saut", hauteurs[1] > 2.8 and hauteurs[1] < 3.8, "%.2f m" % hauteurs[1])
+	verifie("triple saut", hauteurs[2] > 4.4 and hauteurs[2] < 5.6, "%.2f m" % hauteurs[2])
 	# saut arrière
 	await pose(d0)
 	Input.action_press("bas"); await images(12)
 	await tape("saut", 5); Input.action_release("bas"); await au_sol()
-	verifie("saut arrière", h.haut_max - y > 4.8, "%.2f m" % (h.haut_max - y))
+	verifie("saut arrière", h.haut_max - y > 4.0, "%.2f m" % (h.haut_max - y))
 	# saut en longueur
 	await pose(Vector3(0, 0.3, 14), PI)
 	va(PAS); await images(45)
@@ -167,7 +169,7 @@ func g_gestes() -> void:
 	verifie("figure longue", h.figure == "long", h.figure)
 	await au_sol()
 	var l := Vector2(h.global_position.x - p0.x, h.global_position.z - p0.z).length()
-	verifie("saut en longueur", l > 9.5 and l < 13.0, "%.1f m" % l)
+	verifie("saut en longueur", l > 8.0 and l < 11.0, "%.1f m" % l)
 	# demi-tour sauté
 	await pose(Vector3(0, 0.3, 6), PI)
 	va(PAS); await images(40)
@@ -177,7 +179,7 @@ func g_gestes() -> void:
 	await tape("saut", 5)
 	verifie("salto de côté", h.figure == "cote", h.figure)
 	await au_sol()
-	verifie("hauteur du salto de côté", h.haut_max - yc > 4.4, "%.2f m" % (h.haut_max - yc))
+	verifie("hauteur du salto de côté", h.haut_max - yc > 3.5, "%.2f m" % (h.haut_max - yc))
 	# plongeon, attaque au sol
 	await pose(Vector3(0, 0.3, 10), PI)
 	va(PAS); await images(40)
@@ -192,7 +194,7 @@ func g_gestes() -> void:
 	await tape("saut")
 	verifie("rebond après l'attaque au sol", h.figure == "haut", h.figure)
 	await au_sol()
-	verifie("hauteur du rebond", h.haut_max - y > 5.0, "%.2f m" % (h.haut_max - y))
+	verifie("hauteur du rebond", h.haut_max - y > 4.0, "%.2f m" % (h.haut_max - y))
 	await tape("coup"); await images(2)
 	verifie("coup de pinceau", h.coup > 0.0)
 	await images(30)
@@ -1964,6 +1966,7 @@ func captures(args: Array) -> void:
 			var p := Array(a[4].split_floats(",")); var q := Array(a[5].split_floats(","))
 			await lieu(a[2], a[3]); _oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
 			n = a[1]
+			if n.begins_with("p_"): monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(3)      # (sans rien devant)
 		else: await vues[n].call()
 		get_tree().paused = true
 		await _photo("%s/%s.png" % [dossier, n])

@@ -33,7 +33,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	vite = args.has("--essais")
-	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule") or args.has("--collisions") or args.has("--chutes")
+	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule") or args.has("--collisions") or args.has("--chutes") or args.has("--sauts")
 	_commandes()
 	if not essais: charger()
 	for f in SONS + MUSIQUES + AMBIANCES: _sons[f] = _variantes(f)
@@ -196,6 +196,9 @@ func faire(e: String) -> void:
 	partie["etapes"][e] = 1
 	sauver()
 	compte_change.emit()
+# les gestes qui s'apprennent en route : chaque couleur retrouvée en donne un
+const GESTES := {"long": "jaune", "triple": "bleu"}
+func geste(g: String) -> bool: return partie["pigments"].has(GESTES[g])
 func pigment(k: String) -> bool: return partie["pigments"].has(k) or not fait("nuit")
 
 # --- les couleurs du monde : une valeur par pigment (voir shaders/couleurs.gdshaderinc)

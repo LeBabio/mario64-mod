@@ -1,0 +1,179 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Le Monde sans Couleurs - le plan du jeu</title>
+<style>
+@font-face{font-family:G;font-weight:600;src:url(../../assets/polices/grandstander-latin-600-normal.woff2)}
+@font-face{font-family:G;font-weight:700;src:url(../../assets/polices/grandstander-latin-700-normal.woff2)}
+@font-face{font-family:P;src:url(../../assets/polices/patrick-hand-latin-400-normal.woff2)}
+@page{size:297mm 210mm;margin:0}
+:root{--encre:#3a2b2b;--papier:#fbf5e6;--carte:#fffdf6;--trait:#cdbb98;--pale:#6d5a55;
+--j:#f2bd22;--b:#3c93dc;--v:#5aa844;--r:#e2503c;--vi:#8d60cc;--o:#d08a34;--n:#8b7f78}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13.4px/1.32 P,sans-serif;color:var(--encre);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:297mm;height:210mm;padding:9mm 11mm 8mm;background:var(--papier);position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column;gap:9px}
+.page:last-child{page-break-after:auto}
+h1,h2,h3,b.t{font-family:G,sans-serif;font-weight:700;line-height:1.08}
+h1{font-size:29px}h2{font-size:23px}h3{font-size:15.5px}
+.tete{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.sous{color:var(--pale);font-size:14.5px;margin-top:2px}
+.etat{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.8px solid var(--encre);vertical-align:-1px;margin-right:4px;flex:none}
+.fait{background:var(--encre)}.chantier{background:linear-gradient(90deg,var(--encre) 50%,transparent 50%)}
+.choix{border-color:#b43a78;background:#b43a78;width:14px;height:14px;vertical-align:0;display:inline-grid;place-items:center;font-style:normal}.choix::after{content:"?";color:#fff;font:700 10.5px/1 G;transform:translateY(1px)}
+.legende{display:flex;gap:15px;font-size:13.4px;color:var(--encre);white-space:nowrap}
+.carte{background:var(--carte);border:1.6px solid var(--trait);border-radius:12px;padding:8px 10px}
+.pied{position:absolute;right:11mm;bottom:4mm;font-size:11.5px;color:var(--pale)}
+img{display:block;width:100%;object-fit:cover;border-radius:8px}
+.goutte{display:inline-block;width:12px;height:12px;border-radius:0 50% 50% 50%;transform:rotate(45deg);border:1.5px solid var(--encre);margin:0 5px 0 2px;vertical-align:-1px;flex:none}
+/* page 1 */
+.rang{display:flex;align-items:stretch;flex:1;min-height:0}
+.chap{background:var(--carte);border:1.6px solid var(--trait);border-top:7px solid var(--c);border-radius:12px;padding:7px 9px 8px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.chap h3{font-size:16px}
+.lieux{display:flex;align-items:stretch;gap:4px;flex:1;min-height:0}
+.lieu{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lieu img{height:62px;border:1.4px solid var(--encre)}
+.lieu b{font:600 12.6px/1.1 G}
+.lieu span{font-size:12.4px;line-height:1.16;color:var(--pale)}
+.fl{align-self:flex-start;margin-top:21px;font:700 17px G;color:var(--pale)}
+.gain{border-radius:8px;padding:4px 7px;font-size:12.9px;line-height:1.2;background:color-mix(in srgb,var(--c) 17%,#fffdf6)}
+.porte{width:56px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 12px/1.05 G;text-align:center;gap:3px}
+.porte i{font-style:normal;background:var(--encre);color:#fff;border-radius:20px;min-width:30px;padding:4px 7px 2px;font-size:16px}
+.porte u{text-decoration:none;font-size:20px;line-height:.8;color:var(--pale)}
+/* tables */
+table{border-collapse:separate;border-spacing:0;width:100%;background:var(--carte);border:1.6px solid var(--trait);border-radius:12px;overflow:hidden}
+th{font:600 13.4px/1.1 G;text-align:left;padding:7px 9px 5px;background:#efe3c8}
+td{padding:6px 9px;border-top:1.3px solid #e6d8ba;vertical-align:top;line-height:1.26}
+td b{font:600 13.4px/1.15 G}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+ul{padding-left:15px}li{margin:1px 0}ol{padding-left:18px}
+.fiche{display:grid;grid-template-columns:204px 1fr;gap:3px 14px;font-size:15.6px;background:var(--carte);border:1.6px solid var(--trait);border-left:8px solid var(--c);border-radius:12px;padding:8px 11px;align-content:start}
+.fiche .im{display:flex;flex-direction:column;gap:5px}.fiche .im img{height:127px;border:1.4px solid var(--encre)}
+.fiche p{line-height:1.3}.fiche h3{margin-bottom:3px;font-size:19.5px}
+.fiche ol{margin:5px 0}.fiche li{margin:3px 0}.p2 table,.p2 .carte p{font-size:14.6px}.p6 table,.p6 .carte p{font-size:14.6px}.p6 td{padding:7.5px 9px}
+.lab{font:600 14.6px G}
+</style></head><body>
+
+<!-- ============ 1 ============ -->
+<section class="page">
+<div class="tete"><div><h1>Le Monde sans Couleurs : le plan du jeu</h1><div class="sous">Maître Garance efface sa toile, et le monde redevient croquis. Tu joues Ocre, son apprenti, et tu ramènes les couleurs une par une.</div></div>
+<div class="legende"><span><i class="etat fait"></i>jouable</span><span><i class="etat chantier"></i>en chantier</span><span><i class="etat"></i>prévu</span><span><i class="etat choix"></i>à décider ensemble</span></div></div>
+
+<div class="rang">
+ <div class="chap" style="--c:var(--o);width:142px"><h3>0. La veille</h3><div class="lieux"><div class="lieu"><img src="jardin.jpg"><b><i class="etat fait"></i>Jardin de l'Atelier</b><span>Trois pots de peinture à rapporter à Garance. Dans la nuit, tout s'efface.</span></div></div><div class="gain">On apprend les gestes de base.</div></div>
+ <div class="porte"><u>➜</u></div>
+ <div class="chap" style="--c:var(--j);flex:1.72"><h3>1. La Nuit Blanche</h3><div class="lieux">
+  <div class="lieu"><img src="gris.jpg"><b><i class="etat fait"></i>Bourg-Palette</b><span>Le village effacé. C'est le cœur du jeu : on y revient sans cesse.</span></div><span class="fl">›</span>
+  <div class="lieu"><img src="clocher.jpg"><b><i class="etat chantier"></i>Le clocher</b><span>On grimpe rallumer la Lanterne.</span></div><span class="fl">›</span>
+  <div class="lieu"><img src="vallee.jpg"><b><i class="etat fait"></i>Vallée du Miroir</b><span>Trois miroirs à réveiller, un clocher à l'envers sous l'eau.</span></div></div>
+  <div class="gain"><i class="goutte" style="background:var(--j)"></i><b>Jaune</b> : lumière et grand élan.&ensp;<i class="goutte" style="background:var(--b)"></i><b>Bleu</b> : nager, glisser, triple saut.</div></div>
+ <div class="porte"><i>8</i>éclats<u>➜</u></div>
+ <div class="chap" style="--c:var(--v);width:150px"><h3>2. Le vert</h3><div class="lieux"><div class="lieu"><img src="collines.jpg"><b><i class="etat fait"></i>Les Collines</b><span>Le Roi des taches a avalé le vert. Labyrinthe, grand chêne, verger volant.</span></div></div><div class="gain"><i class="goutte" style="background:var(--v)"></i><b>Vert</b> : rebondir, faire pousser du lierre.</div></div>
+ <div class="porte"><i>14</i>éclats<u>➜</u></div>
+ <div class="chap" style="--c:var(--r);flex:1.05"><h3>3. Le rouge</h3><div class="lieux">
+  <div class="lieu"><img src="mine.jpg"><b><i class="etat fait"></i>Mine de Cristal</b><span>Rallumer la forge.</span></div><span class="fl">›</span>
+  <div class="lieu"><img src="fete.jpg"><b><i class="etat fait"></i>Fête Foraine</b><span>Le Blanc revient et efface la moitié du bourg. On le sauve, puis on fête ça.</span></div></div>
+  <div class="gain"><i class="goutte" style="background:var(--r)"></i><b>Rouge</b> : brûler le papier, planer avec Plume.</div></div>
+</div>
+
+<div style="height:27px;display:flex;justify-content:flex-end;align-items:center;gap:9px;padding-right:105px;font:700 12px G"><span class="porte" style="flex-direction:row;width:auto;gap:7px"><i>24</i>éclats<u>⬇</u></span></div>
+
+<div class="rang">
+ <div class="chap" style="--c:var(--n);width:150px"><h3>Après la fin</h3><div class="lieux" style="flex-direction:column;gap:5px"><span><i class="etat"></i><b>La Maquette</b> : un niveau secret, ouvert avec tous les éclats.</span><span><i class="etat"></i><b>Un second personnage</b> à jouer.</span><span><i class="etat"></i><b>Tout finir</b> : maisons, croquis, tenues.</span></div></div>
+ <div class="porte"><u>⬅</u></div>
+ <div class="chap" style="--c:var(--encre);width:206px"><h3>6. Le dernier tableau</h3><div class="lieux"><div class="lieu"><img src="galerie.jpg"><b><i class="etat"></i>La Galerie sans fin</b><span>De tableau en tableau, jusqu'à Garance. Puis la toile blanche : il n'y a rien à battre, il faut peindre.</span></div></div><div class="gain">Tous les pouvoirs, combinés.</div></div>
+ <div class="porte"><i>48</i>éclats<u>⬅</u></div>
+ <div class="chap" style="--c:var(--o);flex:1.12"><h3>5. Les souvenirs</h3><div class="lieux">
+  <div class="lieu"><img src="livre.jpg"><b><i class="etat chantier"></i>Le Livre animé</b><span>Six pages géantes en papier, qui se déplient sous tes pieds.</span></div><span class="fl">›</span>
+  <div class="lieu"><div style="height:62px;border-radius:8px;border:1.4px dashed var(--encre);display:grid;place-items:center;font:600 12px G;color:var(--pale)">à dessiner</div><b><i class="etat"></i>Sépia</b><span>Une ville à trois époques, l'une peinte sur l'autre.</span></div></div>
+  <div class="gain"><b>Couteau à palette</b> : gratter la peinture pour changer d'époque.</div></div>
+ <div class="porte"><i>36</i>éclats<u>⬅</u></div>
+ <div class="chap" style="--c:var(--vi);flex:1.12"><h3>4. Le violet</h3><div class="lieux">
+  <div class="lieu"><img src="coulisses.jpg"><b><i class="etat fait"></i>Les Coulisses</b><span>On passe derrière la toile : le monde est un décor.</span></div><span class="fl">›</span>
+  <div class="lieu"><img src="reve.jpg"><b><i class="etat fait"></i>Le Rêve</b><span>Le sommeil de Garance : on y saute plus haut, plus lentement.</span></div></div>
+  <div class="gain"><i class="goutte" style="background:var(--vi)"></i><b>Violet</b> : se glisser dans son ombre.</div></div>
+</div>
+<div class="carte" style="display:flex;gap:18px;align-items:center;padding:7px 12px"><img src="ocre_rond.jpg" style="width:52px;height:52px;border-radius:50%;border:1.6px solid var(--encre)"><div><b class="t">Comment ça avance.</b> Chaque <b>éclat</b> repeint un coin de monde. Avec assez d'éclats, le tableau suivant se dévoile dans la Galerie du bourg : on saute dedans. 57 éclats existent déjà, il en faut 24 pour voir le chapitre 4 : <b>tu choisis lesquels</b>, et dans quel ordre.</div></div>
+<div class="pied">1 / 6</div></section>
+
+<!-- ============ 2 ============ -->
+<section class="page p2"><div class="tete"><div><h2>Les règles : tout part du pinceau</h2><div class="sous">Une seule chose à surveiller : ta peinture. Elle est à la fois ta vie, ton outil et ta monnaie.</div></div></div>
+<div class="carte" style="padding:6px 12px"><svg viewBox="0 0 1030 178" width="100%" style="display:block" font-family="P" font-size="15" fill="#3a2b2b">
+<defs><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 10 5 0 10z" fill="#3a2b2b"/></marker></defs>
+<g fill="#fffdf6" stroke="#3a2b2b" stroke-width="1.8"><rect x="10" y="50" width="170" height="70" rx="14" fill="#fdeab8"/><rect x="292" y="36" width="206" height="98" rx="18" fill="#f8dcc0"/><rect x="640" y="6" width="376" height="48" rx="12"/><rect x="640" y="64" width="376" height="48" rx="12"/><rect x="640" y="122" width="376" height="48" rx="12"/></g>
+<g stroke="#3a2b2b" stroke-width="2" fill="none" marker-end="url(#m)"><path d="M182 85H286"/><path d="M500 66C560 50 580 32 634 31"/><path d="M500 86H634"/><path d="M500 106C560 122 580 144 634 146"/></g>
+<text x="95" y="80" text-anchor="middle" font-family="G" font-weight="700" font-size="17">Gouttes dorées</text><text x="95" y="101" text-anchor="middle">une goutte : +2 de peinture</text>
+<text x="395" y="68" text-anchor="middle" font-family="G" font-weight="700" font-size="18">La palette</text><text x="395" y="90" text-anchor="middle">6 puits de peinture (48)</text><text x="395" y="110" text-anchor="middle">jusqu'à 8 puits avec la boutique</text>
+<text x="654" y="26" font-family="G" font-weight="700" font-size="16">Peindre</text><text x="654" y="44">le sol : 0,75 par mètre. Une maison ou un mécanisme : 6.</text>
+<text x="654" y="84" font-family="G" font-weight="700" font-size="16">Tenir debout</text><text x="654" y="102">un choc ou une chute coûte un puits. À zéro : début du lieu.</text>
+<text x="654" y="142" font-family="G" font-weight="700" font-size="16">Le bocal</text><text x="654" y="160">palette pleine, le surplus y va : c'est l'argent de la boutique.</text></svg></div>
+<div style="display:grid;grid-template-columns:1.12fr 1fr;gap:10px;flex:1;min-height:0">
+<table><tr><th style="width:150px">Ce qu'on ramasse</th><th>À quoi ça sert</th><th style="width:102px">Où</th></tr>
+<tr><td><i class="etat fait"></i><b>Goutte dorée</b></td><td>Remplit la palette, puis le bocal.</td><td>partout</td></tr>
+<tr><td><i class="etat fait"></i><b>Goutte vermillon</b></td><td>8 cachées par lieu. Les huit réunies donnent un éclat.</td><td>chaque grand lieu</td></tr>
+<tr><td><i class="etat fait"></i><b>Éclat de couleur</b></td><td>Repeint un coin du monde pour toujours et ouvre les tableaux suivants. 57 aujourd'hui, environ 75 à la fin du chapitre 5.</td><td>6 à 8 par lieu</td></tr>
+<tr><td><i class="etat fait"></i><b>Pigment</b></td><td>Rend une couleur au monde entier, réveille des habitants et donne un pouvoir.</td><td>5 en tout</td></tr>
+<tr><td><i class="etat"></i><b>Croquis perdu</b></td><td>Nouveau. Des dessins cachés qui remplissent un carnet : l'histoire de Garance, des blagues, des tenues.</td><td>dans les maisons et les recoins</td></tr>
+<tr><td><i class="etat fait"></i><b>Boutique de Mimosa</b></td><td>Un puits de plus (40 gouttes, deux fois), brosse large (50), bérets (15), blouses (25).</td><td>au marché du bourg</td></tr></table>
+<div style="display:flex;flex-direction:column;gap:9px;min-height:0">
+<table><tr><th>Gestes connus dès le début</th><th style="width:92px">Manette</th><th style="width:108px">Clavier</th></tr>
+<tr><td>Sauter, puis double saut en enchaînant</td><td>A</td><td>Espace</td></tr>
+<tr><td>Coup de pinceau ; plongeon en courant</td><td>X</td><td>J, clic gauche</td></tr>
+<tr><td>S'accroupir ; attaque au sol en l'air ; saut arrière</td><td>LB, puis A</td><td>Maj, puis Espace</td></tr>
+<tr><td>Saut de mur en mur, s'accrocher aux rebords</td><td>A, stick</td><td>Espace</td></tr>
+<tr><td>Peindre (tenir) ; changer de couleur</td><td>RT ; croix</td><td>clic droit, K ; C</td></tr>
+<tr><td>Parler, demander conseil à Plume</td><td>Y</td><td>E</td></tr></table>
+<div class="carte"><h3>Deux ennemis, deux idées</h3><p><b>La tache</b>, un brouillon vexé, court vers toi : un coup, un saut dessus, ou du jaune pour l'éblouir. <b>La gomme</b> efface ta peinture sous ses pieds : elle fait un plat, et une fois sonnée, tout la bat. Un seul grand affrontement jusqu'ici : le <b>Roi des taches</b>.</p></div>
+<div class="carte"><h3>L'eau et ta peinture</h3><p><i class="etat fait"></i>Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage. <i class="etat"></i>Bientôt : le papier aura sa propre physique, et tu pourras peindre l'eau toi-même. <i class="etat fait"></i>Les maisons repeintes le restent pour toujours. <i class="etat"></i>Bientôt, le sol aussi.</p></div>
+</div></div><div class="pied">2 / 6</div></section>
+
+<!-- ============ 3 ============ -->
+<section class="page"><div class="tete"><div><h2>Ce qu'on débloque, où et quand</h2><div class="sous">Chaque couleur change le monde, te donne quelque chose de nouveau à faire, et rouvre des passages dans les lieux déjà visités.</div></div>
+<div class="legende"><span><i class="etat fait"></i>jouable</span><span><i class="etat chantier"></i>en chantier</span><span><i class="etat"></i>prévu</span></div></div>
+<table style="flex:1"><tr><th style="width:142px">Quoi, et où</th><th style="width:196px">Ce qui change dans le monde</th><th style="width:232px">Avec le pinceau</th><th style="width:190px">Nouveau geste</th><th>Ce qui s'ouvre ailleurs</th></tr>
+<tr><td style="border-left:9px solid var(--j)"><b>Jaune</b><br>ch. 1, en haut du clocher</td><td>Lampes, fenêtres, soleil. La Galerie rouvre. Mimosa, Safran et Miel se réveillent.</td><td><i class="etat fait"></i>Peint au sol, il éblouit les taches : elles s'arrêtent et ne font plus mal.</td><td><i class="etat chantier"></i><b>Le grand élan</b> : courir, s'accroupir, sauter. Environ 10 m au lieu de 5.</td><td><i class="etat chantier"></i>Jardin : un îlot trop loin pour un saut normal.</td></tr>
+<tr><td style="border-left:9px solid var(--b)"><b>Bleu</b><br>ch. 1, Vallée du Miroir</td><td>L'eau redevient de l'eau, le ciel aussi. Le moulin tourne. Indigo se réveille.</td><td><i class="etat fait"></i>Peint au sol, il fait glisser : on court presque moitié plus vite.</td><td><i class="etat fait"></i><b>Nager et plonger</b><br><i class="etat chantier"></i><b>Le triple saut</b></td><td><i class="etat fait"></i>Fond de l'étang (Jardin), trou de la palette (Bourg), clocher à l'envers (Vallée).</td></tr>
+<tr><td style="border-left:9px solid var(--v)"><b>Vert</b><br>ch. 2, chez le Roi des taches</td><td>Les feuilles, l'herbe, les arbres. Pistache se réveille.</td><td><i class="etat fait"></i>Au sol, un tapis de feuilles qui fait rebondir. Sur une treille, du lierre. Sur un bourgeon, une fleur qui te lance.</td><td><i class="etat fait"></i><b>Grimper</b> au lierre, <b>rebondir</b></td><td><i class="etat fait"></i>Rochers aux lierres (Jardin, Vallée), chapeau de la Galerie (Bourg), falaise des Collines.</td></tr>
+<tr><td style="border-left:9px solid var(--r)"><b>Rouge</b><br>ch. 3, à la forge de la Mine</td><td>Fourneaux, ballons, manèges. Carmin et Vermeil se réveillent. La montgolfière part pour la Fête.</td><td><i class="etat fait"></i>Brûle les murs de papier, allume les braséros.</td><td><i class="etat fait"></i><b>Planer avec Plume</b> dans l'air chaud (saut tenu)</td><td><i class="etat fait"></i>Île du vent chaud (Jardin), vent du lac (Vallée), pierre haute et grotte murée (Collines), galerie murée (Mine).</td></tr>
+<tr><td style="border-left:9px solid var(--vi)"><b>Violet</b><br>ch. 4, sur la scène des Coulisses</td><td>Les ombres prennent corps, des mots cachés apparaissent. Lilas se réveille.</td><td><i class="etat fait"></i>Révèle les mots cachés et les plateformes d'ombre.</td><td><i class="etat fait"></i><b>Se coucher dans son ombre</b> : passer sous un rideau, entre des barreaux</td><td><i class="etat fait"></i>Île aux ombres (Jardin), volière (Vallée), réserve aux barreaux (Mine).</td></tr>
+<tr><td style="border-left:9px solid var(--o)"><b>Couteau à palette</b><br>ch. 5, au bout du Livre</td><td>On voit que le monde a été repeint plusieurs fois, couche sur couche.</td><td><i class="etat"></i>Gratter une couche de peinture montre l'époque d'avant.</td><td><i class="etat"></i><b>Changer d'époque</b>, même en plein saut (à Sépia)</td><td><i class="etat"></i>Des murs à gratter dans tous les anciens lieux.</td></tr>
+<tr><td style="border-left:9px solid var(--encre)"><b>Mélanges</b><br>ch. 5 ou 6</td><td>Deux traînées qui se croisent en font une troisième.</td><td><i class="etat choix"></i>Par exemple jaune + rouge, orange : un tremplin de lumière. À inventer ensemble.</td><td>Tous les gestes, combinés</td><td><i class="etat"></i>La Maquette, après la fin.</td></tr></table>
+<div class="g3"><div class="carte"><h3>Le bourg qui revit</h3><p><i class="etat fait"></i>Chaque couleur réveille des habitants, avec leurs demandes. <i class="etat"></i>Sans leur couleur, ils seront de vrais dessins immobiles ; avec elle, ils marcheront et bavarderont.</p></div><div class="carte"><h3>Les maisons</h3><p><i class="etat fait"></i>Sept se repeignent. <i class="etat"></i>On pourra y entrer : des intérieurs meublés, avec dans chacun un secret ou un croquis perdu.</p></div><div class="carte"><h3>Le confort</h3><p><i class="etat"></i>Vue à la première personne, écran titre avec plusieurs parties, menu « développeur » pour aller partout et tout essayer.</p></div></div>
+<div class="pied">3 / 6</div></section>
+
+<!-- ============ 4 ============ -->
+<section class="page"><div class="tete"><div><h2>Le scénario, chapitres 0 à 3</h2><div class="sous">La recette : un lieu en croquis, une énigme pour trouver sa couleur, un pouvoir, des passages qui s'ouvrent derrière toi.</div></div></div>
+<div class="g2" style="flex:1;min-height:0">
+<div class="fiche" style="--c:var(--o)"><div class="im"><img src="jardin.jpg"><img src="ocre.jpg"></div><div><h3>0. La veille</h3><p>Tout est encore en couleurs. Maître Garance prépare son dernier tableau, « le plus beau ».</p><ol><li>Rapporter trois pots : sur les colonnes, sur les terrasses, au bord de l'étang.</li><li>La nuit tombe. Garance efface, recommence, efface encore. Le Blanc déborde.</li><li>Au matin, tout est croquis et elle a disparu. Plume, un oiseau en papier, te rejoint.</li><li>On saute dans la toile du bourg.</li></ol><p><span class="lab">À trouver :</span> 8 éclats au Jardin : 5 avant ou pendant le chapitre 1, 3 plus tard, avec le vert, le rouge et le violet.</p></div></div>
+<div class="fiche" style="--c:var(--j)"><div class="im"><img src="gris.jpg"><img src="vallee.jpg"></div><div><h3>1. La Nuit Blanche</h3><p>Bourg-Palette est figé. On comprend la règle : une couleur qui revient change le monde.</p><ol><li>Monter au clocher : escalier effondré, grandes roues dentées, contrepoids. La Lanterne se rallume : le <b>jaune</b>.</li><li>Safran ouvre la Galerie. Le premier tableau mène à la Vallée du Miroir.</li><li>Y réveiller trois miroirs, et le <b>bleu</b> revient : on plonge enfin.</li></ol><p><span class="lab">À trouver :</span> 8 éclats au Bourg, 7 à la Vallée. Cache-cache de Miel, maisons à repeindre, clocher à l'envers.</p></div></div>
+<div class="fiche" style="--c:var(--v)"><div class="im"><img src="collines.jpg"></div><div><h3>2. Le vert</h3><p>Quelqu'un a avalé tout le vert des Collines : le Roi des taches, le plus gros des brouillons ratés.</p><ol><li>Traverser les Collines, les haies et la ferme.</li><li>Affronter le Roi. Une fois calmé, il rend le <b>vert</b> et devient un ami.</li><li>Tout pousse : treilles, bourgeons, tapis de feuilles.</li></ol><p><span class="lab">À trouver :</span> 7 éclats. Cœur du labyrinthe, grand chêne de 24 m, verger volant de bourgeon en bourgeon, falaise aux lierres.</p></div></div>
+<div class="fiche" style="--c:var(--r)"><div class="im"><img src="mine.jpg"><img src="artifice.jpg"></div><div><h3>3. Le rouge</h3><p>Le bourg prépare une fête, et il lui manque le feu.</p><ol><li>Dans la Mine, relancer trois soufflets : la forge se rallume, voilà le <b>rouge</b>.</li><li>En rentrant, surprise : <b>le Blanc a effacé la moitié du bourg</b>. Tes maisons repeintes, elles, ont tenu. Cinq murs de papier à brûler.</li><li>La montgolfière emmène à la Fête Foraine : trois lampions, puis le feu d'artifice.</li></ol><p><span class="lab">À trouver :</span> 7 éclats à la Mine, 7 à la Fête. Grande roue, petit train, dix ballons, vol au-dessus du gouffre.</p></div></div>
+</div><div class="pied">4 / 6</div></section>
+
+<!-- ============ 5 ============ -->
+<section class="page"><div class="tete"><div><h2>Le scénario, chapitres 4 à 6, et après</h2><div class="sous">On arrête de réparer le monde, et on cherche pourquoi il s'est effacé. La toute fin n'est pas racontée ici, pour te garder la surprise.</div></div></div>
+<div class="g2" style="flex:1;min-height:0">
+<div class="fiche" style="--c:var(--vi)"><div class="im"><img src="coulisses.jpg"><img src="reve.jpg"></div><div><h3>4. Le violet <i class="etat fait"></i></h3><p>Derrière la toile, il y a un théâtre. Garance n'a pas été enlevée : elle se cache.</p><ol><li>Dans les Coulisses, allumer trois projecteurs. Les ombres prennent corps : le <b>violet</b>.</li><li>Trouver la loge de Garance. Elle dort.</li><li>Entrer dans son Rêve, où l'on saute plus haut, et échapper au grand blanc.</li></ol><p><span class="lab">À trouver :</span> 7 éclats aux Coulisses, 6 au Rêve. Mots cachés, lustre, sept moutons, constellation à tracer, tour d'oreillers.</p></div></div>
+<div class="fiche" style="--c:var(--o)"><div class="im"><img src="livre.jpg"></div><div><h3>5. Les souvenirs</h3><p>Pourquoi n'arrivait-elle pas à finir ? La réponse est dans une ville dont elle a perdu le nom.</p><p style="margin-top:3px"><i class="etat chantier"></i><b>Le Livre animé</b> (7 éclats) : on frappe une languette, la page bascule et son décor se dresse. La forêt du hibou, la baleine qui boude, le grand coloriage, les quatre saisons, le dragon enrhumé, la page arrachée. Au bout : le <b>couteau à palette</b>.</p><p style="margin-top:3px"><i class="etat"></i><b>Sépia</b> (environ 8 éclats) : la même ville en chantier, à son âge d'or et en ruines. On gratte la peinture pour passer de l'une à l'autre. Une porte fermée aujourd'hui était ouverte hier.</p></div></div>
+<div class="fiche" style="--c:var(--encre)"><div class="im"><img src="galerie.jpg"></div><div><h3>6. Le dernier tableau <i class="etat"></i></h3><ol><li><b>La Galerie sans fin</b> : un tableau dans un tableau dans un tableau. Chaque salle demande un pouvoir, puis deux ensemble.</li><li><b>La grande page blanche</b> : plus rien n'existe tant que tu ne l'as pas peint. Tu crées ton propre chemin.</li><li><b>Garance, et la dernière toile.</b> Pas de combat final : on peint.</li></ol><p style="margin-top:3px">La suite se découvre en jouant.</p></div></div>
+<div class="fiche" style="--c:var(--n);grid-template-columns:1fr"><div><h3>Après la fin <i class="etat"></i></h3><ul><li><b>La Maquette</b> : avec tous les éclats, une maquette du monde entier s'ouvre. Chaque lieu y tient dans une pièce, en plus difficile.</li><li><b>Un second personnage</b>, avec sa propre façon de bouger. Les anciens lieux se rejouent autrement.</li><li><b>Le carnet de croquis</b> à finir, et des tenues qu'on ne trouve pas en boutique.</li></ul>
+<h3 style="margin-top:9px">Combien d'éclats, et combien il en faut</h3>
+<svg viewBox="0 0 470 104" width="100%" font-family="P" font-size="13.5" fill="#3a2b2b"><rect x="8" y="42" width="452" height="17" rx="8" fill="#efe3c8" stroke="#3a2b2b" stroke-width="1.3"/><rect x="8" y="42" width="344" height="17" rx="8" fill="#f2bd22" stroke="#3a2b2b" stroke-width="1.3"/>
+<g stroke="#3a2b2b" stroke-width="1.7"><path d="M56 36V65M92 36V65M153 36V65M225 36V65M297 36V65M352 36V65"/></g>
+<g text-anchor="middle"><text x="56" y="30" font-family="G" font-weight="700">8</text><text x="92" y="30" font-family="G" font-weight="700">14</text><text x="153" y="30" font-family="G" font-weight="700">24</text><text x="225" y="30" font-family="G" font-weight="700">36</text><text x="297" y="30" font-family="G" font-weight="700">48</text><text x="56" y="80">vert</text><text x="92" y="80">rouge</text><text x="153" y="80">violet</text><text x="225" y="80">Livre</text><text x="297" y="80">dernier</text><text x="352" y="98">57 : jouables aujourd'hui</text></g><text x="460" y="30" text-anchor="end" font-family="G" font-weight="700">75 et plus</text></svg></div></div>
+</div><div class="pied">5 / 6</div></section>
+
+<!-- ============ 6 ============ -->
+<section class="page p6"><div class="tete"><div><h2>Les embranchements et les choix</h2><div class="sous">Aujourd'hui, l'histoire suit une seule ligne, mais l'ordre des éclats est libre. Voici cinq vrais choix que je te propose d'ajouter. Rien n'est décidé.</div></div></div>
+<div class="carte" style="padding:5px 12px"><svg viewBox="0 0 1030 216" width="100%" style="display:block" font-family="P" font-size="13.6" fill="#3a2b2b">
+<g fill="none" stroke="#3a2b2b" stroke-width="2.6"><path d="M66 108H118M118 108C150 108 146 58 178 58H262C294 58 290 108 322 108M118 108C150 108 146 158 178 158H262C294 158 290 108 322 108M322 108H352M352 108C384 108 380 44 412 44H500C532 44 528 108 560 108M352 108H560M352 108C384 108 380 172 412 172H500C532 172 528 108 560 108M560 108H606M606 108C638 108 634 44 666 44H760C792 44 788 108 820 108M606 108H820M606 108C638 108 634 172 666 172H760C792 172 788 108 820 108M820 108H872"/></g>
+<g font-family="G" font-weight="700" font-size="13" text-anchor="middle"><g stroke="#3a2b2b" stroke-width="1.8"><circle cx="40" cy="108" r="29" fill="#a9d2f3"/><rect x="172" y="42" width="96" height="32" rx="16" fill="#bfe0b2"/><rect x="172" y="142" width="96" height="32" rx="16" fill="#f7bcb0"/><rect x="396" y="28" width="122" height="32" rx="16" fill="#fffdf6"/><rect x="396" y="92" width="122" height="32" rx="16" fill="#fffdf6"/><rect x="396" y="156" width="122" height="32" rx="16" fill="#fffdf6"/><rect x="652" y="28" width="122" height="32" rx="16" fill="#e9d8bb"/><rect x="652" y="92" width="122" height="32" rx="16" fill="#f6dc94"/><rect x="652" y="156" width="122" height="32" rx="16" fill="#d5cfca"/><rect x="876" y="66" width="146" height="84" rx="14" fill="#fffdf6"/></g>
+<text x="40" y="105">Le bleu</text><text x="40" y="120">revenu</text><text x="220" y="63">Le vert</text><text x="220" y="163">Le rouge</text><text x="457" y="49">Le marché</text><text x="457" y="113">Le moulin</text><text x="457" y="177">Le théâtre</text><text x="713" y="49">Le chantier</text><text x="713" y="113">L'âge d'or</text><text x="713" y="177">Les ruines</text><text x="949" y="92">Ton dernier</text><text x="949" y="109">tableau</text></g>
+<text x="949" y="130" text-anchor="middle">différent pour chacun</text>
+<g fill="#b43a78"><circle cx="118" cy="108" r="12"/><circle cx="262" cy="30" r="12"/><circle cx="352" cy="108" r="12"/><circle cx="606" cy="108" r="12"/></g><g fill="#fff" font-family="G" font-weight="700" font-size="14" text-anchor="middle"><text x="118" y="113">1</text><text x="262" y="35">2</text><text x="352" y="113">3</text><text x="606" y="113">4</text></g>
+<g text-anchor="middle"><text x="220" y="208">Lequel d'abord ?</text><text x="228" y="16">Le Roi : battre ou amadouer ?</text><text x="457" y="208">Qui sauver en premier ?</text><text x="713" y="208">Quelle époque garder ?</text></g></svg></div>
+<table><tr><th style="width:228px">Le choix</th><th>Ce que ça change</th><th style="width:300px">Mon avis</th></tr>
+<tr><td><i class="etat choix"></i><b>1. Le vert ou le rouge d'abord</b><br>chapitres 2 et 3</td><td>Après le bleu, deux tableaux se dévoilent ensemble. Avec le vert d'abord, on aborde la Mine en rebondissant ; avec le rouge d'abord, on survole les Collines.</td><td><b>Oui.</b> C'est le choix qui se sent le plus en jouant. Il faut revoir quelques passages et dialogues.</td></tr>
+<tr><td><i class="etat choix"></i><b>2. Battre ou amadouer le Roi des taches</b><br>chapitre 2</td><td>On peut l'affronter, ou peindre du jaune autour de lui pour le calmer sans un coup. Amadoué, il te confie une petite tache qui te suit.</td><td><b>Oui.</b> Facile à ajouter, et ça va bien avec le ton du jeu.</td></tr>
+<tr><td><i class="etat choix"></i><b>3. Quel quartier sauver en premier</b><br>chapitre 3</td><td>L'ordre des murs de papier est déjà libre. Le premier habitant sauvé ouvrirait son stand à la Fête, avec un jeu différent pour chacun.</td><td><b>Oui</b>, avec trois stands. Les deux autres ouvrent après la fin, pour ne rien rater.</td></tr>
+<tr><td><i class="etat choix"></i><b>4. Quelle époque garder</b><br>chapitre 5, à Sépia</td><td>Pour chaque monument de la ville : le laisser en chantier, à son âge d'or ou en ruines. La ville finale est la tienne.</td><td><b>Oui.</b> Sépia n'est pas commencée : autant la construire autour de cette idée.</td></tr>
+<tr><td><i class="etat choix"></i><b>5. Une fin, ou plusieurs</b><br>chapitre 6</td><td>Une seule histoire, mais le dernier tableau montre tes couleurs de maisons, qui tu as sauvé et ta ville. Avec tous les éclats, une scène de plus.</td><td><b>Une seule fin, un tableau personnel.</b> Plusieurs fins affaibliraient celle qui est écrite.</td></tr></table>
+<div class="carte" style="display:flex;gap:26px"><div style="flex:1.25"><h3>Ce que tu peux me répondre</h3><p>Le numéro des choix que tu gardes (par exemple « 1, 2 et 4 »), et tes idées à toi. Une question en plus : pour les <b>croquis perdus</b>, tu préfères une petite quantité très cachée (12) ou une grande chasse (40) ?</p></div><div style="flex:1"><h3>L'ordre de travail</h3><p>Chapitre 1 refait, menu et maisons, puis fin du Livre, Sépia, et enfin le dernier tableau. Les choix 1 à 3 se glissent au passage.</p></div></div>
+<div class="pied">6 / 6</div></section>
+</body></html>

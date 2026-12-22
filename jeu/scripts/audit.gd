@@ -24,7 +24,7 @@ func _libre(p: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = capsule
 	q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.80)
-	q.collision_mask = 9
+	q.collision_mask = 25
 	return ss.intersect_shape(q, 1).is_empty()
 
 func _passe(a: Vector3, b: Vector3) -> bool:
@@ -314,3 +314,74 @@ func chutes(monde, nom: String, essais) -> void:
 		if m.nom != nom: await essais.lieu(nom, "tout"); essais.sans_ennemis(); ss = m.get_world_3d().direct_space_state; continue
 	print("%s : %d chutes" % [nom, fait])
 	_ecrit("coincé", coinces, 1, 1.5)
+
+# --- les sauts sont-ils confortables ? chaque parcours est joué par neuf joueurs différents : l'un saute trop tôt, l'autre trop tard,
+# un autre court moins vite ou vise un peu à côté. Aucun ne corrige finement en l'air.  (--sauts <lieu> [parcours...])
+func sauts(monde, nom: String, essais, seuls: Array) -> void:
+	m = monde; h = m.heros
+	ss = m.get_world_3d().direct_space_state
+	var c: Dictionary = m.infos.get("chemins", {}).duplicate()
+	if m.infos.has("chemin"): c["montée"] = m.infos["chemin"]
+	for k in c:
+		if not seuls.is_empty() and not seuls.has(k): continue
+		if c[k].is_empty() or not c[k][0] is Array or c[k][0].size() < 3: continue
+		var pts: Array = c[k].map(func(q): return Vector3(q[0], q[1], q[2]))
+		print("== ", k)
+		for i in pts.size() - 1:
+			if c[k][i + 1].size() > 3 and int(c[k][i + 1][3]) == 0: continue      # (on y va en marchant)
+			var a := _pose_sur(pts[i]); var b := _pose_sur(pts[i + 1])
+			var d := Vector2(b.x - a.x, b.z - a.z).length()
+			var dy := b.y - a.y
+			if absf(a.y - pts[i].y) > 0.6 or absf(b.y - pts[i + 1].y) > 0.6: print("   %2d  %s : pas de sol ici (%.1f, %.1f)" % [i, pts[i + 1].snapped(Vector3.ONE * 0.1), a.y - pts[i].y, b.y - pts[i + 1].y]); continue
+			if d > 13.0 or dy > 4.4: print("   %2d  %s : %.1f m, monte de %.1f (un autre geste)" % [i, b.snapped(Vector3.ONE * 0.1), d, dy]); continue
+			var reussi := 0; var tete := 0; var n := 0
+			for v in 9:
+				n += 1
+				if await _essaie(a, b, [0.0, 0.35, 0.8, 0.0, 0.5, 0.0, 0.5, 0.2, 0.2][v], [1.0, 1.0, 1.0, 0.8, 0.8, 1.0, 1.0, 1.0, 1.0][v], [0, 0, 0, 0, 0, 0.45, -0.45, 0.25, -0.25][v], essais): reussi += 1
+				if h.cognes.size() > 0: tete += 1; h.cognes = []
+			print("  %s%2d  %s : %.1f m, monte de %.1f : %d / %d%s" % ["  " if reussi >= 7 and tete < 3 else "! ", i, b.snapped(Vector3.ONE * 0.1), d, dy, reussi, n, "  tête x%d" % tete if tete else ""])
+
+func _pose_sur(p: Vector3) -> Vector3:
+	var r := _rayon(p + Vector3.UP * 1.0, p - Vector3.UP * 3.0, 1, false)
+	return r.position if not r.is_empty() else p - Vector3.UP * 9.0
+
+var _ou_saut := Vector3.ZERO
+func _essaie(a: Vector3, b: Vector3, tot: float, force: float, cote: float, essais) -> bool:
+	var u := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+	var l := Vector3(u.z, 0, -u.x)
+	var de := a
+	for k in 6:                                              # il prend un peu d'élan, si la place le permet
+		var q := a - u * (2.4 - 0.4 * k)
+		var r := _rayon(q + Vector3.UP * 0.9, q - Vector3.UP * 0.6, 1, false)
+		if not r.is_empty() and absf(r.position.y - a.y) < 0.4 and _libre(r.position + Vector3.UP * 0.08) and _rayon(q + Vector3.UP * 0.9, a + Vector3.UP * 0.9, 1).is_empty(): de = r.position; break
+	h.remplir(); h.invincible = 9.0
+	h.placer(de + Vector3.UP * 0.05, atan2(u.x, u.z))
+	h.cognes = []
+	essais.va(Vector3.ZERO)
+	await essais.images(8)
+	var but := b + l * cote
+	var saute := false
+	var depuis := 0
+	var d3 := Vector2(b.x - a.x, b.z - a.z).length()
+	for k in 200:
+		var f := Vector3(but.x - h.global_position.x, 0, but.z - h.global_position.z)
+		if not saute:
+			essais.va(f.normalized() * force)
+			var devant: Vector3 = h.global_position + u * (0.30 + tot)
+			var r := _rayon(devant + Vector3.UP * 0.5, devant - Vector3.UP * 0.7, 1, false)
+			if r.is_empty() or r.position.y > h.global_position.y + 0.5 or f.length() < 2.0 or h.is_on_wall() and k > 10: saute = true; _ou_saut = h.global_position; Input.action_press("saut")
+		else:
+			essais.va((f * 0.8).limit_length(force) if f.length() < 1.3 else f.normalized() * force)      # il lâche le stick en arrivant dessus
+			depuis += 1
+			if depuis == (60 if d3 > 3.7 or b.y - a.y > 1.1 else 9): Input.action_release("saut")      # tout près : un petit saut suffit
+		await essais.images(1)
+		if depuis > 6 and h.etat == Heros.E.SOL: break
+		if h.etat == Heros.E.CORNICHE: break
+		if h.global_position.y < minf(a.y, b.y) - 3.0: break
+	Input.action_release("saut")
+	essais.va(Vector3.ZERO)
+	if h.etat == Heros.E.CORNICHE:
+		await essais.images(12); await essais.tape("saut"); await essais.images(30)
+	await essais.images(4)
+	if OS.get_cmdline_user_args().has("--detail"): print("        élan %.1f, saute à %s, arrive %s (but %s) figure %s état %d, monte à %.1f" % [Vector2(de.x - a.x, de.z - a.z).length(), _ou_saut.snapped(Vector3.ONE * 0.1), h.global_position.snapped(Vector3.ONE * 0.1), b.snapped(Vector3.ONE * 0.1), h.figure, h.etat, h.haut_max - a.y])
+	return absf(h.global_position.y - b.y) < 0.6 and Vector2(h.global_position.x - b.x, h.global_position.z - b.z).length() < 3.0 and h.etat == Heros.E.SOL

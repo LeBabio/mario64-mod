@@ -6,36 +6,39 @@ extends CharacterBody3D
 signal impact(point: Vector3)          # une attaque au sol a touché le sol
 
 # --- au sol
-const V_MAX := 9.6
-const ACC_LENT := 42.0                 # départ : vif
-const ACC_VITE := 10.0                 # près de la vitesse maximale : plus doux
-const FREIN := 34.0
-const TOURNE_LENT := 15.0              # rad/s à l'arrêt
-const TOURNE_VITE := 6.0               # rad/s à pleine vitesse
-# --- sauts (vitesses de départ) : 1er ~2,6 m, double ~3,7 m, triple ~6,2 m
-const SAUT_1 := 14.0
-const SAUT_2 := 16.8
-const SAUT_3 := 21.6
-const SAUT_ARRIERE := 20.4
-const SAUT_COTE := 19.6
-const SAUT_LONG := 10.4
-const SAUT_MUR := 17.2
-const SAUT_PILON := 20.6               # juste après une attaque au sol
-const V_LONG := 13.5
-const V_MUR := 8.8
+const V_MAX := 7.4
+const ACC_LENT := 25.0                 # départ : un tiers de seconde pour se lancer
+const ACC_VITE := 9.0                  # près de la vitesse maximale : plus doux
+const FREIN := 27.0
+const TOURNE_LENT := 11.0              # rad/s à l'arrêt
+const TOURNE_VITE := 5.2               # rad/s à pleine vitesse
+# --- sauts (vitesses de départ) : 1er ~2,3 m et 5 m de long ; double ~3,2 m ; triple ~4,9 m
+const SAUT_1 := 11.8
+const SAUT_2 := 13.9
+const SAUT_3 := 17.2
+const SAUT_ARRIERE := 16.4
+const SAUT_COTE := 15.6
+const SAUT_LONG := 9.4
+const SAUT_MUR := 15.4
+const SAUT_PILON := 16.4               # juste après une attaque au sol
+const BONUS_COURSE := 0.05             # courir fait sauter un peu plus haut
+const V_LONG := 10.6                   # ~10 m, une compétence qui se débloque (Jeu.geste)
+const V_MUR := 7.4
 # --- en l'air
-const G_MONTE := 37.5
-const G_LACHE := 78.0                  # bouton relâché en montant : saut plus court
-const G_TOMBE := 44.0
-const G_LONG := 24.0
-const CHUTE_MAX := 34.0
-const ACC_AIR := 23.0
-const REBOND_VERT := 19.0               # sur un tapis de feuilles ; plus haut si on tient le saut, encore plus après une attaque au sol
-const REBOND_VERT_HAUT := 26.5          # ~9,4 m
-const REBOND_VERT_PILON := 30.0         # ~12 m
+const G_MONTE := 30.0
+const G_LACHE := 62.0                  # bouton relâché en montant : saut plus court
+const G_TOMBE := 35.0
+const G_LONG := 20.0
+const CHUTE_MAX := 28.0
+const ACC_AIR := 17.0                   # en l'air, le stick donne la vitesse voulue : à moitié poussé, on retombe plus près
+const FREIN_AIR := 24.0
+const LACHE_AIR := 9.0                 # stick lâché
+const REBOND_VERT := 17.0               # sur un tapis de feuilles ; plus haut si on tient le saut, encore plus après une attaque au sol
+const REBOND_VERT_HAUT := 23.8          # ~9,4 m
+const REBOND_VERT_PILON := 27.0         # ~12 m
 const PLANE_CHUTE := 2.6                # accroché à Plume : on descend tout doucement
-const PLANE_V := 9.0
-const OMBRE_V := 8.4                    # couché dans son ombre : il file sous les rideaux et à travers les grilles
+const PLANE_V := 8.2
+const OMBRE_V := 7.8                    # couché dans son ombre : il file sous les rideaux et à travers les grilles
 const COUT_OMBRE := 0.35               # peinture par mètre
 const GLISSE_MUR := 4.5                # vitesse de chute, collé contre un mur
 # --- tolérances
@@ -97,12 +100,13 @@ var _depart := Vector3.ZERO
 var _sur := Vector3.ZERO               # dernier endroit sûr
 var _t_sur := 0.0
 var _pas := 0.0
+var cognes := []                       # (essais) où il s'est cogné la tête
 var haut_max := 0.0                    # (essais) point le plus haut du dernier saut
 
 func _ready() -> void:
 	add_to_group("heros")
 	collision_layer = 2
-	collision_mask = 9                          # (8 : les rideaux et les grilles, que son ombre traverse)
+	collision_mask = 25                         # (8 : les rideaux et les grilles, que son ombre traverse ; 16 : les poteaux, que la caméra ignore)
 	floor_max_angle = deg_to_rad(51)            # (les toits à deux pentes se grimpent)
 	floor_snap_length = 0.45
 	safe_margin = 0.02
@@ -239,7 +243,7 @@ func _physics_process(dt: float) -> void:
 	_mur_t = maxf(0.0, _mur_t - dt)
 	_raide = maxf(0.0, _raide - dt)
 	_passe = maxf(0.0, _passe - dt)
-	collision_mask = 1 if etat == E.OMBRE or _passe > 0.0 else 9
+	collision_mask = 17 if etat == E.OMBRE or _passe > 0.0 else 25
 	var dir := _voulu()
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
 	if eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE]:       # (en train de sauter hors de l'eau : on le laisse partir)
@@ -279,6 +283,10 @@ func _physics_process(dt: float) -> void:
 func _avance(vel: Vector3) -> void:
 	velocity = vel
 	move_and_slide()
+	if etat == E.SOL and is_on_floor() and get_slide_collision_count() > 0:
+		for i in get_slide_collision_count():
+			var bord := get_slide_collision(i).get_collider()
+			if bord is Mobile: bord.tient(self); break
 
 # ------------------------------------------------------------------- au sol
 func _sol(dt: float, dir: Vector3) -> void:
@@ -289,14 +297,14 @@ func _sol(dt: float, dir: Vector3) -> void:
 	_glisse_bleu = move_toward(_glisse_bleu, 1.0 if niveau and niveau.trace.ici(global_position) == "bleu" else 0.0, dt * (6.0 if v > 1.0 else 9.0))
 	if derape > 0.0:
 		derape -= dt
-		v = move_toward(v, 0.0, 46.0 * dt)
+		v = move_toward(v, 0.0, 34.0 * dt)
 		if v < 0.6:
 			derape = 0.0
 			if m > 0.1: cap = atan2(dir.x, dir.z); v = 2.5
 	elif m > 0.05:
 		var voulu := atan2(dir.x, dir.z)
 		var ecart := angle_difference(cap, voulu)
-		if v > 5.5 and absf(ecart) > 2.1:
+		if v > 4.6 and absf(ecart) > 2.1:
 			derape = 0.35
 			Jeu.son("pas", 0.7, 1.5)
 		else:
@@ -311,21 +319,21 @@ func _sol(dt: float, dir: Vector3) -> void:
 		if derape > 0.0:
 			derape = 0.0
 			cap = wrapf(cap + PI, -PI, PI)
-			_saute(SAUT_COTE, avant() * 5.5, "cote", false)
+			_saute(SAUT_COTE, avant() * 4.6, "cote", false)
 			Jeu.son("saut2")
 		else:
 			rang = rang + 1 if t_sol < ENCHAINE and rang > 0 else 1
-			if rang == 3 and v < 5.5: rang = 1
+			if rang == 3 and (v < 4.4 or not Jeu.geste("triple")): rang = 1
 			if rang > 3: rang = 1
-			_saute([SAUT_1, SAUT_2, SAUT_3][rang - 1] + v * 0.1, avant() * v, ["saut", "double", "triple"][rang - 1], true)
+			_saute([SAUT_1, SAUT_2, SAUT_3][rang - 1] + v * BONUS_COURSE, avant() * v, ["saut", "double", "triple"][rang - 1], true)
 			Jeu.son(["saut", "saut2", "saut3"][rang - 1])
 		return
 	if _appui("bas") or (_tenu("bas") and t > 0.1 and m < 0.1):
 		_va(E.BAS)
 		return
 	if _appui("coup"):
-		if v > 7.2:
-			_saute(7.0, avant() * minf(v + 4.0, 14.5), "", false)
+		if v > 5.6:
+			_saute(6.0, avant() * minf(v + 3.2, 11.5), "", false)
 			_va(E.PLONGEON)
 			Jeu.son("elan")
 			return
@@ -334,7 +342,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 	_pas += v * dt
 	if _pas > 1.9:
 		_pas = 0.0
-		if v > 7.5: Formes.particules(get_parent(), global_position - avant() * 0.3, Color(0.96, 0.92, 0.84), 2, 1.6, 0.08, 0.3)
+		if v > 6.0: Formes.particules(get_parent(), global_position - avant() * 0.3, Color(0.96, 0.92, 0.84), 2, 1.6, 0.08, 0.3)
 		Jeu.son(niveau.pas_sous(global_position) if niveau else "pas", randf_range(0.9, 1.1), 0.6)
 	_monter_marche(dt)
 	_avance(avant() * v + Vector3(0, -2.0, 0))
@@ -382,8 +390,8 @@ func _saute(vitesse: float, h: Vector3, nom: String, coupable: bool) -> void:
 	if nom != "": Formes.particules(get_parent(), global_position, Color(0.98, 0.95, 0.88), 5, 2.5, 0.09, 0.35)
 
 func _bas(dt: float, dir: Vector3) -> void:
-	v = move_toward(v, 0.0, 13.0 * dt)
-	if t > 0.2 and v < 4.5 and ombre_possible():
+	v = move_toward(v, 0.0, 10.0 * dt)
+	if t > 0.2 and v < 4.0 and ombre_possible():
 		_ombre_debut()
 		return
 	if dir.length() > 0.3 and v < 1.6:
@@ -391,11 +399,14 @@ func _bas(dt: float, dir: Vector3) -> void:
 		v = 1.6
 	if _tampon > 0.0:
 		rang = 0
-		if v > 3.5:
-			_saute(SAUT_LONG, avant() * clampf(v * 1.55, 10.5, V_LONG), "long", false)
+		if v > 3.0 and Jeu.geste("long"):
+			_saute(SAUT_LONG, avant() * clampf(v * 1.5, 8.4, V_LONG), "long", false)
 			Jeu.son("saut2", 0.9)
+		elif v > 3.0:                                         # pas encore appris : un petit saut
+			_saute(SAUT_1, avant() * v, "saut", true)
+			Jeu.son("saut")
 		else:
-			_saute(SAUT_ARRIERE, -avant() * 3.2, "arriere", false)
+			_saute(SAUT_ARRIERE, -avant() * 2.8, "arriere", false)
 			Jeu.son("saut3", 0.9)
 		return
 	_avance(avant() * v + Vector3(0, -2.0, 0))
@@ -434,7 +445,7 @@ func debout_possible() -> bool:
 	f.radius = 0.30; f.height = 1.36
 	q.shape = f
 	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 0.84)
-	q.collision_mask = 9
+	q.collision_mask = 25
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 func _ombre(dt: float, dir: Vector3) -> void:
@@ -465,23 +476,29 @@ func _ombre(dt: float, dir: Vector3) -> void:
 # ------------------------------------------------------------------- en l'air
 func _air(dt: float, dir: Vector3) -> void:
 	_coyote = maxf(0.0, _coyote - dt)
-	if _tampon > 0.0 and _coyote > 0.0 and _tenu("bas") and v > 3.5:      # le saut en longueur aussi a droit au dernier instant
+	if _tampon > 0.0 and _coyote > 0.0 and _tenu("bas") and v > 3.0 and Jeu.geste("long"):      # le saut en longueur aussi a droit au dernier instant
 		rang = 0
 		cap = atan2(vh.x, vh.z)
-		_saute(SAUT_LONG, avant() * clampf(v * 1.55, 10.5, V_LONG), "long", false)
+		_saute(SAUT_LONG, avant() * clampf(v * 1.5, 8.4, V_LONG), "long", false)
 		Jeu.son("saut2", 0.9)
 		return
 	if _tampon > 0.0 and _coyote > 0.0:
 		rang = 1
-		_saute(SAUT_1 + v * 0.1, vh, "saut", true)
+		_saute(SAUT_1 + v * BONUS_COURSE, vh, "saut", true)
 		Jeu.son("saut")
 		return
 	var long := figure == "long"
 	# contrôle : on pousse la vitesse vers la direction voulue
 	var maxi := maxf(V_MAX, vh.length())
 	var acc := ACC_AIR * (0.35 if long else 1.0) * (0.12 if _raide > 0.0 else 1.0)
-	if dir.length() > 0.05: vh = (vh + dir * acc * dt).limit_length(maxi)
-	else: vh = vh.move_toward(Vector3.ZERO, (3.0 if long else 7.0) * dt)
+	if long:
+		if dir.length() > 0.05: vh = (vh + dir * acc * dt).limit_length(maxi)
+		else: vh = vh.move_toward(Vector3.ZERO, 3.0 * dt)
+	elif dir.length() > 0.05:
+		var voulu := dir * maxi
+		if voulu.length() < vh.length() - 0.1 or vh.dot(dir) < 0.0: acc *= FREIN_AIR / ACC_AIR
+		vh = vh.move_toward(voulu, acc * dt)
+	else: vh = vh.move_toward(Vector3.ZERO, LACHE_AIR * (0.3 if _raide > 0.0 else 1.0) * dt)
 	if figure in ["saut", "double", "tombe", "mur", "roulade", "haut"] and _raide <= 0.0 and dir.length() > 0.2:
 		cap = rotate_toward(cap, atan2(dir.x, dir.z), 6.0 * dt)
 	var g := G_LONG if long else (G_TOMBE if vy < 0 else (G_LACHE if _coupable and not _tenu("saut") else G_MONTE))
@@ -505,16 +522,18 @@ func _air(dt: float, dir: Vector3) -> void:
 		return
 	if _appui("coup"):
 		if dir.length() > 0.2: cap = atan2(dir.x, dir.z)
-		vh = avant() * clampf(vh.length() + 3.5, 10.0, 14.5)
-		vy = maxf(vy, 4.5)
+		vh = avant() * clampf(vh.length() + 2.8, 8.0, 11.5)
+		vy = maxf(vy, 4.0)
 		_va(E.PLONGEON)
 		Jeu.son("elan")
 		return
-	if vy < 9.0 and dir.length() > 0.2 and _sur_lierre(dir): return
+	if vy < 7.5 and dir.length() > 0.2 and _sur_lierre(dir): return
 	_planer(dt, dir)
 	var avant_choc := vh
 	_avance(vh + Vector3(0, vy, 0))
-	if vy > 0 and is_on_ceiling(): vy = 0.0
+	if vy > 0 and is_on_ceiling():
+		if Jeu.essais and vy > 3.0: cognes.append("%.1f, %.1f, %.1f" % [global_position.x, global_position.y, global_position.z])
+		vy = 0.0
 	if is_on_floor():
 		_atterrit()
 		return
@@ -609,7 +628,7 @@ func _atterrit() -> void:
 	if vy < -5.0 and not _tenu("bas") and niveau and niveau.trace.ici(global_position) == "vert":
 		rebondir(REBOND_VERT_HAUT if _tenu("saut") else REBOND_VERT)
 		return
-	var dure := vy < -20.0
+	var dure := vy < -17.0
 	v = maxf(0.0, vh.dot(avant()))
 	if figure in ["arriere", "cote", "triple", "long", "haut"]: rang = 0
 	if figure in ["arriere"]: v = 0.0
@@ -625,7 +644,7 @@ func _atterrit() -> void:
 	_va(E.SOL)
 
 func _plongeon(dt: float, dir: Vector3) -> void:
-	vy = maxf(vy - 36.0 * dt, -CHUTE_MAX)
+	vy = maxf(vy - 30.0 * dt, -CHUTE_MAX)
 	vh = vh.rotated(Vector3.UP, clampf(angle_difference(atan2(vh.x, vh.z), atan2(dir.x, dir.z)), -1, 1) * 1.6 * dt if dir.length() > 0.3 else 0.0)
 	cap = atan2(vh.x, vh.z)
 	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.5, 1.25, "plongeon")
@@ -645,7 +664,7 @@ func _glisse(dt: float, dir: Vector3) -> void:
 	if dir.length() > 0.3: cap = rotate_toward(cap, atan2(dir.x, dir.z), 1.4 * dt)
 	if _tampon > 0.0 or _appui("coup"):
 		rang = 0
-		_saute(11.0, avant() * maxf(v, 5.0), "roulade", false)
+		_saute(9.6, avant() * maxf(v, 4.4), "roulade", false)
 		Jeu.son("saut")
 		return
 	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.4, 1.0, "plongeon")
@@ -659,9 +678,9 @@ func _glisse(dt: float, dir: Vector3) -> void:
 
 func _pilon(dt: float) -> void:
 	if t < 0.24: vy = 2.2 * (1.0 - t / 0.24)
-	else: vy = -36.0
+	else: vy = -30.0
 	if t > 0.24 and _appui("coup"):                 # on en sort par un plongeon
-		vh = avant() * 9.0; vy = 5.0
+		vh = avant() * 7.6; vy = 4.4
 		_va(E.PLONGEON)
 		return
 	_avance(Vector3(0, vy, 0))
@@ -740,7 +759,7 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 		_va(E.AIR)
 		return
 	var prof := eau - global_position.y
-	vh = vh.move_toward(dir * 6.4, 15.0 * dt)
+	vh = vh.move_toward(dir * 5.4, 12.0 * dt)
 	if dir.length() > 0.1: cap = rotate_toward(cap, atan2(dir.x, dir.z), 6.0 * dt)
 	var cible := 0.9 if prof > 1.25 else 0.0
 	if _tenu("saut"): cible = 5.6
@@ -753,7 +772,7 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 	var surface := prof < 1.45
 	if surface and _tampon > 0.0:
 		rang = 0
-		_saute(15.6, vh, "saut", true)
+		_saute(13.6, vh, "saut", true)
 		Jeu.son("plouf", 1.3, 0.6)
 		return
 	if surface and vy > 0.0 and prof <= 1.2:
@@ -786,7 +805,7 @@ func frapper(p: Vector3, r: float, genre: String) -> void:
 		if o.global_position.distance_to(p) < r + o.rayon: o.frappe(genre, self)
 
 func rebond() -> void:                                    # sur la tête d'un ennemi
-	_saute(17.0 if _tenu("saut") else 11.5, vh, "saut", false)
+	_saute(14.4 if _tenu("saut") else 9.8, vh, "saut", false)
 	rang = 0
 
 func blesser(depuis: Vector3, force := 1) -> bool:
@@ -800,14 +819,14 @@ func blesser(depuis: Vector3, force := 1) -> bool:
 	d.y = 0
 	d = d.normalized() if d.length() > 0.05 else -avant()
 	cap = atan2(-d.x, -d.z)
-	vh = d * 7.0; vy = 8.0
+	vh = d * 5.6; vy = 7.0
 	invincible = 1.8
 	_va(E.BLESSE)
 	return true
 
 func _blesse(dt: float) -> void:
-	vy -= 36.0 * dt
-	vh = vh.move_toward(Vector3.ZERO, 7.0 * dt)
+	vy -= 30.0 * dt
+	vh = vh.move_toward(Vector3.ZERO, 5.5 * dt)
 	_avance(vh + Vector3(0, vy, 0))
 	if t > 0.25 and is_on_floor() or t > 1.5:
 		if vie <= 0: niveau.recommencer()

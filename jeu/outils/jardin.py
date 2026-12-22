@@ -14,9 +14,10 @@ import numpy as np
 
 import bati as B
 import bourg as BG
+import escaliers as E
 from bati import maille, plan_rond, ry
 from bourg import SORTIE, Niveau, P_, banc, dist_rue, bruit2, lisse, massif, tonneau
-from sculpture import V, anneau, boite, boudin, chemin, oeuf, tour, unir
+from sculpture import V, anneau, boite, boudin, boule, chemin, oeuf, rot, tour, unir
 
 D = 50.0
 ETANG = (-19.0, 20.5)
@@ -103,7 +104,7 @@ def solide(tex, c, f, lo, hi, pas, faces, gros=None):
 def cheminee():
     """Deux vieilles tours de guet, juste assez proches pour rebondir de l'une à l'autre."""
     P, S = [], []
-    for (cx, top) in ((-3.4, 11.8), (3.4, 14.2)):
+    for (cx, top) in ((-3.4, 11.8), (3.4, 13.4)):
         pl = plan_rond(1.6, 2.6, 0.8)
         f = lambda p: np.maximum(pl(p[:, 0] - cx, p[:, 2]), np.maximum(p[:, 1] - top + 0.3, -1.5 - p[:, 1]))
         a = solide("pierre", "e6d3ae", f, (cx - 1.9, -1.5, -2.9), (cx + 1.9, top, 2.9), 0.16, 1500)
@@ -120,33 +121,57 @@ def cheminee():
     return P + [a[0]], S + [a[1]]
 
 
-PALIERS = [1.2, 3.3, 5.6, 7.9, 10.2, 12.4]
+TOUR = (-29.0, -13.0)
+CHEMIN_TOUR = []                         # (angle, hauteur, saut ?) : la montée, pour les essais
 
 
 def tour_du_vent():
-    f = tour([(-2, 3.95), (0, 3.85), (0.9, 3.4), (7, 3.2), (13.6, 3.2), (14.25, 3.85), (15.0, 3.9)])
+    """La tour du vent : un escalier de bois en fait le tour. Il a perdu des morceaux, il faut sauter ; il y a toujours la place."""
+    f = tour([(-2, 3.95), (0, 3.85), (0.9, 3.4), (7, 3.2), (13.9, 3.15), (14.3, 3.38), (15.0, 3.40)])
     a = solide("pierre", "f0dfbd", f, (-4.3, -2, -4.3), (4.3, 15.2, 4.3), 0.17, 2600)
     P, S = [a[0]], [a[1]]
-    for (y, r) in ((1.0, 3.42), (13.5, 3.25)):
+    for (y, r) in ((1.0, 3.42), (8.0, 3.2), (13.6, 3.2)):
         P.append(P_("uni", "d98f62", anneau((0, y, 0), r, 0.16), (-4, y - 0.3, -4), (4, y + 0.3, 4), 0.10, 900))
-    P.append(P_("uni", "f9efdb", anneau((0, 14.88, 0), 3.86, 0.14), (-4.2, 14.6, -4.2), (4.2, 15.1, 4.2), 0.09, 1100))
-    pal = lambda p: B.smax(np.hypot(p[:, 0], p[:, 2]) - 1.65, np.abs(p[:, 1] + 0.18) - 0.18, 0.08)
-    K = solide("bois", "b9794a", pal, (-1.8, -0.5, -1.8), (1.8, 0.1, 1.8), 0.08, 700, 0.14)
-    bras = P_("bois", "8a5233", unir(boudin((-2.2, -1.5, 0), (0.2, -0.35, 0), 0.13), boudin((-2.0, -0.3, 0), (0.6, -0.3, 0), 0.12)), (-2.5, -1.8, -0.3), (0.9, 0, 0.3), 0.07, 300)
-    for k, y in enumerate(PALIERS):
-        a = math.radians(80 - 58 * k)
-        p = V(5.2 * math.cos(a), y, 5.2 * math.sin(a))
-        P += [K[0].place(p), bras.place(p, ry(-math.degrees(a)))]
-        S.append((K[1][0] + p, K[1][1], K[1][2]))
-        b = 80 - 58 * k + 30
-        P += [q.place((3.18 * math.cos(math.radians(b)), y + 0.4, 3.18 * math.sin(math.radians(b))), ry(90 - b)) for q in B.fenetre(volets=False, fleurs=k % 2 == 0)]
+    P.append(P_("uni", "f9efdb", anneau((0, 14.86, 0), 3.36, 0.15), (-4.2, 14.6, -4.2), (4.2, 15.1, 4.2), 0.09, 1100))
+    r0, r1, R = 3.36, 5.7, dict(main="d98f62", mur=3.2)
+    C = CHEMIN_TOUR
+    C.clear()
+    E.colimacon(P, S, 4, 150, 0.0, 4.5, r0, r1, trous=(10, 9), **R)
+    C += [(8, 0.1, 0), (60, 1.7, 0), (110, 3.3, 0), (145, 4.35, 0)]
+    E.colimacon(P, S, 176, 254, 4.95, 7.3, r0, r1, trous=(9, 9), **R)
+    C += [(182, 5.1, 1), (215, 6.1, 0), (249, 7.15, 0)]
+    for (q, y) in ((282, 7.75), (308, 8.35)):                # deux planches qui tiennent encore
+        E.palier(P, S, q - 9.5, q + 9.5, y, r0 + 0.1, r1, mur=3.2)
+        C.append((q, y, 1))
+    E.colimacon(P, S, 330, 424, 8.8, 11.7, r0, r1, trous=(9, 9), **R)
+    C += [(336, 8.95, 1), (380, 10.3, 0), (419, 11.55, 0)]
+    E.palier(P, S, 446, 500, 12.25, r0, r1 + 0.5, mur=3.15)
+    C += [(454, 12.25, 1), (480, 12.25, 0)]
+    E.palier(P, S, 516, 552, 13.4, r0, r1 + 0.2, mur=3.15)
+    C += [(530, 13.4, 1)]
+    for (b, y) in ((20, 5.6), (75, 7.4), (130, 9.4), (232, 10.4), (300, 3.2), (345, 5.4), (180, 2.0), (262, 12.0), (40, 12.6)):
+        P += [q.place((3.2 * math.sin(math.radians(b)), y, 3.2 * math.cos(math.radians(b))), ry(b)) for q in B.fenetre(volets=False, fleurs=y < 6)]
+    P += [q.place((3.36 * math.sin(math.radians(318)), 0, 3.36 * math.cos(math.radians(318))), ry(318)) for q in B.porte(l=1.15, h=2.1)]
+    mat = unir(boudin((0, 15, 0), (0, 19.2, 0), 0.13), boule((0, 19.3, 0), 0.22))      # le mât de l'hélice, au bord
+    P.append(P_("bois", "8a5233", mat, (-0.4, 14.8, -0.4), (0.4, 19.7, 0.4), 0.08, 300).place((-2.3, 0, -1.2)))
+    S.append(maille(lambda p: mat(p - V(-2.3, 0, -1.2)), (-2.8, 14.8, -1.7), (-1.8, 19.7, -0.7), 0.1, 160))
     return P, S
 
 
-def colonne(h, r=1.45):
+def helice():
+    """Elle tourne en haut de la tour du vent (axe : z)."""
+    P = [P_("uni", "f2c43c", oeuf((0, 0, 0), (0.3, 0.3, 0.36)), (-0.4, -0.4, -0.5), (0.4, 0.4, 0.5), 0.06, 260)]
+    pale = lambda p: B.smax(B.smax(np.abs(p[:, 0] - 0.34 * np.clip(p[:, 1] / 2.0, 0, 1)) - 0.12 - 0.40 * np.clip(p[:, 1] / 2.0, 0, 1), np.maximum(p[:, 1] - 2.0, 0.2 - p[:, 1]), 0.2), np.abs(p[:, 2] - 0.18 * p[:, 0]) - 0.04, 0.03)
+    for i, c in enumerate(("e8566c", "f7ecd6", "4f8fc8", "f7ecd6")):
+        k = P_("uni", c, pale, (-0.8, 0, -0.4), (1.1, 2.3, 0.4), 0.05, 420)
+        P.append(k.place((0, 0, 0), rot(0, 0, 90 * i)))
+    return P, []
+
+
+def colonne(h, r=1.65):
     f = tour([(-3, r + 0.15), (0.3, r + 0.12), (0.6, r - 0.3), (h - 0.9, r - 0.38), (h - 0.5, r - 0.05), (h, r)])
-    a = solide("pierre", "e6d3ae", f, (-1.9, -1.5, -1.9), (1.9, h + 0.2, 1.9), 0.13, 1100)
-    b = P_("uni", "f9efdb", anneau((0, h - 0.17, 0), r - 0.03, 0.13), (-1.8, h - 0.4, -1.8), (1.8, h + 0.1, 1.8), 0.08, 500)
+    a = solide("pierre", "e6d3ae", f, (-2.1, -1.5, -2.1), (2.1, h + 0.2, 2.1), 0.13, 1100)
+    b = P_("uni", "f9efdb", anneau((0, h - 0.17, 0), r - 0.03, 0.13), (-2.0, h - 0.4, -2.0), (2.0, h + 0.1, 2.0), 0.08, 500)
     return [a[0], b], [a[1]]
 
 
@@ -185,6 +210,10 @@ def arche_noyee():
     return [a[0]], [a[1]]
 
 
+ILOTS = ((39, 30, 0.6, 2.6), (45.1, 35.5, 0.9, 2.4), (51.4, 41.3, 1.4, 2.4), (58.8, 47.8, 1.9, 3.3), (69.0, 56.6, 1.7, 2.6))      # (le dernier : avec le grand élan)
+COLONNES = ((20.5, -20, 1.9), (20.5, -24.6, 3.8), (24.2, -28.0, 6.0), (28.8, -25.6, 8.4))
+
+
 def jardin(peindre):
     N = Niveau()
     surf, coll = ile(N)
@@ -203,15 +232,16 @@ def jardin(peindre):
     pose("tourelle", B.maison(a=2.1, b=2.1, h=5.4, ht=4.0, toit="cone", etages=2, mur="f4c4a2", tuile="6f7fc0", volet="5a78b8", fleur="e8566c", chem=None, graine=4), 10.3, -31.6, 0, 0.0, 2.9)
     pose("estrade", estrade(), -6.5, -26.25, 0, 0.0, 3.6)
     pose("cheminee", cheminee(), 29, -9, 0, 0.0, 5.0)
-    pose("tour", tour_du_vent(), -29, -13, 0, 0.0, 4.4)
+    pose("tour", tour_du_vent(), *TOUR, 0, 0.0, 6.2)
+    N.bati("helice", *helice(), (TOUR[0] - 2.3, 19.0, TOUR[1] - 0.75), 0, mobile=dict(type="tour", vit=1.5, axe="z"))
     pose("arche", arche_noyee(), *ETANG, 0, 0.0)
     pose("ponton", ponton(), -9.0, 20.5, 0, 0.0)
-    for i, (x, z, y, r) in enumerate(((39, 30, 0.6, 2.6), (49, 39, 0.9, 2.3), (58.5, 48, 1.2, 2.3), (69, 56, 1.6, 3.3))):
+    for i, (x, z, y, r) in enumerate(ILOTS):
         pose("ilot%d" % i, ilot(r), x, z, 40 * i, y)
     for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0)):
         x = 16.3 + 2.6 * k
         pose("terrasse%d" % k, terrasse(y, k), x, 8.5, 0, 0.0, 2.3)
-    for (x, z, y) in ((30, -24, 11.8), (25.5, -28, 8.6), (20.5, -25, 5.6), (20.5, -20, 2.8)):
+    for (x, z, y) in COLONNES:
         pose("colonne", colonne(y), x, z, 0, 0.0, 1.9)
     for i, (x, z, a) in enumerate(((7.0, 3.6, 243), (-7.0, 3.6, 117), (-5.2, -5.6, 43))):
         pose("banc", banc(), x, z, a, 0.0)
@@ -226,7 +256,7 @@ def jardin(peindre):
     pose("ilot_haut", ilot(3.0), 49.0, -33.0, 20, 15.5)
 
     # puis avec le violet : de la tour du vent, un chemin d'ombres jusqu'à une île qu'on voyait sans pouvoir y aller
-    ile_o = (-3.0, 21.0, 11.0)
+    ile_o = (-57.0, 20.0, -27.0)
     pose("ilot_ombre", ilot(2.8), ile_o[0], ile_o[2], 70, ile_o[1])
 
     sans.append((35.0, -20.0, 3.0))
@@ -238,12 +268,12 @@ def jardin(peindre):
     ob("chevalet", -6.5, 0.0, -26.5, sauf="nuit")
     ob("pantin", -5.4, 0.25, -24.3, angle=205, qui="garance", sauf="nuit")
     ob("pot", 29.3, 6.02, 8.5, couleur="rouge", si="mission", sauf="pot_rouge")
-    ob("pot", 20.5, 5.62, -25, couleur="jaune", si="mission", sauf="pot_jaune")
+    ob("pot", 20.5, 3.82, -24.6, couleur="jaune", si="mission", sauf="pot_jaune")
     ob("pot", -19, H(-19, 23.5), 23.5, couleur="bleu", si="mission", sauf="pot_bleu")
     ob("eclat", -29, 16.4, -13, id=0, nom="Le haut de la tour", si="nuit")
-    ob("eclat", 32.4, 15.6, -9, id=1, nom="La cheminée aux deux murs", si="nuit")
+    ob("eclat", 32.4, 14.8, -9, id=1, nom="La cheminée aux deux murs", si="nuit")
     ob("eclat", *(ETANG[0], -4.5, ETANG[1]), id=2, nom="Le fond de l'étang", si="nuit")
-    ob("eclat", 69, 3.2, 56, id=3, nom="Les îlots du vide", si="nuit")
+    ob("eclat", 58.8, 3.5, 47.8, id=3, nom="Les îlots du vide", si="nuit")
     ob("eclat", 0, 1.7, 0, id=4, nom="Les huit gouttes vermillon", condition="vermillon", si="nuit")
     c, q = math.cos(math.radians(100)), math.sin(math.radians(100))
     ob("lierre", -36.0 + 0.05 * q, 0.0, 15.5 + 0.05 * c, id=0, l=4.4, h=9.0, angle=100, si="nuit")
@@ -260,18 +290,17 @@ def jardin(peindre):
     chemins_ombres = [[round(c, 3) for c in p] for p in om + [ile_o]]
     for k in range(4):
         ob("goutte", 29, 2.2 + 2.3 * k, -9)
-    for k in (1, 3, 5):
-        a = math.radians(80 - 58 * k)
-        ob("goutte", -29 + 5.2 * math.cos(a), PALIERS[k] + 0.6, -13 + 5.2 * math.sin(a))
+    for (a, y, _) in [CHEMIN_TOUR[i] for i in (1, 2, 5, 7, 8, 10, 13)]:
+        ob("goutte", TOUR[0] + 4.6 * math.sin(math.radians(a)), y + 0.7, TOUR[1] + 4.6 * math.cos(math.radians(a)))
     for k in range(6):
         a = k * math.pi / 3
         ob("goutte", ETANG[0] + 4.2 * math.cos(a), -3.3, ETANG[1] + 4.2 * math.sin(a))
-    for (x, z, y) in ((39, 30, 0.6), (49, 39, 0.9), (58.5, 48, 1.2), (69, 56, 1.6)):
+    for (x, z, y, _) in ILOTS[:4]:
         ob("goutte", x, y + 0.6, z)
     for k in range(5):
         ob("goutte", 0, 0.7, 9 + 2.3 * k)
         ob("goutte", -9.5 - 2.6 * k, H(-9.5 - 2.6 * k, -9.2) + 0.6, -9.2)
-    for (x, y, z) in ((5.2, 8.6, -31), (30, 6.8, 8.5), (-24.2, H(-24.2, -17.8) + 0.6, -17.8), (-23.5, -3.0, 17), (21, H(21, 25) + 0.9, 25), (-6.5, 0.8, -33.5), (30, 12.4, -24), (-13, H(-13, 10) + 0.9, 10)):
+    for (x, y, z) in ((5.2, 8.6, -31), (30, 6.8, 8.5), (-24.2, H(-24.2, -17.8) + 0.6, -17.8), (-23.5, -3.0, 17), (21, H(21, 25) + 0.9, 25), (-6.5, 0.8, -33.5), (28.8, 9.0, -25.6), (-13, H(-13, 10) + 0.9, 10)):
         ob("vermillon", x, y, z, si="nuit")
     for (x, z) in ((-15, -3), (15, -15), (9, 26), (20, 18), (-9, 27)):
         ob("tache", x, H(x, z), z, si="nuit")
@@ -291,7 +320,9 @@ def jardin(peindre):
             continue
         ob("decor", x, H(x, z) - 0.06, z, nom="buisson" if n % 3 else "rocher", taille=round(g.uniform(0.8, 1.5), 2))
         n += 1
-    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0]), chemins=dict(ombres=chemins_ombres), musique="jardin", maillages=[],
+    CH = dict(ombres=chemins_ombres, tour=[[round(TOUR[0] + 4.5 * math.sin(math.radians(a)), 3), y, round(TOUR[1] + 4.5 * math.cos(math.radians(a)), 3), q] for (a, y, q) in CHEMIN_TOUR] + [[TOUR[0], 15.0, TOUR[1], 1]],
+              ilots=[[x, y, z] for (x, z, y, _) in ILOTS], colonnes=[[x, y, z] for (x, z, y) in COLONNES], terrasses=[[16.3 + 2.6 * k, y, 8.5] for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0))])
+    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0]), chemins=CH, musique="jardin", maillages=[],
                  eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=7)
     infos["herbes"] = BG.herbes(N, sans, haut, masques, lambda x, z: np.hypot(x, z) < rebord(np.arctan2(z, x)) - 0.7, 47, 13000)
     infos |= dict(batis=N.batis, taille=N.n)

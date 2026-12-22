@@ -396,7 +396,7 @@ class Mouton extends Node3D:
 			h.vh *= 0.55
 			h.global_position.y = global_position.y + 1.25
 			h.etat = Heros.E.AIR
-			h.rebondir(float(o.get("force", 17.0)))
+			h.rebondir(float(o.get("force", 17.0)) * 0.894)
 			tasse = 1.0
 			Jeu.son("mouton", randf_range(0.9, 1.15))
 			var id := int(o["id"])
@@ -428,7 +428,7 @@ class Coussin extends Node3D:                  # un gros oreiller : il renvoie
 			h.vh *= 0.6
 			h.global_position.y = global_position.y + 1.1
 			h.etat = Heros.E.AIR
-			h.rebondir(float(o.get("force", 22.0)))
+			h.rebondir(float(o.get("force", 22.0)) * 0.894)
 			tasse = 1.0
 			Jeu.son("mouton", 0.7, 0.6)
 
