@@ -1,0 +1,170 @@
+{
+ "titre": "La Galerie",
+ "arrivee": [
+  0.0,
+  0.3,
+  17.0,
+  180
+ ],
+ "angle": 180,
+ "fond": -20,
+ "interieur": true,
+ "arrivees": {
+  "vallee": [
+   -13.8,
+   0.3,
+   -7.0,
+   90
+  ]
+ },
+ "objets": [
+  {
+   "genre": "toile",
+   "pos": [
+    -17.94,
+    0.0,
+    -7.0
+   ],
+   "angle": 90,
+   "vers": "vallee",
+   "l": 7,
+   "h": 8,
+   "centre": 7
+  },
+  {
+   "genre": "cadre",
+   "pos": [
+    -17.94,
+    0.0,
+    7.0
+   ],
+   "angle": 90,
+   "couleur": "vert",
+   "l": 7,
+   "h": 8,
+   "centre": 7,
+   "texte": "Sous le voile, ça sent la pomme et l'herbe coupée. Il attend le vert."
+  },
+  {
+   "genre": "cadre",
+   "pos": [
+    17.94,
+    0.0,
+    -7.0
+   ],
+   "angle": 270,
+   "couleur": "rouge",
+   "l": 7,
+   "h": 8,
+   "centre": 7,
+   "texte": "Celui-là est tout chaud. On entend une musique de fête, très loin. Il attend le rouge."
+  },
+  {
+   "genre": "cadre",
+   "pos": [
+    17.94,
+    0.0,
+    7.0
+   ],
+   "angle": 270,
+   "couleur": "violet",
+   "l": 7,
+   "h": 8,
+   "centre": 7,
+   "texte": "Je n'aime pas trop celui-là. On dirait qu'il nous regarde. Il attend le violet."
+  },
+  {
+   "genre": "porte",
+   "pos": [
+    0.0,
+    0.0,
+    19.88
+   ],
+   "angle": 180,
+   "vers": "bourg",
+   "taille": 1.15
+  },
+  {
+   "genre": "pantin",
+   "pos": [
+    0.0,
+    0.0,
+    -11.5
+   ],
+   "angle": 0,
+   "qui": "lilas"
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -14.0,
+    10.6,
+    -18.7
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -10.0,
+    10.6,
+    -18.7
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    10.0,
+    10.6,
+    -18.7
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    14.0,
+    10.6,
+    -18.7
+   ]
+  }
+ ],
+ "musique": "bourg",
+ "collision": {
+  "debut": 45312,
+  "sommets": 684
+ },
+ "maillages": [
+  {
+   "texture": "c_boiserie",
+   "debut": 0,
+   "sommets": 66
+  },
+  {
+   "texture": "c_marbre",
+   "debut": 2112,
+   "sommets": 12
+  },
+  {
+   "texture": "c_tapis",
+   "debut": 2496,
+   "sommets": 6
+  },
+  {
+   "texture": "pierre_blanche",
+   "debut": 2688,
+   "sommets": 474
+  },
+  {
+   "texture": "r_bois",
+   "debut": 17856,
+   "sommets": 150
+  },
+  {
+   "texture": "r_or",
+   "debut": 22656,
+   "sommets": 708
+  }
+ ],
+ "herbes": [],
+ "eclats": 0,
+ "eaux": []
+}

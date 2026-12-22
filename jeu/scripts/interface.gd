@@ -18,10 +18,17 @@ var voile: ColorRect
 var eau: ColorRect
 var bandeau: Label
 var bandeau2: Label
+var boite_nom: Label
+var nom_fond: PanelContainer
+var bandes: Array[ColorRect] = []
+var feuille: ColorRect              # une page de papier, ou le Blanc
+var feuille_texte: Label
 var _pages := []
+signal dialogue_fini
 var _lettres := 0.0
 var _t_msg := 0.0
 var _invite: Node3D
+var _verbe := "parler"
 var _t_invite := 0
 var _bat := 0.0
 var _titre_ouvert := false
@@ -47,6 +54,13 @@ func _etiquette(parent: Node, taille: int, c := PAPIER, contour := 10) -> Label:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for i in 2:                                   # les bandes des scènes
+		var b := ColorRect.new()
+		b.color = ENCRE
+		b.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(b)
+		bandes.append(b)
 	eau = ColorRect.new()
 	eau.set_anchors_preset(Control.PRESET_FULL_RECT)
 	eau.color = Color(0.05, 0.4, 0.55, 0.34)
@@ -81,8 +95,11 @@ func _ready() -> void:
 	boite.offset_bottom = -36
 	var v := VBoxContainer.new()
 	boite.add_child(v)
-	boite_texte = _etiquette(v, 25, ENCRE, 0)
-	boite_texte.custom_minimum_size = Vector2(840, 104)
+	boite_nom = _etiquette(v, 21, Color("a82c1e"), 0)
+	boite_texte = _etiquette(v, 26, ENCRE, 0)
+	boite_texte.add_theme_font_override("font", preload("res://assets/polices/patrick-hand-latin-400-normal.woff2"))
+	boite_texte.add_theme_font_size_override("font_size", 31)
+	boite_texte.custom_minimum_size = Vector2(860, 92)
 	boite_texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	boite_suite = _etiquette(v, 18, Color("a82c1e"), 0)
 	boite_suite.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -107,6 +124,18 @@ func _ready() -> void:
 	voile.material = m
 	voile.visible = false
 	add_child(voile)
+	feuille = ColorRect.new()
+	feuille.set_anchors_preset(Control.PRESET_FULL_RECT)
+	feuille.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feuille.color = Color("f6eedd")
+	feuille.visible = false
+	add_child(feuille)
+	feuille_texte = _etiquette(feuille, 44, ENCRE, 0)
+	feuille_texte.add_theme_font_override("font", preload("res://assets/polices/patrick-hand-latin-400-normal.woff2"))
+	feuille_texte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 170)
+	feuille_texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	feuille_texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	feuille_texte.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	Jeu.message.connect(dire)
 	Jeu.compte_change.connect(func(): _bat = 1.0)
 	for a in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
@@ -117,7 +146,7 @@ func _ready() -> void:
 
 # --- la palette et les compteurs
 func _dessine() -> void:
-	if monde == null or _titre_ouvert: return
+	if monde == null or _titre_ouvert or monde.histoire == null or monde.histoire.scene: return
 	var t := tableau
 	var c := Vector2(92, 78)
 	var k := 1.0 + 0.06 * _bat
@@ -135,17 +164,22 @@ func _dessine() -> void:
 	t.draw_set_transform(Vector2.ZERO)
 	var l := t.size.x
 	var n: int = Jeu.nombre("eclats", monde.nom)
-	_compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")
+	if int(monde.infos["eclats"]) > 0 and Jeu.fait("nuit"): _compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")
+	for i in Jeu.PIGMENTS.size():                    # les pigments retrouvés
+		if not Jeu.fait("nuit"): break
+		var q := Vector2(l / 2 + (i - 2) * 34, 34)
+		t.draw_circle(q, 13, ENCRE, true, -1, true)
+		t.draw_circle(q, 9.5, Histoire.TEINTES[Jeu.PIGMENTS[i]] if Jeu.pigment(Jeu.PIGMENTS[i]) else Color("cfc4ae"), true, -1, true)
 	_compte(Vector2(l - 58, 108), str(monde.gouttes), "goutte")
 	if monde.vermillons > 0: _compte(Vector2(l - 58, 162), "%d / 8" % monde.vermillons, "vermillon")
 	if is_instance_valid(_invite) and Time.get_ticks_msec() - _t_invite < 120 and not boite.visible:
 		var p3: Vector3 = _invite.global_position + Vector3.UP * 2.45
 		if not monde.cam.oeil.is_position_behind(p3):
 			var p: Vector2 = monde.cam.oeil.unproject_position(p3)
-			_mot(p, Jeu.touche("parler") + " : parler", 24, true)
+			_mot(p, Jeu.touche("parler") + " : " + _verbe, 24, true)
 
 func _mot(p: Vector2, s: String, taille: int, centre := false, droite := false) -> void:
-	var f := ThemeDB.fallback_font
+	var f := preload("res://assets/polices/grandstander-latin-700-normal.woff2")
 	var larg := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
 	if centre: p.x -= larg / 2
 	if droite: p.x -= larg
@@ -171,7 +205,9 @@ func _compte(p: Vector2, s: String, icone: String) -> void:
 		t.draw_circle(p + Vector2(-5, 9), 3.4, Color(1, 1, 1, 0.75))
 	_mot(p + Vector2(-32, 11), s, 32, false, true)
 
-func invite(q: Node3D) -> void:
+func invite_active() -> bool: return is_instance_valid(_invite) and Time.get_ticks_msec() - _t_invite < 120
+func invite(q: Node3D, verbe := "parler") -> void:
+	_verbe = verbe
 	_invite = q
 	_t_invite = Time.get_ticks_msec()
 
@@ -198,18 +234,81 @@ func rideau(but: float, duree: float) -> void:
 	await tw.finished
 	if but == 0.0: voile.visible = false
 
-# --- dialogues
-func dialogue(s: String) -> void:
-	_pages = Array(s.split("\n"))
+# --- les scènes : bandes noires, pages de papier, le Blanc
+func cinema(oui: bool) -> void:
+	var tw := create_tween().set_parallel()
+	tw.tween_property(bandes[0], "offset_bottom", 74.0 if oui else 0.0, 0.5)
+	tw.tween_property(bandes[1], "offset_top", -74.0 if oui else 0.0, 0.5)
+
+func blanc(a: float, d: float) -> void:
+	feuille.visible = true
+	feuille_texte.text = ""
+	feuille.modulate.a = 1.0 - a
+	var tw := create_tween()
+	tw.tween_property(feuille, "modulate:a", a, 0.05 if Jeu.vite else d)
+	await tw.finished
+	feuille.visible = a > 0.0
+
+func cartes(textes: Array, ferme := false) -> void:
+	feuille.visible = true
+	feuille.modulate.a = 1.0
+	for s in textes:
+		feuille_texte.text = s
+		feuille_texte.modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_property(feuille_texte, "modulate:a", 1.0, 0.05 if Jeu.vite else 0.7)
+		await tw.finished
+		_passe = false
+		var fin: int = Time.get_ticks_msec() + (50 if Jeu.vite else 1200 + s.length() * 52)
+		while Time.get_ticks_msec() < fin and not _passe: await get_tree().process_frame
+		tw = create_tween()
+		tw.tween_property(feuille_texte, "modulate:a", 0.0, 0.05 if Jeu.vite else 0.4)
+		await tw.finished
+	feuille_texte.text = ""
+	if ferme or monde.occupe or voile.visible: feuille.visible = false
+	elif not Jeu.fait("accueil"):
+		voile.material.set_shader_parameter("couvre", 1.0)
+		voile.visible = true
+		feuille.visible = false
+
+func banniere(s: String, c: Color) -> void:
+	bandeau.text = s
+	bandeau2.text = "revient dans le monde !"
+	for b in [bandeau, bandeau2]:
+		var tw := create_tween()
+		tw.tween_property(b, "modulate:a", 1.0, 0.3)
+		tw.tween_interval(3.0)
+		tw.tween_property(b, "modulate:a", 0.0, 0.5)
+	bandeau.add_theme_color_override("font_color", c.lightened(0.35))
+
+# --- dialogues : une liste de [qui parle, texte]
+var _passe := false
+var _attente := 0.0
+var auto := 0.0                    # la démonstration filmée tourne les pages toute seule
+func dialogue(pages: Array) -> void:
+	_pages = pages.duplicate()
 	monde.heros.controle = false
 	boite.visible = true
 	_page()
+	await dialogue_fini
+	if not monde.histoire.scene: monde.heros.controle = true
+
+func _qui(q: String) -> Corps:
+	if q == "plume": return monde.plume.corps
+	for x in monde.lieu.get_children(): if x is Objets.Pantin and x.qui == q: return x.corps
+	return null
 
 func _page() -> void:
-	boite_texte.text = _pages.pop_front()
+	var p: Array = _pages.pop_front()
+	boite_nom.text = Histoire.NOMS.get(p[0], "")
+	boite_nom.visible = p[0] != ""
+	boite_texte.text = p[1]
 	boite_texte.visible_characters = 0
 	_lettres = 0.0
 	boite_suite.text = " "
+	var c := _qui(p[0])
+	if c: c.parle = p[1].length() / 48.0
+	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "safran": 0.75}.get(p[0], 1.0))
 
 func _suite() -> void:
 	if boite_texte.visible_characters >= 0 and boite_texte.visible_characters < boite_texte.text.length():
@@ -221,7 +320,7 @@ func _suite() -> void:
 		return
 	boite.visible = false
 	await get_tree().create_timer(0.12).timeout
-	monde.heros.controle = true
+	dialogue_fini.emit()
 
 func _process(dt: float) -> void:
 	_bat = move_toward(_bat, 0.0, dt * 4.0)
@@ -232,11 +331,15 @@ func _process(dt: float) -> void:
 		eau.visible = monde.eau_a(p) > p.y
 	tableau.queue_redraw()
 	if boite.visible:
-		_lettres += dt * 55.0
+		if Jeu.vite and Jeu.passe_dialogues: _lettres = 9999.0
+		_lettres += dt * 48.0
 		var n := boite_texte.text.length()
 		var fini := _lettres >= n
 		boite_texte.visible_characters = -1 if fini else int(_lettres)
 		boite_suite.text = Jeu.touche("saut") + (" : suite" if _pages.size() > 0 else " : fermer") if fini else " "
+		if fini and auto > 0.0 or Jeu.vite and Jeu.passe_dialogues:
+			_attente += dt
+			if _attente > (auto if auto > 0.0 else 0.02): _attente = 0.0; _suite()
 
 func _input(e: InputEvent) -> void:
 	if e.is_echo(): return
@@ -245,12 +348,13 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_fermer_titre()
 		return
+	if feuille.visible and (e.is_action_pressed("saut") or e.is_action_pressed("parler") or e.is_action_pressed("coup")): _passe = true
 	if boite.visible:
 		if e.is_action_pressed("saut") or e.is_action_pressed("parler") or e.is_action_pressed("coup"):
 			get_viewport().set_input_as_handled()
 			_suite()
 		return
-	if e.is_action_pressed("pause") and not monde.occupe:
+	if e.is_action_pressed("pause") and not monde.occupe and not monde.histoire.scene:
 		get_viewport().set_input_as_handled()
 		if menu.visible: fermer_menu()
 		else: ouvrir_menu()
@@ -258,7 +362,7 @@ func _input(e: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _notification(q: int) -> void:
-	if q == NOTIFICATION_APPLICATION_FOCUS_OUT and not Jeu.essais and is_inside_tree() and not _titre_ouvert and not menu.visible and not boite.visible:
+	if q == NOTIFICATION_APPLICATION_FOCUS_OUT and not Jeu.essais and is_inside_tree() and not _titre_ouvert and not menu.visible and not boite.visible and monde.histoire and not monde.histoire.scene:
 		ouvrir_menu()
 
 # --- la pause
@@ -305,7 +409,7 @@ func _remplir(ou: int) -> void:
 		_bouton("Plein écran : %s" % ("oui" if get_window().mode == Window.MODE_FULLSCREEN else "non"), func():
 			get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 			_remplir(4)),
-		_bouton("Recommencer ce lieu" if monde.nom == "jardin" else "Retourner au jardin", func(): fermer_menu(); monde.aller("jardin")),
+		_bouton("Recommencer ce lieu" if monde.nom in ["jardin", "bourg"] else "Retourner au bourg", func(): fermer_menu(); monde.aller(monde.nom if monde.nom in ["jardin", "bourg"] else "bourg")),
 		_bouton("Effacer la partie", func(): _confirmer()),
 		_bouton("Quitter le jeu", func(): Jeu.sauver(); get_tree().quit()),
 	]
@@ -319,10 +423,10 @@ func _confirmer() -> void:
 		menu_boutons.remove_child(c)
 		c.queue_free()
 	var t := _etiquette(menu_boutons, 28, Color("a82c1e"), 0)
-	t.text = "Effacer tous les éclats trouvés ?"
+	t.text = "Recommencer toute l'histoire ?"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bouton("Non, garder ma partie", func(): _remplir(6)).grab_focus()
-	_bouton("Oui, tout effacer", func(): Jeu.effacer(); fermer_menu(); monde.aller("jardin"))
+	_bouton("Oui, tout effacer", func(): Jeu.effacer(); get_tree().paused = false; get_tree().reload_current_scene())
 
 func _aide() -> String:
 	if Jeu.manette:
@@ -337,7 +441,7 @@ func titre() -> void:
 	ecran_titre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ecran_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ecran_titre)
-	for d in [["Le Monde sans Couleurs", 82, PRESET_HAUT, 90, Color("ffe28a"), 22], ["prototype", 26, PRESET_HAUT, 200, PAPIER, 10],
+	for d in [["Le Monde sans Couleurs", 82, PRESET_HAUT, 90, Color("ffe28a"), 22], ["chapitre un : la Nuit Blanche", 28, PRESET_HAUT, 200, PAPIER, 10],
 			["Appuie sur une touche", 34, PRESET_BAS, -170, PAPIER, 12], [_aide(), 19, PRESET_BAS, -100, PAPIER, 8]]:
 		var l := _etiquette(ecran_titre, d[1], d[4], d[5])
 		l.text = d[0]
@@ -355,4 +459,12 @@ func _fermer_titre() -> void:
 	Jeu.son("miroir")
 	if not Jeu.manette: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	await get_tree().create_timer(0.15).timeout
+	if Jeu.essais:
+		monde.heros.controle = true
+		return
+	if Jeu.fait("nuit") and not Jeu.fait("plume"):          # (partie quittée en pleine scène)
+		Jeu.faire("plume")
+		monde.plume.visible = true
+	if not Jeu.fait("accueil"): await monde.histoire.ouverture()
+	elif monde.nom == "bourg" and not Jeu.fait("bourg") and Jeu.fait("nuit"): await monde.histoire.arrivee_bourg()
 	monde.heros.controle = true

@@ -7,7 +7,16 @@
  ],
  "angle": 180,
  "fond": -25,
- "eclats": 5,
+ "rayon": 160,
+ "rayon_eclat": 24,
+ "arrivees": {
+  "bourg": [
+   -6.5,
+   0.6,
+   -23.3,
+   0
+  ]
+ },
  "objets": [
   {
    "genre": "toile",
@@ -16,8 +25,9 @@
     0.0,
     -26.5
    ],
-   "vers": "vallee",
-   "angle": 0
+   "vers": "bourg",
+   "angle": 0,
+   "si": "nuit"
   },
   {
    "genre": "eclat",
@@ -27,7 +37,8 @@
     -9.0
    ],
    "id": 1,
-   "nom": "La cheminée aux deux murs"
+   "nom": "La cheminée aux deux murs",
+   "si": "nuit"
   },
   {
    "genre": "goutte",
@@ -93,7 +104,8 @@
     -13.0
    ],
    "id": 0,
-   "nom": "Le haut de la tour"
+   "nom": "Le haut de la tour",
+   "si": "nuit"
   },
   {
    "genre": "eclat",
@@ -103,7 +115,8 @@
     20.5
    ],
    "id": 2,
-   "nom": "Le fond de l'étang"
+   "nom": "Le fond de l'étang",
+   "si": "nuit"
   },
   {
    "genre": "goutte",
@@ -193,7 +206,8 @@
     56.0
    ],
    "id": 3,
-   "nom": "Les îlots du vide"
+   "nom": "Les îlots du vide",
+   "si": "nuit"
   },
   {
    "genre": "caisse",
@@ -225,7 +239,8 @@
     6.0,
     8.3,
     -31.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "vermillon",
@@ -233,7 +248,8 @@
     30.0,
     6.8,
     8.5
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "vermillon",
@@ -241,7 +257,8 @@
     -24.2,
     0.6,
     -17.8
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "vermillon",
@@ -249,7 +266,8 @@
     -23.5,
     -3.0,
     17.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "vermillon",
@@ -257,7 +275,8 @@
     21.0,
     0.9,
     25.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "vermillon",
@@ -265,7 +284,8 @@
     -6.5,
     0.915,
     -33.5
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "vermillon",
@@ -273,7 +293,8 @@
     30.0,
     12.4,
     -24.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "vermillon",
@@ -281,7 +302,8 @@
     -13.0,
     0.753,
     10.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "eclat",
@@ -292,47 +314,61 @@
    ],
    "id": 4,
    "nom": "Les huit gouttes vermillon",
-   "condition": "vermillon"
+   "condition": "vermillon",
+   "si": "nuit"
   },
   {
-   "genre": "pantin",
+   "genre": "chevalet",
    "pos": [
-    3.3,
-    0.12,
-    4.2
-   ],
-   "angle": 20,
-   "texte": "accueil"
-  },
-  {
-   "genre": "pantin",
-   "pos": [
-    -3.5,
-    -0.048,
-    -22.5
-   ],
-   "angle": 0,
-   "texte": "toile"
-  },
-  {
-   "genre": "pantin",
-   "pos": [
-    23.5,
+    -6.5,
     0.0,
-    -4.5
+    -26.5
    ],
-   "angle": 330,
-   "texte": "cheminee"
+   "sauf": "nuit"
   },
   {
    "genre": "pantin",
    "pos": [
-    30.0,
-    0.186,
+    -5.4,
+    0.25,
+    -24.3
+   ],
+   "angle": 205,
+   "qui": "garance",
+   "sauf": "nuit"
+  },
+  {
+   "genre": "pot",
+   "pos": [
+    29.3,
+    6.02,
+    8.5
+   ],
+   "couleur": "rouge",
+   "si": "mission",
+   "sauf": "pot_rouge"
+  },
+  {
+   "genre": "pot",
+   "pos": [
+    20.5,
+    5.62,
+    -25.0
+   ],
+   "couleur": "jaune",
+   "si": "mission",
+   "sauf": "pot_jaune"
+  },
+  {
+   "genre": "pot",
+   "pos": [
+    -19.0,
+    -6.2,
     23.5
    ],
-   "angle": 330,
-   "texte": "ilots"
+   "couleur": "bleu",
+   "si": "mission",
+   "sauf": "pot_bleu"
   },
   {
    "genre": "tache",
@@ -340,7 +376,8 @@
     -15.0,
     -0.458,
     -3.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "tache",
@@ -348,7 +385,8 @@
     15.0,
     -0.064,
     -15.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "tache",
@@ -356,7 +394,8 @@
     9.0,
     -0.139,
     26.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "tache",
@@ -364,7 +403,8 @@
     20.0,
     0.0,
     18.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "tache",
@@ -372,7 +412,8 @@
     -9.0,
     0.258,
     27.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "gomme",
@@ -380,7 +421,8 @@
     17.0,
     0.0,
     -9.0
-   ]
+   ],
+   "si": "nuit"
   },
   {
    "genre": "arbre",
@@ -489,6 +531,196 @@
     -3.0
    ],
    "taille": 0.85
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    17.071,
+    0.002,
+    -2.57
+   ],
+   "nom": "buisson",
+   "taille": 1.23
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    17.995,
+    0.232,
+    35.057
+   ],
+   "nom": "rocher",
+   "taille": 1.18
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    23.171,
+    -0.046,
+    -16.353
+   ],
+   "nom": "buisson",
+   "taille": 1.1
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    10.304,
+    0.658,
+    -41.29
+   ],
+   "nom": "buisson",
+   "taille": 1.06
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    14.065,
+    -0.06,
+    28.796
+   ],
+   "nom": "buisson",
+   "taille": 1.29
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    19.357,
+    -0.06,
+    21.514
+   ],
+   "nom": "rocher",
+   "taille": 1.15
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -41.84,
+    1.047,
+    -0.056
+   ],
+   "nom": "buisson",
+   "taille": 1.04
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    4.86,
+    -0.686,
+    29.217
+   ],
+   "nom": "buisson",
+   "taille": 1.25
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -4.586,
+    0.391,
+    40.777
+   ],
+   "nom": "buisson",
+   "taille": 1.14
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -12.737,
+    0.594,
+    -25.304
+   ],
+   "nom": "buisson",
+   "taille": 0.95
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -12.922,
+    0.4,
+    -34.219
+   ],
+   "nom": "rocher",
+   "taille": 0.93
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -24.337,
+    -0.193,
+    6.265
+   ],
+   "nom": "buisson",
+   "taille": 0.92
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    7.512,
+    0.689,
+    41.272
+   ],
+   "nom": "buisson",
+   "taille": 1.42
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    39.218,
+    0.337,
+    10.588
+   ],
+   "nom": "buisson",
+   "taille": 1.18
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    9.708,
+    -0.27,
+    -20.549
+   ],
+   "nom": "buisson",
+   "taille": 1.06
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -24.397,
+    0.64,
+    34.468
+   ],
+   "nom": "rocher",
+   "taille": 1.1
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -41.767,
+    1.042,
+    0.085
+   ],
+   "nom": "buisson",
+   "taille": 1.43
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    6.315,
+    -0.371,
+    -16.866
+   ],
+   "nom": "rocher",
+   "taille": 1.07
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    29.028,
+    1.03,
+    -28.519
+   ],
+   "nom": "buisson",
+   "taille": 0.96
   },
   {
    "genre": "goutte",
@@ -623,6 +855,194 @@
    "sommets": 60
   }
  ],
+ "herbes": [
+  {
+   "fleur": false,
+   "n": 270,
+   "debut": 416112
+  },
+  {
+   "fleur": false,
+   "n": 898,
+   "debut": 433392
+  },
+  {
+   "fleur": false,
+   "n": 892,
+   "debut": 490864
+  },
+  {
+   "fleur": false,
+   "n": 253,
+   "debut": 547952
+  },
+  {
+   "fleur": false,
+   "n": 866,
+   "debut": 564144
+  },
+  {
+   "fleur": false,
+   "n": 855,
+   "debut": 619568
+  },
+  {
+   "fleur": false,
+   "n": 633,
+   "debut": 674288
+  },
+  {
+   "fleur": false,
+   "n": 789,
+   "debut": 714800
+  },
+  {
+   "fleur": false,
+   "n": 968,
+   "debut": 765296
+  },
+  {
+   "fleur": false,
+   "n": 823,
+   "debut": 827248
+  },
+  {
+   "fleur": false,
+   "n": 954,
+   "debut": 879920
+  },
+  {
+   "fleur": false,
+   "n": 979,
+   "debut": 940976
+  },
+  {
+   "fleur": false,
+   "n": 247,
+   "debut": 1003632
+  },
+  {
+   "fleur": false,
+   "n": 955,
+   "debut": 1019440
+  },
+  {
+   "fleur": false,
+   "n": 947,
+   "debut": 1080560
+  },
+  {
+   "fleur": false,
+   "n": 263,
+   "debut": 1141168
+  },
+  {
+   "fleur": false,
+   "n": 42,
+   "debut": 1158000
+  },
+  {
+   "fleur": false,
+   "n": 83,
+   "debut": 1160688
+  },
+  {
+   "fleur": false,
+   "n": 3,
+   "debut": 1166000
+  },
+  {
+   "fleur": true,
+   "n": 18,
+   "debut": 1166192
+  },
+  {
+   "fleur": true,
+   "n": 39,
+   "debut": 1167344
+  },
+  {
+   "fleur": true,
+   "n": 51,
+   "debut": 1169840
+  },
+  {
+   "fleur": true,
+   "n": 24,
+   "debut": 1173104
+  },
+  {
+   "fleur": true,
+   "n": 52,
+   "debut": 1174640
+  },
+  {
+   "fleur": true,
+   "n": 42,
+   "debut": 1177968
+  },
+  {
+   "fleur": true,
+   "n": 56,
+   "debut": 1180656
+  },
+  {
+   "fleur": true,
+   "n": 34,
+   "debut": 1184240
+  },
+  {
+   "fleur": true,
+   "n": 44,
+   "debut": 1186416
+  },
+  {
+   "fleur": true,
+   "n": 55,
+   "debut": 1189232
+  },
+  {
+   "fleur": true,
+   "n": 78,
+   "debut": 1192752
+  },
+  {
+   "fleur": true,
+   "n": 65,
+   "debut": 1197744
+  },
+  {
+   "fleur": true,
+   "n": 19,
+   "debut": 1201904
+  },
+  {
+   "fleur": true,
+   "n": 54,
+   "debut": 1203120
+  },
+  {
+   "fleur": true,
+   "n": 48,
+   "debut": 1206576
+  },
+  {
+   "fleur": true,
+   "n": 24,
+   "debut": 1209648
+  },
+  {
+   "fleur": true,
+   "n": 10,
+   "debut": 1211184
+  },
+  {
+   "fleur": true,
+   "n": 11,
+   "debut": 1211824
+  }
+ ],
+ "eclats": 5,
  "eaux": [
   [
    -28.5,

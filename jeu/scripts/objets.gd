@@ -8,12 +8,22 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"eclat": return Eclat.new(monde, o)
 		"tache": return Tache.new(monde)
 		"gomme": return Gomme.new(monde)
-		"pantin": return Pantin.new(monde, o["texte"])
+		"pantin": return Pantin.new(monde, o)
+		"enfant": return Enfant.new(monde, o)
+		"pot": return Pot.new(monde, o["couleur"])
+		"pigment": return Pigment.new(monde, o)
+		"porte": return Porte.new(monde, o)
+		"passage": return Passage.new(monde, o)
+		"engrenage": return Engrenage.new(monde, o)
+		"roue": return Roue.new(monde, o)
+		"cadre": return Cadre.new(monde, o)
+		"chevalet": return Chevalet.new(o)
+		"decor": return Decor.new(o)
 		"miroir": return Miroir.new(monde, int(o["id"]))
 		"caisse": return Caisse.new(monde)
-		"arbre": return Arbre.new(o["taille"])
-		"toile": return Toile.new(monde, o["vers"])
-		"sortie": return Sortie.new(monde, o["vers"])
+		"arbre": return Decor.new({"nom": ["arbre_a", "arbre_b"][absi(int(o["pos"][0] * 7.0 + o["pos"][2] * 3.0)) % 2], "taille": o["taille"], "solide": 0.34})
+		"toile": return Toile.new(monde, o)
+		"sortie": return Sortie.new(monde, o)
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
 
@@ -40,6 +50,7 @@ class Goutte extends Node3D:
 			forme = Formes.tour(p, 14)
 			jaune = Formes.matiere(Color("f4b81f"), 0.22)
 			rouge = Formes.matiere(Color("e23a2a"), 0.3)
+			for q in [jaune, rouge]: q.set_shader_parameter("vivant", 1.0)
 		m = Formes.pose(self, forme, rouge if rare else jaune, Vector3.ZERO, Vector3.ONE * (1.45 if rare else 1.0))
 		m.visibility_range_end = 75.0
 		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -85,6 +96,7 @@ class Eclat extends Node3D:
 	var id: int
 	var titre: String
 	var condition: String
+	var rang := 0
 	var actif := true
 	var m: Node3D
 	var mat: ShaderMaterial
@@ -95,6 +107,7 @@ class Eclat extends Node3D:
 		id = int(o["id"])
 		titre = o["nom"]
 		condition = o.get("condition", "")
+		rang = int(o.get("rang", 0))
 	func _ready() -> void:
 		add_to_group("eclats")
 		m = Formes.noeud(self)
@@ -131,14 +144,14 @@ class Eclat extends Node3D:
 		m.rotation.y += dt * 1.6
 		m.position.y = sin(age * 1.8) * 0.12
 		if not actif:
-			if condition == "vermillon" and monde.vermillons >= 8 or condition == "miroirs" and Jeu.nombre("miroirs", monde.nom) >= 3: apparait()
+			if monde.condition(condition) and not monde.occupe and not monde.histoire.scene: apparait()
 			return
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
 		if absf(d.y) < 1.4 and Vector2(d.x, d.z).length() < 1.15 and not monde.occupe and monde.heros.etat != Heros.E.FIGE:
 			Formes.particules(monde.lieu, global_position, Color("f2c233"), 20, 7.0)
 			Formes.particules(monde.lieu, global_position, Color("1f8a8c"), 20, 6.0)
 			Formes.particules(monde.lieu, global_position, Color("d8402b"), 20, 5.0)
-			monde.eclat_pris(self, id, titre)
+			monde.eclat_pris(self, id, titre, rang)
 			queue_free()
 
 # ---------------------------------------------------------------- la tache d'encre : elle rôde, bondit, éclate en couleur
@@ -147,7 +160,7 @@ class Tache extends CharacterBody3D:
 	var monde
 	var rayon := 0.5
 	var corps: Node3D
-	var yeux: Array[Node3D] = []
+	var peau: Corps
 	var depart := Vector3.ZERO
 	var cap := 0.0
 	var vy := 0.0
@@ -172,17 +185,9 @@ class Tache extends CharacterBody3D:
 		depart = global_position
 		cap = randf() * TAU
 		corps = Formes.noeud(self)
-		var encre := Formes.matiere(Color("2b2140"))
-		Formes.pose(corps, Formes.tour([Vector2(0.0, 0.0), Vector2(0.60, 0.0), Vector2(0.64, 0.07), Vector2(0.52, 0.2), Vector2(0.48, 0.42), Vector2(0.40, 0.64),
-			Vector2(0.25, 0.80), Vector2(0.10, 0.92), Vector2(0.03, 1.08), Vector2(0.0, 1.12)], 16), encre)
-		for i in 5:                     # les coulures du bas
-			var a := TAU * i / 5.0 + 0.4
-			Formes.pose(corps, Formes.boule(0.17, 10), encre, Vector3(cos(a) * 0.55, 0.05, sin(a) * 0.55), Vector3(1, 0.5, 1))
-		for s2 in [-1, 1]:
-			var o := Formes.pose(corps, Formes.boule(0.13, 14), Formes.matiere(Color("fdf6e6"), 0.3, false), Vector3(s2 * 0.17, 0.56, 0.36), Vector3(0.9, 1.15, 0.6))
-			Formes.pose(o, Formes.boule(0.055, 10), Formes.matiere(Color("20182c"), 0.0, false), Vector3(0, 0, 0.1))
-			yeux.append(o)
-			Formes.pose(corps, Formes.boite(Vector3(0.2, 0.045, 0.05)), encre, Vector3(s2 * 0.17, 0.72, 0.42), Vector3.ONE, Vector3(0, 0, s2 * 0.45))
+		peau = Corps.new("tache", true)
+		corps.add_child(peau)
+		peau.scale = Vector3.ONE * 0.98
 	func _physics_process(dt: float) -> void:
 		var h: Heros = monde.heros
 		var d := h.global_position - global_position
@@ -225,6 +230,10 @@ class Tache extends CharacterBody3D:
 		var o := sin(age * (11.0 if mode == "court" else 5.0))
 		corps.scale = Vector3(1.0 - 0.07 * o, 1.0 + 0.10 * o, 1.0 - 0.07 * o)
 		corps.rotation.x = 0.16 if mode == "court" else 0.0
+		peau.vit(dt)
+		peau.mine("humeur", {"rode": 0.1, "vu": -0.8, "court": 1.0}[mode])
+		peau.os["pointe"].rotation = Vector3(0.35 * sin(age * 6.0), 0, 0.3 * sin(age * 4.3))
+		peau.os["haut"].rotation = Vector3(0, 0, 0.10 * sin(age * 5.0 + 1.0))
 		if global_position.y < monde.fond or monde.eau_a(global_position) > global_position.y + 0.3:
 			eclate(false)
 			return
@@ -258,6 +267,7 @@ static func flaque(monde, p: Vector3, c: Color) -> void:
 	f.global_position = h.position + h.normal * 0.02
 	f.quaternion = Quaternion(Vector3.UP, h.normal)
 	var m := Formes.matiere(c, 0.1, false)
+	m.set_shader_parameter("vivant", 1.0)
 	for i in 7:
 		var a := TAU * i / 7.0 + randf() * 0.6
 		var r := 0.0 if i == 0 else randf_range(0.4, 0.95)
@@ -277,6 +287,7 @@ class Gomme extends AnimatableBody3D:
 	var t := 0.0
 	var vy := 0.0
 	var m: Node3D
+	var peau: Corps
 	func _init(w) -> void: monde = w
 	func _ready() -> void:
 		add_to_group("frappable")
@@ -291,15 +302,8 @@ class Gomme extends AnimatableBody3D:
 		c.position.y = 0.85
 		add_child(c)
 		m = Formes.noeud(self)
-		var rose := Formes.matiere(Color("ee8f9d"))
-		var bleu := Formes.matiere(Color("5a78c8"))
-		Formes.pose(m, Formes.boite(Vector3(1.86, 0.85, 1.26)), rose, Vector3(0, 0.425, 0))
-		Formes.pose(m, Formes.boite(Vector3(1.96, 0.75, 1.36)), bleu, Vector3(0, 1.2, 0))
-		Formes.pose(m, Formes.boite(Vector3(1.97, 0.12, 1.37)), Formes.matiere(Color("fdf6e6"), 0.0, false), Vector3(0, 1.2, 0))
-		for s in [-1, 1]:
-			Formes.pose(m, Formes.boule(0.15, 12), Formes.matiere(Color("fdf6e6"), 0.3, false), Vector3(s * 0.36, 0.58, 0.62), Vector3(1, 0.8, 0.5))
-			Formes.pose(m, Formes.boule(0.07, 10), Formes.matiere(Color("20182c"), 0, false), Vector3(s * 0.34, 0.55, 0.69), Vector3(1, 1, 0.5))
-			Formes.pose(m, Formes.boite(Vector3(0.42, 0.09, 0.08)), Formes.matiere(Color("8c3f52"), 0, false), Vector3(s * 0.36, 0.74, 0.65), Vector3.ONE, Vector3(0, 0, s * 0.4))
+		peau = Corps.new("gomme", true)
+		m.add_child(peau)
 	func _physics_process(dt: float) -> void:
 		var h: Heros = monde.heros
 		if not pret:
@@ -316,6 +320,8 @@ class Gomme extends AnimatableBody3D:
 		var plat := Vector3(d.x, 0, d.z)
 		if plat.length() > 60.0: return
 		t += dt
+		peau.vit(dt)
+		peau.mine("regard", Vector2(0, -0.7 if mode in ["guette", "tremble"] else 0.0))
 		match mode:
 			"guette":
 				global_position.y = haut_y + sin(t * 2.0) * 0.12
@@ -362,61 +368,335 @@ class Gomme extends AnimatableBody3D:
 # ---------------------------------------------------------------- les pantins de bois : les habitants
 class Pantin extends StaticBody3D:
 	var monde
-	var texte: String
-	var tete: Node3D
-	var bras: Array[Node3D] = []
-	var corps: Node3D
+	var qui: String
+	var corps: Corps
 	var angle0 := 0.0
 	var age := randf() * 5.0
-	func _init(w, s: String) -> void:
+	var fige := false                  # sans sa couleur : un dessin immobile
+	var tourne = null                  # une scène lui dit où regarder
+	var _t_surprise := 0.0
+	func _init(w, o: Dictionary) -> void:
 		monde = w
-		texte = s
+		qui = o["qui"]
 	func _ready() -> void:
 		add_to_group("pantins")
 		collision_layer = 1
 		var c := CollisionShape3D.new()
 		var k := CylinderShape3D.new()
+		var petit := qui == "miel"
 		k.radius = 0.42
-		k.height = 1.7
+		k.height = 1.1 if petit else 1.7
 		c.shape = k
-		c.position.y = 0.85
+		c.position.y = k.height / 2
 		add_child(c)
 		angle0 = rotation.y
-		var bois := Formes.matiere(Color("dba868"))
-		var fonce := Formes.matiere(Color("a8703c"))
-		var habit := Formes.matiere([Color("7a62c9"), Color("d8402b"), Color("3f7fc4"), Color("6eb23a")][absi(hash(texte)) % 4])
-		corps = Formes.noeud(self)
-		Formes.pose(corps, Formes.cylindre(0.34, 0.30, 0.07, 18), fonce, Vector3(0, 0.035, 0))
-		Formes.pose(corps, Formes.cylindre(0.03, 0.03, 0.5), fonce, Vector3(0, 0.25, -0.1))
-		for s in [-1, 1]:
-			Formes.pose(corps, Formes.gelule(0.075, 0.34), bois, Vector3(s * 0.12, 0.55, 0))
-			Formes.pose(corps, Formes.gelule(0.065, 0.34), bois, Vector3(s * 0.12, 0.27, 0))
-			Formes.pose(corps, Formes.boule(0.075, 10), fonce, Vector3(s * 0.12, 0.40, 0))
-		Formes.pose(corps, Formes.tour([Vector2(0, 0.62), Vector2(0.27, 0.62), Vector2(0.22, 0.85), Vector2(0.25, 1.05), Vector2(0.17, 1.2), Vector2(0.0, 1.22)], 16), habit)
-		for s in [-1, 1]:
-			var e := Formes.noeud(corps, Vector3(s * 0.29, 1.1, 0))
-			Formes.pose(e, Formes.boule(0.08, 10), fonce)
-			Formes.pose(e, Formes.gelule(0.06, 0.3), bois, Vector3(0, -0.17, 0))
-			Formes.pose(e, Formes.gelule(0.055, 0.28), bois, Vector3(0, -0.42, 0.03))
-			e.rotation.z = s * 0.2
-			bras.append(e)
-		tete = Formes.noeud(corps, Vector3(0, 1.25, 0))
-		Formes.pose(tete, Formes.cylindre(0.06, 0.06, 0.1), fonce, Vector3(0, 0.02, 0))
-		Formes.pose(tete, Formes.boule(0.22, 20), bois, Vector3(0, 0.27, 0), Vector3(0.92, 1.18, 0.95))
-		for s in [-1, 1]: Formes.pose(tete, Formes.boule(0.032, 8), Formes.matiere(Color("20182c"), 0, false), Vector3(s * 0.08, 0.3, 0.195), Vector3(1, 1.4, 0.5))
-		Formes.pose(tete, Formes.cylindre(0.23, 0.0, 0.3, 16), habit, Vector3(0, 0.63, 0))
+		fige = Histoire.COULEUR.has(qui) and not Jeu.pigment(Histoire.COULEUR[qui])
+		corps = Corps.new("garance" if qui == "garance" else "pantin_" + ("mimosa" if petit else qui), qui == "garance")
+		add_child(corps)
+		if petit: corps.scale = Vector3.ONE * 0.62
+		if qui == "garance":
+			var p := Corps.new("pinceau")
+			p.scale = Vector3.ONE * 0.36
+			p.rotation = Vector3(PI * 0.55, 0, 0)
+			corps.attache("mainD", p)
+		if fige:                           # figé au milieu d'un geste
+			var g := RandomNumberGenerator.new()
+			g.seed = hash(qui)
+			corps.os["brasG"].rotation = Vector3(g.randf_range(-1.8, -0.3), 0, 0.25)
+			corps.os["brasD"].rotation = Vector3(g.randf_range(-1.4, 0.2), 0, -0.3)
+			corps.os["avbrasG"].rotation = Vector3(-0.9, 0, 0)
+			corps.os["avbrasD"].rotation = Vector3(-0.5, 0, 0)
+			corps.os["tete"].rotation = Vector3(0.05, g.randf_range(-0.5, 0.5), 0.08)
+			corps.mine("ouvert", 1.0)
+			corps.mine("bouche", 0.5)
+	func surprise() -> void: _t_surprise = 9.0
 	func _physics_process(dt: float) -> void:
 		age += dt
 		var d: Vector3 = monde.heros.global_position - global_position
-		var pres: bool = Vector2(d.x, d.z).length() < 2.3 and absf(d.y) < 1.5
-		var but := atan2(d.x, d.z) if Vector2(d.x, d.z).length() < 6.0 else angle0
-		rotation.y = rotate_toward(rotation.y, but, 3.5 * dt)
-		tete.rotation.z = sin(age * 1.7) * 0.07
-		bras[1].rotation.z = 2.5 + sin(age * 7.0) * 0.35 if Vector2(d.x, d.z).length() < 9.0 and not pres else 0.2
-		if pres and not monde.occupe: monde.ui.invite(self)
+		var plat := Vector2(d.x, d.z).length()
+		if plat > 60.0: return
+		var pres: bool = plat < 2.4 and absf(d.y) < 1.5
+		if not fige:
+			var but := atan2(d.x, d.z) if plat < 6.0 and not monde.histoire.scene else angle0
+			if monde.histoire.scene and corps.parle > 0.0 and tourne == null: but = atan2(d.x, d.z)
+			if tourne != null: but = tourne
+			rotation.y = rotate_toward(rotation.y, but, 3.5 * dt)
+			var o := corps.os
+			var k := 1.0 - exp(-9.0 * dt)
+			var bg := Vector3(-0.05, 0, 0.16 + 0.03 * sin(age * 1.7)); var bd := Vector3(-0.05, 0, -0.16 - 0.03 * sin(age * 1.7))
+			var ag := Vector3(-0.35, 0, 0); var ad := Vector3(-0.35, 0, 0)
+			var te := Vector3(0.02 * sin(age * 1.3), 0.10 * sin(age * 0.8), 0.05 * sin(age * 1.7))
+			if _t_surprise > 0.0:
+				_t_surprise -= dt
+				bg = Vector3(-1.5, 0, 0.7); bd = Vector3(-1.5, 0, -0.7); ag.x = -1.0; ad.x = -1.0; te.x = -0.25
+				corps.mine("humeur", -1.0); corps.mine("bouche", 1.0)
+			elif corps.parle > 0.0:
+				bd = Vector3(-0.75 + 0.35 * sin(age * 5.0), 0, -0.25); ad.x = -1.1 + 0.3 * sin(age * 4.1); te.x = 0.08 * sin(age * 7.0)
+			elif plat < 10.0 and not pres and not monde.histoire.scene and qui != "garance":
+				bd = Vector3(0, 0, -2.6 + sin(age * 7.0) * 0.35); ad = Vector3(0, 0, 0)       # il fait signe
+			elif qui == "garance" and (plat >= 6.0 or tourne != null):                          # elle peint
+				bd = Vector3(-1.35 + 0.22 * sin(age * 2.6), 0.2 * sin(age * 1.9), -0.05); ad = Vector3(-0.45 + 0.2 * sin(age * 3.3), 0, 0); te = Vector3(0.05, 0, 0.12 * sin(age * 0.7))
+			o["brasG"].vers(bg, k); o["brasD"].vers(bd, k); o["avbrasG"].vers(ag, k); o["avbrasD"].vers(ad, k); o["tete"].vers(te, k)
+			o["torse"].vers(Vector3(0.015 * sin(age * 1.7), 0.04 * sin(age * 0.9), 0), k)
+			corps.vit(dt)
+		if pres and not monde.occupe and not monde.histoire.scene: monde.ui.invite(self)
 		if pres and monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
-			Jeu.son("parle")
-			monde.pantins_dire(texte)
+			monde.histoire.parler(qui)
+
+# ---------------------------------------------------------------- les petits pantins qui jouent à cache-cache
+class Enfant extends Node3D:
+	var monde
+	var id: int
+	var corps := Corps.new("pantin_mimosa", true)
+	var age := randf() * 4.0
+	var t := -1.0
+	func _init(w, o: Dictionary) -> void:
+		monde = w
+		id = int(o["id"])
+	func _ready() -> void:
+		add_child(corps)
+		corps.scale = Vector3.ONE * 0.55
+		add_to_group("enfants")
+	func _physics_process(dt: float) -> void:
+		age += dt
+		corps.vit(dt)
+		var d: Vector3 = monde.heros.global_position - global_position
+		if t >= 0.0:                       # trouvé : il saute de joie, puis file rejoindre les autres
+			t += dt
+			position.y += (6.0 - 20.0 * fmod(t, 0.6)) * dt
+			rotation.y += 9.0 * dt
+			if t > 1.2:
+				Formes.particules(monde.lieu, global_position + Vector3.UP * 0.4, Color("f4c12c"), 24, 5.0)
+				queue_free()
+			return
+		corps.os["tete"].rotation = Vector3(0.35, 0.4 * sin(age * 1.6), 0)
+		corps.os["brasG"].rotation = Vector3(-2.2, 0, 0.1); corps.os["avbrasG"].rotation = Vector3(-1.5, 0, 0)
+		corps.os["brasD"].rotation = Vector3(-2.2, 0, -0.1); corps.os["avbrasD"].rotation = Vector3(-1.5, 0, 0)
+		if d.length() < 1.7 and not monde.occupe and not monde.histoire.scene:
+			t = 0.0
+			corps.mine("sourire", 1.3); corps.mine("bouche", 1.0)
+			monde.histoire.enfant(id)
+
+# ---------------------------------------------------------------- pots de couleur et pigments
+class Pot extends Node3D:
+	var monde
+	var couleur: String
+	var corps := Corps.new("pot", true)
+	var age := 0.0
+	func _init(w, c: String) -> void:
+		monde = w
+		couleur = c
+	func _ready() -> void:
+		corps.teinte = Histoire.TEINTES[couleur]
+		add_child(corps)
+		corps.scale = Vector3.ONE * 1.7
+	func _physics_process(dt: float) -> void:
+		age += dt
+		corps.rotation.y += 1.4 * dt
+		corps.position.y = 0.12 + 0.1 * sin(age * 2.4)
+		var d: Vector3 = monde.heros.global_position - global_position
+		if absf(d.y) < 1.7 and Vector2(d.x, d.z).length() < 1.1 and not monde.histoire.scene:
+			Formes.particules(monde.lieu, global_position + Vector3.UP * 0.6, Histoire.TEINTES[couleur], 30, 6.0)
+			monde.histoire.pot(couleur)
+			queue_free()
+
+class Pigment extends Node3D:                # une goutte de lumière, dans son anneau
+	var monde
+	var couleur: String
+	var cond: String
+	var m: Node3D
+	var actif := true
+	var age := 0.0
+	func _init(w, o: Dictionary) -> void:
+		monde = w
+		couleur = o["couleur"]
+		cond = o.get("condition", "")
+	func _ready() -> void:
+		m = Formes.noeud(self)
+		var c: Color = Histoire.TEINTES[couleur]
+		var mat := Formes.matiere(c, 0.9)
+		mat.set_shader_parameter("vivant", 1.0)
+		mat.set_shader_parameter("brillant", 1.0)
+		var p := []
+		for i in 15:
+			var a := PI * i / 14.0
+			p.append(Vector2(0.62 * sin(a) * (1.0 - 0.5 * i / 14.0), -0.6 * cos(a) + 0.5 * pow(i / 14.0, 3)))
+		Formes.pose(m, Formes.tour(p, 22), mat)
+		var or_ := Formes.matiere(Color("f4d27a"), 0.3)
+		or_.set_shader_parameter("vivant", 1.0)
+		for k in 2:
+			var t := TorusMesh.new()
+			t.inner_radius = 1.0 + 0.16 * k
+			t.outer_radius = 1.07 + 0.16 * k
+			var n := Formes.pose(self, t, or_)
+			n.name = "anneau%d" % k
+		var l := OmniLight3D.new()
+		l.light_color = c.lightened(0.3)
+		l.light_energy = 1.5
+		l.omni_range = 9.0
+		add_child(l)
+		actif = cond == "" or monde.condition(cond)
+		visible = actif
+	func _physics_process(dt: float) -> void:
+		age += dt
+		m.rotation.y += 1.2 * dt
+		m.position.y = 0.12 * sin(age * 1.9)
+		get_node("anneau0").rotation = Vector3(age * 0.9, 0, 0.4)
+		get_node("anneau1").rotation = Vector3(0.5, 0, age * -0.7)
+		if not actif:
+			if monde.condition(cond):
+				actif = true
+				visible = true
+				Jeu.son("miroir", 0.7)
+				Formes.particules(monde.lieu, global_position, Histoire.TEINTES[couleur], 50, 9.0)
+				Jeu.message.emit("Le pigment %s est apparu !" % couleur, 3.0)
+			return
+		if fmod(age, 0.35) < dt: Formes.particules(monde.lieu, global_position, Histoire.TEINTES[couleur], 2, 2.0, 0.08, 0.8)
+		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
+		if absf(d.y) < 1.7 and Vector2(d.x, d.z).length() < 1.4 and not monde.occupe and not monde.histoire.scene:
+			monde.histoire.pigment(couleur, global_position)
+			queue_free()
+
+# ---------------------------------------------------------------- portes, passages, décor sculpté
+class Decor extends StaticBody3D:
+	var o: Dictionary
+	func _init(d: Dictionary) -> void: o = d
+	func _ready() -> void:
+		var t: float = o.get("taille", 1.0)
+		var c := Corps.new(o["nom"])
+		add_child(c)
+		c.scale = Vector3.ONE * t
+		c.rotation.y = position.x * 1.7
+		collision_layer = 1 if o.has("solide") else 0
+		if o.has("solide"):
+			var s := CollisionShape3D.new()
+			var k := CylinderShape3D.new()
+			k.radius = float(o["solide"]) * t
+			k.height = 3.0 * t
+			s.shape = k
+			s.position.y = 1.5 * t
+			add_child(s)
+
+class Porte extends StaticBody3D:             # vers : elle mène quelque part ; sinon, elle reste fermée
+	var monde
+	var o: Dictionary
+	func _init(w, d: Dictionary) -> void:
+		monde = w
+		o = d
+	func _ready() -> void:
+		var c := Corps.new("porte")
+		add_child(c)
+		c.scale = Vector3.ONE * float(o.get("taille", 1.0))
+	func _physics_process(_dt: float) -> void:
+		var d := to_local(monde.heros.global_position)
+		if absf(d.x) > 1.3 or absf(d.y) > 1.2 or d.z > 2.0 or d.z < -0.3 or monde.occupe or monde.histoire.scene: return
+		var ouverte: bool = o.has("vers") and (not o.has("cle") or monde.vrai(o["cle"]))
+		monde.ui.invite(self, "entrer" if ouverte else "regarder")
+		if monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
+			if ouverte:
+				Jeu.son("porte")
+				monde.aller(o["vers"])
+			else: monde.histoire.dit([["plume" if Jeu.fait("plume") else "", o.get("texte", "C'est fermé.")]])
+
+class Passage extends Node3D:                 # une zone qui mène ailleurs dès qu'on y marche
+	var monde
+	var o: Dictionary
+	func _init(w, d: Dictionary) -> void:
+		monde = w
+		o = d
+	func _physics_process(_dt: float) -> void:
+		var d := to_local(monde.heros.global_position)
+		if absf(d.x) < o["l"] and absf(d.y) < 4.0 and absf(d.z) < 0.8 and not monde.occupe and not monde.histoire.scene: monde.aller(o["vers"])
+
+class Chevalet extends Node3D:                # le dernier tableau, dans la nuit d'avant : encore presque vide
+	func _init(_o) -> void: pass
+	func _ready() -> void: Toile.chevalet(self, "vide", 3.6, 2.7)
+
+class Cadre extends Node3D:                   # un tableau voilé de la Galerie
+	var monde
+	var o: Dictionary
+	func _init(w, d: Dictionary) -> void:
+		monde = w
+		o = d
+	func _ready() -> void:
+		var q := QuadMesh.new()
+		q.size = Vector2(o["l"], o["h"])
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/toile.gdshader")
+		mat.set_shader_parameter("image", load("res://assets/textures/toile_voile.png"))
+		mat.set_shader_parameter("teinte", Histoire.TEINTES[o["couleur"]])
+		Formes.pose(self, q, mat, Vector3(0, o["centre"], 0.05))
+	func _physics_process(_dt: float) -> void:
+		var d := to_local(monde.heros.global_position)
+		if absf(d.x) > 3.0 or d.z > 3.2 or d.z < 0.0 or absf(d.y) > 1.5 or monde.occupe or monde.histoire.scene: return
+		monde.ui.invite(self, "regarder")
+		if monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
+			monde.histoire.dit([["plume", o["texte"]]])
+
+# ---------------------------------------------------------------- ce qui tourne
+class Engrenage extends AnimatableBody3D:
+	var vit: float
+	var taille: float
+	func _init(_w, o: Dictionary) -> void:
+		vit = o["vitesse"]
+		taille = o["taille"]
+	func _ready() -> void:
+		sync_to_physics = false
+		collision_layer = 1
+		collision_mask = 0
+		var c := Corps.new("engrenage")
+		add_child(c)
+		c.scale = Vector3(taille, 1.0, taille)
+		var s := CollisionShape3D.new()
+		var k := CylinderShape3D.new()
+		k.radius = 3.1 * taille
+		k.height = 0.44
+		s.shape = k
+		add_child(s)
+	func _physics_process(dt: float) -> void: rotate_y(vit * dt)
+
+class Roue extends Node3D:                    # la roue du moulin : ses planches restent à plat et portent Ocre
+	var r: float
+	var planches: Array[AnimatableBody3D] = []
+	var rayons: Node3D
+	var a := 0.0
+	var tourne := false
+	func _init(_w, o: Dictionary) -> void: r = o["r"]
+	func _ready() -> void:
+		tourne = Jeu.pigment("bleu")
+		rayons = Formes.noeud(self)
+		var bois := Formes.matiere(Color("a8643a"))
+		var fonce := Formes.matiere(Color("6b3f22"))
+		for s in [-0.55, 0.55]:
+			var t := TorusMesh.new()
+			t.inner_radius = r - 0.28
+			t.outer_radius = r - 0.02
+			t.rings = 48
+			t.ring_segments = 8
+			Formes.pose(rayons, t, bois, Vector3(s, 0, 0), Vector3.ONE, Vector3(0, 0, PI / 2))
+			for i in 4: Formes.pose(rayons, Formes.boite(Vector3(0.16, r * 2 - 0.3, 0.22)), fonce, Vector3(s, 0, 0), Vector3.ONE, Vector3(TAU * i / 8, 0, 0))
+		Formes.pose(rayons, Formes.cylindre(0.5, 0.5, 1.7, 16), bois, Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI / 2))
+		for i in 8:
+			var p := AnimatableBody3D.new()
+			p.sync_to_physics = false
+			p.collision_layer = 1
+			p.collision_mask = 0
+			var c := CollisionShape3D.new()
+			var b := BoxShape3D.new()
+			b.size = Vector3(1.7, 0.2, 1.7)
+			c.shape = b
+			p.add_child(c)
+			Formes.pose(p, Formes.boite(b.size), bois)
+			add_child(p)
+			planches.append(p)
+		_physics_process(0.0)
+	func _physics_process(dt: float) -> void:
+		if tourne: a -= TAU / 24.0 * dt
+		elif dt > 0.0: return
+		rayons.rotation.x = -a
+		for i in 8:
+			var b := a + TAU * i / 8.0
+			planches[i].position = Vector3(0, sin(b) * r, cos(b) * r)
 
 # ---------------------------------------------------------------- les miroirs endormis
 class Miroir extends Node3D:
@@ -486,65 +766,51 @@ class Caisse extends StaticBody3D:
 		remove_from_group("frappable")
 		queue_free()
 
-class Arbre extends StaticBody3D:
-	var taille: float
-	static var tronc: ArrayMesh
-	func _init(t) -> void: taille = t
-	func _ready() -> void:
-		collision_layer = 1
-		if tronc == null:
-			tronc = Formes.tour([Vector2(0.5, 0), Vector2(0.32, 0.4), Vector2(0.25, 1.4), Vector2(0.24, 2.6), Vector2(0.12, 3.4)], 10)
-		var c := CollisionShape3D.new()
-		var k := CylinderShape3D.new()
-		k.radius = 0.3 * taille
-		k.height = 3.0 * taille
-		c.shape = k
-		c.position.y = 1.5 * taille
-		add_child(c)
-		var mo = load("res://scripts/monde.gd")
-		Formes.pose(self, tronc, mo.matiere_unie(Color("7d5236")), Vector3.ZERO, Vector3.ONE * taille)
-		var g := RandomNumberGenerator.new()
-		g.seed = int(position.x * 13 + position.z * 7)
-		var verts := [Color("4f9a35"), Color("5fae3c"), Color("3f8638"), Color("79bb45")]
-		for i in 6:
-			var a := TAU * i / 5.0
-			var p := Vector3(cos(a) * 0.95, 3.3 + g.randf_range(-0.25, 0.35), sin(a) * 0.95) if i < 5 else Vector3(0, 4.35, 0)
-			Formes.pose(self, Formes.boule(1.15 if i < 5 else 1.3, 14), mo.matiere_unie(verts[(i + g.randi() % 2) % 4], 0.012), p * taille, Vector3(1, 0.82, 1) * taille)
-
 # ---------------------------------------------------------------- la toile : on saute dedans
 class Toile extends Node3D:
-	const L := 3.6
-	const H := 2.7
 	var monde
 	var vers: String
+	var l := 3.6
+	var h := 2.7
+	var y := 2.2
+	var mur := false                   # accrochée à un mur de la Galerie, sans chevalet
 	var mat: ShaderMaterial
 	var onde := 0.0
-	func _init(w, v: String) -> void:
+	func _init(w, o: Dictionary) -> void:
 		monde = w
-		vers = v
-	func _ready() -> void:
-		add_to_group("toiles")
+		vers = o["vers"]
+		mur = o.has("l")
+		if mur:
+			l = o["l"]; h = o["h"]; y = o["centre"]
+	static func chevalet(n: Node3D, image: String, l_: float, h_: float) -> ShaderMaterial:
 		var bois := Formes.matiere(Color("a8703c"))
 		var or_ := Formes.matiere(Color("e0a92e"))
-		var c := Formes.noeud(self, Vector3(0, 2.2, 0))
-		mat = ShaderMaterial.new()
-		mat.shader = preload("res://shaders/toile.gdshader")
-		mat.set_shader_parameter("image", load("res://assets/textures/toile_%s.png" % vers))
-		var q := QuadMesh.new()
-		q.size = Vector2(L, H)
-		Formes.pose(c, q, mat, Vector3(0, 0, 0.02))
-		Formes.pose(c, Formes.boite(Vector3(L, H, 0.06)), bois, Vector3(0, 0, -0.05))
+		var c := Formes.noeud(n, Vector3(0, 2.2, 0))
+		var m := _toile(c, image, l_, h_)
+		Formes.pose(c, Formes.boite(Vector3(l_, h_, 0.06)), bois, Vector3(0, 0, -0.05))
 		for s in [-1, 1]:
-			Formes.pose(c, Formes.boite(Vector3(0.2, H + 0.4, 0.2)), or_, Vector3(s * (L / 2 + 0.08), 0, 0))
-			Formes.pose(c, Formes.boite(Vector3(L + 0.36, 0.2, 0.2)), or_, Vector3(0, s * (H / 2 + 0.08), 0))
-			Formes.pose(self, Formes.boite(Vector3(0.14, 4.4, 0.14)), bois, Vector3(s * 1.2, 2.1, -0.4), Vector3.ONE, Vector3(-0.09, 0, s * 0.12))
-		Formes.pose(self, Formes.boite(Vector3(L * 0.8, 0.14, 0.4)), bois, Vector3(0, 0.72, 0.0))
-		Formes.pose(self, Formes.boite(Vector3(0.14, 4.3, 0.14)), bois, Vector3(0, 2.0, -1.0), Vector3.ONE, Vector3(0.22, 0, 0))
+			Formes.pose(c, Formes.boite(Vector3(0.2, h_ + 0.4, 0.2)), or_, Vector3(s * (l_ / 2 + 0.08), 0, 0))
+			Formes.pose(c, Formes.boite(Vector3(l_ + 0.36, 0.2, 0.2)), or_, Vector3(0, s * (h_ / 2 + 0.08), 0))
+			Formes.pose(n, Formes.boite(Vector3(0.14, 4.4, 0.14)), bois, Vector3(s * 1.2, 2.1, -0.4), Vector3.ONE, Vector3(-0.09, 0, s * 0.12))
+		Formes.pose(n, Formes.boite(Vector3(l_ * 0.8, 0.14, 0.4)), bois, Vector3(0, 0.72, 0.0))
+		Formes.pose(n, Formes.boite(Vector3(0.14, 4.3, 0.14)), bois, Vector3(0, 2.0, -1.0), Vector3.ONE, Vector3(0.22, 0, 0))
+		return m
+	static func _toile(n: Node3D, image: String, l_: float, h_: float) -> ShaderMaterial:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/toile.gdshader")
+		m.set_shader_parameter("image", load("res://assets/textures/toile_%s.png" % image))
+		var q := QuadMesh.new()
+		q.size = Vector2(l_, h_)
+		Formes.pose(n, q, m, Vector3(0, 0, 0.05))
+		return m
+	func _ready() -> void:
+		add_to_group("toiles")
+		mat = _toile(Formes.noeud(self, Vector3(0, y, 0)), vers, l, h) if mur else chevalet(self, vers, l, h)
 	func _physics_process(dt: float) -> void:
 		onde = move_toward(onde, 0.0, dt * 0.7)
-		var l: Vector3 = global_transform.affine_inverse() * (monde.heros.global_position + Vector3.UP * 0.75)
-		if absf(l.x) < L / 2 and l.y > 0.8 and l.y < 3.7 and l.z < 0.6 and l.z > -0.5 and not monde.occupe:
-			mat.set_shader_parameter("point", Vector2(l.x / L + 0.5, 0.5 - (l.y - 2.2) / H))
+		var q: Vector3 = to_local(monde.heros.global_position + Vector3.UP * 0.75)
+		if absf(q.x) < l / 2 and absf(q.y - y) < h / 2 + 0.2 and q.z < 0.75 and q.z > -0.5 and not monde.occupe and not monde.histoire.scene and monde.heros.etat != Heros.E.SOL:
+			mat.set_shader_parameter("point", Vector2(q.x / l + 0.5, 0.5 - (q.y - y) / h))
 			onde = 1.0
 			monde.heros.visible = false
 			monde.aller(vers)
@@ -552,11 +818,11 @@ class Toile extends Node3D:
 
 class Sortie extends Node3D:
 	var monde
-	var vers: String
-	func _init(w, v: String) -> void:
+	var o: Dictionary
+	func _init(w, d: Dictionary) -> void:
 		monde = w
-		vers = v
+		o = d
 	func _ready() -> void:
-		var t := Toile.new(monde, vers)
+		var t := Toile.new(monde, o)
 		t.rotation.y = PI
 		add_child(t)

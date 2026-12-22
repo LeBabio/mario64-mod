@@ -31,7 +31,23 @@ anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=4096
 textures/default_filters/anisotropic_filtering_level=3
 
+[gui]
+
+theme/custom_font="res://assets/polices/grandstander-latin-600-normal.woff2"
+
 [shader_globals]
+pal_avant={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+pal_apres={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+pal_plus={
+"type": "vec4",
+"value": Vector4(1, 1, 0, 0)
+}
 couleur_centre={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
@@ -40,15 +56,35 @@ couleur_rayon={
 "type": "float",
 "value": 0.0
 }
-couleur_avant={
-"type": "float",
-"value": 1.0
+peinture0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
-couleur_apres={
-"type": "float",
-"value": 1.0
+peinture1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
-couleur_ciel={
-"type": "float",
-"value": 1.0
+peinture2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+peinture3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+peinture4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+peinture5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+peinture6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+peinture7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }

@@ -1,16 +1,13 @@
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
-// Le trait de plume. La profondeur brute est linéaire à l'écran sur une face plane : sa dérivée seconde
-// ne s'allume donc que sur les arêtes et les silhouettes.
+// Le trait de plume et les ombres de contact, tirés de la profondeur de l'image.
 uniform sampler2D profondeur : hint_depth_texture, filter_nearest, repeat_disable;
-global uniform float couleur_ciel;
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
 float p(vec2 u) { return texture(profondeur, u).r; }
 void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE;
 	float d = p(SCREEN_UV);
-	// (la main tremble un peu)
-	vec2 u = SCREEN_UV + vec2(sin(SCREEN_UV.y * 190.0), cos(SCREEN_UV.x * 230.0)) * px * 0.7;
+	vec2 u = SCREEN_UV + vec2(sin(SCREEN_UV.y * 190.0), cos(SCREEN_UV.x * 230.0)) * px * 0.7;   // (la main tremble un peu)
 	float c = p(u);
 	float e = 1.1 * max(1.0, VIEWPORT_SIZE.y / 900.0);
 	float l = abs(p(u + vec2(px.x * e, 0)) + p(u - vec2(px.x * e, 0)) - 2.0 * c) + abs(p(u + vec2(0, px.y * e)) + p(u - vec2(0, px.y * e)) - 2.0 * c);
@@ -18,6 +15,23 @@ void fragment() {
 	float loin = -v.z / v.w;
 	float t = smoothstep(0.022 + loin * 0.0007, 0.085 + loin * 0.0012, l / max(c, 0.00002)) * (1.0 - smoothstep(60.0, 230.0, loin) * 0.85);
 	if (d <= 0.000001) t *= 0.6;
-	ALBEDO = mix(vec3(0.30, 0.26, 0.27), vec3(0.15, 0.10, 0.17), couleur_ciel);
-	ALPHA = t * mix(0.85, 0.55, couleur_ciel);
+	t *= 0.60;
+	// les creux : combien de voisins sont devant le plan de cette surface ? (la profondeur brute vaut ~1/distance)
+	float ao = 0.0;
+	if (d > 0.000001 && loin < 140.0) {
+		float k = PROJECTION_MATRIX[1][1] * 0.5;
+		float g = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) * 6.283;
+		for (int i = 0; i < 5; i++) {
+			float a = g + float(i) * 2.513 * 0.5;
+			vec2 o = vec2(cos(a), sin(a)) * vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0) * k / loin * (0.22 + 0.17 * float(i));
+			float x = (p(SCREEN_UV + o) + p(SCREEN_UV - o)) * 0.5 / d - 1.0;     // 0 sur un plan, > 0 dans un creux
+			float m = x * loin;
+			ao += smoothstep(0.03, 0.35, m) * (1.0 - smoothstep(0.9, 2.2, m));
+		}
+		ao = ao / 5.0 * (1.0 - smoothstep(70.0, 140.0, loin));
+	}
+	ao *= 0.62;
+	vec3 encre = vec3(0.17, 0.11, 0.19), creux = vec3(0.16, 0.10, 0.26);
+	ALPHA = 1.0 - (1.0 - t) * (1.0 - ao);
+	ALBEDO = mix(creux, encre, t / max(t + ao, 0.0001));
 }

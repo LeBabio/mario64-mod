@@ -1,0 +1,52 @@
+# Le Monde sans Couleurs — l'histoire
+
+*(Attention : ce document raconte toute l'histoire, fin comprise.)*
+
+## Le monde
+Il y a longtemps, Maître **Garance** a peint une toile si grande qu'on pouvait marcher dedans. Elle y a peint un bourg,
+des collines, une vallée, une mine, une fête... et des habitants pour y vivre : les **pantins**, ces petits mannequins de
+bois que les peintres gardent sur leur table. Chaque grand lieu a son tableau, accroché dans la **Galerie** du bourg.
+Pour y aller, il suffit de sauter dedans.
+
+## La Nuit Blanche
+Il restait un tableau à faire, le dernier, « le plus beau ». Garance l'a commencé, effacé, recommencé, effacé encore.
+À force d'effacer, le **Blanc** est devenu plus fort que les couleurs. Une nuit, il a débordé de la toile, et il a coulé
+sur le monde entier. Au matin, tout était redevenu croquis : les maisons, le ciel, l'eau, les gens. Garance avait disparu.
+
+## Ceux qui restent
+- **Ocre**, l'apprenti (toi). Le seul qui ait gardé ses couleurs. Personne ne sait pourquoi.
+- **Plume**, un oiseau plié dans un coin de papier déchiré du dernier tableau. Il parle beaucoup et vole mal.
+- Les **taches** : les brouillons ratés de Garance, tombés de la corbeille. Pas méchantes : vexées. Quand elles éclatent,
+  elles laissent enfin une couleur derrière elles, et c'est tout ce qu'elles voulaient.
+- Les **gommes** : les doutes de Garance. Elles tombent sur tout ce qui dépasse.
+
+## La règle du monde : une couleur qui revient change le monde
+Il y a cinq **pigments**. Chacun rend sa couleur au monde entier, réveille les pantins qui la portent, et rend leurs
+pouvoirs aux choses de cette couleur.
+
+| Pigment | Où | Ce qui change |
+|---|---|---|
+| **Jaune** | la Lanterne du bourg | la lumière : les lampes, les fenêtres, le soleil. La Galerie rouvre. |
+| **Bleu** | la Vallée du Miroir | l'eau : avant, c'est du papier et on marche dessus ; après, on y nage. Le moulin tourne. |
+| **Vert** | le Verger et les collines | les plantes : feuilles qui font rebondir, lianes, branches qui poussent |
+| **Rouge** | la Mine, puis la Fête Foraine | la chaleur : fourneaux, ballons, manèges |
+| **Violet** | les Coulisses et le Rêve | les ombres : on peut marcher sur les ombres, et voir ce qui est caché |
+
+Les **éclats** sont les morceaux plus petits : chacun repeint pour de bon un coin du lieu où on le trouve.
+
+## Les chapitres
+0. **La veille** — en pleine couleur. Ocre rassemble trois pots pour le dernier tableau. On rencontre tout le monde.
+1. **La Nuit Blanche** — le bourg en croquis, la Lanterne, le jaune. La Galerie, la Vallée du Miroir, le bleu.
+2. **Le vert** — les collines, le Verger Volant.
+3. **Le rouge** — la Mine de Cristal, la Fête Foraine.
+4. **Le violet** — les Coulisses du monde : on passe derrière la toile. Le Rêve.
+5. **Les Trois Époques** — les souvenirs de Garance : le bourg en chantier, à son âge d'or, et la nuit où tout s'est effacé.
+6. **Le dernier tableau** — tout blanc. Il n'y a rien à vaincre : il faut peindre.
+
+## Le secret
+Ocre a gardé ses couleurs parce qu'il est le tout premier dessin de Garance, fait quand elle était petite. Il est de
+travers, il a un bras plus long que l'autre. En refaisant le monde mille fois, elle ne l'a jamais corrigé, et la nuit où
+elle a tout effacé, elle n'a pas pu l'effacer, lui. C'est ce qu'il lui dit dans la dernière salle, sans un mot, en
+faisant une tache sur la toile blanche.
+
+Ce que le jeu raconte : une chose finie et de travers vaut mieux qu'une chose parfaite qui n'existe pas.

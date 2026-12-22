@@ -7,7 +7,8 @@
  ],
  "angle": 180,
  "fond": -60,
- "eclats": 5,
+ "rayon": 330,
+ "rayon_eclat": 42,
  "objets": [
   {
    "genre": "goutte",
@@ -298,7 +299,7 @@
     107.0
    ],
    "angle": 0,
-   "texte": "vallee_123"
+   "qui": "pistache"
   },
   {
    "genre": "pantin",
@@ -308,7 +309,7 @@
     -107.0
    ],
    "angle": 0,
-   "texte": "vallee_124"
+   "qui": "carmin"
   },
   {
    "genre": "goutte",
@@ -503,15 +504,15 @@
    ]
   },
   {
-   "genre": "eclat",
+   "genre": "pigment",
    "pos": [
     0.0,
     12.5,
     -104.0
    ],
-   "id": 3,
-   "nom": "Les trois miroirs",
-   "condition": "miroirs"
+   "couleur": "bleu",
+   "condition": "miroirs",
+   "sauf": "pigment:bleu"
   },
   {
    "genre": "miroir",
@@ -547,7 +548,7 @@
     6.0,
     128.5
    ],
-   "vers": "jardin"
+   "vers": "galerie"
   },
   {
    "genre": "gomme",
@@ -638,6 +639,789 @@
    "sommets": 96
   }
  ],
+ "herbes": [
+  {
+   "fleur": false,
+   "n": 148,
+   "debut": 1061160
+  },
+  {
+   "fleur": false,
+   "n": 613,
+   "debut": 1070632
+  },
+  {
+   "fleur": false,
+   "n": 577,
+   "debut": 1109864
+  },
+  {
+   "fleur": false,
+   "n": 514,
+   "debut": 1146792
+  },
+  {
+   "fleur": false,
+   "n": 538,
+   "debut": 1179688
+  },
+  {
+   "fleur": false,
+   "n": 650,
+   "debut": 1214120
+  },
+  {
+   "fleur": false,
+   "n": 603,
+   "debut": 1255720
+  },
+  {
+   "fleur": false,
+   "n": 603,
+   "debut": 1294312
+  },
+  {
+   "fleur": false,
+   "n": 594,
+   "debut": 1332904
+  },
+  {
+   "fleur": false,
+   "n": 614,
+   "debut": 1370920
+  },
+  {
+   "fleur": false,
+   "n": 603,
+   "debut": 1410216
+  },
+  {
+   "fleur": false,
+   "n": 594,
+   "debut": 1448808
+  },
+  {
+   "fleur": false,
+   "n": 316,
+   "debut": 1486824
+  },
+  {
+   "fleur": false,
+   "n": 293,
+   "debut": 1507048
+  },
+  {
+   "fleur": false,
+   "n": 1198,
+   "debut": 1525800
+  },
+  {
+   "fleur": false,
+   "n": 1199,
+   "debut": 1602472
+  },
+  {
+   "fleur": false,
+   "n": 1174,
+   "debut": 1679208
+  },
+  {
+   "fleur": false,
+   "n": 1172,
+   "debut": 1754344
+  },
+  {
+   "fleur": false,
+   "n": 781,
+   "debut": 1829352
+  },
+  {
+   "fleur": false,
+   "n": 169,
+   "debut": 1879336
+  },
+  {
+   "fleur": false,
+   "n": 193,
+   "debut": 1890152
+  },
+  {
+   "fleur": false,
+   "n": 849,
+   "debut": 1902504
+  },
+  {
+   "fleur": false,
+   "n": 1140,
+   "debut": 1956840
+  },
+  {
+   "fleur": false,
+   "n": 1151,
+   "debut": 2029800
+  },
+  {
+   "fleur": false,
+   "n": 1132,
+   "debut": 2103464
+  },
+  {
+   "fleur": false,
+   "n": 565,
+   "debut": 2175912
+  },
+  {
+   "fleur": false,
+   "n": 248,
+   "debut": 2212072
+  },
+  {
+   "fleur": false,
+   "n": 999,
+   "debut": 2227944
+  },
+  {
+   "fleur": false,
+   "n": 971,
+   "debut": 2291880
+  },
+  {
+   "fleur": false,
+   "n": 1087,
+   "debut": 2354024
+  },
+  {
+   "fleur": false,
+   "n": 1022,
+   "debut": 2423592
+  },
+  {
+   "fleur": false,
+   "n": 145,
+   "debut": 2489000
+  },
+  {
+   "fleur": false,
+   "n": 91,
+   "debut": 2498280
+  },
+  {
+   "fleur": false,
+   "n": 105,
+   "debut": 2504104
+  },
+  {
+   "fleur": false,
+   "n": 160,
+   "debut": 2510824
+  },
+  {
+   "fleur": false,
+   "n": 981,
+   "debut": 2521064
+  },
+  {
+   "fleur": false,
+   "n": 981,
+   "debut": 2583848
+  },
+  {
+   "fleur": false,
+   "n": 952,
+   "debut": 2646632
+  },
+  {
+   "fleur": false,
+   "n": 509,
+   "debut": 2707560
+  },
+  {
+   "fleur": false,
+   "n": 247,
+   "debut": 2740136
+  },
+  {
+   "fleur": false,
+   "n": 952,
+   "debut": 2755944
+  },
+  {
+   "fleur": false,
+   "n": 963,
+   "debut": 2816872
+  },
+  {
+   "fleur": false,
+   "n": 1017,
+   "debut": 2878504
+  },
+  {
+   "fleur": false,
+   "n": 1029,
+   "debut": 2943592
+  },
+  {
+   "fleur": false,
+   "n": 448,
+   "debut": 3009448
+  },
+  {
+   "fleur": false,
+   "n": 99,
+   "debut": 3038120
+  },
+  {
+   "fleur": false,
+   "n": 79,
+   "debut": 3044456
+  },
+  {
+   "fleur": false,
+   "n": 485,
+   "debut": 3049512
+  },
+  {
+   "fleur": false,
+   "n": 969,
+   "debut": 3080552
+  },
+  {
+   "fleur": false,
+   "n": 969,
+   "debut": 3142568
+  },
+  {
+   "fleur": false,
+   "n": 1034,
+   "debut": 3204584
+  },
+  {
+   "fleur": false,
+   "n": 510,
+   "debut": 3270760
+  },
+  {
+   "fleur": false,
+   "n": 294,
+   "debut": 3303400
+  },
+  {
+   "fleur": false,
+   "n": 1181,
+   "debut": 3322216
+  },
+  {
+   "fleur": false,
+   "n": 1176,
+   "debut": 3397800
+  },
+  {
+   "fleur": false,
+   "n": 1191,
+   "debut": 3473064
+  },
+  {
+   "fleur": false,
+   "n": 1179,
+   "debut": 3549288
+  },
+  {
+   "fleur": false,
+   "n": 1017,
+   "debut": 3624744
+  },
+  {
+   "fleur": false,
+   "n": 491,
+   "debut": 3689832
+  },
+  {
+   "fleur": false,
+   "n": 527,
+   "debut": 3721256
+  },
+  {
+   "fleur": false,
+   "n": 1029,
+   "debut": 3754984
+  },
+  {
+   "fleur": false,
+   "n": 1136,
+   "debut": 3820840
+  },
+  {
+   "fleur": false,
+   "n": 1202,
+   "debut": 3893544
+  },
+  {
+   "fleur": false,
+   "n": 1142,
+   "debut": 3970472
+  },
+  {
+   "fleur": false,
+   "n": 596,
+   "debut": 4043560
+  },
+  {
+   "fleur": false,
+   "n": 144,
+   "debut": 4081704
+  },
+  {
+   "fleur": false,
+   "n": 597,
+   "debut": 4090920
+  },
+  {
+   "fleur": false,
+   "n": 623,
+   "debut": 4129128
+  },
+  {
+   "fleur": false,
+   "n": 553,
+   "debut": 4169000
+  },
+  {
+   "fleur": false,
+   "n": 605,
+   "debut": 4204392
+  },
+  {
+   "fleur": false,
+   "n": 587,
+   "debut": 4243112
+  },
+  {
+   "fleur": false,
+   "n": 635,
+   "debut": 4280680
+  },
+  {
+   "fleur": false,
+   "n": 621,
+   "debut": 4321320
+  },
+  {
+   "fleur": false,
+   "n": 543,
+   "debut": 4361064
+  },
+  {
+   "fleur": false,
+   "n": 612,
+   "debut": 4395816
+  },
+  {
+   "fleur": false,
+   "n": 609,
+   "debut": 4434984
+  },
+  {
+   "fleur": false,
+   "n": 565,
+   "debut": 4473960
+  },
+  {
+   "fleur": false,
+   "n": 297,
+   "debut": 4510120
+  },
+  {
+   "fleur": true,
+   "n": 15,
+   "debut": 4529128
+  },
+  {
+   "fleur": true,
+   "n": 47,
+   "debut": 4530088
+  },
+  {
+   "fleur": true,
+   "n": 45,
+   "debut": 4533096
+  },
+  {
+   "fleur": true,
+   "n": 27,
+   "debut": 4535976
+  },
+  {
+   "fleur": true,
+   "n": 43,
+   "debut": 4537704
+  },
+  {
+   "fleur": true,
+   "n": 35,
+   "debut": 4540456
+  },
+  {
+   "fleur": true,
+   "n": 24,
+   "debut": 4542696
+  },
+  {
+   "fleur": true,
+   "n": 59,
+   "debut": 4544232
+  },
+  {
+   "fleur": true,
+   "n": 42,
+   "debut": 4548008
+  },
+  {
+   "fleur": true,
+   "n": 37,
+   "debut": 4550696
+  },
+  {
+   "fleur": true,
+   "n": 37,
+   "debut": 4553064
+  },
+  {
+   "fleur": true,
+   "n": 24,
+   "debut": 4555432
+  },
+  {
+   "fleur": true,
+   "n": 9,
+   "debut": 4556968
+  },
+  {
+   "fleur": true,
+   "n": 13,
+   "debut": 4557544
+  },
+  {
+   "fleur": true,
+   "n": 86,
+   "debut": 4558376
+  },
+  {
+   "fleur": true,
+   "n": 75,
+   "debut": 4563880
+  },
+  {
+   "fleur": true,
+   "n": 69,
+   "debut": 4568680
+  },
+  {
+   "fleur": true,
+   "n": 90,
+   "debut": 4573096
+  },
+  {
+   "fleur": true,
+   "n": 37,
+   "debut": 4578856
+  },
+  {
+   "fleur": true,
+   "n": 9,
+   "debut": 4581224
+  },
+  {
+   "fleur": true,
+   "n": 1,
+   "debut": 4581800
+  },
+  {
+   "fleur": true,
+   "n": 37,
+   "debut": 4581864
+  },
+  {
+   "fleur": true,
+   "n": 75,
+   "debut": 4584232
+  },
+  {
+   "fleur": true,
+   "n": 57,
+   "debut": 4589032
+  },
+  {
+   "fleur": true,
+   "n": 60,
+   "debut": 4592680
+  },
+  {
+   "fleur": true,
+   "n": 53,
+   "debut": 4596520
+  },
+  {
+   "fleur": true,
+   "n": 3,
+   "debut": 4599912
+  },
+  {
+   "fleur": true,
+   "n": 75,
+   "debut": 4600104
+  },
+  {
+   "fleur": true,
+   "n": 71,
+   "debut": 4604904
+  },
+  {
+   "fleur": true,
+   "n": 67,
+   "debut": 4609448
+  },
+  {
+   "fleur": true,
+   "n": 58,
+   "debut": 4613736
+  },
+  {
+   "fleur": true,
+   "n": 3,
+   "debut": 4617448
+  },
+  {
+   "fleur": true,
+   "n": 9,
+   "debut": 4617640
+  },
+  {
+   "fleur": true,
+   "n": 6,
+   "debut": 4618216
+  },
+  {
+   "fleur": true,
+   "n": 21,
+   "debut": 4618600
+  },
+  {
+   "fleur": true,
+   "n": 83,
+   "debut": 4619944
+  },
+  {
+   "fleur": true,
+   "n": 59,
+   "debut": 4625256
+  },
+  {
+   "fleur": true,
+   "n": 56,
+   "debut": 4629032
+  },
+  {
+   "fleur": true,
+   "n": 24,
+   "debut": 4632616
+  },
+  {
+   "fleur": true,
+   "n": 16,
+   "debut": 4634152
+  },
+  {
+   "fleur": true,
+   "n": 52,
+   "debut": 4635176
+  },
+  {
+   "fleur": true,
+   "n": 55,
+   "debut": 4638504
+  },
+  {
+   "fleur": true,
+   "n": 54,
+   "debut": 4642024
+  },
+  {
+   "fleur": true,
+   "n": 86,
+   "debut": 4645480
+  },
+  {
+   "fleur": true,
+   "n": 34,
+   "debut": 4650984
+  },
+  {
+   "fleur": true,
+   "n": 3,
+   "debut": 4653160
+  },
+  {
+   "fleur": true,
+   "n": 17,
+   "debut": 4653352
+  },
+  {
+   "fleur": true,
+   "n": 12,
+   "debut": 4654440
+  },
+  {
+   "fleur": true,
+   "n": 69,
+   "debut": 4655208
+  },
+  {
+   "fleur": true,
+   "n": 52,
+   "debut": 4659624
+  },
+  {
+   "fleur": true,
+   "n": 64,
+   "debut": 4662952
+  },
+  {
+   "fleur": true,
+   "n": 28,
+   "debut": 4667048
+  },
+  {
+   "fleur": true,
+   "n": 9,
+   "debut": 4668840
+  },
+  {
+   "fleur": true,
+   "n": 51,
+   "debut": 4669416
+  },
+  {
+   "fleur": true,
+   "n": 87,
+   "debut": 4672680
+  },
+  {
+   "fleur": true,
+   "n": 86,
+   "debut": 4678248
+  },
+  {
+   "fleur": true,
+   "n": 73,
+   "debut": 4683752
+  },
+  {
+   "fleur": true,
+   "n": 55,
+   "debut": 4688424
+  },
+  {
+   "fleur": true,
+   "n": 27,
+   "debut": 4691944
+  },
+  {
+   "fleur": true,
+   "n": 38,
+   "debut": 4693672
+  },
+  {
+   "fleur": true,
+   "n": 65,
+   "debut": 4696104
+  },
+  {
+   "fleur": true,
+   "n": 74,
+   "debut": 4700264
+  },
+  {
+   "fleur": true,
+   "n": 56,
+   "debut": 4705000
+  },
+  {
+   "fleur": true,
+   "n": 80,
+   "debut": 4708584
+  },
+  {
+   "fleur": true,
+   "n": 22,
+   "debut": 4713704
+  },
+  {
+   "fleur": true,
+   "n": 8,
+   "debut": 4715112
+  },
+  {
+   "fleur": true,
+   "n": 37,
+   "debut": 4715624
+  },
+  {
+   "fleur": true,
+   "n": 40,
+   "debut": 4717992
+  },
+  {
+   "fleur": true,
+   "n": 42,
+   "debut": 4720552
+  },
+  {
+   "fleur": true,
+   "n": 43,
+   "debut": 4723240
+  },
+  {
+   "fleur": true,
+   "n": 36,
+   "debut": 4725992
+  },
+  {
+   "fleur": true,
+   "n": 39,
+   "debut": 4728296
+  },
+  {
+   "fleur": true,
+   "n": 30,
+   "debut": 4730792
+  },
+  {
+   "fleur": true,
+   "n": 27,
+   "debut": 4732712
+  },
+  {
+   "fleur": true,
+   "n": 32,
+   "debut": 4734440
+  },
+  {
+   "fleur": true,
+   "n": 36,
+   "debut": 4736488
+  },
+  {
+   "fleur": true,
+   "n": 29,
+   "debut": 4738792
+  },
+  {
+   "fleur": true,
+   "n": 21,
+   "debut": 4740648
+  }
+ ],
+ "eclats": 4,
  "eaux": [
   [
    -45.0,

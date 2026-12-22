@@ -16,7 +16,7 @@ RACINE = os.path.join(ICI, "..", "..")
 sys.path.insert(0, os.path.join(RACINE, "outils"))
 import dessiner_textures as D                      # noqa: E402
 
-DOSSIERS = {"r_": "route", "v_": "village"}
+DOSSIERS = {"r_": "route", "v_": "village", "c_": "galerie", "s_": "coulisses"}
 N = 256
 # teinte (multiplicateur RVB) et contraste : une palette plus vive et plus chaude, propre au jeu
 PALETTE = {"r_herbe": (0.98, 0.90, 0.72), "r_feuillage": (1.3, 1.05, 1.0), "r_falaise": (1.12, 0.97, 0.92),
@@ -75,7 +75,9 @@ def repeindre(nom):
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = json.load(open(os.path.join(ICI, "textures.json")))
-    with ProcessPoolExecutor(3) as ex:
+    if "--tout" not in sys.argv:                  # (seulement ce qui manque)
+        noms = [n for n in noms if not os.path.exists(os.path.join(ICI, "..", "assets", "textures", n + ".png"))]
+    with ProcessPoolExecutor(4) as ex:
         list(ex.map(repeindre, noms))
     pl = Image.new("RGB", (5 * 260, ((len(noms) + 4) // 5) * 260))
     for i, n in enumerate(noms):

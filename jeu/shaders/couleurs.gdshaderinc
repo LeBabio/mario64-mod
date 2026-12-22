@@ -1,0 +1,77 @@
+// Le coeur du jeu : quelle part de sa couleur chaque point a-t-il retrouvée ?
+// Cinq pigments (jaune, bleu, vert, rouge, violet), rendus un par un au monde entier ; et des « peintures »,
+// les coins repeints pour de bon par les éclats.
+global uniform vec4 pal_avant;      // jaune, bleu, vert, rouge : avant la vague en cours
+global uniform vec4 pal_apres;      //                            après la vague
+global uniform vec4 pal_plus;       // violet avant, violet après, blanc (la Nuit Blanche), libre
+global uniform vec3 couleur_centre;
+global uniform float couleur_rayon;
+global uniform vec4 peinture0;
+global uniform vec4 peinture1;
+global uniform vec4 peinture2;
+global uniform vec4 peinture3;
+global uniform vec4 peinture4;
+global uniform vec4 peinture5;
+global uniform vec4 peinture6;
+global uniform vec4 peinture7;
+
+float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float bruit(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+float bande(float h, float a, float b) { return smoothstep(a - 0.018, a + 0.018, h) * (1.0 - smoothstep(b - 0.018, b + 0.018, h)); }
+
+// la part de chaque famille dans une couleur (jaune, bleu, vert, rouge | violet), et sa part de gris
+void familles(vec3 c, out vec4 f, out float violet, out float gris) {
+	vec3 s = sqrt(max(c, vec3(0.0)));
+	float mx = max(s.r, max(s.g, s.b)), mn = min(s.r, min(s.g, s.b));
+	float d = mx - mn;
+	float h = 0.0;
+	if (d > 0.0001) {
+		if (mx == s.r) h = (s.g - s.b) / d;
+		else if (mx == s.g) h = 2.0 + (s.b - s.r) / d;
+		else h = 4.0 + (s.r - s.g) / d;
+		h = fract(h / 6.0 + 1.0);
+	}
+	gris = 1.0 - smoothstep(0.07, 0.20, d / max(mx, 0.001));
+	f = vec4(bande(h, 0.040, 0.185), bande(h, 0.455, 0.690), bande(h, 0.185, 0.455), 0.0);
+	violet = bande(h, 0.690, 0.915);
+	f.w = max(0.0, 1.0 - f.x - f.y - f.z - violet);
+}
+float goutte(vec4 p, vec3 pm, float n) { return p.w > 0.0 ? 1.0 - smoothstep(p.w - 1.6, p.w, distance(pm, p.xyz) + n) : 0.0; }
+
+float part(vec4 pal, float pv, vec4 f, float violet, float gris) {
+	float neutre = clamp(dot(pal, vec4(0.36, 0.22, 0.20, 0.14)) + pv * 0.08, 0.0, 1.0);
+	return mix(dot(pal, f) + pv * violet, neutre, gris);
+}
+// rend (saturation, lueur du front de la vague)
+vec2 couleur_ici(vec3 c, vec3 pm) {
+	vec4 f; float violet, gris;
+	familles(c, f, violet, gris);
+	float n = bruit(pm.xz * 0.45 + pm.y * 0.3) * 4.0 + bruit(pm.xz * 1.7 + pm.yy) * 1.3 - 2.6;
+	float d = distance(pm, couleur_centre) + n;
+	float dedans = couleur_rayon > 0.01 ? smoothstep(couleur_rayon, couleur_rayon - 1.4, d) : 0.0;
+	float s = mix(part(pal_avant, pal_plus.x, f, violet, gris), part(pal_apres, pal_plus.y, f, violet, gris), dedans);
+	float bord = smoothstep(couleur_rayon - 3.4, couleur_rayon - 0.6, d) * dedans;
+	n *= 0.8;
+	s = max(s, goutte(peinture0, pm, n)); s = max(s, goutte(peinture1, pm, n));
+	s = max(s, goutte(peinture2, pm, n)); s = max(s, goutte(peinture3, pm, n));
+	s = max(s, goutte(peinture4, pm, n)); s = max(s, goutte(peinture5, pm, n));
+	s = max(s, goutte(peinture6, pm, n)); s = max(s, goutte(peinture7, pm, n));
+	return vec2(clamp(s, 0.0, 1.0), bord);
+}
+// le même objet, au crayon sur du papier
+vec3 au_crayon(vec3 c, float trait) {
+	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	vec3 p = mix(vec3(0.30, 0.26, 0.25), vec3(0.82, 0.76, 0.64), smoothstep(0.0, 0.32, l));
+	return p * (1.0 - 0.6 * trait);
+}
+float hachures(vec2 e, float t, float crayon) {
+	float a = smoothstep(0.30, 0.70, abs(fract((e.x + e.y) / 6.5) - 0.5) * 2.0);
+	float b = smoothstep(0.30, 0.70, abs(fract((e.x - e.y) / 6.5) - 0.5) * 2.0);
+	float h = mix(1.0, 0.70 + 0.30 * a, 1.0 - smoothstep(0.30, 0.62, t));
+	h *= mix(1.0, 0.74 + 0.26 * b, 1.0 - smoothstep(0.08, 0.30, t));
+	return mix(1.0, h, crayon);
+}

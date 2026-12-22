@@ -1,0 +1,145 @@
+class_name Corps
+extends Node3D
+# Un personnage sculpté (outils/personnages.py) : un squelette, une peau, un visage qui s'anime.
+
+const VISAGES := {
+	"ocre": {"taille": Vector2(0.40, 0.335), "oeil": Vector2(0.083, -0.006), "grand": Vector2(0.038, 0.055), "iris": Color("1c9aa0"), "bouche_y": -0.098, "bouche_l": 0.036},
+	"garance": {"taille": Vector2(0.29, 0.28), "oeil": Vector2(0.061, 0.006), "grand": Vector2(0.025, 0.032), "iris": Color("8a5a2a"), "sourcil": Color("8f1f30"), "bouche_y": -0.077, "bouche_l": 0.028, "joues": 0.6},
+	"tache": {"taille": Vector2(0.54, 0.44), "oeil": Vector2(0.115, 0.0), "grand": Vector2(0.075, 0.095), "iris": Color("241a38"), "cil": Color("120c22"), "genre": 2, "joues": 0.0, "humeur": 0.8},
+	"gomme": {"taille": Vector2(1.04, 0.68), "oeil": Vector2(0.23, 0.02), "grand": Vector2(0.105, 0.115), "iris": Color("4a2030"), "cil": Color("6b2838"), "genre": 2, "joues": 0.0, "humeur": 1.0},
+	"pantin": {"taille": Vector2(0.30, 0.29), "oeil": Vector2(0.062, 0.018), "grand": Vector2(0.016, 0.027), "genre": 1, "sourcil": Color("6b3f22"), "bouche_y": -0.068, "bouche_l": 0.034},
+}
+static var _cache := {}
+static var _shader_perso: Shader = preload("res://shaders/perso.gdshader")
+static var _shader_visage: Shader = preload("res://shaders/visage.gdshader")
+static var _shader_contour: Shader = preload("res://shaders/contour.gdshader")
+
+class Os:
+	var sk: Skeleton3D
+	var i: int
+	var repos: Vector3
+	var rotation := Vector3.ZERO:
+		set(v):
+			rotation = v
+			sk.set_bone_pose_rotation(i, Quaternion.from_euler(v))
+	var decale := Vector3.ZERO:
+		set(v):
+			decale = v
+			sk.set_bone_pose_position(i, repos + v)
+	func vers(r: Vector3, k: float) -> void: rotation = rotation.lerp(r, k)
+
+var nom: String
+var teinte := Color.WHITE        # pour les pièces « teinte » (la peinture d'un pot)
+var sk := Skeleton3D.new()
+var os := {}
+var matieres: Array[ShaderMaterial] = []
+var visage: ShaderMaterial
+var vivant := false
+var clin := 2.0
+var parle := 0.0
+var haut := 1.5
+var _age := 0.0
+
+func _init(n: String, v := false) -> void:
+	nom = n
+	vivant = v
+
+static func charger(n: String) -> Dictionary:
+	if _cache.has(n): return _cache[n]
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/persos/%s.json" % n))
+	var o := FileAccess.get_file_as_bytes("res://assets/persos/%s.bin" % n)
+	var m := ArrayMesh.new()
+	var mats := []
+	for p in d["pieces"]:
+		var s := func(k: String) -> PackedByteArray: return o.slice(int(p[k][0]), int(p[k][1]))
+		var t := []
+		t.resize(Mesh.ARRAY_MAX)
+		t[Mesh.ARRAY_VERTEX] = s.call("v").to_vector3_array()
+		t[Mesh.ARRAY_NORMAL] = s.call("n").to_vector3_array()
+		t[Mesh.ARRAY_TEX_UV] = s.call("uv").to_vector2_array()
+		var c: PackedByteArray = s.call("col")
+		var cols := PackedColorArray()
+		cols.resize(c.size() / 4)
+		for i in cols.size(): cols[i] = Color8(c[i * 4], c[i * 4 + 1], c[i * 4 + 2], c[i * 4 + 3]).srgb_to_linear()
+		t[Mesh.ARRAY_COLOR] = cols
+		t[Mesh.ARRAY_BONES] = s.call("os").to_int32_array()
+		t[Mesh.ARRAY_WEIGHTS] = s.call("poids").to_float32_array()
+		t[Mesh.ARRAY_INDEX] = s.call("t").to_int32_array()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
+		mats.append(p["matiere"])
+	_cache[n] = {"mesh": m, "matieres": mats, "os": d["os"], "haut": d.get("haut", 1.5)}
+	return _cache[n]
+
+func _ready() -> void:
+	var d := charger(nom)
+	haut = d["haut"]
+	add_child(sk)
+	for o in d["os"]: sk.add_bone(o["nom"])
+	for i in d["os"].size():
+		var o = d["os"][i]
+		var p := int(o["parent"])
+		var t := Vector3(o["tete"][0], o["tete"][1], o["tete"][2])
+		if p >= 0:
+			sk.set_bone_parent(i, p)
+			var q = d["os"][p]["tete"]
+			t -= Vector3(q[0], q[1], q[2])
+		sk.set_bone_rest(i, Transform3D(Basis.IDENTITY, t))
+		var x := Os.new()
+		x.sk = sk
+		x.i = i
+		x.repos = t
+		os[o["nom"]] = x
+	sk.reset_bone_poses()
+	var mi := MeshInstance3D.new()
+	mi.mesh = d["mesh"]
+	mi.skin = sk.create_skin_from_rest_transforms()
+	sk.add_child(mi)
+	mi.skeleton = NodePath("..")
+	mi.custom_aabb = AABB(Vector3(-1.2, -0.5, -1.2), Vector3(2.4, 3.0, 2.4))
+	var trait_ := ShaderMaterial.new()
+	trait_.shader = _shader_contour
+	trait_.set_shader_parameter("par_sommet", true)
+	for i in d["matieres"].size():
+		var mat := ShaderMaterial.new()
+		match d["matieres"][i]:
+			"visage":
+				mat.shader = _shader_visage
+				var f: Dictionary = VISAGES.get(nom, VISAGES["pantin"])
+				for k in f: mat.set_shader_parameter(k, f[k])
+				visage = mat
+			_:
+				mat.shader = _shader_perso
+				mat.set_shader_parameter("par_sommet", true)
+				if d["matieres"][i] in ["metal", "encre"]: mat.set_shader_parameter("brillant", 0.9)
+				match d["matieres"][i]:
+					"poils": mat.set_shader_parameter("lueur", 0.15)
+					"lampe": mat.set_shader_parameter("lueur", 1.6)
+					"feuilles": mat.set_shader_parameter("feuillage", 1.0)
+				if d["matieres"][i] == "teinte": mat.set_shader_parameter("teinte", teinte)
+				if d["matieres"][i] != "lampe": mat.next_pass = trait_
+		mat.set_shader_parameter("vivant", 1.0 if vivant else 0.0)
+		mi.set_surface_override_material(i, mat)
+		matieres.append(mat)
+
+func attache(o: String, n: Node3D) -> BoneAttachment3D:
+	var a := BoneAttachment3D.new()
+	a.bone_name = o
+	sk.add_child(a)
+	a.add_child(n)
+	return a
+
+func regle(k: String, v) -> void:
+	for m in matieres: m.set_shader_parameter(k, v)
+func mine(k: String, v) -> void:
+	if visage: visage.set_shader_parameter(k, v)
+
+# les yeux clignent, la bouche suit les paroles
+func vit(dt: float) -> void:
+	_age += dt
+	clin -= dt
+	if clin < -0.14: clin = randf_range(1.6, 4.5)
+	if visage == null: return
+	visage.set_shader_parameter("ouvert", 1.0 if clin > 0.0 else absf(clin + 0.07) / 0.07)
+	if parle > 0.0:
+		parle -= dt
+		visage.set_shader_parameter("bouche", clampf(0.35 + 0.65 * sin(_age * 23.0) * sin(_age * 13.7), 0.0, 1.0) if parle > 0.0 else 0.0)

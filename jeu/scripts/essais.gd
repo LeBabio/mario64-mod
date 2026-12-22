@@ -27,6 +27,21 @@ func _ready() -> void:
 	print("FIN %d reussis, %d rates" % [ok, rates])
 	get_tree().quit(1 if rates else 0)
 
+# où en est la partie : "veille", "gris", "jaune", "bleu", "tout"
+func etat(q: String) -> void:
+	Jeu.partie = Jeu.VIDE.duplicate(true)
+	var e := {"veille": ["accueil", "mission"], "gris": ["accueil", "mission", "nuit", "plume", "bourg"]}
+	for x in e["veille" if q == "veille" else "gris"]: Jeu.partie["etapes"][x] = 1
+	if q in ["jaune", "bleu", "tout"]: Jeu.partie["pigments"].append("jaune")
+	if q in ["bleu", "tout"]:
+		Jeu.partie["pigments"].append("bleu")
+		Jeu.partie["etapes"]["galerie"] = 1
+	if q == "tout": Jeu.partie["pigments"] = Jeu.PIGMENTS.duplicate()
+func lieu(n: String, q := "gris", par := "") -> void:
+	etat(q)
+	monde.charger(n, par)
+	await images(6)
+
 func images(n: int) -> void:
 	for i in n: await get_tree().physics_frame
 
@@ -455,63 +470,69 @@ func _photo(chemin: String) -> void:
 
 func _oeil(de: Vector3, vers_: Vector3) -> void:
 	monde.cam.fixe = Transform3D(Basis.looking_at(vers_ - de), de)
+	monde.cam.global_transform = monde.cam.fixe
+	monde.cam.reset_physics_interpolation()
+
+func _pres(de: Vector3, haut := 0.85) -> void: _oeil(h.global_position + de, h.global_position + Vector3(0, haut, 0))
 
 func captures(args: Array) -> void:
 	var dossier: String = args[0]
 	var vues := {
-		"titre": func():
-			await images(60); monde.ui.titre(); Jeu.couleurs(0.08); _oeil(Vector3(8, 4, 17), Vector3(-3, 3, 0)); await images(20),
-		"depart": func(): Jeu.couleurs(0.08); await images(30),
-		"onde": func():
-			Jeu.couleurs(0.08); Jeu._g("couleur_apres", 0.9); Jeu._g("couleur_centre", Vector3(0, 1, 6)); Jeu._g("couleur_rayon", 19.0)
-			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(20),
-		"jardin": func(): Jeu.couleurs(1.0); _oeil(Vector3(30, 24, 42), Vector3(-3, 0, 0)); await images(20),
-		"heros": func():
-			Jeu.couleurs(1.0); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _oeil(h.global_position + Vector3(1.7, 1.3, 2.5), h.global_position + Vector3(0, 0.85, 0)); await images(3),
-		"dos": func():
-			Jeu.couleurs(1.0); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _oeil(h.global_position + Vector3(-2.2, 1.6, -2.4), h.global_position + Vector3(0, 0.85, 0)); await images(3),
-		"course": func():
-			Jeu.couleurs(1.0); h.placer(Vector3(0, 0.2, 9), PI); va(PAS); await images(50); _oeil(h.global_position + Vector3(3.2, 1.1, -1.2), h.global_position + Vector3(0, 0.9, 0)); await images(1),
+		"titre": func(): await lieu("bourg", "gris"); monde.ui.titre(); _oeil(Vector3(-6, 13, 48), Vector3(8, 14, -10)); await images(20),
+		"heros": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(1.3, 1.25, 1.9), 0.9); await images(3),
+		"portrait": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(0.75, 1.35, 1.0), 1.12); await images(3),
+		"dos": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(-1.5, 1.5, -1.9)); await images(3),
+		"course": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 9), PI); va(PAS); await images(50); _pres(Vector3(3.0, 1.1, -1.2)); await images(1),
 		"triple": func():
-			Jeu.couleurs(1.0); h.placer(Vector3(0, 0.2, 9), PI); va(PAS); await images(30)
+			await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 9), PI); va(PAS); await images(30)
 			for i in 3: await tape("saut", 22); await au_sol() if i < 2 else await images(2); await images(2 if i < 2 else 20)
-			_oeil(h.global_position + Vector3(4.2, 0.4, 0.5), h.global_position + Vector3(0, 0.9, 0)); await images(1),
-		"coup": func():
-			Jeu.couleurs(1.0); h.placer(Vector3(12, 0.2, 3.4), 0.0); await images(30); Input.action_press("coup"); await images(6); Input.action_release("coup")
-			_oeil(h.global_position + Vector3(2.8, 1.8, 2.2), h.global_position + Vector3(0, 0.8, 0.8)); await images(1),
+			_pres(Vector3(3.4, 0.4, 0.5)); await images(1),
+		"garance": func(): await lieu("jardin", "veille"); _oeil(Vector3(-2.6, 1.9, -21.0), Vector3(-5.6, 1.5, -24.6)); await images(40),
+		"garance2": func(): await lieu("jardin", "veille"); h.placer(Vector3(-4.6, 0.5, -21.5), PI); await images(60); _oeil(Vector3(-4.0, 1.9, -21.6), Vector3(-5.5, 1.55, -24.6)); await images(3),
+		"jardin": func(): await lieu("jardin", "veille"); _oeil(Vector3(27, 17, 36), Vector3(-3, 0, 0)); await images(10),
+		"jardin_bas": func(): await lieu("jardin", "veille"); _oeil(Vector3(7, 2.4, 17), Vector3(-6, 2.2, -8)); await images(10),
+		"jardin_gris": func(): await lieu("jardin", "gris"); _oeil(Vector3(7, 2.4, 17), Vector3(-6, 2.2, -8)); await images(10),
+		"jardin_jaune": func(): await lieu("jardin", "jaune"); _oeil(Vector3(7, 2.4, 17), Vector3(-6, 2.2, -8)); await images(10),
+		"onde": func():
+			await lieu("jardin", "gris"); Jeu._g("pal_apres", Vector4(1, 1, 1, 1)); Jeu._g("couleur_centre", Vector3(0, 1, 6)); Jeu._g("couleur_rayon", 19.0)
+			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(10),
+		"nuit": func(): await lieu("jardin", "veille"); monde.heure("nuit"); monde.trouve("garance").tourne = PI + 0.25; _oeil(Vector3(-1.5, 2.4, -19.5), Vector3(-6.5, 2.2, -26.5)); await images(40),
+		"bourg_gris": func(): await lieu("bourg", "gris"); _oeil(Vector3(-6, 13, 48), Vector3(8, 14, -10)); await images(10),
+		"bourg_jaune": func(): await lieu("bourg", "jaune"); _oeil(Vector3(-6, 13, 48), Vector3(8, 14, -10)); await images(10),
+		"bourg_bleu": func(): await lieu("bourg", "bleu"); _oeil(Vector3(-6, 13, 48), Vector3(8, 14, -10)); await images(10),
+		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-20, 16, 56), Vector3(4, 6, 0)); await images(10),
+		"place": func(): await lieu("bourg", "jaune"); h.placer(Vector3(-3, 0.2, 9), PI); await images(40); _oeil(Vector3(-1.0, 2.2, 11.5), Vector3(-4.0, 1.6, 3)); await images(3),
+		"rue": func(): await lieu("bourg", "bleu"); _oeil(Vector3(2, 2.6, 60), Vector3(-1, 5, 25)); await images(10),
+		"port": func(): await lieu("bourg", "bleu"); _oeil(Vector3(62, 9, -30), Vector3(42, 5, -66)); await images(10),
+		"port_gris": func(): await lieu("bourg", "jaune"); _oeil(Vector3(62, 9, -30), Vector3(42, 5, -66)); await images(10),
+		"fige": func(): await lieu("bourg", "gris"); _oeil(Vector3(13.4, 1.7, 24), Vector3(16, 1.1, 22)); await images(10),
+		"clocher": func(): await lieu("clocher", "gris"); _oeil(Vector3(5.5, 21, 6), Vector3(-2, 19, -3)); await images(10),
+		"lanterne": func(): await lieu("clocher", "gris"); h.placer(Vector3(0, 42.3, 5), PI); await images(30); _oeil(Vector3(3.5, 45, 6), Vector3(0, 43, -5)); await images(3),
+		"galerie": func(): await lieu("galerie", "bleu"); _oeil(Vector3(6, 6, 17), Vector3(-5, 5, -6)); await images(10),
+		"vallee": func(): await lieu("vallee", "bleu"); _oeil(Vector3(26, 22, 78), Vector3(-2, 6, -10)); await images(10),
+		"vallee_gris": func(): await lieu("vallee", "jaune"); _oeil(Vector3(26, 22, 78), Vector3(-2, 6, -10)); await images(10),
+		"vallee_jeu": func(): await lieu("vallee", "jaune"); await images(40),
 		"ennemis": func():
-			Jeu.couleurs(1.0); var t = get_tree().get_nodes_in_group("taches")[1]; h.placer(t.global_position + Vector3(-5, 0.4, 1), PI / 2); await images(48)
-			_oeil(t.global_position + Vector3(-1.5, 1.7, 5.5), t.global_position + Vector3(-1.2, 0.8, 0)); await images(1),
-		"gomme": func():
-			Jeu.couleurs(1.0); h.placer(Vector3(14, 0.4, -6), 2.5); await images(30); _oeil(Vector3(13, 2.2, -3.0), Vector3(16.5, 2.8, -9)); await images(2),
-		"tour": func(): Jeu.couleurs(1.0); _oeil(Vector3(-16, 7, 2), Vector3(-29, 7, -13)); await images(10),
-		"cheminee": func(): Jeu.couleurs(1.0); _oeil(Vector3(24, 6, 6), Vector3(29, 6, -9)); await images(10),
-		"toile": func(): Jeu.couleurs(1.0); h.placer(Vector3(-6.0, 0.6, -20), PI); await images(30); _oeil(Vector3(-2.5, 2.6, -16), Vector3(-5.0, 2.2, -27)); await images(5),
-		"etang": func(): Jeu.couleurs(1.0); h.placer(Vector3(-18, -1.5, 21), PI); await images(50); _oeil(Vector3(-11, 3.5, 32), Vector3(-19, -1.0, 19)); await images(5),
-		"ilots": func(): Jeu.couleurs(1.0); h.placer(Vector3(39, 1, 30), 0.8); await images(30); _oeil(Vector3(33, 5, 21), Vector3(52, 0, 43)); await images(5),
+			await lieu("jardin", "tout"); var t = get_tree().get_nodes_in_group("taches")[1]; h.placer(t.global_position + Vector3(-5, 0.4, 1), PI / 2); await images(48)
+			_oeil(t.global_position + Vector3(-1.0, 1.3, 3.6), t.global_position + Vector3(-0.6, 0.6, 0)); await images(1),
+		"gomme": func(): await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5); await images(30); _oeil(Vector3(13.5, 2.2, -4.0), Vector3(16.5, 3.4, -9)); await images(2),
 		"dialogue": func():
-			Jeu.couleurs(0.5); h.placer(Vector3(3.3, 0.3, 6.0), PI); monde.cam.derriere(); await images(20); await tape("parler"); await images(80),
-		"pause": func(): monde.ui.ouvrir_menu(); await get_tree().process_frame,
-		"eclat": func(): Jeu.noter("eclats", "jardin", 0); monde.eclat_pris(h, 1, "La cheminée aux deux murs"); await images(75),
-		"vallee": func(): monde.charger("vallee"); Jeu.couleurs(1.0); await images(10); _oeil(Vector3(26, 22, 78), Vector3(-2, 6, -10)); await images(10),
-		"vallee_toile": func():
-			monde.charger("vallee"); Jeu.couleurs(1.0); monde.ui.visible = false; h.visible = false; await images(10); _oeil(Vector3(24, 11, 62), Vector3(-2, 9, -4)); await images(10),
-		"jardin_toile": func(): Jeu.couleurs(1.0); monde.ui.visible = false; await images(10); _oeil(Vector3(16, 13, 40), Vector3(-4, 3, -6)); await images(10),
-		"vallee_jeu": func(): monde.charger("vallee"); Jeu.couleurs(0.08); await images(60),
-		"vallee_eau": func(): monde.charger("vallee"); Jeu.couleurs(1.0); h.placer(Vector3(12, -6, 14), -2.4); await images(20); monde.cam.derriere(); await images(20),
+			await lieu("jardin", "veille"); h.placer(Vector3(-4.6, 0.5, -22.3), PI); monde.cam.derriere(); await images(20); monde.histoire.parler("garance"); await images(90),
+		"pause": func(): await lieu("bourg", "jaune"); monde.ui.ouvrir_menu(); await get_tree().process_frame,
+		"eclat": func(): await lieu("jardin", "gris"); h.placer(Vector3(29, 14.3, -9), 0.6); await images(20); monde.eclat_pris(h, 1, "La cheminée aux deux murs", 0); await images(110),
+		"plume": func(): await lieu("jardin", "gris"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(90); _pres(Vector3(0.9, 1.7, 2.6), 1.3); await images(3),
 	}
 	var noms: Array = args.slice(1) if args.size() > 1 else vues.keys()
 	for n in noms:
 		monde.cam.fixe = null
-		if monde.nom != "jardin": monde.charger("jardin")
-		h.placer(Vector3(0, 0.4, 17), PI); monde.cam.derriere(); va(Vector3.ZERO)
+		va(Vector3.ZERO)
 		monde.ui.visible = true; h.visible = true
 		await images(10)
 		await vues[n].call()
 		get_tree().paused = true
 		await _photo("%s/%s.png" % [dossier, n])
 		get_tree().paused = false
-		if n == "titre": monde.ui._fermer_titre()
+		if n == "titre": monde.ui._fermer_titre(); await images(20)
 		if n == "pause": monde.ui.fermer_menu()
 		if n == "dialogue": monde.ui.boite.visible = false; h.controle = true
 	print("captures finies")

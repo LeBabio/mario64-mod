@@ -1,15 +1,6 @@
 extends Node3D
 # Le monde : charge un lieu (fabriqué par outils/exporter_niveaux.py), y pose les objets, tient les règles.
 
-const TEXTES := {
-	"accueil": "Te voilà, Ocre ! Le Monde a perdu ses couleurs... Chaque éclat que tu trouves en rend un peu.\nIl y en a cinq dans ce jardin. Pour monter haut : trois sauts de suite, en courant !",
-	"toile": "Cette toile-là n'est pas finie. Saute dedans, et tu verras la Vallée du Miroir de tes propres yeux.",
-	"cheminee": "Deux murs bien serrés, et pas d'escalier... Saute contre l'un, puis saute encore : tu rebondiras sur l'autre !",
-	"ilots": "Ces îlots sont trop loin pour un saut ordinaire. Cours, accroupis-toi, et saute aussitôt : tu voleras loin !",
-	"vallee_123": "Voici la Vallée du Miroir. Le lac est si calme qu'il ne reflète pas le clocher : il en cache un vrai, à l'envers !\nPlonge, et entre par une fenêtre. La sortie du reflet est en bas...",
-	"vallee_124": "Mon observatoire ne voit plus rien ! Il me faut trois miroirs : dans le grand arbre du bois, au belvédère de l'ouest, et sur mon toit.\nRéveille-les d'une attaque au sol !",
-}
-
 var nom := ""
 var infos := {}
 var fond := -60.0
@@ -23,14 +14,24 @@ var vermillons := 0
 var soleil: DirectionalLight3D
 var occupe := false
 var _depuis := ""
+var plume: Plume
+var histoire: Histoire
+var env: Environment
+var mat_ciel: ShaderMaterial
+var papier := []                    # les eaux qui ne sont que du papier (sans le bleu)
 static var _matieres := {}
+static var _touffe: ArrayMesh
+static var _mat_herbe: ShaderMaterial
+static var _fleur: ArrayMesh
 
 func _ready() -> void:
 	Engine.max_fps = 0
-	var env := WorldEnvironment.new()
+	var we := WorldEnvironment.new()
 	var e := Environment.new()
+	env = e
 	var ciel := Sky.new()
 	var mc := ShaderMaterial.new()
+	mat_ciel = mc
 	mc.shader = preload("res://shaders/ciel.gdshader")
 	ciel.sky_material = mc
 	ciel.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -47,8 +48,12 @@ func _ready() -> void:
 	e.fog_depth_end = 420.0
 	e.fog_density = 0.55
 	e.fog_sky_affect = 0.0
-	env.environment = e
-	add_child(env)
+	e.glow_enabled = true
+	e.glow_intensity = 0.55
+	e.glow_bloom = 0.04
+	e.glow_hdr_threshold = 1.05
+	we.environment = e
+	add_child(we)
 	# l'encre : un trait autour des formes, tiré de la profondeur de l'image
 	var encre := MeshInstance3D.new()
 	var plein := QuadMesh.new()
@@ -80,7 +85,13 @@ func _ready() -> void:
 	ui = load("res://scripts/interface.gd").new()
 	ui.monde = self
 	add_child(ui)
-	charger("jardin")
+	plume = Plume.new()
+	plume.monde = self
+	add_child(plume)
+	histoire = Histoire.new()
+	histoire.monde = self
+	add_child(histoire)
+	charger(Jeu.partie["lieu"] if not Jeu.essais else "jardin")
 	if Jeu.essais:
 		var t: Node = load("res://scripts/essais.gd").new()
 		t.monde = self
@@ -109,15 +120,27 @@ static func matiere_unie(c: Color, vent := 0.0) -> ShaderMaterial:
 		_matieres[cle] = m
 	return _matieres[cle]
 
-func charger(n: String) -> void:
+func vrai(c: String) -> bool:                       # une condition écrite dans un fichier de niveau
+	for x in c.split("&"):
+		if x.begins_with("pigment:"):
+			if not (Jeu.fait("nuit") and Jeu.pigment(x.substr(8))): return false
+		elif not Jeu.fait(x): return false
+	return true
+
+func trouve(g: String) -> Node3D:
+	for x in lieu.get_children(): if x is Objets.Pantin and x.qui == g: return x
+	return null
+
+func charger(n: String, par := "") -> void:
 	if lieu:
 		remove_child(lieu)
 		lieu.queue_free()
-	_depuis = nom
+	_depuis = nom if nom != n or par == "" else _depuis
 	nom = n
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
 	fond = infos["fond"]
 	eaux = infos["eaux"]
+	papier = []
 	gouttes = 0
 	vermillons = 0
 	lieu = Node3D.new()
@@ -127,19 +150,12 @@ func charger(n: String) -> void:
 	var maille := ArrayMesh.new()
 	for g in infos["maillages"]:
 		var nb := int(g["sommets"])
-		var f := octets.slice(int(g["debut"]), int(g["debut"]) + nb * 32).to_float32_array()
-		var v := PackedVector3Array(); var nn := PackedVector3Array(); var uv := PackedVector2Array()
-		v.resize(nb); nn.resize(nb); uv.resize(nb)
-		for i in nb:
-			var k := i * 8
-			v[i] = Vector3(f[k], f[k + 1], f[k + 2])
-			nn[i] = Vector3(f[k + 3], f[k + 4], f[k + 5])
-			uv[i] = Vector2(f[k + 6], f[k + 7])
+		var k := int(g["debut"])
 		var t := []
 		t.resize(Mesh.ARRAY_MAX)
-		t[Mesh.ARRAY_VERTEX] = v
-		t[Mesh.ARRAY_NORMAL] = nn
-		t[Mesh.ARRAY_TEX_UV] = uv
+		t[Mesh.ARRAY_VERTEX] = octets.slice(k, k + nb * 12).to_vector3_array()
+		t[Mesh.ARRAY_NORMAL] = octets.slice(k + nb * 12, k + nb * 24).to_vector3_array()
+		t[Mesh.ARRAY_TEX_UV] = octets.slice(k + nb * 24, k + nb * 32).to_vector2_array()
 		maille.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
 		maille.surface_set_material(maille.get_surface_count() - 1, matiere(g["texture"]))
 	var decor := MeshInstance3D.new()
@@ -147,20 +163,11 @@ func charger(n: String) -> void:
 	lieu.add_child(decor)
 	# les collisions
 	var c = infos["collision"]
-	var fc := octets.slice(int(c["debut"]), int(c["debut"]) + int(c["sommets"]) * 12).to_float32_array()
-	var faces := PackedVector3Array()
-	faces.resize(int(c["sommets"]))
-	for i in faces.size(): faces[i] = Vector3(fc[i * 3], fc[i * 3 + 1], fc[i * 3 + 2])
 	var forme := ConcavePolygonShape3D.new()
 	forme.backface_collision = true
-	forme.set_faces(faces)
-	var corps := StaticBody3D.new()
-	corps.collision_layer = 1
-	corps.collision_mask = 0
-	var cs := CollisionShape3D.new()
-	cs.shape = forme
-	corps.add_child(cs)
-	lieu.add_child(corps)
+	forme.set_faces(octets.slice(int(c["debut"]), int(c["debut"]) + int(c["sommets"]) * 12).to_vector3_array())
+	_solide(forme)
+	_herbes(octets)
 	for w in eaux:
 		var m := MeshInstance3D.new()
 		var p := PlaneMesh.new()
@@ -172,44 +179,174 @@ func charger(n: String) -> void:
 		m.position = Vector3((w[0] + w[2]) / 2, w[4], (w[1] + w[3]) / 2)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		lieu.add_child(m)
+		if not Jeu.pigment("bleu"):                   # du papier : on marche dessus
+			var b := BoxShape3D.new()
+			b.size = Vector3(w[2] - w[0], 0.4, w[3] - w[1])
+			papier.append(_solide(b, m.position - Vector3.UP * 0.2))
+	var i_e := 0
+	Jeu.sans_peinture()
 	for o in infos["objets"]:
+		var pos := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+		if o["genre"] == "eclat":
+			o["rang"] = i_e
+			if Jeu.a("eclats", n, int(o["id"])): Jeu.peinture(i_e, pos, _rayon_eclat())
+			i_e += 1
+		if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): continue
 		var x: Node3D = Objets.creer(o, self)
 		if x:
-			x.position = Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+			x.position = pos
 			x.rotation.y = deg_to_rad(o.get("angle", 0))
 			lieu.add_child(x)
-	Jeu.rayon_max = 160.0 if n == "jardin" else 330.0
-	Jeu.couleurs(Jeu.saturation(Jeu.nombre("eclats", n), int(infos["eclats"])))
-	Jeu.musique(infos["musique"])
+	Jeu.rayon_max = float(infos.get("rayon", 200.0))
+	Jeu.couleurs()
+	heure("jour")
+	Jeu.musique(air())
 	var a: Array = infos["arrivee"]
-	var pos := Vector3(a[0], a[1], a[2])
-	var cap := deg_to_rad(infos["angle"])
-	if n == "jardin" and _depuis == "vallee":          # on ressort devant la toile
-		for t in get_tree().get_nodes_in_group("toiles"):
-			if t.get_parent() == lieu:
-				pos = t.global_position + t.global_basis.z * 3.0 + Vector3.UP * 0.6
-				cap = t.global_rotation.y
-	heros.placer(pos, cap)
+	var cle := par if par != "" else _depuis
+	if infos.get("arrivees", {}).has(cle): a = infos["arrivees"][cle]
+	heros.placer(Vector3(a[0], a[1], a[2]), deg_to_rad(a[3] if a.size() > 3 else infos["angle"]))
 	heros.visible = true
 	heros.vie = 6 if heros.vie <= 0 or _depuis != nom else heros.vie
+	plume.visible = Jeu.fait("plume")
+	plume.saute_a(heros.global_position + Vector3(1, 2, 0))
 	cam.derriere()
+	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else "bourg"
+	Jeu.sauver()
 	Jeu.compte_change.emit()
 
+func recharger() -> void:                             # même endroit, objets remis à jour
+	var p := heros.global_position
+	var c := heros.cap
+	var l: float = cam.lacet
+	var g := gouttes
+	charger(nom, "ici")
+	heros.placer(p, c)
+	heros.etat = Heros.E.SOL
+	gouttes = g
+	cam.lacet = l
+
+func air() -> String:
+	if not Jeu.fait("nuit"): return "jardin"
+	if nom in ["bourg", "galerie"]: return "bourg" if Jeu.pigment("jaune") else "gris"
+	if nom == "clocher": return "gris"
+	return infos["musique"] if nom != "jardin" or Jeu.pigment("jaune") else "gris"
+
+func _rayon_eclat() -> float: return float(infos.get("rayon_eclat", 20.0))
+
+func _solide(f: Shape3D, p := Vector3.ZERO) -> StaticBody3D:
+	var corps := StaticBody3D.new()
+	corps.collision_layer = 1
+	corps.collision_mask = 0
+	corps.position = p
+	var cs := CollisionShape3D.new()
+	cs.shape = f
+	corps.add_child(cs)
+	lieu.add_child(corps)
+	return corps
+
+func eaux_vraies() -> void:
+	for x in papier: x.queue_free()
+	papier = []
+
+# l'herbe et les fleurs : préparées par l'exportateur, par carrés de terrain
+func _herbes(octets: PackedByteArray) -> void:
+	if _touffe == null:
+		_mat_herbe = ShaderMaterial.new()
+		_mat_herbe.shader = preload("res://shaders/herbe.gdshader")
+		_mat_herbe.render_priority = 101
+		_touffe = _brins(6, 0.42, 0.030, 0.0)
+		_fleur = _brins(1, 0.40, 0.014, 0.12)
+	for g in infos.get("herbes", []):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _fleur if g["fleur"] else _touffe
+		mm.instance_count = int(g["n"])
+		mm.buffer = octets.slice(int(g["debut"]), int(g["debut"]) + int(g["n"]) * 64).to_float32_array()
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = _mat_herbe
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 78.0
+		lieu.add_child(mi)
+
+static func _brins(n: int, haut: float, larg: float, fleur: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var a := TAU * i / n + 0.4 * (i % 3)
+		var d := Vector3(cos(a), 0, sin(a))
+		var l := Vector3(-d.z, 0, d.x) * larg
+		var p := d * 0.05 * float(n > 1)
+		var h := haut * (0.65 + 0.35 * ((i * 5) % 7) / 6.0)
+		var m := p + d * 0.05 + Vector3.UP * h * 0.55
+		var b := p + d * (0.17 if n > 1 else 0.03) + Vector3.UP * h
+		for q in [p - l, p + l, m + l * 0.75, p - l, m + l * 0.75, m - l * 0.75, m - l * 0.75, m + l * 0.75, b]:
+			st.set_color(Color(1, 1, 1) if fleur == 0.0 else Color(0.25, 0.5, 0.2))
+			st.add_vertex(q)
+	if fleur > 0.0:
+		for i in 5:
+			var a := TAU * i / 5.0
+			var c := Vector3(0.03, haut, 0)
+			var u := Vector3(cos(a), 0.35, sin(a)) * fleur
+			var w := Vector3(-sin(a), 0, cos(a)) * fleur * 0.5
+			for q in [c, c + u * 0.6 - w, c + u, c, c + u, c + u * 0.6 + w]:
+				st.set_color(Color(1, 1, 1))
+				st.add_vertex(q)
+	st.generate_normals()
+	return st.commit()
+
+# --- la lumière : le jour gris, le jour doré, la nuit, les intérieurs
+var _lum := []
+func _lumiere(l: Array) -> void:                       # couleur et force du soleil, couleur et force de l'ambiance, brume, nuit
+	_lum = l
+	soleil.light_color = l[0]
+	soleil.light_energy = l[1]
+	env.ambient_light_color = l[2]
+	env.ambient_light_energy = l[3]
+	env.fog_light_color = l[4]
+	mat_ciel.set_shader_parameter("nuit", l[5])
+
+func _jour() -> Array:
+	if infos.get("interieur", false):
+		var clair: bool = Jeu.pigment("jaune")
+		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.45 if clair else 0.38, Color(1.0, 0.90, 0.80) if clair else Color(0.9, 0.9, 1.0), 0.52, Color(0.5, 0.45, 0.5), 0.0]
+	if not Jeu.pigment("jaune"): return [Color(1.0, 0.98, 0.96), 0.46, Color(0.90, 0.90, 1.0), 0.50, Color(0.92, 0.88, 0.80), 0.0]
+	if not Jeu.pigment("bleu"): return [Color(1.0, 0.86, 0.62), 0.62, Color(0.95, 0.88, 0.92), 0.50, Color(0.98, 0.86, 0.66), 0.0]
+	return [Color(1.0, 0.92, 0.76), 0.64, Color(0.78, 0.82, 1.0), 0.54, Color(0.74, 0.85, 0.95), 0.0]
+
+func heure(q: String) -> void:
+	var dedans: bool = infos.get("interieur", false)
+	soleil.shadow_enabled = not dedans
+	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
+	env.fog_depth_end = 420.0
+	_lumiere([Color(0.62, 0.72, 1.0), 0.30, Color(0.36, 0.42, 0.85), 0.36, Color(0.10, 0.12, 0.28), 1.0] if q == "nuit" else _jour())
+
+func jour_doux(d: float) -> void:
+	var a := _lum.duplicate()
+	var b := _jour()
+	create_tween().tween_method(func(k): _lumiere(range(6).map(func(i): return lerp(a[i], b[i], k))), 0.0, 1.0, 0.05 if Jeu.vite else d)
+
 func eau_a(p: Vector3) -> float:
+	if papier.size() > 0: return -INF
 	for w in eaux:
 		if p.x > w[0] and p.x < w[2] and p.z > w[1] and p.z < w[3] and p.y < w[4] + 0.2: return w[4]
 	return -INF
 
-func aller(vers: String) -> void:
+func aller(vers: String, par := "") -> void:
 	if occupe: return
 	occupe = true
 	heros.controle = false
 	Jeu.son("toile")
 	await ui.rideau(1.0, 0.75)
-	charger(vers)
+	charger(vers, par)
 	await get_tree().create_timer(0.15).timeout
-	heros.controle = true
 	occupe = false
+	if vers == "bourg" and Jeu.fait("nuit") and not Jeu.fait("bourg"):
+		ui.rideau(0.0, 0.8)
+		await histoire.arrivee_bourg()
+		return
+	heros.controle = true
 	await ui.rideau(0.0, 0.8)
 	Jeu.message.emit(infos["titre"], 2.5)
 
@@ -230,25 +367,30 @@ func vermillon() -> void:
 	Jeu.message.emit("%d / 8" % vermillons, 1.0)
 	Jeu.compte_change.emit()
 
-func pantins_dire(t: String) -> void:
-	ui.dialogue(TEXTES.get(t, "..."))
+func condition(c: String) -> bool:                    # quand un éclat caché apparaît-il ?
+	match c:
+		"vermillon": return vermillons >= 8
+		"miroirs": return Jeu.nombre("miroirs", nom) >= 3
+	return Jeu.fait(c)
 
-func eclat_pris(e: Node3D, id: int, titre: String) -> void:
+func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	var total := int(infos["eclats"])
-	var avant := Jeu.saturation(Jeu.nombre("eclats", nom), total)
 	var nouveau: bool = not Jeu.a("eclats", nom, id)
 	Jeu.noter("eclats", nom, id)
-	var apres := Jeu.saturation(Jeu.nombre("eclats", nom), total)
 	heros.figer()
 	heros.vie = 6
 	Jeu.son("eclat")
 	cam.lacet = heros.cap                               # la caméra passe devant lui
 	cam.tangage = -0.12
-	if nouveau: Jeu.onde(e.global_position, avant, apres)
-	Jeu.compte_change.emit()
+	if nouveau: Jeu.peindre(rang, e.global_position, _rayon_eclat())
 	ui.eclat(titre, nouveau, Jeu.nombre("eclats", nom), total)
 	await get_tree().create_timer(2.6).timeout
 	heros.liberer()
 	cam.derriere_doux()
 	if nouveau and Jeu.nombre("eclats", nom) == total:
-		Jeu.message.emit("%s a retrouvé toutes ses couleurs !" % infos["titre"], 4.0)
+		Jeu.message.emit("%s : tous les éclats sont retrouvés !" % infos["titre"], 4.0)
+
+func _physics_process(_dt: float) -> void:
+	# personne devant soi : on demande conseil à Plume
+	if heros.controle and not occupe and not histoire.scene and heros.etat == Heros.E.SOL and not ui.invite_active() and Input.is_action_just_pressed("parler"):
+		histoire.conseil()

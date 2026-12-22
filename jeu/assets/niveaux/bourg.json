@@ -1,0 +1,2532 @@
+{
+ "titre": "Bourg-Palette",
+ "arrivee": [
+  0.0,
+  0.3,
+  65.0,
+  180
+ ],
+ "angle": 180,
+ "fond": -40,
+ "rayon": 260,
+ "rayon_eclat": 34,
+ "arrivees": {
+  "clocher": [
+   22.0,
+   0.3,
+   -31.2,
+   0
+  ],
+  "galerie": [
+   0.0,
+   0.3,
+   5.2,
+   0
+  ]
+ },
+ "objets": [
+  {
+   "genre": "arbre",
+   "pos": [
+    73.0,
+    0.6,
+    3.0
+   ],
+   "taille": 2.12
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    33.5,
+    0.0,
+    -47.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    33.5,
+    0.0,
+    -27.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    33.5,
+    0.0,
+    -7.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    33.5,
+    0.0,
+    13.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    33.5,
+    0.0,
+    33.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    33.5,
+    0.0,
+    53.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    33.5,
+    0.0,
+    73.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -6.0,
+    0.0,
+    49.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    6.0,
+    0.0,
+    49.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -9.5,
+    0.0,
+    7.5
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    9.5,
+    0.0,
+    7.5
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -25.0,
+    0.0,
+    6.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    25.0,
+    0.0,
+    44.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "decor",
+   "pos": [
+    -6.0,
+    0.0,
+    68.0
+   ],
+   "nom": "lanterne",
+   "taille": 1.0,
+   "solide": 0.2
+  },
+  {
+   "genre": "arbre",
+   "pos": [
+    -66.0,
+    0.0,
+    71.0
+   ],
+   "taille": 1.82
+  },
+  {
+   "genre": "arbre",
+   "pos": [
+    -30.0,
+    0.0,
+    36.0
+   ],
+   "taille": 1.67
+  },
+  {
+   "genre": "arbre",
+   "pos": [
+    20.0,
+    0.0,
+    -11.0
+   ],
+   "taille": 1.97
+  },
+  {
+   "genre": "arbre",
+   "pos": [
+    -22.0,
+    0.0,
+    -8.0
+   ],
+   "taille": 1.82
+  },
+  {
+   "genre": "arbre",
+   "pos": [
+    31.5,
+    0.0,
+    -50.0
+   ],
+   "taille": 1.67
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -48.0,
+    20.6,
+    77.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -52.2,
+    20.6,
+    77.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -56.4,
+    20.6,
+    77.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -60.6,
+    20.6,
+    77.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -64.8,
+    20.6,
+    77.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -69.0,
+    20.6,
+    77.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    65.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    56.75
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    48.5
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    40.25
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    32.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    15.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    6.25
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    -2.5
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    -11.25
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    -20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    -50.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    -56.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    -62.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -73.0,
+    20.6,
+    -68.0
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    -73.0,
+    20.0,
+    40.0
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    -73.0,
+    20.0,
+    -25.0
+   ]
+  },
+  {
+   "genre": "vermillon",
+   "pos": [
+    0.0,
+    7.0,
+    26.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -4.1,
+    -3.0,
+    29.9
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -4.1,
+    -6.8,
+    29.9
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -4.1,
+    -10.6,
+    29.9
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -6.6,
+    -13.5,
+    29.9
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -8.3,
+    -13.5,
+    29.9
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -10.0,
+    -13.5,
+    29.9
+   ]
+  },
+  {
+   "genre": "vermillon",
+   "pos": [
+    -19.0,
+    7.9,
+    12.0
+   ]
+  },
+  {
+   "genre": "vermillon",
+   "pos": [
+    -19.0,
+    7.9,
+    42.0
+   ]
+  },
+  {
+   "genre": "vermillon",
+   "pos": [
+    -22.5,
+    5.2,
+    17.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    10.0,
+    0.6,
+    26.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    8.09,
+    0.6,
+    31.87
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    3.09,
+    0.6,
+    35.51
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -3.09,
+    0.6,
+    35.51
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -8.09,
+    0.6,
+    31.87
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -10.0,
+    0.6,
+    26.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -8.09,
+    0.6,
+    20.12
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -3.09,
+    0.6,
+    16.48
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    3.09,
+    0.6,
+    16.48
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    8.09,
+    0.6,
+    20.12
+   ]
+  },
+  {
+   "genre": "vermillon",
+   "pos": [
+    16.5,
+    7.2,
+    27.0
+   ]
+  },
+  {
+   "genre": "vermillon",
+   "pos": [
+    0.0,
+    10.2,
+    4.2
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -27.0,
+    1.1,
+    -8.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -27.0,
+    2.1,
+    -10.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -27.0,
+    3.1,
+    -12.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -27.0,
+    4.1,
+    -14.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -31.0,
+    5.1,
+    -30.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -31.0,
+    6.1,
+    -32.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -31.0,
+    7.1,
+    -34.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -31.0,
+    8.1,
+    -36.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -41.0,
+    9.1,
+    -49.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -41.0,
+    10.1,
+    -51.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -41.0,
+    11.1,
+    -53.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -41.0,
+    12.1,
+    -55.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    53.5,
+    2.0,
+    -56.3
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    53.5,
+    5.0,
+    -56.3
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    53.5,
+    8.0,
+    -56.3
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    53.5,
+    11.0,
+    -56.3
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    68.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    63.5
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    59.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    54.5
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    50.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -54.0,
+    0.6,
+    62.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -54.0,
+    0.6,
+    52.16
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -54.0,
+    0.6,
+    42.33
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -54.0,
+    0.6,
+    32.5
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -54.0,
+    0.6,
+    22.66
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -54.0,
+    0.6,
+    12.83
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -54.0,
+    0.6,
+    3.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    -20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    -28.4
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    -36.8
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    -45.2
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    -53.6
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    0.0,
+    0.6,
+    -62.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    33.5,
+    0.6,
+    -40.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    33.5,
+    0.6,
+    -24.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    33.5,
+    0.6,
+    -8.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    33.5,
+    0.6,
+    8.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    33.5,
+    0.6,
+    24.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    33.5,
+    0.6,
+    40.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    38.0,
+    0.6,
+    20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    43.0,
+    0.6,
+    20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    48.0,
+    0.6,
+    20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    53.0,
+    0.6,
+    20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    58.0,
+    0.6,
+    20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    63.0,
+    0.6,
+    20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    38.0,
+    0.6,
+    -20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    43.0,
+    0.6,
+    -20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    48.0,
+    0.6,
+    -20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    53.0,
+    0.6,
+    -20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    58.0,
+    0.6,
+    -20.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    77.5,
+    1.2,
+    3.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    75.25,
+    1.2,
+    6.89
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    70.75,
+    1.2,
+    6.89
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    68.5,
+    1.2,
+    3.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    70.75,
+    1.2,
+    -0.89
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    75.25,
+    1.2,
+    -0.89
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -26.0,
+    4.6,
+    -19.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -31.71,
+    4.6,
+    -19.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -37.42,
+    4.6,
+    -19.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -43.14,
+    4.6,
+    -19.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -48.85,
+    4.6,
+    -19.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -54.57,
+    4.6,
+    -19.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -60.28,
+    4.6,
+    -19.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -66.0,
+    4.6,
+    -19.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -42.0,
+    8.6,
+    -46.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -46.8,
+    8.6,
+    -46.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -51.6,
+    8.6,
+    -46.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -56.4,
+    8.6,
+    -46.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -61.2,
+    8.6,
+    -46.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -66.0,
+    8.6,
+    -46.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    31.0,
+    0.6,
+    -40.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    28.36,
+    0.6,
+    -33.63
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    22.0,
+    0.6,
+    -31.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    15.63,
+    0.6,
+    -33.63
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    13.0,
+    0.6,
+    -40.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    15.63,
+    0.6,
+    -46.36
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    22.0,
+    0.6,
+    -49.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    28.36,
+    0.6,
+    -46.36
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    10.0,
+    0.6,
+    73.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    15.0,
+    0.6,
+    73.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    20.0,
+    0.6,
+    73.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    25.0,
+    0.6,
+    73.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    30.0,
+    0.6,
+    73.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -16.5,
+    0.6,
+    -38.0
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -16.5,
+    0.6,
+    -43.6
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -16.5,
+    0.6,
+    -49.2
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -16.5,
+    0.6,
+    -54.8
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -16.5,
+    0.6,
+    -60.4
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -16.5,
+    0.6,
+    -66.0
+   ]
+  },
+  {
+   "genre": "vermillon",
+   "pos": [
+    3.5,
+    0.6,
+    22.0
+   ]
+  },
+  {
+   "genre": "vermillon",
+   "pos": [
+    -20.0,
+    0.6,
+    -4.5
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    -46.0,
+    0.0,
+    38.0
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    -56.0,
+    0.0,
+    13.0
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    -30.0,
+    0.0,
+    -4.0
+   ]
+  },
+  {
+   "genre": "eclat",
+   "pos": [
+    -72.5,
+    22.2,
+    -72.5
+   ],
+   "id": 0,
+   "nom": "Le tour des remparts"
+  },
+  {
+   "genre": "eclat",
+   "pos": [
+    -17.5,
+    -8.0,
+    30.0
+   ],
+   "id": 1,
+   "nom": "Le secret de la fontaine"
+  },
+  {
+   "genre": "eclat",
+   "pos": [
+    47.5,
+    16.1,
+    -67.0
+   ],
+   "id": 2,
+   "nom": "La roue du moulin"
+  },
+  {
+   "genre": "eclat",
+   "pos": [
+    0.0,
+    1.3,
+    40.0
+   ],
+   "id": 3,
+   "nom": "Les huit gouttes vermillon",
+   "condition": "vermillon"
+  },
+  {
+   "genre": "eclat",
+   "pos": [
+    -50.5,
+    26.3,
+    -62.5
+   ],
+   "id": 4,
+   "nom": "Au-dessus des toits"
+  },
+  {
+   "genre": "eclat",
+   "pos": [
+    -3.5,
+    1.4,
+    46.5
+   ],
+   "id": 5,
+   "nom": "Cache-cache",
+   "condition": "miel"
+  },
+  {
+   "genre": "pantin",
+   "pos": [
+    16.0,
+    0.0,
+    22.0
+   ],
+   "angle": 270,
+   "qui": "mimosa"
+  },
+  {
+   "genre": "pantin",
+   "pos": [
+    -4.2,
+    0.0,
+    6.2
+   ],
+   "angle": 20,
+   "qui": "safran"
+  },
+  {
+   "genre": "pantin",
+   "pos": [
+    58.5,
+    0.0,
+    -20.0
+   ],
+   "angle": 90,
+   "qui": "indigo"
+  },
+  {
+   "genre": "pantin",
+   "pos": [
+    -20.0,
+    4.0,
+    -26.0
+   ],
+   "angle": 0,
+   "qui": "pistache"
+  },
+  {
+   "genre": "pantin",
+   "pos": [
+    7.0,
+    0.0,
+    -60.0
+   ],
+   "angle": 180,
+   "qui": "carmin"
+  },
+  {
+   "genre": "pantin",
+   "pos": [
+    9.5,
+    0.0,
+    37.0
+   ],
+   "angle": 315,
+   "qui": "lilas"
+  },
+  {
+   "genre": "pantin",
+   "pos": [
+    -3.5,
+    0.0,
+    42.5
+   ],
+   "angle": 0,
+   "qui": "miel"
+  },
+  {
+   "genre": "enfant",
+   "pos": [
+    0.0,
+    0.0,
+    -19.5
+   ],
+   "id": 0,
+   "sauf": "enfant_0",
+   "si": "pigment:jaune"
+  },
+  {
+   "genre": "enfant",
+   "pos": [
+    -22.5,
+    2.4,
+    27.0
+   ],
+   "id": 1,
+   "sauf": "enfant_1",
+   "si": "pigment:jaune"
+  },
+  {
+   "genre": "enfant",
+   "pos": [
+    73.0,
+    0.6,
+    7.5
+   ],
+   "id": 2,
+   "sauf": "enfant_2",
+   "si": "pigment:jaune"
+  },
+  {
+   "genre": "enfant",
+   "pos": [
+    -39.0,
+    12.0,
+    -68.0
+   ],
+   "id": 3,
+   "sauf": "enfant_3",
+   "si": "pigment:jaune"
+  },
+  {
+   "genre": "enfant",
+   "pos": [
+    -30.0,
+    20.0,
+    -72.5
+   ],
+   "id": 4,
+   "sauf": "enfant_4",
+   "si": "pigment:jaune"
+  },
+  {
+   "genre": "porte",
+   "pos": [
+    0.0,
+    0.0,
+    2.12
+   ],
+   "angle": 0,
+   "vers": "galerie",
+   "cle": "galerie",
+   "taille": 1.15,
+   "texte": "La Galerie. C'est fermé à clé, et le gardien ne bouge plus... Il nous faut de la lumière."
+  },
+  {
+   "genre": "porte",
+   "pos": [
+    22.0,
+    0.0,
+    -33.88
+   ],
+   "angle": 0,
+   "vers": "clocher",
+   "taille": 1.15
+  },
+  {
+   "genre": "porte",
+   "pos": [
+    -39.88,
+    0.0,
+    21.0
+   ],
+   "angle": 90,
+   "taille": 1.15,
+   "texte": "Le théâtre. « Relâche jusqu'au retour des ombres. » Bon."
+  },
+  {
+   "genre": "porte",
+   "pos": [
+    24.88,
+    0.0,
+    57.0
+   ],
+   "angle": 270,
+   "texte": "Ça sent le vieux pinceau, là-dessous. On reviendra plus tard, si tu veux bien."
+  },
+  {
+   "genre": "roue",
+   "pos": [
+    51.8,
+    4.5,
+    -67.0
+   ],
+   "r": 8.2
+  },
+  {
+   "genre": "sortie",
+   "pos": [
+    0.0,
+    0.0,
+    73.3
+   ],
+   "vers": "jardin"
+  },
+  {
+   "genre": "gomme",
+   "pos": [
+    0.0,
+    0.0,
+    -50.0
+   ]
+  },
+  {
+   "genre": "gomme",
+   "pos": [
+    33.5,
+    0.0,
+    9.0
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    0.0,
+    0.0,
+    -36.0
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    33.0,
+    0.0,
+    33.0
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    -16.5,
+    0.0,
+    -52.0
+   ]
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    25.0,
+    0.0,
+    -17.0
+   ]
+  }
+ ],
+ "musique": "bourg",
+ "collision": {
+  "debut": 747264,
+  "sommets": 18498
+ },
+ "maillages": [
+  {
+   "texture": "c_dalles",
+   "debut": 0,
+   "sommets": 36
+  },
+  {
+   "texture": "pierre_blanche",
+   "debut": 1152,
+   "sommets": 5484
+  },
+  {
+   "texture": "r_bois",
+   "debut": 176640,
+   "sommets": 5580
+  },
+  {
+   "texture": "r_chemin",
+   "debut": 355200,
+   "sommets": 456
+  },
+  {
+   "texture": "r_colombage",
+   "debut": 369792,
+   "sommets": 180
+  },
+  {
+   "texture": "r_falaise",
+   "debut": 375552,
+   "sommets": 2106
+  },
+  {
+   "texture": "r_feuillage",
+   "debut": 442944,
+   "sommets": 216
+  },
+  {
+   "texture": "r_herbe",
+   "debut": 449856,
+   "sommets": 2244
+  },
+  {
+   "texture": "r_or",
+   "debut": 521664,
+   "sommets": 846
+  },
+  {
+   "texture": "r_paves",
+   "debut": 548736,
+   "sommets": 258
+  },
+  {
+   "texture": "r_pierre",
+   "debut": 556992,
+   "sommets": 2394
+  },
+  {
+   "texture": "r_tuiles",
+   "debut": 633600,
+   "sommets": 1380
+  },
+  {
+   "texture": "v_ardoise",
+   "debut": 677760,
+   "sommets": 774
+  },
+  {
+   "texture": "v_auvent",
+   "debut": 702528,
+   "sommets": 120
+  },
+  {
+   "texture": "v_auvent_vert",
+   "debut": 706368,
+   "sommets": 180
+  },
+  {
+   "texture": "v_cadran",
+   "debut": 712128,
+   "sommets": 24
+  },
+  {
+   "texture": "v_crepi_bleu",
+   "debut": 712896,
+   "sommets": 216
+  },
+  {
+   "texture": "v_crepi_jaune",
+   "debut": 719808,
+   "sommets": 288
+  },
+  {
+   "texture": "v_crepi_rose",
+   "debut": 729024,
+   "sommets": 288
+  },
+  {
+   "texture": "v_crepi_vert",
+   "debut": 738240,
+   "sommets": 180
+  },
+  {
+   "texture": "v_egout",
+   "debut": 744000,
+   "sommets": 102
+  }
+ ],
+ "herbes": [
+  {
+   "fleur": false,
+   "n": 888,
+   "debut": 969240
+  },
+  {
+   "fleur": false,
+   "n": 854,
+   "debut": 1026072
+  },
+  {
+   "fleur": false,
+   "n": 706,
+   "debut": 1080728
+  },
+  {
+   "fleur": false,
+   "n": 742,
+   "debut": 1125912
+  },
+  {
+   "fleur": false,
+   "n": 772,
+   "debut": 1173400
+  },
+  {
+   "fleur": false,
+   "n": 761,
+   "debut": 1222808
+  },
+  {
+   "fleur": false,
+   "n": 727,
+   "debut": 1271512
+  },
+  {
+   "fleur": false,
+   "n": 808,
+   "debut": 1318040
+  },
+  {
+   "fleur": false,
+   "n": 668,
+   "debut": 1369752
+  },
+  {
+   "fleur": false,
+   "n": 1167,
+   "debut": 1412504
+  },
+  {
+   "fleur": false,
+   "n": 469,
+   "debut": 1487192
+  },
+  {
+   "fleur": false,
+   "n": 110,
+   "debut": 1517208
+  },
+  {
+   "fleur": false,
+   "n": 363,
+   "debut": 1524248
+  },
+  {
+   "fleur": false,
+   "n": 465,
+   "debut": 1547480
+  },
+  {
+   "fleur": false,
+   "n": 428,
+   "debut": 1577240
+  },
+  {
+   "fleur": false,
+   "n": 408,
+   "debut": 1604632
+  },
+  {
+   "fleur": false,
+   "n": 454,
+   "debut": 1630744
+  },
+  {
+   "fleur": false,
+   "n": 380,
+   "debut": 1659800
+  },
+  {
+   "fleur": false,
+   "n": 193,
+   "debut": 1684120
+  },
+  {
+   "fleur": false,
+   "n": 605,
+   "debut": 1696472
+  },
+  {
+   "fleur": false,
+   "n": 366,
+   "debut": 1735192
+  },
+  {
+   "fleur": false,
+   "n": 126,
+   "debut": 1758616
+  },
+  {
+   "fleur": false,
+   "n": 462,
+   "debut": 1766680
+  },
+  {
+   "fleur": false,
+   "n": 531,
+   "debut": 1796248
+  },
+  {
+   "fleur": false,
+   "n": 379,
+   "debut": 1830232
+  },
+  {
+   "fleur": false,
+   "n": 383,
+   "debut": 1854488
+  },
+  {
+   "fleur": false,
+   "n": 438,
+   "debut": 1879000
+  },
+  {
+   "fleur": false,
+   "n": 502,
+   "debut": 1907032
+  },
+  {
+   "fleur": false,
+   "n": 338,
+   "debut": 1939160
+  },
+  {
+   "fleur": false,
+   "n": 548,
+   "debut": 1960792
+  },
+  {
+   "fleur": false,
+   "n": 636,
+   "debut": 1995864
+  },
+  {
+   "fleur": false,
+   "n": 418,
+   "debut": 2036568
+  },
+  {
+   "fleur": false,
+   "n": 334,
+   "debut": 2063320
+  },
+  {
+   "fleur": false,
+   "n": 651,
+   "debut": 2084696
+  },
+  {
+   "fleur": false,
+   "n": 533,
+   "debut": 2126360
+  },
+  {
+   "fleur": false,
+   "n": 397,
+   "debut": 2160472
+  },
+  {
+   "fleur": false,
+   "n": 365,
+   "debut": 2185880
+  },
+  {
+   "fleur": false,
+   "n": 141,
+   "debut": 2209240
+  },
+  {
+   "fleur": false,
+   "n": 397,
+   "debut": 2218264
+  },
+  {
+   "fleur": false,
+   "n": 467,
+   "debut": 2243672
+  },
+  {
+   "fleur": false,
+   "n": 385,
+   "debut": 2273560
+  },
+  {
+   "fleur": false,
+   "n": 249,
+   "debut": 2298200
+  },
+  {
+   "fleur": false,
+   "n": 19,
+   "debut": 2314136
+  },
+  {
+   "fleur": false,
+   "n": 86,
+   "debut": 2315352
+  },
+  {
+   "fleur": false,
+   "n": 439,
+   "debut": 2320856
+  },
+  {
+   "fleur": false,
+   "n": 458,
+   "debut": 2348952
+  },
+  {
+   "fleur": false,
+   "n": 400,
+   "debut": 2378264
+  },
+  {
+   "fleur": false,
+   "n": 127,
+   "debut": 2403864
+  },
+  {
+   "fleur": false,
+   "n": 42,
+   "debut": 2411992
+  },
+  {
+   "fleur": false,
+   "n": 59,
+   "debut": 2414680
+  },
+  {
+   "fleur": false,
+   "n": 66,
+   "debut": 2418456
+  },
+  {
+   "fleur": false,
+   "n": 190,
+   "debut": 2422680
+  },
+  {
+   "fleur": false,
+   "n": 50,
+   "debut": 2434840
+  },
+  {
+   "fleur": false,
+   "n": 59,
+   "debut": 2438040
+  },
+  {
+   "fleur": false,
+   "n": 377,
+   "debut": 2441816
+  },
+  {
+   "fleur": false,
+   "n": 498,
+   "debut": 2465944
+  },
+  {
+   "fleur": false,
+   "n": 629,
+   "debut": 2497816
+  },
+  {
+   "fleur": false,
+   "n": 20,
+   "debut": 2538072
+  },
+  {
+   "fleur": false,
+   "n": 60,
+   "debut": 2539352
+  },
+  {
+   "fleur": false,
+   "n": 97,
+   "debut": 2543192
+  },
+  {
+   "fleur": false,
+   "n": 77,
+   "debut": 2549400
+  },
+  {
+   "fleur": false,
+   "n": 66,
+   "debut": 2554328
+  },
+  {
+   "fleur": false,
+   "n": 82,
+   "debut": 2558552
+  },
+  {
+   "fleur": false,
+   "n": 71,
+   "debut": 2563800
+  },
+  {
+   "fleur": false,
+   "n": 47,
+   "debut": 2568344
+  },
+  {
+   "fleur": false,
+   "n": 607,
+   "debut": 2571352
+  },
+  {
+   "fleur": false,
+   "n": 549,
+   "debut": 2610200
+  },
+  {
+   "fleur": false,
+   "n": 389,
+   "debut": 2645336
+  },
+  {
+   "fleur": false,
+   "n": 354,
+   "debut": 2670232
+  },
+  {
+   "fleur": false,
+   "n": 364,
+   "debut": 2692888
+  },
+  {
+   "fleur": false,
+   "n": 389,
+   "debut": 2716184
+  },
+  {
+   "fleur": false,
+   "n": 344,
+   "debut": 2741080
+  },
+  {
+   "fleur": false,
+   "n": 395,
+   "debut": 2763096
+  },
+  {
+   "fleur": false,
+   "n": 389,
+   "debut": 2788376
+  },
+  {
+   "fleur": false,
+   "n": 515,
+   "debut": 2813272
+  },
+  {
+   "fleur": false,
+   "n": 762,
+   "debut": 2846232
+  },
+  {
+   "fleur": true,
+   "n": 40,
+   "debut": 2895000
+  },
+  {
+   "fleur": true,
+   "n": 49,
+   "debut": 2897560
+  },
+  {
+   "fleur": true,
+   "n": 41,
+   "debut": 2900696
+  },
+  {
+   "fleur": true,
+   "n": 50,
+   "debut": 2903320
+  },
+  {
+   "fleur": true,
+   "n": 50,
+   "debut": 2906520
+  },
+  {
+   "fleur": true,
+   "n": 44,
+   "debut": 2909720
+  },
+  {
+   "fleur": true,
+   "n": 48,
+   "debut": 2912536
+  },
+  {
+   "fleur": true,
+   "n": 50,
+   "debut": 2915608
+  },
+  {
+   "fleur": true,
+   "n": 60,
+   "debut": 2918808
+  },
+  {
+   "fleur": true,
+   "n": 68,
+   "debut": 2922648
+  },
+  {
+   "fleur": true,
+   "n": 27,
+   "debut": 2927000
+  },
+  {
+   "fleur": true,
+   "n": 14,
+   "debut": 2928728
+  },
+  {
+   "fleur": true,
+   "n": 45,
+   "debut": 2929624
+  },
+  {
+   "fleur": true,
+   "n": 9,
+   "debut": 2932504
+  },
+  {
+   "fleur": true,
+   "n": 23,
+   "debut": 2933080
+  },
+  {
+   "fleur": true,
+   "n": 60,
+   "debut": 2934552
+  },
+  {
+   "fleur": true,
+   "n": 10,
+   "debut": 2938392
+  },
+  {
+   "fleur": true,
+   "n": 11,
+   "debut": 2939032
+  },
+  {
+   "fleur": true,
+   "n": 23,
+   "debut": 2939736
+  },
+  {
+   "fleur": true,
+   "n": 29,
+   "debut": 2941208
+  },
+  {
+   "fleur": true,
+   "n": 14,
+   "debut": 2943064
+  },
+  {
+   "fleur": true,
+   "n": 7,
+   "debut": 2943960
+  },
+  {
+   "fleur": true,
+   "n": 19,
+   "debut": 2944408
+  },
+  {
+   "fleur": true,
+   "n": 43,
+   "debut": 2945624
+  },
+  {
+   "fleur": true,
+   "n": 17,
+   "debut": 2948376
+  },
+  {
+   "fleur": true,
+   "n": 18,
+   "debut": 2949464
+  },
+  {
+   "fleur": true,
+   "n": 24,
+   "debut": 2950616
+  },
+  {
+   "fleur": true,
+   "n": 35,
+   "debut": 2952152
+  },
+  {
+   "fleur": true,
+   "n": 3,
+   "debut": 2954392
+  },
+  {
+   "fleur": true,
+   "n": 29,
+   "debut": 2954584
+  },
+  {
+   "fleur": true,
+   "n": 36,
+   "debut": 2956440
+  },
+  {
+   "fleur": true,
+   "n": 17,
+   "debut": 2958744
+  },
+  {
+   "fleur": true,
+   "n": 12,
+   "debut": 2959832
+  },
+  {
+   "fleur": true,
+   "n": 29,
+   "debut": 2960600
+  },
+  {
+   "fleur": true,
+   "n": 26,
+   "debut": 2962456
+  },
+  {
+   "fleur": true,
+   "n": 14,
+   "debut": 2964120
+  },
+  {
+   "fleur": true,
+   "n": 23,
+   "debut": 2965016
+  },
+  {
+   "fleur": true,
+   "n": 10,
+   "debut": 2966488
+  },
+  {
+   "fleur": true,
+   "n": 13,
+   "debut": 2967128
+  },
+  {
+   "fleur": true,
+   "n": 51,
+   "debut": 2967960
+  },
+  {
+   "fleur": true,
+   "n": 24,
+   "debut": 2971224
+  },
+  {
+   "fleur": true,
+   "n": 15,
+   "debut": 2972760
+  },
+  {
+   "fleur": true,
+   "n": 1,
+   "debut": 2973720
+  },
+  {
+   "fleur": true,
+   "n": 18,
+   "debut": 2973784
+  },
+  {
+   "fleur": true,
+   "n": 37,
+   "debut": 2974936
+  },
+  {
+   "fleur": true,
+   "n": 16,
+   "debut": 2977304
+  },
+  {
+   "fleur": true,
+   "n": 9,
+   "debut": 2978328
+  },
+  {
+   "fleur": true,
+   "n": 8,
+   "debut": 2978904
+  },
+  {
+   "fleur": true,
+   "n": 2,
+   "debut": 2979416
+  },
+  {
+   "fleur": true,
+   "n": 16,
+   "debut": 2979544
+  },
+  {
+   "fleur": true,
+   "n": 1,
+   "debut": 2980568
+  },
+  {
+   "fleur": true,
+   "n": 21,
+   "debut": 2980632
+  },
+  {
+   "fleur": true,
+   "n": 31,
+   "debut": 2981976
+  },
+  {
+   "fleur": true,
+   "n": 26,
+   "debut": 2983960
+  },
+  {
+   "fleur": true,
+   "n": 3,
+   "debut": 2985624
+  },
+  {
+   "fleur": true,
+   "n": 10,
+   "debut": 2985816
+  },
+  {
+   "fleur": true,
+   "n": 1,
+   "debut": 2986456
+  },
+  {
+   "fleur": true,
+   "n": 2,
+   "debut": 2986520
+  },
+  {
+   "fleur": true,
+   "n": 8,
+   "debut": 2986648
+  },
+  {
+   "fleur": true,
+   "n": 3,
+   "debut": 2987160
+  },
+  {
+   "fleur": true,
+   "n": 5,
+   "debut": 2987352
+  },
+  {
+   "fleur": true,
+   "n": 29,
+   "debut": 2987672
+  },
+  {
+   "fleur": true,
+   "n": 45,
+   "debut": 2989528
+  },
+  {
+   "fleur": true,
+   "n": 35,
+   "debut": 2992408
+  },
+  {
+   "fleur": true,
+   "n": 24,
+   "debut": 2994648
+  },
+  {
+   "fleur": true,
+   "n": 21,
+   "debut": 2996184
+  },
+  {
+   "fleur": true,
+   "n": 16,
+   "debut": 2997528
+  },
+  {
+   "fleur": true,
+   "n": 21,
+   "debut": 2998552
+  },
+  {
+   "fleur": true,
+   "n": 27,
+   "debut": 2999896
+  },
+  {
+   "fleur": true,
+   "n": 20,
+   "debut": 3001624
+  },
+  {
+   "fleur": true,
+   "n": 33,
+   "debut": 3002904
+  },
+  {
+   "fleur": true,
+   "n": 47,
+   "debut": 3005016
+  }
+ ],
+ "eclats": 6,
+ "eaux": [
+  [
+   35.0,
+   -75.0,
+   95.0,
+   80.0,
+   -1.5
+  ],
+  [
+   -6.0,
+   20.0,
+   6.0,
+   32.0,
+   2.0
+  ],
+  [
+   -11.0,
+   28.4,
+   -6.0,
+   31.4,
+   -11.5
+  ],
+  [
+   -24.0,
+   23.0,
+   -11.0,
+   37.0,
+   -10.6
+  ]
+ ]
+}

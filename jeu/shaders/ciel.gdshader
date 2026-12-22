@@ -1,9 +1,9 @@
 shader_type sky;
-global uniform float couleur_ciel;
-uniform vec3 haut : source_color = vec3(0.18, 0.47, 0.86);
-uniform vec3 bas : source_color = vec3(0.98, 0.90, 0.78);
-uniform vec3 fond : source_color = vec3(0.62, 0.78, 0.92);
-float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+global uniform vec4 pal_avant;
+global uniform vec4 pal_apres;
+global uniform vec4 pal_plus;       // w : où en est la vague
+uniform float nuit = 0.0;
+float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bruit(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
@@ -15,17 +15,33 @@ float nues(vec2 p) {
 	return s;
 }
 void sky() {
+	vec4 pal = mix(pal_avant, pal_apres, pal_plus.w);
 	vec3 d = EYEDIR;
 	float y = clamp(d.y, -1.0, 1.0);
-	vec3 c = mix(bas, haut, smoothstep(-0.05, 0.38, y));
-	c = mix(c, fond, smoothstep(0.0, -0.35, y));
-	// des nuages posés à larges coups de brosse
+	vec3 so = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
+	float au_soleil = max(0.0, dot(d, so));
+	// le papier nu ; puis l'or du jaune ; puis le bleu
+	vec3 papier = vec3(0.93, 0.88, 0.78);
+	vec3 or_ = mix(vec3(1.0, 0.72, 0.36), vec3(0.98, 0.90, 0.72), smoothstep(-0.05, 0.45, y));
+	vec3 bleu = mix(vec3(0.72, 0.87, 0.95), vec3(0.13, 0.42, 0.85), smoothstep(-0.02, 0.55, y));
+	bleu = mix(bleu, vec3(1.0, 0.90, 0.74), (1.0 - smoothstep(-0.04, 0.16, abs(y))) * 0.75 * pal.x);
+	bleu = mix(bleu, vec3(0.52, 0.72, 0.90), smoothstep(0.0, -0.35, y));
+	vec3 c = mix(papier, or_, pal.x * 0.85);
+	c = mix(c, bleu, pal.y);
+	c += vec3(1.0, 0.80, 0.45) * (smoothstep(0.9990, 0.9994, au_soleil) + 0.35 * pow(au_soleil, 24.0)) * pal.x * (1.0 - nuit);
 	vec2 p = d.xz / (abs(y) + 0.16) * 1.1;
 	float n = nues(p * vec2(0.8, 1.7) + TIME * 0.012);
 	float m = smoothstep(y < 0.0 ? 0.36 : 0.50, y < 0.0 ? 0.50 : 0.60, n) * smoothstep(0.02, 0.22, abs(y));
 	float ombre = smoothstep(0.56, 0.74, n);
-	c = mix(c, mix(vec3(1.0, 0.97, 0.92), vec3(0.80, 0.82, 0.93), ombre), m * 0.92);
-	float g = dot(c, vec3(0.3, 0.55, 0.15));
-	vec3 papier = vec3(0.97, 0.92, 0.82) * mix(0.84, 1.03, smoothstep(0.35, 1.0, g));
-	COLOR = mix(papier, c, couleur_ciel);
+	vec3 nuage = mix(vec3(1.0, 0.97, 0.92), mix(vec3(0.88, 0.82, 0.74), vec3(0.78, 0.80, 0.93), pal.y), ombre);
+	// au crayon : seulement le contour des nuages
+	float trait = (1.0 - smoothstep(0.0, 0.012, abs(n - 0.55))) * smoothstep(0.05, 0.25, abs(y));
+	float vif = max(pal.x, pal.y);
+	c = mix(c, nuage, m * mix(0.35, 0.92, vif));
+	c = mix(c, vec3(0.45, 0.40, 0.38), trait * 0.55 * (1.0 - vif));
+	vec3 nu = mix(vec3(0.10, 0.12, 0.30), vec3(0.03, 0.04, 0.16), smoothstep(-0.1, 0.6, y));
+	nu = mix(nu, vec3(0.16, 0.18, 0.36), m * 0.7);
+	vec2 e = floor(d.xz / (abs(y) + 0.3) * 90.0);
+	nu += step(0.9965, h2(e)) * (1.0 - m) * smoothstep(0.05, 0.3, y);
+	COLOR = mix(c, nu, nuit);
 }

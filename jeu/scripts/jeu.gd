@@ -5,9 +5,13 @@ signal message(texte: String, duree: float)
 signal compte_change
 
 const FICHIER := "user://partie.json"
-var partie := {"eclats": {}, "miroirs": {}}
+const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin"}
+const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]
+var partie := VIDE.duplicate(true)
 var reglages := {"sensibilite": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9}
 var manette := false
+var passe_dialogues := true
+var vite := false              # essais : les scènes et les dialogues passent tout seuls
 var essais := false            # tests automatiques : rien n'est lu ni écrit sur le disque
 var rayon_max := 160.0
 
@@ -19,11 +23,12 @@ var _onde: Tween
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
+	vite = args.has("--essais")
 	essais = args.has("--essais") or args.has("--captures") or args.has("--demo")
 	_commandes()
 	if not essais: charger()
 	for f in ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch",
-			"mal", "plouf", "miroir", "toile", "menu", "parle", "m_jardin", "m_vallee"]:
+			"mal", "plouf", "miroir", "toile", "menu", "parle", "vent", "pigment", "porte", "tic", "m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit"]:
 		_sons[f] = load("res://assets/sons/%s.wav" % f)
 	for i in 12:
 		var v := AudioStreamPlayer.new()
@@ -98,7 +103,7 @@ func sauver() -> void:
 	if f: f.store_string(JSON.stringify({"partie": partie, "reglages": reglages}))
 
 func effacer() -> void:
-	partie = {"eclats": {}, "miroirs": {}}
+	partie = VIDE.duplicate(true)
 	sauver()
 
 func a(genre: String, niveau: String, id: int) -> bool:
@@ -141,26 +146,50 @@ func musique(nom: String) -> void:
 func regler_musique() -> void:
 	_musique.volume_db = linear_to_db(maxf(0.001, 0.55 * reglages["musique"]))
 
-# --- les couleurs du lieu : 0 = croquis, 1 = tout est peint
+func couper_musique(duree := 1.5) -> void:
+	var tw := create_tween()
+	tw.tween_property(_musique, "volume_db", -60.0, duree)
+	tw.tween_callback(_musique.stop)
+
+# --- l'histoire : ce qui est fait reste fait
+func fait(e: String) -> bool: return partie["etapes"].has(e)
+func faire(e: String) -> void:
+	partie["etapes"][e] = 1
+	sauver()
+	compte_change.emit()
+func pigment(k: String) -> bool: return partie["pigments"].has(k) or not fait("nuit")
+
+# --- les couleurs du monde : une valeur par pigment (voir shaders/couleurs.gdshaderinc)
+var _pal := [1.0, 1.0, 1.0, 1.0, 1.0]
 func _g(nom: String, v) -> void:
 	RenderingServer.global_shader_parameter_set(nom, v)
 
-func saturation(n: int, total: int) -> float:
-	return clampf(0.08 + 0.92 * sqrt(float(n) / maxf(1.0, total)), 0.0, 1.0)       # (le premier éclat se voit tout de suite)
+func palette() -> Array:
+	return PIGMENTS.map(func(k): return 1.0 if pigment(k) else 0.0)
 
-func couleurs(sat: float) -> void:
+func couleurs(p: Array = palette()) -> void:
 	if _onde: _onde.kill()
+	_pal = p.duplicate()
 	_g("couleur_rayon", 0.0)
-	_g("couleur_avant", sat)
-	_g("couleur_apres", sat)
-	_g("couleur_ciel", sat)
+	_g("pal_avant", Vector4(p[0], p[1], p[2], p[3]))
+	_g("pal_apres", Vector4(p[0], p[1], p[2], p[3]))
+	_g("pal_plus", Vector4(p[4], p[4], 0.0, 0.0))
 
-func onde(centre: Vector3, avant: float, apres: float) -> void:
+# une vague part d'un point et change la palette du monde entier
+func onde(centre: Vector3, apres: Array = palette(), duree := 5.0) -> void:
 	if _onde: _onde.kill()
+	var a := _pal.duplicate()
 	_g("couleur_centre", centre)
-	_g("couleur_avant", avant)
-	_g("couleur_apres", apres)
+	_g("pal_avant", Vector4(a[0], a[1], a[2], a[3]))
+	_g("pal_apres", Vector4(apres[0], apres[1], apres[2], apres[3]))
 	_onde = create_tween().set_parallel()
-	_onde.tween_method(func(r): _g("couleur_rayon", r), 0.0, rayon_max, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_onde.tween_method(func(s): _g("couleur_ciel", s), avant, apres, 3.5)
+	_onde.tween_method(func(r): _g("couleur_rayon", r), 0.02, rayon_max, duree).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_onde.tween_method(func(w): _g("pal_plus", Vector4(a[4], apres[4], 0.0, w)), 0.0, 1.0, duree * 0.8)
 	_onde.chain().tween_callback(func(): couleurs(apres))
+
+# les coins repeints par les éclats
+func peinture(i: int, c: Vector3, r: float) -> void: _g("peinture%d" % i, Vector4(c.x, c.y, c.z, r))
+func peindre(i: int, c: Vector3, r: float, duree := 2.6) -> void:
+	create_tween().tween_method(func(x): peinture(i, c, x), 0.1, r, duree).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+func sans_peinture() -> void:
+	for i in 8: peinture(i, Vector3.ZERO, 0.0)

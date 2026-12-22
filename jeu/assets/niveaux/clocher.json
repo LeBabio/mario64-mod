@@ -1,0 +1,133 @@
+{
+ "titre": "Le clocher de la Lanterne",
+ "arrivee": [
+  0.0,
+  0.3,
+  5.6,
+  180
+ ],
+ "angle": 180,
+ "fond": -20,
+ "interieur": true,
+ "objets": [
+  {
+   "genre": "goutte",
+   "pos": [
+    3.2,
+    6.8,
+    -6.4
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -6.4,
+    12.8,
+    3.2
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    6.4,
+    18.8,
+    2.15
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    -3.2,
+    24.8,
+    -6.4
+   ]
+  },
+  {
+   "genre": "goutte",
+   "pos": [
+    6.4,
+    36.8,
+    -3.55
+   ]
+  },
+  {
+   "genre": "engrenage",
+   "pos": [
+    0.0,
+    19.78,
+    0.0
+   ],
+   "vitesse": 0.55,
+   "taille": 1.32
+  },
+  {
+   "genre": "engrenage",
+   "pos": [
+    0.0,
+    29.78,
+    0.0
+   ],
+   "vitesse": -0.7,
+   "taille": 1.32
+  },
+  {
+   "genre": "pigment",
+   "pos": [
+    0.0,
+    43.5,
+    -5.6
+   ],
+   "couleur": "jaune",
+   "sauf": "pigment:jaune"
+  },
+  {
+   "genre": "porte",
+   "pos": [
+    0.0,
+    0.0,
+    7.88
+   ],
+   "angle": 180,
+   "vers": "bourg",
+   "taille": 1.15
+  },
+  {
+   "genre": "tache",
+   "pos": [
+    -3.0,
+    0.0,
+    -3.0
+   ]
+  }
+ ],
+ "musique": "gris",
+ "collision": {
+  "debut": 69696,
+  "sommets": 2220
+ },
+ "maillages": [
+  {
+   "texture": "pierre_blanche",
+   "debut": 0,
+   "sommets": 186
+  },
+  {
+   "texture": "r_bois",
+   "debut": 5952,
+   "sommets": 840
+  },
+  {
+   "texture": "r_pierre",
+   "debut": 32832,
+   "sommets": 384
+  },
+  {
+   "texture": "v_bronze",
+   "debut": 45120,
+   "sommets": 768
+  }
+ ],
+ "herbes": [],
+ "eclats": 0,
+ "eaux": []
+}
