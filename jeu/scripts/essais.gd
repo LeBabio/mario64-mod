@@ -730,6 +730,21 @@ func demo(partie: String) -> void:
 			await monde.histoire.ouverture()
 			for x in ["mission", "pot_rouge", "pot_jaune", "pot_bleu"]: Jeu.partie["etapes"][x] = 1
 			await demo("nuit")
+		"peinture":                                   # le nouveau bourg, et tout ce qu'on fait avec un pinceau
+			etat("veille"); monde.charger("jardin"); _place(Vector3(0, 0.3, 14), PI, 0.35, -0.2); await images(24)
+			await cours(Vector3(2.5, 0, -14), 200, 0.8); va(Vector3.ZERO); await images(16)
+			etat("gris"); monde.charger("bourg"); sans_ennemis(); _place(Vector3(0.6, 0.4, 45), PI, 0.2, -0.25); h.couleur = "ocre"; await images(16)
+			Input.action_press("peindre")
+			for q in [Vector3(1.4, 0, 36), Vector3(3.6, 0, 29), Vector3(6.2, 0, 24.5)]: await cours(q, 140, 0.8)
+			va(Vector3.ZERO); Input.action_release("peindre"); await images(10)
+			await _demo_maison(0, "ocre")
+			etat("jaune"); monde.charger("bourg"); h.couleur = "jaune"; sans_ennemis()
+			await _demo_maison(6, "jaune")
+			etat("bleu"); monde.charger("bourg"); sans_ennemis(); _place(Vector3(-9.5, 0.4, 2), 0.5, 0.5, -0.4); h.couleur = "bleu"; await images(14)
+			Input.action_press("peindre")
+			for q in [Vector3(-6, 0, 8.0), Vector3(0, 0, 10.2), Vector3(6.5, 0, 7.8), Vector3(10, 0, 1.5), Vector3(8, 0, -6), Vector3(1, 0, -10)]: await cours(q, 120, 1.2)
+			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
+			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
 		"nuit":
 			if Jeu.partie["etapes"].is_empty(): etat("veille"); monde.charger("jardin")
 			_place(Vector3(-2.5, 0.5, -17.5), PI, 0.35)
@@ -780,6 +795,11 @@ func demo(partie: String) -> void:
 			printerr("bleu : ", monde.histoire.scene, " ", h.global_position, " ", pg.global_position if is_instance_valid(pg) else "pris")
 			while monde.histoire.scene: await images(1)
 			_place(Vector3(14, 3, 30), PI, 0.2, -0.3); va(PAS); await images(130); va(Vector3.ZERO)
+
+func _demo_maison(i: int, c: String) -> void:
+	_place(devant_maison(i, 4.2, 0.9) + Vector3.UP * 0.4, atan2(monde.facades[i]["pos"].x, monde.facades[i]["pos"].z), 0.55, -0.12)
+	h.couleur = c; monde.cam.distance = 9.5; await images(26)
+	await tape("peindre", 3); await images(70); monde.cam.distance = 7.2
 
 func saute_fin(b: Vector3) -> void:
 	for i in 100:

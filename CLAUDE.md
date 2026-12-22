@@ -65,7 +65,11 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
 - L'histoire, les personnages et les cinq pigments : `jeu/docs/histoire.md`. S'y tenir ; ne pas révéler la fin (Ocre) dans les messages sans prévenir.
 - Les personnages et objets sont sculptés par `jeu/outils/personnages.py` ; les scènes et dialogues sont dans `jeu/scripts/histoire.gd`.
 - **Rien de Nintendo** : ni nom, ni personnage, ni image, ni son, ni code. `exporter_niveaux.py` refuse les textures du jeu d'origine.
-- `jeu/assets/niveaux/` et `jeu/assets/textures/` sont générés par `jeu/outils/` (100 unités du mod = 1 mètre).
-- Correspondances : étoile = éclat de couleur, pièce = goutte, pièce rouge = goutte vermillon, Goomba = tache, Toad = pantin.
+- **On oublie le style et les règles de Mario 64** (demande du joueur) : bâtiments ronds, lisses, qui ressemblent à de vraies maisons, à la taille du
+  personnage ; lieux bien agencés. Les niveaux du mod sont des idées, pas des plans à recopier. Règles : `jeu/docs/regles.md` ; déroulé : `jeu/docs/scenario.md`.
+- La peinture est à la fois la vie, l'outil et la monnaie. Chaque pigment ajoute une couleur à peindre, et chaque couleur fait quelque chose.
+- Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, puis `lods.gd`. Seule la Vallée vient encore de
+  `exporter_niveaux.py` (à refaire). Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
+- Vocabulaire : éclat de couleur, goutte, goutte vermillon, tache, gomme, pantin.
 - Après un changement : `jeu/outils/essais.sh <godot>`. Godot se télécharge depuis le miroir SourceForge `godot-engine.mirror`.
 - Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : les autres tableaux, un par pigment (vert, rouge, violet).

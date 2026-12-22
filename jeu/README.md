@@ -1,6 +1,6 @@
 # Le Monde sans Couleurs (nom provisoire) — chapitre 1
 
-Un jeu de plateforme 3D indépendant, tiré des idées du mod *Château Secret*. Il ne contient **rien** de Nintendo :
+Un jeu de plateforme 3D indépendant, né des idées du mod *Château Secret*, et qui s'en éloigne : ses règles sont dans `docs/regles.md`, son déroulé dans `docs/scenario.md`. Il ne contient **rien** de Nintendo :
 ni personnage, ni image, ni son, ni code. Il tourne seul, sans ROM et sans sm64coopdx (moteur : Godot 4.8).
 
 Maître Garance a peint un monde où l'on peut marcher. En voulant finir son dernier tableau, elle a trop effacé, et le
@@ -20,12 +20,17 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet) et réveille les habitants qui en portent.
 Tant que le bleu manque, l'eau est du papier : on marche dessus.
 
+**La peinture** est à la fois la vie, l'outil et la monnaie d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse), on repeint les
+maisons du bourg, et le surplus remplit un bocal pour la boutique de Mimosa.
+
 ## Commandes
 | | Manette | Clavier (AZERTY) |
 |---|---|---|
 | Courir / caméra | sticks | ZQSD ou flèches / souris |
 | Sauter (3 fois de suite en courant : triple saut) | A | Espace |
 | Pinceau ; en courant ou en l'air : plongeon | X ou B | clic gauche ou J |
+| Peindre (tenir) ; devant une maison du bourg : la repeindre | RT | clic droit ou K |
+| Changer de couleur | croix gauche/droite ou L3 | C ou Tab |
 | S'accroupir ; en l'air : attaque au sol | LB ou LT | Maj |
 | Parler, ouvrir une porte ; sans personne devant soi : demander conseil à Plume | Y | E |
 | Caméra derrière | RB | R |
@@ -36,7 +41,13 @@ côté. Contre un mur : saut mural. Juste après une attaque au sol : grand saut
 
 ## Fabriquer
 ```
-python3 outils/exporter_niveaux.py     # les niveaux (mêmes briques que le mod)
+outils/tout.sh <godot>                 # tous les lieux et les personnages d'un coup (les .bin ne sont pas dans le dépôt)
+python3 outils/bourg.py [--sol]        # Bourg-Palette (--sol : repeint aussi le sol)
+python3 outils/jardin.py [--sol]       # le Jardin de l'Atelier
+python3 outils/interieurs.py           # la Galerie et le clocher
+python3 outils/textures_bati.py        # les matières des bâtiments
+python3 outils/exporter_niveaux.py     # la Vallée du Miroir (encore avec les briques du mod)
+godot --headless --path . -s outils/lods.gd   # après tout changement : les versions allégées, vues de loin
 python3 outils/personnages.py [nom]    # les personnages et le décor sculptés (demande scikit-image, scipy, fast_simplification)
 python3 outils/repeindre.py [--tout]   # les textures du mod, repeintes à la gouache
 python3 outils/peindre_toiles.py <vues># les toiles des tableaux, d'après des vues du jeu
@@ -50,5 +61,6 @@ Les réglages des sauts sont en haut de `scripts/heros.gd`. Sauvegarde : `%appda
 ## Où est quoi
 `scripts/histoire.gd` : dialogues, objectifs, scènes. `scripts/objets.gd` : tout ce qu'on touche. `scripts/corps.gd` : les
 personnages sculptés et leur visage. `shaders/couleurs.gdshaderinc` : quelle couleur appartient à quel pigment.
+`outils/bati.py` : les formes des maisons (murs bombés, toits, portes, fenêtres). `scripts/trace.gd` : la peinture au sol.
 Un objet de niveau peut porter `si` / `sauf` (une étape de l'histoire ou `pigment:bleu`) : il n'existe qu'à ce moment-là.
 Polices : Grandstander et Patrick Hand (licence OFL, dans `assets/polices/`).
