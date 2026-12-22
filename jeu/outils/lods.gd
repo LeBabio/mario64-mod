@@ -24,7 +24,7 @@ func ecrire(chemin: String, d: Array) -> void:
 	print(chemin.get_file(), " : ", d.size(), " maillages")
 
 func _init() -> void:
-	for n in ["bourg"]:
+	for n in ["bourg", "galerie", "clocher"]:
 		var infos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
 		var o := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % n).decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
 		var l := []
