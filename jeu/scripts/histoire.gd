@@ -39,7 +39,10 @@ func parler(qui: String) -> void:
 				Jeu.son("porte")
 				monde.recharger()
 			elif not Jeu.pigment("bleu"): await dit([["safran", "La Vallée du Miroir, c'est le premier cadre à gauche. Son lac était le plus bleu du monde."], ["safran", "Si le bleu s'est caché quelque part, c'est là-bas."]])
-			else: await dit([["safran", "J'entends la fontaine d'ici ! Tu l'as fait, petit."], ["safran", "Les autres cadres sont encore voilés. Il leur faut des couleurs que personne n'a revues..."]])
+			elif not Jeu.pigment("vert"): await dit([["safran", "J'entends la fontaine d'ici ! Tu l'as fait, petit."], ["safran", "Les autres cadres sont encore voilés, mais les voiles s'usent. Chaque éclat que tu rapportes tire un peu dessus. À huit, le tableau d'à côté s'ouvrira."]])
+			elif not Jeu.pigment("rouge"): await dit([["safran", "Le tableau du fond sent la fumée, tu ne trouves pas ? Avec quatorze éclats, son voile ne tiendra plus."], ["safran", "Repasse dans les tableaux que tu connais déjà. Avec du vert, on n'y marche plus de la même façon."]])
+			elif Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): await dit([["safran", "J'ai fermé les volets de la Galerie. Il ne prendra pas les tableaux. Va, petit, brûle-moi ce papier !"]])
+			else: await dit([["safran", "Il ne reste qu'un voile, le violet. Celui-là ne s'use pas. On dirait qu'on le tient, de l'autre côté."]])
 		"mimosa":
 			if not Jeu.fait("mimosa"):
 				Jeu.faire("mimosa")

@@ -1,4 +1,4 @@
-# Le Monde sans Couleurs (nom provisoire) — chapitre 1
+# Le Monde sans Couleurs (nom provisoire) — chapitres 1 à 3
 
 Un jeu de plateforme 3D indépendant, né des idées du mod *Château Secret*, et qui s'en éloigne : ses règles sont dans `docs/regles.md`, son déroulé dans `docs/scenario.md`. Il ne contient **rien** de Nintendo :
 ni personnage, ni image, ni son, ni code. Il tourne seul, sans ROM et sans sm64coopdx (moteur : Godot 4.8).
@@ -7,7 +7,7 @@ Maître Garance a peint un monde où l'on peut marcher. En voulant finir son der
 Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses couleurs. L'histoire entière : `docs/histoire.md`
 (attention, elle raconte aussi la fin).
 
-![Le chapitre 1](docs/chapitre1.jpg)
+![Les trois premiers chapitres](docs/apercu.jpg)
 
 ## Ce qu'on peut jouer
 1. **La veille** : le Jardin de l'Atelier en couleurs, Garance, et trois pots à rapporter (les premiers gestes).
@@ -16,11 +16,16 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 4. **La Galerie** : le gardien réveillé ouvre la porte ; un tableau est ouvert, trois sont voilés.
 5. **La Vallée du Miroir** : trois miroirs à réveiller, puis le pigment **bleu** ; l'eau redevient de l'eau.
 
-15 éclats en tout : 5 au jardin, 6 au bourg, 4 dans la Vallée. Chaque éclat repeint son coin ; chaque pigment rend une
-couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet) et réveille les habitants qui en portent.
-Tant que le bleu manque, l'eau est du papier : on marche dessus.
+6. **Les Collines** (tableau ouvert avec 8 éclats) : le Roi des taches a avalé le **vert**. Grand chêne, labyrinthe, verger volant.
+7. **La Mine de Cristal** (14 éclats) : trois soufflets pour rallumer la forge. C'est le **rouge**.
+8. **Le retour du Blanc** : la moitié du bourg s'efface ; cinq murs de papier à brûler. Puis la montgolfière.
+9. **La Fête Foraine** : grande roue, petit train, dix ballons, montgolfières au large, et le feu d'artifice.
 
-**La peinture** est à la fois la vie, l'outil et la monnaie d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse), on repeint les
+41 éclats en tout : 7 au jardin, 8 au bourg, 6 dans la Vallée, 7 dans les Collines, 6 dans la Mine, 7 à la Fête. Chaque éclat repeint son coin ; chaque
+pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
+pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
+
+**La peinture** est à la fois la vie, l'outil et la monnaie d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse ; vert : on rebondit et on grimpe ; rouge : on brûle le papier, on s'envole), on repeint les
 maisons du bourg, et le surplus remplit un bocal pour la boutique de Mimosa.
 
 ## Commandes
@@ -46,7 +51,7 @@ python3 outils/bourg.py [--sol]        # Bourg-Palette (--sol : repeint aussi le
 python3 outils/jardin.py [--sol]       # le Jardin de l'Atelier
 python3 outils/interieurs.py           # la Galerie et le clocher
 python3 outils/textures_bati.py        # les matières des bâtiments
-python3 outils/exporter_niveaux.py     # la Vallée du Miroir (encore avec les briques du mod)
+python3 outils/vallee.py               # la Vallée du Miroir ; de même collines.py, mine.py, fete.py (briques communes : pays.py)
 godot --headless --path . -s outils/lods.gd   # après tout changement : les versions allégées, vues de loin
 python3 outils/personnages.py [nom]    # les personnages et le décor sculptés (demande scikit-image, scipy, fast_simplification)
 python3 outils/repeindre.py [--tout]   # les textures du mod, repeintes à la gouache

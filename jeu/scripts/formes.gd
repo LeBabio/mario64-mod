@@ -96,8 +96,8 @@ static func particules(parent: Node, p: Vector3, c: Color, n := 14, vitesse := 5
 	courbe.add_point(Vector2(0, 1))
 	courbe.add_point(Vector2(1, 0))
 	g.scale_amount_curve = courbe
+	g.position = parent.global_transform.affine_inverse() * p if parent is Node3D else p      # avant d'entrer dans la scène : sinon tout part de l'origine
 	parent.add_child(g)
-	g.global_position = p
 	g.reset_physics_interpolation()
 	g.emitting = true
 	g.finished.connect(g.queue_free)
@@ -127,8 +127,8 @@ static func fusee(parent: Node, p: Vector3, c: Color) -> void:
 		var courbe := Curve.new()
 		courbe.add_point(Vector2(0, 1)); courbe.add_point(Vector2(0.6, 0.8)); courbe.add_point(Vector2(1, 0))
 		g.scale_amount_curve = courbe
+		g.position = parent.global_transform.affine_inverse() * p if parent is Node3D else p
 		parent.add_child(g)
-		g.global_position = p
 		g.reset_physics_interpolation()
 		g.emitting = true
 		g.finished.connect(g.queue_free)

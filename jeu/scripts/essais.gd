@@ -250,7 +250,11 @@ func g_eclats() -> void:
 	# il ressort de l'eau par le ponton
 	Input.action_press("saut"); await images(150); Input.action_release("saut")
 	await cours(Vector3(-14, 0, 24), 300, 1.2); await cours(Vector3(-13.6, 0, 20.5), 300, 0.8)
-	await images(10)
+	va(Vector3.ZERO); await images(60)
+	verifie("il flotte au repos", h.etat == Heros.E.NAGE and absf(h.vy) < 0.5, h.global_position)
+	Input.action_press("saut"); await images(14); Input.action_release("saut")
+	verifie("un saut le sort de l'eau", h.etat == Heros.E.AIR and h.global_position.y > -0.7, [h.global_position, h.etat])
+	await images(60); await cours(Vector3(-13.4, 0, 20.5), 200, 0.6); va(Vector3.ZERO); await images(20)
 	await saute_vers(Vector3(-9, 0.1, 20.5))
 	verifie("sort de l'eau", h.global_position.y > 0.0 and h.etat == Heros.E.SOL, [h.global_position, h.etat])
 
@@ -1016,7 +1020,7 @@ func g_fete2() -> void:                         # le train, le défi, le manège
 	await saute_vers(w.global_position + Vector3.UP * 0.32, 6)
 	verifie("à bord", w.dessus(), [h.global_position, w.global_position, y0])
 	var haut := 0.0
-	for i in 1500:
+	for i in 2600:
 		await images(1); haut = maxf(haut, h.global_position.y)
 		if i > 200 and not w.roule: break
 	verifie("éclat du petit train", Jeu.a("eclats", "fete", 3), haut)
@@ -1224,6 +1228,8 @@ func demo(partie: String) -> void:
 			for q in [Vector3(-6, 0, 8.0), Vector3(0, 0, 10.2), Vector3(6.5, 0, 7.8), Vector3(10, 0, 1.5), Vector3(8, 0, -6), Vector3(1, 0, -10)]: await cours(q, 120, 1.2)
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
+		"vert": await demo_vert()
+		"rouge": await demo_rouge()
 		"nuit":
 			if Jeu.partie["etapes"].is_empty(): etat("veille"); monde.charger("jardin")
 			_place(Vector3(-2.5, 0.5, -17.5), PI, 0.35)
@@ -1274,6 +1280,69 @@ func demo(partie: String) -> void:
 			printerr("bleu : ", monde.histoire.scene, " ", h.global_position, " ", pg.global_position if is_instance_valid(pg) else "pris")
 			while monde.histoire.scene: await images(1)
 			_place(Vector3(14, 3, 30), PI, 0.2, -0.3); va(PAS); await images(130); va(Vector3.ZERO)
+
+# le chapitre 2 en images : le Roi, le vert, le bourgeon, le chêne
+func demo_vert() -> void:
+	etat("bleu"); Jeu.partie["etapes"]["chapitre1"] = 1; Jeu.partie["eclats"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [0, 1, 2]}
+	monde.charger("galerie"); await images(6)
+	for x in monde.lieu.get_children():
+		if x is Objets.Toile and x.o["vers"] == "collines":
+			var n: Vector3 = x.global_basis.z
+			_place(x.global_position + n * 7.0 + Vector3.UP * 0.4, atan2(-n.x, -n.z), atan2(n.x, n.z) + 0.3, -0.05); await images(30)
+			va(-n); await images(26); await tape("saut", 20); va(Vector3.ZERO); break
+	while monde.nom != "collines" or monde.occupe: await images(1)
+	await images(6)
+	while monde.histoire.scene: await images(1)
+	sans_ennemis()
+	var r: Node3D = get_tree().get_nodes_in_group("roi")[0]
+	_place(Vector3(0, 3.4, -45), PI, 0.0, -0.15); vers(Vector3(0, 0, -60)); await images(30)
+	while not monde.histoire.scene: await images(1)
+	while monde.histoire.scene: await images(1)
+	h.couleur = "jaune"
+	for i in 420:
+		if r.mode == "ebloui": break
+		h.remplir(); Input.action_press("peindre")
+		vers(Vector3(sin(i * 0.035) * 6.5, 3, -60 + cos(i * 0.035) * 6.5)); await images(1)
+	Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
+	etat("vert"); monde.charger("collines"); sans_ennemis(); await images(4)
+	for x in monde.lieu.get_children():
+		if x is ObjetsC.Bourgeon and int(x.o["id"]) == 0:
+			var p: Vector3 = x.global_position
+			var v: Vector3 = chemin("iles")[0] - p; v.y = 0; v = v.normalized()
+			_place(p - v * 5.0 + Vector3.UP * 0.6, atan2(v.x, v.z), atan2(-v.x, -v.z) + 0.4, -0.1); await images(20)
+			await cours(p - v * 1.7, 60, 0.4); va(Vector3.ZERO); h.couleur = "vert"; await tape("peindre", 4); await images(40)
+			vers(p); await tape("saut", 6)
+			for i in 40:
+				vers(p, 0.5); await images(1)
+				if h.vy > 20.0: break
+			for i in 200:
+				var f: Vector3 = chemin("iles")[0] - h.global_position - h.velocity * 0.2; f.y = 0
+				va(f.limit_length(1.0)); await images(1)
+				if h.is_on_floor() and i > 20: break
+			va(Vector3.ZERO); await images(30); break
+
+# le chapitre 3 en images : la mine, le retour du Blanc, la Fête, le feu d'artifice
+func demo_rouge() -> void:
+	etat("vert"); monde.charger("mine")
+	await monde.histoire.arrivee_mine(); sans_ennemis()
+	for k in ["soufflet_mine_0", "soufflet_mine_1"]: Jeu.partie["etapes"][k] = 1
+	monde.charger("mine"); sans_ennemis()
+	var s2 := objet(ObjetsC.Soufflet, 2)
+	_place(s2.global_position + Vector3(0, 0.4, 0), PI, 0.6, -0.3); await images(20); await tape("saut", 14); await tape("bas"); await images(30)
+	while monde.histoire.scene: await images(1)
+	etat("rouge"); for x in ["mine", "soufflets", "chapitre2", "collines"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("bourg", "galerie"); await monde.histoire.retour_du_blanc(); sans_ennemis()
+	var m: Node3D = monde.lieu.get_children().filter(func(x): return x is ObjetsC.Papier)[1]
+	var n: Vector3 = m.global_basis.z
+	_place(m.global_position + n * 5.0 + Vector3.UP * 0.8, atan2(-n.x, -n.z), atan2(n.x, n.z) + 0.35, -0.12); await images(16)
+	va(-n); await images(16); va(Vector3.ZERO); h.couleur = "rouge"; await tape("peindre", 4); await images(110)
+	Jeu.partie["etapes"]["bourg_sauve"] = 1; Jeu.partie["etapes"].erase("fete"); monde.charger("fete"); await monde.histoire.arrivee_fete(); sans_ennemis()
+	var b := objet(ObjetsC.Brasero, 4); var v := chemin("vol")
+	await allume(b, Vector3(-1.7, 0.3, 0)); monde.cam.lacet = -1.2; monde.cam.tangage = -0.15; await images(10)
+	await plane_vers(b, v[0], 24.0); await images(20)
+	for k in 3: Jeu.partie["etapes"]["brasero_fete_%d" % k] = 1
+	await monde.histoire.feu_artifice()
+	await images(30)
 
 func _demo_maison(i: int, c: String) -> void:
 	var c0 := atan2(monde.facades[i]["pos"].x, monde.facades[i]["pos"].z)

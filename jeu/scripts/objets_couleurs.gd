@@ -577,6 +577,13 @@ class Porteur extends AnimatableBody3D:
 		c.shape = s
 		c.position = p
 		add_child(c)
+	# quand Ocre ne bouge pas, il garde sa place à bord (sinon il glisse peu à peu vers l'extérieur du virage)
+	var ancre := Vector3.INF
+	func tient(h, a_bord: bool) -> void:
+		if not a_bord or Vector2(h.velocity.x, h.velocity.z).length() > 0.05: ancre = Vector3.INF; return
+		if ancre == Vector3.INF: ancre = to_local(h.global_position); return
+		var d: Vector3 = to_global(ancre) - h.global_position
+		if d.length() < 1.0: h.global_position += Vector3(d.x, 0, d.z) * 0.3
 
 # ---------------------------------------------------------------- la grande roue : huit nacelles qui restent droites
 class GrandeRoue extends Node3D:
@@ -728,6 +735,7 @@ class Wagon extends Porteur:
 			roule = false
 			pause = 1.6
 		_place()
+		tient(monde.heros, dessus())
 
 # ---------------------------------------------------------------- les dix ballons : à éclater avant la fin du temps
 class Defi extends Node3D:

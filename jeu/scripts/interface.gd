@@ -514,8 +514,8 @@ func _confirmer() -> void:
 
 func _aide() -> String:
 	if Jeu.manette:
-		return "A : saut     X ou B : pinceau (plongeon en courant)     LB ou LT : s'accroupir, attaque au sol en l'air\nRT : peindre     croix : changer de couleur     stick droit : caméra     RB : caméra derrière     Y : parler"
-	return "ZQSD ou flèches : courir     Espace : saut     clic gauche ou J : pinceau (plongeon en courant)\nMaj : s'accroupir, attaque au sol en l'air     clic droit ou K : peindre     C : changer de couleur\nsouris : caméra     R : caméra derrière     E : parler"
+		return "A : saut     X ou B : pinceau (plongeon en courant)     LB ou LT : s'accroupir, attaque au sol en l'air\nRT : peindre     croix : changer de couleur     A tenu en l'air : planer (avec le rouge)\nstick droit : caméra     RB : caméra derrière     Y : parler"
+	return "ZQSD ou flèches : courir     Espace : saut     clic gauche ou J : pinceau (plongeon en courant)\nMaj : s'accroupir, attaque au sol en l'air     clic droit ou K : peindre     C : changer de couleur\nsouris : caméra     R : caméra derrière     E : parler     Espace tenu en l'air : planer (avec le rouge)"
 
 # --- l'écran titre
 func titre() -> void:

@@ -229,7 +229,7 @@ func _physics_process(dt: float) -> void:
 	_raide = maxf(0.0, _raide - dt)
 	var dir := _voulu()
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
-	if eau - global_position.y > 1.15 and etat not in [E.NAGE, E.FIGE]:
+	if eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE]:       # (en train de sauter hors de l'eau : on le laisse partir)
 		if vy < -6.0:
 			Jeu.son("plouf")
 			Formes.particules(get_parent(), Vector3(global_position.x, eau, global_position.z), Color(0.75, 0.92, 0.95), 18, 6.0)

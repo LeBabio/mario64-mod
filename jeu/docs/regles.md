@@ -27,8 +27,8 @@ Le croisillon, C ou Tab change de couleur. Chaque pigment retrouvé ajoute sa co
 | **Ocre** | rend au sol ses vraies couleurs | fait |
 | **Jaune** | lumière : les taches sont éblouies, s'arrêtent et ne font plus mal | fait |
 | **Bleu** | glisse : on court presque moitié plus vite | fait |
-| **Vert** | pousse : un tapis de feuilles qui fait rebondir ; sur un mur, un lierre qu'on escalade | à faire (chapitre 2) |
-| **Rouge** | chaleur : brûle les murs de papier, fait monter l'air chaud | à faire (chapitre 3) |
+| **Vert** | pousse : un tapis de feuilles qui fait rebondir ; sur un mur, un lierre qu'on escalade ; les bourgeons s'ouvrent et lancent Ocre | fait |
+| **Rouge** | chaleur : brûle les murs de papier, allume les braséros ; dans l'air chaud, Plume porte Ocre et il plane (saut tenu) | fait |
 | **Violet** | ombre : on marche sur les ombres, on voit ce qui est caché | à faire (chapitre 4) |
 
 Plus tard, les **mélanges** : deux traînées qui se croisent (jaune + bleu, bleu + rouge...) font une troisième couleur.
@@ -42,4 +42,4 @@ Plus tard, les **mélanges** : deux traînées qui se croisent (jaune + bleu, bl
 ## Le dessin
 - Tout est **sculpté, rond et lisse** (`outils/bati.py`) : plus rien en blocs. Les maisons sont à la taille d'Ocre (1,50 m) : une porte fait 2,15 m, un étage 3 m.
 - Un lieu a une forme qu'on reconnaît vu du ciel. Le bourg est une palette ; le lac est le trou du pouce.
-- La Vallée du Miroir garde encore l'ancien décor : c'est le prochain lieu à refaire.
+- Les couleurs dominantes d'un lieu sont celles déjà retrouvées à ce moment du jeu : une couleur qui manque reste grise.
