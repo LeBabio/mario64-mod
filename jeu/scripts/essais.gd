@@ -1310,6 +1310,173 @@ func g_coulisses3() -> void:                    # les dessous, les mots
 	for x in monde.infos["objets"]: if x["genre"] == "vermillon": nb += 1
 	verifie("huit vermillons", nb == 8, nb)
 
+func g_retours2() -> void:                      # avec le violet, trois retours
+	await lieu("jardin", "tout"); sans_ennemis(); await images(10)
+	await pose(Vector3(-27.2, 15.6, -11.0)); h.couleur = "violet"; await images(30)
+	if await suit("les ombres du jardin", chemin("ombres")):
+		await cours(eclat(7), 80, 0.4); va(Vector3.ZERO); await images(200)
+	verifie("éclat de l'île aux ombres", Jeu.a("eclats", "jardin", 7), h.global_position)
+	await lieu("vallee", "tout"); sans_ennemis(); await images(10)
+	var g := objet(ObjetsV.Grille)
+	await pose(g.global_position + g.global_basis.z * 2.6 + Vector3.UP * 0.4); h.couleur = "violet"
+	await rampe_vers(g.global_position - g.global_basis.z * 2.4)
+	verifie("entre les barreaux de la volière", (h.global_position - g.global_position).dot(g.global_basis.z) < -0.8, h.global_position)
+	if await suit("on monte dans la volière", chemin("voliere")): va(Vector3.ZERO); await images(200)
+	verifie("éclat de la volière", Jeu.a("eclats", "vallee", 6), h.global_position)
+	await lieu("mine", "tout"); sans_ennemis(); await images(10)
+	g = objet(ObjetsV.Grille)
+	await pose(g.global_position + Vector3(-3.0, 0.6, 0), PI / 2); h.couleur = "violet"
+	await rampe_vers(g.global_position + Vector3(3.6, 0, 0))
+	verifie("entre les barreaux de la mine", h.global_position.x > g.global_position.x + 1.0, h.global_position)
+	await cours(Vector3(25.4, 0, 48.6), 200, 0.5); va(Vector3.ZERO); await images(10)
+	if await suit("dans la réserve", chemin("reserve")): va(Vector3.ZERO); await images(200)
+	verifie("éclat de la réserve", Jeu.a("eclats", "mine", 6), h.global_position)
+
+func en_reve() -> void:
+	await lieu("coulisses", "tout")
+	for x in ["coulisses", "ombre_vue", "reve"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("reve"); await images(8); sans_ennemis()
+	for g in get_tree().get_nodes_in_group("gommes"): g.queue_free()
+
+func g_reve() -> void:                          # le lit, la petite, les moutons
+	await lieu("coulisses", "tout")
+	for x in ["coulisses", "ombre_vue"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("reve"); await images(8)
+	await monde.histoire.arrivee("reve"); await images(4)
+	sans_ennemis(); for g in get_tree().get_nodes_in_group("gommes"): g.queue_free()
+	verifie("on se réveille sur le lit", Jeu.fait("reve") and h.controle and absf(h.global_position.y - 4.75) < 0.4, h.global_position)
+	var y0 := h.global_position.y; var haut := 0.0
+	Input.action_press("saut")
+	for i in 60: await images(1); haut = maxf(haut, h.global_position.y - y0)
+	Input.action_release("saut"); await au_sol()
+	verifie("on saute plus haut dans le rêve", haut > 3.9, haut)
+	var c := objet(ObjetsV.Coussin)
+	await pose(c.global_position + Vector3(0, 0.3, -4.0), 0.0); await saute_vers(c.global_position, 10); haut = 0.0
+	verifie("les oreillers font rebondir", await _haut(150) - y0 > 7.0)
+	# sous le lit
+	await pose(Vector3(10.0, 0.3, 47.0), -PI / 2); h.couleur = "violet"
+	await rampe_vers(Vector3(3.0, 0, 47.0))
+	verifie("sous la jupe du lit", h.global_position.x < 5.6 and h.global_position.y < 1.0, h.global_position)
+	var e := eclat(5)
+	await cours(Vector3(3.0, 0, 50.5), 120, 0.4); await cours(Vector3(e.x, 0, 50.5), 120, 0.4); va(Vector3.ZERO); await images(20); await saute_vers(Vector3(e.x, 0.8, e.z), 12); await images(200)
+	verifie("éclat du rêve dans le rêve", Jeu.a("eclats", "reve", 5), h.global_position)
+	# la petite
+	await pose(Vector3(-16.4, 0.3, 45.0), -PI / 2)
+	if await suit("les nuages de l'ouest", [Vector3(-21.6, 0.9, 42.5), Vector3(-28.4, 1.9, 38.6), Vector3(-34.6, 3.0, 36.2)]):
+		var p := objet(ObjetsV.Petite)
+		await cours(p.global_position + p.global_basis.z * 1.6, 200, 0.5); va(Vector3.ZERO); await images(20)
+		await tape("parler"); await images(4); await scene_finie()
+		verifie("la petite raconte son bonhomme", Jeu.fait("petite") and h.controle)
+	await moutons()
+
+func _haut(n: int) -> float:
+	var m := -INF
+	for i in n: await images(1); m = maxf(m, h.global_position.y)
+	return m
+
+func moutons() -> void:
+	var l := get_tree().get_nodes_in_group("moutons"); l.sort_custom(func(a, b): return int(a.o["id"]) < int(b.o["id"]))
+	for essai in 3:
+		await pose(Vector3(-43.0, 3.3, 27.5), PI); await images(10)
+		var n := 0
+		vers(l[0].global_position); await images(6)
+		Input.action_press("saut")
+		for i in 1500:
+			var k := ObjetsV.Mouton.suite.size()
+			if k > n: n = k
+			if n >= 7: break
+			var b: Vector3 = l[mini(n, 6)].global_position
+			var f := b - h.global_position - h.velocity * 0.22; f.y = 0
+			va((f * 1.2).limit_length(1.0))
+			await images(1)
+			if i > 30 and h.etat == Heros.E.SOL: break
+			if h.global_position.y < -8.0: break
+		Input.action_release("saut")
+		if n >= 7: break
+		await images(120)
+	verifie("les sept moutons à la suite", Jeu.fait("moutons"), [ObjetsV.Mouton.suite.size(), h.global_position])
+	var e := eclat(1)
+	for i in 200:
+		var f := e - h.global_position - h.velocity * 0.22; f.y = 0
+		va((f * 1.2).limit_length(1.0)); await images(1)
+		if h.etat == Heros.E.SOL: break
+	verifie("on arrive sur le nuage", h.global_position.y > 13.0, h.global_position)
+	await cours(e, 120, 0.4); va(Vector3.ZERO); await images(200)
+	verifie("éclat des moutons", Jeu.a("eclats", "reve", 1), h.global_position)
+
+func g_reve2() -> void:                         # la tour d'oreillers, la lune
+	await en_reve()
+	await pose(Vector3(-33.0, 13.8, -40.5), 2.0)
+	await suit("de l'île des moutons à la tour", [Vector3(-28.4, 14.6, -44.6), Vector3(-22.2, 13.5, -48.4)])
+	var t := chemin("tour")
+	await pose(Vector3(t[0].x, 13.8, t[0].z) + (Vector3(t[0].x, 0, t[0].z) - Vector3(-14, 0, -50)).normalized() * 2.6); await images(20)
+	if await suit("les premiers oreillers", [t[0]]):
+		Input.action_press("saut"); var y := 0.0
+		for i in 200:
+			var g: Vector3 = t[1] - h.global_position - h.velocity * 0.22; g.y = 0
+			va((g * 1.2).limit_length(1.0)); await images(1)
+			if i > 40 and h.vy > 12.0: break
+		Input.action_release("saut")
+		for i in 260:
+			y = maxf(y, h.global_position.y)
+			var f: Vector3 = t[2] - h.global_position - h.velocity * 0.22; f.y = 0
+			va((f * 1.2).limit_length(1.0) if h.global_position.y > t[1].y + 3.0 else Vector3.ZERO); await images(1)
+			if h.etat in [Heros.E.SOL, Heros.E.CORNICHE] and h.global_position.y > t[1].y + 3.0: break
+		if h.etat == Heros.E.CORNICHE: await images(10); await tape("saut"); await images(40)
+		va(Vector3.ZERO)
+		verifie("le grand rebond", absf(h.global_position.y - t[2].y) < 0.5, [y, h.global_position, t[2]])
+		await pose(t[2] + Vector3.UP * 0.3)
+		if await suit("jusqu'en haut de la tour", [t[3], t[4]]): va(Vector3.ZERO); await images(200)
+		verifie("éclat de la tour", Jeu.a("eclats", "reve", 3), h.global_position)
+	await pose(t[4] + Vector3(1.6, 0.3, 1.6)); await images(20)
+	await suit("de la tour à la lune", chemin("lune"))
+	var c := chemin("croissant")
+	await pose(chemin("lune")[-1] + Vector3.UP * 0.4); await images(20)
+	if await suit("les étoiles du croissant", c):
+		await cours(eclat(0), 100, 0.4); va(Vector3.ZERO); await images(200)
+	verifie("éclat du croissant", Jeu.a("eclats", "reve", 0), h.global_position)
+	var d := chemin("derriere")
+	await pose(d[0] + Vector3.UP * 0.4); await images(20); await suit("derrière la lune", [d[1]])
+
+func g_reve3() -> void:                         # la constellation, le cauchemar
+	await en_reve()
+	var c := chemin("constellation")
+	await pose(Vector3(16.4, 0.3, 45.0)); await images(10)
+	await suit("vers la constellation", [Vector3(20.4, 0.4, 42.5)])
+	var bon := true
+	for p in c:
+		bon = await saute_vers(p - Vector3.UP * 1.5) and bon
+		if not bon: break
+	verifie("la constellation, d'un trait", Jeu.fait("constellation"), h.global_position)
+	await images(30); await cours(eclat(2), 80, 0.4); va(Vector3.ZERO); await images(200)
+	verifie("éclat de la constellation", Jeu.a("eclats", "reve", 2), h.global_position)
+	# le cauchemar : on court, on saute les trous
+	var q: ObjetsV.Cauchemar = get_tree().get_nodes_in_group("cauchemar")[0]
+	await pose(q.pts[0] + Vector3(0, 0.4, 3.0), PI); await images(20)
+	var trous: Array = q.o["trous"].map(func(x): return int(x))
+	var mini_ := 99.0
+	for i in 2200:
+		var k := int(q.avance())
+		if q.mode in ["fini", "rate"]: break
+		if k < 0: await images(1); continue                  # (très haut au-dessus du chemin)
+		var but: Vector3 = q.pts[mini(k + 3, q.pts.size() - 1)]
+		if k >= q.pts.size() - 4: but = q.pts[-1] + Vector3(0, 0, -4)
+		vers(but)
+		if h.is_on_floor() and (k + 1 in trous): Input.action_press("saut")
+		elif not h.is_on_floor() and h.vy < 2.0: Input.action_release("saut")
+		if q.mode == "chasse": mini_ = minf(mini_, (q.gomme.global_position - h.global_position).length())
+		await images(1)
+	Input.action_release("saut"); va(Vector3.ZERO)
+	verifie("on échappe au cauchemar", Jeu.fait("cauchemar"), [q.mode, q.avance(), q.pts.size(), h.global_position, mini_])
+	await images(20); await scene_finie()
+	verifie("fin du chapitre 4", Jeu.fait("chapitre4") and h.controle)
+	await pose(eclat(4) + Vector3(0, -1.0, 3.0)); await cours(eclat(4), 100, 0.4); va(Vector3.ZERO); await images(200)
+	verifie("éclat du grand blanc", Jeu.a("eclats", "reve", 4), h.global_position)
+	# rattrapé : on revient au début du chemin
+	await en_reve(); q = get_tree().get_nodes_in_group("cauchemar")[0]
+	await pose(q.pts[6] + Vector3(0, 0.4, 0), PI); var v0 := h.vie; await images(260)
+	verifie("rattrapé, on recommence au début", q.mode == "dort" and (h.global_position - q.pts[0]).length() < 6.0 and h.vie < v0, [q.mode, h.global_position, h.vie])
+
 func g_pouvoirs() -> void:                      # le vert et le rouge
 	await lieu("vallee", "vert"); sans_ennemis(); await images(10)
 	await pose(Vector3(12, 8, 58)); await images(30); h.couleur = "vert"

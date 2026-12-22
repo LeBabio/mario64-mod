@@ -458,7 +458,7 @@ class Constellation extends Node3D:
 			s.begin(Mesh.PRIMITIVE_TRIANGLES)
 			for k in 10:
 				for z in [0.16, -0.16]:
-					for v in ([Vector3(0, 0, z), Vector3(st[k + 1].x, -st[k + 1].y, 0), Vector3(st[k].x, -st[k].y, 0)] if z > 0 else [Vector3(0, 0, z), Vector3(st[k].x, -st[k].y, 0), Vector3(st[k + 1].x, -st[k + 1].y, 0)]): s.add_vertex(v)
+					for v in ([Vector3(0, 0, z), Vector3(st[k].x, -st[k].y, 0), Vector3(st[k + 1].x, -st[k + 1].y, 0)] if z > 0 else [Vector3(0, 0, z), Vector3(st[k + 1].x, -st[k + 1].y, 0), Vector3(st[k].x, -st[k].y, 0)]): s.add_vertex(v)
 			s.generate_normals()
 			Formes.pose(a, s.commit(), ObjetsV._vive(Color("ffe48a"), 0.5))
 			astres.append(a)
@@ -484,7 +484,7 @@ class Constellation extends Node3D:
 				Jeu.message.emit("Les étoiles s'éteignent... Reviens à la première.", 2.5)
 				return
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.8 - pts[n]
-		if d.length() < 1.6:
+		if d.length() < 2.0:
 			if n > 0: traits[n - 1].visible = true
 			n += 1
 			reste = float(o.get("duree", 7.0))

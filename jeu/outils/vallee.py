@@ -14,7 +14,7 @@ import bati as B
 from bati import Piece, Toit, arche, maille, plan_rond, ry, smax
 from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
 from pays import Pays, points_plateaux, solide
-from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, tour, unir
+from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, rot, tour, unir
 
 D, Y_EAU = 92.0, -0.6
 OBS, BEL, ARBRE = (0.0, -64.0), (-58.0, -8.0), (-28.0, 54.0)
@@ -113,6 +113,30 @@ def belvedere():
     return P + [Piece("tuile", "4f9a8a", v, n, t, T.uv(v))], [maille(unir(pod, socle, cols), (-4.8, -1.5, -4.8), (4.8, 6, 4.8), 0.17, 2400), maille(T.champ(), (-5.2, 5.0, -5.2), (5.2, 9.8, 5.2), 0.3, 500)]
 
 
+def voliere(r=4.0, h=10.0, l=3.0, hp=4.1):
+    """Une cage à oiseaux de dix mètres. Le devant (+z) reste ouvert : c'est là qu'on met la grille."""
+    n, y1 = 28, 6.6
+    pas = 2 * math.pi / n
+    devant = lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - l / 2, p[:, 1] - hp), -p[:, 2])
+    def barres(p):
+        a = np.arctan2(p[:, 0], p[:, 2])
+        a = (a + pas / 2) % pas - pas / 2
+        q = np.hypot(p[:, 0], p[:, 2])
+        t = np.clip((p[:, 1] - y1) / (h - y1), 0, 1)
+        R = np.where(p[:, 1] < y1, r, r * np.sqrt(np.clip(1 - t ** 2, 0, 1)))
+        d = np.hypot(np.sin(a) * q, (np.cos(a) * q - R) * np.where(p[:, 1] < y1, 1.0, 0.75)) - 0.075
+        return np.maximum(np.maximum(d, -p[:, 1]), p[:, 1] - h)
+    f = lambda p: np.maximum(barres(p), -devant(p))
+    e = r + 0.6
+    P = [P_("uni", "e0a838", f, (-e, 0, -e), (e, h + 0.1, e), 0.085, 9000),
+         P_("uni", "e0a838", unir(anneau((0, y1, 0), r, 0.16), anneau((0, hp + 0.12, 0), r, 0.13), lambda p: np.maximum(anneau((0, 0.38, 0), r, 0.16)(p), -devant(p)), anneau((0, h + 0.75, 0), 0.55, 0.12, rot(90)), boule((0, h, 0), 0.42)), (-e, 0, -e), (e, h + 1.6, e), 0.11, 4200)]
+    socle = solide("pierre", "e0cba4", lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - r - 0.45, np.maximum(p[:, 1] - 0.10, -2.5 - p[:, 1]), 0.12), (-e, -2.7, -e), (e, 0.5, e), 0.16, 900)
+    perche = solide("bois", "b47d50", lambda p: smax(np.hypot(p[:, 0], p[:, 2] + 0.4) - 1.15, np.abs(p[:, 1] - 6.25) - 0.12, 0.08), (-1.4, 6.0, -1.8), (1.4, 6.5, 1.0), 0.08, 400, 0.16)
+    cordes = P_("uni", "fff4dc", unir(*[boudin((s * 0.95, 6.3, -0.4), (0, h - 0.2, 0), 0.04) for s in (-1, 1)]), (-1.1, 6.2, -0.6), (1.1, h, 0.2), 0.06, 260)
+    mur = lambda p: np.maximum(np.where(p[:, 1] < y1, np.abs(np.hypot(p[:, 0], p[:, 2]) - r), np.abs(np.sqrt(p[:, 0] ** 2 + p[:, 2] ** 2 + (np.maximum(p[:, 1] - y1, 0) * r / (h - y1)) ** 2) - r)) - 0.14, np.maximum(-0.2 - p[:, 1], -devant(p)))
+    return P + [socle[0], perche[0], cordes], [socle[1], perche[1], maille(mur, (-e, -0.3, -e), (e, h + 0.4, e), 0.22, 3200)]
+
+
 def roche_lierre(l=6.0, h=10.0, prof=4.0, c="d2b88e", fond=6.0, graine=1):
     """Un grand rocher au dessus plat, dont la face (+z) est droite : une treille s'y accroche."""
     pl = plan_rond(l / 2, prof / 2, 1.2)
@@ -185,9 +209,21 @@ def vallee(sol):
     for i, (x, z) in enumerate(((3.6, 70), (-3.4, 62), (4.8, -48), (-4.8, -48), (9.5, -53), (-9.5, -53))):
         W.plan.append(("bourg", "massif", dict(c=("e8566c", "f2b63c", "9a70d0", "5a90e0")[i % 4], graine=i, l=1.0), x, z, 0, None, {}))
         W.sans.append((x, z, 1.5))
+    CAGE, ac = (34.0, 41.0), -112
+    yc = W.socle(*CAGE, 5.5)
+    W.mets("vallee", "voliere", *CAGE, ac, yc, 7.0)
     W.batir()
     W.terrain(mur=86)
     ob = W.ob
+    # la volière : on y entre à plat, entre les barreaux, et on y monte d'ombre en ombre
+    loc = lambda x, z: (CAGE[0] + x * math.cos(math.radians(ac)) + z * math.sin(math.radians(ac)), CAGE[1] - x * math.sin(math.radians(ac)) + z * math.cos(math.radians(ac)))
+    ob("grille", *loc(0, 3.72), y=yc + 0.08, id=0, l=3.1, h=4.1, angle=ac)
+    ob("ombre", *loc(2.0, -0.6), y=yc + 2.3, r=1.2)
+    ob("ombre", *loc(-2.0, 0.6), y=yc + 4.3, r=1.2)
+    ob("eclat", *loc(0, -0.4), y=yc + 6.4 + 1.25, id=6, nom="La volière")
+    W.chemins["voliere"] = [[loc(2.0, -0.6)[0], yc + 2.3, loc(2.0, -0.6)[1]], [loc(-2.0, 0.6)[0], yc + 4.3, loc(-2.0, 0.6)[1]], [loc(0, -0.4)[0], yc + 6.37, loc(0, -0.4)[1]]]
+    for k in range(5):
+        ob("goutte", *loc(2.2 * math.cos(k * 1.257), 2.2 * math.sin(k * 1.257)), y=yc + 0.9)
     ob("sortie", 0, 84, vers="galerie")
     ob("miroir", pts[4][0], pts[4][2], y=pts[4][1], id=0)
     ob("miroir", *BEL, y=yb + 0.95, id=1)

@@ -3,6 +3,7 @@ global uniform vec4 pal_avant;
 global uniform vec4 pal_apres;
 global uniform vec4 pal_plus;       // w : où en est la vague
 uniform float nuit = 0.0;
+uniform float reve = 0.0;        // la nuit du rêve : mauve, rose à l'horizon, pleine d'étoiles
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bruit(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -42,6 +43,11 @@ void sky() {
 	vec3 nu = mix(vec3(0.10, 0.12, 0.30), vec3(0.03, 0.04, 0.16), smoothstep(-0.1, 0.6, y));
 	nu = mix(nu, vec3(0.16, 0.18, 0.36), m * 0.7);
 	vec2 e = floor(d.xz / (abs(y) + 0.3) * 90.0);
-	nu += step(0.9965, h2(e)) * (1.0 - m) * smoothstep(0.05, 0.3, y);
+	vec3 re = mix(vec3(0.86, 0.60, 0.80), vec3(0.42, 0.33, 0.72), smoothstep(-0.10, 0.22, y));
+	re = mix(re, vec3(0.13, 0.11, 0.36), smoothstep(0.15, 0.85, y));
+	re = mix(re, vec3(0.50, 0.42, 0.78), smoothstep(-0.05, -0.5, y));
+	re = mix(re, mix(vec3(0.98, 0.78, 0.88), vec3(0.62, 0.52, 0.88), smoothstep(0.0, 0.5, y)), m * 0.42);
+	nu = mix(nu, re, reve);
+	nu += step(0.9965 - 0.004 * reve, h2(e)) * (1.0 - m) * smoothstep(0.05, 0.3, y);
 	COLOR = mix(c, nu, nuit);
 }

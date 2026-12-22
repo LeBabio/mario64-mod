@@ -225,6 +225,10 @@ def jardin(peindre):
     pose("rocher", roche_lierre(6.0, 9.0, 4.5, fond=3.0, graine=7), -36.0, 15.5, 100, 0.0, 5.0)
     pose("ilot_haut", ilot(3.0), 49.0, -33.0, 20, 15.5)
 
+    # puis avec le violet : de la tour du vent, un chemin d'ombres jusqu'à une île qu'on voyait sans pouvoir y aller
+    ile_o = (-3.0, 21.0, 11.0)
+    pose("ilot_ombre", ilot(2.8), ile_o[0], ile_o[2], 70, ile_o[1])
+
     sans.append((35.0, -20.0, 3.0))
     O = []
 
@@ -246,6 +250,14 @@ def jardin(peindre):
     ob("eclat", -36.0 - 2.3 * q, 10.4, 15.5 - 2.3 * c, id=5, nom="Le rocher aux lierres", si="nuit")
     ob("brasero", 35.0, H(35.0, -20.0), -20.0, id=0, haut=25.0, r=2.4, si="nuit")
     ob("eclat", 49.0, 17.0, -33.0, id=6, nom="L'île du vent chaud", si="nuit")
+    depart, om = (-29.0, 15.1, -13.0), []
+    for k in range(1, 7):
+        u = k / 7
+        q = 1.7 * math.sin(k * 2.1)
+        om.append((depart[0] + (ile_o[0] - depart[0]) * u - q * 0.68, depart[1] + 0.35 + (ile_o[1] - depart[1] - 0.35) * u, depart[2] + (ile_o[2] - depart[2]) * u + q * 0.73))
+        ob("ombre", *om[-1], r=1.45, si="nuit")
+    ob("eclat", ile_o[0], ile_o[1] + 1.35, ile_o[2], id=7, nom="L'île aux ombres", si="nuit")
+    chemins_ombres = [[round(c, 3) for c in p] for p in om + [ile_o]]
     for k in range(4):
         ob("goutte", 29, 2.2 + 2.3 * k, -9)
     for k in (1, 3, 5):
@@ -279,7 +291,7 @@ def jardin(peindre):
             continue
         ob("decor", x, H(x, z) - 0.06, z, nom="buisson" if n % 3 else "rocher", taille=round(g.uniform(0.8, 1.5), 2))
         n += 1
-    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0]), musique="jardin", maillages=[],
+    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0]), chemins=dict(ombres=chemins_ombres), musique="jardin", maillages=[],
                  eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=7)
     infos["herbes"] = BG.herbes(N, sans, haut, masques, lambda x, z: np.hypot(x, z) < rebord(np.arctan2(z, x)) - 0.7, 47, 13000)
     infos |= dict(batis=N.batis, taille=N.n)

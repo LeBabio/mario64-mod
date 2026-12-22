@@ -345,6 +345,7 @@ func pas_sous(p: Vector3) -> String:
 		var k := _carte_sol.get_pixel(clampi(int((p.x - c[0]) / (c[2] - c[0]) * 256.0), 0, 255), clampi(int((p.z - c[1]) / (c[3] - c[1]) * 256.0), 0, 255))
 		if k.g > k.r * 1.04: return "pas_herbe" if Jeu.pigment("vert") else "pas_papier"      # (de l'herbe sans vert, c'est du papier)
 		return "pas_pierre" if k.s < 0.45 else "pas"
+	if nom == "reve" and m in ["uni", "crepi", "verre"]: return "pas_papier"          # (des nuages, des oreillers)
 	return "pas_pierre" if m != "" else "pas"
 
 func souffle_a(p: Vector3) -> float:                  # l'air chaud : à quelle vitesse il emporte vers le haut
@@ -438,6 +439,7 @@ func _lumiere(l: Array) -> void:                       # couleur et force du sol
 	env.ambient_light_energy = l[3]
 	env.fog_light_color = l[4]
 	mat_ciel.set_shader_parameter("nuit", l[5])
+	mat_ciel.set_shader_parameter("reve", 1.0 if infos.get("ambiance", "") == "reve" else 0.0)
 
 func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses"]
 
