@@ -470,7 +470,7 @@ func poser_blanc() -> void:
 func retour_du_blanc() -> void:
 	_debut()
 	monde.plume.saute_a(h.global_position + Vector3(2, 3, 2))
-	vol(vue(Vector3(13, 9, 21), Vector3(-2, 3, 0)), vue(Vector3(6, 5.5, 18), Vector3(-3, 3, 0)), 9.0)
+	vol(vue(Vector3(3, 8, 24), Vector3(-1, 3, 0)), vue(Vector3(1.5, 4.4, 15), Vector3(-2, 3, -2)), 9.0)
 	await attend(1.6)
 	await dit([["carmin", "Plus haut, la guirlande ! PLUS HAUT ! Ah, Ocre ! C'est toi qui m'as réveillée ? Je te dois une fière chandelle !"], ["mimosa", "On prépare la Fête Foraine. Trois cents brioches ! Ou quatre cents, j'ai perdu le compte."],
 		["carmin", "La montgolfière est cousue. Il ne lui manque que du feu, et on s'envole tous !"]])
@@ -570,8 +570,7 @@ func feu_artifice() -> void:
 	for i in 12:
 		var p := Vector3(g.randf_range(-24, 24), g.randf_range(18, 31), g.randf_range(-34, -12))
 		var c: Color = [Color("ff6a4a"), Color("ffd24a"), Color("5ab0ff"), Color("8ae06a"), Color("ff8ac0")][i % 5]
-		Formes.particules(monde.lieu, p, c, 70, 13.0, 0.42, 1.7)
-		Formes.particules(monde.lieu, p, Color.WHITE, 24, 6.0, 0.26, 1.2)
+		Formes.fusee(monde.lieu, p, c)
 		Jeu.son("splotch", g.randf_range(0.5, 0.8))
 		await attend(0.55 if i < 8 else 0.3)
 	await attend(1.0)

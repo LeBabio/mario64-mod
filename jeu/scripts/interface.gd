@@ -525,7 +525,7 @@ func titre() -> void:
 	ecran_titre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ecran_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ecran_titre)
-	for d in [["Le Monde sans Couleurs", 82, PRESET_HAUT, 90, Color("ffe28a"), 22], ["chapitre un : la Nuit Blanche", 28, PRESET_HAUT, 200, PAPIER, 10],
+	for d in [["Le Monde sans Couleurs", 82, PRESET_HAUT, 90, Color("ffe28a"), 22], ["les trois premiers chapitres", 28, PRESET_HAUT, 200, PAPIER, 10],
 			["Appuie sur une touche", 34, PRESET_BAS, -170, PAPIER, 12], [_aide(), 19, PRESET_BAS, -100, PAPIER, 8]]:
 		var l := _etiquette(ecran_titre, d[1], d[4], d[5])
 		l.text = d[0]

@@ -80,7 +80,12 @@ def rail(pts):
         lo, hi = np.min(q, 0) - 1.3, np.max(q, 0) + 1.3
         P.append(P_("uni", ("e2574c", "f2b63c")[k // pas % 2], f, lo, hi, 0.085, 1500))
         a = q[0]
-        if a[1] > 1.4:
+        gene = False                                         # pas de pile là où le train passe en dessous
+        for s in (-1, 1):
+            for u in np.linspace(0.06, 1, 40):
+                b = V(a[0] + s * l[0][0] * 0.9 * u, (a[1] - 0.4) * (1 - u) - u, a[2] + s * l[0][2] * 0.9 * u)
+                gene |= bool(((np.hypot(pts[:, 0] - b[0], pts[:, 2] - b[2]) < 1.8) & (b[1] - pts[:, 1] > -0.3) & (b[1] - pts[:, 1] < 2.6) & (pts[:, 1] < a[1] - 1.5)).any())
+        if a[1] > 1.4 and not gene:
             pile = unir(boudin(a - V(0, 0.4, 0), V(a[0] + l[0][0] * 0.9, -1.0, a[2] + l[0][2] * 0.9), 0.15), boudin(a - V(0, 0.4, 0), V(a[0] - l[0][0] * 0.9, -1.0, a[2] - l[0][2] * 0.9), 0.15))
             A = solide("uni", "f7ecd6", pile, (a[0] - 1.4, -1.1, a[2] - 1.4), (a[0] + 1.4, a[1], a[2] + 1.4), 0.10, 420)
             P.append(A[0])
@@ -128,7 +133,7 @@ def fete(sol):
         return W.peindre(3072, lambda x, z: lisse(52, 60, np.hypot(x, z)))
     ob, H = W.ob, W.H
     pose = lambda mod, f, x, z, a=0, y=None, r=0, **k: (W.plan.append((mod, f, k, x, z, a, y, {})), W.sans.append((x, z, r)) if r else None)
-    W.sans += [(*MANEGE, 11), (*CHAPI, 13.5), (*ROUE, 7), (TRAIN[0], TRAIN[1], 17), (0, 48, 4)]
+    W.sans += [(*MANEGE, 11), (*CHAPI, 13.5), (*ROUE, 7), (TRAIN[0], TRAIN[1], 17), (0, 48, 3), (-7.5, 49.5, 2)]
     pose("bourg", "arcade", 0, 40, 0, None, 2)
     # la grande roue
     pose("fete", "chevalets", *ROUE, 0, -0.1)
@@ -165,23 +170,27 @@ def fete(sol):
     W.chemins["ballons"] = B_
     ob("eclat", -26, 18, 1.5, id=2, nom="Les dix ballons", condition="defi_ballons")
     # les montgolfières, au large
-    ob("brasero", 47.5, 35.0, id=4, haut=22.0, r=2.6)
+    ob("brasero", 47.5, 35.0, id=4, haut=26.0, r=2.6)
     W.sans.append((47.5, 35.0, 2.5))
-    vol = [(66, 15.0, 50), (62, 11.0, 72), (40, 7.0, 82)]
+    vol = [(66, 15.0, 50), (62, 9.5, 72), (40, 3.5, 82)]
     for k, (x, y, z) in enumerate(vol):
+        if k == 2:                                           # une île, avec de quoi rentrer
+            W.plan.append(("pays", "ilot", dict(r=4.2, graine=3, h=5.0), x, z, 0, y, {}))
+            ob("brasero", x - 1.8, z - 1.6, y=y, id=5, haut=24.0, r=2.2)
+            continue
         W.plan.append(("fete", "montgolfiere", dict(c1=("4f86c8", "f2b63c", "e2574c")[k], graine=k), x, z, 0, y, {}))
         ob("goutte", x + 0.9, z, y=y + 0.7)
     W.chemins["vol"] = [list(p) for p in vol]
-    ob("eclat", vol[2][0], vol[2][2], y=vol[2][1] + 1.4, id=4, nom="De ballon en ballon")
+    ob("eclat", vol[2][0] + 1.2, vol[2][2] + 1.0, y=vol[2][1] + 1.4, id=4, nom="De ballon en ballon")
     # les trois lampions du feu d'artifice
     for k, (x, z) in enumerate(((-10.5, 22), (10.5, 22), (0, -19.5))):
         ob("brasero", x, z, id=k, haut=7.0, r=1.7)
         W.sans.append((x, z, 2))
     ob("eclat", 0, 24, 1.5, id=6, nom="Le feu d'artifice", condition="chapitre3")
     ob("eclat", 0, 30, 1.5, id=1, nom="Les huit gouttes vermillon", condition="vermillon")
-    ob("ballon", 0, 53, vers="bourg", retour=1)
+    ob("ballon", -7.5, 49.5, vers="bourg", retour=1)
     ob("pantin", 5.0, 33.0, qui="carmin", angle=200)
-    for (ax, az, bx, bz) in ((-5, 45, -13, 34), (5, 45, 13, 34), (-13, 12, -13, -10), (13, 12, 13, -10), (-6, -13, -15, -24), (6, -13, 14, -24)):
+    for (ax, az, bx, bz) in ((-4.6, 43, -13, 34), (5, 45, 13, 34), (-13, 12, -13, -10), (13, 12, 13, -10), (-6, -13, -15, -24), (6, -13, 14, -24)):
         ob("guirlande", ax, az, vers=[bx - ax, H(bx, bz) - H(ax, az), bz - az], h=4.8)
         W.sans += [(ax, az, 0.5), (bx, bz, 0.5)]
     W.sans += [(5, 33, 1)]

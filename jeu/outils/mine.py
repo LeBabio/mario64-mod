@@ -17,6 +17,7 @@ from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, rot
 D = 76.0
 SALLES = [(0, 0, 50, 17, 14, 16), (0, 0, 4, 24, 23, 21), (0, 4, -46, 21, 22, 19), (-45, 0, 8, 15, 15, 15), (44, 0, 6, 12, 38, 12), (-37, 4, -46, 9, 8, 9)]
 TUNNELS = [((0, 1.4, 38), (0, 1.4, 22), 3.3), ((0, 1.4, -14), (0, 5.4, -31), 3.4), ((-21, 1.4, 7), (-34, 1.4, 8), 3.0), ((21, 1.4, 6), (35, 1.4, 6), 3.0), ((-18, 5.4, -46), (-31, 5.4, -46), 2.6)]
+TEINTES = [(166, 184, 230), (150, 198, 236), (238, 172, 140), (140, 214, 214), (172, 214, 164), (240, 206, 140)]
 FOSSE, LAC = (0.0, 5.0, 14.5, 10.5), (-46.0, 8.0, 10.0)
 
 
@@ -49,8 +50,13 @@ def creuser(W):
     v, n, t = maille(caverne, lo, hi, 0.75, 60000)
     haut = np.clip((n[:, 1] - 0.55) / 0.35, 0, 1)[:, None]
     g = 0.5 + 0.5 * bruit2(v[:, 0], v[:, 2] + v[:, 1], 14.0, 3)[:, None]
-    mur = V(118, 140, 186) * (1 - g) + V(150, 172, 206) * g
-    sol = V(214, 172, 122)
+    # chaque salle a sa teinte ; les passages les mélangent
+    poids = np.stack([np.exp(-(np.hypot((v[:, 0] - s[0]) / s[3], (v[:, 2] - s[2]) / s[5]) ** 2) * 1.6) for s in SALLES], 1) + 1e-6
+    poids /= poids.sum(1, keepdims=True)
+    mur = (poids @ np.array(TEINTES, float)) * (0.88 + 0.24 * g)
+    couche = 0.5 + 0.5 * np.sin(v[:, 1] * 1.1 + 0.8 * bruit2(v[:, 0], v[:, 2], 9.0, 4))[:, None]        # des strates claires
+    mur = mur * (0.90 + 0.18 * couche)
+    sol = V(232, 196, 148)
     c = mur * (1 - haut) + sol * haut
     c = np.concatenate([np.clip(c, 0, 255), np.zeros((len(v), 1))], 1)
     surf, m = [], 24.0
@@ -113,6 +119,33 @@ def corniche(r=3.2):
     return [A[0]], [A[1]]
 
 
+def stalactites(n=5, h=3.4, c="b4b8dc", graine=0):
+    """Un bouquet de stalactites, à pendre (y = 0 en haut)."""
+    g = np.random.default_rng(graine)
+    f = fondre(0.35, *[boudin((x, 1.2, z), (x * 1.05, -h * k, z * 1.05), 0.62 * (0.5 + 0.5 * k), 0.07) for (x, z, k) in [(g.uniform(-1.5, 1.5), g.uniform(-1.5, 1.5), g.uniform(0.35, 1)) for _ in range(n)]])
+    return [solide("roche", c, f, (-2.8, -h - 0.4, -2.8), (2.8, 1.3, 2.8), 0.12, 1300)[0]], []
+
+
+def stalagmite(h=3.0, r=0.9, c="b4b8dc", graine=0):
+    g = np.random.default_rng(graine)
+    f = fondre(0.4, boudin((0, -0.6, 0), (g.uniform(-0.2, 0.2), h, 0), r, 0.12), boudin((r, -0.6, 0.3), (r * 1.15, h * 0.5, 0.4), r * 0.6, 0.10), boudin((-r * 0.7, -0.6, -r * 0.5), (-r * 0.9, h * 0.36, -r * 0.6), r * 0.55, 0.10))
+    A = solide("roche", c, f, (-2.4 * r - 0.4, -0.8, -2.4 * r - 0.4), (2.4 * r + 0.4, h + 0.3, 2.4 * r + 0.4), 0.11, 900, 0.2)
+    return [A[0]], [A[1]]
+
+
+def champignons(c="6fe0d0", graine=0, e=1.0):
+    """Des champignons qui luisent dans le noir."""
+    g = np.random.default_rng(graine)
+    P = []
+    for k in range(4):
+        a, q, h = 1.7 * k + g.uniform(0, 0.6), (0.0 if k == 0 else 0.75), (1.35, 0.8, 0.6, 0.95)[k]
+        x, z, r = q * math.cos(a), q * math.sin(a), h * 0.48
+        P.append(P_("uni", "efe4cf", boudin((x, -0.2, z), (x, h, z), 0.13 * h + 0.03, 0.09 * h + 0.03), (x - 0.4, -0.3, z - 0.4), (x + 0.4, h + 0.2, z + 0.4), 0.06, 160))
+        ch = lambda p, x=x, z=z, h=h, r=r: smax(oeuf((x, h, z), (r, r * 0.72, r))(p), h - 0.04 - p[:, 1], 0.06)
+        P.append(P_("verre", c, ch, (x - r - 0.1, h - 0.2, z - r - 0.1), (x + r + 0.1, h + r, z + r + 0.1), 0.06, 360))
+    return [k.place((0, 0, 0), e=e) for k in P], []
+
+
 def mine():
     W = Pays("mine", D, sol_y, lambda x, z: (9 + 0 * x,) * 3)
     creuser(W)
@@ -136,11 +169,34 @@ def mine():
                          (-56, 2, 3.4, 0), (-54, 17, 2.8, 1), (-37, 18, 2.0, 3), (-47, -3.6, 2.4, 0), (52, 12, 3.0, 3), (51.5, -1, 2.2, 0), (37, 13.4, 1.8, 1), (-42, -50, 2.4, 2), (-40, -41, 1.8, 0)):
         pose("pays", "cristal", x, z, g.uniform(0, 360), H(x, z) - 0.1, h=h, c=Cs[k], graine=n % 4)
         if n % 2 == 0:
-            ob("lumiere", x * 0.93, z, 2.2, couleur=Cs[k], portee=11.0, force=1.5)
+            ob("lumiere", x * 0.93, z, 2.2, couleur=Cs[k], portee=12.0, force=6.0)
         n += 1
     for (x, z) in ((2.8, 38), (-2.8, 22), (2.6, -16), (-2.8, -30), (-26, 5.4), (26, 4.2), (5.6, 60), (-5.6, 60)):
         ob("decor", x, z, nom="lanterne", taille=0.8, solide=0.2)
-        ob("lumiere", x, z, 2.6, couleur="ffd08a", portee=9.0, force=1.3)
+        ob("lumiere", x, z, 2.6, couleur="ffd08a", portee=11.0, force=6.0)
+    # les stalactites (la hauteur de la voûte est cherchée dans le champ), les stalagmites, les champignons
+    def voute(x, z):
+        y = np.arange(9.0, 41.0, 0.25)
+        d = caverne(np.stack([np.full_like(y, x), y, np.full_like(y, z)], 1))
+        k = np.argmax(d < 0)
+        return float(y[k]) if (d < 0).any() else None
+    gr = 0
+    for (cx, y0, cz, rx, h, rz), t in zip(SALLES, TEINTES):
+        for k in range(9 if rx > 15 else 5):
+            a, q = g.uniform(0, 6.283), g.uniform(0.15, 0.78)
+            x, z = cx + rx * q * math.cos(a), cz + rz * q * math.sin(a)
+            y = voute(x, z)
+            if y is None or math.hypot(x - 45.5, z - 7.5) < 5 or math.hypot(x - 51.2, z - 10) < 5 or math.hypot(x, z + 55) < 6:
+                continue
+            gr += 1
+            pose("mine", "stalactites", x, z, gr * 40, y + 0.2, n=4 + gr % 3, h=2.4 + 0.6 * (gr % 4), c="%02x%02x%02x" % tuple(int(min(255, i * 1.04)) for i in t), graine=gr % 5)
+    for k, (x, z, h) in enumerate(((-14.5, 57, 3.4), (15, 50, 2.4), (-15.5, 45, 2.0), (22, 14.5, 3.8), (-21, 17.5, 3.0), (18, -10.5, 3.2), (-19.5, -3, 2.2), (17.5, -38, 3.0), (-16.5, -57, 3.6), (18.5, -50, 2.6), (-57, 13, 3.0), (-36.5, 0, 2.2), (53, 5, 2.8), (-43.5, -44, 2.2))):
+        i = int(np.argmin([math.hypot(x - s[0], z - s[2]) for s in SALLES]))
+        pose("mine", "stalagmite", x, z, k * 50, H(x, z) - 0.1, h=h, r=0.55 + h * 0.13, c="%02x%02x%02x" % TEINTES[i], graine=k % 4)
+    for k, (x, z, c, e) in enumerate(((-9, 60, "6fe0d0", 1.3), (9.5, 51, "f0a8e0", 1.0), (-13, 47.5, "6fe0d0", 1.6), (-22, 3.5, "8fe88f", 1.5), (21.5, 1.5, "f0a8e0", 1.7), (-12, 17.5, "6fe0d0", 1.2), (13, -11, "8fe88f", 1.4), (-52, 0.5, "f0a8e0", 1.8), (-38, 14.5, "8fe88f", 1.3),
+                                      (36, 1, "6fe0d0", 1.3), (50, 13.5, "f0a8e0", 1.5), (-15, -41, "ffd080", 1.4), (13, -60, "ffd080", 1.6), (-33.5, -51, "6fe0d0", 1.2))):
+        pose("mine", "champignons", x, z, k * 70, H(x, z) - 0.05, c=c, graine=k % 3, e=e)
+        ob("lumiere", x, z, 1.6 * e, couleur=c, portee=7.0 + 2 * e, force=5.0)
     # le pilier du gouffre
     pose("pays", "aiguille", FOSSE[0], FOSSE[1], 0, -16.0, h=17.6, r=2.0, c="a8b4d4", mousse="d6ac7a", graine=3)
     # les soufflets : sur la grande dalle à treille, sur l'île du lac, sur la colonne du puits
@@ -155,7 +211,7 @@ def mine():
     W.chemins["pilier"] = [[40.0, H(40, 0.4) + 8.2, 0.4]]
     # la forge
     ob("pigment", 0, -46.5, 1.5, couleur="rouge", condition="soufflets", sauf="pigment:rouge")
-    ob("lumiere", 0, -49.5, 3.0, couleur="ff9a4a", portee=17.0, force=2.4, condition="soufflets")
+    ob("lumiere", 0, -49.5, 3.0, couleur="ff9a4a", portee=22.0, force=12.0, condition="soufflets")
     # le puits d'air chaud
     ob("brasero", 45.5, 7.5, id=0, haut=30.0, r=2.6)
     pose("mine", "corniche", 51.2, 10.0, 0, 25.5, r=3.4)

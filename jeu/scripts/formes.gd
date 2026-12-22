@@ -101,3 +101,34 @@ static func particules(parent: Node, p: Vector3, c: Color, n := 14, vitesse := 5
 	g.reset_physics_interpolation()
 	g.emitting = true
 	g.finished.connect(g.queue_free)
+
+
+# une fusée de feu d'artifice : une boule d'étincelles qui s'ouvre, freine et retombe
+static func fusee(parent: Node, p: Vector3, c: Color) -> void:
+	for k in 2:
+		var g := CPUParticles3D.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = (c if k == 0 else c.lerp(Color.WHITE, 0.7)) * 1.5
+		m.disable_fog = true
+		g.mesh = boule(0.26 if k == 0 else 0.18, 8)
+		g.mesh.material = m
+		g.amount = 90 if k == 0 else 40
+		g.lifetime = 1.9
+		g.one_shot = true
+		g.explosiveness = 1.0
+		g.direction = Vector3.UP
+		g.spread = 180.0
+		g.initial_velocity_min = 13.0 if k == 0 else 5.0
+		g.initial_velocity_max = 15.0 if k == 0 else 9.0
+		g.damping_min = 7.0
+		g.damping_max = 9.0
+		g.gravity = Vector3(0, -2.5, 0)
+		var courbe := Curve.new()
+		courbe.add_point(Vector2(0, 1)); courbe.add_point(Vector2(0.6, 0.8)); courbe.add_point(Vector2(1, 0))
+		g.scale_amount_curve = courbe
+		parent.add_child(g)
+		g.global_position = p
+		g.reset_physics_interpolation()
+		g.emitting = true
+		g.finished.connect(g.queue_free)

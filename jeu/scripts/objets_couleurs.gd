@@ -720,6 +720,7 @@ class Wagon extends Porteur:
 				roule = true
 				Jeu.son("porte", 1.3)
 			return
+		if monde.heros.etat == Heros.E.FIGE: return          # (il admire un éclat : le train l'attend)
 		var debut := minf(1.0, 0.25 + s / 14.0)
 		s += 6.2 * debut * dt / 0.8
 		if s >= pts.size():

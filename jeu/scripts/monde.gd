@@ -404,7 +404,7 @@ func _lumiere(l: Array) -> void:                       # couleur et force du sol
 func _jour() -> Array:
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
-		return [Color(0.78, 0.84, 1.0), 0.20, Color(0.80, 0.78, 0.95) if chaud else Color(0.72, 0.78, 1.0), 0.50 if chaud else 0.44, Color(0.20, 0.20, 0.34), 0.0]
+		return [Color(0.92, 0.92, 1.0), 0.34, Color(0.96, 0.88, 0.92) if chaud else Color(0.86, 0.88, 1.0), 0.78 if chaud else 0.68, Color(0.34, 0.32, 0.50), 0.0]
 	if infos.get("interieur", false):
 		var clair: bool = Jeu.pigment("jaune")
 		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.60 if clair else 0.44, Color(1.0, 0.90, 0.80) if clair else Color(0.9, 0.9, 1.0), 0.68 if clair else 0.58, Color(0.5, 0.45, 0.5), 0.0]

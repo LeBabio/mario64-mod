@@ -225,7 +225,7 @@ def jardin(peindre):
     pose("rocher", roche_lierre(6.0, 9.0, 4.5, fond=3.0, graine=7), -36.0, 15.5, 100, 0.0, 5.0)
     pose("ilot_haut", ilot(3.0), 49.0, -33.0, 20, 15.5)
 
-    sans.append((38.5, -23.5, 3.0))
+    sans.append((35.0, -20.0, 3.0))
     O = []
 
     def ob(genre, x, y, z, **k):
@@ -244,7 +244,7 @@ def jardin(peindre):
     c, q = math.cos(math.radians(100)), math.sin(math.radians(100))
     ob("lierre", -36.0 + 0.05 * q, 0.0, 15.5 + 0.05 * c, id=0, l=4.4, h=9.0, angle=100, si="nuit")
     ob("eclat", -36.0 - 2.3 * q, 10.4, 15.5 - 2.3 * c, id=5, nom="Le rocher aux lierres", si="nuit")
-    ob("brasero", 38.5, H(38.5, -23.5), -23.5, id=0, haut=21.0, r=2.4, si="nuit")
+    ob("brasero", 35.0, H(35.0, -20.0), -20.0, id=0, haut=25.0, r=2.4, si="nuit")
     ob("eclat", 49.0, 17.0, -33.0, id=6, nom="L'île du vent chaud", si="nuit")
     for k in range(4):
         ob("goutte", 29, 2.2 + 2.3 * k, -9)
