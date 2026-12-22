@@ -246,7 +246,7 @@ class Papier extends Peignable:
 	func eveil(vite: bool) -> void:
 		collision_layer = 0
 		if vite: queue_free(); return
-		Jeu.son("feu")
+		Jeu.son("papier")
 		create_tween().tween_method(func(k): mat.set_shader_parameter("brule", k), 0.0, 1.3, 1.1)
 		get_tree().create_timer(1.15).timeout.connect(queue_free)
 		monde.histoire.papier_brule.call_deferred()
@@ -559,7 +559,7 @@ class Soufflet extends Node3D:
 		marche = true
 		age = -1.2
 		Jeu.faire(cle())
-		Jeu.son("elan", 0.6)
+		Jeu.son("soufflet")
 		Jeu.son("feu", 0.8)
 		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color("ffcf8a"), 26, 8.0)
 		monde.histoire.soufflet.call_deferred()
@@ -798,7 +798,7 @@ class Ballonnet extends Node3D:
 		if absf(d.y) < 1.45 and Vector2(d.x, d.z).length() < 0.85: frappe("", null)
 	func frappe(_g: String, _h) -> void:
 		if is_queued_for_deletion(): return
-		Jeu.son("splotch", 1.4 + 0.05 * i)
+		Jeu.son("ballon", 1.0 + 0.05 * i)
 		Formes.particules(defi.monde.lieu, global_position, Color("fbe9c4"), 14, 6.0)
 		remove_from_group("frappable")
 		queue_free()

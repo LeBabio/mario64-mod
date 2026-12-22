@@ -178,7 +178,7 @@ func _peindre(_dt: float) -> void:
 	_trait = global_position
 	niveau.trace.poser(global_position, couleur, 1.5 if Jeu.partie["achats"].has("brosse") else 0.95)
 	if randf() < 0.5: Formes.particules(get_parent(), global_position - avant() * 0.4, couleur_vive(), 3, 2.0, 0.07, 0.35)
-	Jeu.son("pinceau", randf_range(1.3, 1.6), 0.18)
+	Jeu.son("peinture", randf_range(0.9, 1.15), 0.5)
 var _attend_relache := false
 var _tenait := false
 
@@ -320,7 +320,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 	_pas += v * dt
 	if _pas > 1.9:
 		_pas = 0.0
-		Jeu.son("pas", randf_range(0.85, 1.15), 0.6)
+		Jeu.son(niveau.pas_sous(global_position) if niveau else "pas", randf_range(0.9, 1.1), 0.6)
 	_monter_marche(dt)
 	_avance(avant() * v + Vector3(0, -2.0, 0))
 	if is_on_wall():
@@ -670,6 +670,10 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 	if _tenu("saut"): cible = 5.6
 	elif _tenu("bas"): cible = -5.8
 	vy = move_toward(vy, cible, 26.0 * dt)
+	_pas += vh.length() * dt
+	if _pas > 4.0:
+		_pas = 0.0
+		Jeu.son("nage", randf_range(0.9, 1.1), 0.7)
 	var surface := prof < 1.45
 	if surface and _tampon > 0.0:
 		rang = 0

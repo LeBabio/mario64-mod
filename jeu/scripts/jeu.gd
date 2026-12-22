@@ -18,6 +18,15 @@ var rayon_max := 160.0
 var _sons := {}
 var _voix: Array[AudioStreamPlayer] = []
 var _musique: AudioStreamPlayer
+var _fond: AudioStreamPlayer              # l'ambiance du lieu, en boucle
+# les sons : un .ogg (outils/bruitages.py), parfois en plusieurs variantes (nom_1, nom_2...), sinon le .wav de outils/composer_sons.py
+const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch", "mal", "plouf", "miroir", "toile", "menu",
+	"parle", "vent", "pigment", "porte", "tic", "feuille", "pousse", "feu"]
+const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete"]
+const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans"]
+# les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
+const REPLI := {"pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon",
+	"soufflet": "elan", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir"}
 var _onde: Tween
 
 func _ready() -> void:
@@ -27,15 +36,18 @@ func _ready() -> void:
 	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure")
 	_commandes()
 	if not essais: charger()
-	for f in ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch",
-			"mal", "plouf", "miroir", "toile", "menu", "parle", "vent", "pigment", "porte", "tic", "m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "feuille", "pousse", "feu"]:
-		_sons[f] = load("res://assets/sons/%s.wav" % f)
+	for f in SONS + MUSIQUES + AMBIANCES: _sons[f] = _variantes(f)
+	for f in REPLI:
+		_sons[f] = _variantes(f)
+		if _sons[f].is_empty(): _sons[f] = _sons[REPLI[f]]
 	for i in 12:
 		var v := AudioStreamPlayer.new()
 		add_child(v)
 		_voix.append(v)
 	_musique = AudioStreamPlayer.new()
 	add_child(_musique)
+	_fond = AudioStreamPlayer.new()
+	add_child(_fond)
 
 # --- commandes : positions physiques des touches (WASD d'un clavier anglais = ZQSD d'un clavier français)
 func _commandes() -> void:
@@ -133,23 +145,42 @@ func total_eclats() -> int:
 	return n
 
 # --- sons
+func _variantes(f: String) -> Array:
+	var l := []
+	for n in [f] + range(1, 9).map(func(i): return "%s_%d" % [f, i]):
+		if ResourceLoader.exists("res://assets/sons/%s.ogg" % n): l.append(load("res://assets/sons/%s.ogg" % n))
+	if l.is_empty() and ResourceLoader.exists("res://assets/sons/%s.wav" % f): l.append(load("res://assets/sons/%s.wav" % f))
+	return l
+
 func son(nom: String, hauteur := 1.0, volume := 1.0) -> void:
 	for v in _voix:
 		if not v.playing:
-			v.stream = _sons[nom]
+			v.stream = _sons[nom].pick_random()
 			v.pitch_scale = hauteur
 			v.volume_db = linear_to_db(maxf(0.001, volume * reglages["sons"]))
 			v.play()
 			return
 
 func musique(nom: String) -> void:
-	var s: AudioStreamWAV = _sons["m_" + nom]
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_begin = 0
-	s.loop_end = int(s.get_length() * s.mix_rate)
-	_musique.stream = s
+	_musique.stream = _boucle(_sons["m_" + nom][0])
 	regler_musique()
 	_musique.play()
+
+func _boucle(s: AudioStream) -> AudioStream:
+	if s is AudioStreamWAV:
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_begin = 0
+		s.loop_end = int(s.get_length() * s.mix_rate)
+	else: s.loop = true
+	return s
+
+func ambiance(nom: String) -> void:
+	if _sons.get("a_" + nom, []).is_empty(): _fond.stop(); return
+	var s := _boucle(_sons["a_" + nom][0])
+	if _fond.playing and _fond.stream == s: return
+	_fond.stream = s
+	_fond.volume_db = linear_to_db(maxf(0.001, reglages["sons"]))
+	_fond.play()
 
 func regler_musique() -> void:
 	_musique.volume_db = linear_to_db(maxf(0.001, 0.55 * reglages["musique"]))

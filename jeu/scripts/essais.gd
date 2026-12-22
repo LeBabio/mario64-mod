@@ -1286,7 +1286,7 @@ func demo_vert() -> void:
 	etat("bleu"); Jeu.partie["etapes"]["chapitre1"] = 1; Jeu.partie["eclats"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [0, 1, 2]}
 	monde.charger("galerie"); await images(6)
 	for x in monde.lieu.get_children():
-		if x is Objets.Toile and x.o["vers"] == "collines":
+		if x is Objets.Toile and x.vers == "collines":
 			var n: Vector3 = x.global_basis.z
 			_place(x.global_position + n * 7.0 + Vector3.UP * 0.4, atan2(-n.x, -n.z), atan2(n.x, n.z) + 0.3, -0.05); await images(30)
 			va(-n); await images(26); await tape("saut", 20); va(Vector3.ZERO); break

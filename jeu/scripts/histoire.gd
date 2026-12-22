@@ -574,7 +574,7 @@ func feu_artifice() -> void:
 		var p := Vector3(g.randf_range(-24, 24), g.randf_range(18, 31), g.randf_range(-34, -12))
 		var c: Color = [Color("ff6a4a"), Color("ffd24a"), Color("5ab0ff"), Color("8ae06a"), Color("ff8ac0")][i % 5]
 		Formes.fusee(monde.lieu, p, c)
-		Jeu.son("splotch", g.randf_range(0.5, 0.8))
+		Jeu.son("fusee", g.randf_range(0.85, 1.15))
 		await attend(0.55 if i < 8 else 0.3)
 	await attend(1.0)
 	await dit([["carmin", "Voilà ! ÇA, c'est du rouge !"], ["plume", "Ocre... Tu as vu ? Quand la dernière fusée a éclaté, là-haut. Derrière le ciel."], ["plume", "Une ombre. Comme quelqu'un qui regarde, de l'autre côté d'une toile."]])

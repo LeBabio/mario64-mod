@@ -210,6 +210,8 @@ func charger(n: String, par := "") -> void:
 	histoire.poser_blanc()
 	heure("jour")
 	Jeu.musique(air())
+	Jeu.ambiance(fond_sonore())
+	_carte_sol = null
 	var a: Array = infos["arrivee"]
 	var cle := par if par != "" else _depuis
 	if infos.get("arrivees", {}).has(cle): a = infos["arrivees"][cle]
@@ -280,6 +282,9 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		n.add_child(mi)
 	if d.has("collision"):
 		var c := _solide(_forme(octets, d["collision"]))
+		var gros := ""; var nt := 0
+		for s in d["surfaces"]: if not s["detail"] and int(s["nt"]) > nt: nt = int(s["nt"]); gros = s["tex"]
+		c.set_meta("matiere", "sol" if gros.begins_with("sol") else gros)
 		if d.has("facade"): c.set_meta("facade", int(d["facade"]))
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
@@ -317,6 +322,29 @@ func air() -> String:
 	if nom in ["bourg", "galerie"]: return "bourg" if Jeu.pigment("jaune") else "gris"
 	if nom == "clocher": return "gris"
 	return infos["musique"] if nom != "jardin" or Jeu.pigment("jaune") else "gris"
+
+func fond_sonore() -> String:
+	if nom in ["galerie", "clocher"]: return "dedans"
+	if Jeu.fait("nuit") and not Jeu.pigment("jaune"): return "blanc"
+	return nom
+
+# ce qu'il y a sous les pieds d'Ocre : la matière du bâtiment, ou la couleur du sol peint
+var _carte_sol: Image
+func pas_sous(p: Vector3) -> String:
+	var r := heros._rayon(p + Vector3.UP * 0.4, p - Vector3.UP * 0.6)
+	if r.is_empty(): return "pas"
+	var m: String = r["collider"].get_meta("matiere", "") if r["collider"] else ""
+	if m in ["bois", "tuile"]: return "pas_bois"
+	if m == "sol" and infos.has("carte"):
+		if _carte_sol == null:
+			_carte_sol = load("res://assets/textures/b_sol_%s.webp" % nom).get_image()
+			if _carte_sol.is_compressed(): _carte_sol.decompress()
+			_carte_sol.resize(256, 256, Image.INTERPOLATE_BILINEAR)
+		var c: Array = infos["carte"]
+		var k := _carte_sol.get_pixel(clampi(int((p.x - c[0]) / (c[2] - c[0]) * 256.0), 0, 255), clampi(int((p.z - c[1]) / (c[3] - c[1]) * 256.0), 0, 255))
+		if k.g > k.r * 1.04: return "pas_herbe" if Jeu.pigment("vert") else "pas_papier"      # (de l'herbe sans vert, c'est du papier)
+		return "pas_pierre" if k.s < 0.45 else "pas"
+	return "pas_pierre" if m != "" else "pas"
 
 func souffle_a(p: Vector3) -> float:                  # l'air chaud : à quelle vitesse il emporte vers le haut
 	var s := 0.0
