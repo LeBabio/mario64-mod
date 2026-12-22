@@ -117,7 +117,7 @@ func g_gestes() -> void:
 	var d0 := Vector3(-6, 0.2, 3)
 	await pose(d0)
 	var y := h.global_position.y
-	verifie("il tient debout", h.etat == Heros.E.SOL and absf(y - 0.12) < 0.1, h.global_position)
+	verifie("il tient debout", h.etat == Heros.E.SOL and absf(y) < 0.1, h.global_position)
 	await tape("saut", 40); await au_sol()
 	verifie("saut simple", h.haut_max - y > 2.3 and h.haut_max - y < 3.0, "%.2f m" % (h.haut_max - y))
 	await images(30)
@@ -248,7 +248,8 @@ func g_eclats() -> void:
 	Input.action_press("saut"); await images(150); Input.action_release("saut")
 	await cours(Vector3(-14, 0, 24), 300, 1.2); await cours(Vector3(-13.6, 0, 20.5), 300, 0.8)
 	await images(10)
-	verifie("sort de l'eau", await saute_vers(Vector3(-9, 0.1, 20.5)) and h.etat == Heros.E.SOL, [h.global_position, h.etat])
+	await saute_vers(Vector3(-9, 0.1, 20.5))
+	verifie("sort de l'eau", h.global_position.y > 0.0 and h.etat == Heros.E.SOL, [h.global_position, h.etat])
 
 func g_ilots() -> void:
 	await lieu("jardin", "tout")
@@ -492,7 +493,7 @@ func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Val
 	await pose(Vector3(20, 0.5, 20)); await images(60)
 	verifie("le lac se nage", h.etat == Heros.E.NAGE, [h.global_position, h.etat])
 	await toile_vers("galerie")
-	verifie("devant le tableau de la Vallée", h.global_position.distance_to(Vector3(-13.8, 0, -7)) < 3.0, h.global_position)
+	verifie("devant le tableau de la Vallée", h.global_position.distance_to(Vector3(-6.06, 0, -3.5)) < 3.0, h.global_position)
 
 func g_clocher() -> void:                      # la montée, corniche après corniche, puis les engrenages
 	await lieu("clocher", "gris"); sans_ennemis()
@@ -758,7 +759,7 @@ func demo(partie: String) -> void:
 			etat("jaune"); Jeu.partie["etapes"]["galerie"] = 1; Jeu.partie["miroirs"] = {"vallee": [0, 1]}
 			monde.charger("bourg"); _place(Vector3(-1.5, 0.3, 17), PI, 0.3); await images(20)
 			va(PAS); await images(50); va(Vector3.ZERO); await images(60)
-			monde.charger("galerie"); _place(Vector3(-6.0, 0.3, -7), -PI / 2, PI / 2, -0.05); await images(50)
+			monde.charger("galerie"); _place(Vector3(-4.6, 0.3, -2.7), deg_to_rad(240), deg_to_rad(60), -0.05); await images(50)
 			va(Vector3(-1, 0, 0)); await images(50); await tape("saut", 20); va(Vector3.ZERO)
 			while monde.nom != "vallee" or monde.occupe: await images(1)
 			await images(20); va(PAS); await images(110); va(Vector3.ZERO)

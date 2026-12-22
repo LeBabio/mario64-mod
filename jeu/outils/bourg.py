@@ -456,7 +456,7 @@ def masques(x, z):
     return pave + n * 0.7, terre + n, sable + n
 
 
-def sol(taille=2560):
+def sol(taille=2560, nom="bourg", D=D, masques=masques, pente=lambda x, z: lisse(2, 9, bord(x, z)), centre=12.9, puits=True):
     """La peinture du sol, vue du ciel."""
     from PIL import Image
     ax = (np.arange(taille) + 0.5) / taille * 2 * D - D
@@ -473,7 +473,7 @@ def sol(taille=2560):
     C = hexa("5c9a35") * (1 - t) + hexa("93c552") * t
     trait = np.zeros(len(x))
     pave, terre, sable = masques(x, z)
-    pente = lisse(2, 9, bord(x, z))[:, None] * 0.35
+    pente = pente(x, z)[:, None] * 0.35
     C = C * (1 - pente) + hexa("7aa646") * pente
     # le sable et la terre
     def couche(C, d, coul, trait, bordure):
@@ -491,9 +491,9 @@ def sol(taille=2560):
         for j in range(int(2 * D / 0.62)):
             P.append((-D + (i + 0.5 * (j % 2)) * 0.62 + rng.uniform(-0.13, 0.13), -D + j * 0.62 + rng.uniform(-0.13, 0.13)))
     P = np.array(P)
-    P = P[np.hypot(P[:, 0], P[:, 1]) > 12.9]
+    P = P[np.hypot(P[:, 0], P[:, 1]) > centre]
     cer = []
-    for k in range(4, 22):
+    for k in range(4 if puits else 1, int(centre / 0.6 + 0.5)):
         r = 0.6 * k
         nb = int(2 * math.pi * r / 0.72)
         cer += [(r * math.cos(a), r * math.sin(a)) for a in (np.arange(nb) + 0.5 * (k % 2) + rng.uniform(-0.12, 0.12, nb)) * 2 * math.pi / nb]
@@ -504,14 +504,14 @@ def sol(taille=2560):
     teintes = np.array([hexa(c) for c in ("e8d8ba", "dcc8a6", "efe2c8", "d9c0a0", "e3d2c0")])
     ci = teintes[rng.integers(0, 5, len(P))] * rng.uniform(0.93, 1.05, (len(P), 1))
     # les cinq puits de couleur, en mosaïque
-    for k, c in enumerate(("f2c43c", "4a90d0", "6cb04a", "e2584a", "9468c8")):
+    for k, c in enumerate(("f2c43c", "4a90d0", "6cb04a", "e2584a", "9468c8") if puits else ()):
         a = math.radians(90 + 36 + 72 * k)
         cx, cz = 8.6 * math.cos(a), 8.6 * math.sin(a)
         m = np.hypot(P[:, 0] - cx, P[:, 1] - cz) < 1.95
         ci[m] = hexa(c) * rng.uniform(0.86, 1.08, (m.sum(), 1))
         m2 = (np.hypot(P[:, 0] - cx, P[:, 1] - cz) >= 1.95) & (np.hypot(P[:, 0] - cx, P[:, 1] - cz) < 2.5)
         ci[m2] = hexa("a08c78")
-    m = np.abs(np.hypot(P[:, 0], P[:, 1]) - 12.2) < 0.35
+    m = np.abs(np.hypot(P[:, 0], P[:, 1]) - (centre - 0.7)) < 0.35
     ci[m] = hexa("b79c80")
     pc = ci[i[:, 0]] * (0.90 + 0.12 * lisse(0.04, 0.32, joint))[:, None]
     jt = lisse(0.035, 0.10, joint)[:, None]
@@ -521,7 +521,7 @@ def sol(taille=2560):
     trait[dans] = trait[dans] * (1 - mm[:, 0]) + mm[:, 0] * lisse(0.11, 0.03, joint) * 0.8
     trait = np.maximum(trait, 0.9 * lisse(0.09, 0.02, np.abs(pave)))
     im = np.concatenate([np.clip(C, 0, 1), np.clip(1 - trait, 0, 1)[:, None]], 1).reshape(taille, taille, 4)
-    Image.fromarray((im * 255).astype(np.uint8), "RGBA").save(os.path.join(TEXTURES, "b_sol_bourg.webp"), quality=90, method=4, exact=True)
+    Image.fromarray((im * 255).astype(np.uint8), "RGBA").save(os.path.join(TEXTURES, "b_sol_%s.webp" % nom), quality=90, method=4, exact=True)
     print("sol peint")
 
 
@@ -549,7 +549,7 @@ def terrain(N):
             a, b, c, d = k[:-1, :-1].ravel(), k[:-1, 1:].ravel(), k[1:, 1:].ravel(), k[1:, :-1].ravel()
             t = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
             w = vv.reshape(-1, 3)
-            surf.append(N.surface("sol", w, Nn[sj, si].reshape(-1, 3), uv[sj, si].reshape(-1, 2), np.tile([255, 255, 255, 0], (len(w), 1)), t))
+            surf.append(N.surface("sol_bourg", w, Nn[sj, si].reshape(-1, 3), uv[sj, si].reshape(-1, 2), np.tile([255, 255, 255, 0], (len(w), 1)), t))
             coll.append(w[t].reshape(-1, 3))
     # au bord du monde, un mur qu'on ne voit pas
     A = np.linspace(0, 2 * math.pi, 49)
@@ -559,15 +559,14 @@ def terrain(N):
     return surf, np.concatenate(coll)
 
 
-def herbes(N, sans):
+def herbes(N, sans, hauteur=hauteur, masques=masques, dans=lambda x, z: bord(x, z) < 10, R=66, nb=21000):
     rng = np.random.default_rng(11)
     lin = lambda c: ((np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)]) / 255 + 0.055) / 1.055) ** 2.4
     fleurs = [lin(c) for c in ("fff6e0", "f7c52e", "f0705a", "8f7be0", "5fa8e8")]
     verts = [lin(c) for c in ("7fb53a", "94c545", "6aa53c", "a6c94e")]
-    nb = 21000
-    x, z = rng.uniform(-66, 66, nb), rng.uniform(-66, 66, nb)
+    x, z = rng.uniform(-R, R, nb), rng.uniform(-R, R, nb)
     pave, terre, sable = masques(x, z)
-    ok = (pave > 0.35) & (terre > 0.35) & (sable > 0.4) & (bord(x, z) < 10)
+    ok = (pave > 0.35) & (terre > 0.35) & (sable > 0.4) & dans(x, z)
     for (cx, cz, r) in sans:
         ok &= np.hypot(x - cx, z - cz) > r
     x, z = x[ok], z[ok]

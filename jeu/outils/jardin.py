@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""
+Le Jardin de l'Atelier : une île ronde dans le ciel, l'atelier de Garance, et un parcours par geste. Sculpté comme le bourg.
+
+    python3 outils/jardin.py [--sol]   # puis : godot --headless --path jeu -s outils/lods.gd
+"""
+import json
+import math
+import os
+import sys
+import zlib
+
+import numpy as np
+
+import bati as B
+import bourg as BG
+from bati import maille, plan_rond, ry
+from bourg import SORTIE, Niveau, P_, banc, dist_rue, bruit2, lisse, massif, tonneau
+from sculpture import V, anneau, boite, boudin, chemin, oeuf, tour, unir
+
+D = 50.0
+ETANG = (-19.0, 20.5)
+CHEMINS = [([(0, 19), (0.6, 13), (0, 6)], 1.6), ([(0, -6), (-0.8, -13), (0, -18), (-3.0, -22.6)], 1.6), ([(0, -18), (3.5, -23), (6, -27)], 1.3), ([(6, -8.6), (15, -9.6), (25, -8.6)], 1.4), ([(-6, -8.6), (-15, -9.4), (-24, -10.5)], 1.4)]
+
+
+def rebord(a):
+    """Le rayon de l'île, un peu ondulé."""
+    return 45.6 + 1.1 * np.sin(5 * a + 1) + 0.7 * np.sin(11 * a)
+
+
+def haut(x, z):
+    x, z = np.asarray(x, float), np.asarray(z, float)
+    r = np.hypot(x, z)
+    h = 0.7 * np.sin(x / 7.0 + 0.6) * np.cos(z / 8.3)
+    plat = np.clip((r - 9) / 9, 0, 1)
+    for (cx, cz, rr) in ((29, -9, 9), (-29, -13, 10), (-19, 20.5, 9), (6, -31, 9), (21, 25, 11)):
+        plat = np.minimum(plat, np.clip((np.hypot(x - cx, z - cz) - rr) / 5, 0, 1))
+    h = h * plat
+    d = np.hypot(x - ETANG[0], z - ETANG[1])
+    t = np.clip((10 - d) / 6, 0, 1)
+    return h - 6.2 * t * t * (3 - 2 * t) + 1.6 * np.clip((r - 33) / 15, 0, 1) ** 2
+
+
+def masques(x, z):
+    n = 0.30 * bruit2(x, z, 2.6, 1) + 0.18 * bruit2(x, z, 1.0, 2)
+    terre = np.full(np.shape(x), 99.0)
+    for (pts, w) in CHEMINS:
+        terre = np.minimum(terre, dist_rue(x, z, pts) - w)
+    return np.hypot(x, z) - 7.8 + n * 0.3, terre + n, np.hypot(x - ETANG[0], z - ETANG[1]) - 9.4 + n
+
+
+def ile(N):
+    na, nr = 144, 44
+    A = np.linspace(0, 2 * math.pi, na + 1)
+    s = np.concatenate([np.linspace(0, 0.9, nr - 8), np.linspace(0.9, 1.0, 9)[1:]])
+    AA, SS = np.meshgrid(A, s)
+    X, Z = np.cos(AA) * SS * rebord(AA), np.sin(AA) * SS * rebord(AA)
+    e = 0.05
+    n = np.stack([-(haut(X + e, Z) - haut(X - e, Z)) / (2 * e), np.ones_like(X), -(haut(X, Z + e) - haut(X, Z - e)) / (2 * e)], -1)
+    surf, coll = [], []
+
+    def tuiles(tex, P, Nn, uv, col, pas):
+        h, l = P.shape[:2]
+        for i0 in range(0, l - 1, pas):
+            si = slice(i0, min(i0 + pas, l - 1) + 1)
+            p, m = P[:, si].reshape(-1, 3), Nn[:, si].reshape(-1, 3)
+            m = m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-6)
+            w = P[:, si].shape[1]
+            k = np.arange(h * w).reshape(h, w)
+            a, b, c, d = k[:-1, :-1].ravel(), k[:-1, 1:].ravel(), k[1:, 1:].ravel(), k[1:, :-1].ravel()
+            t = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+            f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+            t = t[np.linalg.norm(f, axis=1) > 1e-7]
+            f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+            t = np.where(((f * m[t].sum(1)).sum(1) > 0)[:, None], t[:, [0, 2, 1]], t)
+            surf.append(N.surface(tex, p, m, uv[:, si].reshape(-1, 2), col[:, si].reshape(-1, 4), t))
+            coll.append(p[t].reshape(-1, 3))
+    P = np.stack([X, haut(X, Z), Z], -1)
+    tuiles("sol_jardin", P, n, np.stack([(X + D) / (2 * D), (Z + D) / (2 * D)], -1), np.full(X.shape + (4,), 255.0) * [1, 1, 1, 0], 24)
+    # les flancs : la terre s'arrondit, puis la roche plonge dans les nuages
+    u = np.linspace(0, 1, 15)
+    AA, U = np.meshgrid(A, u)
+    R = rebord(AA) * (1 + 0.012 * np.sin(np.minimum(U * 14, math.pi))) * (1 - 0.86 * U ** 1.9) + 1.3 * np.sin(AA * 9 + U * 5) * np.sin(U * math.pi) + 0.7 * np.sin(AA * 23 - U * 9) * np.sin(U * math.pi)
+    X, Z = np.cos(AA) * R, np.sin(AA) * R
+    Y = haut(np.cos(AA) * rebord(AA), np.sin(AA) * rebord(AA)) - 24 * U ** 1.25
+    P = np.stack([X, Y, Z], -1)
+    du, da = np.gradient(P, axis=0), np.gradient(P, axis=1)
+    da[:, 0] = da[:, -1] = (P[:, 1] - P[:, -2]) / 2
+    m = np.cross(du, da)
+    m *= np.sign((m * np.stack([X, -0.5 * R, Z], -1)).sum(-1, keepdims=True) + 1e-9)
+    m[0] = m[0] / np.maximum(np.linalg.norm(m[0], axis=-1, keepdims=True), 1e-6) + V(0, 0.9, 0)
+    g = lisse(0.03, 0.12, U)[..., None]
+    col = V(118, 168, 66) * (1 - g) + (V(222, 178, 128) * (1 - U[..., None] * 0.35)) * g
+    tuiles("pierre", P, m, np.zeros(X.shape + (2,)), np.concatenate([col, np.zeros(X.shape + (1,))], -1), 24)
+    return surf, np.concatenate(coll)
+
+
+# ------------------------------------------------------------------------------------------------ ce qu'on escalade
+def solide(tex, c, f, lo, hi, pas, faces, gros=None):
+    return P_(tex, c, f, lo, hi, pas, faces), maille(f, lo, hi, gros or pas * 1.8, max(200, faces // 3))
+
+
+def cheminee():
+    """Deux vieilles tours de guet, juste assez proches pour rebondir de l'une à l'autre."""
+    P, S = [], []
+    for (cx, top) in ((-3.4, 11.8), (3.4, 14.2)):
+        pl = plan_rond(1.6, 2.6, 0.8)
+        f = lambda p: np.maximum(pl(p[:, 0] - cx, p[:, 2]), np.maximum(p[:, 1] - top + 0.3, -1.5 - p[:, 1]))
+        a = solide("pierre", "e6d3ae", f, (cx - 1.9, -1.5, -2.9), (cx + 1.9, top, 2.9), 0.16, 1500)
+        s = -1 if cx < 0 else 1
+        pc = plan_rond(1.72, 2.82, 0.9)
+        g = lambda p: B.smax(pc(p[:, 0] - cx - s * 0.12, p[:, 2]), np.abs(p[:, 1] - top + 0.2) - 0.2, 0.08)
+        b = solide("uni", "f9efdb", g, (cx - 2.2, top - 0.6, -3.1), (cx + 2.2, top + 0.2, 3.1), 0.09, 900)
+        P += [a[0], b[0]]
+        S += [a[1], b[1]]
+        P += [k.place((cx, 0.6 + q, 2.6)) for q in (2.4, 6.6) for k in B.fenetre(volets=q < 5, fleurs=q > 5)]
+        P += [k.place((cx + s * 1.62, 0, 0.6), ry(90 * s)) for k in B.lierre(top * 0.7, 3)]
+    dos = lambda p: boite((0, 5.0, -2.25), (2.0, 6.4, 0.32), 0.1)(p)
+    a = solide("pierre", "d9c29a", dos, (-2.2, -1.6, -2.7), (2.2, 11.6, -1.8), 0.13, 500)
+    return P + [a[0]], S + [a[1]]
+
+
+PALIERS = [1.2, 3.3, 5.6, 7.9, 10.2, 12.4]
+
+
+def tour_du_vent():
+    f = tour([(-2, 3.95), (0, 3.85), (0.9, 3.4), (7, 3.2), (13.6, 3.2), (14.25, 3.85), (15.0, 3.9)])
+    a = solide("pierre", "f0dfbd", f, (-4.3, -2, -4.3), (4.3, 15.2, 4.3), 0.17, 2600)
+    P, S = [a[0]], [a[1]]
+    for (y, r) in ((1.0, 3.42), (13.5, 3.25)):
+        P.append(P_("uni", "d98f62", anneau((0, y, 0), r, 0.16), (-4, y - 0.3, -4), (4, y + 0.3, 4), 0.10, 900))
+    P.append(P_("uni", "f9efdb", anneau((0, 14.88, 0), 3.86, 0.14), (-4.2, 14.6, -4.2), (4.2, 15.1, 4.2), 0.09, 1100))
+    pal = lambda p: B.smax(np.hypot(p[:, 0], p[:, 2]) - 1.65, np.abs(p[:, 1] + 0.18) - 0.18, 0.08)
+    K = solide("bois", "b9794a", pal, (-1.8, -0.5, -1.8), (1.8, 0.1, 1.8), 0.08, 700, 0.14)
+    bras = P_("bois", "8a5233", unir(boudin((-2.2, -1.5, 0), (0.2, -0.35, 0), 0.13), boudin((-2.0, -0.3, 0), (0.6, -0.3, 0), 0.12)), (-2.5, -1.8, -0.3), (0.9, 0, 0.3), 0.07, 300)
+    for k, y in enumerate(PALIERS):
+        a = math.radians(80 - 58 * k)
+        p = V(5.2 * math.cos(a), y, 5.2 * math.sin(a))
+        P += [K[0].place(p), bras.place(p, ry(-math.degrees(a)))]
+        S.append((K[1][0] + p, K[1][1], K[1][2]))
+        b = 80 - 58 * k + 30
+        P += [q.place((3.18 * math.cos(math.radians(b)), y + 0.4, 3.18 * math.sin(math.radians(b))), ry(90 - b)) for q in B.fenetre(volets=False, fleurs=k % 2 == 0)]
+    return P, S
+
+
+def colonne(h, r=1.45):
+    f = tour([(-3, r + 0.15), (0.3, r + 0.12), (0.6, r - 0.3), (h - 0.9, r - 0.38), (h - 0.5, r - 0.05), (h, r)])
+    a = solide("pierre", "e6d3ae", f, (-1.9, -1.5, -1.9), (1.9, h + 0.2, 1.9), 0.13, 1100)
+    b = P_("uni", "f9efdb", anneau((0, h - 0.17, 0), r - 0.03, 0.13), (-1.8, h - 0.4, -1.8), (1.8, h + 0.1, 1.8), 0.08, 500)
+    return [a[0], b], [a[1]]
+
+
+def terrasse(h, graine):
+    """Une marche du potager : un mur de pierre arrondi, l'herbe dessus."""
+    pl = plan_rond(1.32, 1.55, 0.45)
+    a = solide("pierre", "e0c8a0", lambda p: B.smax(pl(p[:, 0], p[:, 2]), np.maximum(p[:, 1] - h + 0.12, -1 - p[:, 1]), 0.1), (-1.6, -1, -1.8), (1.6, h, 1.8), 0.11, 700)
+    b = solide("uni", "8fc24e", lambda p: B.smax(pl(p[:, 0], p[:, 2]) - 0.05, np.abs(p[:, 1] - h + 0.13) - 0.13, 0.1), (-1.6, h - 0.4, -1.8), (1.6, h + 0.1, 1.8), 0.09, 600)
+    return [a[0], b[0]], [a[1], b[1]]
+
+
+def ilot(r):
+    h = tour([(-0.75, r * 0.93), (-0.45, r + 0.05), (-0.12, r + 0.02), (0.0, r - 0.12)])
+    g = tour([(-6.2, 0.1), (-4.6, r * 0.24), (-2.8, r * 0.55), (-1.3, r * 0.82), (-0.45, r * 0.95)])
+    a = solide("uni", "8fc24e", h, (-r - 0.3, -1.1, -r - 0.3), (r + 0.3, 0.2, r + 0.3), 0.13, 900)
+    roc = lambda p: g(p) + 0.12 * np.sin(p[:, 0] * 2.1 + p[:, 1]) * np.sin(p[:, 2] * 2.3 - p[:, 1] * 1.4)
+    b = solide("pierre", "deb280", roc, (-r - 0.3, -6.6, -r - 0.3), (r + 0.3, -0.3, r + 0.3), 0.17, 1200)
+    return [a[0], b[0]], [a[1], b[1]]
+
+
+def ponton():
+    pl = unir(*[boite((-2.7 + 0.6 * i, -0.02, 0), (0.27, 0.10, 0.95), 0.06) for i in range(10)])
+    f = unir(boite((0, -0.22, 0.6), (3.0, 0.10, 0.10), 0.04), boite((0, -0.22, -0.6), (3.0, 0.10, 0.10), 0.04), *[boudin((x, -4, s * 0.92), (x, 0.55, s * 0.92), 0.13) for x in (-2.7, 0.4) for s in (-1, 1)])
+    return [P_("bois", "b9794a", pl, (-3.1, -0.3, -1.1), (3.1, 0.2, 1.1), 0.06, 1600), P_("bois", "8a5233", f, (-3.2, -4.1, -1.2), (3.2, 0.8, 1.2), 0.09, 900)], [maille(unir(boite((0, -0.1, 0), (3.0, 0.18, 0.95), 0.05), f), (-3.2, -4.1, -1.2), (3.2, 0.8, 1.2), 0.12, 700)]
+
+
+def estrade():
+    """Le plancher où Garance peint, dehors, face à la lumière."""
+    pl = unir(*[boite((-2.25 + 0.5 * i, 0.05, 0), (0.235, 0.20, 2.75), 0.05) for i in range(10)])
+    return [P_("bois", "b9794a", pl, (-2.7, -0.3, -2.9), (2.7, 0.4, 2.9), 0.07, 2600)], [maille(boite((0, -0.1, 0), (2.5, 0.35, 2.75), 0.05), (-2.7, -0.6, -2.9), (2.7, 0.4, 2.9), 0.15, 300)]
+
+
+def arche_noyee():
+    f = unir(chemin([(-2.3, -6.8, 0), (-2.25, -4.6, 0), (-1.7, -3.0, 0), (0, -2.35, 0), (1.7, -3.0, 0), (2.25, -4.6, 0), (2.3, -6.8, 0)], [0.75, 0.55, 0.5, 0.52, 0.5, 0.55, 0.75]))
+    a = solide("pierre", "cfd8c0", f, (-3.2, -7, -0.9), (3.2, -1.6, 0.9), 0.12, 1500)
+    return [a[0]], [a[1]]
+
+
+def jardin(peindre):
+    N = Niveau()
+    surf, coll = ile(N)
+    d = dict(nom="ile", pos=[0, 0, 0], surfaces=surf)
+    d["collision"] = dict(debut=N.ajoute(coll, "<f4"), sommets=len(coll))
+    N.batis.append(d)
+    H = lambda x, z: float(haut(x, z))
+    sans = [(0, 0, 8.2)]
+
+    def pose(nom, PS, x, z, a=0.0, y=None, r=0.0):
+        N.bati(nom, PS[0], PS[1], (x, H(x, z) if y is None else y, z), a)
+        if r:
+            sans.append((x, z, r))
+    # l'atelier : une grande maison à colombages et sa tourelle
+    pose("atelier", B.maison(a=3.7, b=2.9, h=3.3, ht=3.5, colombage=True, mur="f6ead2", tuile="d9694a", volet="4f8f86", fleur="f2b63c", graine=3), 5.2, -31.0, 0, 0.0, 4.6)
+    pose("tourelle", B.maison(a=2.1, b=2.1, h=5.4, ht=4.0, toit="cone", etages=2, mur="f4c4a2", tuile="6f7fc0", volet="5a78b8", fleur="e8566c", chem=None, graine=4), 10.3, -31.6, 0, 0.0, 2.9)
+    pose("estrade", estrade(), -6.5, -26.25, 0, 0.0, 3.6)
+    pose("cheminee", cheminee(), 29, -9, 0, 0.0, 5.0)
+    pose("tour", tour_du_vent(), -29, -13, 0, 0.0, 4.4)
+    pose("arche", arche_noyee(), *ETANG, 0, 0.0)
+    pose("ponton", ponton(), -9.0, 20.5, 0, 0.0)
+    for i, (x, z, y, r) in enumerate(((39, 30, 0.6, 2.6), (49, 39, 0.9, 2.3), (58.5, 48, 1.2, 2.3), (69, 56, 1.6, 3.3))):
+        pose("ilot%d" % i, ilot(r), x, z, 40 * i, y)
+    for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0)):
+        x = 16.3 + 2.6 * k
+        pose("terrasse%d" % k, terrasse(y, k), x, 8.5, 0, 0.0, 2.3)
+    for (x, z, y) in ((30, -24, 11.8), (25.5, -28, 8.6), (20.5, -25, 5.6), (20.5, -20, 2.8)):
+        pose("colonne", colonne(y), x, z, 0, 0.0, 1.9)
+    for i, (x, z, a) in enumerate(((7.0, 3.6, 243), (-7.0, 3.6, 117), (-5.2, -5.6, 43))):
+        pose("banc", banc(), x, z, a, 0.0)
+    for i, (x, z, l) in enumerate(((2.6, 10.0, 1.0), (-2.6, 10.0, 1.0), (1.9, -27.2, 1.0), (8.0, -27.6, 0.9), (-10.2, -24.6, 1.0), (3.2, -11.5, 1.0), (-3.6, -11.5, 1.0))):
+        pose("massif", massif(c=("e8566c", "f2b63c", "9a70d0", "e88ab0")[i % 4], graine=i, l=l), x, z, 0, None, 1.6)
+    for (x, z) in ((9.2, -28.6), (0.4, -30.2)):
+        pose("tonneau", tonneau(), x, z, x * 40)
+
+    O = []
+
+    def ob(genre, x, y, z, **k):
+        O.append(dict(genre=genre, pos=[round(float(x), 3), round(float(y), 3), round(float(z), 3)], **k))
+    ob("toile", -6.5, 0.0, -26.5, vers="bourg", angle=0, si="nuit")
+    ob("chevalet", -6.5, 0.0, -26.5, sauf="nuit")
+    ob("pantin", -5.4, 0.25, -24.3, angle=205, qui="garance", sauf="nuit")
+    ob("pot", 29.3, 6.02, 8.5, couleur="rouge", si="mission", sauf="pot_rouge")
+    ob("pot", 20.5, 5.62, -25, couleur="jaune", si="mission", sauf="pot_jaune")
+    ob("pot", -19, H(-19, 23.5), 23.5, couleur="bleu", si="mission", sauf="pot_bleu")
+    ob("eclat", -29, 16.4, -13, id=0, nom="Le haut de la tour", si="nuit")
+    ob("eclat", 32.4, 15.6, -9, id=1, nom="La cheminée aux deux murs", si="nuit")
+    ob("eclat", *(ETANG[0], -4.5, ETANG[1]), id=2, nom="Le fond de l'étang", si="nuit")
+    ob("eclat", 69, 3.2, 56, id=3, nom="Les îlots du vide", si="nuit")
+    ob("eclat", 0, 1.7, 0, id=4, nom="Les huit gouttes vermillon", condition="vermillon", si="nuit")
+    for k in range(4):
+        ob("goutte", 29, 2.2 + 2.3 * k, -9)
+    for k in (1, 3, 5):
+        a = math.radians(80 - 58 * k)
+        ob("goutte", -29 + 5.2 * math.cos(a), PALIERS[k] + 0.6, -13 + 5.2 * math.sin(a))
+    for k in range(6):
+        a = k * math.pi / 3
+        ob("goutte", ETANG[0] + 4.2 * math.cos(a), -3.3, ETANG[1] + 4.2 * math.sin(a))
+    for (x, z, y) in ((39, 30, 0.6), (49, 39, 0.9), (58.5, 48, 1.2), (69, 56, 1.6)):
+        ob("goutte", x, y + 0.6, z)
+    for k in range(5):
+        ob("goutte", 0, 0.7, 9 + 2.3 * k)
+        ob("goutte", -9.5 - 2.6 * k, H(-9.5 - 2.6 * k, -9.2) + 0.6, -9.2)
+    for (x, y, z) in ((5.2, 8.6, -31), (30, 6.8, 8.5), (-24.2, H(-24.2, -17.8) + 0.6, -17.8), (-23.5, -3.0, 17), (21, H(21, 25) + 0.9, 25), (-6.5, 0.8, -33.5), (30, 12.4, -24), (-13, H(-13, 10) + 0.9, 10)):
+        ob("vermillon", x, y, z, si="nuit")
+    for (x, z) in ((-15, -3), (15, -15), (9, 26), (20, 18), (-9, 27)):
+        ob("tache", x, H(x, z), z, si="nuit")
+    ob("gomme", 17, 0, -9, si="nuit")
+    for (x, z) in ((12, 5), (10.1, 6.4), (12, 7.8)):
+        ob("caisse", x, H(x, z), z)
+    for (x, z) in ((-16, 7), (15, 29), (-9, -17), (26.5, -16), (-35, 3), (-6, 37), (37, 12), (18, -35), (-19, -29), (3, 30), (-39, -5), (39, -3), (-12.5, -32), (-31, 27)):
+        ob("arbre", x, H(x, z) - 0.15, z, taille=round(0.85 + 0.35 * ((x * 700 + z * 300) % 100) / 100, 2))
+        sans.append((x, z, 0.7))
+    g = np.random.default_rng(4)
+    n = 0
+    while n < 30:                                            # buissons et rochers
+        a, r = g.uniform(0, 6.283), g.uniform(13, 43)
+        x, z = r * math.cos(a), r * math.sin(a)
+        p, t, s = (float(q[0]) for q in masques(np.array([x]), np.array([z])))
+        if min(p, t) < 1.6 or s < 2 or any(math.hypot(x - cx, z - cz) < cr + 1.2 for (cx, cz, cr) in sans) or math.hypot(x - 33, z - 26) < 6:
+            continue
+        ob("decor", x, H(x, z) - 0.06, z, nom="buisson" if n % 3 else "rocher", taille=round(g.uniform(0.8, 1.5), 2))
+        n += 1
+    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0]), musique="jardin", maillages=[],
+                 eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=5)
+    infos["herbes"] = BG.herbes(N, sans, haut, masques, lambda x, z: np.hypot(x, z) < rebord(np.arctan2(z, x)) - 0.7, 47, 13000)
+    infos |= dict(batis=N.batis, taille=N.n)
+    open(os.path.join(SORTIE, "jardin.bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
+    json.dump(infos, open(os.path.join(SORTIE, "jardin.json"), "w"), ensure_ascii=False)
+    print("jardin : %d bâtis, %dk triangles, %.1f Mo" % (len(N.batis), sum(s["nt"] for b in N.batis for s in b["surfaces"]) // 1000, N.n / 1e6))
+    if peindre:
+        BG.sol(2048, "jardin", D, masques, lambda x, z: lisse(36, 45, np.hypot(x, z)), 7.8, False)
+
+
+if __name__ == "__main__":
+    jardin("--sol" in sys.argv)

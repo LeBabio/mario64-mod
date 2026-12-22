@@ -242,9 +242,9 @@ static func matiere_bati(tex: String) -> Material:
 		if tex == "eau": m.shader = preload("res://shaders/eau.gdshader")
 		else:
 			m.shader = preload("res://shaders/bati.gdshader")
-			m.set_shader_parameter("image", load("res://assets/textures/b_%s" % {"sol": "sol_bourg.webp", "verre": "uni.png"}.get(tex, tex + ".png")))
-			m.set_shader_parameter("par_uv", tex in ["tuile", "sol"])
-			m.set_shader_parameter("sol", tex == "sol")
+			m.set_shader_parameter("image", load("res://assets/textures/b_%s" % ("uni.png" if tex == "verre" else tex + (".webp" if tex.begins_with("sol") else ".png"))))
+			m.set_shader_parameter("par_uv", tex == "tuile" or tex.begins_with("sol"))
+			m.set_shader_parameter("sol", tex.begins_with("sol"))
 			m.set_shader_parameter("echelle", MOTIF.get(tex, 0.5))
 			m.set_shader_parameter("lueur", 0.55 if tex == "verre" else 0.0)
 		_matieres["b_" + tex] = m
@@ -267,7 +267,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 			if not perso.has(s["tex"]): perso[s["tex"]] = mat.duplicate()
 			mat = perso[s["tex"]]
 		mi.material_override = mat
-		if s["detail"] or s["tex"] in ["verre", "eau", "sol"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if s["detail"] or s["tex"] in ["verre", "eau"] or s["tex"].begins_with("sol"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if s["detail"]:
 			mi.visibility_range_end = 95.0
 		n.add_child(mi)
