@@ -359,7 +359,7 @@ def clocher():
         mob.append((nom, q, (x, y_, z), m))
     p1, p2 = pol(618, 7.9), pol(648, 7.9)
     mob.append(("poids", contrepoids(20.0), (p1[0], yb3 - 0.2, p1[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.0)))
-    mob.append(("poids", contrepoids(20.0), (p2[0], yb3 - 0.2, p2[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.0)))
+    mob.append(("poids", contrepoids(20.0), (p2[0], yb3 - 0.2, p2[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.5)))      # (un contrepoids : quand l'un monte, l'autre descend)
     mob.append(("balancier", balancier(8.5), (0, roue2 - 1.0, 2.0), dict(type="pendule", angle=24, duree=3.4)))
     infos = dict(titre="Le clocher de la Lanterne", arrivee=[0.0, 0.3, R - 2.4, 180], musique="gris", chemins=dict(trou=chem[:2], pierres=chem[2:7]),
                  paliers=[yb1, roue1, yb2, yb3, yb4, roue2, yb5], lanterne=[round(lan[0], 3), yb5, round(lan[1], 3)], poids=[[round(p1[0], 3), round(p1[1], 3)], [round(p2[0], 3), round(p2[1], 3)]], objets=O, carte=[-11, -11, 11, 11])

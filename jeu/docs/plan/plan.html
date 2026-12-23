@@ -1,54 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Le Monde sans Couleurs - le plan du jeu</title>
-<style>
-@font-face{font-family:G;font-weight:600;src:url(../../assets/polices/grandstander-latin-600-normal.woff2)}
-@font-face{font-family:G;font-weight:700;src:url(../../assets/polices/grandstander-latin-700-normal.woff2)}
-@font-face{font-family:P;src:url(../../assets/polices/patrick-hand-latin-400-normal.woff2)}
-@page{size:297mm 210mm;margin:0}
-:root{--encre:#3a2b2b;--papier:#fbf5e6;--carte:#fffdf6;--trait:#cdbb98;--pale:#6d5a55;
---j:#f2bd22;--b:#3c93dc;--v:#5aa844;--r:#e2503c;--vi:#8d60cc;--o:#d08a34;--n:#8b7f78}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font:13.4px/1.32 P,sans-serif;color:var(--encre);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.page{width:297mm;height:210mm;padding:9mm 11mm 8mm;background:var(--papier);position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column;gap:9px}
-.page:last-child{page-break-after:auto}
-h1,h2,h3,b.t{font-family:G,sans-serif;font-weight:700;line-height:1.08}
-h1{font-size:29px}h2{font-size:23px}h3{font-size:15.5px}
-.tete{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
-.sous{color:var(--pale);font-size:14.5px;margin-top:2px}
-.etat{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.8px solid var(--encre);vertical-align:-1px;margin-right:4px;flex:none}
-.fait{background:var(--encre)}.chantier{background:linear-gradient(90deg,var(--encre) 50%,transparent 50%)}
-.choix{border-color:#b43a78;background:#b43a78;width:14px;height:14px;vertical-align:0;display:inline-grid;place-items:center;font-style:normal}.choix::after{content:"?";color:#fff;font:700 10.5px/1 G;transform:translateY(1px)}
-.legende{display:flex;gap:15px;font-size:13.4px;color:var(--encre);white-space:nowrap}
-.carte{background:var(--carte);border:1.6px solid var(--trait);border-radius:12px;padding:8px 10px}
-.pied{position:absolute;right:11mm;bottom:4mm;font-size:11.5px;color:var(--pale)}
-img{display:block;width:100%;object-fit:cover;border-radius:8px}
-.goutte{display:inline-block;width:12px;height:12px;border-radius:0 50% 50% 50%;transform:rotate(45deg);border:1.5px solid var(--encre);margin:0 5px 0 2px;vertical-align:-1px;flex:none}
-/* page 1 */
-.rang{display:flex;align-items:stretch;flex:1;min-height:0}
-.chap{background:var(--carte);border:1.6px solid var(--trait);border-top:7px solid var(--c);border-radius:12px;padding:7px 9px 8px;display:flex;flex-direction:column;gap:5px;min-width:0}
-.chap h3{font-size:16px}
-.lieux{display:flex;align-items:stretch;gap:4px;flex:1;min-height:0}
-.lieu{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.lieu img{height:62px;border:1.4px solid var(--encre)}
-.lieu b{font:600 12.6px/1.1 G}
-.lieu span{font-size:12.4px;line-height:1.16;color:var(--pale)}
-.fl{align-self:flex-start;margin-top:21px;font:700 17px G;color:var(--pale)}
-.gain{border-radius:8px;padding:4px 7px;font-size:12.9px;line-height:1.2;background:color-mix(in srgb,var(--c) 17%,#fffdf6)}
-.porte{width:56px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 12px/1.05 G;text-align:center;gap:3px}
-.porte i{font-style:normal;background:var(--encre);color:#fff;border-radius:20px;min-width:30px;padding:4px 7px 2px;font-size:16px}
-.porte u{text-decoration:none;font-size:20px;line-height:.8;color:var(--pale)}
-/* tables */
-table{border-collapse:separate;border-spacing:0;width:100%;background:var(--carte);border:1.6px solid var(--trait);border-radius:12px;overflow:hidden}
-th{font:600 13.4px/1.1 G;text-align:left;padding:7px 9px 5px;background:#efe3c8}
-td{padding:6px 9px;border-top:1.3px solid #e6d8ba;vertical-align:top;line-height:1.26}
-td b{font:600 13.4px/1.15 G}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-ul{padding-left:15px}li{margin:1px 0}ol{padding-left:18px}
-.fiche{display:grid;grid-template-columns:204px 1fr;gap:3px 14px;font-size:15.6px;background:var(--carte);border:1.6px solid var(--trait);border-left:8px solid var(--c);border-radius:12px;padding:8px 11px;align-content:start}
-.fiche .im{display:flex;flex-direction:column;gap:5px}.fiche .im img{height:127px;border:1.4px solid var(--encre)}
-.fiche p{line-height:1.3}.fiche h3{margin-bottom:3px;font-size:19.5px}
-.fiche ol{margin:5px 0}.fiche li{margin:3px 0}.p2 table,.p2 .carte p{font-size:14.6px}.p6 table,.p6 .carte p{font-size:14.6px}.p6 td{padding:7.5px 9px}
-.lab{font:600 14.6px G}
-</style></head><body>
+<link rel="stylesheet" href="plan.css"></head><body>
 
 <!-- ============ 1 ============ -->
 <section class="page">

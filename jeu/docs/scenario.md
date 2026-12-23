@@ -26,3 +26,13 @@ le bourg change et l'histoire avance.
 ## Décidé
 - Au chapitre 3, le Blanc efface la moitié du bourg. On ne perd **aucun éclat**, et les maisons repeintes par le joueur gardent leurs couleurs :
   c'est la première fois qu'on voit que ce qu'Ocre peint ne s'efface pas. Cinq murs de papier à brûler, et tout revient.
+
+## La version 2 : le grand plan (demande du joueur, 23 décembre)
+Sur papier : `docs/grand_plan.pdf` (source : `docs/plan/grand.html`). Il complète le tableau ci-dessus :
+- **Le bourg n'est que l'acte 1.** Avec le jaune et le bleu, la porte du nord s'ouvre sur le **Grand Pays**, qu'on explore à pied : l'archipel, les Collines, la Mine,
+  la Fête, les Marges. Les grands tableaux de la Galerie deviennent des raccourcis. Le vert et le rouge se font dans l'ordre qu'on veut.
+- **On ne peint qu'avec une couleur retrouvée.** Au début les gouttes sont grises et le pinceau ne peint pas. Trois pots : jaune, bleu, rouge. Vert = jaune + bleu,
+  violet = bleu + rouge, orange = jaune + rouge. Les trois ensemble : gardé pour la fin. La vie est à part.
+- **Un éclat sert** : une chose du lieu se remet en marche, des gouttes de couleur y repoussent, les ennemis n'y reviennent plus, un passage s'ouvre.
+- **Des outils** donnés par des personnages (loupe, éponge, pochoir, compas, couteau) et **dix petits tableaux cachés**, qui demandent une compétence et en donnent une.
+- **Des gens qui ont une histoire**, en trois visites chacun. Le rival : **Fusain** (proposé, à confirmer par le joueur).

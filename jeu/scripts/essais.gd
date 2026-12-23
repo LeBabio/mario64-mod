@@ -226,25 +226,13 @@ func g_eclats() -> void:
 	va(Vector3.ZERO); await images(30)
 	verifie("cheminée : monte de mur en mur", h.global_position.y > 11.0, h.global_position)
 	if h.global_position.x < 29.0:
-		verifie("cheminée : passe d'un toit à l'autre", await saute_vers(Vector3(32.2, 14.2, -9)), h.global_position)
+		verifie("cheminée : passe d'un toit à l'autre", await saute_vers(Vector3(32.2, 13.4, -9)), h.global_position)
 	await cours(Vector3(32.4, 14, -9), 90, 0.2); va(Vector3.ZERO)
 	await tape("saut", 20); await images(200)
 	verifie("éclat de la cheminée", Jeu.a("eclats", "jardin", 1))
-	# la tour, de palier en palier
-	var haut := [1.2, 3.3, 5.6, 7.9, 10.2, 12.4]
-	var a0 := deg_to_rad(80)
-	await pose(Vector3(-29 + 9.0 * cos(a0), 0.6, -13 + 9.0 * sin(a0)), 0)
-	var tous := true
-	for k in 6:
-		var a := deg_to_rad(80 - 58 * k)
-		var r := await saute_vers(Vector3(-29 + 5.2 * cos(a), haut[k], -13 + 5.2 * sin(a)))
-		if not r:
-			tous = false
-			print("   palier ", k, " ", h.global_position)
-			break
-	verifie("tour : les six paliers", tous, h.global_position)
-	if tous:
-		await saute_vers(Vector3(-29, 15.0, -13))
+	# la tour du vent : son escalier de bois, et ce qu'il en manque
+	await pose(Vector3(-29 + 1.2, 0.5, -13 + 6.6), PI)
+	if await parcours("tour du vent", monde.infos["chemins"]["tour"]):
 		verifie("tour : le sommet", h.global_position.y > 14.9 and h.etat == Heros.E.SOL, h.global_position)
 		await cours(Vector3(-29, 0, -13), 90, 0.2); va(Vector3.ZERO)
 		await tape("saut", 20); await images(200)
@@ -276,34 +264,29 @@ func g_eclats() -> void:
 func g_ilots() -> void:
 	await lieu("jardin", "tout")
 	sans_ennemis()
-	var il := [Vector3(39, 0.6, 30), Vector3(49, 0.9, 39), Vector3(58.5, 1.2, 48), Vector3(69, 1.6, 56)]
 	await pose(Vector3(31.5, 1.6, 24.2), atan2(39 - 31.5, 30 - 24.2))
-	await cours(Vector3(35.6, 0, 27.4), 120, 0.4)
-	verifie("îlots : le premier d'un saut", await saute_vers(il[0]), h.global_position)
-	for k in 3:
-		var a: Vector3 = il[k]; var b: Vector3 = il[k + 1]
-		var d := (b - a); d.y = 0; d = d.normalized()
-		var dep := a - d * 1.9
-		for i in 90:
-			var f := dep - h.global_position - h.velocity * 0.2; f.y = 0
-			va(f.limit_length(0.5)); await images(1)
-		va(Vector3.ZERO); await images(20)
-		for i in 60:
-			va(d); await images(1)
-			if (h.global_position - a).dot(d) > 1.1: break
-		Input.action_press("bas"); await images(2)
-		await tape("saut", 4); Input.action_release("bas")
-		for i in 100:
-			var r := Vector2(b.x - h.global_position.x, b.z - h.global_position.z).length()
-			vers(b, 1.0 if r > 2.5 else 0.0)
-			await images(1)
-			if h.etat in [Heros.E.SOL, Heros.E.CORNICHE]: break
-		if h.etat == Heros.E.CORNICHE: await images(12); await tape("saut"); await images(35)
-		va(Vector3.ZERO); await images(50)
-		verifie("îlots : saut en longueur %d" % (k + 1), h.global_position.distance_to(b) < 3.8, h.global_position)
-	await cours(Vector3(69, 0, 56), 90, 0.2); va(Vector3.ZERO)
+	await cours(Vector3(35.0, 0, 26.9), 120, 0.4)
+	var il: Array = monde.infos["chemins"]["ilots"]
+	for k in 4: verifie("îlots : le saut %d" % (k + 1), await saute_bord(Vector3(il[k][0], il[k][1], il[k][2])), h.global_position)
+	await cours(Vector3(il[3][0], 0, il[3][2]), 90, 0.2); va(Vector3.ZERO)
 	await tape("saut", 20); await images(200)
 	verifie("éclat des îlots", Jeu.a("eclats", "jardin", 3))
+	# le dernier est trop loin : il faut le grand élan
+	var a: Vector3 = Vector3(il[3][0], il[3][1], il[3][2]); var b := Vector3(il[4][0], il[4][1], il[4][2])
+	var d := (b - a); d.y = 0; d = d.normalized()
+	await cours(a - d * 2.6, 200, 0.3); va(Vector3.ZERO); await images(20)
+	for i in 90:
+		va(d); await images(1)
+		if (h.global_position - a).dot(d) > 2.3: break
+	Input.action_press("bas"); await images(2)
+	await tape("saut", 4); Input.action_release("bas")
+	for i in 120:
+		var r := Vector2(b.x - h.global_position.x, b.z - h.global_position.z).length()
+		vers(b, 1.0 if r > 2.0 else 0.0); await images(1)
+		if h.etat in [Heros.E.SOL, Heros.E.CORNICHE]: break
+	if h.etat == Heros.E.CORNICHE: await images(12); await tape("saut"); await images(35)
+	va(Vector3.ZERO); await images(40)
+	verifie("îlots : le grand élan jusqu'au plus lointain", h.global_position.distance_to(b) < 3.4, h.global_position)
 	# tomber dans le vide coûte une couleur, et ramène en lieu sûr
 	await pose(Vector3(52, 5, 20))
 	for i in 300:
@@ -516,45 +499,81 @@ func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Val
 	await toile_vers("galerie")
 	verifie("devant le tableau de la Vallée", h.global_position.distance_to(Vector3(-6.06, 0, -3.5)) < 3.0, h.global_position)
 
-func g_clocher() -> void:                      # la montée, corniche après corniche, puis les engrenages
-	await lieu("clocher", "gris"); sans_ennemis()
-	var pts := []
-	for c in monde.infos["chemin"]: pts.append(Vector3(c[0], c[1], c[2]))
-	await pose(Vector3(0, 0.3, 2)); await cours(Vector3(pts[0].x * 0.55, 0, pts[0].z * 0.75), 100, 0.4); va(Vector3.ZERO); await images(10)
-	var y0 := 0.0
+func autour(a: float, r: float, y: float) -> Vector3: return Vector3(sin(deg_to_rad(a)) * r, y, cos(deg_to_rad(a)) * r)
+# il court vers le point, et saute quand le sol s'arrête devant lui
+func saute_bord(p: Vector3, tenir := 60, maxi := 200) -> bool:
+	var u := Vector3(p.x - h.global_position.x, 0, p.z - h.global_position.z).normalized()
+	for k in maxi:
+		vers(p)
+		var q: Vector3 = h.global_position + u * 0.55
+		if h._rayon(q + Vector3.UP * 0.5, q - Vector3.UP * 0.7).is_empty() or Vector2(p.x - h.global_position.x, p.z - h.global_position.z).length() < 1.9: break
+		await images(1)
+	return await saute_vers(p, tenir)
+# un parcours écrit par outils/ : on marche d'un point au suivant, on saute là où c'est marqué
+func parcours(nom: String, pts: Array) -> bool:
 	for i in pts.size():
-		var p: Vector3 = pts[i]
-		if p.y - y0 > 2.5:                     # le grand engrenage remplace une corniche
-			var e: Node3D
-			for x in monde.lieu.get_children(): if x is Objets.Engrenage and absf(x.position.y - y0 - 2.0) < 1.0: e = x
-			var bord := Vector3(h.global_position.x, 0, h.global_position.z).normalized() * 2.2
-			var r := await saute_vers(Vector3(bord.x, e.position.y + 0.22, bord.z))
-			verifie("saute sur l'engrenage à %.0f m" % e.position.y, r, h.global_position)
-			var a0 := atan2(h.global_position.x, h.global_position.z)
-			await images(60)
-			verifie("l'engrenage emmène Ocre", absf(angle_difference(atan2(h.global_position.x, h.global_position.z), a0)) > 0.3 and h.etat == Heros.E.SOL, h.global_position)
-			for k in 900:                      # il attend d'être en face
-				await images(1)
-				if absf(angle_difference(atan2(h.global_position.x, h.global_position.z), atan2(p.x, p.z))) < 0.25: break
-		var b := await saute_vers(p)
-		if not b: b = h.etat == Heros.E.SOL and h.global_position.y > p.y - 0.3
-		if not b:
-			verifie("corniche %d (%.0f m)" % [i, p.y], false, [p, h.global_position, h.etat]); return
-		y0 = p.y
-	verifie("toutes les corniches", true, h.global_position)
-	var poutre := Vector3(0, 42, 0)
-	for q in [Vector3(0, 42, 6.6), Vector3(0, 42, -6.6), Vector3(6.6, 42, 0), Vector3(-6.6, 42, 0)]:
-		if q.distance_to(h.global_position) < poutre.distance_to(h.global_position) or poutre.x == 0 and poutre.z == 0: poutre = q
-	print("   départ ", h.global_position, " poutre ", poutre)
-	verifie("sur la poutre du beffroi", await saute_vers(poutre), [h.global_position, h.etat])
-	for q in [Vector3(poutre.x * 0.25, 0, poutre.z * 0.25), Vector3(1.4, 0, -1.4), Vector3(0, 0, -3.0), Vector3(0, 0, -5.4)]:
-		for i in 240:
-			var f: Vector3 = q - h.global_position - h.velocity * 0.15; f.y = 0
-			va(f.limit_length(0.5)); await images(1)
-			if f.length() < 0.35 or monde.histoire.scene: break
+		var c: Array = pts[i]
+		var p := Vector3(c[0], c[1], c[2])
+		var r := false
+		if c.size() > 3 and int(c[3]) == 1: r = await saute_bord(p)
+		else: r = await cours(p, 400, 0.5) and absf(h.global_position.y - p.y) < 1.0
+		if not r: verifie("%s : point %d" % [nom, i], false, [h.global_position, p, h.etat]); return false
+	va(Vector3.ZERO)
+	verifie("%s : jusqu'au bout, à pied" % nom, true)
+	return true
+# sur ce qui tourne ou qui monte, il attend le bon moment
+func attend(quand: Callable, maxi := 1200) -> bool:
+	va(Vector3.ZERO)
+	for k in maxi:
+		await images(1)
+		if quand.call(): return true
+	return false
+
+func g_clocher() -> void:                      # l'escalier, les roues dentées, les contrepoids, jusqu'à la Lanterne
+	await lieu("clocher", "gris"); sans_ennemis()
+	var y: Array = monde.infos["paliers"]
+	var angle := func() -> float: return rad_to_deg(atan2(h.global_position.x, h.global_position.z))
+	await pose(autour(47, 8.4, 0.4), PI / 2)
+	var pts := []
+	for a in range(60, 166, 12): pts.append(monde_point(autour(a, 8.6, 0)))
+	pts.append([monde.infos["chemins"]["trou"][1][0], monde.infos["chemins"]["trou"][1][1], monde.infos["chemins"]["trou"][1][2], 1])
+	for a in range(200, 312, 12): pts.append(monde_point(autour(a, 8.6, 0)))
+	for a in [325, 345, 361]: pts.append([autour(a, 7.0, 0).x, y[0], autour(a, 7.0, 0).z, 0])
+	if not await parcours("clocher : l'escalier et son trou", pts): return
+	verifie("saute sur la première roue", await saute_bord(Vector3(0, y[1], 0) + autour(361, 2.9, 0)), h.global_position)
+	verifie("la roue l'emmène de l'autre côté", await attend(func(): return absf(angle_difference(deg_to_rad(angle.call()), deg_to_rad(184))) < 0.12), h.global_position)
+	verifie("passe sur le deuxième palier", await saute_bord(autour(190, 6.9, y[2])), h.global_position)
+	pts = [monde_point(autour(215, 7.8, 0), y[2] + 1.0)]
+	for a in range(228, 326, 12): pts.append(monde_point(autour(a, 8.6, 0), y[2] + 5.0))
+	for c in monde.infos["chemins"]["pierres"].slice(1): pts.append([c[0], c[1], c[2], 1])
+	for a in range(410, 500, 12): pts.append(monde_point(autour(a, 8.6, 0), y[3] + 0.5))
+	pts.append([autour(560, 7.5, 0).x, y[3], autour(560, 7.5, 0).z, 0]); pts.append([autour(590, 7.9, 0).x, y[3], autour(590, 7.9, 0).z, 0])
+	if not await parcours("clocher : les pierres et le deuxième tour", pts): return
+	var poids: Array = monde.lieu.get_children().filter(func(x): return x is Mobile and x.name.begins_with("poids"))
+	poids.sort_custom(func(u, v): return Vector2(u.position.x, u.position.z).distance_to(Vector2(autour(618, 7.9, 0).x, autour(618, 7.9, 0).z)) < Vector2(v.position.x, v.position.z).distance_to(Vector2(autour(618, 7.9, 0).x, autour(618, 7.9, 0).z)))
+	await attend(func(): return poids[0].position.y < y[3] + 0.15)
+	verifie("monte sur le premier contrepoids", await saute_bord(poids[0].position), h.global_position)
+	await attend(func(): return poids[0].position.y > poids[1].position.y + 0.2)
+	await saute_bord(poids[1].position)
+	var ecart: Vector3 = h.global_position - poids[1].position          # (il est à bord, où que le poids soit descendu)
+	verifie("passe sur l'autre, qui descend", Vector2(ecart.x, ecart.z).length() < 1.6 and absf(ecart.y) < 0.5, h.global_position)
+	await attend(func(): return poids[1].position.y < y[3] + 1.5); await attend(func(): return poids[1].position.y > y[4] - 0.6)
+	verifie("arrive au troisième palier", await saute_bord(autour(674, 7.9, y[4])), h.global_position)
+	await parcours("clocher : le troisième palier", [[autour(700, 8.0, 0).x, y[4], autour(700, 8.0, 0).z, 0], [autour(718, 7.0, 0).x, y[4], autour(718, 7.0, 0).z, 0]])
+	verifie("saute sur la deuxième roue", await saute_bord(autour(718, 2.9, y[5])), h.global_position)
+	verifie("elle l'emmène au beffroi", await attend(func(): return absf(angle_difference(deg_to_rad(angle.call()), deg_to_rad(914))) < 0.12), h.global_position)
+	verifie("le beffroi", await saute_bord(autour(909, 6.9, y[6])), h.global_position)
+	for i in 200:
+		vers(Vector3(monde.infos["lanterne"][0], 0, monde.infos["lanterne"][2]), 0.6); await images(1)
+		if monde.histoire.scene: break
 	va(Vector3.ZERO); await images(4)
 	verifie("la Lanterne", monde.histoire.scene or Jeu.pigment("jaune"), h.global_position)
 	await scene_finie()
+# le sol sous ce point (en partant du plus haut permis)
+func monde_point(p: Vector3, haut := 99.0) -> Array:
+	var y0 := minf(haut, h.global_position.y + 99.0)
+	var r: Dictionary = h._rayon(Vector3(p.x, minf(y0, 8.0 if haut > 90.0 else y0), p.z), Vector3(p.x, -1, p.z))
+	return [p.x, r.position.y if not r.is_empty() else p.y, p.z, 0]
 
 func g_bourg() -> void:
 	await lieu("bourg", "bleu"); sans_ennemis(); await images(30)
@@ -1917,8 +1936,8 @@ func captures(args: Array) -> void:
 		"artifice": func(): await lieu("fete", "rouge"); monde.heure("nuit"); h.placer(Vector3(0, 0.8, 24), PI); _oeil(Vector3(3, 2.2, 33), Vector3(-3, 15, -10)); await images(5); for i in 7: Formes.fusee(monde.lieu, Vector3(-24 + 8 * i, 20 + (i * 5) % 11, -20), [Color("ff6a4a"), Color("ffd24a"), Color("5ab0ff"), Color("8ae06a")][i % 4]); await images(4 if i < 6 else 20),
 		"t_coulisses": func(): await lieu("coulisses", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-13, 9, 21), Vector3(3, 7, -16)); await images(10),
 		"t_galerie": func(): await lieu("galerie", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(4.5, 3.4, 8.6), Vector3(-3.5, 2.8, -7)); await images(10),
-		"clocher": func(): await lieu("clocher", "gris"); _oeil(Vector3(5.5, 21, 6), Vector3(-2, 19, -3)); await images(10),
-		"lanterne": func(): await lieu("clocher", "gris"); h.placer(Vector3(0, 42.3, 5), PI); await images(30); _oeil(Vector3(3.5, 45, 6), Vector3(0, 43, -5)); await images(3),
+		"clocher": func(): await lieu("clocher", "gris"); _oeil(Vector3(8, 20, 3), Vector3(-6, 15, -3)); await images(10),
+		"lanterne": func(): await lieu("clocher", "gris"); h.placer(autour(905, 7.2, 23.9), PI); await images(30); _oeil(Vector3(3.0, 26.5, 1.5), Vector3(-1.5, 24.9, -8)); await images(3),
 		"galerie": func(): await lieu("galerie", "bleu"); _oeil(Vector3(4.5, 3.4, 8.6), Vector3(-3.5, 2.8, -7)); await images(10),
 		"vallee": func(): await lieu("vallee", "bleu"); _oeil(Vector3(26, 22, 78), Vector3(-2, 6, -10)); await images(10),
 		"vallee_gris": func(): await lieu("vallee", "jaune"); _oeil(Vector3(26, 22, 78), Vector3(-2, 6, -10)); await images(10),
