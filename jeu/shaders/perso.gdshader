@@ -38,7 +38,7 @@ void fragment() {
 		float ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y + (b - 0.5) * 0.55;
 		c = mix(c, c * 1.5 + vec3(0.10, 0.07, 0.04), smoothstep(0.10, 0.20, ny) * (1.0 - smoothstep(0.34, 0.44, ny)) * 0.55);
 	}
-	vec2 s = vivant > 0.5 ? vec2(1.0, 0.0) : couleur_ici(c, pm);
+	vec2 s = vivant > 0.5 ? vec2(1.0, 0.0) : vivant < -0.5 ? vec2(0.0) : couleur_ici(c, pm);
 	crayon = 1.0 - s.x;
 	vec3 a = mix(au_crayon(c, 0.0), c, s.x);
 	ALBEDO = mix(a, vec3(1.0), clignote);

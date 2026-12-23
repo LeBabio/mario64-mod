@@ -132,7 +132,7 @@ func placer(p: Vector3, angle: float) -> void:
 	figure = ""; rang = 0; plane = false
 	reset_physics_interpolation()
 
-func vie_pleine() -> int: return 6 + int(Jeu.partie["achats"].get("palette", 0))
+func vie_pleine() -> int: return 6 + int(Jeu.partie["achats"].get("palette", 0)) + int(Jeu.partie["cadeaux"].get("vie", 0))
 func remplir() -> void: vie = vie_pleine(); forces = 0
 func remplir_pots() -> void:
 	for p in Jeu.POTS: Jeu.partie["pots"][p] = Jeu.pot_plein()

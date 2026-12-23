@@ -173,6 +173,7 @@ def collines(sol):
     ob("roi", *ROI, y=3.0)
     ob("pigment", *ROI, 1.5, couleur="vert", condition="roi", sauf="pigment:vert")
     ob("pantin", FERME[0] - 3.6, FERME[1] - 5.6, qui="pistache", angle=200, si="pigment:vert")
+    ob("trouvaille", 54.0, 48.0, 1.1, quete="basile", id=4)
     ob("eclat", *LABY, 1.4, id=0, nom="Le coeur du labyrinthe")
     ob("eclat", c[-1][0], c[-1][2], y=c[-1][1] + 1.3, id=1, nom="Le grand chêne")
     ob("eclat", 2.0, 27.0, 1.4, id=2, nom="Les huit gouttes vermillon", condition="vermillon")

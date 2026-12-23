@@ -231,6 +231,10 @@ def vallee(sol):
     yo = 7.2 + 5.4
     ob("miroir", OBS[0] + 5.75 * math.sin(a), OBS[1] + 5.75 * math.cos(a), y=yo, id=2)
     ob("pigment", 0, -50.5, 1.5, couleur="bleu", condition="miroirs", sauf="pigment:bleu")
+    ob("croquis", 0.0, 0.0, y=1.7, id=9)                                              # au pied du clocher, dedans
+    ob("croquis", -65.0, 1.0, 1.1, id=10)                                             # derrière le belvédère
+    ob("croquis", -31.0, -9.0, 1.0, id=11)                                            # une petite grève, à l'ouest du lac
+    ob("trouvaille", 28.0, 14.0, 1.1, quete="basile", id=3)
     ob("eclat", 0, 0, y=-6.2, id=0, nom="Le clocher à l'envers")
     ob("eclat", 0, 0, y=22.4, id=1, nom="Le clocher à l'endroit")
     ob("eclat", 4.5, 4.5, y=2.0, id=2, nom="Les huit gouttes vermillon", condition="vermillon")

@@ -270,6 +270,9 @@ def jardin(peindre):
     ob("pot", 29.3, 6.02, 8.5, couleur="rouge", si="mission", sauf="pot_rouge")
     ob("pot", 20.5, 3.82, -24.6, couleur="jaune", si="mission", sauf="pot_jaune")
     ob("pot", -19, H(-19, 23.5), 23.5, couleur="bleu", si="mission", sauf="pot_bleu")
+    ob("croquis", 69.0, 2.9, 56.6, id=6, si="nuit")                                   # sur le tout dernier îlot
+    ob("croquis", -14.8, -4.2, 24.0, id=7, si="nuit")                                 # au fond de l'étang, derrière l'arche
+    ob("trouvaille", 10.5, 1.2, -37.5, quete="basile", id=1, si="pigment:jaune")
     ob("eclat", -29, 16.4, -13, id=0, nom="Le haut de la tour", si="nuit")
     ob("eclat", 32.4, 14.8, -9, id=1, nom="La cheminée aux deux murs", si="nuit")
     ob("eclat", *(ETANG[0], -4.5, ETANG[1]), id=2, nom="Le fond de l'étang", si="nuit")

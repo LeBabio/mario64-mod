@@ -3,10 +3,10 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "voix": "Une voix", "": ""}
+	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
 const TOTAL := 57                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
-const COULEUR := {"mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet"}
+const COULEUR := {"mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
 const TEINTES := {"jaune": Color("f4b81f"), "bleu": Color("2f7fd0"), "vert": Color("5fa53c"), "rouge": Color("e2492f"), "violet": Color("8a63d2"), "orange": Color("f08a2c")}
 
@@ -31,9 +31,12 @@ func parler(qui: String) -> void:
 		var n: String = NOMS[qui].split(",")[0]
 		var p := {"mimosa": "Mimosa ! La boulangère ! Elle a encore son plateau à la main...", "safran": "C'est Safran, le gardien de la Galerie. Il a la clé à la ceinture, le pauvre.",
 			"indigo": "Indigo pêchait. Son fil s'est arrêté en l'air.", "pistache": "Pistache parlait à ses fleurs. Elles non plus ne répondent pas.",
-			"carmin": "Même Carmin ! Elle qui n'a jamais tenu en place...", "lilas": "Lilas comptait ses points. Il s'est arrêté à douze.", "miel": "Le petit Miel... Il jouait à cache-cache avec ses amis."}
+			"carmin": "Même Carmin ! Elle qui n'a jamais tenu en place...", "lilas": "Lilas comptait ses points. Il s'est arrêté à douze.", "miel": "Le petit Miel... Il jouait à cache-cache avec ses amis.", "basile": "Basile, le facteur. Sa sacoche est ouverte. Et vide.",
+			"ambre": "Ambre allait allumer les lanternes. Elle a encore le bras levé.", "azur": "Azur balayait le quai. Un mousse sans mer, c'est triste.", "olive": "C'est Olive. D'habitude, elle a toujours des oiseaux autour d'elle.",
+			"cerise": "Cerise, la fleuriste. Même son panier est tout gris.", "prune": "Prune et son accordéon. Tu entends ? Non. Justement."}
 		await dit([["plume", p.get(qui, "Il ne bouge plus...")], ["plume", "%s n'est plus qu'un croquis. Il lui manque %s." % [n, MANQUE[COULEUR[qui]]]]])
 		return
+	if Habitants.QUETES.has(qui): await Habitants.parler(qui, self); return
 	match qui:
 		"garance": await _garance()
 		"safran":
@@ -317,6 +320,12 @@ func pigment(k: String, p: Vector3) -> void:
 	monde.cam.derriere()
 	Jeu.musique(monde.air())
 
+func reveil_general() -> void:                    # l'onde passe : ceux qui portent cette couleur se gonflent l'un après l'autre
+	var l := get_tree().get_nodes_in_group("pantins").filter(func(x): return x.fige)
+	for x in l:
+		await attend(0.45)
+		if is_instance_valid(x): x.eveille()
+
 func _gouttes_de(k: String) -> void:                 # après la scène, un mot sur les gouttes
 	while scene: await get_tree().process_frame
 	await attend(3.0)
@@ -335,6 +344,7 @@ func _apres_jaune() -> void:
 	Jeu.son("eclat")
 	var l: Array = monde.infos["clocher"]
 	Jeu.onde(Vector3(l[0], l[1], l[2]), Jeu.palette(), 5.5)
+	reveil_general()
 	monde.jour_doux(4.0)
 	await attend(6.5)
 	await monde.ui.rideau(1.0, 0.7)

@@ -684,9 +684,25 @@ def bourg(peindre):
         ob("decor", x, z, nom="rocher", taille=t, solide=0.6)
     # les habitants
     face = lambda x, z, x2=0.0, z2=0.0: round(math.degrees(math.atan2(x2 - x, z2 - z)), 1)
-    for (qui, x, z, a) in (("mimosa", 26.6, 5.2, None), ("safran", 2.6, -18.6, 0), ("indigo", -16.6, 21.2, 290), ("pistache", -23.2, -18.6, None), ("carmin", 25.6, -23.6, None), ("lilas", 5.2, 19.6, 200), ("miel", -5.6, 12.6, 150)):
+    for (qui, x, z, a) in (("mimosa", 26.6, 5.2, None), ("safran", 2.6, -18.6, 0), ("indigo", -16.6, 21.2, 290), ("pistache", -23.2, -18.6, None), ("carmin", 25.6, -23.6, None), ("lilas", 5.2, 19.6, 200), ("miel", -5.6, 12.6, 150),
+                        ("basile", 2.6, 33.0, 180), ("ambre", -8.4, -8.4, 225), ("azur", -15.0, 16.4, 290), ("olive", -3.4, -11.6, 0), ("cerise", 8.2, 4.4, None), ("prune", -7.6, 7.2, 135)):
         ob("pantin", x, z, angle=face(x, z) if a is None else a, qui=qui, **{"pistache": dict(sauf="pigment:vert"), "carmin": dict(sauf="bourg_sauve")}.get(qui, {}))      # (réveillés, ils partent travailler)
         sans.append((x, z, 0.8))
+    # ce qu'ils ont perdu (voir scripts/habitants.gd)
+    ob("moineaux", 0.0, -13.6, nb=5)
+    for i, (x, z) in enumerate(((16.0, 27.5), (-30.5, 1.5), (12.6, -16.8), (18.8, -31.0), (-17.0, -27.0), (22.0, 19.5))):
+        ob("semis", x, z, id=i, si="pigment:rouge")
+        sans.append((x, z, 1.1))
+    for i, (x, z, y) in enumerate(((-26.0, 22.2, 0.08), (6.5, -46.5, None), (37.2, -38.2, None), (-36.8, -28.0, None), (-41.5, 9.6, None))):
+        ob("mecheteinte", x, z, y=y, id=i)
+        sans.append((x, z, 0.5))
+    for i, (x, z, y) in enumerate(((-34.0, 30.0, -3.2), (-36.0, 22.0, -2.3), (-25.0, 22.8, -3.2))):
+        ob("trouvaille", x, z, y=y, quete="azur", id=i, si="pigment:bleu")
+    for i, (x, z, dy) in enumerate(((9.6, 28.0, 1.2), (-27.5, -2.5, 1.2), (30.0, -14.0, 1.2), (-4.5, -45.0, 1.2), (-21.6, 20.9, 2.2))):
+        ob("trouvaille", x, z, dy, quete="prune", id=i, si="pigment:violet")
+    for i, (x, z, y) in enumerate(MOINEAUX(ph, yg)):
+        ob("trouvaille", x, z, y=y, quete="olive", id=i, si="pigment:vert")
+    ob("trouvaille", -30.0, -10.0, 1.1, quete="basile", id=0, si="pigment:jaune")
     ENF = [(CLOCHER[0] + 5.2, CLOCHER[1] - 3.0), (-20.4, 26.6), (3.0, -43.2), (33.6, 5.0), (-35.4, -18.6)]
     for i, (x, z) in enumerate(ENF):
         ob("enfant", x, z, id=i, sauf="enfant_%d" % i, si="pigment:jaune")
@@ -751,6 +767,13 @@ def bourg(peindre):
     print("bourg : %d bâtiments, %dk triangles, %d objets, %d touffes, %.1f Mo" % (len(N.batis), tri // 1000, len(O), sum(h["n"] for h in infos["herbes"]), N.n / 1e6))
     if peindre:
         sol()
+
+
+def MOINEAUX(ph, yg):
+    """Sur les toits où l'on sait monter : trois maisons, le balcon du moulin, le chapeau de la Galerie."""
+    r = [(ph[i][0] + 1.4 * math.cos(math.radians(MAISONS[i][0])), ph[i][2] - 1.4 * math.sin(math.radians(MAISONS[i][0])), ph[i][1] + h) for i, h in ((0, 6.14), (2, 8.58), (4, 8.52))]
+    a = math.radians(300)
+    return r + [(MOULIN[0] + 3.4 * math.sin(a), MOULIN[1] + 3.4 * math.cos(a), 7.7), (1.8, GALERIE[1] + 1.0, yg + 11.62)]
 
 
 def eclats_et_rouges(ob, ph, yc, yg, yt):

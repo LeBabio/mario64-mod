@@ -362,6 +362,8 @@ func banniere(s: String, c: Color) -> void:
 
 # --- dialogues : une liste de [qui parle, texte]
 var _passe := false
+var _choisit := false               # une question attend sa réponse
+var _reponse := 0
 var _attente := 0.0
 var auto := 0.0                    # la démonstration filmée tourne les pages toute seule
 var dialogues := 0                 # (compté pour les essais)
@@ -373,6 +375,41 @@ func dialogue(pages: Array) -> void:
 	_page()
 	await dialogue_fini
 	if not monde.histoire.scene: monde.heros.controle = true
+
+func choix(qui: String, question: String, reponses: Array) -> int:      # une question, et deux ou trois réponses : on choisit au bouton ou au stick
+	if Jeu.vite and Jeu.passe_dialogues: dialogues += 1; return int(Jeu.reponse)
+	dialogues += 1
+	monde.heros.controle = false
+	_pages = []
+	boite.visible = true
+	_pages = [[qui, question]]
+	_page()
+	_choisit = true
+	_reponse = 0
+	var l := VBoxContainer.new()
+	l.alignment = BoxContainer.ALIGNMENT_CENTER
+	l.add_theme_constant_override("separation", 10)
+	add_child(l)
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.grow_vertical = Control.GROW_DIRECTION_BOTH
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var fini := [-1]
+	var bs := []
+	for i in reponses.size():
+		var b := _bouton(reponses[i], func(): fini[0] = i, l)
+		b.focus_entered.connect(func(): _reponse = i)
+		bs.append(b)
+	await get_tree().create_timer(0.35).timeout
+	bs[0].grab_focus()
+	while fini[0] < 0: await get_tree().process_frame
+	l.queue_free()
+	boite.visible = false
+	_choisit = false
+	if not Jeu.manette: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await get_tree().create_timer(0.12).timeout
+	if not monde.histoire.scene: monde.heros.controle = true
+	return fini[0]
 
 func _qui(q: String) -> Corps:
 	if q == "plume": return monde.plume.corps
@@ -417,7 +454,8 @@ func _process(dt: float) -> void:
 		var n := boite_texte.text.length()
 		var fini := _lettres >= n
 		boite_texte.visible_characters = -1 if fini else int(_lettres)
-		boite_suite.text = Jeu.touche("saut") + (" : suite" if _pages.size() > 0 else " : fermer") if fini else " "
+		boite_suite.text = " " if _choisit or not fini else Jeu.touche("saut") + (" : suite" if _pages.size() > 0 else " : fermer")
+		if _choisit: return
 		if fini and auto > 0.0 or Jeu.vite and Jeu.passe_dialogues:
 			_attente += dt
 			if _attente > (auto if auto > 0.0 else 0.02): _attente = 0.0; _suite()
@@ -430,7 +468,7 @@ func _input(e: InputEvent) -> void:
 			_fermer_titre()
 		return
 	if feuille.visible and (e.is_action_pressed("saut") or e.is_action_pressed("parler") or e.is_action_pressed("coup")): _passe = true
-	if boite.visible:
+	if boite.visible and not _choisit:
 		if e.is_action_pressed("saut") or e.is_action_pressed("parler") or e.is_action_pressed("coup"):
 			get_viewport().set_input_as_handled()
 			_suite()
@@ -447,7 +485,7 @@ func _notification(q: int) -> void:
 		ouvrir_menu()
 
 # --- la pause
-func _bouton(s: String, f: Callable) -> Button:
+func _bouton(s: String, f: Callable, ou: Node = null) -> Button:
 	var b := Button.new()
 	b.text = s
 	b.custom_minimum_size = Vector2(520, 46)
@@ -456,7 +494,7 @@ func _bouton(s: String, f: Callable) -> Button:
 		b.add_theme_stylebox_override(e[0], _style(e[1], e[2], 3, 6))
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(c, ENCRE)
 	b.pressed.connect(func(): Jeu.son("menu"); f.call())
-	menu_boutons.add_child(b)
+	(ou if ou else menu_boutons).add_child(b)
 	return b
 
 func ouvrir_menu() -> void:

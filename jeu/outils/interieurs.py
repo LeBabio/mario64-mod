@@ -350,6 +350,8 @@ def clocher():
         ob("goutte", c[0], c[1] + 0.8, c[2])
     for (a, y_) in ((355, yb1), (193, yb2), (555, yb3), (575, yb3), (720, yb4), (735, yb4)):
         ob("goutte", pol(a, 8.2)[0], y_ + 0.7, pol(a, 8.2)[1])
+    ob("croquis", pol(676, 8.7)[0], yb4 + 1.05, pol(676, 8.7)[1], id=8)
+    ob("trouvaille", pol(944, 8.7)[0], yb5 + 1.0, pol(944, 8.7)[1], quete="basile", id=2, si="pigment:jaune")
     ob("pigment", lan[0], yb5 + 1.75, lan[1], couleur="jaune", sauf="pigment:jaune")
     ob("porte", 0.0, 0.0, R - 0.08, angle=180, vers="bourg", taille=1.15)
     ob("tache", -4.2, 0.0, -4.2)

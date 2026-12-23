@@ -217,6 +217,7 @@ def mine():
     # le puits d'air chaud
     ob("brasero", 45.5, 7.5, id=0, haut=30.0, r=2.6)
     pose("mine", "corniche", 51.2, 10.0, 0, 25.5, r=3.4)
+    ob("trouvaille", -9.0, -62.0, 1.1, quete="basile", id=5)
     ob("eclat", LAC[0] + 5.5, LAC[1] + 2.0, y=-5.0, id=0, nom="Le lac de cristal")
     ob("eclat", FOSSE[0], FOSSE[1], y=1.6 + 1.4, id=1, nom="Au milieu du gouffre")
     ob("eclat", 0, 47, 1.5, id=2, nom="Les huit gouttes vermillon", condition="vermillon")

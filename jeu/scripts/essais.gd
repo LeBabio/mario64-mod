@@ -685,6 +685,118 @@ func g_toits() -> void:
 	await saute_vers(Vector3(-39.0 + 3.6, 7.8, h.global_position.z))
 	verifie("de la roue au balcon du moulin", h.global_position.y > 7.4, h.global_position)
 
+# les habitants : des dessins plats sans leur couleur, vivants avec ; ils se promènent sans rien traverser
+func g_habitants() -> void:
+	await lieu("bourg", "gris"); sans_ennemis(); await images(10)
+	var l := get_tree().get_nodes_in_group("pantins")
+	verifie("treize habitants, tous figés", l.size() == 13 and l.all(func(x): return x.fige), l.size())
+	verifie("plats comme des dessins", l.all(func(x): return x.corps.scale.z < 0.15))
+	var avant := l.map(func(x): return [x.global_position, x.corps.os["brasD"].rotation, x.corps.os["tete"].rotation])
+	await images(120)
+	verifie("ils ne bougent pas du tout", range(l.size()).all(func(i): return avant[i][0] == l[i].global_position and avant[i][1] == l[i].corps.os["brasD"].rotation and avant[i][2] == l[i].corps.os["tete"].rotation))
+	await lieu("bourg", "jaune"); sans_ennemis(); await images(10)
+	var m = monde.trouve("mimosa")
+	verifie("jaune revenu : Mimosa attend qu'on approche", m.fige)
+	await pose(m.global_position + m.global_basis.z * 5.0, m.rotation.y + PI)
+	await images(30)
+	verifie("on approche : Mimosa se réveille", not m.fige and m.corps.scale.z > 0.9)
+	verifie("l'homme au lac reste figé", monde.trouve("indigo").fige)
+	monde.histoire.reveil_general(); await images(240)
+	verifie("l'onde réveille tous les jaunes", ["mimosa", "safran", "miel", "basile", "ambre"].all(func(q): return not monde.trouve(q).fige))
+	await lieu("bourg", "tout"); sans_ennemis(); await images(10)
+	for x in get_tree().get_nodes_in_group("pantins"): x.eveille()
+	await pose(Vector3(20, 0.6, 16)); await images(200)
+	var marche := {}
+	var d0 := {}
+	for x in get_tree().get_nodes_in_group("pantins"): d0[x.qui] = x.global_position; marche[x.qui] = 0.0
+	for i in 80:
+		await images(8)
+		for x in get_tree().get_nodes_in_group("pantins"):
+			marche[x.qui] = maxf(marche[x.qui], x.global_position.distance_to(d0[x.qui]))
+	var promeneurs := Habitants.FICHES.keys().filter(func(q): return Habitants.FICHES[q].has("tour"))
+	for q in promeneurs: if marche[q] < 0.8: print("   %s n'a pas bougé (%.2f)" % [q, marche[q]])
+	verifie("les promeneurs se promènent", promeneurs.all(func(q): return marche[q] > 0.8), marche)
+	# leurs chemins : rien en travers, jamais de marche trop haute
+	var f := CapsuleShape3D.new()
+	f.radius = 0.36; f.height = 1.2
+	var gene := []
+	for q in promeneurs:
+		var t: Array = Habitants.FICHES[q]["tour"]["bourg"]
+		for i in t.size():
+			var a := Vector3(t[i][0], 0, t[i][1]); var b := Vector3(t[(i + 1) % t.size()][0], 0, t[(i + 1) % t.size()][1])
+			var n := int(a.distance_to(b) / 0.3) + 1
+			var y0 := INF
+			for k in n + 1:
+				var p := a.lerp(b, float(k) / n)
+				var r := h.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p + Vector3.DOWN * 3.0, 1))
+				if r.is_empty(): gene.append([q, p, "pas de sol"]); continue
+				if r.collider is Objets.Pantin: continue
+				if y0 < INF and absf(r.position.y - y0) > 0.35: gene.append([q, p, "marche %.2f" % (r.position.y - y0)])
+				y0 = r.position.y
+				var c := PhysicsShapeQueryParameters3D.new()
+				c.shape = f; c.collision_mask = 1; c.transform.origin = Vector3(p.x, y0 + 1.05, p.z)
+				for z in h.get_world_3d().direct_space_state.intersect_shape(c):
+					if not z.collider is Objets.Pantin: gene.append([q, p.snapped(Vector3.ONE * 0.1), str(z.collider.get("o") if z.collider.get("o") else z.collider)])
+	for g in gene.slice(0, 12): print("   ", g)
+	verifie("rien en travers de leurs chemins", gene.is_empty(), gene.size())
+
+# ce qu'ils ont perdu : on le trouve, on le rapporte, ils remercient
+func g_quetes() -> void:
+	Jeu.essais = true
+	for z in [["jardin", 1], ["clocher", 2], ["vallee", 3], ["collines", 4], ["mine", 5], ["bourg", 0]]:
+		await lieu(z[0], "tout"); sans_ennemis()
+		if z[0] != "jardin": for k in _lettres: Jeu.faire(k)
+		var x = null
+		for y in get_tree().get_nodes_in_group("trouvailles"): if y.q == "basile" and y.id == z[1]: x = y
+		if x == null: verifie("la lettre %d est là (%s)" % [z[1], z[0]], false); continue
+		var p: Vector3 = x.global_position
+		await pose(p + Vector3.DOWN * 0.5)
+		await scene_finie()
+		verifie("lettre %d (%s) : ramassée, les pieds par terre" % [z[1], z[0]], Jeu.fait("t_basile_%d" % z[1]) and h.is_on_floor(), h.global_position - p)
+		_lettres.append("t_basile_%d" % z[1])
+	for c in [["jardin", [6, 7]], ["clocher", [8]], ["vallee", [9, 10, 11]]]:
+		await lieu(c[0], "bleu"); sans_ennemis()
+		for i in c[1]:
+			var x = null
+			for y in get_tree().get_nodes_in_group("croquis"): if y.id == i: x = y
+			if x == null: verifie("le croquis %d est là" % i, false); continue
+			var p: Vector3 = x.global_position
+			await pose(p + Vector3.DOWN * 0.6); await images(20)
+			await scene_finie()
+			verifie("croquis %d (%s) : pris" % [i, c[0]], ObjetsB.a_croquis(i) and (h.is_on_floor() or h.etat == Heros.E.NAGE), h.global_position - p)
+	await lieu("bourg", "tout"); sans_ennemis()
+	for q in Habitants.QUETES:
+		monde.trouve(q).eveille(); monde.trouve(q).tour_ = []
+	await images(100)
+	var pot: float = Jeu.pot_plein(); var vie: int = h.vie_pleine(); var bocal := int(Jeu.partie["bocal"])
+	for q in Habitants.QUETES:
+		await parle_a(q)
+		verifie("%s demande de l'aide" % q, Jeu.fait("vu_" + q))
+	for y in get_tree().get_nodes_in_group("trouvailles"):
+		if not is_instance_valid(y) or y.q == "basile": continue
+		if y.q == "prune":
+			h.couleur = "jaune"; await pose(y.global_position + Vector3.DOWN * 0.7)
+			verifie("la note %d ne se voit pas sans le violet" % y.id, not Jeu.fait("t_prune_%d" % y.id) and not y.visible)
+			h.couleur = "violet"
+		var cle := "t_%s_%d" % [y.q, y.id]
+		await pose(y.global_position + (Vector3.UP * 0.3 if y.q == "olive" else Vector3.DOWN * 0.7)); await images(10)
+		verifie(cle, Jeu.fait(cle), h.global_position)
+	for y in monde.lieu.get_children().filter(func(q): return q is Habitants.Semis or q is Habitants.Lanterne):
+		if is_instance_valid(y):
+			h.couleur = y.couleur
+			await pose(y.global_position + Vector3(0, 0.4, 1.3), PI)
+			h.couleur = y.couleur
+			await tape("peindre", 6); await images(40)
+			verifie("%s : peint" % y.cle(), Jeu.fait(y.cle()), h.global_position - y.global_position)
+	for i in 6: Jeu.faire("t_basile_%d" % i)
+	for q in Habitants.QUETES:
+		await parle_a(q)
+		verifie("%s remercie" % q, Jeu.fait("q_" + q), Habitants.trouves(q))
+		await parle_a(q)
+	verifie("récompenses : pots, vie, bocal", Jeu.pot_plein() == pot + 30 and h.vie_pleine() == vie + 2 and int(Jeu.partie["bocal"]) >= bocal + 85, [Jeu.pot_plein() - pot, h.vie_pleine() - vie, int(Jeu.partie["bocal"]) - bocal])
+	verifie("les choix sont gardés", Jeu.partie["choix"].has("basile") and Jeu.partie["choix"].has("azur"), Jeu.partie["choix"])
+var _lettres := []
+
 # les maisons : on entre par la porte, on ressort devant ; un croquis perdu dans chacune
 func g_maisons() -> void:
 	await lieu("bourg", "jaune"); sans_ennemis(); await images(10)
@@ -2014,6 +2126,21 @@ func pellicule(args: Array) -> void:
 		planche.save_png(dossier + "/film_%s.png" % n)
 	get_tree().quit()
 
+func _rang(etat: String) -> void:                  # tous les habitants, sur deux rangs
+	await lieu("bourg", etat)
+	h.placer(Vector3(0, 0.4, 40), 0.0)
+	var l := get_tree().get_nodes_in_group("pantins")
+	for i in l.size():
+		l[i].tour_ = []
+		l[i].global_position = Vector3(-3.3 + 1.15 * (i % 7) + (0.57 if i >= 7 else 0.0), 0.0 if i < 7 else 1.0, 23.0 - (0.0 if i < 7 else 1.7))
+		l[i].rotation.y = 0.0
+		l[i].angle0 = 0.0
+	monde.plume.visible = false; monde.ui.visible = false
+	if etat == "tout":
+		for x in l: x.eveille(); x._salue_quand = 99.0
+	await images(150)
+	_oeil(Vector3(0.5, 2.0, 28.6), Vector3(0.3, 1.15, 22.0)); await images(3)
+
 func captures(args: Array) -> void:
 	var dossier: String = args[0]
 	var vues := {
@@ -2054,6 +2181,8 @@ func captures(args: Array) -> void:
 		"lac": func(): await lieu("bourg", "tout"); _oeil(Vector3(-15, 4.5, 32), Vector3(-36, 4.5, 14)); await images(10),
 		"marche": func(): await lieu("bourg", "tout"); _oeil(Vector3(21, 2.6, 1.5), Vector3(31, 1.8, 6)); await images(10),
 		"theatre_ext": func(): await lieu("bourg", "tout"); _oeil(Vector3(-20.5, 3.6, -12.5), Vector3(-31, 4.6, -23)); await images(10),
+		"rang": func(): await _rang("tout"),
+		"rang_gris": func(): await _rang("gris"),
 		"fige": func(): await lieu("bourg", "gris"); _oeil(Vector3(24.8, 1.9, 2.2), Vector3(26.9, 1.2, 5.6)); await images(10),
 		"t_bourg": func(): await lieu("bourg", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"heros": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(1.3, 1.25, 1.9), 0.9); await images(3),

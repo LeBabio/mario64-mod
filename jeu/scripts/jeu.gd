@@ -5,12 +5,13 @@ signal message(texte: String, duree: float)
 signal compte_change
 
 const FICHIER := "user://partie.json"
-const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}}
+const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]
 var partie := VIDE.duplicate(true)
 var reglages := {"dessin": 1.0, "sensibilite": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9}
 var manette := false
 var passe_dialogues := true
+var reponse := 0                   # (pour les essais : ce qu'on répond aux questions)
 var vite := false              # essais : les scènes et les dialogues passent tout seuls
 var essais := false            # tests automatiques : rien n'est lu ni écrit sur le disque
 var rayon_max := 160.0
@@ -216,7 +217,7 @@ func couleurs_a_soi() -> Array:                 # ce qu'Ocre sait peindre : rien
 	if l.has("jaune") and l.has("rouge"): l.append("orange")
 	return l
 func pots_a_soi() -> Array: return POTS.filter(func(k): return fait("nuit") and partie["pigments"].has(k))
-func pot_plein() -> float: return 40.0 + 15.0 * int(partie["achats"].get("pot", 0))
+func pot_plein() -> float: return 40.0 + 15.0 * (int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)))
 func peut_payer(k: String, x: float) -> bool: return MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
 func payer(k: String, x: float) -> void:
 	for p in MELANGES[k]: partie["pots"][p] = maxf(0.0, float(partie["pots"][p]) - MELANGES[k][p] * x)

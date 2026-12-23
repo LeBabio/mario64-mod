@@ -27,6 +27,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	var x := ObjetsC.creer(o, monde)
 	if x == null: x = ObjetsV.creer(o, monde)
 	if x == null: x = ObjetsB.creer(o, monde)
+	if x == null: x = Habitants.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
@@ -541,49 +542,100 @@ class Gomme extends CharacterBody3D:
 		queue_free()
 
 # ---------------------------------------------------------------- les pantins de bois : les habitants
-class Pantin extends StaticBody3D:
+class Pantin extends AnimatableBody3D:
+	const PLAT := 0.10                 # l'épaisseur d'un dessin
 	var monde
 	var qui: String
+	var fiche: Dictionary
 	var corps: Corps
+	var outil: Node3D
+	var balles := []
 	var angle0 := 0.0
 	var age := randf() * 5.0
-	var fige := false                  # sans sa couleur : un dessin immobile
+	var fige := false                  # sans sa couleur : un dessin plat, immobile
 	var tourne = null                  # une scène lui dit où regarder
+	var tour_ := []                    # sa promenade
+	var _i := 0
+	var _pause := 2.0
+	var _marche := 0.0
+	var _pas := 0.0
+	var _salut := 0.0
+	var _salue_quand := 0.0
 	var _t_surprise := 0.0
+	var _joie := 0.0
+	var _coup := 0.0
+	var _dy := 0.0
 	func _init(w, o: Dictionary) -> void:
 		monde = w
 		qui = o["qui"]
+		fiche = Habitants.FICHES.get(qui, {})
+		sync_to_physics = false
 	func _ready() -> void:
 		add_to_group("pantins")
 		collision_layer = 1
+		var e: Array = fiche.get("taille", [1.0, 1.0])
 		var c := CollisionShape3D.new()
 		var k := CylinderShape3D.new()
-		var petit := qui == "miel"
-		k.radius = 0.42
-		k.height = 1.1 if petit else 1.7
+		k.radius = 0.40 * e[0]
+		k.height = 1.65 * e[1]
 		c.shape = k
 		c.position.y = k.height / 2
 		add_child(c)
 		angle0 = rotation.y
-		fige = Histoire.COULEUR.has(qui) and not Jeu.pigment(Histoire.COULEUR[qui])
 		corps = Corps.new("garance" if qui == "garance" else "pantin_" + qui, qui == "garance")
 		add_child(corps)
-		if petit: corps.scale = Vector3.ONE * 0.72
+		corps.scale = Vector3(e[0], e[1], e[0])
 		if qui == "garance":
 			var p := Corps.new("pinceau")
 			p.scale = Vector3.ONE * 0.36
 			p.rotation = Vector3(PI * 0.55, 0, 0)
 			corps.attache("mainD", p)
-		if fige:                           # figé au milieu d'un geste
-			var g := RandomNumberGenerator.new()
-			g.seed = hash(qui)
-			corps.os["brasG"].rotation = Vector3(g.randf_range(-1.8, -0.3), 0, 0.25)
-			corps.os["brasD"].rotation = Vector3(g.randf_range(-1.4, 0.2), 0, -0.3)
-			corps.os["avbrasG"].rotation = Vector3(-0.9, 0, 0)
-			corps.os["avbrasD"].rotation = Vector3(-0.5, 0, 0)
-			corps.os["tete"].rotation = Vector3(0.05, g.randf_range(-0.5, 0.5), 0.08)
-			corps.mine("ouvert", 1.0)
-			corps.mine("bouche", 0.5)
+		elif fiche.has("outil"):
+			outil = Corps.new("outil_" + fiche["outil"])
+			match fiche["outil"]:
+				"plateau": corps.attache("torse", outil); outil.position = Vector3(0, 0.23, 0.42)
+				"accordeon": corps.attache("torse", outil); outil.position = Vector3(0, 0.22, 0.30)
+				"balai": corps.attache("avbrasD", outil); outil.position = Vector3(0.10, -0.15, 0.04); outil.rotation.x = 1.0
+				"panier": corps.attache("avbrasG", outil); outil.position = Vector3(0.0, -0.28, 0.06); outil.rotation.x = 1.1
+				_: corps.attache("avbrasD", outil); outil.position = Vector3(-0.012, -0.155, 0.02); outil.rotation.x = {"canne": 1.15, "arrosoir": 1.0, "marteau": 1.5, "perche": 1.0, "plumeau": 1.7, "lettre": 1.5, "ciseaux": 1.7}.get(fiche["outil"], 1.4)
+		if fiche.get("geste", "") == "jongle":
+			for co in ["f2553d", "ffcb3d", "4fa3e0"]: balles.append(Formes.pose(corps, Formes.boule(0.075, 12), Formes.matiere(Color(co))))
+		var sa: String = Histoire.COULEUR.get(qui, "")
+		fige = sa != "" and (not Jeu.pigment(sa) or not Jeu.fait("eveil_" + qui))
+		if fige: _dessine()
+		elif sa != "": _vivant()
+		tour_ = fiche.get("tour", {}).get(monde.nom, [])
+	func _dessine() -> void:                   # figé au milieu d'un geste, plat comme une feuille
+		var g := RandomNumberGenerator.new()
+		g.seed = hash(qui)
+		corps.os["brasG"].rotation = Vector3(g.randf_range(-0.6, 0.0), 0, g.randf_range(0.5, 1.5))
+		corps.os["brasD"].rotation = Vector3(g.randf_range(-0.6, 0.0), 0, -g.randf_range(0.2, 0.9))
+		corps.os["avbrasG"].rotation = Vector3(-0.5, 0, 0)
+		corps.os["avbrasD"].rotation = Vector3(-0.4, 0, 0)
+		corps.os["tete"].rotation = Vector3(0.05, 0.0, g.randf_range(-0.12, 0.12))
+		corps.mine("ouvert", 1.0)
+		corps.mine("bouche", 0.5)
+		corps.scale.z = PLAT
+		for x in [corps, outil]: if x: x.regle("vivant", -1.0)
+		for x in balles: x.visible = false
+	func _vivant() -> void:
+		for x in [corps, outil]: if x: x.regle("vivant", 1.0)
+		for x in balles: x.visible = true; x.material_override.set_shader_parameter("vivant", 1.0)
+	func eveille() -> void:                    # la couleur revient : la feuille se gonfle, et la vie reprend
+		if not fige or not Jeu.pigment(Histoire.COULEUR[qui]): return
+		fige = false
+		Jeu.faire("eveil_" + qui)
+		_joie = 1.7
+		var e: Array = fiche.get("taille", [1.0, 1.0])
+		var co: Color = Histoire.TEINTES[Histoire.COULEUR[qui]]
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.9, co, 26, 5.0, 0.14)
+		Jeu.son("splotch", 1.3, 0.7); Jeu.son("vermillon", 1.25, 0.6)
+		_vivant()
+		corps.mine("bouche", 0.0); corps.mine("sourire", 1.3)
+		if Jeu.vite: corps.scale.z = e[0]; return
+		var tw := create_tween()
+		tw.tween_property(corps, "scale", Vector3(e[0] * 0.8, e[1] * 1.15, e[0] * 1.35), 0.16)
+		tw.tween_property(corps, "scale", Vector3(e[0], e[1], e[0]), 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	func surprise() -> void: _t_surprise = 9.0
 	func _physics_process(dt: float) -> void:
 		age += dt
@@ -591,32 +643,141 @@ class Pantin extends StaticBody3D:
 		var plat := Vector2(d.x, d.z).length()
 		if plat > 60.0: return
 		var pres: bool = plat < 2.4 and absf(d.y) < 1.5
-		if not fige:
-			var but := atan2(d.x, d.z) if plat < 6.0 else angle0
-			if monde.histoire.scene and corps.parle > 0.0 and tourne == null: but = atan2(d.x, d.z)
-			if tourne != null: but = tourne
-			rotation.y = rotate_toward(rotation.y, but, 3.5 * dt)
-			var o := corps.os
-			var k := 1.0 - exp(-9.0 * dt)
-			var bg := Vector3(-0.05, 0, 0.16 + 0.03 * sin(age * 1.7)); var bd := Vector3(-0.05, 0, -0.16 - 0.03 * sin(age * 1.7))
-			var ag := Vector3(-0.35, 0, 0); var ad := Vector3(-0.35, 0, 0)
-			var te := Vector3(0.02 * sin(age * 1.3), 0.10 * sin(age * 0.8), 0.05 * sin(age * 1.7))
-			if _t_surprise > 0.0:
-				_t_surprise -= dt
-				bg = Vector3(-1.5, 0, 0.7); bd = Vector3(-1.5, 0, -0.7); ag.x = -1.0; ad.x = -1.0; te.x = -0.25
-				corps.mine("humeur", -1.0); corps.mine("bouche", 1.0)
-			elif corps.parle > 0.0:
-				bd = Vector3(-0.75 + 0.35 * sin(age * 5.0), 0, -0.25); ad.x = -1.1 + 0.3 * sin(age * 4.1); te.x = 0.08 * sin(age * 7.0)
-			elif plat < 10.0 and not pres and not monde.histoire.scene and qui != "garance":
-				bd = Vector3(0, 0, -2.6 + sin(age * 7.0) * 0.35); ad = Vector3(0, 0, 0)       # il fait signe
-			elif qui == "garance" and (plat >= 6.0 or tourne != null):                          # elle peint
-				bd = Vector3(-1.35 + 0.22 * sin(age * 2.6), 0.2 * sin(age * 1.9), -0.05); ad = Vector3(-0.45 + 0.2 * sin(age * 3.3), 0, 0); te = Vector3(0.05, 0, 0.12 * sin(age * 0.7))
-			o["brasG"].vers(bg, k); o["brasD"].vers(bd, k); o["avbrasG"].vers(ag, k); o["avbrasD"].vers(ad, k); o["tete"].vers(te, k)
-			o["torse"].vers(Vector3(0.015 * sin(age * 1.7), 0.04 * sin(age * 0.9), 0), k)
-			corps.vit(dt)
+		if fige and plat < 7.0 and absf(d.y) < 5.0 and not monde.occupe and not monde.histoire.scene: eveille()
+		if not fige: _vit(dt, d, plat, pres)
 		if pres and not monde.occupe and not monde.histoire.scene: monde.ui.invite(self)
 		if pres and monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
 			monde.histoire.parler(qui)
+
+	func _vit(dt: float, d: Vector3, plat: float, pres: bool) -> void:
+		var occupe: bool = plat < 3.4 and absf(d.y) < 2.0 or corps.parle > 0.0 or monde.histoire.scene or tourne != null or _t_surprise > 0.0 or _joie > 0.0
+		# la promenade
+		var marche := false
+		if tour_.size() > 1 and not occupe:
+			var but := Vector3(tour_[_i][0], global_position.y, tour_[_i][1])
+			var e := but - global_position
+			if e.length() < 0.15:
+				_pause -= dt
+				if _pause <= 0.0:
+					_i = (_i + 1) % tour_.size()
+					_pause = float(tour_[_i][2])
+			else:
+				marche = true
+				rotation.y = rotate_toward(rotation.y, atan2(e.x, e.z), 5.0 * dt)
+				if absf(angle_difference(rotation.y, atan2(e.x, e.z))) < 0.7:
+					var p := global_position + e.normalized() * minf(e.length(), float(fiche.get("vite", 1.25)) * dt)
+					var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 1.2, 1, [get_rid()]))
+					if not r.is_empty(): p.y = r.position.y
+					global_position = p
+		_marche = move_toward(_marche, 1.0 if marche else 0.0, dt * 4.0)
+		_pas += dt * (7.0 + 1.6 * float(fiche.get("vite", 1.25)))
+		if not marche:
+			var but := atan2(d.x, d.z) if plat < 6.0 and (pres or _salut > 0.0 or plat < 3.4) else (angle0 if tour_.is_empty() else rotation.y)
+			if monde.histoire.scene and corps.parle > 0.0 and tourne == null: but = atan2(d.x, d.z)
+			if qui == "garance" and plat < 6.0: but = atan2(d.x, d.z)
+			if tourne != null: but = tourne
+			rotation.y = rotate_toward(rotation.y, but, 3.5 * dt)
+		# il salue une fois quand on arrive, puis il retourne à son affaire
+		_salut = maxf(0.0, _salut - dt); _salue_quand = maxf(0.0, _salue_quand - dt)
+		if plat < 9.0 and not pres and _salue_quand <= 0.0 and not monde.histoire.scene and qui != "garance": _salut = 2.2; _salue_quand = 40.0
+		var o := corps.os
+		var k := 1.0 - exp(-9.0 * dt)
+		var bg := Vector3(-0.05, 0, 0.16 + 0.03 * sin(age * 1.7)); var bd := Vector3(-0.05, 0, -0.16 - 0.03 * sin(age * 1.7))
+		var ag := Vector3(-0.35, 0, 0); var ad := Vector3(-0.35, 0, 0)
+		var te := Vector3(0.02 * sin(age * 1.3), 0.10 * sin(age * 0.8), 0.05 * sin(age * 1.7))
+		var to := Vector3(0.015 * sin(age * 1.7), 0.04 * sin(age * 0.9), 0)
+		_dy = 0.0
+		var w := sin(_pas) * 0.55 * _marche
+		bg.x -= w; bd.x += w
+		match fiche.get("geste", ""):
+			"plateau", "accordeon":
+				bg = Vector3(-0.55, 0, 0.10); bd = Vector3(-0.55, 0, -0.10); ag = Vector3(-0.95, 0, -0.25); ad = Vector3(-0.95, 0, 0.25)
+				if fiche["geste"] == "accordeon":
+					var s := sin(age * 2.6)
+					bg.z += 0.16 * s; bd.z -= 0.16 * s
+					to.z = 0.07 * sin(age * 1.3); te.z = 0.12 * sin(age * 1.3)
+					if outil: outil.scale.x = 1.0 + 0.28 * s
+					if plat < 22.0 and fmod(age, 1.15) < dt: _note()
+				else: te.y = 0.2 * sin(age * 0.7)
+			"plumeau":
+				if not marche: bd = Vector3(-1.9 + 0.35 * sin(age * 7.0), 0, -0.25); ad = Vector3(-0.3, 0, 0); te.x = -0.15
+				else: bd = Vector3(-0.3, 0, -0.15); ad.x = -1.1
+			"canne":
+				bd = Vector3(-0.75 - (0.35 * maxf(0.0, sin(age * 9.0)) if fmod(age, 7.0) < 0.7 else 0.0), 0, -0.10); ad = Vector3(-0.55, 0, 0); bg = Vector3(-0.60, 0, 0.0); ag = Vector3(-0.9, 0, -0.45)
+			"arrose":
+				var p := smoothstep(0.0, 0.4, sin(age * 0.8))
+				bd = Vector3(-0.55 - 0.25 * p, 0, -0.12); ad = Vector3(-0.55, 0, 0)
+				if outil: outil.rotation.x = 1.0 + 0.55 * p
+				if p > 0.9 and plat < 25.0 and fmod(age, 0.12) < dt and outil: Formes.particules(monde.lieu, outil.global_transform * Vector3(0, -0.03, 0.42), Color("8fd0f0"), 2, 1.0, 0.05, 0.5)
+			"forge":
+				var c := fmod(age, 1.5)
+				var leve := smoothstep(0.0, 0.9, c) * (1.0 - smoothstep(0.95, 1.05, c))
+				bd = Vector3(-0.55 - 1.5 * leve, 0, -0.12); ad = Vector3(-0.5 - 0.5 * leve, 0, 0); to.x = 0.10 - 0.16 * leve; bg = Vector3(-0.35, 0, 0.25); ag.x = -0.7; k = 1.0 - exp(-22.0 * dt)
+				if c > 1.04 and _coup < 1.04 and plat < 25.0:
+					Formes.particules(monde.lieu, global_position + global_basis.z * 0.55 + Vector3.UP * 0.55, Color("ffb24a"), 5, 3.5, 0.06, 0.35)
+				_coup = c
+			"jongle":
+				var c := age * 5.0
+				bg = Vector3(-0.55 + 0.2 * sin(c), 0, 0.15); bd = Vector3(-0.55 - 0.2 * sin(c), 0, -0.15); ag.x = -0.95; ad.x = -0.95; te.x = -0.22
+				for i in balles.size():
+					var u := fposmod(age * 0.75 + i / 3.0, 1.0)
+					var sens := 1.0 if int(floor(age * 0.75 + i / 3.0)) % 2 == 0 else -1.0
+					balles[i].position = Vector3(lerpf(-0.26, 0.26, u) * sens, 0.62 + 1.35 * 4.0 * u * (1.0 - u) * 0.75, 0.36)
+			"coud": bd = Vector3(-0.85, 0, 0.12); ad = Vector3(-0.85 + 0.25 * absf(sin(age * 5.0)), 0, 0.15); bg = Vector3(-0.80, 0, -0.05); ag = Vector3(-0.8, 0, -0.35); te.x = 0.22
+			"joue":
+				if not marche: _dy = 0.16 * absf(sin(age * 6.0)); bg = Vector3(-0.2, 0, 1.2 + 0.4 * sin(age * 12.0)); bd = Vector3(-0.2, 0, -1.2 + 0.4 * sin(age * 12.0))
+			"lettre": bd = Vector3(-0.75, 0, 0.0); ad = Vector3(-0.85, 0, 0.1); te.x = 0.0 if marche else 0.24
+			"perche":
+				if marche: bd = Vector3(-0.25, 0, -0.18); ad.x = -0.75
+				else: bd = Vector3(-1.25 - 0.10 * sin(age * 2.0), 0, -0.10); ad = Vector3(-0.35, 0, 0); te.x = -0.32
+			"balaie":
+				var s := sin(age * 3.2)
+				bd = Vector3(-0.50, 0, 0.10); ad = Vector3(-0.50, 0, 0.1); bg = Vector3(-0.70, 0, -0.10); ag = Vector3(-0.7, 0, -0.5); to.y = 0.35 * s; te.y = -0.25 * s
+			"miettes":
+				var c := fmod(age, 3.2)
+				bg = Vector3(-0.45, 0, 0.05); ag = Vector3(-1.2, 0, -0.5)
+				bd = Vector3(-0.35 - 0.9 * smoothstep(0.0, 0.5, c) * (1.0 - smoothstep(0.7, 1.0, c)), 0, -0.35); ad = Vector3(-0.45, 0, 0); te.x = 0.16
+				if c > 0.6 and _coup < 0.6 and plat < 20.0 and not marche: Formes.particules(monde.lieu, global_position + global_basis.z * 0.5 + Vector3.UP * 0.8, Color("f6e2bf"), 5, 1.6, 0.045, 0.6)
+				_coup = c
+			"panier": bg = Vector3(-0.15 + w * 0.3, 0, 0.25); ag = Vector3(-1.25, 0, 0); bd.x -= 0.1
+		if _joie > 0.0:                          # il saute, bras en l'air, en regardant ses mains
+			_joie -= dt
+			_dy = 0.42 * absf(sin(_joie * 6.4))
+			bg = Vector3(-0.3, 0, 2.5 + 0.2 * sin(age * 14.0)); bd = Vector3(-0.3, 0, -2.5 - 0.2 * sin(age * 14.0)); ag = Vector3(-0.1, 0, 0); ad = ag; te.x = -0.2; k = 1.0 - exp(-16.0 * dt)
+			corps.mine("bouche", 0.8)
+			if _joie <= 0.0: corps.mine("bouche", 0.0); corps.mine("sourire", 0.9)
+		elif _t_surprise > 0.0:
+			_t_surprise -= dt
+			bg = Vector3(-1.5, 0, 0.7); bd = Vector3(-1.5, 0, -0.7); ag.x = -1.0; ad.x = -1.0; te.x = -0.25
+			corps.mine("humeur", -1.0); corps.mine("bouche", 1.0)
+		elif corps.parle > 0.0:
+			te.x = 0.08 * sin(age * 7.0)
+			if fiche.get("outil", "") not in ["plateau", "accordeon"]: bg = Vector3(-0.75 + 0.35 * sin(age * 5.0), 0, 0.25); ag.x = -1.1 + 0.3 * sin(age * 4.1)
+			if qui == "garance": bd = Vector3(-0.75 + 0.35 * sin(age * 5.0), 0, -0.25); ad.x = -1.1 + 0.3 * sin(age * 4.1)
+		elif _salut > 0.0 and fiche.get("outil", "") not in ["plateau", "accordeon"]:
+			bg = Vector3(0, 0, 2.6 - sin(age * 9.0) * 0.35); ag = Vector3.ZERO       # il fait signe
+		elif qui == "garance" and (plat >= 6.0 or tourne != null):                          # elle peint
+			bd = Vector3(-1.35 + 0.22 * sin(age * 2.6), 0.2 * sin(age * 1.9), -0.05); ad = Vector3(-0.45 + 0.2 * sin(age * 3.3), 0, 0); te = Vector3(0.05, 0, 0.12 * sin(age * 0.7))
+		o["brasG"].vers(bg, k); o["brasD"].vers(bd, k); o["avbrasG"].vers(ag, k); o["avbrasD"].vers(ad, k); o["tete"].vers(te, k)
+		o["torse"].vers(to, k)
+		o["cuisseG"].vers(Vector3(w, 0, 0), k); o["cuisseD"].vers(Vector3(-w, 0, 0), k)
+		if o.has("tibiaG"): o["tibiaG"].vers(Vector3(maxf(0.0, -w) * 0.9, 0, 0), k); o["tibiaD"].vers(Vector3(maxf(0.0, w) * 0.9, 0, 0), k)
+		corps.position.y = lerpf(corps.position.y, _dy + 0.035 * absf(cos(_pas)) * _marche, 1.0 - exp(-24.0 * dt))
+		corps.vit(dt)
+
+	func _note() -> void:                      # une note de musique s'envole
+		var n := Label3D.new()
+		n.text = ["♪", "♫"][randi() % 2]
+		n.font_size = 96; n.pixel_size = 0.0035; n.outline_size = 24
+		n.modulate = Color("8a63d2"); n.outline_modulate = Color("fff6e4")
+		n.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		monde.lieu.add_child(n)
+		n.global_position = global_position + Vector3(randf_range(-0.3, 0.3), 1.35, 0) + global_basis.z * 0.4
+		var tw := n.create_tween().set_parallel()
+		tw.tween_property(n, "position", n.position + Vector3(randf_range(-0.7, 0.7), 1.5, 0), 1.7)
+		tw.tween_property(n, "modulate:a", 0.0, 1.7).set_ease(Tween.EASE_IN)
+		tw.tween_property(n, "outline_modulate:a", 0.0, 1.7).set_ease(Tween.EASE_IN)
+		tw.chain().tween_callback(n.queue_free)
 
 # ---------------------------------------------------------------- les petits pantins qui jouent à cache-cache
 class Enfant extends Node3D:
