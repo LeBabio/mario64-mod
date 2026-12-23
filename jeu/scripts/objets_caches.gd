@@ -17,6 +17,8 @@ static func creer(o: Dictionary, monde) -> Node3D:
 const DONS := {
 	"avion": {"nom": "L'avion de papier", "touches": ["clic gauche en l'air, et garder", "X en l'air, et garder"], "quoi": "Plonge, puis garde le bouton : Plume se plie en avion et t'emporte très loin.",
 		"dit": [["plume", "Oh ! Un pliage de Garance ! Regarde : on rabat les ailes, on marque le pli..."], ["plume", "Je sais me plier en avion ! Plonge du bord de l'île, et garde le bouton. Je te porterai loin, très loin !"]]},
+	"biscuit": {"nom": "Le petit bonhomme en biscuit", "touches": ["tout le temps", "tout le temps"], "quoi": "Un point de vie de plus, pour toujours.", "vie": 1,
+		"dit": [["plume", "Un bonhomme en pain d'épices, avec un béret ! Garance l'a fait à ton image."], ["plume", "Mange-le. Si, si, il est là pour ça ! ...Alors ? Tu te sens plus costaud ?"]]},
 	"carte": {"nom": "La carte de Sienne", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Elle est presque blanche. Chaque point de vue (un petit cadre, un fanion rouge) en dessine un morceau.", "dit": []},
 	"loupe": {"nom": "La loupe de Safran", "touches": ["V : regarder par ses yeux.  R : viser", "clic du stick droit : regarder.  RB : viser"], "quoi": "Ce qui est caché brille quand on le regarde. Vise longtemps ce qui n'est pas encore dessiné.", "dit": []},
 }
@@ -70,8 +72,14 @@ class Appel extends StaticBody3D:
 		Formes.pose(self, Formes.tour([Vector2(0.0, 0.0), Vector2(1.7, 0.0), Vector2(1.62, 0.07), Vector2(1.08, 0.33), Vector2(0.96, 0.33), Vector2(0.96, 0.2), Vector2(0.0, 0.2)], 28), Formes.matiere(Color("8a5a38")))
 		dessus = Formes.noeud(self, Vector3(0, 0.2, 0))
 		Formes.pose(dessus, Formes.tour([Vector2(0.0, 0.0), Vector2(0.9, 0.0), Vector2(0.9, 0.14), Vector2(0.78, 0.22), Vector2(0.0, 0.24)], 28), Formes.matiere(Color("e8b13c")))
-		var blanc := Formes.matiere(Color("fffaf0"), 0.2, false)              # un petit nuage gravé dessus
-		for q in [[-0.28, 0.02, 0.17], [0.0, -0.08, 0.23], [0.28, 0.03, 0.17], [0.0, 0.10, 0.18]]: Formes.pose(dessus, Formes.cylindre(q[2], q[2], 0.03, 18), blanc, Vector3(q[0], 0.245, q[1]))
+		var feu: bool = o.get("motif", "") == "feu"                           # un petit nuage gravé dessus, ou une flamme
+		var blanc := Formes.matiere(Color("ff8a3c") if feu else Color("fffaf0"), 0.2, false)
+		if feu:
+			Formes.pose(dessus, Formes.cylindre(0.36, 0.36, 0.03, 20), blanc, Vector3(0, 0.245, 0.1))
+			Formes.pose(dessus, Formes.boite(Vector3(0.5, 0.03, 0.5)), blanc, Vector3(0, 0.244, -0.13), Vector3.ONE, Vector3(0, PI / 4, 0))
+			Formes.pose(dessus, Formes.cylindre(0.17, 0.17, 0.03, 16), Formes.matiere(Color("ffe08a"), 0.3, false), Vector3(0, 0.262, 0.16))
+		else:
+			for q in [[-0.28, 0.02, 0.17], [0.0, -0.08, 0.23], [0.28, 0.03, 0.17], [0.0, 0.10, 0.18]]: Formes.pose(dessus, Formes.cylindre(q[2], q[2], 0.03, 18), blanc, Vector3(q[0], 0.245, q[1]))
 		var c := CollisionShape3D.new()
 		var s := ConvexPolygonShape3D.new()                  # (le bord est en pente : on monte dessus en marchant)
 		var pts := PackedVector3Array()
@@ -86,7 +94,7 @@ class Appel extends StaticBody3D:
 	func frappe(genre: String, _h) -> void:
 		if genre != "pilon": return
 		t = float(o["duree"])
-		Jeu.son("cadeau", 1.5, 0.35); Jeu.son("nuage")
+		Jeu.son("cadeau", 1.5, 0.35); Jeu.son("chauffe" if o.get("motif", "") == "feu" else "nuage")
 		var l := get_tree().get_nodes_in_group("nuages").filter(func(n): return n.o.get("appel", "") == o["cle"])
 		for i in l.size(): l[i].viens(t, 0.12 * i)
 	func _physics_process(dt: float) -> void:
@@ -205,6 +213,19 @@ class Don extends Node3D:
 				a.material_override = Plume.papier()
 				a.scale = Vector3.ONE * 0.62
 				m.add_child(a)
+			"biscuit":                                    # un petit bonhomme, avec un béret en sucre
+				var pain := Formes.matiere(Color("c98238")); var sucre := Formes.matiere(Color("fffaf0"), 0.1, false); var beret := Formes.matiere(Color("d8432f"))
+				Formes.pose(m, Formes.boule(0.30, 18), pain, Vector3(0, 0.34, 0), Vector3(1, 1, 0.36))
+				Formes.pose(m, Formes.boule(0.33, 18), pain, Vector3(0, -0.12, 0), Vector3(0.86, 1, 0.36))
+				for q in [-1, 1]:
+					Formes.pose(m, Formes.gelule(0.115, 0.46), pain, Vector3(q * 0.33, 0.03, 0), Vector3(1, 1, 0.85), Vector3(0, 0, q * 1.05))
+					Formes.pose(m, Formes.gelule(0.125, 0.46), pain, Vector3(q * 0.17, -0.48, 0), Vector3(1, 1, 0.85), Vector3(0, 0, q * 0.25))
+					Formes.pose(m, Formes.boule(0.045, 8), sucre, Vector3(q * 0.11, 0.38, 0.105))
+					Formes.pose(m, Formes.gelule(0.022, 0.16), sucre, Vector3(q * 0.45, -0.03, 0.09), Vector3.ONE, Vector3(0, 0, q * -0.5))
+				for k in 5: Formes.pose(m, Formes.boule(0.024, 8), sucre, Vector3(-0.12 + 0.06 * k, 0.21 + 0.022 * absf(k - 2), 0.105))
+				for k in 2: Formes.pose(m, Formes.boule(0.05, 8), beret, Vector3(0, -0.02 - 0.17 * k, 0.12))
+				Formes.pose(m, Formes.boule(0.27, 16), beret, Vector3(0.05, 0.60, 0), Vector3(1.05, 0.36, 0.7), Vector3(0, 0, -0.22))
+				Formes.pose(m, Formes.boule(0.045, 8), beret, Vector3(0.08, 0.72, 0))
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.93, 0.7); l.light_energy = 1.6; l.omni_range = 5.0
 		m.add_child(l)

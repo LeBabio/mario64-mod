@@ -6,7 +6,7 @@ extends Node
 const ENCRE := Color("20182c")
 const ROUGE := Color("a82c1e")
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre (en chantier)"], ["maison_boulangerie", "Chez Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre (en chantier)"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
@@ -582,7 +582,7 @@ func _pars(n: String) -> void:
 	continuer()
 
 static func donne_eclats(n: int) -> void:             # des éclats, dans l'ordre des lieux, jusqu'à n
-	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles"]:
+	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine"]:
 		for e in eclats_de(q):
 			if Jeu.total_eclats() >= n: return
 			if e[1] in ["Les huit gouttes vermillon", "Les huit gouttes du livre"]: continue

@@ -73,6 +73,11 @@ SONS = {
     "copeaux": ("wooden toy popping apart into a puff of thin pencil shavings, light crisp paper-like burst", 0.8, 2, -17, 0.6),
     "carte": ("pencil sketching quickly on thick paper, several fast confident strokes", 1.6, 2, -19, 0.6),
     "vue": ("discovering a beautiful landscape, one gentle warm harp and glass chime swell", 2.2, 1, -17, 0.5),
+    "ping": ("old kitchen toaster popping up, springy metal clack and one small cheerful bell ding", 0.8, 2, -16, 0.6),
+    "gresille": ("something small touching a hot stove plate, quick sizzle and hiss", 0.7, 2, -17, 0.6),
+    "chauffe": ("electric stove plate heating up, soft rising hum with tiny metal ticks", 1.0, 1, -25, 0.6),
+    "bouilloire": ("cute old kettle starting to whistle, steam puffing, cheerful rising whistle", 2.2, 1, -20, 0.6),
+    "trappe": ("small wooden trapdoor opening, hinge creak and a soft wooden thump", 0.9, 1, -18, 0.6),
     "parle": ("one short cute mumbled syllable by a small wooden puppet, gibberish, friendly", 0.5, 6, -22, 0.4),
 }
 # ceux où il ne faut qu'une seule frappe : on garde la plus nette, au plus tant de secondes
@@ -90,6 +95,7 @@ AMBIANCES = {
     "a_reve": "dreamy night sky ambience, very soft slow airy pad like wind through clouds, faint distant glass chimes",
     "a_iles": "high in the sky among clouds, soft steady airy wind, very distant birds and a faint fluttering kite, calm ambience",
     "a_grandpays": "wide open countryside on a hill, soft steady breeze, distant sea far away, a few larks high in the sky, calm ambience",
+    "a_cuisine": "cozy big old kitchen at night, slow deep purring of a sleeping cat, wall clock far away, faint simmering pot, warm calm ambience",
     "a_dedans": "quiet museum hall interior, soft room tone, faint wooden creaks",
 }
 
@@ -98,6 +104,7 @@ MUSIQUES = {
     "m_grandpays": "instrumental, wide open world exploration theme, warm acoustic guitar and mandolin, hopeful flute and clarinet melody, light strings, gentle hand drums and shaker, feeling of leaving the village for a big adventure on foot, sunny, cozy storybook adventure game, 100 bpm, steady loop",
     "m_livre": "instrumental, playful storybook theme, toy piano and pizzicato strings, bassoon, paper-like light percussion, old fairy tale opening page by page, warm and slightly nostalgic, cozy storybook adventure game, 96 bpm, steady loop",
     "m_iles": "instrumental, light and airy, flute and kalimba melody, plucked ukulele, soft hand percussion, warm strings, feeling of flying a kite high above the clouds, happy and dreamy, cozy storybook adventure game, 104 bpm, steady loop",
+    "m_cuisine": "instrumental, tiny mouse tiptoeing in a giant kitchen, playful clarinet and pizzicato strings, spoon and glass percussion, accordion, whistling, cozy and mischievous, storybook adventure game, 108 bpm, steady loop",
     "m_coulisses": "instrumental, mysterious and playful backstage waltz, pizzicato strings, bass clarinet, celesta, soft brushes, curious tiptoe mood, cozy storybook adventure game, 92 bpm, steady loop",
     "m_reve": "instrumental, slow dreamy lullaby, music box and celesta melody, soft warm synth pads, gentle harp, floating among clouds at night, tender and slightly melancholic, cozy storybook adventure game, 72 bpm, steady loop",
 }

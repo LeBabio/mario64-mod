@@ -4,7 +4,7 @@ extends Node
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
 	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
-const TOTAL := 67                   # les éclats de tout le jeu
+const TOTAL := 69                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -70,6 +70,9 @@ func parler(qui: String) -> void:
 				Objets.jeter_gouttes(monde, h.global_position + Vector3.UP * 1.6, 5)
 			else:
 				await dit([["mimosa", "Les gouttes dont tu n'as pas besoin vont dans ton bocal. Et ce qu'il y a dans ton bocal, moi, ça m'intéresse !" if not Jeu.fait("boutique") else "Alors, qu'est-ce qui te ferait plaisir ?"]])
+				if Jeu.fait("boutique") and Jeu.fait("don_loupe") and not Jeu.fait("vu_cuisine") and not Jeu.fait("mimosa_cave"):
+					Jeu.faire("mimosa_cave")
+					await dit([["mimosa", "Au fait ! À la cave, sous la trappe de la boulangerie, il y a une toile que Garance m'a donnée. Contre une tarte aux fraises."], ["mimosa", "Elle est toute blanche. Je n'ai jamais osé lui dire que je ne voyais rien dessus !"]])
 				Jeu.faire("boutique")
 				if not Jeu.vite: monde.ui.ouvrir_boutique()
 		"miel": await _miel()
@@ -359,6 +362,7 @@ func cadeau(k: String) -> void:                      # un cadeau : on le montre 
 	Jeu.son("cadeau")
 	h.figer()
 	Formes.particules(monde.lieu, h.global_position + Vector3.UP * 2.0, Color("ffd84a"), 22, 5.0)
+	if d.has("vie"): Jeu.partie["cadeaux"]["vie"] = int(Jeu.partie["cadeaux"].get("vie", 0)) + 1; h.remplir(); Jeu.compte_change.emit()
 	await attend(1.8)
 	h.liberer()
 	if d["dit"].size(): await dit(d["dit"])

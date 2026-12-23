@@ -62,7 +62,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	Jeu.partie = Jeu.VIDE.duplicate(true)
 	if q.ends_with("+e"):
 		q = q.trim_suffix("+e")
-		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "grandpays"]: Jeu.partie["eclats"][n] = range(9)
+		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "grandpays", "cuisine"]: Jeu.partie["eclats"][n] = range(9)
 	var e := {"veille": ["accueil", "mission"], "gris": ["accueil", "mission", "nuit", "plume", "bourg"]}
 	for x in e["veille" if q == "veille" else "gris"]: Jeu.partie["etapes"][x] = 1
 	if q in ["jaune", "bleu", "tout"]: Jeu.partie["pigments"].append("jaune")
@@ -2750,6 +2750,106 @@ func g_iles() -> void:
 	await pose(I[6] + Vector3(0, 0.4, 2.0))
 	verifie("l'éclat du dernier pli", Jeu.a("eclats", "iles", 1))
 	await _courants("iles")
+
+func plonge_cache(c: Node3D, but: String) -> void:             # d'un saut, dans une toile cachée
+	var av := Vector3(sin(c.global_rotation.y), 0, cos(c.global_rotation.y))
+	await pose(c.global_position + av * 2.4 + Vector3.UP * 0.4, c.global_rotation.y + PI)
+	va(-av); await tape("saut", 14)
+	for i in 200: await images(1); if monde.nom == but: break
+	va(Vector3.ZERO); await images(70); await scene_finie()
+
+# la Cuisine géante : par la trappe de la boulangerie, puis tout le parcours, comme un joueur
+func g_cuisine() -> void:
+	await lieu("maison_boulangerie", "jaune"); Jeu.faire("mimosa"); Jeu.faire("don_loupe")
+	var tr: Node3D
+	for x in monde.lieu.get_children(): if x is ObjetsT.Trappe: tr = x
+	await pose(tr.global_position + Vector3(-0.6, 0.3, -0.9)); await images(12); await tape("parler")
+	for i in 260: await images(1); if monde.nom == "maison_cave" and not monde.occupe: break
+	verifie("la trappe de la boulangerie mène à la cave", monde.nom == "maison_cave" and h.controle, monde.nom)
+	var c: ObjetsK.Cache = get_tree().get_nodes_in_group("caches")[0]
+	await pose(Vector3(0.4, 0.2, 2.2)); monde.cam.changer_vue(true); await images(5); regarde(c.centre()); await images(8)
+	Input.action_press("recentrer"); await images(100); Input.action_release("recentrer")
+	verifie("à la loupe, la cuisine se dessine", Jeu.fait("vu_cuisine"))
+	monde.cam.changer_vue(false); await images(60)
+	await plonge_cache(c, "cuisine")
+	verifie("on arrive sur le carrelage", monde.nom == "cuisine" and h.etat == Heros.E.SOL and h.global_position.y > -0.1 and h.global_position.y < 0.3, h.global_position)
+	sans_ennemis()
+	# les tiroirs
+	var t := chemin("tiroirs")
+	await pose(t[0] + Vector3(1.0, -1.3, 4.2))
+	verifie("de tiroir en tiroir jusqu'au plan de travail", await suit("tiroirs", t) and h.global_position.y > 8.3, h.global_position)
+	# le grille-pain
+	var g: Node3D = get_tree().get_nodes_in_group("grillepains")[0]
+	await pose(Vector3(-13.0, 8.7, -10.3)); await cours(Vector3(-13.0, 0, -11.0), 60, 0.4)
+	await cours(chemin("beurre")[0] + Vector3(3.0, 0, 0.6), 10, 0.4)
+	await pose(chemin("beurre")[0] + Vector3(2.6, -1.3, 0.0))
+	verifie("sur le beurre", await saute_vers(chemin("beurre")[0]) and h.global_position.y > 9.9, h.global_position)
+	await saute_vers(g.global_position + Vector3(1.0, 2.9, 0)); va(Vector3.ZERO)
+	verifie("puis sur le grille-pain", h.global_position.y > 11.2, h.global_position)
+	var e := chemin("etagere")
+	await cours(Vector3(g.global_position.x, 0, g.global_position.z), 80, 0.4); va(Vector3.ZERO)
+	await attend(func(): return h.vy > 12.0, 400)
+	var haut := 0.0
+	for i in 200:
+		haut = maxf(haut, h.global_position.y)
+		if h.global_position.y > 16.5: vers(e[0], 1.0 if Vector2(e[0].x - h.global_position.x, e[0].z - h.global_position.z).length() > 0.7 else 0.0)
+		await images(1)
+		if h.etat == Heros.E.SOL and i > 10: break
+	va(Vector3.ZERO)
+	verifie("ping ! jusqu'à l'étagère", h.global_position.y > 17.4, [h.global_position, haut])
+	await cours(e[1], 120, 0.5)
+	verifie("d'une planche à l'autre, puis de boîte en boîte", await suit("etagere", e.slice(2)), h.global_position)
+	verifie("dans le bocal", h.global_position.distance_to(e[5]) < 1.4, h.global_position)
+	await tape("saut", 14); await images(460)
+	verifie("l'éclat du bocal à biscuits", Jeu.a("eclats", "cuisine", 0))
+	await images(60)
+	await saute_vers(e[4]); va(Vector3.ZERO)
+	verifie("et on ressort du bocal", h.global_position.y > 20.4 and h.global_position.x > -23.9, h.global_position)
+	# les plaques
+	var pl := get_tree().get_nodes_in_group("plaques")
+	await pose(pl[0].global_position + Vector3(0, 0.3, 0)); await attend(func(): return pl[0].phase() == 2, 500); await images(12)
+	verifie("une plaque rouge, ça brûle", h.vie < h.vie_pleine(), h.vie)
+	var v0 := Vector3(-3.6, 8.5, -11.8)
+	await pose(v0 + Vector3.UP * 0.7); await images(30)
+	verifie("pas de vapeur avant le bouton", monde.poussee_a(Vector3(12.2, 12, -11.9)) < 0.1)
+	await pilon()
+	var p := chemin("plaques")
+	await cours(p[0], 200, 0.4); va(Vector3.ZERO)
+	for i in 3:
+		await attend(func(): return pl[i].phase() == 0 and fmod(pl[i].age, pl[i].duree) < 1.0, 500)
+		await cours(p[i + 1], 200, 0.35); va(Vector3.ZERO)
+	verifie("les trois plaques, sans se brûler", h.vie == h.vie_pleine() and h.global_position.x > 11.0, [h.vie, h.global_position])
+	verifie("la vapeur souffle encore", monde.poussee_a(Vector3(12.2, 12, -11.9)) > 1.0)
+	await cours(Vector3(12.2, 0, -11.9), 100, 0.4); va(Vector3.ZERO)
+	await attend(func(): return h.global_position.y > 19.2, 400)
+	var ho := chemin("hotte")
+	await cours(ho[0], 200, 0.5); va(Vector3.ZERO); await au_sol()
+	verifie("la vapeur porte jusqu'à la hotte", h.global_position.y > 18.0, h.global_position)
+	await cours(ho[1], 200, 0.4); va(Vector3.ZERO); await images(8); await tape("saut", 14); await images(460)
+	verifie("l'éclat de la hotte", Jeu.a("eclats", "cuisine", 1))
+	verifie("et la bouilloire chante pour toujours", monde.poussee_a(Vector3(12.2, 12, -11.9)) > 1.0)
+	# le plateau pendu, le gâteau
+	var q := chemin("plateau")
+	var bal: Node3D = monde.lieu.get_node("plateau")
+	await pose(q[0] + Vector3.UP * 0.3, PI / 2)
+	var ou := func() -> Vector3: return bal.to_global(Vector3(0, -14.8, 0))
+	await attend(func(): return ou.call().x < 16.1, 900)
+	await saute_vers(ou.call()); va(Vector3.ZERO)
+	verifie("sur le plateau qui se balance", h.global_position.distance_to(ou.call()) < 1.8, [h.global_position, ou.call()])
+	await images(20)
+	await attend(func(): return ou.call().x > 20.0, 700)
+	verifie("et il nous porte", h.global_position.distance_to(ou.call()) < 1.8, [h.global_position, ou.call()])
+	await saute_vers(q[2]); va(Vector3.ZERO)
+	verifie("jusqu'à la nappe", h.global_position.x > 21.8 and h.global_position.y > 8.3, h.global_position)
+	verifie("le gâteau, étage par étage", await suit("gateau", chemin("gateau")), h.global_position)
+	var vie0: int = h.vie_pleine()
+	await cours(Vector3(28.0 - 1.0, 0, -9.6), 60, 0.3); va(Vector3.ZERO); await scene_finie(900)
+	verifie("le petit bonhomme donne un point de vie", h.vie_pleine() == vie0 + 1 and Jeu.fait("don_biscuit"), h.vie_pleine())
+	# la sortie
+	await toile_vers("maison_cave")
+	await lieu("cuisine", "jaune"); sans_ennemis()
+	await pose(Vector3(-17.2, 8.8, -13.4)); await images(40)
+	verifie("sans le bleu, l'évier est du papier", h.global_position.y > 7.6, h.global_position)
 
 # courir du centre d'une île, plonger au bord, et garder le bouton
 func avion_vers(a: Vector3, b: Vector3) -> void:

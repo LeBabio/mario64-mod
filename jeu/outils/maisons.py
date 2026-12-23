@@ -388,8 +388,8 @@ class Salle:
         self.pose(suspension(y, c), x, z, 0, H)
         self.ob("lumiere", x, z, H - y - 0.5, couleur="ffd9a0", portee=8.0, force=2.2)
 
-    def fini(self, titre):
-        ecrire(self.nom, self.P, self.S, dict(titre=titre, arrivee=[0.0, 0.2, Z - 1.5, 180], musique="bourg", objets=self.O, carte=[-A - 0.5, -A - 0.5, A + 0.5, A + 0.5], chemins=self.CH, poupee=True), mobiles=self.mobiles, fins=self.fins)
+    def fini(self, titre, **plus):
+        ecrire(self.nom, self.P, self.S, dict(plus, titre=titre, arrivee=[0.0, 0.2, Z - 1.5, 180], musique="bourg", objets=self.O, carte=[-A - 0.5, -A - 0.5, A + 0.5, A + 0.5], chemins=self.CH, poupee=True), mobiles=self.mobiles, fins=self.fins)
 
 
 def fenetres(s, *L, volet="4f8f86"):
@@ -426,7 +426,45 @@ def boulangerie():
     s.ob("croquis", 0.0, -4.78, 3.2, id=0)
     for x in (0.9, 2.6):
         s.ob("goutte", x, -0.9 if x < 2 else -4.75, 1.7 if x < 2 else 2.4)
-    s.fini("La boulangerie de Mimosa")
+    s.ob("trappe", 3.3, 3.1, vers="maison_cave")                  # la cave, sous la boulangerie
+    s.fini("La boulangerie de Mimosa", arrivees={"maison_cave": [2.0, 0.2, 2.6, 180]})
+
+
+def rayonnage(l=3.0, graine=0):
+    """Des planches et des pots de confiture."""
+    g = np.random.default_rng(graine)
+    P = [P_("bois", SOMBRE, unir(*[boite((0, y, 0.3), (l / 2, 0.045, 0.3), 0.02) for y in (0.5, 1.25, 2.0)], *[boudin((x, 0, z), (x, 2.3, z), 0.06) for x in (-l / 2 + 0.1, l / 2 - 0.1) for z in (0.08, 0.52)]), (-l / 2 - 0.1, -0.1, -0.1), (l / 2 + 0.1, 2.5, 0.75), 0.06, 700)]
+    for y in (0.545, 1.295, 2.045):
+        for x in np.arange(-l / 2 + 0.3, l / 2 - 0.2, 0.34):
+            if g.random() < 0.8:
+                c = ("c4384a", "e08a2c", "7a3f8f", "8fae4a")[g.integers(4)]
+                h = g.uniform(0.26, 0.36)
+                P.append(P_("uni", c, tour([(0, 0.12), (h, 0.12)], (x, y, 0.3)), (x - 0.2, y - 0.05, 0.1), (x + 0.2, y + h + 0.05, 0.5), 0.05, 60))
+                P.append(P_("crepi", ("f7ecd6", "e98a7c", "9cc4dc")[g.integers(3)], tour([(h - 0.02, 0.15), (h + 0.05, 0.12)], (x, y, 0.3)), (x - 0.25, y + h - 0.1, 0.05), (x + 0.25, y + h + 0.12, 0.55), 0.05, 60))
+    return P, [pave(None, (-l / 2, -0.1, 0), (l / 2, 2.3, 0.6))]
+
+
+def cave():
+    """La cave de Mimosa : des tonneaux, des confitures, et une toile toute blanche."""
+    s = Salle("cave", "cbb79a", "a88f78", plinthe="6a5548", sol=("a89684", "9c8a78"))
+    s.O[0]["vers"] = "maison_boulangerie"
+    s.pose(rayonnage(3.0, 1), -A + 0.1, 1.4, 90)
+    s.pose(rayonnage(3.0, 2), -A + 0.1, -2.2, 90)
+    for (x, z, a, k) in ((4.9, -3.2, 0, 1.5), (5.3, -1.7, 40, 1.5), (3.9, -4.1, 80, 1.5), (5.2, -2.6, 10, 1.1)):
+        t = tonneau()
+        y = 1.5 * 0.9 if k < 1.4 else 0.0
+        s.pose(([p.place(e=k) for p in t[0]], [(v * k, n, f) for (v, n, f) in t[1]]), x, z, a, y)
+    for (x, z, a) in ((5.2, 1.0, 0), (5.3, 2.0, 50), (4.4, 1.5, 100), (-4.6, 3.9, 20)):
+        s.pose(sac(graine=1), x, z, a)
+    s.pose(escabeau(3, 0.9, 0.4), 3.4, 3.9, 180)
+    s.lampe(0.0, 0.6, 1.2, "d9b25e")
+    s.ob("lumiere", 0.0, -1.6, 2.6, couleur="ffd9a0", portee=7.0, force=1.8)
+    s.ob("cache", 0.0, -3.5, vers="cuisine", titre="La Cuisine géante", angle=0)
+    s.ob("caisse", 2.6, -4.2)
+    s.ob("curieux", -5.2, 1.4, 0.6, texte=["Des confitures. « Fraise », « Orange », « Mûre »... et un pot sans étiquette, tout au fond.", "« Ne pas ouvrir, G. » Ça sent la térébenthine. Ce n'est pas de la confiture."])
+    for (x, z, y) in ((3.4, 3.6, 1.9), (5.2, -2.6, 3.0), (-2.6, 2.2, 0.7), (2.4, 0.0, 0.7)):
+        s.ob("goutte", x, z, y)
+    s.fini("La cave de Mimosa", arrivees={"cuisine": [0.0, 0.2, -1.0, 0]})
 
 
 def enfants():
@@ -585,7 +623,7 @@ def envers():
     s.fini("Une maison sans nom")
 
 
-FAIRE = dict(boulangerie=boulangerie, enfants=enfants, pecheur=pecheur, tailleur=tailleur, biblio=biblio, envers=envers)
+FAIRE = dict(boulangerie=boulangerie, cave=cave, enfants=enfants, pecheur=pecheur, tailleur=tailleur, biblio=biblio, envers=envers)
 if __name__ == "__main__":
     L = [x for x in sys.argv[1:] if x in FAIRE] or list(FAIRE)
     with ProcessPoolExecutor(4) as ex:
