@@ -59,7 +59,7 @@ def image(src, large, cle=None, haut=None, clair=1.0, carre=None, fond=(251, 243
         p.paste(im, mask=im.split()[3])
         if clair != 1.0:
             p = ImageEnhance.Brightness(p).enhance(clair)
-        p.save(f, quality=84 if large > 400 else 80, optimize=True)
+        p.save(f, quality=78 if large > 400 else 76, optimize=True)
     return "pdf/" + os.path.basename(f)
 
 
@@ -473,7 +473,7 @@ def savoir(n, o):
         return cite(D["croquis"][int(o["id"])][1]) + q
     if g == "trouvaille":
         s = cite(D["lettres"][int(o["id"])]) if o["quete"] == "basile" and int(o["id"]) < len(D["lettres"]) else dict(prune="Se voit seulement avec le violet en main.", azur="Sous l'eau : plonger, et passer dessus.",
-            olive="Perché en hauteur : monter jusqu'à lui.", sienne="Un point de vue : s'y tenir un moment.").get(o["quete"], "")
+            olive="Parler d'abord à Olive ; puis monter jusqu'à lui.", sienne="Un point de vue : s'y tenir un moment.").get(o["quete"], "")
         return s + q
     if g == "don":
         return e(D["dons"][o["don"]]["quoi"]) + q

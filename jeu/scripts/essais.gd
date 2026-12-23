@@ -2204,6 +2204,13 @@ func demo(partie: String) -> void:
 		"d4": await demo_d4()
 		"d5": await demo_d5()
 		"d6": await demo_d6()
+		"r1": await demo_r1()
+		"r2": await demo_r2()
+		"r3": await demo_r3()
+		"r4": await demo_r4()
+		"r5": await demo_r5()
+		"r6": await demo_r6()
+		"r7": await demo_r7()
 		"s2": await demo_s2()
 		"s3": await demo_s3()
 		"s4": await demo_s4()
@@ -5381,19 +5388,31 @@ func g_reflet_g() -> void:                                # l'entrée : tout au 
 func _reflet_film(cote: int) -> void:
 	await _reflet(cote); await pret_a_filmer(); sans_ennemis()
 func demo_r1() -> void:                                  # l'entrée : au fond du lac, une toile blanche
-	await lieu("vallee", "bleu"); await pret_a_filmer(); sans_ennemis(); Jeu.faire("don_loupe"); Jeu.faire("vu_reflet"); monde.charger("vallee"); await images(5); sans_ennemis()
+	await lieu("vallee", "bleu"); await pret_a_filmer(); sans_ennemis(); Jeu.faire("don_loupe")
 	var c: ObjetsK.Cache = get_tree().get_nodes_in_group("caches")[0]
-	_place(c.global_position + Vector3(3.0, 9.0, 13.0), PI, 0.2, -0.3); h.etat = Heros.E.NAGE
-	dit_en_haut("Tout au fond du lac de la Vallée, une toile. Il faut savoir nager, et la loupe de Safran.")
-	for k in 420:
+	_place(c.global_position + Vector3(3.0, 8.0, 12.0), PI, 0.2, -0.3); h.etat = Heros.E.NAGE
+	dit_en_haut("Tout au fond du lac de la Vallée, une toile blanche."); Input.action_press("bas")
+	for k in 260:
+		var d: Vector3 = c.global_position + Vector3(2.2, 1.0, 5.4) - h.global_position
+		va((d * Vector3(0.5, 0, 0.5)).limit_length(1.0))
+		if d.y > -0.3: Input.action_release("bas")
+		await images(1)
+		if d.length() < 1.2: break
+	Input.action_release("bas"); va(Vector3.ZERO); await images(20)
+	dit_en_haut("Avec la loupe de Safran, son dessin revient.")
+	Input.action_press("bas"); monde.cam.changer_vue(true); await images(16)
+	for k in 110: regarde(c.centre()); await images(1); if Jeu.fait("vu_reflet"): break
+	for k in 30: regarde(c.centre()); await images(1)
+	Input.action_release("bas"); monde.cam.changer_vue(false); await images(20)
+	for k in 160:
 		var d: Vector3 = c.centre() - Vector3.UP * 0.75 - h.global_position
 		va((d * Vector3(1, 0, 1)).limit_length(1.0))
-		if d.y > 0.2: Input.action_press("saut"); Input.action_release("bas")
-		else: Input.action_release("saut"); Input.action_press("bas") if d.y < -0.4 else Input.action_release("bas")
+		if d.y > 0.2: Input.action_press("saut")
+		else: Input.action_release("saut")
 		await images(1)
 		if monde.nom == "reflet" or monde.occupe: break
-	Input.action_release("saut"); Input.action_release("bas"); va(Vector3.ZERO)
-	for k in 300: await images(1); if monde.nom == "reflet": break
+	Input.action_release("saut"); va(Vector3.ZERO)
+	for k in 200: await images(1); if monde.nom == "reflet": break
 	await images(150)
 func demo_r2() -> void:                                  # l'eau porte ; on saute, et on passe
 	await _reflet_film(0); _place(Vector3(12, 0.1, 36), PI, 0.0, -0.22)
@@ -5421,8 +5440,8 @@ func demo_r5() -> void:                                  # les deux cloches : mi
 	for k in 60: vers(Vector3(0, 21, -58)); await images(1); if Jeu.fait("midi"): break
 	va(Vector3.ZERO); monde.ui.auto = 1.6; await images(30); await fin_scene(); await images(60)
 func demo_r6() -> void:                                  # le ricochet, dans la Vallée
-	await lieu("vallee", "tout+e"); await pret_a_filmer(); sans_ennemis(); Jeu.faire("don_ricochet"); _place(Vector3(-15, 1.0, 34.0), PI, 0.35, -0.16)
-	dit_en_haut("Le cadeau : sur tous les lacs, un saut en longueur rebondit."); await images(20); await cours(Vector3(-15, 1, 27.0), 100, 1.0)
+	await lieu("vallee", "tout"); await pret_a_filmer(); sans_ennemis(); Jeu.faire("don_ricochet"); _place(Vector3(-15, 1.7, 36.0), PI, 0.35, -0.2)
+	dit_en_haut("Le cadeau : sur tous les lacs, un saut en longueur rebondit."); await images(30); await cours(Vector3(-15, 1, 28.0), 100, 1.0)
 	h.v = 10.0; h.vh = Vector3(0, 0, -10.0); h.vy = 9.4; h.etat = Heros.E.AIR; h.figure = "long"; va(Vector3(0, 0, -1))
 	for k in 260: await images(1); if h.etat == Heros.E.NAGE: break
 	va(Vector3.ZERO); await images(50)
