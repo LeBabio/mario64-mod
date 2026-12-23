@@ -192,6 +192,7 @@ func effacer(p: Vector3, rayon: float) -> void:
 
 # la couleur peinte à cet endroit ("" : rien)
 func ici(p: Vector3) -> String:
+	if Duel.en_cours: return Duel.en_cours.ici(p)              # (sur les pavés du duel)
 	if cadre.size.x <= 0.0: return ""
 	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
 	if g.x < 0 or g.y < 0 or g.x >= G or g.y >= G: return ""

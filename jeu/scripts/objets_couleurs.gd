@@ -81,10 +81,12 @@ class Etincelle extends Node3D:
 		for o in get_tree().get_nodes_in_group("peignables"):
 			if o.couleur in ["rouge", "jaune", "orange"] and o.touche(b): o.peint_en(o.couleur, b); _eclate(); return
 		for t in get_tree().get_nodes_in_group("frappable"):
+			if t is Duel and t.mode == "joue" and t.centre().distance_to(b) < 0.9: t.frappe("etincelle", monde.heros); _eclate(); return
 			if t is Objets.Tache and t.global_position.distance_to(b) < 0.9: t.frappe("etincelle", monde.heros); _eclate(); return
 		if age > 2.2 or not monde.heros._rayon(a, b).is_empty(): _eclate(); return
 		global_position = b
 	func _eclate() -> void:
+		if Duel.en_cours: Duel.en_cours.colorie(global_position, "orange", 1.7)
 		Formes.particules(monde.lieu, global_position, Color("ff9a3a"), 22, 6.0, 0.12)
 		Jeu.son("feu", 1.3, 0.6)
 		queue_free()

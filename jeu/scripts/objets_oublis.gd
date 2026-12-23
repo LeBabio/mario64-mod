@@ -339,6 +339,7 @@ class Libre extends Node3D:
 	var saute := Vector3.ZERO
 	var age := 0.0
 	var m: Node3D
+	var nacre: ShaderMaterial
 	var _partie: Dictionary = Jeu.partie
 	func _init(w) -> void: monde = w
 	func _ready() -> void:
@@ -347,10 +348,12 @@ class Libre extends Node3D:
 		var p := Formes.matiere(Color("fff4ee"), 0.4); p.set_shader_parameter("vivant", 1.0); p.set_shader_parameter("brillant", 1.0)
 		var o := Formes.matiere(Color("ffe08a"), 0.4); o.set_shader_parameter("vivant", 1.0)
 		Formes.pose(m, Formes.boule(0.27, 20), p)
+		nacre = p
 		Formes.pose(m, Seche._anneau(0.41), o, Vector3.ZERO, Vector3.ONE, Vector3(0.6, 0, 0.3))
 	func _physics_process(dt: float) -> void:
 		age += dt
 		m.rotation.y += dt * 1.8
+		nacre.set_shader_parameter("teinte", Color.from_hsv(fmod(age * 0.12, 1.0), 0.26, 1.0))      # nacrée : toutes les couleurs passent dessus
 		if saute != Vector3.ZERO:
 			saute.y -= 22.0 * dt
 			var b := global_position + saute * dt

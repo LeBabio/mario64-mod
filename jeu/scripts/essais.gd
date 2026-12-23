@@ -2152,6 +2152,7 @@ func demo(partie: String) -> void:
 		"o2": await demo_seches()
 		"o3": await demo_stylo()
 		"o4": await demo_pinceaux()
+		"o5": await demo_duel()
 		"1":                                          # la veille, puis la Nuit Blanche
 			Jeu.partie = Jeu.VIDE.duplicate(true)
 			monde.charger("jardin")
@@ -2270,6 +2271,27 @@ func demo_seches() -> void:                             # trois gouttes sèches 
 				var l := get_tree().get_nodes_in_group("perles_libres")
 				if l.size(): await cours(l[0].global_position, 90, 0.4)
 			va(Vector3.ZERO); await images(40)
+func demo_duel() -> void:                               # Fusain dans la Mine : l'arène, une boucle, un coup de pinceau, la fin
+	etat("rouge"); for x in ["fusain1", "duel_vu", "duel_parle", "duel_aide", "ici_mine"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("mine"); await pret_a_filmer(); sans_ennemis()
+	var f: Duel = get_tree().get_nodes_in_group("rival")[-1]
+	h.couleur = "bleu"; seed(4)
+	dit_en_haut("Fusain, dans la Mine : celui qui a le plus de pavés gagne la manche.")
+	f.pose_arene(); f.commence()
+	await attend(func(): return f.mode == "joue", 400)
+	await _joue_un_peu(f, 330)
+	dit_en_haut("Fais le tour d'un trou : il se remplit tout seul.")
+	var tour := []
+	for k in [Vector2i(-4, 1), Vector2i(-2, -1), Vector2i(0, -2), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 3), Vector2i(-3, 3), Vector2i(-4, 2), Vector2i(-4, 1)]: tour.append(f.paves[f.index[k]].global_position)
+	for p in tour: await cours(p, 50, 0.5)
+	dit_en_haut("Un coup de pinceau : il voit des étoiles, et la couleur éclabousse.")
+	for i in 200:
+		if f.fier <= 0.0 and f.etat == Heros.E.SOL and f.global_position.distance_to(h.global_position) < 1.8: await tape("coup", 2); if f.sonne > 0.0: break
+		vers(f.global_position); await images(1)
+	va(Vector3.ZERO); await images(50)
+	f.reste = minf(f.reste, 6.0)
+	await _joue_un_peu(f, 420); Input.action_release("peindre"); va(Vector3.ZERO)
+	await images(150)
 func demo_stylo() -> void:                              # le stylo en relief : un pont, puis un escalier
 	etat("tout"); for x in ["ici_vallee"]: Jeu.partie["etapes"][x] = 1
 	Pinceaux.trouve("stylo"); Jeu.triche["peinture"] = true
@@ -2834,6 +2856,14 @@ func captures(args: Array) -> void:
 			await lieu("livre", "livre3"); sans_ennemis()
 			for i in 5: Jeu.faire("case_livre_%d" % i)
 			monde.charger("livre"); await images(8); sans_ennemis(); _oeil(Vector3(-15, 13, -76), Vector3(1, 3.5, -93)); await images(6),
+		"duel_a": func(): var f := await _duel_vue(false); await pose(f.place + Vector3(0.4, 0.3, 2.2), PI); monde.histoire.fusain_duel(f); await images(70),
+		"duel_b": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 500),
+		"duel_c": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 330); Input.action_release("peindre"); f.bond = 0.0; f._bondit(); await images(26),
+		"duel_d": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 300); Input.action_release("peindre"); va(Vector3.ZERO); f.fier = 0.0; await attend(func(): return f.etat == Heros.E.SOL, 100); h.placer(f.global_position + Vector3(1.0, 0.1, 0.9), -2.3); f.frappe("coup", h); await images(16),
+		"duel_r0": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 240); monde.cam.lacet = 1.570000; await images(3),
+		"duel_r1": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 300); monde.cam.lacet = 3.140000; await images(3),
+		"duel_r2": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 360); monde.cam.lacet = -1.570000; await images(3),
+		"duel_e": func(): etat("rouge"); var f := await _duel_vue(false); await pose(f.place + Vector3(0.4, 0.3, 2.2), PI); Jeu.reponse = 0; monde.histoire.fusain_duel_gagne(f); await attend(func(): return Pinceaux.a("fusain"), 900); await images(60),
 		"fusain_a": func(): await _fusain_vue(0, 0); await images(30),
 		"fusain_b": func(): await _fusain_vue(0, 0); monde.histoire.fusain(get_tree().get_nodes_in_group("rival")[-1]); await images(70),
 		"fusain_c": func(): await _fusain_vue(9, 11); await images(26),
@@ -3609,6 +3639,21 @@ func g_punaise() -> void:
 	await pose(p.global_position + Vector3(0, 0.1, 1.3), PI); await tape("coup"); await images(10)
 	verifie("deux coups, et elle éclate", not is_instance_valid(p) or p.is_queued_for_deletion())
 
+func _duel_vue(joue: bool) -> Duel:
+	await lieu("mine", "rouge"); Jeu.faire("fusain1"); Jeu.faire("duel_vu"); monde.charger("mine"); await images(8); sans_ennemis()
+	var f: Duel = get_tree().get_nodes_in_group("rival")[-1]
+	h.couleur = "bleu"
+	if joue: f.pose_arene(); f.commence(); await attend(func(): return f.mode == "joue", 400)
+	return f
+func _joue_un_peu(f: Duel, n: int) -> void:           # quelques secondes de jeu, sans attendre la fin de la manche
+	var but := -1
+	Input.action_press("peindre")
+	for i in n:
+		if but < 0 or f.paves[but].a_qui() == 0:
+			but = -1
+			for j in f.paves.size(): if f.paves[j].a_qui() != 0 and (but < 0 or f.paves[j].global_position.distance_to(h.global_position) < f.paves[but].global_position.distance_to(h.global_position)): but = j
+		if but >= 0: vers(f.paves[but].global_position)
+		await images(1)
 func _fusain_vue(k: int, i: int) -> void:          # pour les images : Ocre au point k, Fusain au point i
 	await lieu("bourg", "bleu"); for x in ["chapitre1", "porte_nord", "fusain_vu"]: Jeu.faire(x)
 	if get_tree().get_nodes_in_group("rival").is_empty(): monde.poser_genre("fusain")
@@ -3626,6 +3671,83 @@ func _fusain_vue(k: int, i: int) -> void:          # pour les images : Ocre au p
 	h.remplir(); await images(8)
 
 # la course de Fusain : on le suit pour de vrai, planche après planche
+# un Ocre qui joue : il va colorier le pavé le plus proche, et tape Fusain quand il passe à portée
+func _joue_duel(f: Duel, fort := true, moyen := false) -> void:      # moyen : il court moins droit, il hésite, il ne tape pas
+	h.couleur = "bleu" if not moyen else "rouge"
+	var but := -1; var dep := 0
+	while is_instance_valid(f) and f.mode == "joue":
+		Input.action_press("peindre") if fort else Input.action_release("peindre")
+		if but < 0 or f.paves[but].a_qui() == 0 or dep > 70:
+			but = -1; dep = 0
+			for i in f.paves.size(): if f.paves[i].a_qui() != 0 and (but < 0 or f.paves[i].global_position.distance_to(h.global_position) < f.paves[but].global_position.distance_to(h.global_position)): but = i
+		dep += 1
+		if moyen and Engine.get_physics_frames() % 90 < 14: va(Vector3.ZERO)
+		elif fort and but >= 0: vers(f.paves[but].global_position + (Vector3(sin(dep * 0.13), 0, cos(dep * 0.17)) * 1.2 if moyen else Vector3.ZERO))
+		else: va(Vector3.ZERO)
+		if fort and not moyen and f.fier <= 0.0 and f.global_position.distance_to(h.global_position) < 1.9 and f.etat == Heros.E.SOL:
+			va((f.global_position - h.global_position).normalized() * 0.4); await images(2); await tape("coup", 2)
+		await images(1)
+	Input.action_release("peindre"); va(Vector3.ZERO)
+func g_duel_mesure() -> void: await _mesure_duel(false)      # qui gagne, et de combien ? (réglage de la difficulté)
+func g_duel_mesure2() -> void: await _mesure_duel(true)
+func _mesure_duel(moyen: bool) -> void:
+	for tour in 1:
+		for m in 3:
+			await lieu("mine", "rouge"); Jeu.faire("fusain1"); monde.charger("mine"); await images(8); sans_ennemis()
+			var f: Duel = get_tree().get_nodes_in_group("rival")[-1]
+			seed(m * 7 + 1)
+			f.pose_arene(); f.commence(); f.manche = m
+			await attend(func(): return f.mode == "joue", 400)
+			await _joue_duel(f, true, moyen)
+			print("      mesure ", "moyen" if moyen else "bon", ", manche ", m + 1, " : ", f.combien)
+			await images(5)
+func g_duel() -> void:
+	await lieu("mine", "rouge"); Jeu.faire("fusain1"); monde.charger("mine"); await images(8); sans_ennemis()
+	var l := get_tree().get_nodes_in_group("rival")
+	verifie("Fusain attend au bord du gouffre", l.size() == 1 and l[0] is Duel)
+	if l.is_empty(): return
+	var f: Duel = l[0]
+	await pose(f.place + Vector3(0, 0.3, 2.0), PI); await images(20)
+	Jeu.reponse = 1; await tape("parler"); await scene_finie()
+	verifie("on peut refuser", f.mode == "attend" and Jeu.fait("duel_parle"))
+	Jeu.reponse = 0
+	# d'abord sans rien faire : il gagne
+	await tape("parler"); await images(10)
+	await attend(func(): return f.mode in ["compte", "joue"], 600)
+	verifie("l'arène : 91 pavés", f.paves.size() == 91 and Duel.en_cours == f, f.paves.size())
+	for m in 2:
+		await attend(func(): return f.mode == "joue", 900)
+		if m == 0:
+			await images(200); verifie("il noircit les pavés", f.combien[1] > 8, f.combien)
+			h.placer(Vector3(30, 2, 5), 0.0); await images(8)
+			verifie("tombé de l'arène, on revient au milieu", absf(h.global_position.x) < 2.0 and h.global_position.y > 6.0, h.global_position)
+		await _joue_duel(f, false)
+	await attend(func(): return f.mode == "attend" and h.controle and not monde.occupe and not monde.histoire.scene, 900)
+	verifie("sans rien faire, on perd", f.points[1] == 2, [f.points, f.combien])
+	verifie("et on se retrouve au bord", Duel.en_cours == null and h.global_position.distance_to(f.place) < 4.0 and not Jeu.fait("fusain2") and f.ratees == 1, h.global_position)
+	f.ratees = 4                                         # (l'essai ne doit rien à la chance : Fusain y court au plus lent)
+	# puis pour de bon
+	await pose(f.place + Vector3(0, 0.3, 2.0), PI); await images(20); await tape("parler"); await attend(func(): return f.mode == "compte", 600)
+	for m in 3:
+		await attend(func(): return f.mode == "joue" or f.mode == "attend", 900)
+		if f.mode == "attend": break
+		if m == 0:
+			var c := f.index[Vector2i(0, 0)] as int
+			for v in Duel.VOISINS: f.met(f.index[v], "bleu")
+			f.remplit(f.paves[c].global_position, "bleu")
+			verifie("une boucle fermée se remplit", f.paves[c].c == "bleu")
+			await attend(func(): return f.etat == Heros.E.SOL and f.fier <= 0.0, 200)
+			await pose(f.global_position + Vector3(0, 0.1, 1.2), PI); f.frappe("coup", h)
+			verifie("un coup de pinceau l'étourdit", f.sonne > 1.0)
+		await _joue_duel(f, true)
+		print("      manche ", m + 1, " : ", f.combien, "  vitesse ", f.vite())
+		await images(120)
+	await attend(func(): return f.mode == "attend" and h.controle and not monde.occupe and not monde.histoire.scene, 900)
+	verifie("en coloriant, on gagne", Jeu.fait("fusain2"), f.points)
+	verifie("il prête son bâton", Pinceaux.a("fusain") and Pinceaux.mien() == "fusain")
+	verifie("Ocre retrouve ses commandes et le sol normal", h.controle and Duel.en_cours == null and h.global_position.y < 2.0)
+	Jeu.partie["etapes"].erase("fusain2")
+
 func g_fusain() -> void:
 	await lieu("bourg", "bleu"); sans_ennemis()
 	verifie("pas de Fusain avant la porte du nord", get_tree().get_nodes_in_group("rival").is_empty())

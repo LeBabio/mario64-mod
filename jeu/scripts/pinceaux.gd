@@ -9,6 +9,7 @@ const TOUS := {
 	"crayon": {"nom": "Le crayon de couleur", "quoi": "Il hachure, bien serré, bien penché.", "trait": 3, "large": 1.0, "indice": "On raconte qu'un taille-crayon a avalé quelque chose de jaune, au Grand Pays."},
 	"plume": {"nom": "La plume", "quoi": "De l'encre légère, qui sèche en faisant un bord foncé.", "trait": 4, "large": 1.0, "indice": "Quelqu'un l'a laissée entre les pages d'un livre."},
 	"eventail": {"nom": "L'éventail", "quoi": "Des rayures fines, et une zone bien plus large.", "trait": 5, "large": 1.40, "indice": "Un pinceau en queue de paon... je l'ai vu en rêve, je crois."},
+	"fusain": {"nom": "Le bâton de Fusain", "quoi": "Plus grand que toi. Même une couleur, il la dessine au charbon.", "trait": 2, "large": 1.12, "indice": "Celui-là, il a déjà quelqu'un. Il faudrait qu'il te le prête."},
 	"or": {"nom": "Le pinceau de Garance", "quoi": "De la poussière d'or reste dans chaque trait. Le plus large de tous.", "trait": 6, "large": 1.55, "indice": "Le sien. Il ne reviendra qu'à celui qui n'oublie aucun coin."},
 	"stylo": {"nom": "Le stylo en relief", "quoi": "En l'air, il dessine une planche sous tes pieds. Et elle tient.", "trait": 7, "large": 1.0, "indice": "Je n'en ai vu qu'un seul. C'était dans un dessin pas encore fini."},
 }
@@ -17,6 +18,6 @@ static func mien() -> String:
 	return n if TOUS.has(n) else ""
 static func a(n: String) -> bool: return n == "" or int(Jeu.partie["achats"].get("pinceau:" + n, 0)) > 0
 static func trouve(n: String) -> void: Jeu.partie["achats"]["pinceau:" + n] = 1; Jeu.partie["porte"]["pinceau"] = n
-static func modele(n: String) -> String: return "pinceau" + ("" if n == "" else "_" + n)
+static func modele(n: String) -> String: return "fusain_baton" if n == "fusain" else "pinceau" + ("" if n == "" else "_" + n)
 static func trait_() -> int: return TOUS[mien()]["trait"]
 static func large() -> float: return TOUS[mien()]["large"] * (1.5 if Jeu.partie["achats"].has("brosse") else 1.0)

@@ -222,6 +222,9 @@ func _peindre(_dt: float) -> void:
 	var pas := 0.42 if _trait == Vector3.INF else minf(1.0, _trait.distance_to(global_position))
 	if not depense(pas * COUT_METRE): peint = false; return
 	_trait = global_position
+	if Duel.en_cours:
+		if Duel.en_cours.dedans(global_position): Duel.en_cours.colorie(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 1.15 * Pinceaux.large())
+		return
 	var obtenu: String = niveau.trace.poser(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 0.95 * Pinceaux.large(), Pinceaux.trait_(), avant())
 	if obtenu != couleur and not Jeu.fait("vu_melange_sol"):
 		Jeu.faire("vu_melange_sol")
@@ -262,6 +265,7 @@ func couleur_vive() -> Color:
 	return Color("b9b2a4") if couleur == "" else Histoire.TEINTES[couleur]
 
 func depense(x: float) -> bool:
+	if Duel.en_cours and Duel.en_cours.mode == "joue": return true      # pendant le duel, la peinture ne manque pas
 	if not Jeu.peut_payer(couleur, x):
 		if _t_sec <= 0.0: Jeu.message.emit(_manque(), 2.0); Jeu.son("menu", 0.5)
 		_t_sec = 1.5
@@ -409,7 +413,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 		else:
 			var k := clampf(v / V_MAX, 0.0, 1.0)
 			cap = rotate_toward(cap, voulu, lerpf(TOURNE_LENT, TOURNE_VITE, k) * dt)
-			var cible := m * V_MAX * (1.0 + 0.45 * _glisse_bleu)
+			var cible := m * V_MAX * (1.0 + 0.45 * _glisse_bleu) * (0.84 if Duel.en_cours and Duel.en_cours.noir(global_position) else 1.0)      # (le charbon colle un peu)
 			if is_on_floor(): cible *= 1.0 + 0.35 * clampf(get_floor_normal().dot(avant()), -0.6, 0.6)
 			v = move_toward(v, cible, (lerpf(ACC_LENT, ACC_VITE, k) * (1.0 + _glisse_bleu) if v < cible else 20.0) * dt)
 	else:

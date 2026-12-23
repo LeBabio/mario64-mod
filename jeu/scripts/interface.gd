@@ -266,6 +266,21 @@ func _dessine() -> void:
 		perles[0] += x[0]; perles[1] += x[1]
 	if Jeu.fait("vu_perle") or int(Jeu.partie["bocal"]) > 0: _compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "perle")
 	if perles[1] > 0 and (perles[0] < perles[1] or Time.get_ticks_msec() - _t_perle < 5000): _mot(Vector2(l - 34, 152), "ici : %d / %d" % perles, 19, false, true)
+	if is_instance_valid(_duel) and _duel.mode in ["compte", "joue", "fini"]:      # le duel : une barre, deux camps, et le temps
+		var c := Vector2(l * 0.5, 44)
+		var n0: float = _duel.combien[0]; var n1: float = _duel.combien[1]
+		var tous: float = maxf(1.0, _duel.paves.size())
+		_boite(c - Vector2(236, 18), Vector2(472, 36), ENCRE, 18)
+		_boite(c - Vector2(231, 13), Vector2(462, 26), Color("f3ead6"), 13)
+		if n0 > 0.0: _boite(c - Vector2(231, 13), Vector2(maxf(26.0, 462.0 * n0 / tous), 26), monde.heros.couleur_vive(), 13)
+		if n1 > 0.0: _boite(Vector2(c.x + 231 - maxf(26.0, 462.0 * n1 / tous), c.y - 13), Vector2(maxf(26.0, 462.0 * n1 / tous), 26), Rival.CHARBON, 13)
+		_mot(c + Vector2(-212, 8), str(int(n0)), 22, true); _mot(c + Vector2(212, 8), str(int(n1)), 22, true)
+		t.draw_circle(c, 29, ENCRE, true, -1, true); t.draw_circle(c, 25, PAPIER, true, -1, true)
+		_mot(c + Vector2(0, 9), str(ceili(_duel.reste)), 26, true)
+		for i in 4:                                       # les manches gagnées
+			var p := c + Vector2([-262, -288, 262, 288][i], 0)
+			t.draw_circle(p, 11, ENCRE, true, -1, true)
+			t.draw_circle(p, 7.5, (Color("ffd84a") if i < 2 else Color("8f8a9e")) if _duel.points[0 if i < 2 else 1] > i % 2 else Color("cabda4"), true, -1, true)
 	if Engine.get_physics_frames() - _t_coin < 16 and is_instance_valid(_coin) and Jeu.fait("couleur_juste"):      # un coin oublié : combien il en reste à colorier
 		var c := Vector2(l * 0.5, 66)
 		var p: float = clampf(_coin.part / _coin.ASSEZ, 0.0, 1.0)
@@ -285,12 +300,14 @@ func _dessine() -> void:
 		var p3 := _mur + Vector3.UP * 1.3
 		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche("peindre") + " : " + _mur_texte, 22, true)
 
+var _duel
+func duel(x) -> void: _duel = x
 var _coin
 var _t_coin := -1000
 func coin(x) -> void: _coin = x; _t_coin = Engine.get_physics_frames()
 func souvenir(mot: String, sous: String) -> void:      # ce que Garance avait écrit là, sur un bout de papier
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Papeterie.Page.new(Vector2(34, 18), false))
+	p.add_theme_stylebox_override("panel", Papeterie.Page.new(Vector2(34, 30), false))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
@@ -395,7 +412,7 @@ func _carte_suivante() -> void:
 	for x in [c, d]: x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; x.custom_minimum_size.x = 380
 	add_child(carte)
 	Jeu.son("cadeau", 1.0, 0.8)
-	carte.position = Vector2(-460, 190)
+	carte.position = Vector2(-460, 276)                     # (sous la palette)
 	var tw := create_tween()
 	tw.tween_property(carte, "position:x", 24.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.1 if Jeu.vite else 6.5)
@@ -635,9 +652,9 @@ const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plu
 	["beret:2f5fb8", "Béret de minuit", 3, 1, "Bleu comme juste avant les étoiles"], ["beret:4f8f3a", "Béret des bois", 3, 1, "On dirait un petit buisson"], ["beret:3a3540", "Béret d'encre", 3, 1, "Les taches le regardent avec respect"],
 	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Elle a déjà joué trois pièces"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Elle sent encore la barbe à papa"],
 	["pinceau:plate", "La brosse plate", 6, 1, ""], ["pinceau:craie", "La grosse craie", 4, 1, ""], ["pinceau:crayon", "Le crayon de couleur", 0, 1, ""], ["pinceau:plume", "La plume", 0, 1, ""],
-	["pinceau:eventail", "L'éventail", 0, 1, ""], ["pinceau:or", "Le pinceau de Garance", 0, 1, ""], ["pinceau:stylo", "Le stylo en relief", 0, 1, ""],
+	["pinceau:eventail", "L'éventail", 0, 1, ""], ["pinceau:fusain", "Le bâton de Fusain", 0, 1, ""], ["pinceau:or", "Le pinceau de Garance", 0, 1, ""], ["pinceau:stylo", "Le stylo en relief", 0, 1, ""],
 	["chapeau:papier", "Chapeau de papier", 0, 1, "Huit cocottes, huit plis"]]
-const RAYONS := [["Utile", ["palette", "pot", "brosse", "aimant", "grelot"]], ["Pinceaux", ["pinceau:", "pinceau:plate", "pinceau:craie", "pinceau:crayon", "pinceau:plume", "pinceau:eventail", "pinceau:or", "pinceau:stylo"]],
+const RAYONS := [["Utile", ["palette", "pot", "brosse", "aimant", "grelot"]], ["Pinceaux", ["pinceau:", "pinceau:plate", "pinceau:craie", "pinceau:crayon", "pinceau:plume", "pinceau:eventail", "pinceau:fusain", "pinceau:or", "pinceau:stylo"]],
 	["Tenues", ["beret:2f5fb8", "beret:4f8f3a", "beret:3a3540", "chapeau:papier", "blouse:7a4fb0", "blouse:e08a2c"]]]
 func ouvrir_boutique() -> void: menus.ouvre(_etaler)
 func _etaler() -> void: menus.etal(true)

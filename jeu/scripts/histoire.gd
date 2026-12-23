@@ -596,6 +596,92 @@ func fusain_suivi(f: Course) -> void:                 # il ne s'y attendait pas
 	_fin()
 	monde.cam.derriere()
 
+# --- la deuxième rencontre : le duel de pinceaux, au-dessus du gouffre de la Mine
+func fusain_duel(f: Duel) -> void:
+	_debut()
+	Jeu.son("parle", 0.8)
+	var p := f.global_position; var d := (h.global_position - p) * Vector3(1, 0, 1)
+	d = d.normalized() if d.length() > 0.1 else Vector3.BACK
+	plan(p + d * 3.4 - d.cross(Vector3.UP) * 2.4 + Vector3(0, 1.7, 0), p + d * 0.6 + Vector3(0, 1.05, 0))
+	if not Jeu.fait("duel_parle"):
+		await dit([["fusain", "Tiens. Le brouillon. Tu as mis du rouge partout, là-bas. Ça me pique les yeux."], ["plume", "C'est une forge ! C'est fait pour être rouge !"],
+			["fusain", "C'est fait pour être dessiné. Un trait autour, et c'est fini. Vous, vous remplissez. Pour quoi faire ?"],
+			["plume", "Pour que ce soit chaud, tiens !"], ["fusain", "..."], ["fusain", "Je vais tracer un sol, là, au-dessus du trou. Des pavés vides. Moi je les noircis, toi tu les colories."],
+			["fusain", "Celui qui en a le plus quand la craie est usée a raison. Le premier à deux manches."]])
+		Jeu.faire("duel_parle")
+	else: await dit([["fusain", "Encore un tour ?" if Jeu.fait("fusain2") else ["Tu veux encore avoir tort ?", "Mon bâton est taillé. Et le tien ?", "Bon. Je vais courir un peu moins vite. Un peu."][mini(f.ratees, 2)]]])
+	var r: int = await monde.ui.choix("fusain", "On joue ?", ["On joue !", "Plus tard"])
+	if r != 0: await dit([["fusain", "C'est ça. Va te laver les mains."]]); _fin(); return
+	await monde.ui.rideau(1.0, 0.4)
+	_fin()
+	f.pose_arene()
+	f.commence()
+	await monde.ui.rideau(0.0, 0.4)
+	if not Jeu.fait("duel_aide"):
+		Jeu.faire("duel_aide")
+		Jeu.message.emit("%s : colorier.   Fais le tour d'un trou : il se remplit tout seul !" % Jeu.touche("peindre"), 4.5)
+
+func fusain_manche(f: Duel, gagne: bool) -> void:       # la craie est usée : on compte
+	scene = true
+	await attend(0.6)
+	if not is_instance_valid(f): scene = false; return   # (on a quitté la Mine entre-temps)
+	f.points[0 if gagne else 1] += 1
+	Jeu.message.emit("%d pavés contre %d. %s" % [f.combien[0], f.combien[1], "Manche gagnée !" if gagne else "Manche pour Fusain."], 2.6)
+	Jeu.son("cadeau" if gagne else "coince", 1.1 if gagne else 0.8)
+	h.modele.geste = "salue" if gagne else ""
+	await attend(2.4)
+	h.modele.geste = ""
+	if not is_instance_valid(f): scene = false; return
+	if f.points[0] < 2 and f.points[1] < 2:
+		scene = false
+		f.manche += 1
+		await monde.ui.rideau(1.0, 0.3)
+		if is_instance_valid(f): f.prepare()
+		await monde.ui.rideau(0.0, 0.3)
+		return
+	var fini: bool = f.points[0] >= 2
+	await monde.ui.rideau(1.0, 0.4)
+	if not is_instance_valid(f): scene = false; return
+	f.arrete()
+	h.placer(f.place + Vector3(-1.5, 0.2, 1.0), 0.0)
+	h.cap = atan2(f.place.x - h.global_position.x, f.place.z - h.global_position.z)
+	h.controle = true
+	if fini: await fusain_duel_gagne(f)
+	else: await fusain_duel_perdu(f)
+
+func fusain_duel_perdu(f: Duel) -> void:
+	f.ratees += 1
+	_debut()
+	var p := f.place
+	plan(p + Vector3(1.6, 1.8, 3.6), p + Vector3(-0.5, 1.0, 0.2))
+	await monde.ui.rideau(0.0, 0.4)
+	await dit([["fusain", ["Tu vois. Un trait, c'est tout ce qu'il faut.", "Tu cours après moi. Colorie, au lieu de me suivre.", "Moi, je ne sais pas remplir. Si tu fais le tour, toi, ça se remplit. C'est agaçant."][mini(f.ratees - 1, 2)]]])
+	_fin()
+	monde.cam.derriere()
+
+func fusain_duel_gagne(f: Duel) -> void:
+	_debut()
+	var p := f.place
+	plan(p + Vector3(1.6, 1.8, 3.6), p + Vector3(-0.5, 1.0, 0.2))
+	await monde.ui.rideau(0.0, 0.4)
+	if Jeu.fait("fusain2"):
+		await dit([["fusain", "Bon. Encore toi. Je m'entraîne, c'est tout."]])
+	else:
+		Jeu.faire("fusain2")
+		await dit([["fusain", "..."], ["fusain", "J'ai fait tout le tour. Toi, tu as fait le milieu."], ["fusain", "Dis. Le rouge... Ça fait quoi, quand on en a ?"],
+			["plume", "C'est comme quand on court, et qu'on s'arrête, et que les joues chauffent !"], ["fusain", "...Je n'ai pas de joues. Juste un trait, là où elles seraient."],
+			["fusain", "Tiens. Je te prête mon deuxième bâton. Si tu dois vraiment remplir, au moins, fais-le avec de la poussière."]])
+		Pinceaux.trouve("fusain")
+		h.modele.habille()
+		Jeu.son("cadeau")
+		h.modele.tenue = 2.4
+		await attend(1.2)
+		await dit([["fusain", "Et ne le perds pas."]])
+	_fin()
+	monde.cam.derriere()
+	Jeu.sauver()
+	if h.modele.tenue > 0.0: monde.ui.nouveau("Un pinceau pour la collection", "Le bâton de Fusain", "Pour en changer : le carnet, page Affaires", Pinceaux.TOUS["fusain"]["quoi"])
+
 # ------------------------------------------------------------------ le vert
 func arrivee_collines() -> void:
 	_debut()

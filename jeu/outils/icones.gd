@@ -11,6 +11,7 @@ const VUES := {                    # nom du fichier : [modèle, teinte, rotation
 	"blouse_7a4fb0": ["etal_blouse", "8a5fc4", Vector3(0.12, 0.25, 0), 1.08, Vector2(0, -0.03)], "blouse_e08a2c": ["etal_blouse", "f09a3a", Vector3(0.12, 0.25, 0), 1.08, Vector2(0, -0.03)],
 	"chapeau_papier": ["etal_chapeau", "", Vector3(0.22, 0.40, 0.08), 1.0, Vector2(0, 0.06)], "perle": ["etal_perle", "", Vector3.ZERO, 1.5, Vector2.ZERO],
 	"p_": ["pinceau", "e2492f", Vector3(0.1, 0.5, -0.72), 0.86, Vector2(0, 0.13)], "p_plate": ["pinceau_plate", "2f9fd8", Vector3(0.1, 0.35, -0.72), 0.86, Vector2(0, 0.13)], "p_eventail": ["pinceau_eventail", "4fb84a", Vector3(0.1, 0.2, -0.72), 0.86, Vector2(0, 0.13)],
+	"p_fusain": ["fusain_baton", "", Vector3(0.1, 0.5, -0.72), 0.80, Vector2(0, 0.0)],
 	"p_craie": ["pinceau_craie", "ff9fc0", Vector3(0.1, 0.5, -0.72), 0.86, Vector2(0, 0.13)], "p_crayon": ["pinceau_crayon", "e2492f", Vector3(0.1, 0.35, -0.72), 0.86, Vector2(0, 0.13)], "p_plume": ["pinceau_plume", "3a4fc0", Vector3(0.1, 0.15, -0.72), 0.86, Vector2(0, 0.10)],
 	"p_or": ["pinceau_or", "ffd34d", Vector3(0.1, 0.5, -0.72), 0.86, Vector2(0, 0.13)], "p_stylo": ["pinceau_stylo", "35e0d0", Vector3(0.1, 0.9, -0.72), 0.86, Vector2(0, 0.13)],
 }

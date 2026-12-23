@@ -240,6 +240,7 @@ def mine():
     ob("eclat", 0, 47, 1.5, id=2, nom="Les perles", condition="perles")
     ob("eclat", 50.6, 9.8, y=25.5 + 1.4, id=3, nom="Le puits d'air chaud")
     ob("eclat", -38, -46, 1.5, id=4, nom="La galerie murée")
+    ob("duel", 4.5, 19.0, y=H(4.5, 19.0))                        # Fusain, au bord du gouffre, une fois la course du bourg gagnée et la forge rallumée
     ob("eclat", 0, -55, y=4 + 10.6 + 1.3, id=5, nom="Le chapeau du fourneau")
     ob("papier", -24.5, -46, 0.0, id=0, l=6.4, h=5.4, angle=90)
     # avec le violet, on revient : la réserve, derrière les barreaux
