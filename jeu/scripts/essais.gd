@@ -2153,6 +2153,15 @@ func mesure(n: String) -> void:
 func _pres(de: Vector3, haut := 0.85) -> void: _oeil(h.global_position + de, h.global_position + Vector3(0, haut, 0))
 
 # des pellicules : chaque mouvement d'Ocre en plusieurs images, sur une même planche (pour juger les animations)
+func _en_fusain() -> void:                  # Ocre prend le corps de Fusain (pour regarder ses animations)
+	if h.modele.rival: return
+	var m: Node3D = Rival.Modele.new()
+	m.peau.free(); m.pinceau.free()
+	m.peau = Corps.new("fusain", true); m.pinceau = Corps.new("fusain_baton", true); m.rival = true
+	m.scale = Vector3.ONE * Rival.TAILLE
+	h.modele.queue_free(); h.modele.name = "ancien"
+	h.modele = m
+	h.add_child(m)
 func pellicule(args: Array) -> void:
 	var dossier: String = args[0]
 	var cote := Vector3(3.2, 0.5, 0.0); var face := Vector3(1.2, 0.5, 3.0)
@@ -2187,6 +2196,7 @@ func pellicule(args: Array) -> void:
 		"plane": [func(): h.placer(h.global_position + Vector3.UP * 14.0, h.cap); h._va(Heros.E.AIR); h.figure = "plane"; h.plane = true; va(PAS), 8, face, null],
 		"nage": [func(): h.placer(Vector3(0, 0, 0), h.cap), 8, cote, null],
 		"blesse": [func(): h.blesser(h.global_position + h.avant()), 5, cote, null],
+		"fusain": [func(): await images(40), 12, face, null],
 	}
 	const L := 232; const H := 300; const N := 8
 	await lieu("jardin", "tout"); sans_ennemis()
@@ -2196,6 +2206,7 @@ func pellicule(args: Array) -> void:
 	for n in args.slice(1):
 		RenderingServer.render_loop_enabled = false
 		await pose(Vector3(0, 0.2, 14), PI); h.remplir(); h.invincible = 0.0; h.modele.tenue = 0.0; h.modele._repos = 0.0
+		if OS.get_environment("FUSAIN") != "": _en_fusain()
 		await images(30)
 		await films[n][0].call()
 		var planche := Image.create(L * N, H, false, Image.FORMAT_RGB8)

@@ -4,6 +4,7 @@ extends Node3D
 
 const VISAGES := {
 	"ocre": {"taille": Vector2(0.50, 0.40), "oeil": Vector2(0.134, -0.020), "grand": Vector2(0.051, 0.078), "iris": Color("1fa7a6"), "bouche_y": -0.128, "bouche_l": 0.036, "sourcil": Color("8a4d24")},
+	"fusain": {"taille": Vector2(0.50, 0.40), "oeil": Vector2(0.126, -0.018), "grand": Vector2(0.046, 0.074), "iris": Color("8b87a0"), "cil": Color("24222b"), "sourcil": Color("33313d"), "rose": Color("a9a5b4"), "joues": 0.35, "humeur": 0.3, "bouche_y": -0.126, "bouche_l": 0.034},
 	"garance": {"taille": Vector2(0.43, 0.36), "oeil": Vector2(0.100, 0.004), "grand": Vector2(0.037, 0.054), "iris": Color("a5642c"), "sourcil": Color("a82740"), "bouche_y": -0.102, "bouche_l": 0.030, "joues": 0.9},
 	"petite": {"taille": Vector2(0.47, 0.37), "oeil": Vector2(0.110, 0.002), "grand": Vector2(0.043, 0.062), "iris": Color("a5642c"), "sourcil": Color("a82740"), "bouche_y": -0.108, "bouche_l": 0.028},
 	"tache": {"taille": Vector2(0.68, 0.46), "oeil": Vector2(0.128, 0.034), "grand": Vector2(0.088, 0.108), "iris": Color("2a1c5a"), "cil": Color("2a1f5e"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.052, "croc": 1.0},

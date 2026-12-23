@@ -117,6 +117,83 @@ def pinceau():
     p.ecrire()
 
 
+# ------------------------------------------------------------------------------------------------ Fusain, le rival
+def fusain():
+    """Un grand dessin au charbon : les os d'Ocre, une mèche en fumée, un long manteau effiloché, une écharpe en volutes. Tout en gris."""
+    os_ = squelette(1.5, 0.585, 0.465, 0.35, 0.30, 0.185, 0.09, 0.33, 0.44, 0.70, 1.28, 0.140, 0.088)
+    os_["foulard0"] = ("torse", (0.05, 0.665, -0.13), (0.06, 0.60, -0.22))
+    os_["foulard1"] = ("foulard0", (0.06, 0.60, -0.22), (0.07, 0.54, -0.32))
+    os_["foulard2"] = ("foulard1", (0.07, 0.54, -0.32), (0.08, 0.48, -0.43))
+    os_["meche"] = ("tete", (0.03, 1.27, 0.20), (0.05, 1.17, 0.33))
+    os_["dos"] = ("torse", (0, 0.50, -0.25), (0, 0.50, -0.25))
+    os_["mainG"] = ("avbrasG", (0.170, 0.335, 0.0), (0.170, 0.27, 0.0))
+    os_["mainD"] = ("avbrasD", (-0.170, 0.335, 0.0), (-0.170, 0.27, 0.0))
+    for (c, m) in (("G", 1), ("D", -1)):
+        os_["pied" + c] = ("tibia" + c, (m * 0.09, 0.075, -0.01), (m * 0.10, 0.04, 0.15))
+    os_["beret"] = ("tete", (0, 1.22, -0.03), (-0.03, 1.42, -0.06))
+    os_["nuque"] = ("tete", (0, 0.92, -0.26), (0, 0.76, -0.34))
+    p = Perso("fusain", os_, haut=1.5)
+    PAPIER, NOIR, GRIS, CLAIR = "f3f0ea", "33313d", "6d6a7c", "c9c5d4"
+    crane = fondre(0.12, oeuf((0, 1.005, 0), (0.305, 0.275, 0.290)), symetrique(oeuf((0.115, 0.895, 0.075), (0.155, 0.122, 0.162))))
+    peau = fondre(0.02, crane, boule((0, 0.905, 0.281), 0.019), symetrique(oeuf((0.312, 0.925, 0.000), (0.036, 0.066, 0.050), rot(0, 20, -12))))
+    p.piece("peau", PAPIER, peau, ["tete", "torse"], 0.0095, 2600, 0.02)
+    frimousse(p, "visage", PAPIER, crane, (0, 0.945), 0.50, 0.40)
+    # les cheveux : lisses derrière, une grande vague de fumée devant
+    m = [ronger(oeuf((0, 1.035, -0.030), (0.335, 0.300, 0.320)), unir(oeuf((0, 0.90, 0.33), (0.315, 0.262, 0.32)), symetrique(oeuf((0.335, 0.885, 0.085), (0.150, 0.150, 0.165)))))]
+    for (a, b, c, r) in (((0.25, 1.17, 0.10), (0.315, 1.06, 0.125), (0.300, 0.955, 0.150), 0.062),
+                         ((-0.25, 1.17, 0.10), (-0.310, 1.06, 0.120), (-0.290, 0.985, 0.140), 0.056),
+                         ((-0.22, 0.95, -0.20), (-0.27, 0.80, -0.24), (-0.36, 0.72, -0.29), 0.086),
+                         ((0.22, 0.95, -0.20), (0.27, 0.80, -0.24), (0.30, 0.68, -0.33), 0.086),
+                         ((0.0, 0.92, -0.28), (0.0, 0.76, -0.33), (-0.05, 0.62, -0.42), 0.100)):
+        m.append(chemin([a, b, c], [r, r * 0.80, r * 0.14]))
+    p.piece("cheveux", NOIR, fondre(0.030, *m), ["tete", "nuque"], 0.0105, 2800, 0.05, matiere="cheveux")
+    # la vague : elle part du front, monte, et s'enroule comme une volute
+    v = fondre(0.028, chemin([(-0.17, 1.20, 0.19), (0.00, 1.33, 0.22), (0.15, 1.43, 0.10), (0.25, 1.49, -0.08), (0.36, 1.46, -0.20)], [0.080, 0.112, 0.104, 0.070, 0.010]),
+               chemin([(-0.18, 1.22, 0.10), (-0.05, 1.37, 0.08), (0.06, 1.49, -0.05), (0.10, 1.57, -0.20), (0.18, 1.59, -0.30)], [0.080, 0.098, 0.082, 0.050, 0.008]),
+               chemin([(-0.20, 1.18, 0.00), (-0.14, 1.34, -0.08), (-0.10, 1.43, -0.22), (-0.06, 1.44, -0.34)], [0.078, 0.082, 0.056, 0.008]))
+    p.piece("vague", NOIR, v, ["beret"], 0.0105, 1900, matiere="cheveux")
+    # une mèche qui retombe devant l'oeil
+    p.piece("meche", "4d4a5a", chemin([(0.05, 1.255, 0.225), (0.145, 1.185, 0.315), (0.200, 1.080, 0.315), (0.190, 1.005, 0.330)], [0.050, 0.052, 0.036, 0.008]), ["tete", "meche"], 0.007, 460, 0.05)
+    # un bout de fusain derrière l'oreille, dans son papier
+    p.piece("bout", "24222b", boudin((-0.352, 1.075, 0.200), (-0.340, 1.020, -0.080), 0.021), ["tete"], 0.007, 220)
+    p.piece("papier", CLAIR, boudin((-0.350, 1.062, 0.135), (-0.343, 1.036, 0.000), 0.027), ["tete"], 0.007, 200)
+    # le long manteau : une cloche étroite, un bas effiloché
+    bl = tour([(0.150, 0.236), (0.170, 0.243), (0.26, 0.222), (0.38, 0.184), (0.50, 0.156), (0.59, 0.136), (0.645, 0.100), (0.66, 0.07)], plis=9, creux=0.014, zplat=0.94)
+    dents = lambda q: (0.176 + 0.030 * np.abs(((np.arctan2(q[:, 0], q[:, 2]) * 11 / np.pi) % 2) - 1)) - q[:, 1]
+    fente = lambda q: np.maximum(np.abs(q[:, 0]) - 0.016 - 0.30 * np.maximum(0.34 - q[:, 1], 0), np.maximum(q[:, 1] - 0.34, -q[:, 2]))      # ouvert devant
+    p.piece("manteau", GRIS, garder(ronger(bl, fente), dents), ["bassin", "torse", "cuisseG", "cuisseD"], 0.0095, 2600, 0.05)
+    p.piece("gilet", "eae6ee", garder(gonfler(bl, 0.006), lambda q: np.maximum(np.maximum(np.abs(q[:, 0]) - 0.018 - 0.16 * np.maximum(q[:, 1] - 0.36, 0), 0.35 - q[:, 1]), -q[:, 2])), ["torse", "bassin"], 0.0075, 520, 0.05)
+    for y in (0.41, 0.48, 0.55):
+        p.piece("bouton", NOIR, oeuf((0.0, y, 0.192 - (y - 0.41) * 0.24), (0.013, 0.013, 0.010)), ["torse"], 0.005, 80, 0.05, trait=0)
+    for (c, s) in (("G", 1), ("D", -1)):
+        f = fondre(0.03, boudin((s * 0.122, 0.59, 0), (s * 0.156, 0.47, 0.0), 0.056, 0.055), boudin((s * 0.156, 0.47, 0), (s * 0.166, 0.415, 0.0), 0.055, 0.060))
+        p.piece("manche", GRIS, f, ["torse", "bras" + c, "avbras" + c], 0.009, 620, 0.03)
+        p.piece("revers", NOIR, anneau((s * 0.167, 0.402, 0.0), 0.046, 0.021, None, (1, 1.05, 1)), ["avbras" + c, "bras" + c], 0.007, 420, 0.02)
+        f = fondre(0.03, boudin((s * 0.166, 0.43, 0), (s * 0.170, 0.345, 0.0), 0.036, 0.034), mitaine(s, 0.170, 0.305, 0.060))
+        p.piece("main", "4d4a5a", f, ["avbras" + c, "main" + c], 0.007, 900, 0.03)                                                     # (il a toujours du charbon plein les doigts)
+        p.piece("jambe", NOIR, boudin((s * 0.085, 0.31, 0), (s * 0.088, 0.13, 0), 0.066, 0.056), ["bassin", "cuisse" + c, "tibia" + c], 0.009, 420, 0.04)
+        bo = fondre(0.045, boudin((s * 0.090, 0.150, -0.008), (s * 0.092, 0.08, -0.005), 0.066, 0.070), chemin([(s * 0.095, 0.070, -0.02), (s * 0.102, 0.066, 0.09), (s * 0.106, 0.092, 0.205)], [0.074, 0.070, 0.022]))
+        bo = garder(bo, lambda q: 0.014 - q[:, 1])
+        p.piece("botte", "24222b", bo, ["tibia" + c, "pied" + c], 0.009, 1000, 0.03)
+        p.piece("rebord", CLAIR, anneau((s * 0.090, 0.168, -0.008), 0.058, 0.019), ["tibia" + c], 0.008, 420)
+    # l'écharpe : un gros tour de cou, et deux pans qui s'effacent
+    f = fondre(0.03, anneau((0, 0.668, 0.0), 0.118, 0.060, rot(8, 0, -3), (1.06, 0.95, 1.02)), anneau((0, 0.715, 0.004), 0.112, 0.046, rot(-4, 0, 6)))
+    p.piece("foulard", CLAIR, onduler(f, 0.006, 26, 3), ["torse"], 0.009, 1300)
+    p.piece("noeud", CLAIR, oeuf((0.05, 0.665, -0.155), (0.046, 0.040, 0.042)), ["foulard0"], 0.008, 260)
+    f = unir(chemin([(0.05, 0.665, -0.15), (0.06, 0.60, -0.23), (0.07, 0.54, -0.32), (0.09, 0.46, -0.45), (0.15, 0.42, -0.56)], [0.026, 0.048, 0.060, 0.040, 0.006]),
+             chemin([(0.04, 0.665, -0.15), (-0.02, 0.585, -0.22), (-0.06, 0.50, -0.29), (-0.05, 0.40, -0.37)], [0.024, 0.044, 0.044, 0.006]))
+    u = V(0, 0.83, -0.56)
+    p.piece("pan", CLAIR, garder(f, lambda q: np.abs((q - V(0.05, 0.665, -0.15)) @ u) - 0.012), ["foulard0", "foulard1", "foulard2"], 0.008, 760, 0.03)
+    p.ecrire()
+    # son bâton : un fusain plus grand que lui, une bande de papier au milieu
+    p = Perso("fusain_baton", {"os": (None, (0, 0, 0), (0, 1, 0))})
+    z = ((-.3, -.8, -.3), (.3, 1.2, .3))
+    p.piece("baton", "2a2832", onduler(chemin([(0, -0.62, 0), (0.008, -0.20, 0), (0, 0.30, 0.006), (0, 0.74, 0), (0.012, 0.86, 0)], [0.040, 0.047, 0.052, 0.050, 0.026]), 0.004, 26, 4), ["os"], 0.010, 700, zone=z)
+    p.piece("bande", PAPIER, onduler(boudin((0, -0.20, 0), (0, 0.22, 0), 0.060, 0.062), 0.003, 40, 2), ["os"], 0.009, 420, zone=z)
+    p.piece("ficelle", GRIS, unir(anneau((0, -0.14, 0), 0.062, 0.010), anneau((0, 0.16, 0), 0.064, 0.010)), ["os"], 0.007, 300, zone=z)
+    p.ecrire()
+
+
 # ------------------------------------------------------------------------------------------------ Garance
 def garance():
     """Une grande dame toute ronde, avec d'immenses lunettes et un chignon plein de pinceaux."""
@@ -622,7 +699,7 @@ def decor():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor)
+TOUS = dict(ocre=ocre, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

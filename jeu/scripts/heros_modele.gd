@@ -26,6 +26,7 @@ var tibia: Array[Corps.Os] = []
 var pied: Array[Corps.Os] = []
 var foulard: Array[Corps.Os] = []
 var phase := 0.0
+var rival := false          # c'est Fusain : il regarde Ocre, et ne s'habille pas au marché
 var geste := ""             # une pose demandée par l'histoire : "dort", "salue", "surpris", "triste", "assis"
 var _r := {}                # un ressort par os
 var _ecrase := 1.0
@@ -70,6 +71,7 @@ func _ready() -> void:
 # les tenues achetées au marché : on échange des teintes
 const TENUES := {"beret": ["f2553d", "c23c2a"], "blouse": ["2ba3ac", "1e858f"]}
 func habille() -> void:
+	if rival: return
 	var de := PackedVector3Array(); var en := PackedVector3Array()
 	for k in TENUES:
 		var c: String = Jeu.partie["porte"].get(k, "")
@@ -139,10 +141,10 @@ func pointe() -> Vector3: return pinceau.global_transform * Vector3(0, POINTE, 0
 # --- ce qui l'intéresse : quelqu'un, un éclat, une tache
 func _observe(h) -> Vector2:
 	var m := Vector2.ZERO; var best := 7.0
-	for g in ["pantins", "enfants", "taches", "eclats", "petite"]:
+	for g in ["pantins", "enfants", "taches", "eclats", "petite"] if not rival else ["heros"]:
 		for x in h.get_tree().get_nodes_in_group(g):
 			if x.is_queued_for_deletion() or not x.is_visible_in_tree() or x.get("actif") == false: continue
-			var d: Vector3 = x.global_position + Vector3.UP * (1.1 if g == "pantins" else 0.3) - h.global_position - Vector3.UP * 1.2
+			var d: Vector3 = x.global_position + Vector3.UP * (1.1 if g in ["pantins", "heros"] else 0.3) - h.global_position - Vector3.UP * 1.2
 			var l := d.length()
 			if l > best: continue
 			var a := angle_difference(h.cap, atan2(d.x, d.z))
