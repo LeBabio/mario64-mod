@@ -83,6 +83,7 @@ static func particules(parent: Node, p: Vector3, c: Color, n := 14, vitesse := 5
 	var g := CPUParticles3D.new()
 	g.mesh = boule(taille, 8)
 	g.mesh.material = matiere(c, 0.25, false)
+	if c.s > 0.45: g.mesh.material.set_shader_parameter("vivant", 1.0)      # la peinture garde sa couleur, même dans un monde gris
 	g.amount = n
 	g.lifetime = duree
 	g.one_shot = true

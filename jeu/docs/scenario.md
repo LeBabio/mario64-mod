@@ -17,7 +17,7 @@ le bourg change et l'histoire avance.
 *En italique : à inventer. Les autres partent d'une idée du mod.*
 
 ## Ce qui fait durer
-- Une centaine d'éclats (57 aujourd'hui, entre parenthèses dans le tableau).
+- Une centaine d'éclats (72 aujourd'hui, entre parenthèses dans le tableau).
 - Des **tableaux voilés**, raccourcis vers les lieux trouvés à pied, ou qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet, puis vers 36 et 48.
 - Des **retours** : chaque couleur ouvre des passages dans les anciens lieux (treilles et bourgeons pour le vert, braséros et murs de papier pour le rouge, ombres et barreaux pour le violet).
 - Le bourg vivant : des habitants réveillés à chaque couleur, avec leurs petites demandes ; des maisons à repeindre.
@@ -37,4 +37,5 @@ Sur papier : `docs/grand_plan.pdf` (source : `docs/plan/grand.html`). Il complè
 - **Les perles sont l'argent** : uniques, invisibles tant que leur couleur manque (*fait*). Idée en réserve : réparer le bourg, chaque réparation payée en peinture.
 - **Un éclat sert** : une chose du lieu se remet en marche, des gouttes de couleur y repoussent, les ennemis n'y reviennent plus, un passage s'ouvre.
 - **Des outils** donnés par des personnages (loupe, éponge, pochoir, compas, couteau) et **dix petits tableaux cachés**, qui demandent une compétence et en donnent une.
-- **Des gens qui ont une histoire**, en trois visites chacun. Le rival : **Fusain** (proposé, à confirmer par le joueur).
+- **Des gens qui ont une histoire**, en trois visites chacun. Le rival : **Fusain**, qui dessine tout en noir et trouve la couleur brouillonne. Première rencontre : une course sur les toits du bourg, quand la porte du nord s'ouvre
+  (*fait*, `course.gd`). Ensuite : un duel de pinceaux à la Mine, une poursuite d'ombres aux Coulisses (*à faire*). Son rôle reste à confirmer par le joueur.

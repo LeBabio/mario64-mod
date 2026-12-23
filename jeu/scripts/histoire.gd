@@ -3,8 +3,8 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
-const TOTAL := 71                   # les éclats de tout le jeu
+	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
+const TOTAL := 72                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -531,6 +531,62 @@ func _carte_pays(titre: String, seul: String) -> void:
 	if not deux_couleurs(): await monde.ui.cartes([titre, seul], true); return
 	Jeu.faire("chapitre2")
 	await monde.ui.cartes(["Fin du deuxième chapitre", "Le jaune, le bleu, le vert, le rouge. Au bourg, quelqu'un crie déjà : « Plus haut, la guirlande ! »"], true)
+
+# ------------------------------------------------------------------ Fusain, le rival
+func fusain(f: Course) -> void:                       # il propose la course
+	_debut()
+	Jeu.son("parle", 0.8)
+	var p := f.global_position; var d := (h.global_position - p) * Vector3(1, 0, 1)
+	d = d.normalized() if d.length() > 0.1 else Vector3.BACK
+	var cote := d.cross(Vector3.UP)
+	plan(p + d * 3.4 + cote * 2.0 + Vector3(0, 1.7, 0), p + Vector3(0, 1.05, 0))
+	if not Jeu.fait("fusain_parle"):
+		await dit([["fusain", "Alors c'est toi. Le brouillon qui met de la couleur partout."], ["plume", "Eh ! Et toi, alors ? Tu es tout noir, et tu bouges ! Quelle couleur il te manque ?"],
+			["fusain", "Aucune. Je n'en ai jamais eu. Elle a dit « plus tard », et puis elle a pris une autre feuille."], ["fusain", "Moi, c'est Fusain. Je trace mon chemin tout seul : une planche, je saute dessus, j'en trace une autre."],
+			["fusain", "Et derrière moi, ça s'efface. Personne n'a jamais suivi jusqu'au bout."]])
+		Jeu.faire("fusain_parle")
+	else: await dit([["fusain", ["Encore toi. Tu veux retomber ?", "Tiens. Le brouillon.", "J'ai retaillé mon bâton. Tu viens ?"][f.ratees % 3]]])
+	var r: int = await monde.ui.choix("fusain", "Alors ? Tu me suis, ou tu regardes ?", ["Je te suis !", "Plus tard"])
+	if r != 0: await dit([["fusain", "C'est ça. Va colorier tes maisons."]]); _fin(); return
+	_fin()
+	monde.cam.derriere()
+	f.ratees = 0
+	f.commence(0)
+	Jeu.message.emit("Suis Fusain ! Ses planches s'effacent derrière lui", 3.0)
+
+func fusain_perdu(f: Course) -> void:                 # on est tombé : on repart du dernier toit, ou on arrête
+	_debut()
+	Jeu.son("parle", 0.8)
+	await dit([["fusain", ["Les brouillons, ça tombe toujours.", "Tu regardes tes pieds. Regarde où tu vas.", "Saute avant le bord, pas après !", "Bon... je vais tracer un peu plus épais. Juste un peu."][mini(f.ratees - 1, 3)]]])
+	var r: int = await monde.ui.choix("fusain", "On arrête là ?", ["Encore !" if f.depart == 0 else "Encore ! (depuis le toit)", "J'arrête"])
+	await monde.ui.rideau(1.0, 0.4)
+	if r == 0:
+		var k: int = Course.DEPARTS[f.depart][0]; var but := Course.point(Course.DEPARTS[f.depart][1])
+		var o := Course.point(k) if k >= 0 else Vector3(10.4, 0.1, -3.2)
+		h.placer(o + Vector3.UP * 0.15, atan2(but.x - o.x, but.z - o.z))
+		f.commence(f.depart)
+	else: f.arrete()
+	_fin()
+	monde.cam.derriere()
+	await monde.ui.rideau(0.0, 0.4)
+
+func fusain_suivi(f: Course) -> void:                 # il ne s'y attendait pas
+	_debut()
+	Jeu.faire("fusain1")
+	h.vh = Vector3.ZERO; h.v = 0.0
+	var p := f.global_position; var c := Course.point(Course.fin())
+	h.placer(c + Vector3(0.75, 0.1, 0.3), atan2(p.x - c.x - 0.75, p.z - c.z - 0.3))
+	f.global_position = c + Vector3(-0.75, 0, -0.3)
+	plan(c + Vector3(2.2, 1.9, 4.6), c + Vector3(-0.1, 1.0, 0))
+	await attend(0.8)
+	await dit([["fusain", "..."], ["fusain", "Tu cours de travers. Tu sautes de travers. Et tu es là quand même."], ["plume", "Il est fâché, ou il est content ?"],
+		["fusain", "Tiens. J'ai trouvé ça dans une gouttière. C'est plein de couleurs, moi, ça ne me sert à rien."]])
+	for e in get_tree().get_nodes_in_group("eclats"): if e.condition == "fusain1": e.global_position = c + Vector3(-0.7, 1.3, -0.75); e.reset_physics_interpolation()
+	await dit([["fusain", "On se reverra. Et ce jour-là, je n'attendrai pas."]])
+	f.disparait()
+	await attend(0.9)
+	_fin()
+	monde.cam.derriere()
 
 # ------------------------------------------------------------------ le vert
 func arrivee_collines() -> void:

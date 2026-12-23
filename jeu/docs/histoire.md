@@ -16,6 +16,8 @@ sur le monde entier. Au matin, tout était redevenu croquis : les maisons, le ci
 ## Ceux qui restent
 - **Ocre**, l'apprenti (toi). Le seul qui ait gardé ses couleurs. Personne ne sait pourquoi.
 - **Plume**, un oiseau plié dans un coin de papier déchiré du dernier tableau. Il parle beaucoup et vole mal.
+- **Fusain**, un dessin au charbon que Garance a laissé de côté avant de le colorier (« plus tard »). Il n'a jamais eu de couleur, donc la Nuit Blanche ne lui a rien pris. Il trace
+  son chemin tout seul et trouve qu'Ocre met de la couleur partout. *(Le rival : son rôle reste à confirmer par le joueur.)*
 - Les **taches** : les brouillons ratés de Garance, tombés de la corbeille. Pas méchantes : vexées. Quand elles éclatent,
   elles laissent enfin une couleur derrière elles, et c'est tout ce qu'elles voulaient.
 - Les **gommes** : les doutes de Garance. Elles effacent tout ce qui dépasse.

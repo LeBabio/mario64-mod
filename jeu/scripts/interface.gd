@@ -257,13 +257,13 @@ func _dessine() -> void:
 		perles[0] += x[0]; perles[1] += x[1]
 	if Jeu.fait("vu_perle") or int(Jeu.partie["bocal"]) > 0: _compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "perle")
 	if perles[1] > 0 and (perles[0] < perles[1] or Time.get_ticks_msec() - _t_perle < 5000): _mot(Vector2(l - 34, 152), "ici : %d / %d" % perles, 19, false, true)
-	if is_instance_valid(_invite) and Time.get_ticks_msec() - _t_invite < 120 and not boite.visible:
+	if is_instance_valid(_invite) and Engine.get_physics_frames() - _t_invite < 8 and not boite.visible:
 		var p3: Vector3 = _invite.global_position + Vector3.UP * 2.45
 		if not monde.cam.oeil.is_position_behind(p3):
 			var p: Vector2 = monde.cam.oeil.unproject_position(p3)
 			_mot(p, Jeu.touche("parler") + " : " + _verbe, 24, true)
 
-	elif Time.get_ticks_msec() - _t_mur < 120 and not boite.visible and not monde.occupe:
+	elif Engine.get_physics_frames() - _t_mur < 8 and not boite.visible and not monde.occupe:
 		var p3 := _mur + Vector3.UP * 1.3
 		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche("peindre") + " : " + _mur_texte, 22, true)
 
@@ -273,7 +273,7 @@ var _mur_texte := ""
 func invite_mur(p: Vector3, texte := "repeindre la maison") -> void:
 	_mur = p
 	_mur_texte = texte
-	_t_mur = Time.get_ticks_msec()
+	_t_mur = Engine.get_physics_frames()
 
 func _mot(p: Vector2, s: String, taille: int, centre := false, droite := false) -> void:
 	var f := preload("res://assets/polices/grandstander-latin-700-normal.woff2")
@@ -303,11 +303,11 @@ func _compte(p: Vector2, s: String, icone: String) -> void:
 		t.draw_set_transform(Vector2.ZERO)
 	_mot(p + Vector2(-32, 11), s, 32, false, true)
 
-func invite_active() -> bool: return is_instance_valid(_invite) and Time.get_ticks_msec() - _t_invite < 120
+func invite_active() -> bool: return is_instance_valid(_invite) and Engine.get_physics_frames() - _t_invite < 8
 func invite(q: Node3D, verbe := "parler") -> void:
 	_verbe = verbe
 	_invite = q
-	_t_invite = Time.get_ticks_msec()
+	_t_invite = Engine.get_physics_frames()
 
 func dire(s: String, duree: float) -> void:
 	texte_centre.text = s
@@ -506,7 +506,7 @@ func _page() -> void:
 	boite_suite.text = " "
 	var c := _qui(p[0])
 	if c: c.parle = p[1].length() / 48.0
-	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "safran": 0.75}.get(p[0], 1.0))
+	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "safran": 0.75, "fusain": 0.8}.get(p[0], 1.0))
 
 func _suite() -> void:
 	if boite_texte.visible_characters >= 0 and boite_texte.visible_characters < boite_texte.text.length():

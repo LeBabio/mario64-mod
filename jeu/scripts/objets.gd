@@ -9,6 +9,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"tache": return Tache.new(monde)
 		"gomme": return Gomme.new(monde)
 		"pantin": return Pantin.new(monde, o)
+		"fusain": return null if Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve") else Course.new(monde)
 		"enfant": return Enfant.new(monde, o)
 		"pot": return Pot.new(monde, o["couleur"])
 		"pigment": return Pigment.new(monde, o)

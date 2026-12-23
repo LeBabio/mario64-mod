@@ -175,7 +175,7 @@ class Fontaine extends Node3D:
 		await tw.finished
 		arrive[i] = true
 		if arrive[0] and arrive[1] and not Jeu.partie["pigments"].has("vert"): _melange()
-		elif not vite: Jeu.message.emit("Du %s dans le bassin. Il manque l'autre couleur..." % ["jaune", "bleu"][i], 2.5)
+		elif not vite and not sources[1 - i].vif: Jeu.message.emit("Du %s dans le bassin. Il manque l'autre couleur..." % ["jaune", "bleu"][i], 2.5)
 	func _melange() -> void:
 		while monde.occupe or monde.histoire.scene: await get_tree().process_frame
 		var h: Heros = monde.heros

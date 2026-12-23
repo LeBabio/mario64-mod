@@ -787,7 +787,7 @@ def bourg(peindre):
     ob("passage", *nord(0, -7.6), l=3.6, angle=A_NORD, vers="grandpays", si="porte_nord")
     for v in (3.4, 9.5):
         ob("decor", *nord(-3.3 if v < 5 else 3.0, v), nom="lanterne", taille=0.95, solide=0.2)
-    ob("gomme", 14.0, -14.0, 3)
+    ob("gomme", -26.0, -38.0, 3)                        # (derrière le théâtre, loin de la place : Fusain y attend)
     ob("gomme", 35.5, 24.0, 3)
     for (x, z) in ((20.0, 27.5), (-27.0, -9.0), (10.5, -27.5), (-6.6, 40.0)):
         ob("tache", x, z)
@@ -875,6 +875,8 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     d = math.hypot(x, z)
     ob("eclat", 0, GALERIE[1], y=yg + 14.0, id=6, nom="Le chapeau de la Galerie")
     ob("eclat", -4.0, 9.6, 1.4, id=7, nom="Cinq murs de papier", condition="bourg_sauve")
+    ob("eclat", 12.0, -5.0, 1.4, id=8, nom="Suis-moi si tu peux", condition="fusain1")      # (en haut du parcours de Fusain ; ici, si on l'a laissé là-haut)
+    ob("fusain", 12.0, -5.0, y=0.0, angle=200, si="porte_nord", sauf="fusain1")
     ob("perle", x, z, y=h + 7.3)                                              # sur un toit de la place
     ob("perle", 0, 0, y=5.5)                                                  # au sommet de la fontaine
     ob("perle", -26.0, 23.2, y=1.2)                                           # au bout du ponton

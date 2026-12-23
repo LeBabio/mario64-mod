@@ -55,6 +55,11 @@ LE GRAND PAYS (nouveau)
 - Un lieu trouve a pied devoile son tableau a la Galerie : c'est un raccourci.
 - Pour y aller tout de suite : F2, Histoire, "La porte du nord s'ouvre" ou "Le Grand Pays".
 
+FUSAIN (nouveau)
+- Quand la porte du nord s'ouvre, un garnement tout noir attend sur la place du bourg. Il dessine des planches entre les toits :
+  suis-le avant qu'elles s'effacent. Si tu tombes, reparle-lui.
+- Pour y aller tout de suite : F2, Histoire, "Fusain, le rival, attend au bourg".
+
 LA LOUPE ET LES TABLEAUX CACHES
 - Safran, devant la Galerie, prete sa loupe. V (clic du stick droit) : ce qui est cache brille. R (RB) : viser.
 - Vise longtemps une toile blanche : son dessin revient, et on peut plonger dedans.

@@ -589,7 +589,10 @@ func teinter_gouttes(fete := true) -> void:
 	repousser()
 
 # --- les perles
-func serie() -> String: return str(infos["objets"].filter(func(o): return o["genre"] == "perle").reduce(func(a, o): return o["couleur"] if a == "" else a, ""))
+func serie() -> String:                                    # la couleur de la série du lieu : la plus nombreuse
+	var n := {}
+	for o in infos["objets"]: if o["genre"] == "perle": n[o["couleur"]] = n.get(o["couleur"], 0) + 1
+	return "" if n.is_empty() else n.keys().reduce(func(a, k): return k if n[k] > n[a] else a)
 static func perles_de(inf: Dictionary, n: String, k := "") -> Array:     # [trouvées, en tout] ; k : d'une couleur seulement
 	var l: Array = inf["objets"].filter(func(o): return o["genre"] == "perle" and (k == "" or o["couleur"] == k))
 	var a: Array = Jeu.partie["perles"].get(n, [])

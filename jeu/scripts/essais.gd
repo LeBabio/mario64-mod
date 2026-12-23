@@ -618,7 +618,11 @@ func g_bourg() -> void:
 	var vues := get_tree().get_nodes_in_group("perles").size()
 	verifie("avec le jaune et le bleu, on ne voit que les perles jaunes et bleues", vues == monde.perles_de(monde.infos, monde.nom, "jaune")[1] + monde.perles_de(monde.infos, monde.nom, "bleu")[1], vues)
 	Jeu.partie["pigments"] = Jeu.ROUE.duplicate(); monde.teinter_gouttes(false); await images(3)
-	await perles("bourg")
+	verifie("la série du bourg est verte", monde.serie() == "vert", monde.serie())
+	for g in get_tree().get_nodes_in_group("perles"): if g.couleur != "vert": h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
+	verifie("les autres perles ne donnent pas l'éclat", not monde.condition("perles"))
+	for g in get_tree().get_nodes_in_group("perles"): if g.couleur == "vert": h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
+	verifie("les huit vertes, si", monde.condition("perles") and monde.perles_de(monde.infos, "bourg") == [20, 20], monde.perles_de(monde.infos, "bourg"))
 	for i in 6:
 		for e in get_tree().get_nodes_in_group("eclats"):
 			if e.id == i:
@@ -2112,8 +2116,8 @@ func dit_en_haut(t: String) -> void:
 		_legende.add_theme_stylebox_override("normal", st)
 		_legende.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_legende.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_legende.custom_minimum_size.x = 700
-		_legende.position = Vector2(425, 10)
+		_legende.custom_minimum_size.x = 570
+		_legende.position = Vector2(530, 10)
 		cl.add_child(_legende)
 	_legende.text = t
 	printerr("dit : %s | %s vie %d pots %s perles %s couleurs %s" % [t.left(40), h.global_position.snapped(Vector3.ONE * 0.1), h.vie, Jeu.partie["pots"], Jeu.partie["bocal"], Jeu.partie["pigments"]])
@@ -2209,7 +2213,11 @@ func demo_c4() -> void:                                  # l'orange
 	var me := objet(ObjetsM.Meche)
 	_place(me.global_position + Vector3(0.6, 0.3, 8.0), PI, 0.3, -0.02); h.couleur = "orange"; await images(20)
 	va(PAS); await images(8); await tape("saut", 8); va(Vector3.ZERO); await tape("peindre", 4)
-	await images(50); dit_en_haut(""); await fin_scene(); await images(10)
+	await images(60)
+	for i in 200:
+		if monde.histoire.scene: break
+		await images(1)
+	dit_en_haut(""); await fin_scene(); await images(10); printerr("chapitre3 : ", Jeu.fait("chapitre3"))
 
 func demo_c5() -> void:                                  # le violet, et plus une goutte grise
 	etat("ombre"); Jeu.faire("vu_perle"); monde.charger("coulisses"); await pret_a_filmer()
@@ -2472,6 +2480,12 @@ func captures(args: Array) -> void:
 		"carnet_perles": func(): await _menu_vue("bourg", "bleu", func():
 			for n in ["jardin", "bourg", "vallee"]: Jeu.faire("ici_" + n)
 			Jeu.partie["perles"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [8, 9]}; Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(5)),
+		"fusain_a": func(): await _fusain_vue(0, 0); await images(30),
+		"fusain_b": func(): await _fusain_vue(0, 0); monde.histoire.fusain(get_tree().get_nodes_in_group("rival")[-1]); await images(70),
+		"fusain_c": func(): await _fusain_vue(9, 11); await images(26),
+		"fusain_d": func(): await _fusain_vue(19, 21); await images(40),
+		"fusain_e": func(): await _fusain_vue(38, 40); await images(26),
+		"fusain_f": func(): await _fusain_vue(43, 43); monde.histoire.fusain_suivi(get_tree().get_nodes_in_group("rival")[-1]); await images(170),
 		"hud_bleu": func(): await lieu("vallee", "bleu"); sans_ennemis(); Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); await pose(Vector3(monde.heros.global_position)); monde.cam.fixe = null; monde.cam.derriere(); h.blesser(h.global_position + Vector3(1, 0, 0)); await images(60),
 		"hud_tout": func(): await lieu("vallee", "tout"); sans_ennemis(); Jeu.partie["bocal"] = 27; h.couleur = "orange"; monde.cam.fixe = null; monde.cam.derriere(); h.forces = 7; await images(60),
 		"hud_gris": func(): await lieu("jardin", "gris"); sans_ennemis(); monde.cam.fixe = null; monde.cam.derriere(); await images(60),
@@ -3211,13 +3225,18 @@ func g_punaise() -> void:
 	verifie("sauter dessus, ça pique", h.vie == v0 - 1, [v0, h.vie])
 	await images(140); h.remplir()
 	var tape_la := func():
+		p.global_position = Vector3(-6, 0.3, 3)                                            # (au milieu de son pré, loin de la mare)
 		for i in 4:
-			await pose(p.global_position + Vector3(0, 0.1, 1.4), PI)
-			h.cap = atan2(p.global_position.x - h.global_position.x, p.global_position.z - h.global_position.z)
-			await tape("coup"); await images(14)
+			await pose(p.global_position + Vector3(0, 0.1, 3.0), PI)
+			for k in 200:                                                             # il la laisse venir, et frappe quand elle est à portée
+				var d: Vector3 = p.global_position - h.global_position
+				h.cap = atan2(d.x, d.z)
+				if Vector2(d.x, d.z).length() < 1.7: break
+				va(Vector3(d.x, 0, d.z).normalized() * 0.3); await images(1)
+			va(Vector3.ZERO); await tape("coup"); await images(14)
 			if p.toupie(): return
 	await tape_la.call()
-	verifie("un coup la retourne", p.toupie())
+	verifie("un coup la retourne", p.toupie(), [p.global_position, h.global_position, h.etat, h.vie, p.mode, p.t])
 	await attend(func(): return p.elan.length() < 0.2, 200)
 	await pose(p.global_position + Vector3.UP * 3.0); h.haut_max = 0.0
 	var haut := 0.0
@@ -3230,6 +3249,80 @@ func g_punaise() -> void:
 	await tape_la.call(); await images(30)
 	await pose(p.global_position + Vector3(0, 0.1, 1.3), PI); await tape("coup"); await images(10)
 	verifie("deux coups, et elle éclate", not is_instance_valid(p) or p.is_queued_for_deletion())
+
+func _fusain_vue(k: int, i: int) -> void:          # pour les images : Ocre au point k, Fusain au point i
+	await lieu("bourg", "bleu"); for x in ["chapitre1", "porte_nord", "fusain_vu"]: Jeu.faire(x)
+	if get_tree().get_nodes_in_group("rival").is_empty(): monde.poser_genre("fusain")
+	sans_ennemis(); await images(4)
+	var f: Course = get_tree().get_nodes_in_group("rival")[-1]
+	if i > 0:
+		f.commence(0)
+		for q in f.planches.values(): q.efface()
+		f.atteint = k; f.depart = 2
+		for n in range(maxi(0, k - 1), i + 1): f.i = n; f._trace()
+		f.i = i; f.global_position = Course.point(i); f._avant = Vector3.INF
+		var a := Course.point(maxi(0, k)); var b := Course.point(mini(k + 1, Course.fin())) if k < Course.fin() else a + Vector3.BACK
+		_place(a + Vector3.UP * 0.1, atan2(b.x - a.x, b.z - a.z), 0.0, -0.3)
+	else: _place(f.global_position + Vector3(-1.9, 0.1, 1.6), atan2(1.9, -1.6), 0.25, -0.2)
+	h.remplir(); await images(8)
+
+# la course de Fusain : on le suit pour de vrai, planche après planche
+func g_fusain() -> void:
+	await lieu("bourg", "bleu"); sans_ennemis()
+	verifie("pas de Fusain avant la porte du nord", get_tree().get_nodes_in_group("rival").is_empty())
+	Jeu.faire("porte_nord"); Jeu.faire("chapitre1"); await lieu("bourg", "bleu"); Jeu.faire("porte_nord"); monde.poser_genre("fusain"); sans_ennemis(); await images(10)
+	var l := get_tree().get_nodes_in_group("rival"); verifie("Fusain attend sur la place", l.size() == 1, l.size())
+	if l.is_empty(): return
+	var f: Course = l[-1]
+	Jeu.reponse = 1; await pose(f.global_position + Vector3(-1.6, 0.2, 0.8)); await tape("parler"); await images(4); await scene_finie()
+	verifie("on peut refuser", not f.en_course() and Jeu.fait("fusain_parle"))
+	Jeu.reponse = 0; await pose(f.global_position + Vector3(-1.6, 0.2, 0.8)); await tape("parler"); await images(4); await scene_finie()
+	verifie("la course part", f.en_course())
+	verifie("il attend si on ne suit pas", await attend(func(): return f.i >= 2, 300) and not await attend(func(): return f.i > 6, 240), f.i)
+	await images(500)
+	verifie("sans suivre, ses planches s'effacent et on a perdu", f.ratees >= 1, [f.ratees, f.i, f.atteint, f.mode])
+	await scene_finie(); await images(5)
+	verifie("on repart du sol", f.en_course() and f.depart == 0 and h.global_position.y < 0.6, [f.depart, h.global_position])
+	var ok := await _suit_fusain(f, 0, 22)
+	verifie("jusqu'au troisième toit", ok and f.depart == 1, [f.atteint, f.i, f.depart, h.global_position])
+	h.placer(Vector3(-20, 0.4, 2), 0.0); await images(60); await scene_finie(); await images(5)
+	verifie("une chute : on repart du toit", f.en_course() and h.global_position.y > 8.0 and f.atteint == 19, [h.global_position, f.atteint])
+	ok = await _suit_fusain(f, 19, Course.fin())
+	await images(20); await scene_finie()
+	verifie("jusqu'au bout", ok and Jeu.fait("fusain1"), [f.atteint if is_instance_valid(f) else -1, h.global_position])
+	await images(60); var e: Node3D
+	for x in get_tree().get_nodes_in_group("eclats"): if x.id == 8: e = x
+	verifie("l'éclat est là-haut, à côté", e != null and e.actif and e.global_position.distance_to(h.global_position) < 3.0, e.global_position if e else null)
+	if e: await cours(e.global_position, 60, 0.3); va(Vector3.ZERO); await images(220); await scene_finie()
+	verifie("l'éclat de Fusain", Jeu.a("eclats", "bourg", 8))
+	verifie("il est parti", get_tree().get_nodes_in_group("rival").filter(func(x): return not x.is_queued_for_deletion()).is_empty())
+func _suit_fusain(f: Course, de: int, a: int) -> bool:
+	for k in range(de + 1, a + 1):
+		if not await attend(func(): return not f.en_course() or f.i >= k, 600): print("il n'avance plus ", [f.i, f.mode, k]); return false
+		var p := Course.point(k)
+		if Course.ROUTE[k][0] == "toit" and Course.ROUTE[k - 1][0] == "toit" and k - 1 != Course.DOME:
+			var la := await cours(p, 200, 0.6)
+			if not la: await scene_finie(); await attend(func(): return h.etat != Heros.E.FIGE and h.controle, 400); la = await cours(p, 200, 0.6)      # (un éclat, au passage)
+			if not la: print("toit ", k, h.global_position); return false
+			continue
+		var loin := Course.point(k - 1).distance_to(p) > 7.0
+		if loin: await _saut_long(p)
+		else: await saute_bord(p, 60)
+		if absf(h.global_position.y - p.y) > 1.3 or f.ratees > 9: print("raté ", k, " ", h.global_position, " ", p, " ", f.i); return false
+	return true
+func _saut_long(p: Vector3) -> void:                # prendre de l'élan sur le faîte, s'accroupir et sauter
+	var d := (p - h.global_position) * Vector3(1, 0, 1)
+	d = d.normalized()
+	await cours(h.global_position - d * 3.0, 100, 0.4)
+	for i in 60:
+		vers(p); await images(1)
+		var q: Vector3 = h.global_position + d * 0.7
+		if h._rayon(q + Vector3.UP * 0.6, q - Vector3.UP * 0.9).is_empty(): break
+	Input.action_press("bas"); await images(2); Input.action_press("saut"); await images(3); Input.action_release("bas")
+	for i in 120:
+		vers(p); await images(1)
+		if i > 8 and h.is_on_floor(): break
+	Input.action_release("saut"); va(Vector3.ZERO); await images(10)
 
 # courir du centre d'une île, plonger au bord, et garder le bouton
 func avion_vers(a: Vector3, b: Vector3) -> void:
