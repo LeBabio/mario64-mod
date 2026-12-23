@@ -128,7 +128,7 @@ func _ready() -> void:
 	mi.skin = sk.create_skin_from_rest_transforms()
 	sk.add_child(mi)
 	mi.skeleton = NodePath("..")
-	mi.custom_aabb = AABB(Vector3(-1.2, -0.5, -1.2), Vector3(2.4, 3.0, 2.4))
+	mi.custom_aabb = AABB(Vector3(-1.2, -0.5, -1.2), Vector3(2.4, 3.0, 2.4)).merge((d["mesh"] as Mesh).get_aabb().grow(0.1))      # (un arbre est plus grand que ça : sinon il disparaît quand son pied sort de l'écran)
 	var trait_ := ShaderMaterial.new()
 	trait_.shader = _shader_contour
 	trait_.set_shader_parameter("par_sommet", true)
@@ -152,6 +152,10 @@ func _ready() -> void:
 					"cheveux": mat.set_shader_parameter("meches", 1.0)
 				if d["matieres"][i] == "teinte": mat.set_shader_parameter("teinte", teinte)
 				if d["matieres"][i] != "lampe": mat.next_pass = trait_
+				if d["matieres"][i] == "feuilles" and (nom.begins_with("arbre") or nom.begins_with("buisson")):      # le vent : le trait suit les feuilles
+					mat.set_shader_parameter("vent", 1.0)
+					mat.next_pass = trait_.duplicate()
+					mat.next_pass.set_shader_parameter("vent", 1.0)
 		mat.set_shader_parameter("vivant", 1.0 if vivant else 0.0)
 		mat.set_shader_parameter("doux", 0.24)
 		mi.set_surface_override_material(i, mat)

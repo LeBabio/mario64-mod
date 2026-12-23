@@ -136,6 +136,15 @@ float part(vec4 pal, float pv, vec4 f, float violet, float gris) {
 	float neutre = clamp(dot(pal, vec4(0.36, 0.22, 0.20, 0.14)) + pv * 0.08, 0.0, 1.0);
 	return mix(dot(pal, f) + pv * violet, neutre, gris);
 }
+// le vent dans les feuilles : seulement là où le vert est revenu (avant, l'arbre est un dessin, il ne bouge pas)
+vec3 vent_feuilles(vec3 v, vec3 p) {
+	float vert = mix(pal_avant.z, pal_apres.z, couleur_rayon > 0.01 ? smoothstep(couleur_rayon + 1.0, couleur_rayon - 4.0, distance(p, couleur_centre)) : 0.0);
+	float a = TIME * 1.15 + p.x * 0.35 + p.z * 0.25;
+	float h = max(v.y - 0.15, 0.0);
+	vec3 d = vec3(sin(a) + 0.45 * sin(a * 2.3 + 1.0), 0.0, 0.7 * cos(a * 0.83 + 2.0)) * 0.016 * h;
+	d += vec3(0.5, 1.0, 0.5) * sin(TIME * 2.9 + v.x * 4.3 + v.z * 5.1 + v.y * 2.7 + p.x) * 0.016 * smoothstep(0.0, 0.5, h);
+	return v + d * vert;
+}
 // rend (saturation, lueur du front de la vague)
 vec2 couleur_ici(vec3 c, vec3 pm) {
 	if (couche.y > 0.5) return vec2(step(1.5, couche_de(pm)), couche_bord(pm) * 0.8);

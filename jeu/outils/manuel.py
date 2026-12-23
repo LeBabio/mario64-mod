@@ -30,7 +30,7 @@ TITRES.update(dernier="Le Grand Essai", dernier_nuit="L'Essai de la nuit", derni
 FIN = ["dernier", "dernier_nuit", "dernier_crayon", "dernier_page"]
 AVANT = [n for n in LIEUX if n not in FIN]
 COUL = dict(E="#b87a00", P="#c2377f", C="#6b5b3a", O="#3c8a2e", A="#2b7fa8", G="#2b7fa8", H="#c2621b", N="#c0392b", I="#4d8a3c", S="#2461b0", M="#7a3fb8", B="#4a4552")
-FOND = dict(E="#ffe28a", P="#ffc0e0", C="#fff6e0", O="#c5efb0", A="#cbe9ff", G="#a9d6f5", H="#ffd0a0", N="#ffb3a6", I="#dcf5cf", S="#b9dcff", M="#e0c6ff", B="#ffffff")
+FOND = dict(Q="#bfe3ea", E="#ffe28a", P="#ffc0e0", C="#fff6e0", O="#c5efb0", A="#cbe9ff", G="#a9d6f5", H="#ffd0a0", N="#ffb3a6", I="#dcf5cf", S="#b9dcff", M="#e0c6ff", B="#ffffff")
 TEINTE = dict(jaune="#f4b81f", bleu="#2f7fd0", vert="#5fa53c", rouge="#e2492f", violet="#8a63d2", orange="#f08a2c")
 NT, NF, NJ, NS = codes.numeros(codes.TEXTURES, "T"), codes.numeros(codes.FIGURES, "F"), codes.sortes(), codes.numeros(codes.SONS, "SON")
 os.makedirs(PDF, exist_ok=True)
@@ -573,8 +573,8 @@ def partie1():
              "<div class='exemples'><p>%s le toit est trop plat</p><p>%s je n'arrive pas à l'attraper</p><p><b class='k'>T-105</b> cette roche fait trop « blocs »</p><p>%s case <b>D4</b>, je passe à travers le sol</p><p><b class='k'>SON-312</b> trop fort</p><p><b class='k'>F-201</b> pas assez mignonne</p></div>"
              "<h4>Dans le jeu</h4><ul><li><b>F5</b> : en bas à gauche, le lieu, la case de la carte, ce que tu regardes et sa texture, les derniers sons. Les étiquettes sur les choses proches sont leurs codes.</li>"
              "<li><b>F6</b> : range une photo avec les codes dans <i>Images \\ Le Monde sans Couleurs</i>, et ajoute une ligne dans <i>signalements.txt</i>. Tu peux m'envoyer les deux.</li>"
-             "<li><b>F2</b> : l'atelier. « Lieux » emmène partout, « Histoire » met la partie à un moment précis, « Aller voir » emmène à l'éclat ou à la perle suivante.</li><li><b>F3</b> : voler. <b>F4</b> : l'éclat suivant.</li></ul></div>"
-             "<div>%s<table class='codes'>%s</table><p class='petit'>Le début du code dit le lieu : VAL pour la Vallée, BOU pour le Bourg… <a href='#lieux'>La liste de tous les lieux</a> les donne. Un code ne change jamais, même si je déplace la chose. Une chose retirée ne rend pas son numéro.</p></div></div></section>" % (
+             "<li><b>F2</b> : l'atelier. « Lieux » emmène partout, « Histoire » met la partie à un moment précis, « Aller voir » emmène à l'éclat ou à la perle suivante.</li><li><b>F3</b> : voler. <b>F4</b> : l'éclat suivant.</li></ul><p class='petit'>Le début du code dit le lieu : VAL pour la Vallée, BOU pour le Bourg… <a href='#lieux'>La liste de tous les lieux</a> les donne. Un code ne change jamais, même si je déplace la chose. Une chose retirée ne rend pas son numéro.</p></div>"
+             "<div>%s<table class='codes'>%s</table></div></div></section>" % (
                  code("BOU-B7"), code("VAL-E4"), "<b class='k' style='background:#fff'>COL</b>", img(image(os.path.join(PHOTOS, "ecran_reperes2.png"), 1100), "large court"),
                  "".join("<tr><td><b class='k' style='background:%s'>%s</b></td><td>%s</td></tr>" % (FOND[l], l, e(t)) for l, t in LETTRES.items())
                  + "<tr><td><b class='k'>T-…</b></td><td>une texture</td></tr><tr><td><b class='k'>F-…</b></td><td>une figure : personnage, ennemi, pinceau, arbre</td></tr><tr><td><b class='k'>J-…</b></td><td>une sorte d'objet (tous les braséros, tous les bourgeons)</td></tr><tr><td><b class='k'>SON-…</b></td><td>un son</td></tr><tr><td><b class='k'>X-…</b></td><td>un écran, un menu</td></tr>"))
@@ -617,7 +617,7 @@ def partie1():
     def condition(c):
         return "tout de suite" if c == "" else (pastille(c) if c in TEINTE else e({"don:loupe": "la loupe, prêtée par Safran", "don:avion": "l'avion de papier (Îles du Ciel)", "don:carte": "la carte, donnée par Sienne", "don:couteau": "le couteau (fin du Rêve)", "couteau_blanc": "la page 6 du Livre",
                                                                                       "don:souffle": "Outremer, quand la bonde du Puits s'ouvre", "don:couches": "en arrivant à Sépia", "fait:lanterne": "la lanterne (fin du jeu)"}.get(":".join(c.split(":")[:2]) if not c.startswith("couteau_blanc") else "couteau_blanc", c)))
-    r.append('<section class="page" id="gestes"><h2>Les gestes et les commandes</h2><div class="deux egal"><div data-fit><h3>Ce qu\'on sait faire, et quand</h3>%s</div><div data-fit><h3>Les commandes</h3>%s</div></div></section>' % (
+    r.append('<section class="page" id="gestes"><h2>Les gestes et les commandes</h2><div class="deux" style="grid-template-columns:60%% 1fr"><div data-fit><h3>Ce qu\'on sait faire, et quand</h3>%s</div><div data-fit><h3>Les commandes</h3>%s</div></div></section>' % (
         table(["", "Geste", "Clavier", "Manette", "Débloqué par"], [[BOITE, "<b>%s</b>" % e(a), e(b), e(c), condition(q)] for a, b, c, _, q in D["gestes"]] + [[BOITE, "<b>Ricochet sur un lac</b>", "saut en longueur au-dessus d'un lac", "le même", "midi, au Reflet"]], larg=["4%", "20%", "30%", "26%", "20%"]),
         table(["Action", "Manette", "Clavier et souris"], [[e(a), e(b), e(c)] for a, b, c in D["commandes"]], larg=["42%", "26%", "32%"])))
     # les outils et cadeaux

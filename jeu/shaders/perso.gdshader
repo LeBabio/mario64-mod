@@ -11,6 +11,7 @@ uniform float clignote = 0.0;
 uniform float brillant = 0.0;
 uniform float pres = 0.0;
 uniform float feuillage = 0.0;
+uniform float vent = 0.0;
 uniform float encre = 0.0;         // de l'encre épaisse : plus claire en bas, un reflet net
 uniform float meches = 0.0;        // des cheveux : des mèches, et un reflet en couronne
 uniform vec3 de[4];               // des teintes remplacées par d'autres : les tenues d'Ocre
@@ -21,6 +22,7 @@ varying vec3 pl;
 varying float crayon;
 void vertex() {
 	pl = VERTEX;
+	if (vent > 0.5) VERTEX = vent_feuilles(VERTEX, MODEL_MATRIX[3].xyz);
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {

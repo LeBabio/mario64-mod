@@ -182,6 +182,38 @@ def onduler(f, amp, freq, graine=0):
 
 
 # --- du champ de distances au maillage
+# des lentilles : un tour de points, un sommet dessus, un dessous ; de quoi faire une feuille ou une fleur, avec son trait
+def lentilles(L):
+    v, nr, t_ = [], [], []
+    for c, n, a, tour_, e in L:                                 # centre, dessus, sens, [(angle, rayon)], épaisseur
+        n = n / np.linalg.norm(n)
+        a = a - n * (a @ n)
+        a /= np.linalg.norm(a)
+        b = np.cross(n, a)
+        k, d = len(tour_), len(v)
+        P = [c + r * (np.cos(q) * a + np.sin(q) * b) for q, r in tour_]
+        v += P + [c + e * n, c - e * n]
+        nr += [(x - c) / np.linalg.norm(x - c) * 0.45 + n for x in P] + [n, -n]
+        t_ += [(d + i, d + k, d + (i + 1) % k) for i in range(k)] + [(d + i, d + (i + 1) % k, d + k + 1) for i in range(k)]
+    nr = np.array(nr)
+    return np.array(v), nr / np.linalg.norm(nr, axis=1, keepdims=True), np.array(t_)
+PETALES = np.array([(j * np.pi / 5, 1.0 if j % 2 == 0 else 0.55) for j in range(10)])
+FEUILLE = np.array([(0, 1.35), (0.75, 0.72), (2.2, 0.62), (np.pi, 0.7), (-2.2, 0.62), (-0.75, 0.72)])
+COEUR = np.array([(j * np.pi / 3, 0.32) for j in range(6)])
+
+
+def fleurir(ou, g, penche=0.5):
+    """Des fleurs à cinq pétales. ou : (place, dessus, taille). Rend les pétales, puis les cœurs."""
+    L, C = [], []
+    for c, n, u in ou:
+        n = V(*n) + penche * g.normal(0, 0.45, 3)
+        n /= np.linalg.norm(n)
+        a = g.normal(0, 1, 3)
+        L.append((V(*c), n, a, PETALES * (1, u), 0.16 * u))
+        C.append((V(*c) + n * 0.13 * u, n, a, COEUR * (1, u), 0.24 * u))
+    return lentilles(L), lentilles(C)
+
+
 def mailler(f, pas=0.01, faces=2500, boite_=((-1.2, -0.1, -1.0), (1.2, 2.6, 1.0))):
     lo, hi = V(*boite_[0]), V(*boite_[1])
     g = 0.045

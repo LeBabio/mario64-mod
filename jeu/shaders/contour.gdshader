@@ -1,10 +1,13 @@
 shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled, fog_disabled;
+#include "couleurs.gdshaderinc"
 uniform vec3 encre : source_color = vec3(0.16, 0.10, 0.17);
 uniform float trait = 0.009;
 uniform bool par_sommet = false;
 uniform float pres = 0.0;
+uniform float vent = 0.0;
 void vertex() {
+	if (vent > 0.5) VERTEX = vent_feuilles(VERTEX, MODEL_MATRIX[3].xyz);
 	float loin = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
 	float e = trait * clamp(loin * 0.18, 0.45, 2.6);
 	VERTEX += NORMAL * e * (par_sommet ? COLOR.a : 1.0);

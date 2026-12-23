@@ -7,7 +7,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
-from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, rot, tour, unir
+from sculpture import FEUILLE, V, anneau, boite, boudin, boule, chemin, fleurir, fondre, lentilles, oeuf, rot, tour, unir
 
 
 def smax(a, b, k):
@@ -201,8 +201,8 @@ def fenetre(l=0.95, h=1.3, cadre="f3e8d2", volet="4f8f86", fleurs=True, volets=T
         g = np.random.default_rng(int(teinte_fleur, 16) % 997)
         f = unir(*[boule((x, 0.02 + g.uniform(-0.02, 0.05), 0.26 + g.uniform(-0.05, 0.06)), g.uniform(0.09, 0.13)) for x in np.linspace(-l * 0.5, l * 0.5, int(7 * max(1, l)))])
         P.append(Piece("uni", "6fae45", *fin(f, (-l * 0.5 - 0.3, -0.15, 0.05), (l * 0.5 + 0.3, 0.25, 0.5), 0.035, 420)))
-        f = unir(*[boule((x + g.uniform(-0.04, 0.04), 0.12 + g.uniform(-0.02, 0.05), 0.30 + g.uniform(-0.07, 0.05)), g.uniform(0.05, 0.075)) for x in np.linspace(-l * 0.52, l * 0.52, int(8 * max(1, l)))])
-        P.append(Piece("uni", teinte_fleur, *fin(f, (-l * 0.5 - 0.3, 0.0, 0.1), (l * 0.5 + 0.3, 0.35, 0.5), 0.028, 420)))
+        f, c = fleurir([((x + g.uniform(-0.04, 0.04), 0.125 + 0.05 * (i % 2) + g.uniform(-0.02, 0.02), 0.36 - 0.10 * (i % 2) + g.uniform(-0.03, 0.03)), (0, 0.75, 0.9 - 0.4 * (i % 2)), g.uniform(0.075, 0.10)) for i, x in enumerate(np.linspace(-l * 0.52, l * 0.52, int(10 * max(1, l))))], g)
+        P += [Piece("uni", teinte_fleur, *f), Piece("uni", "ffe08a" if teinte_fleur != "f2b63c" else "fff6dc", *c)]
     return P
 
 
@@ -251,7 +251,11 @@ def store(l=3.4, prof=1.5, c1="e2564a", c2="f7ecd6", bandes=8):
 def lierre(h=3.0, graine=1):
     g = np.random.default_rng(graine)
     f = fondre(0.12, *[oeuf((g.normal(0, 0.28) * (1.2 - i / 16), 0.15 + i / 15 * h, g.uniform(-0.02, 0.08)), (g.uniform(0.22, 0.36), g.uniform(0.2, 0.3), 0.15)) for i in range(16)])
-    return [Piece("uni", "5f9c3f", *fin(f, (-1.3, -0.2, -0.3), (1.3, h + 0.6, 0.45), 0.06, 900))]
+    v, n, t = fin(f, (-1.3, -0.2, -0.3), (1.3, h + 0.6, 0.45), 0.06, 900)
+    L = []
+    for i in g.choice(np.flatnonzero(n[:, 2] > 0.15), int(26 * h), replace=True):      # des feuilles, la pointe en bas
+        L.append((v[i] + n[i] * 0.03, n[i] + g.normal(0, 0.25, 3), V(g.normal(0, 0.6), -1, 0.2), FEUILLE * (1, g.uniform(0.07, 0.11)), 0.02))
+    return [Piece("uni", "5f9c3f", v, n, t), Piece("uni", "7dbb4a", *lentilles(L))]
 
 
 # ------------------------------------------------------------------------------------------------ une maison

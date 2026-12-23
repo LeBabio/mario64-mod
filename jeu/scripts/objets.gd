@@ -1054,6 +1054,7 @@ class Decor extends StaticBody3D:
 		if nom == "rocher":                             # trois pierres différentes ; sous terre, celle qui n'a pas de mousse
 			var ici := posmod(floori(position.x * 3.7 + position.z * 5.3), 5)
 			nom = ["rocher", "rocher_b", "rocher_c", "rocher", "rocher_b"][ici] if not o.has("nue") else "rocher_c"
+		elif nom == "buisson": nom = ["buisson", "buisson_c", "buisson_b", "buisson", "buisson_c"][posmod(floori(position.x * 2.9 + position.z * 4.7), 5)]
 		var c := Corps.new(nom)
 		add_child(c)
 		c.scale = Vector3.ONE * t

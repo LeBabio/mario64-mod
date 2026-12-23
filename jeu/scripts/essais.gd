@@ -67,7 +67,11 @@ func _ready() -> void:
 	get_tree().quit(1 if rates else 0)
 
 # où en est la partie : "veille", "gris", "jaune", "bleu", "tout"
-func etat(q: String) -> void:                              # « tout+e » : avec tous les éclats
+func etat(q: String) -> void:                              # « tout+e » : avec tous les éclats ; « tout/outremer » : avec cette étape
+	if q.begins_with("tout/"):
+		etat("tout")
+		for x in q.get_slice("/", 1).split(","): Jeu.partie["etapes"][x] = 1
+		return
 	Jeu.partie = Jeu.VIDE.duplicate(true)
 	if q.ends_with("+e"):
 		q = q.trim_suffix("+e")
@@ -2211,6 +2215,15 @@ func demo(partie: String) -> void:
 		"r5": await demo_r5()
 		"r6": await demo_r6()
 		"r7": await demo_r7()
+		"u1": await demo_u1()
+		"u2": await demo_u2()
+		"u3": await demo_u3()
+		"u4": await demo_u4()
+		"u5": await demo_u5()
+		"u6": await demo_u6()
+		"u7": await demo_u7()
+		"u8": await demo_u8()
+		"u9": await demo_u9()
 		"s2": await demo_s2()
 		"s3": await demo_s3()
 		"s4": await demo_s4()
@@ -4036,7 +4049,7 @@ func g_livre() -> void:
 	await cours(eclat(0), 60, 0.3); await tape("saut", 12); await images(440); await scene_finie()
 	verifie("l'éclat du nid", Jeu.a("eclats", "livre", 0), h.global_position)
 	# les cocottes
-	var c := get_tree().get_nodes_in_group("cocottes"); verifie("deux cocottes dans la forêt", c.size() == 2, c.size())
+	var c := get_tree().get_nodes_in_group("cocottes"); verifie("deux cocottes dans la forêt", c.size() + monde.histoire.cocottes() == 2, [c.size(), monde.histoire.cocottes()])      # (il arrive qu'on en attrape une en passant)
 	if c.size() == 2:
 		await pose(c[0].global_position + Vector3(4.0, 0.3, 0)); await images(30)
 		verifie("elle file quand on approche", c[0].global_position.distance_to(c[0].depart) > 1.0 or c[0].mode == "file", c[0].mode)
@@ -5452,6 +5465,100 @@ func demo_r7() -> void:                                  # F5 : les codes du man
 	await cours(Vector3(4, 1, 9), 200, 0.5); va(Vector3.ZERO); await images(40)
 	for k in 90: monde.cam.lacet += 0.012; await images(1)
 	await images(40); Jeu.triche["infos"] = false
+
+# ------------------------------------------------------------------ la petite vidéo du Puits
+func _puits_film(eau: float, q := "tout", etapes := ["puits", "outremer"]) -> void:
+	await _puits(eau, q, etapes); await pret_a_filmer()
+	for g in get_tree().get_nodes_in_group("oursins"): g.queue_free()
+func demo_u1() -> void:                                  # le vieux puits du bourg, la toile déchirée
+	await lieu("bourg", "tout"); for e in ["cadre_puits", "veut_ballon", "a_ballon", "a_coin", "vu_puits"]: Jeu.partie["etapes"].erase(e)
+	await pret_a_filmer(); _place(Vector3(-8, 1.0, 34.6), PI, 0.0, -0.32); dit_en_haut("Le vieux puits de Bourg-Palette. L'eau est revenue avec le bleu."); await images(30)
+	await cours(Vector3(-8, 0.9, 31.4), 120, 0.4); await saute_vers(Vector3(-8, 0.5, 28), 14); await images(26)
+	await nage_a(Vector3(-8, -7.4, 28.2), 400, 0.7); monde.cam.lacet = 0.0; monde.cam.tangage = -0.05
+	await nage_a(Vector3(-8, -8.0, 27.2), 200, 0.5); dit_en_haut("Au fond, une toile. Il en manque la moitié."); await images(110)
+func demo_u2() -> void:                                  # la conque : toute l'eau descend, et quelqu'un se réveille
+	await _puits_film(26.0, "tout", ["puits"]); var c := conque("milieu"); monde.ui.auto = 1.5
+	_place(c.global_position + Vector3(1.0, 1.2, 7.0), PI, 0.0, -0.12); h.etat = Heros.E.NAGE; dit_en_haut("On souffle dans une conque : toute l'eau du puits vient jusqu'à elle."); await images(20)
+	await nage_a(c.global_position + Vector3(0, 0.3, 2.0), 300, 0.8); await tape("parler"); await images(10); await fin_scene(); await images(50)
+func demo_u3() -> void:                                  # sur la tête d'Outremer : il nous porte, et il éternue
+	await _puits_film(14.0); var x: ObjetsU.Outremer = ObjetsU.outremer(monde); await images(60)
+	_place(x.nez() + Vector3.UP * 0.5, PI, 0.4, -0.22); dit_en_haut("Outremer flotte, et suit l'eau. Alors on monte avec lui."); await images(30)
+	ObjetsU.niveau(monde).va(26.0); await eau_calme(); await images(20)
+	dit_en_haut("Une attaque au sol sur son nez... et à tes souhaits !"); await images(24); await tape("saut", 12); await tape("bas")
+	for k in 260:
+		await images(1)
+		if h.global_position.y > 34.0: vers(Vector3(3.4, 0, 2.6), 0.7)
+		else: va(Vector3.ZERO)
+		if h.is_on_floor() and h.global_position.y > 34.0: break
+	va(Vector3.ZERO); await images(150)
+func demo_u4() -> void:                                  # la citerne : les bouchons, les colonnes
+	await _puits_film(26.0); for g in get_tree().get_nodes_in_group("sepioles"): g.queue_free()
+	var bs: Array = monde.lieu.get_children().filter(func(y): return y is ObjetsU.Bouchon and y.on)
+	var cols := chemin("colonnes"); bs.sort_custom(func(a, b): return a.global_position.distance_to(cols[0]) > b.global_position.distance_to(cols[0]))
+	var b: Node3D = bs[-1]; var vue := func(): var d: Vector3 = cols[0] - b.global_position; return atan2(-d.x, -d.z)
+	_place(b.global_position + Vector3.UP * 0.3, vue.call() + PI, vue.call(), -0.25); dit_en_haut("La citerne : les bouchons s'enfoncent dès qu'on est dessus."); await images(60)
+	for e in 4:
+		await pose(b.global_position + Vector3.UP * 0.3); monde.cam.lacet = vue.call(); await images(4); printerr("prise ", Engine.get_process_frames())
+		if await saute_deux(cols[0]): break
+	printerr("colonnes ", Engine.get_process_frames())
+	for i in range(1, 5):
+		for e in 3:
+			if await saute_bord(cols[i], 60): break
+			await pose(cols[i - 1] + Vector3.UP * 0.2); printerr("reprise ", i, " ", Engine.get_process_frames())
+	await images(130)
+func demo_u5() -> void:                                  # la sépiole : sous l'eau, elle crache ; à sec, elle fait la crêpe
+	await _puits_film(26.0); var s: ObjetsU.Sepiole = objet(ObjetsU.Sepiole)
+	_place(s.global_position + Vector3(0, -0.2, 5.6), PI, 0.0, -0.1); h.etat = Heros.E.NAGE; dit_en_haut("La sépiole : sous l'eau, elle recule en lâchant son encre."); await images(20)
+	await nage_a(s.global_position + Vector3(0, -0.4, 3.0), 90, 0.4); await images(70)
+	ObjetsU.niveau(monde).met(2.0); await images(4); await pose(Vector3(-30, 5.4, 6)); await images(200)
+	printerr("crepe ", Engine.get_process_frames())
+	_place(s.global_position + Vector3(0, 0.1, 3.4), PI, 0.5, -0.42); dit_en_haut("À sec, elle fait la crêpe. On rebondit dessus."); await images(50)
+	h.placer(s.global_position + Vector3(0, 2.6, 0), PI); h.etat = Heros.E.AIR; h.vy = 1.0; await images(110)
+func demo_u6() -> void:                                  # le grand souffle, dans la rivière de dessous
+	await _puits_film(2.0, "tout", ["puits", "outremer", "bonde_puits", "don_souffle"]); for g in get_tree().get_nodes_in_group("sepioles"): g.queue_free()
+	_place(Vector3(0, -10.3, -8.0), PI, 0.0, -0.05); h.etat = Heros.E.NAGE; dit_en_haut("Le cadeau du Puits : le grand souffle. Il remonte les courants."); await images(16)
+	var r := chemin("riviere"); var i := 1
+	for k in 420:
+		var d: Vector3 = r[i] - Vector3.UP * 0.7 - h.global_position
+		va((d * Vector3(1, 0, 1)).limit_length(1.0))
+		if d.y > 0.6: Input.action_press("saut"); Input.action_release("bas")
+		elif d.y < -0.6: Input.action_press("bas"); Input.action_release("saut")
+		else: Input.action_release("saut"); Input.action_release("bas")
+		if k % 6 == 0: Input.action_press("coup")
+		else: Input.action_release("coup")
+		monde.cam.lacet = lerp_angle(monde.cam.lacet, atan2(-d.x, -d.z), 0.05)
+		await images(1)
+		if d.length() < 2.4:
+			i += 1
+			if i >= r.size(): break
+	for a in ["saut", "bas", "coup"]: Input.action_release(a)
+	va(Vector3.ZERO)
+func demo_u7() -> void:                                  # les grosses huîtres des autres lacs
+	await lieu("vallee", "tout"); Jeu.faire("don_souffle"); Jeu.faire("puits"); Jeu.faire("outremer"); Jeu.faire("vu_puits"); monde.charger("vallee", "puits"); await images(4); await fin_scene(); await pret_a_filmer()
+	var g = get_tree().get_first_node_in_group("grosses_huitres")
+	_place(g.global_position + Vector3(0.6, 2.2, 9.0), PI, 0.0, -0.12); h.etat = Heros.E.NAGE; dit_en_haut("Et dans cinq autres lacs, il ouvre les grosses huîtres."); await images(40)
+	await nage_a(g.coeur() + Vector3(0, -0.6, 4.2), 200, 0.6)
+	for k in 160:
+		var d: Vector3 = g.coeur() - h.global_position - Vector3.UP * 0.7
+		vers(g.global_position, 1.0)
+		if d.y > 0.4: Input.action_press("saut"); Input.action_release("bas")
+		elif d.y < -0.4: Input.action_press("bas"); Input.action_release("saut")
+		if k % 10 == 5: Input.action_press("coup")
+		else: Input.action_release("coup")
+		await images(1)
+		if g._ouverte: break
+	for a in ["saut", "bas", "coup"]: Input.action_release(a)
+	va(Vector3.ZERO); await images(120)
+
+func demo_u8() -> void:                                  # au Jardin : les rochers, les buissons, le vent
+	await lieu("jardin", "tout"); await pret_a_filmer(); _place(Vector3(15.4, 0.4, 22.0), PI + 0.95, 0.95, -0.16); await images(40)
+	dit_en_haut("Des rochers sculptés, et solides. Des buissons en feuilles. Et du vent dans les arbres.")
+	await cours(Vector3(11.2, 0.2, 20.2), 200, 0.4); await saute_vers(Vector3(8.8, 1.0, 19.7), 22); va(Vector3.ZERO)
+	for k in 130: monde.cam.lacet -= 0.007; await images(1)
+func demo_u9() -> void:                                  # au bourg : les fleurs
+	await lieu("bourg", "tout"); await pret_a_filmer(); _place(Vector3(11.6, 1.0, -8.2), PI - 0.6, -0.68, 0.02); await images(12)
+	dit_en_haut("Et de vraies fleurs aux fenêtres du bourg."); await images(30); await cours(Vector3(14.0, 1, -11.2), 200, 0.5); va(Vector3.ZERO)
+	for k in 90: monde.cam.lacet -= 0.004; await images(1)
 
 # ------------------------------------------------------------------ F5 et F6 : les codes du manuel
 func g_reperes() -> void:

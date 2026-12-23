@@ -456,8 +456,17 @@ def massif(c="e8566c", graine=0, l=1.0):
     pierres = unir(*[oeuf((l * math.cos(a), 0.06, l * math.sin(a)), (0.17, 0.13, 0.13), rot(0, -math.degrees(a) + 90, 0)) for a in np.arange(int(18 * l)) * 2 * math.pi / int(18 * l)])
     feu = fondre(0.1, oeuf((0, 0.0, 0), (l * 0.9, 0.24, l * 0.9)), *[boule((l * 0.6 * math.cos(a), 0.14, l * 0.6 * math.sin(a)), 0.24) for a in np.arange(7) * 0.9])
     P = [P_("pierre", "d9cbb2", pierres, (-l - 0.3, -0.1, -l - 0.3), (l + 0.3, 0.3, l + 0.3), 0.05, 500), P_("uni", "5f9c3f", feu, (-l - 0.2, -0.2, -l - 0.2), (l + 0.2, 0.6, l + 0.2), 0.06, 500)]
-    for cc in (c, "fdf5e4"):
-        P.append(P_("uni", cc, unir(*[boule((r * math.cos(a), 0.40 + g.uniform(-0.05, 0.08) - 0.12 * (r / l) ** 2, r * math.sin(a)), g.uniform(0.07, 0.11)) for a, r in zip(g.uniform(0, 6.28, 13), l * 0.85 * np.sqrt(g.uniform(0, 1, 13)))]), (-l - 0.2, 0, -l - 0.2), (l + 0.2, 0.7, l + 0.2), 0.05, 420))
+    # en spirale, pour que les fleurs ne se marchent pas dessus ; une colorée, une blanche
+    n = int(30 * l)
+    ou = []
+    for i in range(n):
+        r, a = l * 0.80 * math.sqrt((i + 0.5) / n), i * 2.39996 + graine
+        ou.append(((r * math.cos(a), 0.42 + g.uniform(-0.03, 0.06) - 0.20 * (r / l) ** 2, r * math.sin(a)), (0.75 * r / l * math.cos(a), 1, 0.75 * r / l * math.sin(a)), g.uniform(0.11, 0.15)))
+    for cc, L, coeur in ((c, ou[::2], "ffe08a" if c != "f2b63c" else "fff6dc"), ("fdf5e4", ou[1::2], "ffcf4a")):
+        f, k = B.fleurir(L, g)
+        P += [B.Piece("uni", cc, *f), B.Piece("uni", coeur, *k)]
+    f = B.lentilles([(V(r * math.cos(a), 0.36 - 0.20 * (r / l) ** 2, r * math.sin(a)), V(math.cos(a), 1.2, math.sin(a)), V(math.cos(a), 0.6, math.sin(a)), B.FEUILLE * (1, g.uniform(0.10, 0.14)), 0.025) for a, r in zip(g.uniform(0, 6.28, int(26 * l)), l * np.sqrt(g.uniform(0.05, 0.80, int(26 * l))))])
+    P.append(B.Piece("uni", "7dbb4a", *f))
     return P, []
 
 
@@ -785,7 +794,7 @@ def bourg(peindre):
         sans.append((x, z, 0.6))
     for (x, z) in ((-4.0, 26.0), (4.2, 36.0), (-5.4, 47.5), (14.6, -10.2), (22.0, -18.6), (-6.2, -17.0), (6.2, -17.0), (-15.0, -7.0), (-21.0, 14.4), (18.0, 7.2), (35.0, 2.5), (-30.0, 6.0), (9.8, 9.8), (-9.8, -9.8)):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
-    for (x, z, t) in ((8.0, 25.6, 1.0), (19.0, 14.6, 0.9), (25.4, 12.8, 1.1), (-23.5, -7.2, 0.9), (-18.5, 2.8, 1.0), (-8.4, 33.0, 1.1), (36.8, -23.0, 1.0), (27.0, -36.0, 1.0), (-8.8, -39.0, 1.2), (9.2, -39.0, 1.1), (-40.5, 33.0, 1.1), (24.5, 24.0, 1.0), (41.0, 7.2, 1.0)):
+    for (x, z, t) in ((8.0, 25.6, 1.0), (19.0, 14.6, 0.9), (25.4, 12.8, 1.1), (-23.5, -7.2, 0.9), (-19.6, 6.4, 1.0), (-8.4, 33.0, 1.1), (36.8, -23.0, 1.0), (27.0, -36.0, 1.0), (-8.8, -39.0, 1.2), (9.2, -39.0, 1.1), (-40.5, 33.0, 1.1), (24.5, 24.0, 1.0), (41.0, 7.2, 1.0)):
         ob("decor", x, z, nom="buisson", taille=t)
     for (x, z, t) in ((-41.0, 21.0, 1.0), (-35.5, 36.5, 1.3), (-18.4, 30.5, 1.0), (-27.0, 37.0, 0.8), (44.0, -12.0, 1.4)):
         ob("decor", x, z, nom="rocher", taille=t, solide=0.6)

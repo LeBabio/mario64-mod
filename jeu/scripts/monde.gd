@@ -81,7 +81,7 @@ func _ready() -> void:
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	soleil.shadow_blur = 1.2
 	add_child(soleil)
-	if Jeu.reglages["dessin"] < 0.5: dessin()
+	dessin()
 	cam = load("res://scripts/camera.gd").new()
 	add_child(cam)
 	cam.oeil.add_child(encre)
@@ -399,6 +399,7 @@ func dessin() -> void:                                # complet, ou léger pour 
 	var beau: bool = Jeu.reglages["dessin"] > 0.5
 	for x in get_tree().get_nodes_in_group("herbes"): x.visible = beau
 	get_viewport().msaa_3d = Viewport.MSAA_4X if beau else Viewport.MSAA_DISABLED
+	get_viewport().mesh_lod_threshold = 2.5 if beau else 4.0     # (deux fois moins de triangles qu'à 1, et l'œil n'y voit rien)
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if beau else DirectionalLight3D.SHADOW_ORTHOGONAL
 
 func recharger() -> void:                             # même endroit, objets remis à jour

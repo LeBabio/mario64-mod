@@ -97,7 +97,7 @@ static func eveil(monde) -> void:
 	var y1: float = n.cible + x.FRANC - x.TETE
 	var tw: Tween = monde.create_tween()
 	tw.tween_property(x, "position:y", y1, 0.1 if Jeu.vite else 4.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	var o := pol(262, 10.2, 0)
+	var o := pol(249, 7.8, 0)                        # (entre les marches vertes et le quai : les deux bouchaient la vue)
 	his.vol(his.vue(o + Vector3.UP * (maxf(y0 + 13.0, n.cible - 3.0) + 2.0), Vector3(0, y0 + 13.5, 0)), his.vue(pol(256, 10.4, n.cible + 3.4), Vector3(0, n.cible + 0.6, 0)), 4.6)
 	Jeu.son("outremer_dort")
 	await his.attend(4.6)

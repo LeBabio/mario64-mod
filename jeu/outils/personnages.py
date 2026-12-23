@@ -4,7 +4,7 @@ import sys
 
 import numpy as np
 
-from sculpture import (V, Perso, anneau, boite, boudin, boule, caillou, chemin, fondre, garder, gonfler, mailler, oeuf, onduler, projeter,
+from sculpture import (FEUILLE, V, Perso, anneau, boite, boudin, boule, caillou, chemin, COEUR, PETALES, fondre, garder, gonfler, lentilles, mailler, oeuf, onduler, projeter,
                        ronger, rot, symetrique, tour, unir)
 
 
@@ -884,6 +884,14 @@ def decor():
     SEUL = {"corps": (None, (0, 0, 0), (0, 1, 0))}
     O = ["corps"]
     z = ((-3.2, -.4, -3.2), (3.2, 7, 3.2))
+    def feuillage(p, nom, couleur, ton, v, nr, ou, nb, taille, g):    # des feuilles qui dépassent
+        L = []
+        for i in g.choice(ou, min(len(ou), nb), replace=False):
+            sens = np.array([0, 1.0, 0]) + 0.9 * nr[i] + g.normal(0, 0.55, 3)
+            u = g.uniform(*taille)
+            L.append((v[i] + (nr[i] * 0.33 + sens * 0.18) * u, nr[i] + 0.25 * g.normal(0, 1, 3), sens, FEUILLE * (1, u), 0.2 * u))
+        vl, nl, tl = lentilles(L)
+        p.brut(nom, couleur, vl, nl, tl, O, matiere="feuilles", trait=0.55, fonce=ton(vl))
     for nom, graine, verts in (("arbre_a", 1, ("5d9c33", "79b93e", "9ccf52")), ("arbre_b", 7, ("3f8a4a", "57a552", "85c264"))):
         g = np.random.default_rng(graine)
         p = Perso(nom, SEUL, haut=6)
@@ -899,11 +907,34 @@ def decor():
                 b.append(oeuf((d * np.cos(a), y0 + g.uniform(-0.18, 0.22), d * np.sin(a)), (r, r * 0.80, r)))
             f = fondre(0.12, *b)
             p.piece("feuilles", vert, onduler(onduler(f, 0.045, 5.5, k), 0.028, 13, k + 5), O, 0.07, 2100, zone=z, matiere="feuilles", trait=1.0)
+            v, nr = p.pieces[-1]["v"], p.pieces[-1]["n"]
+            feuillage(p, "feuilles_%d" % k, vert, lambda q: ("d8ee7a", np.full(len(q), 0.18)), v, nr, np.flatnonzero((nr[:, 1] > -0.35) & (np.hypot(v[:, 0], v[:, 2]) > 0.55 - 0.1 * k)), (46, 38, 30)[k], (0.12, 0.19), g)
         p.ecrire()
-    p = Perso("buisson", SEUL, haut=1)
-    f = fondre(0.1, oeuf((0, 0.4, 0), (0.7, 0.55, 0.6)), oeuf((0.6, 0.3, 0.1), (0.5, 0.4, 0.45)), oeuf((-0.55, 0.28, 0.1), (0.48, 0.38, 0.45)), oeuf((0.1, 0.3, 0.45), (0.5, 0.35, 0.4)))
-    p.piece("feuilles", "5fa53c", onduler(f, 0.03, 13, 3), O, 0.05, 1400, zone=z, matiere="feuilles")
-    p.ecrire()
+    def buisson(nom, boules, graine, nb, fleurs=()):
+        p = Perso(nom, SEUL, haut=1)
+        g = np.random.default_rng(graine)
+        haut_ = max(c[1] + r[1] for c, r in boules)
+        for k, (c, r) in enumerate(boules):                         # chaque boule garde son contour : on lit des touffes, pas une bosse
+            f = onduler(onduler(oeuf(c, r), 0.035, 7, graine + k), 0.018, 15, k)
+            v, nr, t_ = mailler(f, 0.05, 620, z)
+            ton = lambda q: [("2f6f42", 0.80 * (1 - np.clip(q[:, 1] / (0.55 * haut_), 0, 1)) ** 1.2), ("a9d45a", 0.70 * np.clip((q[:, 1] - 0.45 * haut_) / (0.55 * haut_), 0, 1))]
+            p.brut("touffe%d" % k, "5fa53c", v, nr, t_, O, matiere="feuilles", fonce=ton(v))
+            dehors = np.all([oeuf(*o)(v) > 0.05 for j, o in enumerate(boules) if j != k] or [np.ones(len(v), bool)], axis=0) & (v[:, 1] > 0.10) & (nr[:, 1] > -0.2)
+            q = np.flatnonzero(dehors)
+            feuillage(p, "feuille%d" % k, "74b844", ton, v, nr, q, max(4, int(nb * r[0] * r[1])), (0.070, 0.110), g)
+            if fleurs:
+                L, C = [], []
+                for i in g.choice(q[v[q, 1] > 0.3 * haut_], fleurs[2], replace=False):
+                    a, u = g.normal(0, 1, 3), g.uniform(0.085, 0.115)
+                    m = nr[i] + np.array([0, 0.3, 0])
+                    L.append((v[i] + nr[i] * 0.06, m, a, PETALES * (1, u), 0.018))
+                    C.append((v[i] + nr[i] * 0.075, m, a, COEUR * (1, u), 0.028))
+                p.brut("fleur%d" % k, fleurs[0], *lentilles(L), O, trait=0.5)
+                p.brut("coeur%d" % k, fleurs[1], *lentilles(C), O, trait=0)
+        p.ecrire()
+    buisson("buisson", [((0.0, 0.42, -0.05), (0.62, 0.56, 0.56)), ((0.58, 0.27, 0.12), (0.44, 0.38, 0.42)), ((-0.56, 0.24, 0.10), (0.42, 0.34, 0.40)), ((0.10, 0.20, 0.50), (0.40, 0.30, 0.34))], 3, 118)
+    buisson("buisson_b", [((-0.18, 0.40, 0.0), (0.56, 0.52, 0.52)), ((0.44, 0.30, 0.16), (0.46, 0.42, 0.44)), ((-0.10, 0.18, 0.48), (0.38, 0.28, 0.32))], 9, 95, ("f7c6d4", "ffd45a", 7))
+    buisson("buisson_c", [((0.40, 0.22, 0.02), (0.58, 0.34, 0.46)), ((-0.42, 0.26, -0.04), (0.60, 0.40, 0.48)), ((-0.98, 0.13, 0.14), (0.34, 0.23, 0.32)), ((0.0, 0.14, 0.42), (0.42, 0.23, 0.30))], 5, 125)
     # des pierres à facettes usées, plus sombres au pied, plus claires sur les arêtes ; la mousse coule du dessus
     def pierres(nom, base, sombre, clair, blocs, mousse=None, haut=1):
         p = Perso(nom, SEUL, haut=haut, coques=[])                 # coques : les points extrêmes de chaque pierre, pour la collision
