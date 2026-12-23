@@ -4,7 +4,7 @@ extends Node
 
 const NOMS := {"garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
 	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
-const TOTAL := 57                   # les éclats de tout le jeu
+const TOTAL := 59                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -45,12 +45,14 @@ func parler(qui: String) -> void:
 	match qui:
 		"garance": await _garance()
 		"safran":
+			if Jeu.fait("galerie") and not Jeu.geste("loupe"): await _loupe(); return
 			if not Jeu.fait("galerie"):
 				await dit([["safran", "Oh ! La lumière ! J'étais en train de fermer la Galerie, et puis... tout blanc."], ["safran", "Maître Garance est venue, cette nuit-là. Elle regardait ses tableaux un par un. Elle avait l'air triste."],
 					["safran", "Tu veux entrer ? Bien sûr, petit. Chaque tableau est un pays. On saute dedans, c'est tout !"], ["plume", "Il a tourné la clé ! La Galerie est ouverte !"]])
 				Jeu.faire("galerie")
 				Jeu.son("porte")
 				monde.recharger()
+				await _loupe()
 			elif not Jeu.pigment("bleu"): await dit([["safran", "La Vallée du Miroir, c'est le premier cadre à gauche. Son lac était le plus bleu du monde."], ["safran", "Si le bleu s'est caché quelque part, c'est là-bas."]])
 			elif not Jeu.pigment("vert"): await dit([["safran", "J'entends la fontaine d'ici ! Tu l'as fait, petit."], ["safran", "Les autres cadres sont encore voilés, mais les voiles s'usent. Chaque éclat que tu rapportes tire un peu dessus. À huit, le tableau d'à côté s'ouvrira."]])
 			elif not Jeu.pigment("rouge"): await dit([["safran", "Le tableau du fond sent la fumée, tu ne trouves pas ? Avec quatorze éclats, son voile ne tiendra plus."], ["safran", "Repasse dans les tableaux que tu connais déjà. Avec du vert, on n'y marche plus de la même façon."]])
@@ -316,6 +318,7 @@ func pigment(k: String, p: Vector3) -> void:
 	h.couleur = k
 	monde.teinter_gouttes()
 	if k in Jeu.POTS: _gouttes_de.call_deferred(k)
+	else: monde.ui.gestes_de.call_deferred(k)
 	await dit([["plume", {"jaune": "Ton pinceau ! Il a une couleur ! Garde « %s » appuyé en marchant, et tu peins le chemin. Le jaune, c'est de la lumière : les taches n'y voient plus rien, dessus. Et devant une maison, tu la repeins tout entière !" % Jeu.touche("peindre"),
 		"bleu": "Un deuxième pot ! Du bleu ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite.",
 		"vert": "Du vert ! Un peu de jaune, un peu de bleu, et hop : il se mélange sur ton pinceau. Ça pousse : peins un tapis de feuilles, saute dessus, et il te renvoie en l'air. Une attaque au sol, et c'est encore plus haut. Et sur une treille nue... du lierre !",
@@ -334,7 +337,23 @@ func reveil_general() -> void:                    # l'onde passe : ceux qui port
 func _gouttes_de(k: String) -> void:                 # après la scène, un mot sur les gouttes
 	while scene: await get_tree().process_frame
 	await attend(3.0)
+	monde.ui.gestes_de(k)
 	Jeu.message.emit("Les gouttes proches %s sont maintenant %s : elles remplissent ce pot." % {"jaune": ["d'une lumière", "jaunes"], "bleu": ["de l'eau", "bleues"], "rouge": ["du feu", "rouges"]}[k], 4.5)
+
+func _loupe() -> void:                               # Safran prête sa loupe
+	await dit([["safran", "Attends, petit. Prends ma loupe. Elle appartenait à Maître Garance."], ["safran", "Avec elle, ce qu'elle a caché se met à briller. Et il paraît qu'elle a laissé, çà et là, des toiles qui ont l'air vides..."]])
+	cadeau("loupe")
+
+func cadeau(k: String) -> void:                      # un cadeau : on le montre à bout de bras, Plume en parle, la carte s'affiche
+	Jeu.faire("don_" + k)
+	var d: Dictionary = ObjetsK.DONS[k]
+	Jeu.son("cadeau")
+	h.figer()
+	Formes.particules(monde.lieu, h.global_position + Vector3.UP * 2.0, Color("ffd84a"), 22, 5.0)
+	await attend(1.8)
+	h.liberer()
+	if d["dit"].size(): await dit(d["dit"])
+	monde.ui.nouveau("Nouvel outil" if k == "loupe" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 
 func _apres_jaune() -> void:
 	await monde.ui.rideau(1.0, 0.8)

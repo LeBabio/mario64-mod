@@ -62,6 +62,11 @@ SONS = {
     "mouton": ("bouncing on a fluffy soft pillow, plump springy puff with a tiny cute sheep baa", 0.7, 3, -18, 0.5),
     "ombre": ("slipping into a shadow, soft dark liquid whoosh going down, short and mysterious", 0.6, 2, -20, 0.5),
     "murmure": ("soft magical whisper of invisible ink appearing, airy shimmer", 1.2, 1, -21, 0.5),
+    "avion": ("a big folded paper airplane catching the wind, crisp paper flap then a smooth soft glide whoosh", 1.0, 2, -19, 0.6),
+    "nuage": ("a fluffy cartoon cloud popping into place, soft cottony airy puff", 0.5, 3, -21, 0.6),
+    "loupe": ("tiny magical glass sparkle, a magnifying glass finding something hidden, one delicate bright chime", 0.7, 2, -21, 0.5),
+    "revele": ("invisible drawing being revealed, chalk strokes rushing by then a warm magical shimmer", 1.6, 1, -18, 0.5),
+    "cadeau": ("receiving a precious gift, short warm joyful chime flourish with paper unfolding", 1.8, 1, -17, 0.5),
     "parle": ("one short cute mumbled syllable by a small wooden puppet, gibberish, friendly", 0.5, 6, -22, 0.4),
 }
 # ceux où il ne faut qu'une seule frappe : on garde la plus nette, au plus tant de secondes
@@ -77,11 +82,13 @@ AMBIANCES = {
     "a_blanc": "empty white world ambience, faint cold wind and dry paper rustling, very quiet",
     "a_coulisses": "backstage of a big empty old theater, deep quiet room tone, faint wood and rope creaks far away",
     "a_reve": "dreamy night sky ambience, very soft slow airy pad like wind through clouds, faint distant glass chimes",
+    "a_iles": "high in the sky among clouds, soft steady airy wind, very distant birds and a faint fluttering kite, calm ambience",
     "a_dedans": "quiet museum hall interior, soft room tone, faint wooden creaks",
 }
 
 # les musiques : une minute chacune, le début et la fin fondus l'un dans l'autre
 MUSIQUES = {
+    "m_iles": "instrumental, light and airy, flute and kalimba melody, plucked ukulele, soft hand percussion, warm strings, feeling of flying a kite high above the clouds, happy and dreamy, cozy storybook adventure game, 104 bpm, steady loop",
     "m_coulisses": "instrumental, mysterious and playful backstage waltz, pizzicato strings, bass clarinet, celesta, soft brushes, curious tiptoe mood, cozy storybook adventure game, 92 bpm, steady loop",
     "m_reve": "instrumental, slow dreamy lullaby, music box and celesta melody, soft warm synth pads, gentle harp, floating among clouds at night, tender and slightly melancholic, cozy storybook adventure game, 72 bpm, steady loop",
 }

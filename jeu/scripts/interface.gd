@@ -32,6 +32,7 @@ var _t_invite := 0
 var _bat := 0.0
 var _titre_ouvert := false
 var menus: Menus
+var loupe: Loupe
 var infos: Label                  # (l'atelier : la position, l'état, la cadence)
 
 func _style(fond: Color, bord := ENCRE, ep := 4, marge := 22) -> StyleBoxFlat:
@@ -71,6 +72,9 @@ func _ready() -> void:
 	eau.color = Color(0.05, 0.4, 0.55, 0.34)
 	eau.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(eau)
+	loupe = Loupe.new()
+	loupe.monde = monde
+	add_child(loupe)
 	tableau = Control.new()
 	tableau.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tableau.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -284,6 +288,37 @@ func eclat(titre_: String, nouveau: bool, n: int, total: int) -> void:
 		tw.tween_property(b, "modulate:a", 1.0, 0.25)
 		tw.tween_interval(2.4)
 		tw.tween_property(b, "modulate:a", 0.0, 0.5)
+
+# --- un geste ou un outil de plus : une petite carte glisse sur le côté, sans rien interrompre
+var _cartes := []
+var carte: PanelContainer
+func nouveau(genre: String, nom: String, touches: String, quoi: String) -> void:
+	_cartes.append([genre, nom, touches, quoi])
+	if carte == null: _carte_suivante()
+func _carte_suivante() -> void:
+	if _cartes.is_empty(): carte = null; return
+	var q: Array = _cartes.pop_front()
+	carte = PanelContainer.new()
+	carte.add_theme_stylebox_override("panel", _style(PAPIER, ENCRE, 4, 18))
+	carte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	carte.add_child(v)
+	var a := _etiquette(v, 18, Color("8a6a2a"), 0); a.text = q[0]
+	var b := _etiquette(v, 30, Color("a82c1e"), 0); b.text = q[1]
+	var c := _etiquette(v, 21, ENCRE, 0); c.text = q[2]
+	var d := _etiquette(v, 19, Color("5a4a48"), 0); d.text = q[3]
+	for x in [c, d]: x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; x.custom_minimum_size.x = 380
+	add_child(carte)
+	Jeu.son("cadeau", 1.0, 0.8)
+	carte.position = Vector2(-460, 190)
+	var tw := create_tween()
+	tw.tween_property(carte, "position:x", 24.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.1 if Jeu.vite else 6.5)
+	tw.tween_property(carte, "position:x", -460.0, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func(): carte.queue_free(); carte = null; _carte_suivante())
+func gestes_de(k: String) -> void:                  # tous ceux qu'une couleur apprend
+	for g in Menus.GESTES: if g[4] == k: nouveau("Nouveau geste", g[0], g[2] if Jeu.manette else g[1], g[3])
 
 func montre_croquis(i: int) -> void:                 # la page trouvée, en grand, un instant
 	bandeau.text = ObjetsB.CROQUIS[i][0]

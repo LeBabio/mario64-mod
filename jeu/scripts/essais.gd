@@ -62,7 +62,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	Jeu.partie = Jeu.VIDE.duplicate(true)
 	if q.ends_with("+e"):
 		q = q.trim_suffix("+e")
-		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve"]: Jeu.partie["eclats"][n] = range(9)
+		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles"]: Jeu.partie["eclats"][n] = range(9)
 	var e := {"veille": ["accueil", "mission"], "gris": ["accueil", "mission", "nuit", "plume", "bourg"]}
 	for x in e["veille" if q == "veille" else "gris"]: Jeu.partie["etapes"][x] = 1
 	if q in ["jaune", "bleu", "tout"]: Jeu.partie["pigments"].append("jaune")
@@ -2297,6 +2297,24 @@ func captures(args: Array) -> void:
 		"rang": func(): await _rang("tout"),
 		"rang_gris": func(): await _rang("gris"),
 		"fige": func(): await lieu("bourg", "gris"); _oeil(Vector3(24.8, 1.9, 2.2), Vector3(26.9, 1.2, 5.6)); await images(10),
+		"t_iles": func():
+			await lieu("iles", "tout")
+			for n in get_tree().get_nodes_in_group("nuages"): n.eveil(true)
+			await images(40); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(17, 9, 12), Vector3(-3, 6.5, -34)); await images(10),
+		"loupe": func():
+			await lieu("jardin", "bleu"); Jeu.faire("don_loupe"); sans_ennemis(); Jeu.partie["croquis"] = range(20); monde.charger("jardin"); await pose(Vector3(70.3, 2.2, 57.9)); monde.cam.fixe = null; monde.cam.changer_vue(true); await images(6)
+			var c: ObjetsK.Cache = get_tree().get_nodes_in_group("caches")[0]
+			regarde(c.centre()); Input.action_press("recentrer"); await images(44); Input.action_release("recentrer"),
+		"yeux_loupe": func():
+			await lieu("jardin", "bleu"); Jeu.faire("don_loupe"); sans_ennemis(); await pose(Vector3(0, 0.4, 12)); monde.cam.fixe = null; monde.cam.changer_vue(true); await images(6); regarde(Vector3(8, 4, -10)); await images(40),
+		"avion": func():
+			await lieu("iles", "bleu"); sans_ennemis(); Jeu.faire("don_avion"); var a := chemin("iles")
+			await pose(a[5] + Vector3.UP * 0.4); h.placer(a[5] + Vector3(-7, 1.0, 5), atan2(-35.1, 27)); h.liberer(); va(Vector3(-0.79, 0, 0.61)); Input.action_press("coup"); monde.cam.fixe = null; monde.cam.derriere()
+			await images(52); Input.action_release("coup"),
+		"cadeau": func():
+			await lieu("iles", "bleu"); sans_ennemis(); var a := chemin("iles"); await pose(a[5] + Vector3(1.2, 0.4, 2.6)); monde.cam.fixe = null; monde.cam.changer_vue(false); monde.cam.derriere()
+			await cours(a[5] + Vector3(0.4, 0, 1.4), 60, 0.9); va(Vector3.ZERO); await images(70),
+		"carte": func(): await lieu("bourg", "bleu"); sans_ennemis(); await pose(Vector3(0.6, 0.4, 34)); monde.cam.fixe = null; monde.cam.derriere(); monde.ui.nouveau("Nouvel outil", ObjetsK.DONS["loupe"]["nom"], ObjetsK.DONS["loupe"]["touches"][1], ObjetsK.DONS["loupe"]["quoi"]); await images(60),
 		"t_bourg": func(): await lieu("bourg", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"heros": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(1.3, 1.25, 1.9), 0.9); await images(3),
 		"portrait": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(0.75, 1.35, 1.0), 1.12); await images(3),
@@ -2491,6 +2509,143 @@ func g_reveils2() -> void:
 	var v: Node3D = _reveils(Reveils.Girouette)[0]
 	var b: Node3D = v.but()
 	verifie("la girouette vise un éclat qui manque", b != null and absf(angle_difference(v.a, atan2(b.global_position.x - v.global_position.x, b.global_position.z - v.global_position.z))) < 0.2, v.a)
+# le grand élan : du centre d'une île (rayon ra), on court et on saute en longueur vers b
+func grand_elan(a: Vector3, ra: float, b: Vector3, rb: float) -> bool:
+	var d := b - a; d.y = 0; d = d.normalized()
+	await cours(a - d * (ra - 0.7), 200, 0.3); va(Vector3.ZERO); await images(20)
+	for i in 120:
+		va(d); await images(1)
+		if (h.global_position - a).dot(d) > ra - 0.55: break
+	Input.action_press("bas"); await images(2)
+	await tape("saut", 4); Input.action_release("bas")
+	for i in 140:
+		vers(b, 1.0 if Vector2(b.x - h.global_position.x, b.z - h.global_position.z).length() > rb * 0.7 else 0.0); await images(1)
+		if h.etat in [Heros.E.SOL, Heros.E.CORNICHE]: break
+	if h.etat == Heros.E.CORNICHE: await images(12); await tape("saut"); await images(35)
+	va(Vector3.ZERO); await images(40)
+	return h.global_position.distance_to(b) < rb + 0.6
+
+# regarder un point par les yeux d'Ocre, ou à la longue-vue
+func regarde(p: Vector3) -> void:
+	var o: Vector3 = monde.cam.oeil.global_position
+	monde.cam.lacet = atan2(o.x - p.x, o.z - p.z)
+	monde.cam.tangage = atan2(p.y - o.y, Vector2(p.x - o.x, p.z - o.z).length())
+
+func g_loupe() -> void:
+	await lieu("bourg", "bleu"); sans_ennemis()
+	verifie("pas de loupe au début", not Jeu.geste("loupe"))
+	Jeu.faire("safran_vu")
+	await parle_a("safran")
+	await scene_finie(900)
+	verifie("Safran prête sa loupe à qui a déjà ouvert la Galerie", Jeu.geste("loupe"))
+	await images(10)
+	verifie("une carte montre le nouvel outil", monde.ui.carte != null)
+	await images(300)
+	verifie("et elle s'en va", monde.ui.carte == null)
+	# le dernier îlot du jardin, et la toile blanche
+	await lieu("jardin", "bleu"); sans_ennemis()
+	var il: Array = monde.infos["chemins"]["ilots"]
+	var a := Vector3(il[4][0], il[4][1], il[4][2])
+	var c: ObjetsK.Cache = get_tree().get_nodes_in_group("caches")[0]
+	await pose(a + Vector3.UP * 0.4)
+	verifie("du dernier îlot à la toile blanche, d'un grand élan", await grand_elan(a, 2.6, c.global_position, 3.0), h.global_position)
+	await pose(a + Vector3.UP * 0.4)
+	monde.cam.changer_vue(true); await images(5); regarde(c.centre()); await images(110)
+	verifie("sans la loupe, on ne voit rien", not monde.ui.loupe.visible and not Jeu.fait("vu_iles"))
+	Jeu.faire("don_loupe"); await images(3)
+	verifie("avec elle, la toile brille", monde.ui.loupe.visee == c, monde.ui.loupe.visee)
+	Input.action_press("recentrer"); await images(100); Input.action_release("recentrer")
+	verifie("on la vise, et son dessin revient", Jeu.fait("vu_iles") and c.toile is Objets.Toile)
+	monde.cam.changer_vue(false)
+	var av := Vector3(sin(c.global_rotation.y), 0, cos(c.global_rotation.y))
+	await pose(c.global_position + av * 2.4 + Vector3.UP * 0.4, c.global_rotation.y + PI)
+	va(-av); await tape("saut", 14)
+	for i in 200: await images(1); if monde.nom == "iles": break
+	va(Vector3.ZERO)
+	verifie("on plonge dans le tableau caché", monde.nom == "iles", monde.nom)
+	await images(60)
+	verifie("et on arrive debout sur la rive", h.etat == Heros.E.SOL and h.global_position.y > -0.3, h.global_position)
+	await toile_vers("jardin"); await images(60)
+	verifie("la sortie ramène devant la toile", monde.nom == "jardin" and h.global_position.distance_to(c.global_position if is_instance_valid(c) else Vector3(80.35, 2.0, 66.65)) < 3.5, h.global_position)
+
+func g_iles() -> void:
+	await lieu("iles", "bleu"); sans_ennemis()
+	var I := chemin("iles")
+	await cours(Vector3(0.4, 0, -4.4), 200, 0.4)
+	verifie("de la rive à la deuxième île, d'un saut", await saute_bord(I[1]) and h.global_position.y > 0.5, h.global_position)
+	verifie("la deuxième île, puis le grand élan", await grand_elan(I[1], 3.0, I[2], 3.5), h.global_position)
+	var nu := get_tree().get_nodes_in_group("nuages")
+	verifie("pas un nuage avant le bouton", nu.filter(func(n): return n.o.has("appel")).all(func(n): return not n.visible))
+	for i in 120: vers(I[2], 0.35 if h.global_position.distance_to(I[2]) > 0.7 else 0.0); await images(1)
+	await pilon()
+	verifie("une attaque au sol les appelle", nu.filter(func(n): return n.o.has("appel")).all(func(n): return n.visible))
+	var bien := true
+	for q in chemin("appel"): bien = await saute_bord(q) and bien
+	verifie("de nuage en nuage avant qu'ils ne partent", bien and h.global_position.distance_to(chemin("appel")[4]) < 1.8, h.global_position)
+	verifie("et on saute sur l'île de la girouette", await saute_bord(I[3]) and h.global_position.y > 5.6, h.global_position)
+	await images(500)
+	if monde.nom != "iles" or not is_instance_valid(nu[0]): return
+	verifie("les nuages sont repartis", nu.filter(func(n): return n.o.has("appel")).all(func(n): return not n.visible))
+	# les deux nuages qui se promènent : on attend qu'ils soient tout près
+	var pr := nu.filter(func(n): return n.o.has("vers"))
+	var d1: Vector3 = I[5 - 1] - I[3]; d1.y = 0; d1 = d1.normalized()
+	await cours(I[3] + d1 * 3.0, 200, 0.3); va(Vector3.ZERO)
+	await attend(func(): return pr[0].global_position.distance_to(pr[0].p0) < 0.4)
+	await saute_vers(pr[0].global_position)
+	va(Vector3.ZERO)
+	bien = h.global_position.distance_to(pr[0].global_position) < 1.9
+	await attend(func(): return pr[0].global_position.distance_to(pr[1].global_position) < 6.0 and h.global_position.distance_to(pr[0].global_position) < 1.8, 700)
+	await saute_vers(pr[1].global_position)
+	va(Vector3.ZERO)
+	verifie("d'un nuage qui passe à l'autre", bien and h.global_position.distance_to(pr[1].global_position) < 1.9, [h.global_position, pr[0].global_position, pr[1].global_position])
+	await attend(func(): return pr[1].global_position.distance_to(pr[1].p0) > 7.0, 700)
+	verifie("puis sur l'île du puits d'air", await saute_vers(I[4]) and h.global_position.y > 12.0, h.global_position)
+	var g: Node3D = get_tree().get_nodes_in_group("poussees")[0]
+	await cours(g.global_position, 100, 0.3); va(Vector3.ZERO)
+	await attend(func(): return h.global_position.y > I[5].y + 0.8, 400)
+	await cours(I[5] + Vector3(2.2, 0, -1.0), 200, 0.6); va(Vector3.ZERO); await au_sol()
+	verifie("le puits d'air porte jusqu'au sommet", h.global_position.y > 20.2, h.global_position)
+	var don: Node3D = get_tree().get_nodes_in_group("dons")[0]
+	verifie("l'avion n'est pas encore à nous", not Jeu.geste("avion"))
+	var dd := don.global_position - h.global_position; dd.y = 0
+	await cours(don.global_position - dd.normalized() * 1.2, 120, 0.5); va(Vector3.ZERO)
+	await scene_finie(900)
+	verifie("le cadeau du sommet : l'avion de papier", Jeu.geste("avion"))
+	var e0 := eclat(0)
+	await pose(e0 + Vector3(0.9, -0.9, 0)); va(Vector3(-1, 0, 0)); await images(40); va(Vector3.ZERO); await images(420)
+	verifie("l'éclat du sommet", Jeu.a("eclats", "iles", 0))
+	verifie("et les nuages restent", get_tree().get_nodes_in_group("nuages").all(func(n): return n.visible))
+	await avion_vers(I[5], I[6])
+	verifie("l'avion porte jusqu'à l'île lointaine", h.global_position.distance_to(I[6]) < 5.0, h.global_position)
+	await cours(eclat(1), 200, 0.5); va(Vector3.ZERO); await images(10); await tape("saut", 14); await images(480)
+	await pose(I[5] + Vector3.UP * 0.4); h.placer(I[5] + Vector3.UP * 30.0, 0.0); h.liberer()       # marteler le bouton ne fait pas voler plus haut
+	var y0: float = h.global_position.y
+	for i in 12: await tape("coup", 9); await images(3)
+	verifie("on ne remonte jamais en martelant le bouton", h.global_position.y < y0 - 3.0, h.global_position.y - y0)
+	await pose(I[6] + Vector3(0, 0.4, 2.0))
+	verifie("l'éclat du dernier pli", Jeu.a("eclats", "iles", 1))
+	await _courants("iles")
+
+# courir du centre d'une île, plonger au bord, et garder le bouton
+func avion_vers(a: Vector3, b: Vector3) -> void:
+	var d := b - a; d.y = 0; d = d.normalized()
+	await pose(a - d * 2.0 + Vector3.UP * 0.4, atan2(d.x, d.z))
+	for i in 90:
+		va(d); await images(1)
+		if (h.global_position - a).dot(d) > 3.6: break
+	await tape("saut", 14); Input.action_press("coup")
+	var vu := false
+	for i in 900:
+		var r := Vector2(b.x - h.global_position.x, b.z - h.global_position.z).length()
+		vers(b)
+		if r < 2.6 or h.global_position.y < b.y - 3.0: Input.action_release("coup"); va(Vector3.ZERO)
+		await images(1)
+		vu = vu or h.avion and monde.plume.avion != null and monde.plume.avion.visible
+		if h.etat in [Heros.E.SOL, Heros.E.GLISSE, Heros.E.CORNICHE] and i > 10: break
+	Input.action_release("coup"); va(Vector3.ZERO)
+	verifie("Plume se plie en avion", vu)
+	await images(60)
+
 func g_reveils3() -> void:
 	await _reveille("vallee", range(7))
 	await _courants("vallee")

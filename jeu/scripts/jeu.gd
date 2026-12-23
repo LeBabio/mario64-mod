@@ -25,11 +25,12 @@ var _fond: AudioStreamPlayer              # l'ambiance du lieu, en boucle
 # les sons : un .ogg (outils/bruitages.py), parfois en plusieurs variantes (nom_1, nom_2...), sinon le .wav de outils/composer_sons.py
 const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch", "mal", "plouf", "miroir", "toile", "menu",
 	"parle", "vent", "pigment", "porte", "tic", "feuille", "pousse", "feu"]
-const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve"]
-const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve"]
+const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles"]
+const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
 const REPLI := {"pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
-	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir"}
+	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
+	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment"}
 var _onde: Tween
 
 func _ready() -> void:
@@ -240,7 +241,7 @@ func faire(e: String) -> void:
 	compte_change.emit()
 # les gestes qui s'apprennent en route : chaque couleur retrouvée en donne un
 const GESTES := {"long": "jaune", "triple": "bleu"}
-func geste(g: String) -> bool: return partie["pigments"].has(GESTES[g])
+func geste(g: String) -> bool: return partie["pigments"].has(GESTES[g]) if GESTES.has(g) else fait("don_" + g)      # (les autres : un cadeau trouvé quelque part)
 func pigment(k: String) -> bool: return partie["pigments"].has(k) or not fait("nuit")
 
 # --- les couleurs du monde : une valeur par pigment (voir shaders/couleurs.gdshaderinc)

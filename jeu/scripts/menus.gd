@@ -6,7 +6,7 @@ extends Node
 const ENCRE := Color("20182c")
 const ROUGE := Color("a82c1e")
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["livre", "Le Livre (en chantier)"], ["maison_boulangerie", "Chez Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["livre", "Le Livre (en chantier)"], ["maison_boulangerie", "Chez Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
@@ -22,6 +22,8 @@ const GESTES := [
 	["Planer", "Espace tenu en l'air", "A tenu en l'air", "Plume t'emporte, surtout au-dessus d'un air chaud.", "rouge"],
 	["Brûler le papier", "peindre en rouge un brasero, un mur de papier", "peindre en rouge un brasero, un mur de papier", "Le rouge est chaud.", "rouge"],
 	["L'étincelle", "l'orange en main, clic droit", "l'orange en main, RT", "Elle vole, et allume de loin.", "orange"],
+	["La loupe de Safran", "V, puis R pour viser", "clic du stick droit, puis RB", "Ce qui est caché brille. Vise longtemps ce qui n'est pas dessiné.", "don:loupe:Safran, le gardien, prête quelque chose"],
+	["L'avion de papier", "clic gauche en l'air, et garder", "X en l'air, et garder", "Plume te porte très loin, en descendant doucement.", "don:avion:un pliage perdu quelque part dans le ciel"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
@@ -332,7 +334,8 @@ func _pause() -> void:
 	bouton("Réglages", func(): ouvre(_reglages), "La caméra, l'image, le son")
 	bouton("Commandes", func(): ouvre(_commandes), "Toutes les touches")
 	var ici: bool = monde.nom in ["jardin", "bourg"]
-	bouton("Recommencer ce lieu" if ici else "Retourner au bourg", func(): ferme(); monde.aller(monde.nom if ici else "bourg"), "Rien de ce que tu as trouvé ne se perd")
+	var retour_: String = monde.nom if ici else monde.infos.get("retour", "bourg")
+	bouton("Recommencer ce lieu" if ici else ("Retourner au bourg" if retour_ == "bourg" else "Sortir du tableau"), func(): ferme(); monde.aller(retour_), "Rien de ce que tu as trouvé ne se perd")
 	bouton("Atelier (développeur)", func(): ouvre(_atelier), "Se déplacer partout, tout débloquer, voir les collisions")
 	bouton("Écran titre", au_titre, "La partie est enregistrée")
 	bouton("Quitter le jeu", func(): Jeu.sauver(); get_tree().quit(), "La partie est enregistrée")
@@ -406,13 +409,15 @@ func _c_croquis() -> void:
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size = Vector2(150, 40)
 
-static func a_geste(g: Array) -> bool: return g[4] == "" or Jeu.couleurs_a_soi().has(g[4])
+static func a_geste(g: Array) -> bool:
+	if g[4].begins_with("don:"): return Jeu.geste(g[4].get_slice(":", 1))
+	return g[4] == "" or Jeu.couleurs_a_soi().has(g[4])
 func _c_gestes() -> void:
 	var g := grille(3, 24, 3)
 	for q in GESTES:
 		var a := a_geste(q)
 		texte(q[0] if a else "? ? ?", 20, ROUGE if a else Color("a89c92"), g)
-		texte((q[2] if Jeu.manette else q[1]) if a else "Il manque %s" % ("l'orange" if q[4] == "orange" else "le " + q[4]), 18, ENCRE if a else Color("a89c92"), g)
+		texte((q[2] if Jeu.manette else q[1]) if a else q[4].get_slice(":", 2).capitalize().left(1) + q[4].get_slice(":", 2).substr(1) if q[4].begins_with("don:") else "Il manque %s" % ("l'orange" if q[4] == "orange" else "le " + q[4]), 18, ENCRE if a else Color("a89c92"), g)
 		texte(q[3] if a else "", 18, Color("5a4a48"), g)
 
 func _c_promesses() -> void:
@@ -540,7 +545,7 @@ func _pars(n: String) -> void:
 	continuer()
 
 static func donne_eclats(n: int) -> void:             # des éclats, dans l'ordre des lieux, jusqu'à n
-	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve"]:
+	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles"]:
 		for e in eclats_de(q):
 			if Jeu.total_eclats() >= n: return
 			if e[1] in ["Les huit gouttes vermillon", "Les huit gouttes du livre"]: continue

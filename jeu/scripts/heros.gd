@@ -71,6 +71,9 @@ var peint := false                     # il est en train de peindre
 var _trait := Vector3.INF
 var _glisse_bleu := 0.0
 var invincible := 0.0
+var avion := false                     # sur Plume, pliée en avion de papier
+var penche_avion := 0.0
+var _deja_vole := false
 var plane := false                     # accroché à Plume
 var ombre: Node3D                      # la flaque d'ombre où il se couche
 var _forme := CapsuleShape3D.new()
@@ -250,6 +253,8 @@ func _va(e: int) -> void:
 	if etat == E.OMBRE and e != E.OMBRE: _ombre_fin()
 	etat = e
 	if e != E.AIR: plane = false
+	if e != E.AIR and e != E.PLONGEON: _deja_vole = false
+	avion = false
 	t = 0.0
 
 func _voulu() -> Vector3:
@@ -563,7 +568,7 @@ func _air(dt: float, dir: Vector3) -> void:
 	if _appui("coup"):
 		if dir.length() > 0.2: cap = atan2(dir.x, dir.z)
 		vh = avant() * clampf(vh.length() + 2.8, 8.0, 11.5)
-		vy = maxf(vy, 4.0)
+		if not _deja_vole: vy = maxf(vy, 4.0)            # (après un vol, plonger ne fait plus remonter)
 		_va(E.PLONGEON)
 		Jeu.son("elan")
 		return
@@ -745,8 +750,26 @@ func _atterrit() -> void:
 	Formes.particules(get_parent(), global_position, Color(0.96, 0.92, 0.84), 10 if dure else 5, 3.0, 0.1, 0.35)
 	_va(E.SOL)
 
+const AVION_V := 11.6                  # l'avion de papier : il file, et descend d'un mètre tous les trois mètres
+const AVION_CHUTE := 3.8
 func _plongeon(dt: float, dir: Vector3) -> void:
 	vy = maxf(vy - 30.0 * dt, -CHUTE_MAX)
+	if Jeu.geste("avion") and _tenu("coup") and vy < 1.0 and t > 0.10:
+		if not avion:
+			avion = true
+			_deja_vole = true
+			Jeu.son("avion")
+		vy = maxf(vy, move_toward(vy + 30.0 * dt, -AVION_CHUTE, 70.0 * dt))
+		var tour_ := clampf(angle_difference(atan2(vh.x, vh.z), atan2(dir.x, dir.z)), -1, 1) if dir.length() > 0.3 else 0.0
+		penche_avion = tour_
+		vh = vh.rotated(Vector3.UP, tour_ * 0.7 * dt)
+		vh = vh.normalized() * move_toward(vh.length(), AVION_V, 12.0 * dt)
+	elif avion:                          # on lâche : Plume se déplie, et on retombe en gardant la main
+		vh *= 0.55
+		figure = "tombe"; rang = 0
+		_va(E.AIR)
+		Jeu.son("plane", 1.2, 0.6)
+		return
 	vh = vh.rotated(Vector3.UP, clampf(angle_difference(atan2(vh.x, vh.z), atan2(dir.x, dir.z)), -1, 1) * 1.6 * dt if dir.length() > 0.3 else 0.0)
 	cap = atan2(vh.x, vh.z)
 	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.5, 1.25, "plongeon")

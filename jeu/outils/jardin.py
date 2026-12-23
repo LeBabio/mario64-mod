@@ -271,6 +271,9 @@ def jardin(peindre):
     # les retours, avec le vert puis le rouge : un rocher à treille, une île où l'on n'arrive qu'en planant
     from vallee import roche_lierre
     pose("rocher", roche_lierre(6.0, 9.0, 4.5, fond=3.0, graine=7), -36.0, 15.5, 100, 0.0, 5.0)
+    # plus loin que le dernier îlot : une toile blanche, qui n'est pas vide (outils/iles.py)
+    CACHE = (79.4, 65.8, 2.0)
+    pose("ilot_cache", ilot(3.1), CACHE[0], CACHE[1], 15, CACHE[2])
     pose("ilot_haut", ilot(3.0), 49.0, -33.0, 20, 15.5)
 
     # puis avec le violet : de la tour du vent, un chemin d'ombres jusqu'à une île qu'on voyait sans pouvoir y aller
@@ -308,6 +311,7 @@ def jardin(peindre):
         om.append((depart[0] + (ile_o[0] - depart[0]) * u - q * 0.68, depart[1] + 0.35 + (ile_o[1] - depart[1] - 0.35) * u, depart[2] + (ile_o[2] - depart[2]) * u + q * 0.73))
         ob("ombre", *om[-1], r=1.45, si="nuit")
     ob("eclat", ile_o[0], ile_o[1] + 1.35, ile_o[2], id=7, nom="L'île aux ombres", si="nuit")
+    ob("cache", CACHE[0] + 0.95, CACHE[2], CACHE[1] + 0.85, vers="iles", titre="Les Îles du Ciel", angle=228, si="nuit")
     # --- ce que chaque éclat remet en marche (scripts/reveils.gd)
     ob("courant", 0, 0, 0, cle="eclat:jardin:0", v=13.0, pts=[[-26.4, 17.0, -10.8], [-14, 20.5, 1.5], [6, 18.5, 14.5], [25, 10.5, 24.5], [36.2, 4.2, 28.6]], vue=[2.0, 24.0, -20.0, -4.0, 14.0, 8.0],
        dit="La tour du vent souffle de nouveau : saute dans le courant !", si="nuit")
@@ -353,7 +357,7 @@ def jardin(peindre):
         n += 1
     CH = dict(ombres=chemins_ombres, tour=[[round(TOUR[0] + 4.5 * math.sin(math.radians(a)), 3), y, round(TOUR[1] + 4.5 * math.cos(math.radians(a)), 3), q] for (a, y, q) in CHEMIN_TOUR] + [[TOUR[0], 15.0, TOUR[1], 1]],
               ilots=[[x, y, z] for (x, z, y, _) in ILOTS], colonnes=[[x, y, z] for (x, z, y) in COLONNES], terrasses=[[16.3 + 2.6 * k, y, 8.5] for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0))])
-    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0]), chemins=CH, musique="jardin", maillages=[],
+    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0], iles=[CACHE[0] - 0.95, CACHE[2] + 0.4, CACHE[1] - 0.85, 228]), chemins=CH, musique="jardin", maillages=[],
                  eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=len({o["id"] for o in O if o["genre"] == "eclat"}))
     infos["herbes"] = BG.herbes(N, sans, haut, masques, lambda x, z: np.hypot(x, z) < rebord(np.arctan2(z, x)) - 0.7, 47, 13000)
     infos |= dict(batis=N.batis, taille=N.n)

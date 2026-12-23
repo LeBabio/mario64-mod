@@ -29,6 +29,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsB.creer(o, monde)
 	if x == null: x = Habitants.creer(o, monde)
 	if x == null: x = Reveils.creer(o, monde)
+	if x == null: x = ObjetsK.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null

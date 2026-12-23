@@ -1,0 +1,219 @@
+class_name ObjetsK
+# Les tableaux cachés et ce qu'on y trouve : la toile qu'il faut regarder à la loupe, les nuages qu'on appelle, les cadeaux.
+
+static func creer(o: Dictionary, monde) -> Node3D:
+	var x: Node3D
+	match o["genre"]:
+		"cache": x = Cache.new()
+		"appel": x = Appel.new()
+		"nuage": x = Nuage.new()
+		"don": x = Don.new()
+	if x == null: return null
+	x.monde = monde
+	x.o = o
+	return x
+
+# les cadeaux : ce qu'ils donnent, et ce que Plume en dit
+const DONS := {
+	"avion": {"nom": "L'avion de papier", "touches": ["clic gauche en l'air, et garder", "X en l'air, et garder"], "quoi": "Plonge, puis garde le bouton : Plume se plie en avion et t'emporte très loin.",
+		"dit": [["plume", "Oh ! Un pliage de Garance ! Regarde : on rabat les ailes, on marque le pli..."], ["plume", "Je sais me plier en avion ! Plonge du bord de l'île, et garde le bouton. Je te porterai loin, très loin !"]]},
+	"loupe": {"nom": "La loupe de Safran", "touches": ["V : regarder par ses yeux.  R : viser", "clic du stick droit : regarder.  RB : viser"], "quoi": "Ce qui est caché brille quand on le regarde. Vise longtemps ce qui n'est pas encore dessiné.", "dit": []},
+}
+
+# ---------------------------------------------------------------- une toile blanche ; à la loupe, son dessin revient, et on peut y plonger
+class Cache extends Node3D:
+	const DUREE := 1.1
+	var monde
+	var o: Dictionary
+	var toile: Node3D
+	var vu := 0.0                              # depuis combien de temps on le vise
+	func cle() -> String: return "vu_" + o["vers"]
+	func _ready() -> void:
+		if Jeu.fait(cle()): _ouvre(); return
+		add_to_group("caches")
+		toile = Formes.noeud(self)
+		Objets.Toile.chevalet(toile, "vide", 3.6, 2.7)
+	func centre() -> Vector3: return global_position + Vector3.UP * 2.2
+	func _ouvre() -> void:
+		if toile: toile.queue_free()
+		toile = Objets.Toile.new(monde, {"vers": o["vers"]})
+		add_child(toile)
+	func _physics_process(_dt: float) -> void:
+		if Jeu.fait(cle()) or monde.occupe or monde.histoire.scene: return
+		var h: Heros = monde.heros
+		if h.global_position.distance_to(global_position) > 2.6 or monde.cam.premiere: return
+		monde.ui.invite(self, "regarder")
+		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
+			monde.histoire.dit([["plume", "Une toile toute blanche... Pourtant, quelqu'un a pris la peine de l'accrocher ici."],
+				["plume", "Et si elle n'était pas vide ? Regarde-la à travers la loupe de Safran !" if Jeu.fait("don_loupe") else "Si on avait de quoi la regarder de tout près... Safran a une loupe, à la Galerie."]])
+	func revele() -> void:
+		if Jeu.fait(cle()): return
+		Jeu.faire(cle())
+		remove_from_group("caches")
+		Jeu.son("revele")
+		_ouvre()
+		toile.scale = Vector3(1, 0.02, 1)
+		create_tween().tween_property(toile, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for c in ["f2c233", "4f9fe0", "e8566c"]: Formes.particules(monde.lieu, centre(), Color(c), 16, 6.0)
+		Jeu.message.emit("Un tableau caché : %s" % o["titre"], 4.0)
+
+# ---------------------------------------------------------------- le gros bouton de cuivre : une attaque au sol, et les nuages arrivent, pour un moment
+class Appel extends StaticBody3D:
+	var monde
+	var o: Dictionary
+	var dessus: Node3D
+	var t := 0.0
+	func _ready() -> void:
+		add_to_group("frappable")
+		collision_layer = 1; collision_mask = 0
+		Formes.pose(self, Formes.tour([Vector2(0.0, 0.0), Vector2(1.7, 0.0), Vector2(1.62, 0.07), Vector2(1.08, 0.33), Vector2(0.96, 0.33), Vector2(0.96, 0.2), Vector2(0.0, 0.2)], 28), Formes.matiere(Color("8a5a38")))
+		dessus = Formes.noeud(self, Vector3(0, 0.2, 0))
+		Formes.pose(dessus, Formes.tour([Vector2(0.0, 0.0), Vector2(0.9, 0.0), Vector2(0.9, 0.14), Vector2(0.78, 0.22), Vector2(0.0, 0.24)], 28), Formes.matiere(Color("e8b13c")))
+		var blanc := Formes.matiere(Color("fffaf0"), 0.2, false)              # un petit nuage gravé dessus
+		for q in [[-0.28, 0.02, 0.17], [0.0, -0.08, 0.23], [0.28, 0.03, 0.17], [0.0, 0.10, 0.18]]: Formes.pose(dessus, Formes.cylindre(q[2], q[2], 0.03, 18), blanc, Vector3(q[0], 0.245, q[1]))
+		var c := CollisionShape3D.new()
+		var s := ConvexPolygonShape3D.new()                  # (le bord est en pente : on monte dessus en marchant)
+		var pts := PackedVector3Array()
+		for i in 20:
+			var a := TAU * i / 20
+			for q in [[1.75, -0.02], [1.0, 0.40]]: pts.append(Vector3(cos(a) * q[0], q[1], sin(a) * q[0]))
+		s.points = pts
+		c.shape = s
+		add_child(c)
+		set_meta("matiere", "bois")
+	var rayon := 1.3
+	func frappe(genre: String, _h) -> void:
+		if genre != "pilon": return
+		t = float(o["duree"])
+		Jeu.son("cadeau", 1.5, 0.35); Jeu.son("nuage")
+		var l := get_tree().get_nodes_in_group("nuages").filter(func(n): return n.o.get("appel", "") == o["cle"])
+		for i in l.size(): l[i].viens(t, 0.12 * i)
+	func _physics_process(dt: float) -> void:
+		dessus.position.y = move_toward(dessus.position.y, 0.06 if t > 0.0 else 0.2, dt * 0.8)
+		if t <= 0.0: return
+		var a := t
+		t -= dt
+		var pas := 1.0 if t > 3.0 else 0.5
+		if floori(a / pas) != floori(t / pas): Jeu.son("tic", 1.0 if t > 3.0 else 1.35, 0.7)
+
+# ---------------------------------------------------------------- un nuage bien ferme : il se balance, il se promène, ou il ne vient que quand on l'appelle
+class Nuage extends ObjetsC.Porteur:
+	var monde
+	var o: Dictionary
+	var r := 1.5
+	var corps: Node3D
+	var cs: CollisionShape3D
+	var p0 := Vector3.ZERO
+	var age := 0.0
+	var reste := -1.0                        # (appelé : le temps qu'il lui reste)
+	var attend := 0.0
+	var creux := 0.0
+	func bati() -> void:
+		add_to_group("nuages")
+		r = float(o.get("r", 1.5))
+		p0 = position
+		age = float(o.get("phase", 0.0)) * float(o.get("duree", 5.0))
+		set_meta("matiere", "toile")
+		corps = Formes.noeud(self)
+		var blanc := Formes.matiere(Color("fffdf8")); var ombre := Formes.matiere(Color("d9e6f5"))
+		Formes.pose(corps, Formes.tour([Vector2(0.0, -0.46), Vector2(r * 0.72, -0.42), Vector2(r * 0.98, -0.16), Vector2(r * 0.94, 0.0), Vector2(r * 0.8, 0.02), Vector2(0.0, 0.0)], 26), blanc)
+		var n := 7
+		for i in n:
+			var a := TAU * i / n + r
+			Formes.pose(corps, Formes.boule(r * (0.36 + 0.07 * (i % 3)), 14), blanc, Vector3(cos(a) * r * 0.72, -r * 0.30, sin(a) * r * 0.72), Vector3(1, 0.72, 1))
+		Formes.pose(corps, Formes.boule(r * 0.72, 14), ombre, Vector3(0, -r * 0.42, 0), Vector3(1, 0.6, 1))
+		var s := CylinderShape3D.new()
+		s.radius = r * 0.97; s.height = 0.3
+		cs = CollisionShape3D.new()
+		cs.shape = s; cs.position.y = -0.15
+		add_child(cs)
+		if o.has("appel"): _part(true)
+		if o.has("toujours"):
+			add_to_group("reveils")
+			if monde.vrai(o["toujours"]): eveil(true)
+	func cle() -> String: return o.get("toujours", "")
+	func donnees() -> Dictionary: return o
+	func eveil(_vite: bool) -> void:                  # il ne s'en ira plus
+		o.erase("appel")
+		visible = true
+		cs.set_deferred("disabled", false)
+		corps.position.x = 0.0
+		create_tween().tween_property(corps, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	func _part(vite := false) -> void:
+		reste = -1.0
+		cs.set_deferred("disabled", true)
+		if vite: visible = false; return
+		Jeu.son("nuage", 0.7, 0.5)
+		var tw := create_tween()
+		tw.tween_property(corps, "scale", Vector3.ONE * 0.02, 0.25)
+		tw.tween_callback(func(): if reste < 0.0 and o.has("appel"): visible = false)
+	func viens(d: float, retard: float) -> void:
+		reste = d + retard
+		attend = maxf(retard, 0.02)
+		if not visible: corps.scale = Vector3.ONE * 0.02
+	func _physics_process(dt: float) -> void:
+		age += dt
+		if o.has("appel"):
+			if reste < 0.0: return
+			reste -= dt
+			if attend > 0.0:
+				attend -= dt
+				if attend <= 0.0:
+					visible = true
+					cs.set_deferred("disabled", false)
+					Jeu.son("nuage", 1.0 + randf() * 0.2, 0.7)
+					create_tween().tween_property(corps, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			elif reste < 2.0: corps.position.x = 0.09 * sin(age * 34.0)                  # il tremble : il va partir
+			if reste <= 0.0: corps.position.x = 0.0; _part(); return
+		var h: Heros = monde.heros
+		var d := h.global_position - global_position
+		var dessus: bool = h.is_on_floor() and absf(d.y) < 0.35 and Vector2(d.x, d.z).length() < r + 0.1
+		creux = move_toward(creux, 0.14 if dessus else 0.0, dt * 0.7)
+		var p := p0 + Vector3.UP * (0.05 * sin(age * 1.1) - creux)
+		if o.has("vers"):
+			var w: Array = o["vers"]
+			p += Vector3(w[0], w[1], w[2]) * smoothstep(0.08, 0.92, 0.5 - 0.5 * cos(TAU * age / float(o["duree"])))
+		position = p
+		tient(h, dessus)
+
+# ---------------------------------------------------------------- un cadeau de Garance, sur son socle : un pouvoir, pour toujours
+class Don extends Node3D:
+	var monde
+	var o: Dictionary
+	var m: Node3D
+	var age := 0.0
+	func _ready() -> void:
+		var pierre := Formes.matiere(Color("e8dcc2")); var or_ := Formes.matiere(Color("e8b13c"))
+		Formes.pose(self, Formes.tour([Vector2(0.0, 0.0), Vector2(0.85, 0.0), Vector2(0.8, 0.18), Vector2(0.5, 0.28), Vector2(0.44, 0.72), Vector2(0.66, 0.84), Vector2(0.66, 0.96), Vector2(0.0, 0.96)], 26), pierre)
+		Formes.pose(self, Formes.tour([Vector2(0.46, 0.58), Vector2(0.52, 0.62), Vector2(0.52, 0.68), Vector2(0.46, 0.72)], 26), or_)
+		var b := StaticBody3D.new()
+		b.collision_layer = 1; b.collision_mask = 0
+		var c := CollisionShape3D.new()
+		var s := CylinderShape3D.new()
+		s.radius = 0.66; s.height = 0.96
+		c.shape = s; c.position.y = 0.48
+		b.add_child(c)
+		add_child(b)
+		if Jeu.fait("don_" + o["don"]): set_physics_process(false); return
+		add_to_group("dons")
+		m = Formes.noeud(self, Vector3(0, 1.9, 0))
+		match o["don"]:
+			"avion":
+				var a := MeshInstance3D.new()
+				a.mesh = Plume.pli()
+				a.material_override = Plume.papier()
+				a.scale = Vector3.ONE * 0.62
+				m.add_child(a)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.93, 0.7); l.light_energy = 1.6; l.omni_range = 5.0
+		m.add_child(l)
+	func _physics_process(dt: float) -> void:
+		age += dt
+		m.rotation.y = age * 1.2
+		m.position.y = 1.9 + 0.12 * sin(age * 2.0)
+		var h: Heros = monde.heros
+		var d := h.global_position + Vector3.UP * 0.8 - m.global_position
+		if absf(d.y) < 1.6 and Vector2(d.x, d.z).length() < 1.5 and not monde.occupe and not monde.histoire.scene and h.controle:
+			set_physics_process(false)
+			m.queue_free()
+			monde.histoire.cadeau(o["don"])

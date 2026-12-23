@@ -77,8 +77,8 @@ class Courant extends Reveil:
 		c.bake_interval = 0.5
 		mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		var q := CapsuleMesh.new()                         # de longs traits de vent, comme au pinceau
-		q.radius = 0.085; q.height = 3.4; q.radial_segments = 8; q.rings = 3
+		var q := SphereMesh.new()                          # de longs traits de vent, effilés, comme au pinceau
+		q.radius = 0.085; q.height = 3.8; q.radial_segments = 8; q.rings = 10
 		mm.mesh = q
 		mm.instance_count = N
 		var n := MultiMeshInstance3D.new()
@@ -129,8 +129,8 @@ class Geyser extends Reveil:
 	func construit() -> void:
 		haut = float(o["haut"]); r = float(o.get("r", 1.6))
 		air = CPUParticles3D.new()
-		var q := BoxMesh.new()
-		q.size = Vector3(0.13, 1.3, 0.06)
+		var q := SphereMesh.new()
+		q.radius = 0.075; q.height = 1.7; q.radial_segments = 8; q.rings = 8
 		var m := Formes.matiere(Color("e4f6ff"), 0.5)
 		m.set_shader_parameter("vivant", 1.0)
 		q.material = m
