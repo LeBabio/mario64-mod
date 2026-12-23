@@ -240,6 +240,9 @@ func _roue(t: Control, c: Vector2, choisie: String, vive: Color) -> void:
 			t.draw_circle(p, r, Color("fff6dd").lerp(Objets.Goutte.TEINTES[k], 0.12 + 0.12 * sin(s * 4.0)), true, -1, true)
 			_mot(p + Vector2(0, 7), "?", int(19 + 2.5 * sin(s * 4.0)), true)
 		else: t.draw_circle(p, r, Color("cabda4"), true, -1, true)
+	if Jeu.fait("couleur_juste"):                         # la couleur juste : un anneau des six couleurs, au milieu
+		t.draw_circle(c, 23.5 if choisie == "ocre" else 21.0, PAPIER if choisie == "ocre" else ENCRE, true, -1, true)
+		for i in 6: t.draw_arc(c, 17.5, TAU * (i - 0.5) / 6.0 - PI / 2, TAU * (i + 0.55) / 6.0 - PI / 2, 8, Objets.Goutte.TEINTES[Jeu.ROUE[i]], 5.0, true)
 	t.draw_circle(c, 15, ENCRE, true, -1, true)            # au milieu, le pinceau trempé dans la couleur choisie
 	t.draw_circle(c, 12, vive, true, -1, true)
 	t.draw_line(c + Vector2(13, -13), c, ENCRE, 9, true)

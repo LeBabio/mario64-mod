@@ -770,6 +770,7 @@ func _atelier() -> void:
 				if FileAccess.file_exists("res://assets/niveaux/%s.json" % monde.nom): for e in eclats_de(monde.nom): Jeu.noter("eclats", monde.nom, e[0])
 				_rafraichis())
 			_petit(g, "5 éclats de plus", func(): donne_eclats(Jeu.total_eclats() + 5); _rafraichis(), "Pour lever les voiles de la Galerie")
+			_petit(g, "Tous les pinceaux", func(): for p in Pinceaux.TOUS: Pinceaux.trouve(p); Pinceaux.trouve("stylo"); monde.heros.modele.habille(), "Même le stylo en relief, qui ne vient qu'à la fin. On les change au carnet, page Affaires")
 			_petit(g, "Tous les croquis", func(): for i in ObjetsB.CROQUIS.size(): if not ObjetsB.a_croquis(i): Jeu.partie["croquis"].append(i))
 			_petit(g, "Enlever les éclats de ce lieu", func(): Jeu.partie["eclats"].erase(monde.nom); _rafraichis(), "Pour les reprendre")
 			_petit(g, "Finir les quêtes trouvées", func(): for q in Habitants.QUETES: for i in int(Habitants.QUETES[q]["nb"]): Jeu.faire("t_%s_%d" % [q, i]), "Il ne reste qu'à parler à chacun")

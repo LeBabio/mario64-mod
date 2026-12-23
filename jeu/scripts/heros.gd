@@ -174,6 +174,9 @@ func _peindre(_dt: float) -> void:
 	if _appui("couleur"): changer_couleur()
 	elif _appui("couleur_avant"): changer_couleur(-1)
 	peint = false
+	if niveau and Pinceaux.mien() == "stylo" and _tenu("peindre") and _relief():
+		peint = true; _tenait = true; _trait = Vector3.INF
+		return
 	if niveau == null or etat not in [E.SOL, E.BAS, E.GLISSE]:
 		_trait = Vector3.INF
 		if niveau and couleur == "orange" and etat == E.AIR and _tenu("peindre") and not _tenait and depense(COUT_ETINCELLE): _lance_etincelle()      # en sautant aussi
@@ -225,6 +228,28 @@ func _peindre(_dt: float) -> void:
 		Jeu.message.emit("%s sur %s : au sol aussi, ça fait %s !" % [_du(couleur), _du(_autre(obtenu, couleur)).to_lower(), _du(obtenu).to_lower()], 3.2)
 	if randf() < 0.5: Formes.particules(get_parent(), modele.pointe(), couleur_vive(), 4, 2.6, 0.07, 0.35)
 	Jeu.son("peinture", randf_range(0.9, 1.15), 0.5)
+# le stylo en relief : en retombant, il dessine une planche sous les pieds ; dessus, il dessine la suivante devant
+const COUT_RELIEF := 2.4
+func _relief() -> bool:                                  # faux : il n'y a rien à dessiner, il peint comme un autre
+	var y := global_position.y
+	var ou := global_position
+	if etat == E.AIR:
+		if velocity.y > 0.5 or not _rayon(ou + Vector3.UP * 0.3, ou + Vector3.DOWN * 0.9).is_empty(): return false
+		ou += Vector3(velocity.x, 0, velocity.z) * 0.07
+		y -= 0.04
+	elif etat == E.SOL:
+		var r := _rayon(ou + Vector3.UP * 0.3, ou + Vector3.DOWN * 0.4)
+		var dessus: bool = not r.is_empty() and r.collider is ObjetsO.Relief
+		if v < 0.6: return dessus
+		ou += avant() * 0.95
+		if not _rayon(ou + Vector3.UP * 0.5, ou + Vector3.DOWN * 0.55).is_empty(): return dessus
+		if dessus: y = r.collider.global_position.y
+	else: return false
+	if not depense(COUT_RELIEF): return true
+	niveau.lieu.add_child(ObjetsO.Relief.new(Vector3(ou.x, y, ou.z), cap, couleur_vive()))
+	Jeu.son("peinture", randf_range(1.2, 1.5), 0.6)
+	return true
+
 static func _du(k: String) -> String: return "De l'orange" if k == "orange" else "Du " + k
 static func _autre(m: String, k: String) -> String:
 	for q in Jeu.RECETTES[m]: if q != k: return q

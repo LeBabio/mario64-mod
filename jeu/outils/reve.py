@@ -415,7 +415,7 @@ def reve():
         nu(*p, (1.9, 1.8, 1.9, 2.8)[k], "ffe9c9" if k == 3 else None)
     ob("goutte", Q[0][0], Q[0][2], y=Q[0][1] + 1.0, fixe=1)
     ob("goutte", Q[2][0], Q[2][2], y=Q[2][1] + 1.0, fixe=1)
-    ob("trouvaille", Q[3][0], Q[3][2], y=Q[3][1] + 1.1, pinceau="eventail")
+    ob("pinceau_perdu", Q[3][0], Q[3][2], y=Q[3][1] + 1.1, pinceau="eventail")
     lum(Q[3][0], Q[3][1] + 2.5, Q[3][2], "ffe6a0", 10.0, 4.0)
     W.chemins["eventail"] = [[U[0] + 0.5, U[1] + 8.6, U[2] - 1.2]] + [list(p) for p in Q]
     # --- des bancs de nuages, des bateaux de papier, des taches qui dorment mal

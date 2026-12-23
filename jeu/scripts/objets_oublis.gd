@@ -3,7 +3,7 @@ class_name ObjetsO
 
 static func creer(o: Dictionary, monde) -> Node3D:
 	match o["genre"]:
-		"trouvaille": return Trouvaille.new(monde, o["pinceau"]) if not Pinceaux.a(o["pinceau"]) else null
+		"pinceau_perdu": return Trouvaille.new(monde, o["pinceau"]) if not Pinceaux.a(o["pinceau"]) else null
 	return null
 
 # ---------------------------------------------------------------- un pinceau de la collection, planté là, la pointe en l'air
@@ -19,7 +19,7 @@ class Trouvaille extends Node3D:
 		monde = w
 		nom = n
 	func _ready() -> void:
-		add_to_group("trouvailles")
+		add_to_group("pinceaux_perdus")
 		m = Corps.new(Pinceaux.modele(nom), true)
 		add_child(m)
 		m.scale = Vector3.ONE * 1.5
@@ -368,3 +368,41 @@ class Libre extends Node3D:
 			queue_free()
 	func _exit_tree() -> void:                                # partie sans la ramasser ? Elle ne se perd pas
 		if not is_queued_for_deletion(): _partie["bocal"] = int(_partie["bocal"]) + 1
+
+# ---------------------------------------------------------------- une planche du stylo en relief : la peinture durcit en l'air, et tient une douzaine de secondes
+class Relief extends StaticBody3D:
+	const TIENT := 12.0
+	const TROP := 40
+	var c: Color
+	var age := 0.0
+	var m: Node3D
+	var mat: ShaderMaterial
+	func _init(p: Vector3, a: float, k: Color) -> void:
+		position = p; rotation.y = a; c = k
+	func _ready() -> void:
+		collision_layer = 1; collision_mask = 0
+		add_to_group("reliefs")
+		var l := get_tree().get_nodes_in_group("reliefs")
+		if l.size() > TROP: l[0].age = maxf(l[0].age, TIENT - 0.6)
+		var s := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = Vector3(1.5, 0.16, 1.2); s.shape = b; s.position.y = -0.08
+		add_child(s)
+		mat = Formes.matiere(c, 0.35); mat.set_shader_parameter("vivant", 1.0); mat.set_shader_parameter("brillant", 0.8)
+		m = Formes.noeud(self)
+		for q in 5:                                              # cinq boudins de plastique, côte à côte
+			Formes.pose(m, Formes.gelule(0.11, 1.16), mat, Vector3(-0.56 + 0.28 * q, -0.10, 0), Vector3(1.35, 1, 1), Vector3(PI / 2, 0, 0))
+		for z in [-0.42, 0.42]: Formes.pose(m, Formes.gelule(0.09, 1.45), mat, Vector3(0, -0.19, z), Vector3.ONE, Vector3(0, 0, PI / 2))
+		m.scale = Vector3(1, 1, 0.05)
+		m.create_tween().tween_property(m, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Formes.particules(get_parent(), position, c, 7, 3.0, 0.07, 0.4)
+	func _physics_process(dt: float) -> void:
+		age += dt
+		var reste := TIENT - age
+		if reste < 2.5: mat.set_shader_parameter("clignote", 0.45 * maxf(0.0, sin(age * (10.0 if reste > 1.0 else 22.0))))      # elle prévient avant de fondre
+		if reste <= 0.0:
+			collision_layer = 0
+			set_physics_process(false)
+			var tw := m.create_tween()
+			tw.tween_property(m, "scale", Vector3(0.05, 1.6, 0.05), 0.22)
+			tw.tween_callback(queue_free)

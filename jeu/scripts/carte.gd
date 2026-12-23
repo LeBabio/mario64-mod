@@ -37,6 +37,7 @@ func deja(o: Dictionary) -> bool:
 		"croquis": return ObjetsB.a_croquis(int(o["id"]))
 		"cache": return Jeu.fait("vu_" + o["vers"])
 		"don": return Jeu.fait("don_" + o["don"])
+		"pinceau_perdu": return Pinceaux.a(o["pinceau"])
 		"trouvaille": return Jeu.fait("t_%s_%d" % [o["quete"], int(o["id"])]) or not Jeu.fait("q_" + o["quete"])
 	return true
 

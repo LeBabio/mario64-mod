@@ -14,9 +14,11 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 | **La vie** | cinq pastilles d'ocre, **plus une par couleur connue** (la boutique et des voisins en donnent d'autres). Un choc en retire une, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
 | **La réserve** | les soins en trop font trois petites pastilles. Elles soignent toutes seules, un peu après un choc. |
 | **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. Grise : un peu de soin. Primaire : elle remplit son pot. Mélangée : elle soigne ; avec le couteau, elle remplit aussi ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
-| **Les perles** | l'argent. Il y en a 142, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
+| **Les perles** | l'argent. Il y en a 142 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
 
 Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu). Les générateurs l'appellent : après avoir refait un lieu, les numéros ne changent que si l'on change l'ordre des perles.
+
+En plus de ces 142, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, et 2 par lieu dont tous les coins oubliés sont coloriés (16). Elles vont droit dans la bourse.
 
 ## Peindre
 **On ne peint qu'avec une couleur connue.** Avant le jaune, le pinceau ne peint pas.
@@ -29,10 +31,32 @@ Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu)
 | **Vert** | jaune + bleu : dans les Collines, deux sources qui coulent dans le même bassin | pousse : un tapis de feuilles qui fait rebondir ; un lierre sur une treille ; les bourgeons s'ouvrent |
 | **Orange** | rouge + jaune : à la Fête, une roue peinte par quartiers, qu'on lance très vite | une étincelle lancée, au sol ou en l'air : elle allume de loin |
 | **Violet** | bleu + rouge : aux Coulisses, deux voiles qu'on fait glisser l'un sur l'autre | ombre : on se couche dans la sienne, on marche sur celles des autres, on lit les mots cachés |
-| *les trois ensemble* | | gardé pour la fin |
+| **La couleur juste** | un peu des trois pots : devant le premier coin oublié, une fois le violet appris | elle rend à chaque chose sa vraie couleur (au milieu de la palette) |
 
 Bouton pinceau tenu (RT, clic droit ou K) : une traînée derrière Ocre (0,6 par mètre). Devant une maison : elle prend la couleur, pour toujours (6). Le croisillon, C ou Tab
-change de couleur. Ce qu'on peint reste dans le décor.
+change de couleur. Ce qu'on peint reste dans le décor. **Une couleur posée sur une autre se mélange**, si l'on connaît la recette : du bleu sur du jaune fait du vert.
+
+## Les coins oubliés
+Après le violet, il reste dans huit lieux trois coins (quatre au Grand Pays) qui sont **restés au crayon**. On les colorie avec la couleur juste : la bonne teinte vient toute seule, il n'y a rien à
+deviner. Aux trois quarts, le reste suit, des fleurs poussent, et on lit ce que Garance avait écrit là. Le carnet les compte (page Perles). Un lieu sans coin oublié donne 2 perles ; les 25 du monde
+rendent le pinceau de Garance. Places et phrases : `scripts/oublis.gd`.
+
+## Le couteau à palette, dans les anciens lieux
+Des **grosses gouttes sèches** (16) tiennent deux couleurs mal mélangées, avec quelque chose pris dedans. Sans le couteau, « toc ». Avec, elles se fendent en deux : la moitié rouge brûle, la bleue
+redevient de l'eau, la jaune part en lumière (et remplissent leur pot). Dedans : des perles, ou un **souffle** qui reste pour toujours et porte Ocre très haut. À Sépia, le couteau sert à avancer.
+
+## Les pinceaux
+Chacun a son modèle, son trait au sol et parfois une zone plus large (`scripts/pinceaux.gd`). On en change au carnet, page Affaires.
+
+| Pinceau | Où | En plus du trait |
+|---|---|---|
+| L'apprenti | au début | |
+| La brosse plate, la grosse craie | chez Mimosa | la brosse : zone plus large de 22 % |
+| Le crayon de couleur | avalé par un taille-crayon du Grand Pays | |
+| La plume | sous le bord d'une page du Livre animé | |
+| L'éventail | sur les nuages, derrière l'ours du Rêve | plus large de 40 % |
+| Le pinceau de Garance | quand il n'y a plus un seul coin oublié | plus large de 55 % |
+| **Le stylo en relief** | à la toute fin | en l'air, pinceau tenu : une planche se dessine sous les pieds, et le pont s'allonge en courant ; en sautant, c'est un escalier. Elles fondent en 12 secondes (2,4 de peinture chacune) |
 
 ## L'eau
 Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et on plonge.
