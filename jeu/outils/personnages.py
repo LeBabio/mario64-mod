@@ -759,6 +759,66 @@ def tache():
     p.ecrire()
 
 
+def roi():
+    """Le Roi des taches : le tout premier chien de Garance. Cinq pattes, pas de museau, et barré de deux traits."""
+    os_ = {"corps": (None, (0, 0, 0), (0, 0.4, 0)), "haut": ("corps", (0, 0.50, 0.06), (0, 0.85, 0.08)), "pointe": ("haut", (0, 0.82, 0), (0.05, 1.08, -0.05)),
+           "orG": ("haut", (0.29, 0.80, 0.02), (0.46, 0.50, 0.05)), "orD": ("haut", (-0.29, 0.80, 0.02), (-0.46, 0.50, 0.05)),
+           "queue": ("corps", (0, 0.46, -0.42), (0.05, 0.62, -0.62)), "queue2": ("queue", (0.05, 0.62, -0.62), (0.10, 0.84, -0.66))}
+    P = {"G": (0.27, 0.27), "D": (-0.27, 0.27), "M": (0.02, 0.33), "AG": (0.24, -0.25), "AD": (-0.24, -0.25)}      # (devant : trois ; derrière : deux)
+    for k, (x, z_) in P.items():
+        os_["pied" + k] = ("corps", (x, 0.18, z_), (x, 0.02, z_ + 0.08))
+    p = Perso("roi", os_, haut=1.1)
+    z = ((-1.0, -.1, -1.1), (1.0, 1.5, 1.0))
+    H = ["corps", "haut"]
+    b = fondre(0.12, oeuf((0, 0.40, -0.06), (0.430, 0.300, 0.450)), oeuf((0, 0.62, 0.07), (0.345, 0.285, 0.315)))
+    f = fondre(0.05, b, chemin([(0, 0.85, 0.04), (0.01, 0.95, 0.02), (0.05, 1.00, -0.01)], [0.075, 0.045, 0.024]))
+    p.piece("encre", "6a55c4", f, H + ["pointe"], 0.018, 2600, 0.09, matiere="encre", zone=z)
+    p.piece("ventre", "9484e0", garder(gonfler(b, 0.004), oeuf((0, 0.26, 0.38), (0.24, 0.17, 0.20))), H, 0.015, 500, 0.09, zone=z, trait=0, matiere="encre")
+    for (c, s) in (("G", 1), ("D", -1)):                   # deux grandes oreilles molles, la gauche plus longue que l'autre
+        e = 0.07 if c == "G" else 0.0
+        o = fondre(0.03, oeuf((s * 0.415, 0.665 - e * 0.5, 0.05), (0.075, 0.205 + e, 0.125), rot(0, 0, s * 20)), oeuf((s * 0.33, 0.83, 0.04), (0.10, 0.065, 0.09), rot(0, 0, s * -30)))
+        p.piece("oreille", "4a3a9e", o, ["or" + c], 0.015, 620, 0.05, matiere="encre", zone=z)
+    for k, (x, z_) in P.items():
+        g = fondre(0.03, boudin((x, 0.22, z_), (x, 0.07, z_ + 0.01), 0.088, 0.092), oeuf((x, 0.060, z_ + 0.045), (0.108, 0.066, 0.130)))
+        p.piece("patte", "5746b0", garder(g, lambda q: 0.004 - q[:, 1]), ["pied" + k, "corps"], 0.015, 420, 0.05, matiere="encre", zone=z)
+    p.piece("queue", "6a55c4", chemin([(0, 0.44, -0.42), (0.03, 0.56, -0.58), (0.07, 0.72, -0.655), (0.12, 0.88, -0.62)], [0.080, 0.062, 0.050, 0.034]), ["queue", "queue2"], 0.014, 460, 0.06, matiere="encre", zone=z)
+    # les deux traits rageurs, au crayon rouge : ils lui passent sur le dos
+    tr = [garder(gonfler(b, 0.012), lambda q, a=a: np.maximum(np.abs((q[:, 2] + 0.17) * np.cos(a) + q[:, 0] * np.sin(a)) - 0.026, 0.42 - q[:, 1])) for a in (0.62, -0.50)]
+    p.piece("traits", "e2492f", unir(*tr), ["corps"], 0.013, 900, 0.09, zone=z, trait=0)
+    p.piece("truffe", "2a1c5a", oeuf((0.012, 0.600, 0.395), (0.050, 0.034, 0.030)), ["haut"], 0.010, 160, 0.05, zone=z, trait=0)
+    frimousse(p, "visage", "6a55c4", b, (0, 0.63), 0.62, 0.42, ["haut", "corps"], 26, 22)
+    p.ecrire()
+
+
+def chat():
+    """Pâté, une fois peint : la goutte d'encre est restée ronde, mais elle a des oreilles, des rayures, et une queue."""
+    os_ = {"corps": (None, (0, 0, 0), (0, 0.4, 0)), "haut": ("corps", (0, 0.45, 0), (0, 0.8, 0)), "pointe": ("haut", (0, 0.80, 0), (0.05, 1.0, -0.05)),
+           "orG": ("haut", (0.21, 0.80, 0), (0.27, 0.98, 0)), "orD": ("haut", (-0.21, 0.80, 0), (-0.27, 0.98, 0)),
+           "queue": ("corps", (0, 0.20, -0.38), (0.10, 0.30, -0.62)), "queue2": ("queue", (0.10, 0.30, -0.62), (0.22, 0.58, -0.70)), "queue3": ("queue2", (0.22, 0.58, -0.70), (0.16, 0.84, -0.66)),
+           "piedG": ("corps", (0.17, 0.10, 0.02), (0.18, 0.03, 0.12)), "piedD": ("corps", (-0.17, 0.10, 0.02), (-0.18, 0.03, 0.12))}
+    p = Perso("chat", os_, haut=1.05)
+    z = ((-1.0, -.1, -1.1), (1.0, 1.4, 1.0))
+    H = ["corps", "haut"]
+    b = fondre(0.12, oeuf((0, 0.38, 0), (0.430, 0.330, 0.410)), oeuf((0, 0.60, 0.0), (0.320, 0.260, 0.290)))
+    p.piece("poil", "f4953c", fondre(0.05, b, symetrique(oeuf((0.430, 0.34, 0.06), (0.080, 0.110, 0.085), rot(0, 0, 28)))), H, 0.018, 2300, 0.09, zone=z)
+    p.piece("ventre", "fff0d6", garder(gonfler(b, 0.005), oeuf((0, 0.24, 0.40), (0.25, 0.20, 0.22))), H, 0.014, 560, 0.09, zone=z, trait=0)
+    p.piece("museau", "fff0d6", garder(gonfler(b, 0.005), symetrique(oeuf((0.060, 0.475, 0.40), (0.085, 0.060, 0.12)))), H, 0.012, 380, 0.09, zone=z, trait=0)
+    p.piece("nez", "f2667a", oeuf((0, 0.515, 0.375), (0.034, 0.023, 0.026)), H, 0.008, 140, 0.05, zone=z, trait=0)
+    ray = [garder(gonfler(b, 0.006), oeuf(c, r, q)) for (c, r, q) in (((0, 0.86, 0.10), (0.032, 0.12, 0.17), None), ((0.10, 0.84, 0.10), (0.026, 0.12, 0.13), None), ((-0.10, 0.84, 0.10), (0.026, 0.12, 0.13), None))]
+    ray += [garder(gonfler(b, 0.006), lambda q, y=y: np.maximum(np.abs(q[:, 1] - y - 0.05 * np.sin(q[:, 0] * 5)) - 0.030, q[:, 2] + 0.04)) for y in (0.30, 0.46, 0.62)]
+    p.piece("rayures", "d96a24", unir(*ray), H, 0.014, 1300, 0.09, zone=z, trait=0)
+    for (c, s) in (("G", 1), ("D", -1)):
+        o = garder(oeuf((s * 0.225, 0.835, -0.005), (0.115, 0.165, 0.060), rot(0, 0, s * -14)), lambda q: 0.70 - q[:, 1])
+        p.piece("oreille", "f4953c", fondre(0.02, o, chemin([(s * 0.245, 0.93, -0.005), (s * 0.268, 1.01, -0.01)], [0.050, 0.016])), ["or" + c, "haut"], 0.012, 420, 0.04, zone=z)
+        p.piece("dedans", "ffb7a8", oeuf((s * 0.232, 0.855, 0.045), (0.062, 0.095, 0.022), rot(0, 0, s * -14)), ["or" + c, "haut"], 0.010, 160, 0.04, zone=z, trait=0)
+        p.piece("pied", "fff0d6", garder(oeuf((s * 0.185, 0.055, 0.075), (0.125, 0.075, 0.155)), lambda q: 0.004 - q[:, 1]), ["pied" + c], 0.016, 360, 0.05, zone=z)
+    q_ = chemin([(0, 0.18, -0.34), (0.06, 0.20, -0.52), (0.16, 0.34, -0.66), (0.23, 0.56, -0.70), (0.20, 0.74, -0.68), (0.12, 0.84, -0.66)], [0.075, 0.066, 0.062, 0.060, 0.058, 0.040])
+    p.piece("queue", "f4953c", q_, ["queue", "queue2", "queue3"], 0.014, 720, 0.06, zone=z)
+    p.piece("bouts", "d96a24", garder(gonfler(q_, 0.004), lambda q: np.minimum(np.minimum(np.abs(q[:, 1] - 0.40), np.abs(q[:, 1] - 0.58)) - 0.030, 0.75 - q[:, 1])), ["queue", "queue2", "queue3"], 0.012, 420, 0.06, zone=z, trait=0)
+    frimousse(p, "visage", "f4953c", b, (0, 0.52), 0.66, 0.44, ["haut", "corps"], 26, 22, 0.009)
+    p.ecrire()
+
+
 def gomme():
     """Une gomme en pyjama : le bout rose fait la tête, l'étui de carton fait le costume."""
     p = Perso("gomme", {"corps": (None, (0, 0.10, 0), (0, 0.45, 0)), "haut": ("corps", (0, 0.50, 0), (0, 1.2, 0)), "brasG": ("corps", (0.47, 0.46, 0.04), (0.64, 0.34, 0.08)), "brasD": ("corps", (-0.47, 0.46, 0.04), (-0.64, 0.34, 0.08)),
@@ -1136,7 +1196,7 @@ def coquilles():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles)
+TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

@@ -35,6 +35,7 @@ func _ready() -> void:
 			if monde.reflet and OS.get_environment("COTE") == "1": monde.reflet.met(1); await images(3)
 			if x == "--chutes": await audit.chutes(monde, n, self)
 			elif x == "--sauts": await audit.sauts(monde, n, self, Array(args.slice(args.find(x) + 2)))
+			elif x == "--places" and args.size() > args.find(x) + 2: await audit.grille(monde, n, float(args[args.find(x) + 2]))
 			else: await audit.inspecte(monde, n)
 			get_tree().quit()
 			return
@@ -3271,6 +3272,16 @@ func captures(args: Array) -> void:
 			_oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
 			n = a[1]
 			if n.begins_with("p_"): monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(3)      # (sans rien devant)
+		elif n.begins_with("q:"):                     # des modèles, de face, de trois quarts et de dos -> q:chat,roi
+			await lieu("jardin", "tout"); sans_ennemis()
+			monde.ui.visible = false; h.visible = false; monde.plume.visible = false
+			for g in ["gouttes", "eclats", "perles_ici", "ennemis"]: for x in get_tree().get_nodes_in_group(g): x.visible = false
+			var l: PackedStringArray = n.substr(2).split(","); var i := 0
+			for x in l:
+				for a in [0.0, 0.9, 2.5]:
+					var c := Corps.new(x, true); monde.lieu.add_child(c)
+					c.global_position = Vector3(1.35 * (i % 3) - 1.35, 0.05, 8.0 - 1.5 * (i / 3)); c.rotation.y = a; c.vit(0.01); i += 1
+			_oeil(Vector3(0, 1.0 + 0.5 * l.size(), 10.6 + 0.8 * l.size()), Vector3(0, 0.5, 8.3 - 0.4 * l.size())); await images(6)
 		elif n.begins_with("s:"):                     # une chose toute seule, sur du noir puis sur du blanc (pour la découper) -> s:nom:lieu:état:choses+choses:x,y,z:x,y,z
 			var a: PackedStringArray = n.split(":")   # une chose : un nom de bâti, « @x,z,r » (tout ce qui est là), ou « $corps » (un personnage, posé au point visé)
 			var p := Array(a[5].split_floats(",")); var q := Array(a[6].split_floats(","))
