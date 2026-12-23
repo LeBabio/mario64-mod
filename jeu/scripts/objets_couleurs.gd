@@ -358,17 +358,15 @@ class Ballon extends StaticBody3D:
 		Formes.pose(corps, Formes.tour([Vector2(0, 0.0), Vector2(0.85, 0.0), Vector2(1.02, 0.95), Vector2(1.10, 1.05), Vector2(0.95, 1.05), Vector2(0.80, 0.2), Vector2(0, 0.2)], 20), osier)
 		for i in 6:
 			var a := TAU * i / 6
-			var q := Formes.pose(corps, Formes.cylindre(0.025, 0.025, 2.9, 6), osier, Vector3(cos(a) * 1.25, 2.45, sin(a) * 1.25))
-			q.rotation = Vector3(sin(a) * 0.16, 0, -cos(a) * 0.16)
+			var q := Formes.pose(corps, Formes.cylindre(0.025, 0.025, 3.55, 6), osier, Vector3(cos(a) * 1.24, 2.74, sin(a) * 1.24))
+			q.rotation = Vector3(sin(a) * 0.142, 0, -cos(a) * 0.142)
 		var cs := [Color("ec5a48"), Color("fbe9c4"), Color("f2b63c"), Color("fbe9c4")]
+		var prof := [Vector2(0.75, 3.8), Vector2(1.46, 4.44)]                    # un col étroit, puis une grosse boule bien ronde
+		for j in 15: var a := deg_to_rad(135.0 * (1.0 - j / 14.0)); prof.append(Vector2(3.1 * sin(a), 7.3 + 3.1 * cos(a)))
 		for i in 12:                          # des fuseaux de tissu
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			var prof := []
-			for j in 13:
-				var u := j / 12.0
-				prof.append(Vector2(0.7 + 2.9 * sin(PI * pow(u, 0.72)) - 0.7 * u, 3.8 + 6.4 * u))
-			for j in 12:
+			for j in prof.size() - 1:
 				for e in 2:
 					var a0 := TAU * (i + e * 0.5) / 12; var a1 := TAU * (i + e * 0.5 + 0.5) / 12
 					var b0 := 1.0 if e == 0 else 1.06; var b1 := 1.06 if e == 0 else 1.0
@@ -376,7 +374,9 @@ class Ballon extends StaticBody3D:
 					var s := [p.call(a0, prof[j], b0), p.call(a1, prof[j], b1), p.call(a1, prof[j + 1], b1), p.call(a0, prof[j + 1], b0)]
 					for x in [0, 1, 2, 0, 2, 3]: st.add_vertex(s[x])
 			st.generate_normals()
-			Formes.pose(corps, st.commit(), Formes.matiere(cs[i % 4]))
+			Formes.pose(corps, st.commit(), Formes.matiere(cs[i % 4])).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# son ombre vient d'une boule un peu plus petite, dedans : la toile se faisait des dents d'ombre à elle-même, là où le soleil la frôle
+		Formes.pose(corps, Formes.boule(2.7, 20), osier, Vector3(0, 7.2, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	func _process(dt: float) -> void:
 		age += dt
 		corps.rotation = Vector3(0.02 * sin(age * 0.9), 0, 0.025 * sin(age * 0.7))

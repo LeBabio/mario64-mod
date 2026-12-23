@@ -716,7 +716,7 @@ def sepia(sol):
         ob("perle", x, z, 0.9 if y is None else 0.0, y, **(dict(couches=c) if c else {}))
     # ---- ceux qui rôdent : chacun dans sa couche
     for (g, c, L) in (("tache", 2, ((-3.0, 44.0), (-24.0, 34.0), (0.0, -20.4), (16.0, -20.0), (2.0, -47.0), (4.0, -88.0))), ("gomme", 3, ((-6.0, 43.0), (-20.0, 11.0), (12.0, -3.6), (14.0, -12.0), (-6.0, -47.5))),
-                      ("taillecrayon", 1, ((2.0, 45.0), (-26.0, 33.0), (10.0, -8.0), (22.0, -46.0), (-3.0, -82.0)))):
+                      ("taillecrayon", 1, ((2.0, 45.0), (-26.0, 33.0), (10.0, -8.0), (22.0, -46.0), (3.0, -86.0)))):
         for (x, z) in L:
             ob(g, x, z, 0.2 if g != "gomme" else 1.0, couches=[c])
     # ---- les gouttes

@@ -334,9 +334,20 @@ def arcade():
     g = np.random.default_rng(3)
     A = np.linspace(0.15, 2.99, 30)
     feu = fondre(0.12, *[oeuf((3.75 * math.cos(a) + g.normal(0, 0.12), 2.2 + 3.3 * math.sin(a) + g.normal(0, 0.12), g.normal(0, 0.16)), g.uniform(0.26, 0.40, 3)) for a in A])
-    P = [P_("bois", "a8683c", f, (-4.2, -0.5, -0.5), (4.2, 6, 0.5), 0.08, 1100), P_("uni", "64a642", feu, (-4.6, 2, -0.9), (4.6, 6.4, 0.9), 0.08, 1700)]
+    v, n, t = B.fin(feu, (-4.6, 1.9, -0.9), (4.6, 6.4, 0.9), 0.08, 1700)
+    P = [P_("bois", "a8683c", f, (-4.2, -0.5, -0.5), (4.2, 6, 0.5), 0.08, 1100), B.Piece("uni", "5c9e3e", v, n, t)]
+    L = []
+    for q in g.choice(len(v), 330, replace=False):                   # des feuilles partout, qui retombent
+        L.append((v[q] + n[q] * 0.04, n[q] + g.normal(0, 0.3, 3), V(g.normal(0, 0.7), -0.8, g.normal(0, 0.4)), B.FEUILLE * (1, g.uniform(0.12, 0.18)), 0.03))
+    for k, c in enumerate(("6fb044", "86c552")): P.append(B.Piece("uni", c, *B.lentilles(L[k::2])))
+    # les fleurs, loin les unes des autres
+    ou, pris = [], np.zeros((0, 3))
+    for q in g.permutation(len(v)):
+        if n[q][1] < -0.35 or (len(pris) and np.min(np.linalg.norm(pris - v[q], axis=1)) < 0.40): continue
+        pris = np.vstack([pris, v[q]]); ou.append((v[q] + n[q] * 0.10, n[q], g.uniform(0.17, 0.24)))
     for k, c in enumerate(("e8566c", "f4c12c", "fdf5e4", "9a70d0")):
-        P.append(P_("uni", c, unir(*[boule((3.75 * math.cos(a) + g.normal(0, 0.2), 2.2 + 3.3 * math.sin(a) + g.normal(0, 0.2), g.choice([-1, 1]) * g.uniform(0.30, 0.42)), g.uniform(0.09, 0.14)) for a in g.uniform(0.2, 2.95, 14)]), (-4.6, 2, -0.8), (4.6, 6.4, 0.8), 0.055, 700))
+        fl, coeur = B.fleurir(ou[k::4], g, 0.25)
+        P += [B.Piece("uni", c, *fl), B.Piece("uni", "fff6dc" if c == "f4c12c" else "ffcf4a", *coeur)]
     pan = boite((0, 3.95, 0), (1.75, 0.46, 0.09), 0.09)
     P.append(P_("bois", "d9a566", unir(pan, boudin((-1.3, 4.3, 0), (-1.3, 5.2, 0), 0.03), boudin((1.3, 4.3, 0), (1.3, 5.2, 0), 0.03)), (-2, 3.3, -0.3), (2, 5.4, 0.3), 0.05, 500))
     for i, c in enumerate(("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")):

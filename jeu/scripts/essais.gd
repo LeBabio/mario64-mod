@@ -4275,8 +4275,10 @@ func g_sepia() -> void:                                    # l'arrivée, la port
 	# le ravin
 	await couche(3); await pose(Vector3(0, 17.4, -48.4), PI); var pts := chemin("ravin")
 	await suit_couches("le ravin", pts, chemin("ravin_couches") + [Vector3(1, 0, 0)], 1)
+	for e in get_tree().get_nodes_in_group("taillecrayons"): e.queue_free()                  # ici on reste longtemps sans bouger : il nous pousserait dans le ravin
 	print("   au bout du ravin : ", h.global_position); await cours(Vector3(0, 0, -78.0), 120, 0.5); va(Vector3.ZERO); print("   ", h.global_position); await images(450); await scene_finie()
 	verifie("l'éclat du ravin", Jeu.a("eclats", "sepia", 4), h.global_position)
+	h.global_position = Vector3(4.0, 14.0, -66.0); await images(260); verifie("tombé dans le ravin juste après : on revient au bord", h.global_position.y > 10.0, h.global_position)
 	await couche(2); await images(20); verifie("le pont du ravin s'est baissé", hp(-9, -62.8, 30, 20).y > 16.0, hp(-9, -62.8, 30, 20))
 	await pose(Vector3(-9, 21.2, -76.0), 0.0); verifie("on revient par le pont", await cours(Vector3(-9, 0, -48.0), 400, 0.8), h.global_position); va(Vector3.ZERO)
 
@@ -5555,10 +5557,10 @@ func demo_u8() -> void:                                  # au Jardin : les roche
 	dit_en_haut("Des rochers sculptés, et solides. Des buissons en feuilles. Et du vent dans les arbres.")
 	await cours(Vector3(11.2, 0.2, 20.2), 200, 0.4); await saute_vers(Vector3(8.8, 1.0, 19.7), 22); va(Vector3.ZERO)
 	for k in 130: monde.cam.lacet -= 0.007; await images(1)
-func demo_u9() -> void:                                  # au bourg : les fleurs
-	await lieu("bourg", "tout"); await pret_a_filmer(); _place(Vector3(11.6, 1.0, -8.2), PI - 0.6, -0.68, 0.02); await images(12)
-	dit_en_haut("Et de vraies fleurs aux fenêtres du bourg."); await images(30); await cours(Vector3(14.0, 1, -11.2), 200, 0.5); va(Vector3.ZERO)
-	for k in 90: monde.cam.lacet -= 0.004; await images(1)
+func demo_u9() -> void:                                  # au bourg : l'arche, la montgolfière, les fleurs
+	await lieu("bourg", "tout"); await pret_a_filmer(); _place(Vector3(0.7, 0.6, 61.0), PI, 0.0, -0.10); await images(16)
+	dit_en_haut("À l'entrée du bourg : une arche en fleurs, et une vraie montgolfière."); await images(20); await cours(Vector3(0.7, 0.6, 47.0), 260, 0.5); va(Vector3.ZERO)
+	for k in 60: monde.cam.lacet += 0.010; await images(1)
 
 # ------------------------------------------------------------------ F5 et F6 : les codes du manuel
 func g_reperes() -> void:

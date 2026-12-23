@@ -43,8 +43,7 @@ void fragment() {
 }
 void light() {
 	float nl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
-	// (là où la lumière rase, l'ombre portée d'une forme sur elle-même fait des dents : elle s'efface, le dégradé suffit)
-	float t = min(smoothstep(0.38, 0.75, nl), mix(1.0, ATTENUATION, smoothstep(0.50, 0.63, nl)));
+	float t = min(smoothstep(0.34, 0.74, nl), ATTENUATION);
 	// à l'ombre, la couleur tourne au bleu-violet ; à la limite, elle s'échauffe
 	vec3 ombre = vec3(0.10, 0.10, 0.26) * (1.0 - t) * (1.0 - crayon);
 	float lim = t * (1.0 - t) * 4.0;
