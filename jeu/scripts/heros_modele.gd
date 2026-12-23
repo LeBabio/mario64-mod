@@ -163,6 +163,28 @@ static func _tige(m: Vector3, y: Vector3, prise: float) -> Transform3D:
 const POINTE := 0.86
 func pointe() -> Vector3: return pinceau.global_transform * Vector3(0, POINTE, 0)
 
+# --- le corps, en gros : des oeufs accrochés aux os (centre dans le repère de l'os, rayons). Le pinceau n'a pas le droit d'y entrer.
+const OEUFS := {"tete": [Vector3(0, 0.30, 0.01), Vector3(0.36, 0.31, 0.33)], "nuque": [Vector3(0, 0.06, 0.03), Vector3(0.37, 0.26, 0.16)], "beret": [Vector3(-0.045, 0.07, -0.03), Vector3(0.36, 0.19, 0.34)],
+	"torse": [Vector3(0, 0.17, 0.01), Vector3(0.19, 0.26, 0.20)], "piedG": [Vector3(0.01, 0.0, 0.05), Vector3(0.09, 0.075, 0.14)], "piedD": [Vector3(-0.01, 0.0, 0.05), Vector3(0.09, 0.075, 0.14)]}
+const MANCHE := [[-0.60, 0.03], [-0.45, 0.03], [-0.30, 0.03], [-0.15, 0.03], [0.0, 0.03], [0.15, 0.03], [0.30, 0.035], [0.45, 0.07], [0.58, 0.10], [0.70, 0.09], [0.82, 0.03]]      # (le long du pinceau : où, quelle épaisseur)
+# de combien le pinceau, tenu en tr, entre dans chaque partie : {partie: [profondeur, où sur le manche, vers où le pousser]}
+func dedans(tr: Transform3D) -> Dictionary:
+	var r := {}
+	for n in OEUFS:
+		if not os.has(n) or n == "beret" and chapeau and chapeau.visible: continue
+		var b: Transform3D = peau.sk.get_bone_global_pose(os[n].i)
+		if n == "beret": b = peau.sk.get_bone_global_pose(os["tete"].i) * Transform3D(b.basis.orthonormalized(), os["beret"].repos)
+		var inv := b.affine_inverse()
+		for q in MANCHE:
+			var l: Vector3 = inv * (tr * Vector3(0, q[0], 0)) - OEUFS[n][0]
+			var ray: Vector3 = OEUFS[n][1] + Vector3.ONE * q[1]
+			var u := l / ray
+			var d := u.length()
+			if d >= 1.0: continue
+			var f: float = (1.0 - d) * minf(ray.x, minf(ray.y, ray.z))
+			if not r.has(n) or f > r[n][0]: r[n] = [f, q[0], (b.basis * (u / ray)).normalized()]
+	return r
+
 # --- ce qui l'intéresse : quelqu'un, un éclat, une tache
 func _observe(h) -> Vector2:
 	var m := Vector2.ZERO; var best := 7.0
@@ -462,6 +484,35 @@ func _souple(h, vel: Vector3, acc: Vector3, dt: float) -> void:
 		foulard[i].rotation = _r["foulard%d" % i].pas(but, 16.0 - 3.0 * i, 0.42, dt)
 
 # --- le pinceau : dans le dos, ou en main
+# d'une tenue à l'autre : la touffe tourne au plus court, et la main passe par le côté droit (jamais à travers lui)
+static func _entre(a: Transform3D, b: Transform3D, prise: float, q: float, large: float) -> Transform3D:
+	var da := a.basis.y.normalized(); var db := b.basis.y.normalized()
+	if da.dot(db) < -0.92: da = (da + Vector3(-0.5, 0.1, 0.1)).normalized()
+	var p := (a * Vector3(0, prise, 0)).lerp(b * Vector3(0, prise, 0), q) + Vector3(-large, 0, 0) * sin(PI * q)
+	return _tige(p, da.slerp(db, q), prise)
+# s'il touche la tête ou la blouse, on l'écarte : il pivote autour de la main, et la main suit
+func _ecarte(tr: Transform3D, prise: float) -> Transform3D:
+	for n in 7:
+		var pire := []
+		var d := dedans(tr)
+		for k in d: if pire.is_empty() or d[k][0] > pire[0]: pire = d[k]
+		if pire.is_empty(): break
+		var g := tr * Vector3(0, prise, 0)
+		var bras_ := tr * Vector3(0, pire[1], 0) - g
+		var pousse: Vector3 = pire[2] * (pire[0] + 0.006)
+		var y := tr.basis.y.normalized()
+		if bras_.length() > 0.14:
+			var axe := bras_.cross(pousse)
+			if axe.length() > 0.0001: y = y.rotated(axe.normalized(), minf(0.5, pousse.length() / bras_.length()) * 0.8)
+			g += pousse * 0.3
+		else: g += pousse
+		tr = _tige(g, y, prise)
+	return tr
+var _mode := ""
+var _tr := Transform3D.IDENTITY         # où il était à l'image d'avant
+var _de := Transform3D.IDENTITY         # d'où il part quand on change de tenue
+var _fondu := 1.0
+var _prise := -0.34
 func _tient(h, mode: String, q_coup: float, dt: float) -> void:
 	const E = Heros.E
 	var libre: bool = h.etat in [E.SOL, E.BAS, E.AIR, E.FIGE, E.PILON, E.PILON_SOL] and geste == ""
@@ -470,21 +521,23 @@ func _tient(h, mode: String, q_coup: float, dt: float) -> void:
 	if not libre: tenue = 0.0
 	tenue = maxf(0.0, tenue - dt)
 	if mode == "" and tenue > 0.0: mode = "porte"
-	var vite := 0.07 if mode == "frappe" else 0.15
+	var vite := 0.07 if mode == "frappe" else 0.17
 	_sorti = move_toward(_sorti, 1.0 if mode != "" else 0.0, dt / vite)
 	if mode == "" and _sorti > 0.0: mode = "porte"
 	var sk := peau.sk
-	var dos := sk.get_bone_global_pose(os["dos"].i) * Transform3D(Basis(Vector3(0, 0, 1), 1.12), Vector3(-0.10, 0.02, 0))
+	var dos := sk.get_bone_global_pose(os["dos"].i) * Transform3D(Basis(Vector3(0, 0, 1), 1.12), Vector3(-0.10, 0.02, -0.02))
 	var m := _main_ou(1)
 	var but := dos
-	var prise := -0.12
-	var w := 0.0; var w2 := 0.0
+	var prise := -0.34
+	var w := 0.0
 	match mode:
-		"porte": but = _tige(m, Vector3(-0.30, 0.90, -0.30) if h.v > 2.0 else Vector3(-0.18, 0.97, 0.10), prise)
-		"jongle":
-			var a := smoothstep(0.35, 1.8, fmod(_repos, 5.0)) * TAU * 3.0
-			but = _tige(m, Vector3(-0.12, cos(a), sin(a)), 0.05)
-		"brandit": but = _tige(m, Vector3(-0.10, 1.0, 0.05), -0.05)
+		"porte": but = _tige(m, Vector3(-0.50, 0.82, -0.22) if h.v > 2.0 else Vector3(-0.46, 0.88, 0.10), prise)
+		"jongle":                                         # il le lance, le pinceau fait trois tours, il le rattrape
+			var u := smoothstep(0.0, 1.0, (fmod(_repos, 5.0) - 0.35) / 1.45)
+			var a := u * TAU * 3.0
+			prise = 0.05
+			but = _tige(m + Vector3(-0.16, 0.10 + 2.6 * u * (1.0 - u), 0.10), Vector3(-0.22, cos(a), sin(a)), prise)
+		"brandit": but = _tige(m, Vector3(-0.42, 0.90, 0.08), prise)
 		"peint":
 			var u := clampf(h.v / 6.4, 0.0, 1.0)
 			var s := sin(_balai)
@@ -493,25 +546,45 @@ func _tient(h, mode: String, q_coup: float, dt: float) -> void:
 			prise = POINTE - p.distance_to(sol)
 			but = _tige(p, sol - p, prise)
 			w = 1.0
-		"frappe":
+		"frappe":                                         # la main part de l'épaule ; il tient le manche par le bout
 			var sens := 1.0 if h.coup_n == 0 else -1.0
 			var a := lerpf(-2.1, 1.75, q_coup) * sens
-			var d := Vector3(sin(a), 0.32 - 0.62 * q_coup, cos(a)).normalized()
-			but = _tige(Vector3(-0.05, 0.56, 0.02) + d * 0.30, d, -0.30)
-			prise = -0.30
+			var d := Vector3(sin(a), (0.32 - 0.62 * q_coup) if sens > 0.0 else lerpf(-0.06, 0.22, q_coup), cos(a)).normalized()
+			prise = -0.47
+			var ep := sk.get_bone_global_pose(sk.get_bone_parent(bras[1].i)) * bras[1].repos
+			but = _tige(ep + (d + Vector3(0, -0.12, 0.55 * maxf(0.0, cos(a * 0.5)))).normalized() * 0.23, d, prise)
 			w = 1.0
+	# changer de tenue : pas de saut, une courte reprise depuis là où il était
+	var tenu := mode if _sorti > 0.0 else ""
+	if tenu != _mode:
+		_fondu = 0.0 if _mode != "" and tenu != "" else 1.0
+		_de = _tr
+		_mode = tenu
+	_fondu = minf(1.0, _fondu + dt / (0.045 if mode == "frappe" else 0.14))
+	_prise = lerpf(prise, _prise, exp(-22.0 * dt)) if _fondu < 1.0 else prise
+	if _fondu < 1.0: but = _entre(_de, but, _prise, smoothstep(0.0, 1.0, _fondu), 0.06)
 	var q := smoothstep(0.0, 1.0, _sorti)
-	var tr := but if q >= 1.0 else (dos if q <= 0.0 else dos.interpolate_with(but, q).translated(Vector3(-0.16, 0.18, 0.0) * sin(PI * q)))
+	var tr := but if q >= 1.0 else (dos if q <= 0.0 else _entre(dos, but, _prise, q, 0.30))
+	if q <= 0.0:                                        # dans le dos : si la nuque le touche (il plonge, il lève la tête), il glisse vers l'arrière
+		var arriere := -sk.get_bone_global_pose(os["dos"].i).basis.z.normalized()
+		for i in 3:
+			var d := dedans(tr)
+			for n in d: tr.origin += arriere * (d[n][0] * 1.1 + 0.004)
+			if d.is_empty(): break
+	else:
+		var libre_ := _ecarte(tr, _prise)
+		if w <= 0.0: w = clampf((libre_ * Vector3(0, _prise, 0)).distance_to(m) * 14.0 - 0.1, 0.0, 1.0) * float(mode != "jongle" or _fondu < 1.0)      # (écarté : la main le suit)
+		tr = libre_
+	_tr = tr
 	if _sorti > 0.0 and _sorti < 1.0: w = maxf(w, sin(PI * minf(1.0, _sorti * 0.5 + 0.35)))       # la main va le chercher
 	_w[1] = move_toward(_w[1], w, dt * 14.0)
-	_w[0] = move_toward(_w[0], w2, dt * 10.0)
 	pinceau.transform = tr
-	if _w[1] > 0.0: _tend(1, tr * Vector3(0, prise, 0), Vector3(-0.8, -0.5, -0.5), _w[1])
+	if _w[1] > 0.0: _tend(1, tr * Vector3(0, _prise, 0), Vector3(-0.8, -0.5, -0.5), _w[1])
 	# la touffe prend la couleur choisie ; un ruban de couleur suit le coup
 	var c: Color = h.couleur_vive()
 	_teinte = _teinte.lerp(c, 1.0 - exp(-10.0 * dt))
 	if pinceau.poils: pinceau.poils.set_shader_parameter("teinte", _teinte)
-	ruban.suit(mode == "frappe" and q_coup < 0.98, pinceau.global_transform * Vector3(0, 0.35, 0), pointe(), c)
+	ruban.suit(mode == "frappe" and q_coup < 0.98 and _fondu >= 1.0 and _sorti >= 1.0, pinceau.global_transform * Vector3(0, 0.35, 0), pointe(), c)
 
 # ---------------------------------------------------------------- le ruban de couleur que laisse le pinceau
 class Ruban extends MeshInstance3D:

@@ -188,22 +188,22 @@ func _vie_et_pots(t: Control) -> void:
 			t.draw_circle(p, 9.0, ENCRE, true, -1, true)
 			t.draw_circle(p, 6.5, Color("cdbfa6"), true, -1, true)
 			_part(t, p, 6.5, clampf(h.forces / 4.0 - i, 0.0, 1.0), Color("ff9d7a"))
+	# les pots, tous sur la même ligne ; ceux qui servent à la couleur choisie ont un contour clair
 	var miens: Array = Jeu.pots_a_soi()
 	var sert: Dictionary = Jeu.MELANGES.get(h.couleur, {})
-	var x := 26.0
-	for pot in miens:
+	for i in miens.size():
+		var pot: String = miens[i]
 		var plein: float = clampf(float(Jeu.partie["pots"][pot]) / Jeu.pot_plein(), 0.0, 1.0)
-		var o := Vector2(x, 78.0 - (3.0 if sert.has(pot) else 0.0))
+		var o := Vector2(28.0 + 48.0 * i, 80.0)
 		var c: Color = Histoire.TEINTES[pot]
-		if sert.has(pot): _boite(o - Vector2(4, 4), Vector2(44, 56), PAPIER, 13)
+		if sert.has(pot): _boite(o - Vector2(4, 8), Vector2(44, 60), PAPIER, 14)
 		_boite(o, Vector2(36, 48), ENCRE, 10)
 		_boite(o + Vector2(4, 8), Vector2(28, 36), Color("eef3ee"), 6)
 		if plein > 0.02: _boite(o + Vector2(4, 8 + 36.0 * (1.0 - plein)), Vector2(28, 36.0 * plein), c, mini(6, int(18.0 * plein)))
-		_boite(o + Vector2(3, -3), Vector2(30, 9), ENCRE, 4)
-		_boite(o + Vector2(6, -1), Vector2(24, 5), c.darkened(0.12), 2)
+		_boite(o + Vector2(3, -4), Vector2(30, 10), ENCRE, 4)
+		_boite(o + Vector2(6, -1.5), Vector2(24, 5), c.darkened(0.12), 2)
 		t.draw_line(o + Vector2(10, 14), o + Vector2(10, 32), Color(1, 1, 1, 0.55), 3.0, true)
-		x += 46.0
-	if Jeu.fait("nuit"): _roue(t, Vector2(76, 192 if not miens.is_empty() else 142), h.couleur, h.couleur_vive())
+	if Jeu.fait("nuit"): _roue(t, Vector2(80, 202 if not miens.is_empty() else 142), h.couleur, h.couleur_vive())
 
 func _part(t: Control, p: Vector2, r: float, f: float, c: Color) -> void:      # une part de camembert
 	if f <= 0.01: return
@@ -245,7 +245,7 @@ func perle_prise() -> void: _t_perle = Time.get_ticks_msec()
 
 # --- les compteurs
 func _dessine() -> void:
-	if monde == null or _titre_ouvert or monde.histoire == null or monde.histoire.scene: return
+	if monde == null or _titre_ouvert or menu.visible or monde.histoire == null or monde.histoire.scene: return
 	var t := tableau
 	_vie_et_pots(t)
 	var l := t.size.x

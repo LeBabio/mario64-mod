@@ -2458,6 +2458,37 @@ func pellicule(args: Array) -> void:
 		planche.save_png(dossier + "/film_%s.png" % n)
 	get_tree().quit()
 
+# le pinceau ne traverse pas Ocre : chaque mouvement est suivi image par image (voir OEUFS dans heros_modele.gd)
+func g_pinceau() -> void:
+	await lieu("jardin", "tout"); sans_ennemis()
+	var saut := func(n: int): Input.action_press("saut"); await images(n); Input.action_release("saut")
+	var gestes := {
+		"repos": [func(): pass, 60], "marche": [func(): va(PAS * 0.35), 90], "course": [func(): va(PAS), 100], "virage": [func(): va(PAS); await images(40); va(Vector3(1, 0, -0.4).normalized()), 50],
+		"demi_tour": [func(): va(PAS); await images(50); va(-PAS), 50], "saut": [func(): va(PAS * 0.5); await images(20); Input.action_press("saut"), 60], "long": [func(): va(PAS); await images(40); Input.action_press("bas"); await images(1); Input.action_press("saut"), 60],
+		"pilon": [func(): await saut.call(14); Input.action_press("bas"), 60], "plongeon": [func(): va(PAS); await images(50); Input.action_press("coup"), 60], "coup": [func(): await tape("coup", 2), 110], "coup_coup": [func(): await tape("coup", 2); await images(14); await tape("coup", 2), 110],
+		"coup_course": [func(): va(PAS * 0.8); await images(30); await tape("coup", 2), 110], "peint": [func(): h.couleur = "bleu"; Input.action_press("peindre"); va(PAS * 0.5), 100], "peint_place": [func(): h.couleur = "jaune"; Input.action_press("peindre"), 90],
+		"peint_vite": [func(): h.couleur = "rouge"; Input.action_press("peindre"); va(PAS), 90], "range": [func(): await tape("peindre", 8), 150], "range_course": [func(): va(PAS); await tape("peindre", 8), 150], "eclat": [func(): h._va(Heros.E.FIGE), 100],
+		"baisse": [func(): Input.action_press("bas"); await images(20); va(PAS), 80], "jongle": [func(): h.modele._repos = 4.9, 160], "beret": [func(): h.modele._repos = 9.9, 160], "etire": [func(): h.modele._repos = 14.9, 160], "assis": [func(): h.modele._repos = 26.5, 100],
+		"plane": [func(): h.placer(h.global_position + Vector3.UP * 14.0, h.cap); h._va(Heros.E.AIR); h.figure = "plane"; h.plane = true; va(PAS), 80]}
+	var pires := {}
+	for n in gestes:
+		await pose(Vector3(0, 0.2, 14), PI); h.remplir(); h.remplir_pots(); h.invincible = 0.0; h.modele.tenue = 0.0; h.modele._repos = 0.0
+		await images(40)
+		await gestes[n][0].call()
+		var mal := 0
+		for i in gestes[n][1]:
+			await images(1)
+			var d: Dictionary = h.modele.dedans(h.modele.pinceau.transform)
+			var trop := false
+			for k in d:
+				if d[k][0] > pires.get([n, k], [0.0])[0]: pires[[n, k]] = [d[k][0], i, d[k][1]]
+				trop = trop or d[k][0] > (0.07 if k == "nuque" and h.modele._sorti <= 0.0 else 0.045)      # (les cheveux qui retombent sur le manche, dans le dos : normal)
+			if trop: mal += 1
+		for a in ["saut", "bas", "coup", "peindre"]: Input.action_release(a)
+		va(Vector3.ZERO)
+		var l := pires.keys().filter(func(k): return k[0] == n and pires[k][0] > 0.02).map(func(k): return "%s %.0f cm (image %d, à %.2f)" % [k[1], pires[k][0] * 100, pires[k][1], pires[k][2]])
+		verifie("le pinceau ne traverse pas Ocre : %s" % n, mal == 0, [mal, ", ".join(l)])
+
 func _rang(etat: String) -> void:                  # tous les habitants, sur deux rangs
 	await lieu("bourg", etat)
 	h.placer(Vector3(0, 0.4, 40), 0.0)
