@@ -524,7 +524,7 @@ func _jour() -> Array:
 		"sepia":
 			match Couches.ici_static:
 				1: return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]
-				3: return [Color(0.94, 0.96, 1.0), 0.34, Color(0.88, 0.91, 1.0), 0.64, Color(0.95, 0.95, 0.96), 0.0]
+				3: return [Color(1.0, 0.98, 0.94), 0.36, Color(0.84, 0.87, 1.0), 0.56, Color(0.80, 0.84, 0.93), 0.0]
 			return [Color(1.0, 0.78, 0.50), 0.44, Color(0.96, 0.82, 0.84), 0.58, Color(0.97, 0.76, 0.52), 0.0]
 		"reve": return [Color(0.88, 0.84, 1.0), 0.32, Color(0.74, 0.68, 1.0), 0.72, Color(0.42, 0.34, 0.72), 1.0]
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée

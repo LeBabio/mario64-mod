@@ -7,7 +7,7 @@ const ENCRE := Color("20182c")
 static var ROUGE: Color:                                # (les petits titres : au crayon tant que le rouge manque)
 	get: return Papeterie.rouge()
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
@@ -55,7 +55,7 @@ const MOMENTS := [
 	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
 	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
 	["Sépia, la ville aux trois couches", "sepia", ["couteau_blanc", "gratter", "sepia", "don_couches"], [], 41],
-	["Sépia, devant l'horloge", "sepia", ["heure_1", "heure_2", "horloge"], [], 45],
+	["Sépia, l'horloge est réglée : la tour", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul", "horloge"], [], 45],
 	["Après le chapitre 5", "bourg", ["chapitre5"], [], 48],
 ]
 
@@ -682,7 +682,7 @@ func _c_carte() -> void:                               # la carte de Sienne : d'
 	var inf := Carte.lire(_lieu_carte)
 	texte(inf["titre"], 25, ROUGE, v).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texte("Éclats : %d / %d" % [Jeu.nombre("eclats", _lieu_carte), int(inf["eclats"])], 20, ENCRE, v)
-	if inf.has("vues"):
+	if not Carte.points(inf).is_empty():
 		texte("Points de vue : %d / %d" % [Habitants.trouves("sienne"), inf["vues"].size()], 20, ENCRE, v)
 		var t := texte("Fanion rouge : un point de vue à trouver.\nFanion vert : c'est dessiné.\nCristal blanc : un éclat t'attend par là.\nRond bleu : un chemin vers ailleurs.", 18, Color("5a4a48"), v)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

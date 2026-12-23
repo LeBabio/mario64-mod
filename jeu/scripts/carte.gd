@@ -16,6 +16,12 @@ static func lire(n: String) -> Dictionary:
 	if not _lus.has(n): _lus[n] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
 	return _lus[n]
 
+static func points(inf: Dictionary) -> Array: return inf["vues"] if inf.get("vues") is Array else []      # (les points de vue de Sienne ; ailleurs, « vues » nomme des caméras)
+static func carre(inf: Dictionary) -> Rect2:                # la carte est carrée, même quand le lieu est tout en long
+	var c: Array = inf["carte"]
+	var l := maxf(c[2] - c[0], c[3] - c[1])
+	return Rect2((c[0] + c[2] - l) / 2.0, (c[1] + c[3] - l) / 2.0, l, l)
+
 func _init(w, n: String) -> void:
 	monde = w
 	nom = n
@@ -25,7 +31,7 @@ func _init(w, n: String) -> void:
 
 # un endroit de la carte est-il déjà dessiné ? (dans le Grand Pays : seulement ce qu'on a regardé d'un point de vue)
 func dessine(p: Vector2) -> bool:
-	if not infos.has("vues"): return true
+	if points(infos).is_empty(): return true
 	for i in infos["vues"].size():
 		var z: Array = infos["vues"][i]
 		if Jeu.fait("t_sienne_%d" % i) and p.distance_to(Vector2(z[3], z[4])) < float(z[5]): return true
@@ -42,8 +48,8 @@ func deja(o: Dictionary) -> bool:
 	return true
 
 func ici(x: float, z: float) -> Vector2:
-	var c: Array = infos["carte"]
-	return Vector2((x - c[0]) / (c[2] - c[0]), (z - c[1]) / (c[3] - c[1])) * COTE
+	var c := carre(infos)
+	return (Vector2(x, z) - c.position) / c.size * COTE
 
 func _ready() -> void:
 	if _bruit == null:
@@ -58,14 +64,13 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/carte.gdshader")
 	m.set_shader_parameter("bruit", _bruit)
-	m.set_shader_parameter("tout", not infos.has("vues"))
+	m.set_shader_parameter("tout", points(infos).is_empty())
 	m.set_shader_parameter("vif", 0.30 + 0.14 * Jeu.partie["pigments"].size() if Jeu.fait("nuit") else 1.0)
-	if infos.has("vues"):
+	if not points(infos).is_empty():
 		var l := PackedVector3Array()
-		var c: Array = infos["carte"]
 		for i in infos["vues"].size():
 			var z: Array = infos["vues"][i]
-			if Jeu.fait("t_sienne_%d" % i): var p := ici(z[3], z[4]) / COTE; l.append(Vector3(p.x, p.y, float(z[5]) / (c[2] - c[0])))
+			if Jeu.fait("t_sienne_%d" % i): var p := ici(z[3], z[4]) / COTE; l.append(Vector3(p.x, p.y, float(z[5]) / carre(infos).size.x))
 		m.set_shader_parameter("nb", l.size())
 		while l.size() < 8: l.append(Vector3(9, 9, 0))
 		m.set_shader_parameter("zones", l)
@@ -107,7 +112,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-5, -5, COTE + 10, COTE + 10), ENCRE, false, 12.0)
 	draw_rect(Rect2(-5, -5, COTE + 10, COTE + 10), Color("c98a52"), false, 6.0)
 	# les noms des coins qu'on a regardés
-	if infos.has("vues"):
+	if not points(infos).is_empty():
 		for i in infos["vues"].size():
 			var z: Array = infos["vues"][i]
 			if Jeu.fait("t_sienne_%d" % i): _mot(ici(z[3], z[4]) + Vector2(0, 34), z[6], 19)
@@ -123,7 +128,7 @@ func _draw() -> void:
 		var s := "?"
 		for l in Menus.LIEUX: if l[0] == o["vers"] and connu: s = l[1]
 		_mot(q + Vector2(0, -13), s, 18, Color("bfe4ff"))
-	for i in infos.get("vues", []).size(): _fanion(ici(infos["vues"][i][0], infos["vues"][i][2]), Jeu.fait("t_sienne_%d" % i))
+	for i in points(infos).size(): _fanion(ici(infos["vues"][i][0], infos["vues"][i][2]), Jeu.fait("t_sienne_%d" % i))
 	# les éclats : ceux qu'on a, et ceux qui restent dans ce qui est dessiné (dans le Grand Pays seulement : ailleurs, on cherche)
 	var secrets: bool = Jeu.fait("don_secrets")
 	if secrets:
@@ -138,7 +143,7 @@ func _draw() -> void:
 	for o in infos["objets"]:
 		if o["genre"] != "eclat": continue
 		var pris: bool = Jeu.a("eclats", nom, int(o["id"]))
-		if not pris and not secrets and (not infos.has("vues") or not dessine(Vector2(o["pos"][0], o["pos"][2]))): continue
+		if not pris and not secrets and (points(infos).is_empty() or not dessine(Vector2(o["pos"][0], o["pos"][2]))): continue
 		_cristal(ici(o["pos"][0], o["pos"][2]), 9.0, pris)
 	# Ocre : une flèche, qui respire
 	if monde.nom == nom:

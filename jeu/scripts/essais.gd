@@ -3092,11 +3092,11 @@ func captures(args: Array) -> void:
 			if n.begins_with("p_"): monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(3)      # (sans rien devant)
 		elif n.begins_with("m:"):                     # vu du ciel, tout droit, pour peindre_cartes.py -> m:lieu
 			var l: String = n.substr(2)
-			await lieu(l, "tout")
-			var c: Array = monde.infos["carte"]
-			monde.cam.fixe = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3((c[0] + c[2]) / 2, 150, (c[1] + c[3]) / 2))
+			await lieu(l, {"livre": "livre7", "sepia": "sepia/tilleul,horloge,chapitre5"}.get(l, "tout"))
+			var c := Carte.carre(monde.infos)
+			monde.cam.fixe = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(c.get_center().x, 150, c.get_center().y))
 			var o: Camera3D = monde.cam.oeil
-			o.projection = Camera3D.PROJECTION_ORTHOGONAL; o.size = c[3] - c[1]; o.far = 400.0
+			o.projection = Camera3D.PROJECTION_ORTHOGONAL; o.size = c.size.y; o.far = 400.0
 			o.near = {"mine": 141.0, "coulisses": 138.0}.get(l, 0.1)                 # (sous terre : on coupe la voûte)
 			monde.ui.visible = false; h.visible = false; monde.plume.visible = false
 			for x in monde.find_children("*", "WorldEnvironment", true, false): x.environment.fog_enabled = false
@@ -4483,3 +4483,56 @@ func _ami_vue(c: int) -> void:
 	Jeu.partie["eclats"]["bourg"] = [8]; Jeu.partie["choix"]["fusain"] = c; monde.charger("bourg"); await images(8); sans_ennemis()
 	var a: Node3D = get_tree().get_nodes_in_group("rival")[0]
 	await pose(a.global_position + Vector3(0.4, 0.3, 2.0), PI); monde.histoire.fusain_ami(a); await images(80)
+
+# ------------------------------------------------------------------ la petite vidéo de Sépia
+const DEJA_S := "sepia/vu_bosse,couche_1,couche_2,couche_3"
+func _sepia_film(c: int, plus := "") -> void:
+	etat(DEJA_S + plus); monde.charger("sepia"); await pret_a_filmer(); monde.couches.met(c); await images(10)
+func demo_s1() -> void:                                  # la porte : la planche dans l'esquisse, l'ouverture dans la peinture
+	await _sepia_film(3); _place(Vector3(0.4, 0.4, 76.0), PI, 0.22, -0.14)
+	dit_en_haut("Sépia : trois couches de peinture au même endroit. Dans le blanc, pas de pont, pas de porte."); await images(150)
+	dit_en_haut("Un coup de couteau : la peinture. La porte est ouverte... mais le pont est levé."); await tape("gratter", 3); await images(170)
+	dit_en_haut("Encore un : l'esquisse. Une planche !"); await tape("gratter", 3); await images(90)
+	await cours(Vector3(0, 0, 59.3), 260, 0.4); va(Vector3.ZERO); await images(40)
+	dit_en_haut("La porte n'est pas percée ? On gratte sur le seuil."); await images(50)
+	await tape("gratter", 3); await images(50); await tape("gratter", 3); await images(50); await cours(Vector3(0, 0, 53.4), 100, 0.5); va(Vector3.ZERO); await images(30)
+func demo_s2() -> void:                                  # le canal : du blanc, de l'eau, à sec
+	await _sepia_film(3); _place(Vector3(14.6, 9.2, -5.6), PI, 0.5, -0.28)
+	dit_en_haut("Le canal, plein de blanc : on marche dessus."); await images(30); await cours(Vector3(12, 0, -12.0), 120, 0.5); va(Vector3.ZERO); await images(50)
+	dit_en_haut("Dans la peinture, c'est de l'eau."); await tape("gratter", 3); await images(60); await cours(Vector3(4, 0, -12), 110, 0.6); va(Vector3.ZERO); await images(40)
+	dit_en_haut("Dans l'esquisse, on n'avait pas encore mis l'eau."); await tape("gratter", 3); await images(120)
+	await cours(Vector3(14, 0, -12), 160, 0.6); va(Vector3.ZERO); await images(20)
+func demo_s3() -> void:                                  # le ravin
+	await _sepia_film(3); _place(Vector3(0, 17.4, -48.0), PI, 0.18, -0.34)
+	dit_en_haut("Le ravin : chaque appui n'existe que dans une couche. On gratte en plein saut."); await images(70)
+	var pts := chemin("ravin"); var cs := chemin("ravin_couches") + [Vector3(1, 0, 0)]
+	for i in range(1, pts.size()): await images(10); await saute_couche(pts[i], int(cs[i - 1].x))
+	await images(40)
+func demo_s4() -> void:                                  # les gens de Sépia
+	await _sepia_film(3, ",portrait_muscade,vu_muscade"); Jeu.partie["etapes"].erase("vu_bosse"); monde.ui.auto = 1.7
+	var m: Node3D = monde.trouve("muscade"); var p := m.global_position
+	_place(p + Vector3(1.8, 0.3, 5.0), PI, 0.25, -0.2); dit_en_bas("Sous le blanc, il y a quelqu'un."); await images(40)
+	await cours(p + Vector3(0.6, 0, 1.6), 100, 0.4); va(Vector3.ZERO); await fin_scene(); await images(20)
+	await tape("gratter", 3); await images(60)
+	dit_en_bas("Garance ne leur avait pas fini le visage. On le retrouve dans l'esquisse, et on le rapporte."); await tape("parler", 3); await images(10); await fin_scene(); await images(60)
+func demo_s5() -> void:                                  # le tilleul, puis la roue du moulin
+	await _sepia_film(1); monde.ui.auto = 1.7; _place(Vector3(5.6, 9.6, 6.2), PI, 0.3, -0.2); h.couleur = "vert"
+	dit_en_bas("Ce qu'on finit dans l'esquisse a toujours été là dans les autres couches."); await images(50)
+	await tape("peindre", 10); await images(20); await fin_scene(); await images(20)
+	await couche(2); await pret_a_filmer(); _place(Vector3(45.3, 9.6, -14.9), -PI / 2, 0.9, -0.1); dit_en_haut("La roue du moulin tourne dans la peinture, et le grenier n'est ouvert que dans l'esquisse.")
+	var a: Node3D = null; var l := mobiles("aube")
+	for i in 1200:
+		await images(1)
+		for m in l: if absf(m.position.y - 9.4) < 0.3 and m.position.x > 41.0: a = m
+		if a: break
+	await saute_ou(func(): return a.position, 60)
+	for i in 700:
+		vers(a.position, clampf(Vector2(a.position.x - h.global_position.x, a.position.z - h.global_position.z).length(), 0, 1)); await images(1)
+		if a.position.y > 18.9 and absf(a.position.x - 38.0) < 0.9: break
+	await saute_couche(Vector3(38, 18.2, -17.6), 1); await images(50)
+func demo_s6() -> void:                                  # l'horloge et la tour
+	await _sepia_film(2, ",tilleul,horloge"); var t := chemin("tour"); _place(Vector3(t[0].x + 1.6, 22.4, t[0].z + 2.4), PI, 0.5, -0.1)
+	dit_en_haut("Quand l'horloge est à la même heure partout, l'escalier de la tour revient... une marche par couche."); await images(60)
+	var cs := chemin("tour_couches")
+	for i in 7: await images(8); await saute_couche(t[i], int(cs[i].x))
+	await images(40)
