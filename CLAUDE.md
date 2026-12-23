@@ -61,7 +61,7 @@ La Vallée du Miroir (niveau 66, `voyage_vallee.lua`, derrière la porte du nord
 
 ## Le jeu indépendant (`jeu/`)
 
-Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Les chapitres 1 à 4 et le Grand Pays sont jouables.
+Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Les chapitres 1 à 4, le Grand Pays et le Livre animé (chapitre 5, première moitié) sont jouables.
 - L'histoire, les personnages et les cinq pigments : `jeu/docs/histoire.md`. S'y tenir ; ne pas révéler la fin (Ocre) dans les messages sans prévenir.
 - Les personnages et objets sont sculptés par `jeu/outils/personnages.py` ; les scènes et dialogues sont dans `jeu/scripts/histoire.gd`.
 - **Rien de Nintendo** : ni nom, ni personnage, ni image, ni son, ni code. `exporter_niveaux.py` refuse les textures du jeu d'origine.
@@ -71,10 +71,10 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
 - Le grand plan (demande du joueur) : `jeu/docs/grand_plan.pdf`, source `jeu/docs/plan/grand.html`. Le bourg n'est que l'acte 1 ; ensuite le **Grand Pays** à pied
   (`grandpays.py`), le vert et le rouge dans l'ordre qu'on veut, des outils donnés par des personnages, des petits tableaux cachés, des choix.
 - Scripts : `histoire.gd` (scènes, objectifs, conseils), `habitants.gd` (fiches, quêtes), `menus.gd` (menus, carnet, atelier du développeur), `reveils.gd` (ce que chaque éclat
-  remet en marche), `objets_caches.gd`, `objets_toiles.gd` et `objets_pays.gd` (outils, tableaux cachés, Grand Pays, taille-crayon, punaise), `rival.gd` et `course.gd` (Fusain, le rival), `carte.gd` et `outils/peindre_cartes.py` (cartes, lointains peints).
-- Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, `vallee.py`, `collines.py`, `mine.py`, `fete.py`, `coulisses.py`, `reve.py`, `maisons.py` (intérieurs), `iles.py`, `cuisine.py`, `bibliotheque.py`, `grandpays.py` (briques communes : `pays.py`), puis `lods.gd`. Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
+  remet en marche), `objets_caches.gd`, `objets_toiles.gd`, `objets_livre.gd` (les pages qui se déplient) et `objets_pays.gd` (outils, tableaux cachés, Grand Pays, taille-crayon, punaise), `rival.gd` et `course.gd` (Fusain, le rival), `carte.gd` et `outils/peindre_cartes.py` (cartes, lointains peints).
+- Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, `vallee.py`, `collines.py`, `mine.py`, `fete.py`, `coulisses.py`, `reve.py`, `maisons.py` (intérieurs), `iles.py`, `cuisine.py`, `bibliotheque.py`, `livre.py`, `grandpays.py` (briques communes : `pays.py`), puis `lods.gd`. Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
 - Couleurs : tout s'écrit en **couleurs d'écran** (le moteur affiche ALBEDO tel quel) ; jamais de `srgb_to_linear` ni de `pow(…, 2.2)`.
 - Personnages **mignons et enfantins** (demande du joueur). Après un changement de `personnages.py` : `lods.gd -- persos`.
 - Vocabulaire : éclat de couleur, goutte, perle (l'argent, unique), tache, gomme, pantin.
 - Après un changement : `jeu/outils/essais.sh <godot>`. Godot se télécharge depuis le miroir SourceForge `godot-engine.mirror`.
-- Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : les souvenirs de Garance (chapitre 5 : le Livre animé, puis Sépia, la ville aux trois époques), puis le dernier tableau.
+- Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : les souvenirs de Garance (chapitre 5 : le Livre animé, fait, puis Sépia, la ville aux trois époques), puis le dernier tableau.

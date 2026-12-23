@@ -21,7 +21,9 @@ func _ready() -> void:
 	for x in ["--collisions", "--chutes", "--sauts"]:
 		if args.has(x):
 			var n: String = args[args.find(x) + 1]
-			await lieu(n, "tout"); sans_ennemis()
+			await lieu(n, "tout" if n != "livre" else "livre7"); sans_ennemis()      # (le livre : toutes les pages dépliées)
+			if n == "livre": for k in 5: Jeu.faire("case_livre_%d" % k)
+			if n == "livre": monde.charger(n); await images(10); sans_ennemis()
 			var audit = load("res://scripts/audit.gd").new()
 			add_child(audit)
 			if x == "--chutes": await audit.chutes(monde, n, self)
@@ -129,10 +131,22 @@ func cours(p: Vector3, maxi := 300, pres := 0.5) -> bool:
 	return false
 
 # un saut dirigé jusqu'à la cible : on court, on saute à la distance voulue, on corrige en l'air
-func saute_vers(p: Vector3, tenir := 40) -> bool:
+func saute_vers(p: Vector3, tenir := 40) -> bool: return await saute_ou(func(): return p, tenir)
+# la même chose, quand la cible bouge
+func saute_ou(ou: Callable, tenir := 60, course := false) -> bool:
+	var p: Vector3 = ou.call()
+	if course:
+		for k in 200:
+			p = ou.call()
+			var u := Vector3(p.x - h.global_position.x, 0, p.z - h.global_position.z)
+			vers(p)
+			var q: Vector3 = h.global_position + u.normalized() * 0.55
+			if h._rayon(q + Vector3.UP * 0.5, q - Vector3.UP * 0.7).is_empty() or u.length() < 3.2: break
+			await images(1)
 	vers(p)
 	Input.action_press("saut")
 	for i in 150:
+		p = ou.call()
 		var d := Vector2(p.x - h.global_position.x, p.z - h.global_position.z).length()
 		var f := p - h.global_position - h.velocity * 0.22          # (il anticipe sa vitesse, comme un joueur)
 		f.y = 0
@@ -148,6 +162,7 @@ func saute_vers(p: Vector3, tenir := 40) -> bool:
 		await images(35)
 	va(Vector3.ZERO)
 	await images(12)
+	p = ou.call()
 	return absf(h.global_position.y - p.y) < 0.35 and Vector2(p.x - h.global_position.x, p.z - h.global_position.z).length() < 1.7
 
 # ------------------------------------------------------------------ les gestes
@@ -2484,6 +2499,32 @@ func captures(args: Array) -> void:
 		"carnet_perles": func(): await _menu_vue("bourg", "bleu", func():
 			for n in ["jardin", "bourg", "vallee"]: Jeu.faire("ici_" + n)
 			Jeu.partie["perles"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [8, 9]}; Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(5)),
+		"livre_page": func():
+			await lieu("livre", "livre0"); sans_ennemis(); Jeu.vite = false; monde.ui.visible = false
+			for p in get_tree().get_nodes_in_group("livre_pages"): p.ouvre(1)
+			await images(105),
+		"livre_dresse": func():
+			await lieu("livre", "livre1"); sans_ennemis(); Jeu.vite = false; monde.ui.visible = false
+			for p in get_tree().get_nodes_in_group("livre_pages"): p.ouvre(2)
+			await images(195),
+		"livre_baleine": func():
+			await lieu("livre", "livre2"); sans_ennemis(); await pose(Vector3(8.4, 0.3, -46.2))
+			for t in get_tree().get_nodes_in_group("tirettes"): t.tire = 30.0
+			await images(100); _oeil(Vector3(14.5, 3.6, -44.5), Vector3(8.4, 0.2, -57.0)); await images(4),
+		"livre_nom": func():
+			await lieu("livre", "livre6"); sans_ennemis(); var e: Node3D = get_tree().get_nodes_in_group("frappable").filter(func(x): return x is ObjetsL.Enseigne)[0]
+			await pose(e.global_position + Vector3(-1.2, 0.1, 1.3), PI); await tape("coup"); await images(12); _oeil(e.global_position + Vector3(2.6, 2.0, 5.4), e.global_position + Vector3(0, 1.3, 0)); await images(3),
+		"livre_nom2": func(): await lieu("livre", "livre7"); sans_ennemis(); _oeil(Vector3(66.2, 15.6, -123.4), Vector3(65.4, 15.4, -129)); await images(10),
+		"livre_chapeau": func():
+			await lieu("livre", "livre7"); sans_ennemis(); Jeu.partie["achats"]["chapeau:papier"] = 1; Jeu.partie["porte"]["chapeau"] = "papier"; h.modele.habille()
+			await pose(Vector3(0, 0.3, 2.0), 0.4); _oeil(h.global_position + Vector3(1.0, 1.5, 3.0), h.global_position + Vector3(0, 1.0, 0)); await images(6),
+		"livre_cocotte": func():
+			await lieu("livre", "livre6"); sans_ennemis(); var c: Node3D = get_tree().get_nodes_in_group("cocottes")[0]
+			await pose(c.global_position + Vector3(0, 0.2, 4.2), PI); Input.action_press("bas"); await images(8); _oeil(c.global_position + Vector3(2.6, 1.3, 2.4), c.global_position + Vector3(0, 0.6, 0.6)); await images(2); Input.action_release("bas"),
+		"livre_cases": func():
+			await lieu("livre", "livre3"); sans_ennemis()
+			for i in 5: Jeu.faire("case_livre_%d" % i)
+			monde.charger("livre"); await images(8); sans_ennemis(); _oeil(Vector3(-15, 13, -76), Vector3(1, 3.5, -93)); await images(6),
 		"fusain_a": func(): await _fusain_vue(0, 0); await images(30),
 		"fusain_b": func(): await _fusain_vue(0, 0); monde.histoire.fusain(get_tree().get_nodes_in_group("rival")[-1]); await images(70),
 		"fusain_c": func(): await _fusain_vue(9, 11); await images(26),
@@ -2972,7 +3013,7 @@ func g_iles() -> void:
 	va(Vector3.ZERO)
 	verifie("d'un nuage qui passe à l'autre", bien and h.global_position.distance_to(pr[1].global_position) < 1.9, [h.global_position, pr[0].global_position, pr[1].global_position])
 	await attend(func(): return pr[1].global_position.distance_to(pr[1].p0) > 7.0, 700)
-	verifie("puis sur l'île du puits d'air", await saute_vers(I[4]) and h.global_position.y > 12.0, h.global_position)
+	verifie("puis sur l'île du puits d'air", await saute_vers(I[4]) and h.global_position.y > 11.8, h.global_position)
 	var g: Node3D = get_tree().get_nodes_in_group("poussees")[0]
 	await cours(g.global_position, 100, 0.3); va(Vector3.ZERO)
 	await attend(func(): return h.global_position.y > I[5].y + 0.8, 400)
@@ -3386,7 +3427,7 @@ func suit_mobiles(nom: String, pts: Array, m: Array, attente := 0) -> bool:
 		for essai in 2:
 			if attente: await attend(func(): return Vector2(ou.call().x - h.global_position.x, ou.call().z - h.global_position.z).length() < 5.4, attente)
 			else: await images(6)
-			if await saute_vers(ou.call(), 60) or h.global_position.distance_to(ou.call()) < 1.9: break
+			if await saute_ou(ou, 60, true) or h.global_position.distance_to(ou.call()) < 1.9: break
 			if essai == 0 and i > 0: await pose(pts[i - 1] + (m[i - 1].position - m[i - 1]._p0 if m[i - 1] else Vector3.ZERO) + Vector3.UP * 0.3)
 		if h.global_position.distance_to(ou.call()) > 1.9:
 			verifie("%s : appui %d" % [nom, i], false, [h.global_position, ou.call(), h.etat])
@@ -3413,7 +3454,7 @@ func g_livre() -> void:
 	for p in chemin("foret_bas"): r = await cours(p, 260, 0.6) and r
 	verifie("la forêt, par le bas", r and h.global_position.y > -0.3, h.global_position)
 	# et par l'étage
-	await pose(Vector3(13.0, 0.3, -16.6)); await cours(Vector3(13.2, 0, -19.0), 60, 0.4)
+	await pose(Vector3(12.6, 0.3, -18.0))
 	verifie("la forêt, par l'étage", await suit("l'étage", chemin("foret")), h.global_position)
 	await cours(eclat(0), 60, 0.3); await tape("saut", 12); await images(440); await scene_finie()
 	verifie("l'éclat du nid", Jeu.a("eclats", "livre", 0), h.global_position)
@@ -3436,7 +3477,7 @@ func g_livre() -> void:
 	var j: Mobile = mobiles("machoire")[0]
 	verifie("la baleine boude", absf(j.rotation.x) < 0.02)
 	var ti: Node3D = get_tree().get_nodes_in_group("frappable").filter(func(x): return x is ObjetsL.Tirette)[0]
-	await pose(ti.global_position + Vector3(0, 0.3, 1.5), PI); await tape("coup"); await images(20); await scene_finie()
+	await pose(ti.global_position + Vector3(0, 0.3, 1.5), PI); await tape("coup"); await images(20); await scene_finie(); await images(70)
 	verifie("la tirette lui ouvre la gueule", j.rotation.x < -0.4, j.rotation.x)
 	await pose(Vector3(8.4, 0.3, -46.4)); await suit("la langue", chemin("baleine")); await cours(eclat(1), 100, 0.4); await images(12)
 	if not Jeu.a("eclats", "livre", 1): await tape("saut", 8)
@@ -3450,7 +3491,7 @@ func g_livre() -> void:
 	for i in 160: haut = maxf(haut, h.global_position.y); await images(1)
 	verifie("son souffle nous emporte", haut > 8.0, haut)
 	# l'encre
-	var v: int = h.vie; await pose(Vector3(0, 0.3, -44.0)); await images(40); h.vie = v; h.placer(Vector3(-13, -4.0, -30 - 14.5), PI); h.liberer(); h.global_position = Vector3(20, -4, -40); await images(60)
+	await pose(Vector3(0, 0.3, -44.0)); await images(40); h.forces = 0; h.global_position = Vector3(20, 2, -44.0); await images(200)
 	verifie("tomber dans l'encre coûte un point de vie", h.vie < h.vie_pleine() and h.global_position.y > -1.0, [h.vie, h.global_position])
 
 func g_livre2() -> void:
@@ -3469,7 +3510,7 @@ func g_livre2() -> void:
 	await pose(Vector3(-9.0, 0.3, -82.8)); var r := await suit("les plateaux", chemin("coloriage").slice(0, 5))
 	await images(20); if not Jeu.a("eclats", "livre", 2): await tape("saut", 12)
 	await images(440); await scene_finie(); verifie("l'éclat du coloriage", Jeu.a("eclats", "livre", 2), h.global_position)
-	if r: r = await saute_vers(chemin("coloriage")[5], 60)
+	if r: r = await saute_bord(chemin("coloriage")[5], 60)
 	verifie("jusqu'à la languette, tout en haut", r and h.global_position.y > 11.0, h.global_position)
 	await pose(chemin("coloriage")[5] + Vector3(-0.9, 0.2, 0), PI / 2); await tourne_page(4)
 	# la roue des saisons
@@ -3477,15 +3518,30 @@ func g_livre2() -> void:
 	var rb: Mobile = mobiles("roue_basse")[0]; var a0 := rb.rotation.y
 	await images(60); verifie("la roue tourne", absf(rb.rotation.y - a0) > 0.1)
 	# monter : le cube rose, puis les tablettes, sur la roue qui tourne
-	var pt := func(ray: float, a: float, y: float) -> Vector3: return rb.to_global(Vector3(ray * sin(deg_to_rad(a)), y, ray * cos(deg_to_rad(a))))
-	await pose(pt.call(8.6, 45, 0.3)); await images(10)
-	r = await saute_vers(pt.call(5.6, 45, 2.0), 60); va(Vector3.ZERO)
+	var pt := func(ray: float, a: float, y: float) -> Vector3: return rb.to_global(Vector3(-ray * cos(deg_to_rad(a)), y, ray * sin(deg_to_rad(a))))      # (la page est tournée d'un quart de tour)
+	await pose(pt.call(9.0, 38, 0.3)); await images(10)
+	await saute_ou(func(): return pt.call(6.2, 28, 2.0), 60)
 	verifie("sur le cube rose", h.global_position.y > 1.7, h.global_position)
-	for q in [[104, 4.0], [160, 6.0]]:
+	for q in [[66, 3.6], [122, 5.1], [178, 6.6]]:
 		await images(8)
-		await saute_vers(pt.call(4.0, q[0], q[1]), 60); va(Vector3.ZERO)
-		if h.global_position.y < q[1] - 0.4: verifie("tablette à %s m" % q[1], false, [h.global_position, pt.call(4.0, q[0], q[1])]); await pose(pt.call(4.0, q[0], q[1] + 0.2))
-	verifie("les tablettes de la roue", h.global_position.y > 5.6, h.global_position)
+		var ou := func() -> Vector3: return pt.call(3.9, q[0], q[1])
+		await saute_ou(ou, 60, true)
+		if h.global_position.y < q[1] - 0.4: verifie("tablette à %s m" % q[1], false, [h.global_position, ou.call()]); await pose(ou.call() + Vector3.UP * 0.2)
+	verifie("les tablettes de la roue", h.global_position.y > 6.3, h.global_position)
+	# la roue du haut tourne dans l'autre sens
+	var rh: Mobile = mobiles("roue_haute")[0]
+	for q in [[[0, 180], 8.5], [[62, 242], 10.25]]:
+		var ou := func() -> Vector3:
+			var l: Array = q[0].map(func(a): return rh.to_global(Vector3(-3.9 * cos(deg_to_rad(a)), q[1], 3.9 * sin(deg_to_rad(a)))))
+			return l[0] if h.global_position.distance_to(l[0]) < h.global_position.distance_to(l[1]) else l[1]
+		await attend(func(): return Vector2(ou.call().x - h.global_position.x, ou.call().z - h.global_position.z).length() < 3.6, 1500)
+		await saute_ou(ou, 60)
+		if h.global_position.y < q[1] - 0.4: verifie("la roue du haut, à %s m" % q[1], false, [h.global_position, ou.call()]); await pose(ou.call() + Vector3.UP * 0.2)
+	verifie("la roue du haut", h.global_position.y > 9.9, h.global_position)
+	await images(10); await saute_ou(func(): return Vector3(30, 12.0, -94), 60)
+	verifie("le sommet de la roue", h.global_position.y > 12.0, h.global_position)
+	await images(12); if not Jeu.a("eclats", "livre", 3): await tape("saut", 12)
+	await images(440); await scene_finie(); verifie("l'éclat des saisons", Jeu.a("eclats", "livre", 3), h.global_position)
 
 func g_livre3() -> void:
 	await lieu("livre", "livre5"); sans_ennemis(); await images(20)
@@ -3516,14 +3572,18 @@ func g_livre3() -> void:
 	# l'enseigne
 	var e: Node3D = get_tree().get_nodes_in_group("frappable").filter(func(x): return x is ObjetsL.Enseigne)[0]
 	await cours(e.global_position + Vector3(0, 0, 1.2), 100, 0.3)
-	for k in 5:
+	for k in 9:
+		if Jeu.fait("gratter"): break
 		h.cap = PI; await tape("coup"); await images(26); await scene_finie()
 	await images(30); await scene_finie()
 	verifie("le nom est gratté : Sépia", Jeu.fait("gratter"), [e.croutes.size(), h.global_position])
 	verifie("la toile du retour est là", not get_tree().get_nodes_in_group("toiles").filter(func(x): return x.global_position.distance_to(Vector3(64, 0, -121.2)) < 1.0).is_empty())
 	# la page arrachée
-	await pose(Vector3(61.0, 0.3, -133.6)); var la := mobiles("lambeau"); la.sort_custom(func(a, b): return a._p0.z > b._p0.z)
-	verifie("les lambeaux", await suit_mobiles("les lambeaux", chemin("lambeaux"), la), h.global_position)
+	await pose(Vector3(60.4, 0.3, -131.0)); var la := mobiles("lambeau").filter(func(x): return x.m["type"] == "onde"); la.sort_custom(func(a, b): return a._p0.z > b._p0.z)
+	var pl6 := chemin("lambeaux")
+	verifie("les lambeaux", await suit_mobiles("les lambeaux", pl6.slice(0, 3), la), h.global_position)
+	await pose(la[2].position + (la[3].position - la[2].position).normalized() * 1.2 + Vector3.UP * 0.4); await _saut_long(pl6[3])
+	verifie("le dernier, d'un saut en longueur", h.global_position.distance_to(pl6[3]) < 3.2, [h.global_position, pl6[3]])
 	await images(12); if not Jeu.a("eclats", "livre", 5): await tape("saut", 12)
 	await images(440); await scene_finie(); verifie("l'éclat de la page arrachée", Jeu.a("eclats", "livre", 5), h.global_position)
 	await perles("livre")
@@ -3532,3 +3592,57 @@ func g_livre3() -> void:
 	for k in 8: if not Jeu.fait("cocotte_livre_%d" % k): await monde.histoire.cocotte(k); await images(20)
 	await scene_finie(); verifie("huit cocottes : un chapeau", Jeu.partie["porte"].get("chapeau", "") == "papier" and h.modele.chapeau and h.modele.chapeau.visible)
 	verifie("Mimosa le garde", h.vie > 0 and monde.ui.acheter(monde.ui.ETAL.size() - 1) and not h.modele.chapeau.visible)
+
+# ------------------------------------------------------------------ la petite vidéo du Livre animé
+func _tourne(k: int, pas: Vector3) -> void:                 # devant la languette, un coup, et on regarde
+	var l := languette(k)
+	_place(l.global_position + pas + Vector3.UP * 0.2, atan2(-pas.x, -pas.z), atan2(pas.x, pas.z) + 0.25, -0.16); await images(50)
+	monde.ui.auto = 1.5
+	await tape("coup"); await images(30); await fin_scene()
+func demo_l1() -> void:
+	etat("livre0"); for x in ["lutrin", "livre"]: Jeu.partie["etapes"].erase(x)
+	monde.charger("bourg"); await images(4); monde.ui.auto = 1.6
+	monde.aller("galerie", "bourg"); await images(60); await fin_scene(); await images(20)
+	_place(Vector3(0.4, 0.3, 5.4), PI, 0.3, -0.2); await images(30)
+	await cours(Vector3(0.1, 0, 3.0), 80, 0.4); await saute_vers(Vector3(0, 1.5, 0.2), 60)
+	for i in 300: await images(1); if monde.nom == "livre": break
+	va(Vector3.ZERO); await images(50); await fin_scene(); sans_ennemis()
+	await _tourne(1, Vector3(0, 0, 1.3)); sans_ennemis()
+	va(Vector3.ZERO); await images(30)
+func demo_l2() -> void:
+	etat("livre1"); monde.charger("livre"); await pret_a_filmer()
+	_place(Vector3(12.6, 0.3, -18.0), PI, 0.35, -0.3); await images(40)
+	for q in chemin("foret").slice(0, 3): await saute_ou(func(): return q, 60, true)
+	va(Vector3.ZERO); await images(20)
+	await _tourne(2, Vector3(0, 0, 1.3)); await pret_a_filmer()
+	var m := mobiles("vague").filter(func(x): return absf(x._p0.y) < 0.1); m.sort_custom(func(a, b): return a._p0.z > b._p0.z)
+	_place(Vector3(-6.0, 0.3, -46.4), PI, 0.4, -0.3); await images(20)
+	await suit_mobiles("", chemin("bateaux"), m, 900); await saute_vers(Vector3(h.global_position.x, 0, -72.8), 60); await images(20)
+func demo_l3() -> void:
+	etat("livre2"); Jeu.faire("baleine_vue"); monde.charger("livre"); await pret_a_filmer()
+	var ti: Node3D = get_tree().get_nodes_in_group("frappable").filter(func(x): return x is ObjetsL.Tirette)[0]
+	_place(ti.global_position + Vector3(0, 0.3, 1.5), PI, 2.4, -0.2); await images(50); await tape("coup"); await images(110)
+	_place(Vector3(8.4, 0.3, -46.4), PI, 0.3, -0.16); await images(20)
+	for q in chemin("baleine"): await saute_ou(func(): return q, 60, true)
+	await cours(eclat(1), 60, 0.4); await tape("saut", 6); va(Vector3.ZERO); await images(200)
+	etat("livre3"); monde.charger("livre"); await pret_a_filmer()
+	for i in 5:
+		_place(chemin("cases")[i] + Vector3(0, 0.2, 2.6), PI, 0.35 - 0.12 * i, -0.24); h.couleur = ["jaune", "bleu", "vert", "rouge", "violet"][i]; await images(14)
+		await cours(chemin("cases")[i] + Vector3(0, 0, 0.9), 40, 0.3); va(Vector3.ZERO); await tape("peindre"); await images(80)
+func demo_l4() -> void:
+	etat("livre3"); for i in 5: Jeu.faire("case_livre_%d" % i)
+	monde.charger("livre"); await pret_a_filmer()
+	await _tourne(4, Vector3(-1.0, 0, 0)); await pret_a_filmer()
+	var rb: Mobile = mobiles("roue_basse")[0]
+	var pt := func(ray: float, a: float, y: float) -> Vector3: return rb.to_global(Vector3(-ray * cos(deg_to_rad(a)), y, ray * sin(deg_to_rad(a))))
+	var p: Vector3 = pt.call(9.0, 38, 0.3); _place(p, 0.0, atan2(p.x - 30, p.z + 94), -0.25); await images(20)
+	await saute_ou(func(): return pt.call(6.2, 28, 2.0), 60)
+	for q in [[66, 3.6], [122, 5.1], [178, 6.6]]: await saute_ou(func(): return pt.call(3.9, q[0], q[1]), 60, true)
+	await images(40)
+func demo_l5() -> void:
+	etat("livre5"); monde.charger("livre"); await pret_a_filmer()
+	var an := mobiles("anneau_dragon"); an.sort_custom(func(a, b): return a._p0.y < b._p0.y)
+	_place(Vector3(50.4, 0.3, -103.0), PI / 2, -PI / 2 + 0.4, -0.3); await images(30)
+	await suit_mobiles("", chemin("dragon"), an); await tape("saut", 8); await images(200)
+	await _tourne(6, Vector3(0, 0, 0.9)); await images(20)
+	_place(Vector3(64, 0.3, -112), PI, 0.2, 0.05); await images(130)

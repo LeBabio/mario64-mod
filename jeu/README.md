@@ -1,4 +1,4 @@
-# Le Monde sans Couleurs (nom provisoire) — chapitres 1 à 4
+# Le Monde sans Couleurs (nom provisoire) — chapitres 1 à 4, et le début du 5
 
 Un jeu de plateforme 3D indépendant, né des idées du mod *Château Secret*, et qui s'en éloigne : ses règles sont dans `docs/regles.md`, son déroulé dans `docs/scenario.md`. Il ne contient **rien** de Nintendo :
 ni personnage, ni image, ni son, ni code. Il tourne seul, sans ROM et sans sm64coopdx (moteur : Godot 4.8).
@@ -23,7 +23,10 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 10. **Les Coulisses** (24 éclats) : on passe derrière la toile. Trois projecteurs, puis deux voiles pour fabriquer le **violet**. La loge de Garance, ses mots cachés.
 11. **Le Rêve** : la nuit, un lit géant, la petite Garance, sept moutons à compter, la lune, et un cauchemar qui court vite.
 
-72 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 7 dans les Coulisses, 6 dans le Rêve, et 2 dans chacun des trois tableaux cachés. Chaque éclat repeint son coin ; chaque
+12. **Le Livre animé** (début du chapitre 5) : dans la Galerie, le premier livre de Garance attend sur un pupitre. Chaque page se couche et son décor en carton se dresse : la forêt à étage, la mer et
+    la baleine qui boude, le grand coloriage, la roue des saisons, le dragon à l'écharpe, puis une ville toute blanche dont le nom manque. Huit cocottes à attraper, à pas de loup.
+
+79 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 7 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, et 2 dans chacun des trois tableaux cachés. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 

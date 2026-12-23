@@ -32,7 +32,7 @@ const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
 const REPLI := {"taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
-	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "toupie": "boing", "grelot": "tic", "source": "plouf", "remous": "nage", "roue": "engrenage", "voile": "feuille"}
+	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "depliage": "livre", "grande_page": "pages", "gratte": "copeaux", "toupie": "boing", "grelot": "tic", "source": "plouf", "remous": "nage", "roue": "engrenage", "voile": "feuille"}
 var _onde: Tween
 
 func _ready() -> void:

@@ -70,6 +70,13 @@ LA LOUPE ET LES TABLEAUX CACHES
   frappe les dos dores, des livres sortent des rayons quelques secondes. Son cadeau : la carte des secrets.
 - Pour y aller tout de suite : F2, Lieux, puis le nom du tableau.
 
+LE LIVRE ANIME (nouveau)
+- Apres le Reve, un grand livre attend sur un pupitre, au milieu de la Galerie : saute sur ses pages.
+- Un coup de pinceau sur la languette doree, et la page suivante se couche : son decor en carton se dresse.
+- Les tirettes rouges font bouger quelque chose quelques secondes. Le tic-tac dit combien de temps il reste.
+- Les cocottes en papier filent quand on court : approche-les accroupi (Maj, ou LB). Il y en a huit.
+- Pour y aller tout de suite : F2, Histoire, "Le Livre anime, premiere page" ou "la ville sans nom".
+
 LA PUNAISE : ne lui saute pas dessus, elle pique. Un coup de pinceau la retourne : la, saute dessus !
 
 LES HABITANTS : sans leur couleur, ce sont des dessins plats. Quand elle revient, approche-toi : ils se reveillent.

@@ -91,7 +91,7 @@ class Pages extends Node3D:
 		his.vol(his.vue(a - av * 5.0 + Vector3.UP * 2.0, b.lerp(pli, 0.6) + Vector3.UP * 7.0), his.vue(a, b), 2.6)
 		await his.attend(0.5)
 		var f := _feuille(k)
-		Jeu.son("pages", 0.7)
+		Jeu.son("grande_page")
 		var tw := create_tween()
 		tw.tween_method(func(q: float): regle(f, minf(q, 0.999)), 0.0, 1.0, ObjetsL.bref(1.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await tw.finished
@@ -118,7 +118,7 @@ class Pages extends Node3D:
 	func dresse(p: Dictionary, retard := 0.0) -> void:
 		var tw := create_tween()
 		if retard > 0.0: tw.tween_interval(ObjetsL.bref(retard))
-		tw.tween_callback(func(): Jeu.son("papier" if randf() < 0.3 else "livre", randf_range(0.9, 1.5), 0.5))
+		tw.tween_callback(func(): Jeu.son("depliage", randf_range(0.85, 1.25), 0.7))
 		tw.tween_method(func(q: float): regle(p, minf(q, 0.999) if q < 1.0 else 0.999 + (q - 1.0)), 0.02, 1.0, ObjetsL.bref(0.62)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_callback(func(): regle(p, 1.0))
 	func pose_objets(cle: String) -> void:
@@ -399,7 +399,7 @@ class Enseigne extends StaticBody3D:
 		var x := to_local(h.global_position + h.avant() * 0.8).x
 		croutes.sort_custom(func(a, b): return absf(a.position.x - x) < absf(b.position.x - x))
 		var n: Node3D = croutes.pop_front()
-		Jeu.son("frotte", 1.5); Jeu.son("copeaux", 1.2, 0.7)
+		Jeu.son("gratte", randf_range(0.9, 1.1))
 		Formes.particules(monde.lieu, n.global_position + Vector3(0, 0, 0.2), Color("fffdf6"), 22, 5.0, 0.12)
 		var tw := n.create_tween()
 		tw.set_parallel()
@@ -438,7 +438,7 @@ class Lutrin extends Node3D:
 		if monde.occupe or monde.histoire.scene: return
 		var h: Heros = monde.heros
 		var p := to_local(h.global_position)
-		if absf(p.x) < 1.45 and absf(p.z) < 1.1 and p.y > 1.0 and p.y < 2.4 and (h.is_on_floor() or h.vy < 0.0):
+		if absf(p.x) < 1.75 and p.z > -1.3 and p.z < 1.55 and p.y > 0.95 and p.y < 2.4 and (h.is_on_floor() or h.vy < 0.0):
 			Formes.particules(monde.lieu, h.global_position, Color("ffd977"), 30, 6.0, 0.09)
 			h.visible = false
 			monde.aller(o["vers"])

@@ -190,9 +190,9 @@ def hibou():
     c2 = lambda p: fondre2(p, 0.25, disque2(0, 1.35, 0.95), disque2(0, 0.75, 1.0))
     f2 = unir(c2, lambda p: np.maximum((np.abs(np.abs(p[:, 0]) - 0.62) - (2.75 - p[:, 1]) * 0.45) * 0.9, 1.9 - p[:, 1]))
     yeux = lambda p: np.hypot(np.abs(p[:, 0]) - 0.38, p[:, 1] - 1.55)
-    P, _ = decoupe(f2, (-1.4, -0.4), (1.4, 3.0), "9b6b48", [("d9b083", disque2(0, 0.55, 0.68)), ("fbf4e2", lambda p: yeux(p) - 0.36), ("3b3357", lambda p: np.minimum(yeux(p) - 0.20, np.maximum(np.abs(p[:, 0]) * 1.4 + np.abs(p[:, 1] - 1.12) - 0.20, -1)))], 0.16, 0.06, 1500, False)
+    P, S = decoupe(f2, (-1.4, -0.4), (1.4, 3.0), "9b6b48", [("d9b083", disque2(0, 0.55, 0.68)), ("fbf4e2", lambda p: yeux(p) - 0.36), ("3b3357", lambda p: np.minimum(yeux(p) - 0.20, np.maximum(np.abs(p[:, 0]) * 1.4 + np.abs(p[:, 1] - 1.12) - 0.20, -1)))], 0.16, 0.06, 1500)
     nid = anneau((0, 0.12, 0.2), 1.35, 0.30)
-    return P + [P_("bois", "b88a55", nid, (-1.9, -0.3, -1.6), (1.9, 0.6, 2.0), 0.09, 900)], []
+    return P + [P_("bois", "b88a55", nid, (-1.9, -0.3, -1.6), (1.9, 0.6, 2.0), 0.09, 900)], S
 
 
 def fondre2(p, k, *fs):
@@ -241,6 +241,7 @@ def baleine():
     nag = P_("uni", "4a7cbd", unir(*[oeuf((s * 4.2, -1.5, 0.4), (1.7, 0.22, 0.9), rot(0, s * 25, -s * 24)) for s in (-1, 1)]), (-6.4, -3.2, -1.2), (6.4, 0, 2), 0.12, 700)
     P += [A[0], nag, P_("uni", "e88a94", lambda p: smax(gueule(p) - 0.03, np.maximum(p[:, 1] + 0.98 + 0.08 * np.cos(p[:, 0] * 1.6), -1.75 - p[:, 1]), 0.08), (-2.9, -1.9, 0.6), (2.9, -0.6, 7), 0.13, 900)]
     S.append(A[1])
+    S.append(maille(lambda p: smax(gueule(p) - 0.03, np.maximum(p[:, 1] + 0.98, -1.75 - p[:, 1]), 0.08), (-2.9, -2.0, 0.6), (2.9, -0.6, 7), 0.22, 500))
     yeux = [P_("uni", c, unir(*[oeuf((s * x, y, z), r, rot(0, s * 20, 0)) for s in (-1, 1)]), (-4.2, -0.6, -2), (4.2, 2.4, 2), 0.05, 420) for (c, x, y, z, r) in
             (("fdf8ee", 3.32, 0.55, 0.3, (0.30, 0.62, 0.50)), ("3b3357", 3.50, 0.50, 0.42, (0.24, 0.44, 0.34)), ("ffffff", 3.70, 0.68, 0.52, (0.09, 0.14, 0.12)))]
     joues = P_("uni", ROSE, unir(*[oeuf((s * 3.52, -0.35, 0.9), (0.16, 0.30, 0.45), rot(0, s * 12, 0)) for s in (-1, 1)]), (-4, -1, 0), (4, 0.3, 1.8), 0.06, 260)
@@ -307,7 +308,7 @@ def roue_basse():
         Q, D = decoupe(mur, (2.0, -0.4), (11.7, 4.2), (VERT2, OCRE, "c9743c", "9fbfe4")[k], [((ROSE, "fbe9a0", ROUGE, "ffffff")[k], mo)], 0.13, 0.11, 1500)
         P += [z.place((0, 0, 0), ry(a - 90)) for z in Q]
         S += [(v @ ry(a - 90).T, n @ ry(a - 90).T, t) for (v, n, t) in D]
-        for (r, da, h) in ((8.6, 30, 3.4), (9.6, 62, 2.6)):    # des arbres de la saison
+        for (r, da, h) in ((8.6, 12 if k == 0 else 30, 3.4), (9.6, 62, 2.6)):    # des arbres de la saison
             x, z = r * math.sin(math.radians(a + da)), r * math.cos(math.radians(a + da))
             f2 = lambda p, h=h: fondre2(p, 0.2, disque2(0, h - 0.8, 0.85), disque2(-0.55, h - 1.35, 0.62), disque2(0.55, h - 1.3, 0.62))
             t2 = rect2(-0.14, -0.2, 0.14, h - 0.8, 0.05)
@@ -318,23 +319,23 @@ def roue_basse():
     A = solide("uni", PAPIER, f, (-2.8, -0.4, -2.8), (2.8, 7.2, 2.8), 0.17, 1200, 0.3)
     B = P_("uni", ROUGE, lambda p: np.maximum(np.maximum(np.hypot(p[:, 0], p[:, 2]) - 2.55, np.abs(np.hypot(p[:, 0], p[:, 2]) - 2.5) - 0.06), np.abs((np.arctan2(p[:, 0], p[:, 2]) * 8 / 2 / math.pi + p[:, 1] * 0.16) % 1 - 0.5) - 0.16), (-2.8, 0.2, -2.8), (2.8, 6.9, 2.8), 0.12, 2200)
     P += [A[0], B]; S.append(A[1])
-    x, z = 5.6 * math.sin(math.radians(45)), 5.6 * math.cos(math.radians(45))
+    x, z = 6.2 * math.sin(math.radians(28)), 6.2 * math.cos(math.radians(28))
     Q, D = boite_pop(2.8, 2.0, 2.8, ROSE, PAPIER, "ffffff")
-    P += [u.place((x, 0, z), ry(45)) for u in Q]
-    S += [(v @ ry(45).T + V(x, 0, z), n @ ry(45).T, t) for (v, n, t) in D]
-    for (a, y) in ((104, 4.0), (160, 6.0)):
-        Q, D = etage(4.0, a, y)
+    P += [u.place((x, 0, z), ry(28)) for u in Q]
+    S += [(v @ ry(28).T + V(x, 0, z), n @ ry(28).T, t) for (v, n, t) in D]
+    for (a, y) in ((66, 3.6), (122, 5.1), (178, 6.6)):
+        Q, D = etage(3.9, a, y)
         P += Q; S += D
     return P, S
 
 
 def roue_haute():
-    f = lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 2.2, np.maximum(p[:, 1] - 12.1, 7.08 - p[:, 1]), 0.1)
+    f = lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 2.2, np.maximum(p[:, 1] - 11.9, 7.08 - p[:, 1]), 0.1)
     A = solide("uni", BLEU, f, (-2.5, 6.8, -2.5), (2.5, 12.4, 2.5), 0.16, 1000, 0.3)
-    T = solide("uni", OR, lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 2.55 - 0.14 * np.cos(np.arctan2(p[:, 0], p[:, 2]) * 12), np.abs(p[:, 1] - 12.0) - 0.2, 0.08), (-3, 11.6, -3), (3, 12.4, 3), 0.10, 1100, 0.18)
+    T = solide("uni", OR, lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 2.55 - 0.14 * np.cos(np.arctan2(p[:, 0], p[:, 2]) * 12), np.abs(p[:, 1] - 11.8) - 0.2, 0.08), (-3, 11.4, -3), (3, 12.2, 3), 0.10, 1100, 0.18)
     et = P_("uni", PAPIER, lambda p: np.maximum(np.abs(np.hypot(p[:, 0], p[:, 2]) - 2.2) - 0.05, np.hypot(((np.arctan2(p[:, 0], p[:, 2]) * 10 / 2 / math.pi) % 1 - 0.5) * 1.4, (p[:, 1] % 1.3) - 0.65) - 0.16), (-2.4, 7.2, -2.4), (2.4, 11.8, 2.4), 0.08, 1800)
     P, S = [A[0], T[0], et], [A[1], T[1]]
-    for (a, y) in ((0, 8.0), (180, 8.0), (62, 10.0), (242, 10.0)):
+    for (a, y) in ((0, 8.5), (180, 8.5), (62, 10.25), (242, 10.25)):
         Q, D = etage(3.9, a, y, c=(LILAS, ROSE)[y > 9], axe=2.2)
         P += Q; S += D
     return P, S
@@ -350,18 +351,18 @@ def anneau_dragon(i=0, r=1.7):
     ec = P_("uni", c2, lambda p: np.maximum(np.abs(p[:, 1] - 0.0) - 0.035, np.abs(np.hypot(p[:, 0], p[:, 2]) - r * 0.70) - 0.13), (-r, -0.2, -r), (r, 0.2, r), 0.07, 700)
     cr = P_("uni", VERT, unir(*[lambda p, s=s: np.maximum(np.abs(p[:, 0] - s * (r + 0.02)) - 0.06, (np.abs(p[:, 2]) * 1.1 + (p[:, 1] + 0.1) * 0.7) * 0.8 - 0.42 + 9 * (p[:, 1] < -0.75)) for s in (-1, 1)]), (-r - 0.3, -0.8, -0.8), (r + 0.3, 0.8, 0.8), 0.07, 320)
     tige = P_("uni", CARTON, boite((0, -7.0, 0), (0.5, 6.4, 0.09), 0.04), (-0.7, -13.6, -0.3), (0.7, -0.5, 0.3), 0.12, 160)
-    return [A[0], v, ec, cr, tige], [A[1]]
+    return [A[0], v, ec, cr, tige], [A[1], maille(boite((0, -7.0, 0), (0.5, 6.2, 0.14), 0.05), (-0.8, -13.4, -0.5), (0.8, -0.6, 0.5), 0.25, 60)]
 
 
 def tete_dragon():
     """Le dragon : la tête (dessus plat, y = 11.6), son cou, et l'écharpe qu'on lui a offerte. Il regarde vers +z."""
     cou = chemin([(0, -0.5, -2.2), (0, 3.0, -2.6), (0, 6.5, -1.6), (0, 9.0, -0.4)], [2.0, 1.7, 1.5, 1.5])
-    crane = fondre(0.7, oeuf((0, 9.9, 0.2), (2.3, 1.9, 2.3)), oeuf((0, 9.1, 2.6), (1.7, 1.15, 2.0)))
+    crane = fondre(0.7, oeuf((0, 9.9, 0.2), (2.45, 2.4, 2.4)), oeuf((0, 9.1, 2.6), (1.7, 1.15, 2.0)))
     f = lambda p: smax(fondre(0.6, cou, crane)(p), p[:, 1] - 11.6, 0.2)
     gueule = lambda p: np.maximum(np.abs(p[:, 1] - 8.75 - 0.10 * np.abs(p[:, 0])) - 0.07, 1.6 - p[:, 2])
     lo, hi = (-2.8, -0.6, -4.8), (2.8, 11.9, 5.0)
     P = [P_("uni", ROUGE, lambda p: np.maximum(f(p), -gueule(p)), lo, hi, 0.16, 5200)]
-    S = [maille(f, lo, hi, 0.28, 2600)]
+    S = [maille(f, lo, hi, 0.28, 2600)] + [maille(chemin([(q * 1.5, 11.0, -0.9), (q * 2.1, 12.4, -1.5), (q * 1.9, 13.4, -2.3)], [0.42, 0.32, 0.18]), (min(q, q * 2.8), 10.4, -3.0), (max(q, q * 2.8), 13.9, -0.2), 0.2, 140) for q in (-1.0, 1.0)]
     P.append(P_("uni", "f6e2b4", lambda p: smax(f(p) - 0.05, np.maximum(np.abs(p[:, 0]) - 1.0, np.maximum(p[:, 1] - 8.2, -(p[:, 2] + 2.3 - p[:, 1] * 0.10))), 0.1), (-1.2, 0, -3), (1.2, 8.6, 5), 0.13, 1600))
     P.append(P_("uni", "f7ecd0", unir(*[chemin([(s * 1.5, 11.0, -0.9), (s * 2.1, 12.4, -1.5), (s * 1.9, 13.6, -2.4)], [0.42, 0.30, 0.10]) for s in (-1, 1)], *[lambda p, x=x: np.maximum((np.hypot(p[:, 0] - x, p[:, 2] - 4.2 + 0.25 * abs(x)) - (p[:, 1] - 8.2) * 0.5) * 0.8, p[:, 1] - 8.72) for x in (-0.9, 0.9)]), (-2.6, 8.0, -3), (2.6, 13.9, 5), 0.09, 1300))
     P.append(P_("uni", VERT, unir(*[lambda p, y=y, z=z: np.maximum(np.abs(p[:, 0]) - 0.10, np.abs(p[:, 1] - y) * 0.8 + np.abs(p[:, 2] - z) * 0.6 - 0.75) for (y, z) in ((9.4, -2.2), (7.8, -3.0), (6.0, -3.6), (4.2, -4.2), (2.4, -4.5))]), (-0.4, 1, -6), (0.4, 11, -0.8), 0.09, 700))
@@ -433,11 +434,11 @@ def tour_blanche(h=14.0):
     return [A[0], te[0], B], [A[1], te[1]]
 
 
-def etage_tour(ang=0, c="eeebe4"):
+def etage_tour(ang=0, c="eeebe4", bras=1.9):
     """Une tablette de la tour, à sa place (sans l'axe) : le dessus est en y = 0."""
     A = solide("uni", c, lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - 1.35, np.abs(p[:, 1] + 0.14) - 0.14, 0.07), (-1.6, -0.5, -1.6), (1.6, 0.2, 1.6), 0.09, 500, 0.15)
     x, z = -math.sin(math.radians(ang)), -math.cos(math.radians(ang))
-    B = P_("uni", CARTON, boudin((0, -0.25, 0), (x * 1.9, -1.1, z * 1.9), 0.12), (-2.2, -1.4, -2.2), (2.2, 0, 2.2), 0.09, 200)
+    B = P_("uni", CARTON, boudin((0, -0.25, 0), (x * bras, -1.1, z * bras), 0.12), (-3.2, -1.4, -3.2), (3.2, 0, 3.2), 0.09, 200)
     return [A[0], B], [A[1]]
 
 
@@ -746,16 +747,16 @@ def livre():
     # --- 4. la roue des saisons
     pose(4, "roue_basse", ROUE[0], ROUE[1], delai=0.5, mobile=dict(type="tour", vit=0.20))
     pose(4, "roue_haute", ROUE[0], ROUE[1], delai=0.8, mobile=dict(type="tour", vit=-0.26))
-    ob(4, "eclat", ROUE[0], ROUE[1], 12.2 + 1.35, id=3, nom="Les quatre saisons")
-    ob(4, "goutte", ROUE[0] + 4, ROUE[1], 9.2); ob(4, "goutte", ROUE[0] - 4, ROUE[1], 9.2); ob(4, "goutte", ROUE[0], ROUE[1] + 4, 11.2)
+    ob(4, "eclat", ROUE[0], ROUE[1], 12.0 + 1.35, id=3, nom="Les quatre saisons")
+    ob(4, "goutte", ROUE[0] + 4, ROUE[1], 9.5); ob(4, "goutte", ROUE[0] - 4, ROUE[1], 9.5); ob(4, "goutte", ROUE[0], ROUE[1] + 4, 11.2)
     for a in range(0, 360, 45):
         ob(4, "goutte", 9.4 * math.cos(math.radians(a)), 16 + 9.4 * math.sin(math.radians(a)), 0.7)
     ob(4, "perle", 12.6, 28.9, 0.9, id=5)
     ob(4, "languette", 0, 30.2, id=5)
     W.chemins["roue"] = [pt(4, 0, 2.6, 0.1), pt(4, 0, 16, 0), pt(4, 0, 29.6, 0.1)]
     # --- 5. le dragon
-    D = [(-9.0, 7.0), (-4.6, 8.4), (-0.2, 9.0), (4.2, 9.8), (8.2, 12.0), (9.4, 16.2), (6.8, 20.0), (2.4, 21.6), (-2.2, 21.4), (-6.6, 20.4), (-7.6, 24.8), (-4.4, 28.2)]
-    hs = [1.5 + 0.78 * i for i in range(10)] + [9.0, 9.9]
+    D = [(-9.0, 7.0), (-4.6, 8.4), (-0.2, 9.0), (4.2, 9.8), (8.2, 12.0), (9.4, 16.2), (6.8, 20.0), (2.4, 21.6), (-2.2, 21.4), (-6.6, 20.4), (-7.6, 24.8), (-4.0, 28.4)]
+    hs = [1.5 + 0.78 * i for i in range(10)] + [9.4, 10.4]
     for i, ((u, w), h) in enumerate(zip(D, hs)):
         v = D[min(i + 1, len(D) - 1)] if i + 1 < len(D) else (0.2, 31.0)
         cap = math.degrees(math.atan2(v[0] - u, -(v[1] - w)))
@@ -771,17 +772,18 @@ def livre():
     ob(5, "perle", 1.0, 15.4, 0.9, id=6)
     for (g, u, w) in (("tache", -1.5, 14.0), ("tache", 3.4, 16.6), ("cocotte", 10.0, 26.0), ("cocotte", -10.5, 12.0)):
         ob(5, g, u, w, 0.2)
-    gouttes(5, [(-12, 27), (-8, 33), (8, 33), (12, 27)], 9)
+    gouttes(5, [(-12, 27), (-9, 32), (-5.5, 34)], 4)
+    gouttes(5, [(5.5, 34), (9, 32), (12, 27)], 4)
     # --- 6. la ville sans nom
     T = (0.0, 20.0)
     pose(6, "tour_blanche", *T, delai=1.4)
-    monte = [(200, 2.1), (255, 4.2), (310, 6.3), (5, 8.4), (60, 10.4), (115, 12.2)]
+    monte = [(175, 2.1), (230, 4.2), (285, 6.3), (340, 8.4), (35, 10.4), (90, 12.2)]
     pts = []
     for i, (a, y) in enumerate(monte):
-        r = 4.15 - 0.045 * y
+        r = 4.15 - 0.045 * y + 0.16 * max(0.0, y - 6.3)       # (de quoi ne pas se cogner sous la terrasse)
         x, z = axe_tour(y) + r * math.sin(math.radians(a)), r * math.cos(math.radians(a))
         m = dict(type="tirette", id=6, vers=F[6].vec(-2.7 * math.sin(math.radians(a)), 0, 2.7 * math.cos(math.radians(a))), duree=17.0) if i in (3, 4) else None
-        pose(6, "etage_tour", T[0] + x, T[1] - z, y, delai=1.6 + 0.12 * i, mobile=m, c=OR if m else "eeebe4", ang=a)
+        pose(6, "etage_tour", T[0] + x, T[1] - z, y, delai=1.6 + 0.12 * i, mobile=m, c=OR if m else "eeebe4", ang=a, bras=r - 2.4 + 0.045 * y)
         pts.append(pt(6, T[0] + x, T[1] - z, y))
     haut = (T[0] + axe_tour(14.0), T[1], 14.0)
     W.chemins["tour"] = pts + [pt(6, *haut)]
@@ -794,11 +796,12 @@ def livre():
     pose(6, "maison_blanche", 10.4, 21.6, l=3.8, p=3.4, h=4.2, graine=4)
     ob(6, "tirette", 8.0, 14.6, 2.3, id=6)
     ob(6, "perle", -10.6, 20.4, 5.4, id=7)
-    for i, (u, w, y, r) in enumerate(((-4.0, 35.0, -0.6, 2.2), (-9.5, 41.0, 0.8, 2.6), (-3.0, 47.5, 2.0, 3.0))):
+    LAMBEAUX = ((-4.0, 31.4, -0.6, 2.4), (-9.2, 37.0, 0.4, 2.5), (-3.8, 42.4, 1.4, 2.6), (-7.4, 53.0, 1.2, 3.0))                    # le dernier : un saut en longueur
+    for i, (u, w, y, r) in enumerate(LAMBEAUX):
         pose(6, "lambeau", u, w, y, r=r, graine=i, mobile=dict(type="onde", amp=0.25, duree=5.0 + i, phase=0.3 * i))
         ob(6, "goutte", u, w, y + 1.0)
-    ob(6, "eclat", -3.0, 47.5, 2.0 + 1.5, id=5, nom="La page arrachée")
-    W.chemins["lambeaux"] = [pt(6, u, w, y) for (u, w, y) in ((-4.0, 35.0, -0.6), (-9.5, 41.0, 0.8), (-3.0, 47.5, 2.0))]
+    ob(6, "eclat", -7.4, 53.0, 1.2 + 1.5, id=5, nom="La page arrachée")
+    W.chemins["lambeaux"] = [pt(6, u, w, y) for (u, w, y, _) in LAMBEAUX]
     ob(6, "eclat", 5.6, 8.0, 1.35, id=6, nom="Les perles", condition="perles")
     ob(6, "sortie", 0.0, 13.2, si="gratter", vers="galerie", a=180)
     ob(6, "cocotte", 5.0, 24.0, 0.2)
@@ -811,9 +814,9 @@ def livre():
     W.ob("encre", 32, -70, y=ENCRE_Y, l=640.0)
     W.batir()
     v = lambda k, a, b: [pt(k, *a), pt(k, *b)]
-    W.ecrire(dict(titre="Le Livre", arrivee=[0.0, 0.3, 3.0], rayon=330, rayon_eclat=26, musique="livre", ambiance="livre", fond=ENCRE_Y - 1.2, carte=[-50, -166, 122, 16], plouf=True,
+    W.ecrire(dict(titre="Le Livre", arrivee=[0.0, 0.3, 3.0], rayon=330, rayon_eclat=26, musique="livre", ambiance="livre", fond=ENCRE_Y - 1.2, carte=[-50, -170, 122, 16], plouf=True,
                   vues=dict(arrivee=[[-20, 13, 26], [0, 4, -8], [7.5, 5.0, 9.5], [0, 3, -8]],
-                            p1=v(1, (-20, -10, 18), (0, 16, 2)), p2=v(2, (-22, -6, 18), (0, 18, -2)), p3=v(3, (-22, -4, 19), (0, 17, 2)), p4=v(4, (-20, -8, 20), (0, 16, 3)), p5=v(5, (20, -6, 18), (0, 19, 4)), p6=v(6, (16, -8, 16), (0, 20, 5)),
+                            p1=v(1, (-20, -10, 18), (0, 16, 2)), p2=v(2, (-22, 3, 17), (0, 20, -2)), p3=v(3, (-22, -4, 19), (0, 17, 2)), p4=v(4, (-20, -8, 20), (0, 16, 3)), p5=v(5, (20, -6, 18), (0, 19, 4)), p6=v(6, (16, -8, 16), (0, 20, 5)),
                             couteau=v(6, (haut[0] + 3.2, haut[1] - 4.6, 16.6), (haut[0] - 0.6, haut[1], 15.0)))))
     # (pas de falaises dans un livre)
     import json

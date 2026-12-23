@@ -26,6 +26,7 @@ const GESTES := [
 	["L'avion de papier", "clic gauche en l'air, et garder", "X en l'air, et garder", "Plume te porte très loin, en descendant doucement.", "don:avion:un pliage perdu quelque part dans le ciel"],
 	["La carte de Sienne", "M", "croix, vers le bas", "Elle se dessine depuis les points de vue.", "don:carte:une cartographe la donne, au premier carrefour du nord"],
 	["Séparer les couleurs", "en ramassant une goutte mélangée", "en ramassant une goutte mélangée", "Une goutte verte remplit aussi le jaune et le bleu.", "don:couteau:quelqu'un, dans un rêve, sait défaire les mélanges"],
+	["Gratter le blanc", "clic gauche, devant une croûte de blanc", "X, devant une croûte de blanc", "Le couteau à palette enlève ce qui a été repeint en blanc. Dessous, rien n'est perdu.", "couteau_blanc:un livre d'enfant, à la Galerie, cache un nom sous le blanc"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
@@ -458,6 +459,7 @@ func _c_croquis() -> void:
 
 static func a_geste(g: Array) -> bool:
 	if g[4].begins_with("don:"): return Jeu.geste(g[4].get_slice(":", 1))
+	if g[4].begins_with("couteau_blanc:"): return Jeu.fait("couteau_blanc")
 	return g[4] == "" or Jeu.couleurs_a_soi().has(g[4])
 func _c_gestes() -> void:
 	var g := grille(3, 24, 2)
@@ -468,7 +470,7 @@ func _c_gestes() -> void:
 			texte(q[2] if Jeu.manette else q[1], 17, ENCRE, g)
 			texte(q[3], 17, Color("5a4a48"), g)
 			continue
-		var i: String = q[4].get_slice(":", 2) if q[4].begins_with("don:") else Jeu.bouche(q[4]) + " manque à ta palette"
+		var i: String = q[4].get_slice(":", q[4].get_slice_count(":") - 1) if ":" in q[4] else Jeu.bouche(q[4]) + " manque à ta palette"
 		if not indices.has(i): indices.append(i)
 	if indices.is_empty(): return
 	var t := texte("Il te reste des gestes à trouver :  " + "  -  ".join(indices) + ".", 17, Color("8d8078"), ui.menu_boutons)
