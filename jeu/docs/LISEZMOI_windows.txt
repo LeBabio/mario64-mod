@@ -39,7 +39,14 @@ LES GESTES : ils sont tous dans le carnet, avec leurs touches, a mesure que tu l
 CE QUE LES ECLATS FONT
 - Chaque eclat remet quelque chose en marche dans son lieu : un pont se leve, un courant d'air souffle, un monte-sacs repart...
 
-LA LOUPE ET LES TABLEAUX CACHES (nouveau)
+LE GRAND PAYS (nouveau)
+- Quand le bleu est revenu, rentre au bourg : la porte du nord s'ouvre, entre la Galerie et le theatre.
+- On va a pied aux Collines (a l'ouest, le vert) et a la Mine (a l'est, le rouge), dans l'ordre que tu veux.
+- Au premier carrefour, Sienne donne la carte : M, ou croix vers le bas. Elle se dessine depuis les six points de vue (fanions rouges).
+- Un lieu trouve a pied devoile son tableau a la Galerie : c'est un raccourci.
+- Pour y aller tout de suite : F2, Histoire, "La porte du nord s'ouvre" ou "Le Grand Pays".
+
+LA LOUPE ET LES TABLEAUX CACHES
 - Safran, devant la Galerie, prete sa loupe. V (clic du stick droit) : ce qui est cache brille. R (RB) : viser.
 - Vise longtemps une toile blanche : son dessin revient, et on peut plonger dedans.
 - Le premier : dans le jardin, plus loin que le dernier ilot (il faut le grand elan). Son cadeau : l'avion de papier.

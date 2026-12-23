@@ -18,7 +18,7 @@ le bourg change et l'histoire avance.
 
 ## Ce qui fait durer
 - Une centaine d'éclats (57 aujourd'hui, entre parenthèses dans le tableau).
-- Des **tableaux voilés** qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet, puis vers 36 et 48.
+- Des **tableaux voilés**, raccourcis vers les lieux trouvés à pied, ou qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet, puis vers 36 et 48.
 - Des **retours** : chaque couleur ouvre des passages dans les anciens lieux (treilles et bourgeons pour le vert, braséros et murs de papier pour le rouge, ombres et barreaux pour le violet).
 - Le bourg vivant : des habitants réveillés à chaque couleur, avec leurs petites demandes ; des maisons à repeindre.
 - Après la fin : la Maquette (tous les éclats) et un second personnage jouable.
@@ -31,6 +31,7 @@ le bourg change et l'histoire avance.
 Sur papier : `docs/grand_plan.pdf` (source : `docs/plan/grand.html`). Il complète le tableau ci-dessus :
 - **Le bourg n'est que l'acte 1.** Avec le jaune et le bleu, la porte du nord s'ouvre sur le **Grand Pays**, qu'on explore à pied : l'archipel, les Collines, la Mine,
   la Fête, les Marges. Les grands tableaux de la Galerie deviennent des raccourcis. Le vert et le rouge se font dans l'ordre qu'on veut.
+  *Fait :* la porte du nord, le Grand Pays (8 éclats, six points de vue, la carte de Sienne, les taille-crayons), les passages à pied vers les Collines et la Mine, l'ordre libre.
 - **On ne peint qu'avec une couleur retrouvée.** Au début les gouttes sont grises et le pinceau ne peint pas. Trois pots : jaune, bleu, rouge. Vert = jaune + bleu,
   violet = bleu + rouge, orange = jaune + rouge. Les trois ensemble : gardé pour la fin. La vie est à part.
 - **Un éclat sert** : une chose du lieu se remet en marche, des gouttes de couleur y repoussent, les ennemis n'y reviennent plus, un passage s'ouvre.

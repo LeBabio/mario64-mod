@@ -428,7 +428,7 @@ func porte_du_nord() -> void:
 	Jeu.son("pigment", 0.8)
 	await attend(4.6)
 	await dit([["safran", "Le Grand Pays... C'est la table de travail de Garance. Elle y a posé tout ce qu'elle aime, et tout ce qu'elle n'a jamais fini."],
-		["safran", "Tes deux couleurs manquantes sont par là, petit. Et si tu trouves leurs pays à pied, leurs voiles tomberont tout seuls, à la Galerie. Ça te fera des raccourcis."],
+		["safran", "Tes couleurs manquantes sont par là, petit. Et si tu trouves leurs pays à pied, leurs voiles tomberont tout seuls, à la Galerie. Ça te fera des raccourcis." if not deux_couleurs() else "Les Collines, la Mine... Tu n'y es allé qu'en sautant dans les cadres, petit. À pied, on voit tout ce qu'il y a entre les deux."],
 		["plume", "À pied ? On y va À PIED ? Moi qui n'ai jamais dépassé le bord du cadre !"]])
 	monde.poser_genre("passage")
 	_fin()
@@ -441,9 +441,9 @@ func arrivee_grandpays() -> void:
 	await attend(2.4)
 	await dit([["plume", "Oh. Oh ! Mais c'est GRAND !"], ["plume", "Des crayons, un encrier, des brouillons... C'est sa table. Mais avec des nuages au-dessus."]])
 	vol(vue(Vector3(-28, 22, 94), Vector3(-76, 14, 58)), vue(Vector3(-40, 19, 88), Vector3(-84, 13, 66)), 7.0)
-	await dit([["plume", "À l'ouest, la forêt des crayons. Les Collines sont juste derrière : si quelqu'un a du vert, c'est là-bas."]])
+	await dit([["plume", "À l'ouest, la forêt des crayons. Les Collines sont juste derrière" + (" : si quelqu'un a du vert, c'est là-bas." if not Jeu.pigment("vert") else ". Tu crois que le Roi nous verra passer ?")]])
 	vol(vue(Vector3(44, 24, 72), Vector3(97, 15, 6)), vue(Vector3(58, 17, 62), Vector3(98, 10, 14)), 7.0)
-	await dit([["plume", "À l'est, la montagne pliée, et la Mine dessous. Tu vois ? Ça rougeoie."], ["plume", "On commence par où ? Moi, je n'ai pas d'avis. Enfin, si. Mais c'est toi qui marches."]])
+	await dit([["plume", "À l'est, la montagne pliée, et la Mine dessous. " + ("Tu vois ? Ça rougeoie." if not Jeu.pigment("rouge") else "Et tout en haut, il y a quelque chose qui brille.")], ["plume", "On commence par où ? Moi, je n'ai pas d'avis. Enfin, si. Mais c'est toi qui marches."]])
 	_fin()
 	monde.cam.derriere()
 

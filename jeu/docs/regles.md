@@ -2,36 +2,36 @@
 
 On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule question, **qu'est-ce qu'on fait avec un pinceau ?**
 
-## Une seule chose à surveiller : la peinture
-La **palette** d'Ocre a six puits de peinture. C'est à la fois sa vie, son outil et sa monnaie.
-
+## La vie et la peinture : deux choses à part
 | | |
 |---|---|
-| Une **goutte** ramassée | +2 de peinture (un puits = 8) |
-| Peindre un mètre de sol | 0,75 |
-| Repeindre une maison | 6 |
-| Un choc (tache, gomme) | un puits ou plus, et des gouttes éclaboussent autour : on peut les reprendre |
-| Tomber dans le vide | un puits, et on revient au dernier sol sûr |
-| Palette vide | Ocre pâlit et se réveille au début du lieu, palette pleine. Aucun éclat perdu. |
-
-- Le **dernier puits** ne sert jamais à peindre : on ne peut pas se mettre à terre tout seul.
-- Palette pleine, les gouttes en trop vont dans le **bocal** : c'est l'argent de la boutique de Mimosa.
-- La boutique vend de la force (un puits de plus, une brosse large) et des tenues (bérets, blouses).
+| **La vie** | six pastilles au début (la boutique et des voisins en donnent). Un choc en retire, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
+| **Les gouttes grises** | un peu de forces : quelques-unes rendent une pastille de vie. Au tout début, il n'y a qu'elles. |
+| **Les gouttes de couleur** | elles remplissent le **pot** de leur couleur. La couleur d'une goutte dépend de l'endroit : jaunes près d'une lumière, bleues près de l'eau, rouges près du feu. |
+| **Le bocal** | pots et vie pleins, les gouttes en trop y vont : c'est l'argent de la boutique de Mimosa et des voisins. |
 
 ## Peindre
-Bouton pinceau tenu (RT, clic droit ou K) : une traînée derrière Ocre. Appui devant une maison du bourg : elle prend la couleur, pour toujours.
-Le croisillon, C ou Tab change de couleur. Chaque pigment retrouvé ajoute sa couleur à la palette, **et chaque couleur fait quelque chose** :
+**On ne peint qu'avec une couleur retrouvée.** Avant le jaune, le pinceau ne peint pas. Trois pots (jaune, bleu, rouge), et le reste se mélange sur le pinceau :
 
-| Couleur | Peinte au sol | État |
+| Couleur | Se fait avec | Ce qu'elle fait |
 |---|---|---|
-| **Ocre** | rend au sol ses vraies couleurs | fait |
-| **Jaune** | lumière : les taches sont éblouies, s'arrêtent et ne font plus mal | fait |
-| **Bleu** | glisse : on court presque moitié plus vite | fait |
-| **Vert** | pousse : un tapis de feuilles qui fait rebondir ; sur un mur, un lierre qu'on escalade ; les bourgeons s'ouvrent et lancent Ocre | fait |
-| **Rouge** | chaleur : brûle les murs de papier, allume les braséros ; dans l'air chaud, Plume porte Ocre et il plane (saut tenu) | fait |
-| **Violet** | ombre : accroupi, Ocre se couche dans son ombre et file sous les rideaux et entre les barreaux ; on marche sur les ombres, on lit les mots cachés | fait |
+| **Jaune** | jaune | lumière : les taches sont éblouies et ne font plus mal |
+| **Bleu** | bleu | glisse : on court presque moitié plus vite |
+| **Vert** | jaune + bleu | pousse : un tapis de feuilles qui fait rebondir ; un lierre sur une treille ; les bourgeons s'ouvrent |
+| **Rouge** | rouge | chaleur : brûle le papier, allume les braséros ; dans l'air chaud, Plume porte Ocre |
+| **Orange** | jaune + rouge | une étincelle lancée : elle allume de loin |
+| **Violet** | bleu + rouge | ombre : on se couche dans la sienne, on marche sur celles des autres, on lit les mots cachés |
+| *les trois ensemble* | | gardé pour la fin |
 
-Plus tard, les **mélanges** : deux traînées qui se croisent (jaune + bleu, bleu + rouge...) font une troisième couleur.
+Bouton pinceau tenu (RT, clic droit ou K) : une traînée derrière Ocre (0,6 par mètre). Devant une maison : elle prend la couleur, pour toujours (6). Le croisillon, C ou Tab
+change de couleur. Ce qu'on peint reste dans le décor.
+
+## L'eau
+Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et on plonge.
+
+## Les gestes, les outils
+- Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), le triple saut (bleu), planer (rouge). Au début, Ocre ne saute ni loin ni haut.
+- Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché). À venir : l'éponge, le pochoir, le compas, le couteau.
 
 ## Les ennemis
 Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
@@ -39,9 +39,14 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
 - La **gomme** marche sur le sol (rien ne tombe plus du ciel) et efface la peinture sous ses pieds. Quand elle voit Ocre, elle prend son
   élan, un rond rose montre où elle va tomber, et elle fait un plat. Debout, elle est en caoutchouc : on rebondit dessus. À plat ventre et
   sonnée (des étoiles), n'importe quel coup la bat. L'attaque au sol marche toujours.
+- Le **taille-crayon** (Grand Pays, forêt des crayons) charge tout droit, lame en avant. On s'écarte : il se coince, et là, on le bat.
 
 ## Les éclats et les lieux
-- Un **éclat** repeint pour de bon un coin du lieu. Un **pigment** rend une couleur au monde entier.
+- Un **éclat** repeint pour de bon un coin du lieu, **et il sert** : une chose s'y remet en marche (un courant d'air, un geyser, des nénuphars... `scripts/reveils.gd`), les
+  gouttes y repoussent et les ennemis n'y reviennent plus. Un **pigment** rend une couleur au monde entier.
+- Du bourg au Grand Pays, du Grand Pays aux Collines et à la Mine, **on va à pied**. Un lieu trouvé à pied dévoile son tableau dans la Galerie : c'est un raccourci. On peut
+  aussi user le voile avec des éclats (8 pour le vert, 14 pour le rouge). **Le vert et le rouge se font dans l'ordre qu'on veut** : aucun des deux lieux ne demande l'autre couleur.
+- Des **petits tableaux cachés** (les Îles du Ciel...) : une compétence pour y entrer, une compétence en récompense.
 - Au bourg, repeindre les sept maisons de la place donne un éclat.
 - Un lieu n'est pas obligé de suivre un modèle (nombre d'éclats, gouttes rouges...) : il a les défis qui vont avec son idée.
 - Les niveaux du mod sont des **idées**, pas des plans à recopier.

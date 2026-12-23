@@ -337,7 +337,7 @@ func _pause() -> void:
 	bouton("Commandes", func(): ouvre(_commandes), "Toutes les touches")
 	var ici: bool = monde.nom in ["jardin", "bourg"]
 	var retour_: String = monde.nom if ici else monde.infos.get("retour", "bourg")
-	bouton("Recommencer ce lieu" if ici else ("Retourner au bourg" if retour_ == "bourg" else "Sortir du tableau"), func(): ferme(); monde.aller(retour_), "Rien de ce que tu as trouvé ne se perd")
+	bouton("Recommencer ce lieu" if ici else ("Retourner au bourg" if retour_ == "bourg" else "Retourner à la Galerie"), func(): ferme(); monde.aller(retour_), "Rien de ce que tu as trouvé ne se perd")
 	bouton("Atelier (développeur)", func(): ouvre(_atelier), "Se déplacer partout, tout débloquer, voir les collisions")
 	bouton("Écran titre", au_titre, "La partie est enregistrée")
 	bouton("Quitter le jeu", func(): Jeu.sauver(); get_tree().quit(), "La partie est enregistrée")

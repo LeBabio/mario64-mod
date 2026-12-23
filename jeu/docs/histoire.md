@@ -18,7 +18,8 @@ sur le monde entier. Au matin, tout était redevenu croquis : les maisons, le ci
 - **Plume**, un oiseau plié dans un coin de papier déchiré du dernier tableau. Il parle beaucoup et vole mal.
 - Les **taches** : les brouillons ratés de Garance, tombés de la corbeille. Pas méchantes : vexées. Quand elles éclatent,
   elles laissent enfin une couleur derrière elles, et c'est tout ce qu'elles voulaient.
-- Les **gommes** : les doutes de Garance. Elles tombent sur tout ce qui dépasse.
+- Les **gommes** : les doutes de Garance. Elles effacent tout ce qui dépasse.
+- Les **taille-crayons** : ils ne savent que tailler, alors ils taillent.
 
 ## La règle du monde : une couleur qui revient change le monde
 Il y a cinq **pigments**. Chacun rend sa couleur au monde entier, réveille les pantins qui la portent, et rend leurs
@@ -37,8 +38,9 @@ Les **éclats** sont les morceaux plus petits : chacun repeint pour de bon un co
 ## Les chapitres
 0. **La veille** — en pleine couleur. Ocre rassemble trois pots pour le dernier tableau. On rencontre tout le monde.
 1. **La Nuit Blanche** — le bourg en croquis, la Lanterne, le jaune. La Galerie, la Vallée du Miroir, le bleu.
-2. **Le vert** — les collines, le Verger Volant.
-3. **Le rouge** — la Mine de Cristal, la Fête Foraine.
+2. **Le Grand Pays** — la porte du nord du bourg s'ouvre sur la table de travail de Garance. Le vert dans les Collines (avec le Verger Volant), le rouge dans la Mine de
+   Cristal, dans l'ordre qu'on veut. Sienne, la cartographe, y dessine tout ce qu'elle voit, et parfois ce qu'elle imagine.
+3. **La fête** — les deux couleurs trouvées, le Blanc revient sur la moitié du bourg. Puis la Fête Foraine.
 4. **Le violet** — les Coulisses du monde : on passe derrière la toile. Le Rêve.
 5. **Les Trois Époques** — les souvenirs de Garance : le bourg en chantier, à son âge d'or, et la nuit où tout s'est effacé.
 6. **Le dernier tableau** — tout blanc. Il n'y a rien à vaincre : il faut peindre.

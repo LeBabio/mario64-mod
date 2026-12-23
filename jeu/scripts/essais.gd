@@ -716,7 +716,7 @@ func g_habitants() -> void:
 		await images(8)
 		for x in get_tree().get_nodes_in_group("pantins"):
 			marche[x.qui] = maxf(marche[x.qui], x.global_position.distance_to(d0[x.qui]))
-	var promeneurs := Habitants.FICHES.keys().filter(func(q): return Habitants.FICHES[q].has("tour"))
+	var promeneurs := Habitants.FICHES.keys().filter(func(q): return Habitants.FICHES[q].get("tour", {}).has("bourg"))
 	for q in promeneurs: if marche[q] < 0.8: print("   %s n'a pas bougé (%.2f)" % [q, marche[q]])
 	verifie("les promeneurs se promènent", promeneurs.all(func(q): return marche[q] > 0.8), marche)
 	# leurs chemins : rien en travers, jamais de marche trop haute
@@ -768,11 +768,13 @@ func g_quetes() -> void:
 			await scene_finie()
 			verifie("croquis %d (%s) : pris" % [i, c[0]], ObjetsB.a_croquis(i) and (h.is_on_floor() or h.etat == Heros.E.NAGE), h.global_position - p)
 	await lieu("bourg", "tout"); sans_ennemis()
-	for q in Habitants.QUETES:
+	var du_bourg: Array = Habitants.QUETES.keys().filter(func(q): return monde.trouve(q) != null)     # (Sienne est au Grand Pays : g_grandpays)
+	verifie("cinq voisins ont une quête au bourg", du_bourg.size() == Habitants.QUETES.size() - 1, du_bourg)
+	for q in du_bourg:
 		monde.trouve(q).eveille(); monde.trouve(q).tour_ = []
 	await images(100)
 	var pot: float = Jeu.pot_plein(); var vie: int = h.vie_pleine(); var bocal := int(Jeu.partie["bocal"])
-	for q in Habitants.QUETES:
+	for q in du_bourg:
 		await parle_a(q)
 		verifie("%s demande de l'aide" % q, Jeu.fait("vu_" + q))
 	for y in get_tree().get_nodes_in_group("trouvailles"):
@@ -792,7 +794,7 @@ func g_quetes() -> void:
 			await tape("peindre", 6); await images(40)
 			verifie("%s : peint" % y.cle(), Jeu.fait(y.cle()), h.global_position - y.global_position)
 	for i in 6: Jeu.faire("t_basile_%d" % i)
-	for q in Habitants.QUETES:
+	for q in du_bourg:
 		await parle_a(q)
 		verifie("%s remercie" % q, Jeu.fait("q_" + q), Habitants.trouves(q))
 		await parle_a(q)
@@ -1095,7 +1097,7 @@ func g_collines() -> void:                      # le chapitre 2 : le Roi, le ch�
 	for x in monde.lieu.get_children():
 		if x is Objets.Pigment: await images(10); verifie("le pigment vert apparaît", x.actif); h.placer(x.global_position - Vector3.UP * 0.5, 0.0); break
 	await images(10); await scene_finie(); await images(330)
-	verifie("le vert est revenu", Jeu.pigment("vert") and Jeu._pal[2] == 1.0 and Jeu.fait("chapitre2") and h.controle, Jeu._pal)
+	verifie("le vert est revenu", Jeu.pigment("vert") and Jeu._pal[2] == 1.0 and h.controle, Jeu._pal)
 	monde.recharger(); await images(10); sans_ennemis()
 	verifie("le Roi est toujours là, en ami", get_tree().get_nodes_in_group("roi")[-1].mode == "ami")
 	await parle_a("pistache"); verifie("Pistache est chez lui", Jeu.fait("pistache"))
@@ -2413,6 +2415,7 @@ func captures(args: Array) -> void:
 			monde.cam.fixe = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3((c[0] + c[2]) / 2, 150, (c[1] + c[3]) / 2))
 			var o: Camera3D = monde.cam.oeil
 			o.projection = Camera3D.PROJECTION_ORTHOGONAL; o.size = c[3] - c[1]; o.far = 400.0
+			o.near = {"mine": 141.0, "coulisses": 138.0}.get(l, 0.1)                 # (sous terre : on coupe la voûte)
 			monde.ui.visible = false; h.visible = false; monde.plume.visible = false
 			for x in monde.find_children("*", "WorldEnvironment", true, false): x.environment.fog_enabled = false
 			for g in ["gouttes", "eclats", "vermillons", "ennemis"]: for x in get_tree().get_nodes_in_group(g): x.visible = false
