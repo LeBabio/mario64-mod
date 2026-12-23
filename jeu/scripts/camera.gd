@@ -194,6 +194,7 @@ func _bouge(dt: float) -> void:
 			# une longue chute : elle regarde vers le bas
 			var vise := -0.62 if cible.vy < -13.0 and cible.etat == Heros.E.AIR else -0.32
 			tangage = lerpf(tangage, vise, 1.0 - exp(-(2.2 if vise < -0.5 else 0.9) * doux * dt))
+	_a_l_etroit(dt)
 	tangage = clampf(tangage, -1.35, 0.75)
 	lacet = wrapf(lacet, -PI, PI)
 	# le pivot suit vite sur le côté, plus lentement en hauteur : les petits sauts ne secouent pas l'image
@@ -218,7 +219,30 @@ func _bouge(dt: float) -> void:
 	global_transform = Transform3D(base, _pivot + recul * maxf(0.6, _recul))
 	oeil.position = sec
 	cible.cache = _recul < 0.95
+	var pr := clampf((1.9 - _recul) / 0.9, 0.0, 0.85)
+	cible.modele.peau.pres(pr); cible.modele.pinceau.pres(pr)
 	oeil.fov = lerpf(oeil.fov, 62.0 + (6.0 if cible.figure == "long" and cible.etat == Heros.E.AIR else 0.0), 1.0 - exp(-6.0 * dt))
+
+# un tronc, un mur dans le dos : elle se range toute seule là où il y a de la place. D'abord en montant (les commandes
+# ne changent pas de sens), puis sur le côté ; en plein saut, tout doucement.
+var _serre := 0.0
+var _place_ = null                                  # [de combien tourner, à quelle hauteur]
+func _a_l_etroit(dt: float) -> void:
+	if _repos < 0.45 or _recentre > 0.0 or cible.etat == Heros.E.FIGE or _recul > distance * 0.55:
+		_serre = 0.0; _place_ = null; return
+	if _place_ == null or _serre > 0.2:
+		_serre = 0.0
+		var mieux := minf(_libre(lacet, distance, tangage), 5.5) + 1.2
+		_place_ = null
+		for x in [0.0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0]:
+			for y in [tangage, -0.62, -0.95]:
+				var n := minf(_libre(lacet + x, distance, y), 5.5) - 1.1 * absf(x) - (0.5 if y != tangage else 0.0)
+				if n > mieux: mieux = n; _place_ = [lacet + x, y]
+	_serre += dt
+	if _place_ == null: return
+	var k: float = 1.0 if cible.is_on_floor() else 0.35
+	lacet = rotate_toward(lacet, _place_[0], minf(2.4 * k, 5.0 * absf(angle_difference(lacet, _place_[0])) + 0.1) * dt)
+	tangage = move_toward(tangage, _place_[1], 1.5 * dt)
 
 # vue d'en haut : on tourne autour au stick, le reste se règle tout seul
 var _haut := Vector3.ZERO

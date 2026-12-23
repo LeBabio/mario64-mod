@@ -493,7 +493,7 @@ func _pres_de(x: Node3D, cote: float) -> void:            # de près, le ciel et
 	var p := x.global_position
 	var f := x.global_basis.z.normalized()
 	var d := x.global_basis.x.normalized() * cote
-	his.vol(his.vue(p + f * 3.3 + d * 1.1 + Vector3.UP * 1.0, p + Vector3.UP * 1.15), his.vue(p + f * 2.7 + d * 0.7 + Vector3.UP * 0.95, p + Vector3.UP * 1.15), 6.0)
+	his.vol(his.vue(p + f * 2.6 + d * 0.35 + Vector3.UP * 0.95, p + Vector3.UP * 1.1), his.vue(p + f * 2.1 + d * 0.15 + Vector3.UP * 0.9, p + Vector3.UP * 1.1), 6.0)
 
 func _au_sol(p: Vector3) -> Vector3:
 	var r: Dictionary = monde.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 6.0, p + Vector3.DOWN * 6.0, 1))

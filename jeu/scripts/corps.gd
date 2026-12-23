@@ -162,6 +162,16 @@ func attache(o: String, n: Node3D) -> BoneAttachment3D:
 
 func regle(k: String, v) -> void:
 	for m in matieres: m.set_shader_parameter(k, v)
+var _pres := 0.0
+func pres(v: float) -> void:                 # trop près de la caméra : on voit à travers
+	v = snappedf(v, 0.05)
+	if v == _pres: return
+	_pres = v
+	for m in matieres:
+		m.set_shader_parameter("pres", v)
+		if m.next_pass is ShaderMaterial:
+			if v > 0.0 and not m.next_pass.resource_local_to_scene: m.next_pass = m.next_pass.duplicate(); m.next_pass.resource_local_to_scene = true      # (le trait est partagé par tout le monde)
+			m.next_pass.set_shader_parameter("pres", v)
 func mine(k: String, v) -> void:
 	if visage: visage.set_shader_parameter(k, v)
 

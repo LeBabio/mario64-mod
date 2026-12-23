@@ -9,6 +9,7 @@ uniform float vivant = 0.0;       // 1 : garde toujours ses couleurs (Ocre, les 
 uniform float lueur = 0.0;
 uniform float clignote = 0.0;
 uniform float brillant = 0.0;
+uniform float pres = 0.0;
 uniform float feuillage = 0.0;
 uniform float encre = 0.0;         // de l'encre épaisse : plus claire en bas, un reflet net
 uniform float meches = 0.0;        // des cheveux : des mèches, et un reflet en couronne
@@ -23,6 +24,7 @@ void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
+	if (pres > 0.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) < pres) discard;      // (tout près de la caméra : on voit à travers)
 	vec3 c = teinte * (par_sommet ? COLOR.rgb : vec3(1.0));
 	for (int i = 0; i < echanges; i++) if (distance(c, de[i]) < 0.035) { c = en[i]; break; }
 	if (feuillage > 0.5) {               // des touches de pinceau, en écailles

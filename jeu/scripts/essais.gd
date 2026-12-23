@@ -1755,6 +1755,20 @@ func g_camera() -> void:                    # la caméra suit, évite les murs, 
 	var serre: float = c._recul
 	for i in 130: va((f + f.cross(Vector3.UP) * 0.2) * 0.25); await images(1)
 	verifie("dos au mur, elle retrouve de la place", c._recul > serre + 1.0 and c._recul > 4.0, [serre, c._recul])
+	# collé à un tronc, sans bouger : elle se range toute seule, et on voit à travers Ocre en attendant
+	await lieu("dernier_crayon", "fin/verre_rouge,verre_vert,verre_bleu"); sans_ennemis(); await scene_finie()
+	var ch := chemin("chene"); var pire := 0.0; var pris := 9.0
+	for k in ch.size() - 1:
+		await pose(ch[k] + Vector3.UP * 0.4, 0.0)
+		var dos := 0.0; var court := 99.0
+		for q in 12:
+			var l: float = c._libre(q * TAU / 12, 7.2)
+			if l < court: court = l; dos = q * TAU / 12
+		c.lacet = dos; c.tangage = -0.25; c._recul = court; c._repos = 9.0; await images(6); pire = maxf(pire, h.modele.peau._pres)
+		await images(100); pris = minf(pris, c._recul)
+	verifie("contre le chêne, on voit à travers lui", pire > 0.2, pire)
+	verifie("et la caméra trouve de la place toute seule", pris > 3.4, pris)
+	await lieu("bourg", "bleu"); sans_ennemis(); c = monde.cam
 	# par ses yeux
 	await pose(Vector3(0.6, 0.4, 50)); await images(10)
 	await tape("vue"); await images(5)
@@ -2177,6 +2191,12 @@ func demo(partie: String) -> void:
 		"f3": await demo_f3()
 		"f4": await demo_f4()
 		"s1": await demo_s1()
+		"d1": await demo_d1()
+		"d2": await demo_d2()
+		"d3": await demo_d3()
+		"d4": await demo_d4()
+		"d5": await demo_d5()
+		"d6": await demo_d6()
 		"s2": await demo_s2()
 		"s3": await demo_s3()
 		"s4": await demo_s4()
@@ -5013,3 +5033,40 @@ func demo_s6() -> void:                                  # l'horloge et la tour
 	var cs := chemin("tour_couches")
 	for i in 7: await images(8); await saute_couche(t[i], int(cs[i].x))
 	await images(40)
+
+# ------------------------------------------------------------------ la petite vidéo du dernier tableau (sans la fin)
+const DEJA_D := "fin/dernier_vu,lanterne_vide,lanterne,verre_rouge,verre_vert,verre_bleu,phare_rouge,phare_vert,phare_bleu,toile_ouverte,dernier,dernier_nuit,dernier_crayon"
+func _dernier_film(n: String, e := DEJA_D) -> void:
+	etat(e); Menus.donne_eclats(80); h.remplir_pots(); monde.charger(n); await pret_a_filmer(); sans_ennemis()
+func demo_d1() -> void:                                  # un phare : le verre rouge, les marches de vitrail, la lampe
+	await _dernier_film("fete", "fin/dernier_vu,lanterne_vide,lanterne,verre_rouge"); monde.heure("soir")
+	var ph := phare_de("fete", "rouge"); await verre_a(1)
+	var l: Array = chemin_brut("phare"); var b := Vector3(l[0][0], l[0][1], l[0][2]); _place(b + (b - ph.global_position).normalized() * Vector3(1, 0, 1) * 4.0 + Vector3.UP * 0.5, 0.0, 0.3, -0.1)
+	dit_en_haut("Une lanterne, un verre rouge : les marches rouges portent."); await images(20)
+	await monte_phare("rouge"); await images(20); dit_en_haut("En haut, on rallume le phare."); ph = phare_de("fete", "rouge")
+	await cours(ph.global_position + Vector3(1.6, 0, 0), 120, 0.5); h.cap = -PI / 2; va(Vector3.ZERO); await images(10); await tape("coup", 3); await images(160)
+func demo_d2() -> void:                                  # au Jardin, les trois rayons
+	await _dernier_film("bourg", "fin/dernier_vu,lanterne_vide,lanterne,verre_rouge,verre_vert,verre_bleu,phare_rouge,phare_vert,phare_bleu"); monde.ui.auto = 1.6
+	monde.aller("jardin"); await images(60); await fin_scene(); await images(30)
+func demo_d3() -> void:                                  # le grand essai : un verre par saut
+	await _dernier_film("dernier"); _place(Vector3(0, 0.3, 54.0), PI, 0.2, -0.2); await verre_a(4)
+	dit_en_haut("Dans la lumière bleue, les pierres rouges ne sont que du plomb..."); await images(90)
+	dit_en_haut("... dans la rouge, elles portent."); await verre_a(1); await images(30); await suit_verres("rouge"); await saute_vers(Vector3(0, 2.0, 32.0)); await cours(Vector3(1.5, 2.3, 26.6), 120, 0.5); va(Vector3.ZERO)
+	dit_en_haut("Rouge, vert, bleu : on change de verre en plein saut."); await verre_a(1); await suit_verres("tour"); await images(30)
+func demo_d4() -> void:                                  # les murs aussi
+	await _dernier_film("dernier"); _place(Vector3(31, 8.3, 0.5), PI, 0.25, -0.12); await verre_a(1)
+	dit_en_haut("Une porte rouge, dans la lumière rouge : c'est un mur."); await cours(Vector3(31, 8, -9), 80, 0.5); va(Vector3.ZERO); await images(20)
+	dit_en_haut("Dans la bleue, on passe au travers."); await verre_a(4); await images(20); await cours(Vector3(31, 8, -9), 90, 0.5); va(Vector3.ZERO); await images(10)
+	await verre_a(2); await cours(Vector3(31, 8, -13), 120, 0.5); va(Vector3.ZERO); await images(20)
+	dit_en_haut("Une pierre verte devant une porte verte ? On change pendant le saut."); await saute_verre(func(): return Vector3(31, 8, -17.5), 2); await images(30)
+	await saute_verre(func(): return Vector3(31, 8, -23.6), 4, 40, false); await images(50)
+func demo_d5() -> void:                                  # l'essai de la nuit : une lampe garde le verre
+	await _dernier_film("dernier_nuit"); _place(Vector3(-4.6, 0.3, -1.0), -PI / 2, 0.3, -0.16); await verre_a(1)
+	dit_en_haut("La nuit : un coup de pinceau, et la lampe garde notre lumière."); await cours(Vector3(-7.6, 0, -3.0), 120, 0.4); h.cap = -PI / 2; va(Vector3.ZERO); await images(8); await tape("coup", 3); await images(60)
+	dit_en_haut("Du rouge et du vert, en lumière, ça fait du jaune. Les pierres jaunes apparaissent."); await verre_a(2); await images(60)
+	await cours(Vector3(-8.6, 0, 0), 90, 0.4); await suit_verres("jaune", 0, 1); await images(50)
+func demo_d6() -> void:                                  # l'essai au crayon : tout ce qu'on sait faire
+	await _dernier_film("dernier_crayon"); var c := chemin("chene"); _place(Vector3(c[0].x + 2.2, -0.3, c[0].z + 1.4), -PI / 2, 0.4, 0.0)
+	dit_en_haut("L'essai au crayon : tout le voyage, empilé."); await images(50); await suit("le grand chêne", c); await images(30)
+	var l: Node3D = get_tree().get_nodes_in_group("lierres")[0]
+	await saute_bord(Vector3(0.6, 10.4, 5.4), 60); await grimpe(l, 8.6); await images(50)

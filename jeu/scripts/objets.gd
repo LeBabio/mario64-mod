@@ -267,6 +267,7 @@ class Eclat extends Node3D:
 	func apparait() -> void:
 		actif = true
 		visible = true
+		if Jeu.a("eclats", monde.nom, id): return          # déjà trouvé un autre jour : il est là, sans se faire annoncer
 		Jeu.son("miroir")
 		Formes.particules(monde.lieu, global_position, Color("f2c233"), 24, 7.0)
 		m.scale = Vector3.ONE * 0.01

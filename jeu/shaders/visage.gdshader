@@ -22,6 +22,7 @@ uniform float sourire = 0.6;
 uniform float bouche = 0.0;
 uniform float humeur = 0.0;                    // -1 inquiet, 1 fâché
 uniform float joues = 1.0;
+uniform float pres = 0.0;
 uniform float efface = 0.0;                    // 1 : pas encore de visage (Sépia)
 varying vec3 pm;
 varying float crayon;
@@ -31,6 +32,7 @@ float ell(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x,
 // un trait courbe : y = haut - courbe * x²
 float arc(vec2 p, float l, float haut, float courbe, float ep) { return max(abs(p.y - haut + courbe * p.x * p.x) / sqrt(1.0 + 4.0 * courbe * courbe * p.x * p.x) - ep * (1.0 - 0.45 * smoothstep(0.4, 1.0, abs(p.x) / l)), abs(p.x) - l); }
 void fragment() {
+	if (pres > 0.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) < pres) discard;      // (tout près de la caméra : on voit à travers)
 	vec2 q = vec2((UV.x - 0.5) * taille.x, (0.5 - UV.y) * taille.y);
 	vec3 c = COLOR.rgb;
 	float s = q.x < 0.0 ? -1.0 : 1.0;
