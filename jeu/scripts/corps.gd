@@ -11,6 +11,9 @@ const VISAGES := {
 	"gomme": {"taille": Vector2(0.70, 0.42), "oeil": Vector2(0.150, 0.010), "grand": Vector2(0.044, 0.064), "cil": Color("6b2440"), "sourcil": Color("b84560"), "genre": 1, "rose": Color("ff5f86"), "bouche_y": -0.082, "bouche_l": 0.040, "humeur": 0.4},
 	"taillecrayon": {"taille": Vector2(0.72, 0.30), "oeil": Vector2(0.150, 0.012), "grand": Vector2(0.070, 0.092), "iris": Color("2a4a8a"), "cil": Color("5a3410"), "sourcil": Color("a8641a"), "rose": Color("ff8a5c"), "bouche_y": -0.40, "bouche_l": 0.001, "joues": 0.9, "humeur": 0.3},
 	"punaise": {"taille": Vector2(0.70, 0.40), "oeil": Vector2(0.132, 0.030), "grand": Vector2(0.072, 0.092), "iris": Color("5a1f3a"), "cil": Color("6b1430"), "sourcil": Color("a82740"), "rose": Color("ffb0a0"), "joues": 0.9, "bouche_y": -0.098, "bouche_l": 0.040, "humeur": 0.4},
+	"outremer": {"taille": Vector2(1.04, 0.60), "oeil": Vector2(0.235, 0.075), "grand": Vector2(0.098, 0.125), "iris": Color("1c2a6e"), "cil": Color("1c2a5e"), "genre": 2, "rose": Color("ff9fb4"), "joues": 0.9, "bouche_y": -0.105, "bouche_l": 0.085, "humeur": 0.0, "sourcil": Color("2a3f96")},
+	"sepiole": {"taille": Vector2(0.52, 0.34), "oeil": Vector2(0.108, 0.034), "grand": Vector2(0.072, 0.086), "iris": Color("6a1f56"), "cil": Color("6b1f4a"), "genre": 2, "rose": Color("ff6f8f"), "joues": 0.9, "bouche_y": -0.075, "bouche_l": 0.022, "humeur": 0.25},
+	"oursin": {"taille": Vector2(0.36, 0.22), "oeil": Vector2(0.066, 0.010), "grand": Vector2(0.030, 0.040), "iris": Color("241642"), "cil": Color("2a1f5e"), "genre": 1, "rose": Color("c89cff"), "bouche_y": -0.040, "bouche_l": 0.018, "humeur": 0.8},
 	"pantin": {"taille": Vector2(0.44, 0.36), "oeil": Vector2(0.105, 0.002), "grand": Vector2(0.027, 0.043), "genre": 1, "sourcil": Color("a5652f"), "rose": Color("ff7f66"), "bouche_y": -0.082, "bouche_l": 0.038},
 }
 static var _cache := {}

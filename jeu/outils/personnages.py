@@ -939,7 +939,148 @@ def decor():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor)
+# ------------------------------------------------------------------------------------------------ les gens et les choses du Puits (outils/puits.py)
+def outremer():
+    """Le poisson du puits : un gros haricot bleu, debout, le nez tout en haut (« il ne restait de la place que là »). En jeu, il est 5,4 fois plus grand."""
+    p = Perso("outremer", {"corps": (None, (0, 0.6, 0), (0, 1.6, 0)), "haut": ("corps", (0, 1.75, 0), (0, 2.4, 0)), "nez": ("haut", (0, 2.45, 0.02), (0, 2.7, 0.02)), "queue": ("corps", (0, 0.62, 0), (0, 0.05, 0)),
+                           "bout": ("queue", (0, 0.24, 0), (0, -0.1, 0)), "aileG": ("corps", (0.62, 1.90, 0), (1.2, 1.94, 0)), "aileD": ("corps", (-0.62, 1.90, 0), (-1.2, 1.94, 0)), "dos": ("corps", (0, 1.3, -0.62), (0, 1.3, -1.0))}, haut=2.7)
+    z = ((-1.35, -.35, -1.15), (1.35, 2.85, 1.15))
+    H = ["corps", "haut", "queue"]
+    b = fondre(0.16, oeuf((0, 1.50, 0), (0.72, 1.00, 0.68)), oeuf((0, 1.92, 0), (0.60, 0.565, 0.58)), boudin((0, 1.0, -0.02), (0, 0.42, -0.02), 0.42, 0.15))
+    p.piece("corps", "3f62d8", b, H, 0.034, 5200, 0.22, zone=z)
+    ventre = garder(gonfler(b, 0.006), oeuf((0, 1.15, 0.72), (0.50, 0.86, 0.52)))
+    p.piece("ventre", "cfe6ff", ventre, H, 0.026, 2200, 0.22, zone=z, trait=0)
+    raies = [garder(gonfler(b, 0.009), garder(oeuf((0, 1.15, 0.72), (0.47, 0.82, 0.52)), lambda q, y=y: np.abs(q[:, 1] - y - 0.10 * (q[:, 0] / 0.4) ** 2) - 0.013)) for y in (0.62, 0.80, 0.98, 1.16, 1.34)]
+    p.piece("plis", "9cc4f4", unir(*raies), H, 0.020, 1500, 0.22, zone=z, trait=0)
+    # des écailles au crayon de cire, comme les fait une petite fille : des « u » en quinconce, dans le dos et sur les côtés
+    ec = []
+    for i, y in enumerate((0.95, 1.18, 1.41, 1.64)):
+        for a in np.arange(62 + 11 * (i % 2), 300, 22.0):
+            r = 0.70 * np.sqrt(max(0.05, 1 - ((y - 1.5) / 1.0) ** 2))
+            c = V(r * np.sin(np.radians(a)), y, r * 0.95 * np.cos(np.radians(a)))
+            ec.append((lambda c: lambda q: np.maximum(np.abs(np.linalg.norm(q - c, axis=1) - 0.082) - 0.014, q[:, 1] - c[1] + 0.012))(c))
+    p.piece("ecailles", "7d9cf2", garder(gonfler(b, 0.008), unir(*ec)), H, 0.018, 4200, 0.22, zone=z, trait=0)
+    p.piece("nez", "ff7f9c", oeuf((0, 2.535, 0.02), (0.170, 0.140, 0.165)), ["nez"], 0.022, 700, 0.06, zone=z)
+    p.piece("reflet", "ffd0d8", oeuf((0.055, 2.630, 0.075), (0.052, 0.032, 0.045)), ["nez"], 0.012, 160, 0.06, zone=z, trait=0)
+    for (c, s) in (("G", 1), ("D", -1)):
+        n = fondre(0.05, oeuf((s * 0.92, 1.935, 0.02), (0.26, 0.055, 0.22)), oeuf((s * 0.70, 1.92, 0.0), (0.16, 0.075, 0.13)))
+        p.piece("aile", "f5a53c", n, ["aile" + c], 0.022, 900, 0.10, zone=z)
+        p.piece("rayons", "ffd58a", unir(*[boudin((s * 0.78, 1.985, 0.01 + 0.05 * k), (s * 1.08, 1.982, 0.02 + 0.075 * k), 0.012) for k in (-2, -1, 0, 1, 2)]), ["aile" + c], 0.014, 500, 0.10, zone=z, trait=0)
+    p.piece("crete", "f5a53c", fondre(0.05, *[oeuf((0, y, -0.66 * np.sqrt(max(0.05, 1 - ((y - 1.5) / 1.0) ** 2)) - 0.03), (0.050, 0.17, r), rot(18 * (1.5 - y) * 2, 0, 0)) for (y, r) in ((0.86, 0.15), (1.12, 0.21), (1.42, 0.25), (1.72, 0.20))]), ["dos", "corps"], 0.024, 1300, 0.12, zone=z)
+    q_ = fondre(0.07, boudin((0, 0.48, -0.02), (0, 0.16, -0.02), 0.13, 0.09), oeuf((0.30, -0.02, -0.02), (0.36, 0.13, 0.075), rot(0, 0, 24)), oeuf((-0.30, -0.02, -0.02), (0.36, 0.13, 0.075), rot(0, 0, -24)))
+    p.piece("queue", "f5a53c", q_, ["queue", "bout"], 0.026, 1500, 0.12, zone=z)
+    frimousse(p, "visage", "3f62d8", b, (0, 2.06), 1.04, 0.60, ["haut", "corps"], 36, 26, 0.010)
+    p.ecrire()
+
+
+def sepiole():
+    """Une toute petite seiche : un bonnet rond à pois, deux grands yeux, une jupe de tentacules."""
+    os_ = {"corps": (None, (0, 0.30, 0), (0, 0.55, 0)), "haut": ("corps", (0, 0.50, 0), (0, 0.80, 0))}
+    T = []
+    for k in range(6):
+        a = 2 * np.pi * k / 6 + 0.52
+        os_["t%d" % k] = ("corps", (0.17 * np.sin(a), 0.20, 0.16 * np.cos(a)), (0.26 * np.sin(a), 0.02, 0.25 * np.cos(a)))
+        T.append(a)
+    for (c, s) in (("G", 1), ("D", -1)):
+        os_["aile" + c] = ("haut", (s * 0.27, 0.58, -0.03), (s * 0.44, 0.62, -0.05))
+    p = Perso("sepiole", os_, haut=0.95)
+    b = fondre(0.07, oeuf((0, 0.36, 0), (0.300, 0.205, 0.285)), oeuf((0, 0.60, -0.02), (0.265, 0.285, 0.255)))
+    H = ["corps", "haut"]
+    p.piece("corps", "ff9ec4", b, H, 0.016, 1900, 0.09)
+    p.piece("pois", "e0588f", garder(gonfler(b, 0.004), unir(*[boule((x, y, z), r) for (x, y, z, r) in ((0.10, 0.83, 0.10, 0.055), (-0.12, 0.78, 0.13, 0.045), (0.0, 0.88, -0.08, 0.06), (0.20, 0.70, -0.10, 0.05), (-0.20, 0.68, -0.08, 0.055), (0.05, 0.70, -0.27, 0.06), (-0.10, 0.55, -0.26, 0.045))])), H, 0.012, 800, 0.09, trait=0)
+    for k, a in enumerate(T):
+        s, c = np.sin(a), np.cos(a)
+        p.piece("bras", "ffb6d2", chemin([(0.15 * s, 0.24, 0.14 * c), (0.23 * s, 0.13, 0.22 * c), (0.27 * s, 0.05, 0.26 * c), (0.34 * s, 0.04, 0.33 * c)], [0.070, 0.058, 0.045, 0.036]), ["t%d" % k], 0.013, 300, 0.05)
+    for (c, s) in (("G", 1), ("D", -1)):
+        p.piece("aile", "ffc8dd", oeuf((s * 0.335, 0.60, -0.03), (0.125, 0.085, 0.030), rot(0, 0, s * 22)), ["aile" + c], 0.012, 260, 0.05)
+    frimousse(p, "visage", "ff9ec4", b, (0, 0.42), 0.52, 0.34, H, 24, 18, 0.005)
+    p.ecrire()
+
+
+SENS = 1                                                     # (le sens des triangles, le même que celui du tailleur de volumes)
+
+
+def coquilles():
+    """Ce qui s'ouvre, ce qui sonne : la conque, l'huître, le grand bénitier. Et l'oursin."""
+    # --- la conque : des boules qui tournent autour d'un axe en grossissant, et une grande lèvre rose
+    p = Perso("conque", {"corps": (None, (0, 0.5, 0), (0, 1.0, 0))}, haut=1.5)
+    z = ((-1.25, -.15, -0.95), (1.25, 1.75, 1.05))
+    B_ = []
+    for i in range(64):
+        u = i / 63.0
+        a, g = 2 * np.pi * 3.3 * u, 0.12 + 0.88 * u ** 1.25
+        B_.append(boule((-0.98 + 1.18 * u ** 0.82, 0.72 + 0.34 * g * np.sin(a), 0.34 * g * np.cos(a)), 0.050 + 0.275 * g ** 1.15))
+    f = unir(fondre(0.02, *B_), boudin((-0.9, 0.72, 0), (0.1, 0.72, 0), 0.06, 0.34))
+    levre = fondre(0.08, oeuf((0.42, 0.66, 0.34), (0.44, 0.52, 0.15), rot(0, 24, -14)), oeuf((0.36, 0.70, 0.16), (0.36, 0.42, 0.26)))
+    creux = oeuf((0.47, 0.66, 0.50), (0.285, 0.375, 0.27), rot(0, 24, -14))
+    p.piece("coquille", "f7d3a2", ronger(fondre(0.05, f, levre), creux, 0.03), ["corps"], 0.018, 6000, zone=z)
+    p.piece("dedans", "ff9f9a", garder(garder(gonfler(fondre(0.05, f, levre), 0.004), gonfler(creux, 0.075)), lambda q: -gonfler(creux, -0.004)(q)), ["corps"], 0.018, 1800, zone=z, trait=0)
+    raie = [garder(gonfler(f, 0.005), lambda q, u=u: np.abs(q[:, 0] - u - 0.05 * np.sin(6 * np.arctan2(q[:, 1] - 0.72, q[:, 2]))) - 0.022) for u in (-0.72, -0.50, -0.28, -0.06)]
+    p.piece("raies", "d9804a", unir(*raie), ["corps"], 0.016, 1800, zone=z, trait=0)
+    p.piece("pointes", "fff6e2", unir(*[boule((x, 0.72 + r, 0.02), 0.07) for (x, r) in ((-0.42, 0.33), (-0.16, 0.44), (0.12, 0.52))]), ["corps"], 0.018, 360, zone=z)
+    p.piece("embout", "e8b13c", unir(boudin((-0.90, 0.72, 0), (-1.12, 0.72, 0), 0.075, 0.10), anneau((-1.13, 0.72, 0), 0.095, 0.035, rot(0, 0, 90))), ["corps"], 0.014, 500, zone=z)
+    p.piece("socle", "e2cfa4", tour([(-0.05, 0.62), (0.05, 0.66), (0.14, 0.56), (0.24, 0.40), (0.33, 0.34), (0.40, 0.42)]), ["corps"], 0.022, 700, zone=z)
+    p.ecrire()
+
+    # --- l'huître et le grand bénitier : deux valves aux côtes nettes, une charnière derrière
+    def valve(p, nom, coul, creme, s, y, l, prof, haut, cotes, relief, vague, os_, ep=0.05, trait=0.8):
+        """Une demi-coquille : un bol en éventail (les côtes partent de la charnière), une lèvre en vagues, une face dehors et une dedans."""
+        R, A = np.linspace(0, 1, 15) ** 0.8, np.linspace(0, 2 * np.pi, 97)[:-1]
+        r, a = np.meshgrid(R, A, indexing="ij")
+        x, z = l * r * np.sin(a), prof * r * np.cos(a)
+        ev = np.arctan2(x, z + prof * 1.12)                               # l'éventail
+        onde = np.cos(ev * cotes)
+        dehors = np.clip(r * 1.5 - 0.25, 0, 1) * np.clip((z + prof) / prof, 0, 1)
+        x, z = x * (1 + relief * 0.55 * onde * dehors), z * (1 + relief * 0.55 * onde * dehors)
+        lev = vague * onde * r ** 5 * np.clip((z + prof * 0.7) / prof, 0, 1)
+        for (fin, c, k) in ((0.0, coul, 1), (ep, creme, -1)):
+            h = haut * np.sqrt(np.clip(1 - r ** 2.4, 0, 1)) * (1 + relief * onde * dehors) - fin * (1 - r ** 8)
+            v = np.stack([x, y + s * h + lev, z], -1)
+            du, dv = np.gradient(v, axis=0), (np.roll(v, -1, 1) - np.roll(v, 1, 1))
+            n = np.cross(dv, du)
+            n[0] = V(0, 1, 0)
+            n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+            n *= np.where(n[..., 1:2] * s < 0, -1, 1) if k > 0 else np.where(n[..., 1:2] * s > 0, -1, 1)
+            i, j = np.meshgrid(np.arange(len(R) - 1), np.arange(len(A)), indexing="ij")
+            q = lambda e, g: (e * len(A) + g % len(A)).ravel()
+            tr = np.concatenate([np.stack([q(i, j), q(i + 1, j), q(i + 1, j + 1)], 1), np.stack([q(i, j), q(i + 1, j + 1), q(i, j + 1)], 1)])
+            V_, N_ = v.reshape(-1, 3), n.reshape(-1, 3)
+            g = np.cross(V_[tr[:, 1]] - V_[tr[:, 0]], V_[tr[:, 2]] - V_[tr[:, 0]])
+            m = N_[tr].mean(1)
+            tr = np.where(((g * m).sum(1) > 0)[:, None], tr[:, ::-1] if SENS > 0 else tr, tr if SENS > 0 else tr[:, ::-1])
+            p.brut(nom, c, V_, N_, tr, [os_], trait=trait if k > 0 else 0)
+    p = Perso("huitre", {"bas": (None, (0, 0.12, 0), (0, 0.12, 0.4)), "haut": ("bas", (0, 0.20, -0.56), (0, 0.30, 0.4))}, haut=0.6)
+    valve(p, "bas", "7583b4", "fff0f4", -1, 0.22, 0.62, 0.58, 0.20, 15, 0.16, 0.035, "bas")
+    valve(p, "haut", "8f9fd0", "fff0f4", 1, 0.23, 0.62, 0.58, 0.24, 15, 0.16, 0.035, "haut")
+    p.piece("nacre", "ffdfe8", garder(oeuf((0, 0.15, 0.02), (0.47, 0.09, 0.42)), lambda q: q[:, 1] - 0.20), ["bas"], 0.022, 400, trait=0)
+    p.ecrire()
+    p = Perso("benitier", {"bas": (None, (0, 0.12, 0), (0, 0.12, 0.4)), "haut": ("bas", (0, 0.40, -0.56), (0, 0.5, 0.4))}, haut=0.9)
+    valve(p, "bas", "e8c08e", "fff4e4", -1, 0.40, 0.80, 0.60, 0.36, 9.5, 0.30, 0.13, "bas", 0.06)
+    valve(p, "haut", "f4d6a8", "fff4e4", 1, 0.41, 0.80, 0.60, 0.36, 9.5, 0.30, 0.13, "haut", 0.06)
+    mant = lambda q: garder(oeuf((0, 0.30, 0.02), (0.66, 0.16, 0.48)), lambda q: q[:, 1] - 0.36 - 0.045 * np.sin(q[:, 0] * 15) * np.sin(q[:, 2] * 13))(q)
+    p.piece("manteau", "35b8b0", mant, ["bas"], 0.020, 1500, trait=0.3)
+    p.piece("taches", "a8f0e0", garder(gonfler(mant, 0.006), unir(*[boudin((0.44 * np.cos(a), 0, 0.31 * np.sin(a)), (0.44 * np.cos(a), 1, 0.31 * np.sin(a)), 0.055) for a in np.arange(9) * 0.7])), ["bas"], 0.016, 700, trait=0)
+    p.ecrire()
+
+    # --- l'oursin
+    p = Perso("oursin", {"corps": (None, (0, 0.2, 0), (0, 0.4, 0))}, haut=0.6)
+    g = np.random.default_rng(4)
+    P_ = []
+    for k in range(34):
+        y = 1 - 1.25 * (k + 0.5) / 34
+        a = k * 2.399
+        d = V(np.sqrt(max(0, 1 - y * y)) * np.sin(a), y, np.sqrt(max(0, 1 - y * y)) * np.cos(a))
+        l = g.uniform(0.40, 0.54)
+        if d[2] > 0.55 and d[1] < 0.72:                       # (rien devant le visage)
+            continue
+        P_.append(boudin(V(0, 0.20, 0) + d * 0.16, V(0, 0.20, 0) + d * l, 0.034, 0.006))
+    p.piece("epines", "5a3f9e", unir(*P_), ["corps"], 0.013, 3000)
+    p.piece("corps", "7a5cc8", oeuf((0, 0.19, 0), (0.255, 0.215, 0.255)), ["corps"], 0.018, 500)
+    frimousse(p, "visage", "7a5cc8", oeuf((0, 0.19, 0), (0.262, 0.222, 0.262)), (0, 0.20), 0.36, 0.22, ["corps"], 18, 14, 0.004)
+    p.ecrire()
+
+
+TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

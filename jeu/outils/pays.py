@@ -103,6 +103,10 @@ class Pays:
             faits = dict(zip(cles, ex.map(_fab, cles.values())))
         for (mod, f, k, x, z, a, y, plus) in self.plan:
             P, S = faits[(mod, f, repr(k))]
+            plus = dict(plus)
+            if "_penche" in plus:                              # (un morceau posé de biais : l'axe z se relève)
+                Q = rot(plus.pop("_penche"), 0, 0)
+                P, S = [q.place((0, 0, 0), Q) for q in P], [(v @ Q.T, n @ Q.T, t) for (v, n, t) in S]
             self.N.bati(f, P, S, (x, self.H(x, z) if y is None else y, z), a, **plus)
 
     def ob(self, genre, x, z, dy=0.0, y=None, **k):

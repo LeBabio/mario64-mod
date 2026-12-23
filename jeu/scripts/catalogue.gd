@@ -224,16 +224,17 @@ func _objets(n: String) -> void:                       # chaque sorte d'objet, p
 			if not await _seule([x], "%s/o_%s.png" % [dossier, g], deg_to_rad(o.get("angle", 0)) + 0.5, 0.35): print("rien à voir : ", g)
 			x.queue_free()
 
-func _figures(q: String) -> void:                      # « 0/3 » : un tiers des figures
+func _figures(q: String) -> void:                      # « 0/3 » : un tiers des figures ; « conque,huitre » : celles-là
 	await _prepare("jardin")
-	var noms: Array = Reperes.codes()["figures"].keys()
+	var noms: Array = Reperes.codes()["figures"].keys() if "/" in q else Array(q.split(","))
 	for i in noms.size():
-		if i % int(q.get_slice("/", 1)) != int(q.get_slice("/", 0)): continue
+		if "/" in q and i % int(q.get_slice("/", 1)) != int(q.get_slice("/", 0)): continue
 		var c := Corps.new(noms[i], true)
 		monde.lieu.add_child(c)
 		c.global_position = Vector3(0, 60, 0)
 		c.rotation.y = 0.0
 		c.vit(0.01)
+		if noms[i] in ["huitre", "benitier"]: c.os["haut"].rotation.x = -0.62                       # (ouverts, pour la photo)
 		for b in [["brasG", 0.9], ["brasD", -0.9]]: if c.os.has(b[0]): c.os[b[0]].rotation.z = b[1] * 0.35
 		await e.images(4)
 		await _seule([c], "%s/f_%s.png" % [dossier, noms[i]], 0.45, 0.16)
