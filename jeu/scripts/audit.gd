@@ -320,6 +320,7 @@ func chutes(monde, nom: String, essais) -> void:
 func sauts(monde, nom: String, essais, seuls: Array) -> void:
 	m = monde; h = m.heros
 	ss = m.get_world_3d().direct_space_state
+	h.couleur = "violet"; await essais.images(10)                  # (les ombres portent)
 	var c: Dictionary = m.infos.get("chemins", {}).duplicate()
 	if m.infos.has("chemin"): c["montée"] = m.infos["chemin"]
 	for k in c:
@@ -375,6 +376,7 @@ func _essaie(a: Vector3, b: Vector3, tot: float, force: float, cote: float, essa
 			depuis += 1
 			if depuis == (60 if d3 > 3.7 or b.y - a.y > 1.1 else 9): Input.action_release("saut")      # tout près : un petit saut suffit
 		await essais.images(1)
+		if OS.get_cmdline_user_args().has("--suivi") and k % 6 == 0: print("          ", h.global_position.snapped(Vector3.ONE * 0.1), " v ", h.velocity.snapped(Vector3.ONE * 0.1), " ", h.figure, " ", h.etat, " mur ", h.is_on_wall(), h.get_wall_normal() if h.is_on_wall() else "")
 		if depuis > 6 and h.etat == Heros.E.SOL: break
 		if h.etat == Heros.E.CORNICHE: break
 		if h.global_position.y < minf(a.y, b.y) - 3.0: break

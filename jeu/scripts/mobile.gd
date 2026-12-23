@@ -3,11 +3,13 @@ extends AnimatableBody3D
 # Un morceau du décor qui bouge (la clé « mobile » d'un bâti, écrite par outils/) :
 #   va       : aller et retour vers « vers », en « duree » secondes, avec une pause aux deux bouts
 #   tour     : tourne sur lui-même à « vit » radians par seconde (axe : "y" par défaut, "x" ou "z")
+#   glisse   : quand l'étape « cle » est faite, glisse jusqu'à « vers » en « duree » secondes, et y reste
 #   pendule  : se balance de « angle » degrés, en « duree » secondes
 
 var m: Dictionary
 var t := 0.0
 var _p0 := Vector3.ZERO
+var _k := 0.0
 var ancre := Vector3.INF                 # la place d'Ocre à bord quand il ne bouge pas
 
 func _init(d: Dictionary) -> void:
@@ -32,6 +34,10 @@ func bouge(dt: float) -> void:
 		"tour":
 			var a := float(m["vit"]) * t
 			rotation = {"x": Vector3(a, 0, 0), "z": Vector3(0, 0, a)}.get(m.get("axe", "y"), Vector3(0, a, 0))
+		"glisse":                                  # une fois l'étape « cle » faite, il glisse jusqu'à « vers » et y reste
+			_k = move_toward(_k, 1.0 if Jeu.fait(m["cle"]) else 0.0, dt / float(m["duree"]) if dt > 0.0 else 1.0)
+			var g: Array = m["vers"]
+			position = _p0 + Vector3(g[0], g[1], g[2]) * smoothstep(0.0, 1.0, _k)
 		"pendule":
 			rotation.z = deg_to_rad(float(m["angle"])) * sin(TAU * t / float(m["duree"]))
 

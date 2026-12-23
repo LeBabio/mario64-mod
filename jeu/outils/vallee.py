@@ -13,7 +13,7 @@ import numpy as np
 import bati as B
 from bati import Piece, Toit, arche, maille, plan_rond, ry, smax
 from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
-from pays import Pays, points_plateaux, solide
+from pays import Pays, monte, points_plateaux, solide
 from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, rot, tour, unir
 
 D, Y_EAU = 92.0, -0.6
@@ -163,7 +163,7 @@ def vallee(sol):
     W.socle(ARBRE[0], ARBRE[1], 4.0)
     W.socle(VERT[0], VERT[1] + 1, 6.0, 4.5, 4)
     W.sans += [(0, 0, 30), (*BEL, 12), (0, 40, 3)]
-    pl = [(115, 1.5, 1.35), (165, 3.4, 1.3), (215, 5.3, 1.3), (265, 7.2, 1.3), (318, 9.1, 2.1)]
+    pl = monte(15.0, 1.7, 6, 1.3, 1.65, 1.3, 1.9, 115)
     W.plan.append(("pays", "grand_arbre", dict(h=15.0, r=1.7, plateaux=tuple(pl), couronne=5.6), *ARBRE, 0, None, {}))
     W.sans.append((*ARBRE, 5.0))
     pts = points_plateaux(15.0, 1.7, pl, ARBRE[0], W.H(*ARBRE), ARBRE[1])

@@ -226,11 +226,11 @@ def mine():
     ob("papier", -24.5, -46, 0.0, id=0, l=6.4, h=5.4, angle=90)
     # avec le violet, on revient : la réserve, derrière les barreaux
     ob("grille", 17.6, 50, y=H(17.6, 50) - 0.1, id=0, l=6.2, h=5.4, angle=90)
-    pose("pays", "aiguille", 32.0, 50.0, 0, H(32, 50) - 0.2, h=6.4, r=1.5, c="c2b0e2", mousse="d6ac7a", graine=1)
-    ob("ombre", 27.6, 46.6, y=2.2, r=1.3)
-    ob("ombre", 28.6, 52.6, y=4.3, r=1.3)
-    ob("eclat", 32.0, 50.0, y=H(32, 50) + 6.2 + 1.35, id=6, nom="La réserve aux barreaux")
-    W.chemins["reserve"] = [[27.6, 2.2, 46.6], [28.6, 4.3, 52.6], [32.0, H(32, 50) + 6.2, 50.0]]
+    pose("pays", "aiguille", 32.0, 50.0, 0, H(32, 50) - 0.2, h=5.2, r=1.5, c="c2b0e2", mousse="d6ac7a", graine=1)
+    ob("ombre", 27.6, 46.6, y=1.6, r=1.3)
+    ob("ombre", 28.0, 51.4, y=3.3, r=1.3)
+    ob("eclat", 32.0, 50.0, y=H(32, 50) + 5.0 + 1.35, id=6, nom="La réserve aux barreaux")
+    W.chemins["reserve"] = [[27.6, 1.6, 46.6], [28.0, 3.3, 51.4], [32.0, H(32, 50) + 5.0, 50.0]]
     for (x, z, h) in ((25.5, 55.0, 2.6), (34.5, 45.5, 3.2), (30.0, 43.8, 2.0), (34.8, 54.6, 2.2)):
         pose("pays", "cristal", x, z, x * 40, H(x, z) - 0.1, h=h, c="b48cf0", graine=int(x) % 4)
     ob("lumiere", 30, 48, 4.0, couleur="c9a0ff", portee=15.0, force=8.0)

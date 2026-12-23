@@ -19,6 +19,11 @@ func _ready() -> void:
 
 func dit(pages: Array) -> void: await monde.ui.dialogue(pages)
 
+func croquis(i: int) -> void:                         # un croquis perdu : on le regarde un instant
+	var c: Array = ObjetsB.CROQUIS[i]
+	monde.ui.montre_croquis(i)
+	if Jeu.fait("plume"): await dit([["plume", c[1]]])
+
 # ------------------------------------------------------------------ parler à quelqu'un
 func parler(qui: String) -> void:
 	Jeu.son("parle")

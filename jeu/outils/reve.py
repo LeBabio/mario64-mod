@@ -344,7 +344,7 @@ def reve():
         pose("oreiller", T[0] + 0.7 * math.sin(k * 2.2), T[1] + 2.7 * (k + 1), T[2] + 0.7 * math.cos(k * 1.7), k * 37, l=4.6, h=1.42, p=3.9, c=O[k % 6], galon=(ROSE, BLEU, JAUNE, LILAS)[k % 4])
     haut = T[1] + 2.7 * 8
     pas = []
-    for k, (dy, a) in enumerate(((3.1, 200), (6.2, 262), (16.4, 330), (19.2, 28))):      # deux marches, un grand rebond, deux marches
+    for k, (dy, a) in enumerate(((2.6, 200), (5.2, 262), (16.0, 330), (18.8, 28))):      # deux marches, un grand rebond, deux marches
         q = V(T[0] + 7.4 * math.sin(math.radians(a)), T[1] + dy, T[2] + 7.4 * math.cos(math.radians(a)))
         pose("oreiller", *q, a, l=2.2, h=0.62, p=2.0, c=O[(k + 2) % 6], galon=(BLEU, ROSE)[k % 2])
         pose("etoile", q[0], q[1] - 1.1, q[2], a, r=1.2, corde=0)
@@ -363,22 +363,22 @@ def reve():
     pose("lune", *L)
     fond_ = [L[0] - 5.0, L[1] - 7.5, L[2]]
     W.chemins["lune"] = [list(p) for p in ch] + [[L[0] - 7.4, round(L[1] - 7.15, 2), L[2]]]
-    et = [(-2.6, -4.0), (-6.4, -0.9), (-2.8, 2.2), (-7.0, 5.3), (-10.6, 8.4)]
-    for k, (x, y) in enumerate(et):
-        pose("etoile", L[0] + x, L[1] + y, L[2], k * 30, r=1.6, graine=k, corde=0)
+    et = [(-2.6, -4.5, 0), (-6.6, -1.9, 0), (-2.7, 0.7, 0), (-6.9, 3.3, 0), (-10.9, 5.9, 0), (-9.0, 8.5, -3.7)]
+    for k, (x, y, dz) in enumerate(et):
+        pose("etoile", L[0] + x, L[1] + y, L[2] + dz, k * 30, r=1.6, graine=k, corde=0)
         if k:
-            ob("goutte", L[0] + x, L[2], y=L[1] + y + 0.7)
-    W.chemins["croissant"] = [[L[0] + x, L[1] + y, L[2]] for (x, y) in et] + [[L[0] - 1.6, round(L[1] + 10.9, 2), L[2]]]
+            ob("goutte", L[0] + x, L[2] + dz, y=L[1] + y + 0.7)
+    W.chemins["croissant"] = [[L[0] + x, L[1] + y, L[2] + dz] for (x, y, dz) in et] + [[L[0] - 1.6, round(L[1] + 10.9, 2), L[2]]]
     ob("eclat", L[0] + 0.6, L[2], y=L[1] + 11 + 1.35, id=0, nom="Le croissant de lune")
     lum(L[0] - 4.5, L[1] + 1.0, L[2] + 4.0, "ffe6a0", 24.0, 7.0)
     lum(L[0] - 4.5, L[1] + 1.0, L[2] - 4.0, "ffe6a0", 24.0, 7.0)
     # --- la constellation, à l'est
-    C = [(25.0, 1.0, 39.0), (32.5, 3.6, 33.0), (39.5, 6.4, 26.5), (35.0, 9.4, 17.8), (42.5, 12.4, 11.0), (37.5, 15.4, 2.0), (43.0, 18.4, -6.5), (36.0, 21.4, -14.0)]
+    C = [(25.0, 1.0, 39.0), (32.5, 3.6, 33.0), (39.5, 6.2, 26.5), (35.0, 8.8, 17.8), (42.5, 11.4, 11.0), (37.5, 14.0, 2.0), (43.0, 16.6, -6.5), (36.0, 19.2, -14.0)]
     nu(20.4, 0.4, 42.5, 2.4)
     for k, p in enumerate(C):
         nu(*p, (2.6, 4.6)[k == len(C) - 1])
     W.chemins["constellation"] = [[x, round(y + 1.5, 2), z] for (x, y, z) in C[:-1]] + [[C[-1][0], C[-1][1] + 1.5, C[-1][2]]]
-    ob("constellation", 0, 0, y=0.0, duree=4.6)
+    ob("constellation", 0, 0, y=0.0, duree=5.5)
     ob("eclat", C[-1][0], C[-1][2] - 1.4, y=C[-1][1] + 1.4, id=2, nom="La constellation", condition="constellation")
     lum(C[-1][0], C[-1][1] + 3.0, C[-1][2], "ffe6a0", 12.0, 5.0)
     # --- l'ours
@@ -401,7 +401,7 @@ def reve():
     W.chemins["cauchemar"] = np.round(pts, 2).tolist()
     N = len(pts)
     trous = sorted({k for (a, l) in ((13, 2), (22, 2), (30, 3), (38, 2), (45, 3), (52, 2)) for k in range(a, a + l) if k < N - 5})
-    ob("cauchemar", 0, 0, y=0.0, trous=trous, vitesse=8.7)
+    ob("cauchemar", 0, 0, y=0.0, trous=trous, vitesse=6.9)
     for k in range(6, N - 3, 3):
         ob("goutte", pts[k][0], pts[k][2], y=round(float(pts[k][1]) + (2.6 if k in trous else 0.7), 2))
     F = (float(pts[-1][0]), float(pts[-1][1]), float(pts[-1][2]) - 9.5)

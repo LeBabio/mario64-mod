@@ -5,7 +5,7 @@ signal message(texte: String, duree: float)
 signal compte_change
 
 const FICHIER := "user://partie.json"
-const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}}
+const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": []}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]
 var partie := VIDE.duplicate(true)
 var reglages := {"dessin": 1.0, "sensibilite": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9}
@@ -33,7 +33,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	vite = args.has("--essais")
-	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule") or args.has("--collisions") or args.has("--chutes") or args.has("--sauts")
+	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule") or args.has("--collisions") or args.has("--chutes") or args.has("--sauts") or args.has("--rayon")
 	_commandes()
 	if not essais: charger()
 	for f in SONS + MUSIQUES + AMBIANCES: _sons[f] = _variantes(f)

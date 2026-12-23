@@ -440,7 +440,12 @@ def coulisses():
     cretes = [(-20.0, 11.0, 2.4, 4.0), (-23.4, 9.5, 4.8, -4.0), (-26.8, 8.2, 7.2, 3.2), (-30.2, 6.8, 9.6, -2.6), (-33.6, 5.6, 12.0, 0.4)]
     for k, (z, l, h, c) in enumerate(cretes):                # (retournées : le devant est vers le sud)
         pose("crete", 0, z, 180, l=l, h=h, creux=-c, graine=k + 2, c=("8fb0e0", "7f9ad6", "7487c8", "6b78ba", "6169ab")[k])
-    W.chemins["montagne"] = [[c, h, z - 1.25] for (z, l, h, c) in cretes]
+    mt, sol = [], 0.0                                          # une malle au pied de chaque crête : sans elle, c'est trop haut d'un saut
+    for (z, l, h, c), z0 in zip(cretes, [-18.4] + [q[0] - 1.25 for q in cretes]):
+        pose("malle", c, z0, (z * 7) % 20 - 10, sol, l=1.2, h=0.8, c=("a8583c", "5f7fb8", "6f9a58", "c08a3c", "8d5fb0")[len(mt) // 2])
+        mt += [[c, sol + 1.2, z0], [c - (1.5 if h > 11 else 0), h, z - 1.25]]          # (en haut, à côté du projecteur)
+        sol = h
+    W.chemins["montagne"] = mt
     for (z, l, h, c) in cretes[:-1]:
         W.file([(c, z - 1.25), (0, z - 1.25), (-c, z - 1.25)], 3, y=h)
     ob("projecteur", 0.2, -34.9, y=12.0, id=2, vise=[0, 1.0, 0])
@@ -481,12 +486,12 @@ def coulisses():
     ob("eclat", 21.5, 27.0, y=8.4, id=6, nom="La nacelle du décorateur")
     W.chemins["vol"] = [[30.0, 0.0, 9.0], [25.5, 8.0, -9.0], [21.5, 7.0, 27.0]]
     # trois décors dans les cintres, et le grand nuage
-    ci = [(-17.8, 2.3, 13.0, "soleil"), (-21.2, 4.6, 16.4, "lune"), (-25.6, 6.9, 14.4, "nuage")]
+    ci = [(-17.8, 1.7, 13.0, "soleil"), (-21.2, 3.4, 16.4, "lune"), (-25.4, 5.1, 14.6, "nuage")]
     for k, (x, y, z, f) in enumerate(ci):
         ob("cintre", x, z, y=y, id=k, forme=f, haut=11.5, r=1.8)
-    pose("nuage_carton", -29.6, 19.0, 20, 9.2, h=HAUT - 9.2)
-    ob("eclat", -29.6, 19.0, y=10.6, id=1, nom="Le nuage en carton")
-    W.chemins["cintres"] = [[x, y, z] for (x, y, z, f) in ci] + [[-29.6, 9.2, 19.0]]
+    pose("nuage_carton", -29.6, 19.0, 20, 6.8, h=HAUT - 6.8)
+    ob("eclat", -29.6, 19.0, y=8.2, id=1, nom="Le nuage en carton")
+    W.chemins["cintres"] = [[x, y, z] for (x, y, z, f) in ci] + [[-29.6, 6.8, 19.0]]
     ob("levier", 11.6, 23.4, id=0)
     # la loge
     L = (-35.0, 2.0)
@@ -502,8 +507,10 @@ def coulisses():
     for (x, z) in ((-6, 4.5), (6, 4.5), (-4.2, 8.6), (4.2, 8.6), (-7.5, -2.2), (7.5, -2.2)):
         pose("pilier", x, z, 0, Y_D, h=7.6)
     pose("socle", 0, -2.2, 0, Y_D, h=4.2)
-    ob("ombre", -4.2, -1.0, y=Y_D + 2.3, r=1.3)
-    ob("ombre", 4.2, -1.0, y=Y_D + 2.3, r=1.3)
+    for s in (-1, 1):
+        ob("ombre", s * 5.9, -0.8, y=Y_D + 1.5, r=1.3)          # (derrière la grille, qui est à z = 0,9)
+        ob("ombre", s * 3.4, -3.3, y=Y_D + 3.0, r=1.2)
+    W.chemins["socle"] = [[-5.9, Y_D + 1.5, -0.8], [-3.4, Y_D + 3.0, -3.3], [0, Y_D + 4.2, -2.2]]
     ob("eclat", 0, -2.2, y=Y_D + 4.2 + 1.35, id=3, nom="Les dessous de la scène")
     for (x, z, c) in ((0, 6, "c9a6ff"), (-5, -2, "ffc890"), (5, -2, "ffc890"), (0, -8.6, "c9a6ff")):
         ob("lumiere", x, z, y=Y_D + 3.6, couleur=c, portee=12.0, force=7.0)

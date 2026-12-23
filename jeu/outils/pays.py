@@ -190,6 +190,27 @@ def ilot(r=3.0, graine=0, h=None):
     return [A[0], R[0]], [A[1], R[1]]
 
 
+SAILLIE = 0.86             # les champignons dépassent presque entiers du tronc : on saute de l'un à l'autre sans se cogner au suivant
+
+
+def rayon_tronc(q, h, r):
+    return float(r * (0.72 + 0.28 * np.cos(np.clip(q / h, 0, 1) * 2.2)) + r * 1.1 * np.exp(-max(q, -1) / (r * 0.8)))
+
+
+def monte(h, r, n, y0, pas, q, fin, a0, ecart=0.55):
+    """Des champignons en spirale autour d'un tronc, du bas vers le haut. Entre deux bords, il y a toujours « ecart » mètres de vide,
+    et jamais plus de « pas » à monter (un saut simple monte de 2,3 m : rester sous 1,8)."""
+    L, a = [], a0
+    for k in range(n):
+        y, k1 = y0 + pas * k, (q if k < n - 1 else fin)
+        if k:
+            (_, yb, qb) = L[-1]
+            d1, d2, c = rayon_tronc(yb, h, r) + qb * SAILLIE, rayon_tronc(y, h, r) + k1 * SAILLIE, qb + k1 + ecart
+            a += math.degrees(math.acos(max(-1.0, min(1.0, (d1 * d1 + d2 * d2 - c * c) / (2 * d1 * d2)))))
+        L.append((round(a, 1), round(y, 2), k1))
+    return tuple(L)
+
+
 def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuille="6fae45", feuillu=True, champignon="e8a05a"):
     """Un arbre géant. plateaux : (angle, hauteur, rayon) de gros champignons plats qui poussent sur le tronc."""
     R = lambda y: r * (0.72 + 0.28 * np.cos(np.clip(y / h, 0, 1) * 2.2)) + r * 1.1 * np.exp(-np.maximum(y, -1) / (r * 0.8))
@@ -208,7 +229,7 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
             for u in np.linspace(0.15, 1.0, 12):
                 q = V(L * u * math.sin(a), y + L * 0.55 * u, L * u * math.cos(a))
                 for (b_, yb, k) in plateaux:
-                    d = float(R(yb)) + k * 0.62
+                    d = float(R(yb)) + k * SAILLIE
                     c = V(math.sin(math.radians(b_)) * d, yb, math.cos(math.radians(b_)) * d)
                     if math.hypot(q[0] - c[0], q[2] - c[2]) < k + 1.0 and -1.2 < q[1] - yb < 4.2: return True
             return False
@@ -220,7 +241,7 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
     A = solide("bois", ecorce, tronc, (-r * 2.8, -1.4, -r * 2.8), (r * 2.8, h + 0.2, r * 2.8), 0.18, 3600, 0.34)
     P, S = [A[0], P_("bois", ecorce, unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.18, 2200)], [A[1], maille(unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.24, 1300)]
     for (a, y, q) in plateaux:
-        d = float(R(y)) + q * 0.62
+        d = float(R(y)) + q * SAILLIE
         c = V(math.sin(math.radians(a)) * d + float(cx(y)), y, math.cos(math.radians(a)) * d)
         ch = lambda p: smax(np.hypot(p[:, 0], p[:, 2]) - q * (1 + 0.42 * np.clip(p[:, 1], -0.6, 0)), np.abs(p[:, 1] + 0.24) - 0.24, 0.12)
         K = solide("uni", champignon, ch, (-q - 0.2, -0.7, -q - 0.2), (q + 0.2, 0.2, q + 0.2), 0.09, 700, 0.17)
@@ -251,7 +272,7 @@ def points_plateaux(h, r, plateaux, x, y, z):
     R = lambda q: r * (0.72 + 0.28 * np.cos(np.clip(q / h, 0, 1) * 2.2)) + r * 1.1 * np.exp(-max(q, -1) / (r * 0.8))
     out = []
     for (a, q, k) in plateaux:
-        d = float(R(q)) + k * 0.80
+        d = float(R(q)) + k * (SAILLIE + 0.05)
         out.append([round(x + math.sin(math.radians(a)) * d + 0.35 * r * math.sin(q / h * 4.0), 3), round(y + q, 3), round(z + math.cos(math.radians(a)) * d, 3)])
     return out
 

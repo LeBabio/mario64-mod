@@ -13,7 +13,7 @@ import numpy as np
 
 from bati import maille, smax
 from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
-from pays import Pays, points_plateaux, solide
+from pays import Pays, monte, points_plateaux, solide
 from sculpture import V, boite, boule, boudin, fondre, tour, unir
 
 D = 104.0
@@ -102,8 +102,8 @@ def collines(sol):
     W.socle(FERME[0] + 13, FERME[1] - 9, 5.0, 3.6, 5)
     W.socle(FALAISE[0] - 4.5, FALAISE[1], 4.0, 2.5, 3)
     ob, H = W.ob, W.H
-    # le grand chêne : neuf champignons
-    pl = tuple((20 + 48 * k, 1.9 + 2.1 * k, 1.55 if k < 8 else 2.3) for k in range(9))
+    # le grand chêne : onze champignons
+    pl = monte(24.0, 2.6, 11, 1.5, 1.72, 1.45, 2.2, 20)
     W.plan.append(("pays", "grand_arbre", dict(h=24.0, r=2.6, plateaux=pl, couronne=8.6, champignon="e0705a"), *CHENE, 0, None, {}))
     W.sans.append((*CHENE, 7.0))
     c = W.chemins["chene"] = points_plateaux(24.0, 2.6, pl, CHENE[0], H(*CHENE), CHENE[1])
@@ -174,7 +174,7 @@ def collines(sol):
     ob("pigment", *ROI, 1.5, couleur="vert", condition="roi", sauf="pigment:vert")
     ob("pantin", FERME[0] - 3.6, FERME[1] - 5.6, qui="pistache", angle=200, si="pigment:vert")
     ob("eclat", *LABY, 1.4, id=0, nom="Le coeur du labyrinthe")
-    ob("eclat", c[8][0], c[8][2], y=c[8][1] + 1.3, id=1, nom="Le grand chêne")
+    ob("eclat", c[-1][0], c[-1][2], y=c[-1][1] + 1.3, id=1, nom="Le grand chêne")
     ob("eclat", 2.0, 27.0, 1.4, id=2, nom="Les huit gouttes vermillon", condition="vermillon")
     ob("eclat", FALAISE[0] + 6.0, FALAISE[1], y=H(FALAISE[0] + 6, FALAISE[1]) + 1.4, id=3, nom="La falaise aux lierres")
     ob("eclat", iles[3][0], iles[3][1], y=iles[3][2] + 1.4, id=4, nom="Le verger volant")

@@ -255,6 +255,32 @@ func eclat(titre_: String, nouveau: bool, n: int, total: int) -> void:
 		tw.tween_interval(2.4)
 		tw.tween_property(b, "modulate:a", 0.0, 0.5)
 
+func montre_croquis(i: int) -> void:                 # la page trouvée, en grand, un instant
+	bandeau.text = ObjetsB.CROQUIS[i][0]
+	bandeau2.text = "Croquis perdu  %d / %d" % [ObjetsB.croquis_trouves(), ObjetsB.CROQUIS.size()]
+	var p := TextureRect.new()
+	p.texture = load("res://assets/croquis/c_%d.png" % i)
+	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	p.custom_minimum_size = Vector2(300, 388)
+	p.size = p.custom_minimum_size
+	p.pivot_offset = p.size / 2
+	p.position = Vector2(tableau.size.x / 2 - 150, tableau.size.y * 0.42 - 194)
+	p.rotation = -0.05
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tableau.add_child(p)
+	p.scale = Vector2.ONE * 0.05
+	var tw := create_tween()
+	tw.tween_property(p, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.6)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+	for b in [bandeau, bandeau2]:
+		b.modulate.a = 0.0
+		var t := create_tween()
+		t.tween_property(b, "modulate:a", 1.0, 0.25)
+		t.tween_interval(2.6)
+		t.tween_property(b, "modulate:a", 0.0, 0.4)
+
 func rideau(but: float, duree: float) -> void:
 	voile.visible = true
 	voile.material.set_shader_parameter("rapport", tableau.size.x / tableau.size.y)

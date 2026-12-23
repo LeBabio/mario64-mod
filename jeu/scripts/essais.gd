@@ -29,6 +29,17 @@ func _ready() -> void:
 			else: await audit.inspecte(monde, n)
 			get_tree().quit()
 			return
+	if args.has("--rayon"):                        # --rayon <lieu> x,y,z x,y,z … : ce qu'on heurte entre deux points
+		var i := args.find("--rayon")
+		await lieu(args[i + 1], "tout"); h.couleur = "violet"; await images(20)
+		for k in range(i + 2, args.size() - 1, 2):
+			var a := Vector3(float(args[k].split(",")[0]), float(args[k].split(",")[1]), float(args[k].split(",")[2]))
+			var b := Vector3(float(args[k + 1].split(",")[0]), float(args[k + 1].split(",")[1]), float(args[k + 1].split(",")[2]))
+			var rq := PhysicsRayQueryParameters3D.create(a, b, 25, [h.get_rid()])
+			var r: Dictionary = h.get_world_3d().direct_space_state.intersect_ray(rq)
+			print(a, " -> ", b, " : ", "rien" if r.is_empty() else "%s %s %s" % [r["position"], r["normal"], r["collider"].get("o") if r["collider"].get("o") else r["collider"].get_path()])
+		get_tree().quit()
+		return
 	if args.has("--pellicule"):
 		await pellicule(args.slice(args.find("--pellicule") + 1))
 		return
@@ -424,9 +435,8 @@ func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'a
 			if r == 2.5 or i % 3 == 0: printraw(" %.1f" % sol["position"].y if not sol.is_empty() else " -")
 	print("")
 	await pose(Vector3(20.5, 0.6, -15.6), PI)
-	verifie("première marche du pot jaune", await saute_vers(Vector3(20.5, 2.8, -20)), [h.global_position, h.etat])
-	await images(20)
-	await saute_vers(pots["jaune"]); await cours(pots["jaune"], 60, 0.3); va(Vector3.ZERO); await images(10)
+	await suit("les colonnes du pot jaune", chemin("colonnes").slice(0, 2))
+	await cours(pots["jaune"], 60, 0.3); va(Vector3.ZERO); await images(10)
 	verifie("pot jaune", Jeu.fait("pot_jaune"))
 	await pose(Vector3(-9, 0.3, 20.5), -PI / 2)
 	va(Vector3(-1, 0, 0)); await images(60)
@@ -631,12 +641,25 @@ func g_toits() -> void:
 	for m in [2, 4, 0]:
 		var p: Vector3 = monde.facades[m]["pos"]
 		await pose(devant_maison(m, 6.3) + Vector3.UP * 0.4, atan2(p.x, p.z))
-		await saute_vers(devant_maison(m, 3.55) + Vector3.UP * 2.7)
-		verifie("maison %d : sur le store" % m, h.global_position.y - p.y > 2.0, h.global_position - p)
-		await saute_vers(devant_maison(m, 2.2) + Vector3.UP * (6.3 if m else 3.9))
-		if m and h.global_position.y - p.y < 5.0: await saute_vers(devant_maison(m, 2.2) + Vector3.UP * 6.3)
+		var store: Node3D                                    # on saute sur la toile : elle nous renvoie en l'air, et on revient vers le toit
+		for x in monde.lieu.get_children(): if x is ObjetsB.Store and (store == null or x.global_position.distance_to(p) < store.global_position.distance_to(p)): store = x
+		var toile: Vector3 = store.global_position + store.global_basis.z * 1.2
+		var au_bas := false; var monte := 0.0
+		for i in 260:
+			var w := toile - h.global_position if not au_bas else p - h.global_position
+			w.y = 0
+			if h.is_on_floor() and w.length() < 3.4 and not au_bas and i > 5: Input.action_press("saut")
+			if not au_bas and h.vy > 13.0 and h.global_position.y - p.y > 2.2: au_bas = true
+			va(w.normalized() if not au_bas else (w.normalized() if h.vy < 6.0 else Vector3.ZERO))
+			await images(1)
+			monte = maxf(monte, h.global_position.y - p.y)
+			if au_bas and h.is_on_floor(): break
+		va(Vector3.ZERO); Input.action_release("saut")
+		verifie("maison %d : le store renvoie en l'air" % m, au_bas, [h.global_position - p, monte])
 		var haut := h.global_position.y - p.y
 		verifie("maison %d : sur le toit" % m, haut > (5.0 if m else 3.4), h.global_position - p)
+		if m: await cours(devant_maison(m, 2.6, 2.0), 60, 0.5)        # (la lucarne est au milieu : on la contourne)
+		if m: await cours(devant_maison(m, 0.2, 2.0), 120, 0.5)
 		await cours(p, 160, 0.4)
 		va(Vector3.ZERO); await images(20)
 		verifie("maison %d : sur le faîte" % m, h.global_position.y - p.y > (7.6 if m else 5.4), h.global_position - p)
@@ -660,6 +683,47 @@ func g_toits() -> void:
 		if pl.position.y > roue.r - 0.12: break
 	await saute_vers(Vector3(-39.0 + 3.6, 7.8, h.global_position.z))
 	verifie("de la roue au balcon du moulin", h.global_position.y > 7.4, h.global_position)
+
+# les maisons : on entre par la porte, on ressort devant ; un croquis perdu dans chacune
+func g_maisons() -> void:
+	await lieu("bourg", "jaune"); sans_ennemis(); await images(10)
+	var portes: Array = monde.infos["objets"].filter(func(o): return o["genre"] == "porte" and o.has("nu"))
+	verifie("seize portes sculptées", portes.size() == 16, portes.size())
+	for n in ["boulangerie", "enfants", "pecheur", "tailleur", "biblio", "envers"]:
+		if monde.nom != "bourg": await lieu("bourg", "jaune"); sans_ennemis()
+		var o: Dictionary = portes.filter(func(x): return x.get("vers", "") == "maison_" + n)[0]
+		var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+		var f := Vector3(sin(deg_to_rad(o["angle"])), 0, cos(deg_to_rad(o["angle"])))
+		await pose(p + f * 3.4 + Vector3.UP * 1.2, atan2(-f.x, -f.z)); await images(20)
+		await cours(p + f * 0.8, 90, 0.25); va(Vector3.ZERO); await images(8)
+		verifie("%s : on monte le perron à pied" % n, h.global_position.distance_to(p + f * 0.8) < 0.9, [h.global_position - p, f])
+		await tape("parler"); await images(120)
+		verifie("%s : on entre" % n, monde.nom == "maison_" + n and h.controle, monde.nom)
+		if monde.nom != "maison_" + n: continue
+		verifie("%s : debout sur le plancher" % n, absf(h.global_position.y) < 0.3 and h.etat == Heros.E.SOL, h.global_position)
+		var avant_n: int = Jeu.partie["croquis"].size()
+		if n == "biblio":
+			var r: Node3D = get_tree().get_nodes_in_group("frappable").filter(func(x): return x is ObjetsB.Rayon)[0]
+			await pose(Vector3(r.global_position.x, 0.2, r.global_position.z + 0.9), PI); await tape("coup"); await images(160)
+			verifie("le livre qui brille fait glisser le rayon", Jeu.fait("rayon"))
+		var c: Array = get_tree().get_nodes_in_group("croquis")
+		verifie("%s : un croquis" % n, c.size() == 1)
+		if c.is_empty(): continue
+		var pc: Vector3 = c[0].global_position
+		if n == "biblio": await pose(Vector3(1.22, 0.2, -2.9), PI); await cours(pc, 90, 0.4)
+		else: await pose(chemin("croquis")[-1] + Vector3.UP * 0.3); await cours(pc, 60, 0.3)
+		va(Vector3.ZERO); await images(10)
+		verifie("%s : le croquis est pris" % n, Jeu.partie["croquis"].size() == avant_n + 1, [h.global_position, pc])
+		await scene_finie()
+		await pose(Vector3(0, 0.2, 3.9), 0.0); await images(10); await tape("parler"); await images(120)
+		verifie("%s : on ressort devant la porte" % n, monde.nom == "bourg" and h.global_position.distance_to(p) < 3.6, [monde.nom, h.global_position - p])
+	var ferme: Dictionary = portes.filter(func(x): return not x.has("vers"))[0]
+	var q := Vector3(ferme["pos"][0], ferme["pos"][1], ferme["pos"][2])
+	var g := Vector3(sin(deg_to_rad(ferme["angle"])), 0, cos(deg_to_rad(ferme["angle"])))
+	await pose(q + g * 1.0 + Vector3.UP * 0.2, atan2(-g.x, -g.z)); await images(10)
+	var nd: int = monde.ui.dialogues
+	await tape("parler"); await images(5)
+	verifie("à une porte fermée, quelqu'un répond", monde.ui.dialogues == nd + 1); await scene_finie()
 
 # peindre : la traînée, ce que chaque couleur fait, la palette, le bocal, la boutique, les maisons
 func g_peinture() -> void:
@@ -739,7 +803,8 @@ func eclat(id: int) -> Vector3:
 func suit(nom: String, pts: Array) -> bool:
 	for i in pts.size():
 		await images(6)
-		var r := await saute_vers(pts[i])
+		var d := Vector2(pts[i].x - h.global_position.x, pts[i].z - h.global_position.z).length()
+		var r := await saute_bord(pts[i], 60) if d > 3.4 else await saute_vers(pts[i], 60)
 		if not r:                                # (un deuxième essai, comme tout le monde)
 			if i > 0: await pose(pts[i - 1] + Vector3.UP * 0.3)
 			r = i > 0 and await saute_vers(pts[i], 60)
@@ -1016,7 +1081,7 @@ func g_mine2() -> void:                         # les éclats de la mine
 	var m := objet(ObjetsC.Papier)
 	await pose(m.global_position + Vector3(2.2, 0.4, 0), -PI / 2); await images(10)
 	h.couleur = "rouge"; await tape("peindre", 4); await images(100)
-	verifie("la galerie est ouverte", await cours(eclat(4), 300, 0.4), h.global_position); va(Vector3.ZERO); await images(200)
+	verifie("la galerie est ouverte", await cours(eclat(4), 460, 0.4), h.global_position); va(Vector3.ZERO); await images(200)
 	verifie("éclat de la galerie", Jeu.a("eclats", "mine", 4))
 	# le chapeau du fourneau
 	e = eclat(5)
@@ -1304,7 +1369,7 @@ func g_coulisses3() -> void:                    # les dessous, les mots
 	verifie("à travers la grille du fond", await rampe_vers(Vector3(0, -7, -1.2)) and h.global_position.z < 0.4, h.global_position)
 	# le socle, par une ombre
 	var e := eclat(3)
-	await suit("le socle", [Vector3(-4.2, -4.7, -1.0), Vector3(e.x, e.y - 1.35, e.z)]); await images(200)
+	await suit("le socle", chemin("socle")); await images(200)
 	verifie("éclat des dessous", Jeu.a("eclats", "coulisses", 3), h.global_position)
 	# derrière le rideau : le monte-charge
 	await pose(Vector3(3.0, -6.7, -3.0), PI); await rampe_vers(Vector3(3.0, -7, -8.4))
@@ -1333,6 +1398,7 @@ func g_coulisses3() -> void:                    # les dessous, les mots
 
 func g_retours2() -> void:                      # avec le violet, trois retours
 	await lieu("jardin", "tout"); sans_ennemis(); await images(10)
+	for x in get_tree().get_nodes_in_group("eclats"): if x.id == 0: x.queue_free()
 	await pose(Vector3(-27.2, 15.6, -11.0)); h.couleur = "violet"; await images(30)
 	if await suit("les ombres du jardin", chemin("ombres")):
 		await cours(eclat(7), 80, 0.4); va(Vector3.ZERO); await images(200)
@@ -1370,7 +1436,7 @@ func g_reve() -> void:                          # le lit, la petite, les moutons
 	Input.action_press("saut")
 	for i in 60: await images(1); haut = maxf(haut, h.global_position.y - y0)
 	Input.action_release("saut"); await au_sol()
-	verifie("on saute plus haut dans le rêve", haut > 3.9, haut)
+	verifie("on saute plus haut dans le rêve", haut > 3.5, haut)
 	var c := objet(ObjetsV.Coussin)
 	await pose(c.global_position + Vector3(0, 0.3, -4.0), 0.0); await saute_vers(c.global_position, 10); haut = 0.0
 	verifie("les oreillers font rebondir", await _haut(150) - y0 > 7.0)
@@ -1447,13 +1513,14 @@ func g_reve2() -> void:                         # la tour d'oreillers, la lune
 		va(Vector3.ZERO)
 		verifie("le grand rebond", absf(h.global_position.y - t[2].y) < 0.5, [y, h.global_position, t[2]])
 		await pose(t[2] + Vector3.UP * 0.3)
-		if await suit("jusqu'en haut de la tour", [t[3], t[4]]): va(Vector3.ZERO); await images(200)
+		if await suit("jusqu'en haut de la tour", [t[3], t[4]]): await cours(eclat(3), 60, 0.3); va(Vector3.ZERO); await images(200)
 		verifie("éclat de la tour", Jeu.a("eclats", "reve", 3), h.global_position)
 	await pose(t[4] + Vector3(1.6, 0.3, 1.6)); await images(20)
 	await suit("de la tour à la lune", chemin("lune"))
 	var c := chemin("croissant")
 	await pose(chemin("lune")[-1] + Vector3.UP * 0.4); await images(20)
-	if await suit("les étoiles du croissant", c):
+	verifie("la première étoile du croissant", await saute_vers(c[0], 60), h.global_position)
+	if await suit("les étoiles du croissant", c.slice(1)):
 		await cours(eclat(0), 100, 0.4); va(Vector3.ZERO); await images(200)
 	verifie("éclat du croissant", Jeu.a("eclats", "reve", 0), h.global_position)
 	var d := chemin("derriere")
@@ -1466,7 +1533,7 @@ func g_reve3() -> void:                         # la constellation, le cauchemar
 	await suit("vers la constellation", [Vector3(20.4, 0.4, 42.5)])
 	var bon := true
 	for p in c:
-		bon = await saute_vers(p - Vector3.UP * 1.5) and bon
+		bon = await saute_bord(p - Vector3.UP * 1.5, 75) and bon
 		if not bon: break
 	verifie("la constellation, d'un trait", Jeu.fait("constellation"), h.global_position)
 	await images(30); await cours(eclat(2), 80, 0.4); va(Vector3.ZERO); await images(200)

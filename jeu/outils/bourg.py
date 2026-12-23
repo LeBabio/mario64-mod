@@ -69,6 +69,16 @@ MAISONS = [
 ]
 
 
+# les maisons où l'on entre : numéro -> le lieu (voir outils/maisons.py). Aux autres, on frappe, et quelqu'un répond... ou pas.
+DEDANS = {0: "boulangerie", 1: "enfants", 3: "pecheur", 4: "tailleur", 5: "biblio", 15: "envers"}
+FERMEES = {2: ("La marchande de légumes est au marché. Il y a un mot : « Servez-vous, mais pas les poireaux. »", ""), 6: ("Une voix : « C'est complet ! » Puis, plus bas : « Il n'y a personne, mais c'est complet. »", ""),
+           7: ("Une voix : « J'ouvre dès que j'ai fini mon puzzle. Il est tout blanc. J'en ai pour un moment. »", ""), 8: ("Ça sent la soupe. Personne ne vient ouvrir : on ne dérange pas une soupe.", ""),
+           9: ("Un mot sur la porte : « Partis chercher du vert. »", ""), 10: ("Quelqu'un joue de l'accordéon, très mal. Il vaut mieux ne pas l'interrompre, il recommencerait au début.", ""),
+           11: ("« Qui est là ? — ... — Très bien, entrez pas. »", ""), 12: ("La porte est peinte sur le mur. Non, attends... Non. Elle est vraie, mais elle est timide.", "plume"),
+           13: ("Une toute petite voix : « Les parents sont pas là, j'ai pas le droit d'ouvrir, au revoir. »", ""), 14: ("Il y a un trou de serrure en forme d'étoile. Je n'ai jamais vu une clé pareille.", "plume")}
+GRIS = "Pas un bruit. Derrière la porte, on ne voit que des traits de crayon."
+
+
 def lisse(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -159,6 +169,10 @@ def disque(tex, c, r, y, n=36):
 
 def clocher():
     fut = tour([(-1, 4.3), (0, 4.1), (1.2, 3.55), (9, 3.05), (17.5, 2.85), (19.2, 3.0), (19.8, 3.45), (20.3, 3.45), (20.6, 3.0)])
+    # la porte a sa place dans la pierre : une niche bien droite, où le pied évasé et le cordon s'arrêtent
+    niche = lambda p: arche(2.35, 2.95, 3.42, 6.0)(p - V(0, -0.02, 0))
+    droit = fut
+    fut = lambda p: smax(droit(p), -niche(p), 0.06)
     haut = tour([(20.2, 3.0), (25.2, 3.05)])
     vide = unir(*[lambda p, a=a: arche(2.5, 3.9, -4, 4)((p - V(0, 20.75, 0)) @ ry(a)) for a in (0, 90)])
     creux = tour([(20.7, 2.4), (25.6, 2.4)])
@@ -177,7 +191,7 @@ def clocher():
     P.append(Piece("tuile", "5474b8", v, n, t, np.column_stack([np.arctan2(v[:, 0], v[:, 2]) * 7 / 6.2832, (34 - v[:, 1]) * 1.1 / 3.4])))
     P.append(P_("uni", "e6b23c", unir(boudin((0.62, 33.0, 0), (0.75, 34.4, 0), 0.06), boule((0.70, 33.6, 0), 0.20), boule((0.76, 34.4, 0), 0.11)), (0.2, 32.6, -0.4), (1.2, 34.8, 0.4), 0.05, 300))
     for y, r in ((1.55, 3.55), (16.0, 2.93)):
-        P.append(P_("uni", "d8c39c", anneau((0, y, 0), r, 0.16), (-4, y - 0.3, -4), (4, y + 0.3, 4), 0.09, 700))
+        P.append(P_("uni", "d8c39c", lambda p, y=y, r=r: smax(anneau((0, y, 0), r, 0.16)(p), -niche(p), 0.03), (-4, y - 0.3, -4), (4, y + 0.3, 4), 0.09, 700))
     P.append(P_("verre", "ffcf4a", oeuf((0, 22.5, 0), (0.85, 1.15, 0.85)), (-1, 21, -1), (1, 24, 1), 0.10, 500))
     P.append(P_("uni", "c98b3a", unir(anneau((0, 21.6, 0), 0.75, 0.10), anneau((0, 23.4, 0), 0.62, 0.08), boudin((0, 23.4, 0), (0, 25.4, 0), 0.05), *[chemin([(0.75 * math.cos(a), 21.6, 0.75 * math.sin(a)), (0.95 * math.cos(a), 22.5, 0.95 * math.sin(a)),
                                                                                                                                                            (0.62 * math.cos(a), 23.4, 0.62 * math.sin(a))], [0.05] * 3) for a in (0, 1.57, 3.14, 4.71)]),
@@ -703,14 +717,26 @@ def bourg(peindre):
         p = RUES[k][0]
         file([p[int(q * (len(p) - 1))] for q in np.linspace(t0, t1, nb)], nb)
     file([pol(a, 7.6) for a in range(0, 360, 30)], 12)
-    for i in (0, 2, 4):                                      # sur les stores
+    arr = {}
+    for i, (a, r, k) in enumerate(MAISONS):                  # les portes, et les stores
         x, h, z = ph[i]
-        d = math.hypot(x, z)
-        for s in (-1.4, 0, 1.4):
-            ob("goutte", x - x / d * 3.35 - z / d * s, z - z / d * 3.35 + x / d * s, y=h + 3.35)
+        R = ry(a + 180)
+        m = B.devanture(**k)
+        q = R @ V(m["px"], 0, m["zp"])
+        plus = dict(vers="maison_" + DEDANS[i]) if i in DEDANS else dict(texte=FERMEES[i][0], qui=FERMEES[i][1], gris=GRIS)
+        ob("porte", x + q[0], z + q[2], y=h + B.PERRON, angle=round((a + 180) % 360, 1), nu=True, **plus)
+        if i in DEDANS:
+            q = R @ V(m["px"], 0, m["zp"] + 2.1)
+            arr["maison_" + DEDANS[i]] = [round(x + q[0], 3), round(max(h, H(x + q[0], z + q[2])) + 0.35, 3), round(z + q[2], 3), round((a + 180) % 360, 1)]
+        if k.get("boutique"):
+            q = R @ V(0, 0, m["zs"])
+            ob("store", x + q[0], z + q[2], y=h + B.STORE, angle=round((a + 180) % 360, 1), l=m["ls"], prof=1.75)
+            for s in (-1.4, 0, 1.4):
+                q = R @ V(s, 0, m["zs"] + 1.1)
+                ob("goutte", x + q[0], z + q[2], y=h + B.STORE + 1.5)
     infos = dict(titre="Bourg-Palette", arrivee=[0.6, H(0.6, 56) + 0.3, 56], angle=180, fond=-40, rayon=170, rayon_eclat=26, musique="bourg", eaux=[[-46, 9, -15.5, 39.5, Y_EAU]], maillages=[], ambiance_eau=True,
                  carte=[-D, -D, D, D], socles={str(i): [round(float(c), 3) for c in p] for i, p in ph.items()},
-                 arrivees=dict(fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
+                 arrivees=arr | dict(fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
     eclats_et_rouges(ob, ph, yc, yg, yt)
     murs = [(x, z, float(hauteur(x, z)) if y is None else y) for (nom, k, x, z, a, y, plus) in plan if nom == "maison"]           # rien d'enfermé dans une maison
     dedans = lambda o: o["genre"] in ("goutte", "tache") and any(math.hypot(o["pos"][0] - x, o["pos"][2] - z) < 4.0 and o["pos"][1] - y < 2.2 for (x, z, y) in murs)

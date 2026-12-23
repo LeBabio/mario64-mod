@@ -472,6 +472,8 @@ func _jour() -> Array:
 func heure(q: String) -> void:
 	var dedans := _clos()
 	soleil.shadow_enabled = not dedans
+	env.background_mode = Environment.BG_COLOR if infos.get("poupee", false) else Environment.BG_SKY      # (une maison ouverte : dessinée sur une page)
+	env.background_color = Color("efe4cb") if Jeu.pigment("jaune") else Color("e9e7e2")
 	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
 	env.fog_depth_end = 420.0
 	_lumiere([Color(0.62, 0.72, 1.0), 0.24, Color(0.46, 0.52, 0.92), 0.52, Color(0.10, 0.12, 0.28), 1.0] if q == "nuit" else _jour())

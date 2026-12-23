@@ -26,6 +26,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"sortie": return Sortie.new(monde, o)
 	var x := ObjetsC.creer(o, monde)
 	if x == null: x = ObjetsV.creer(o, monde)
+	if x == null: x = ObjetsB.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
@@ -741,6 +742,7 @@ class Porte extends StaticBody3D:             # vers : elle mène quelque part ;
 		monde = w
 		o = d
 	func _ready() -> void:
+		if o.has("nu"): return                        # (la porte est sculptée avec la maison)
 		var c := Corps.new("porte")
 		add_child(c)
 		c.scale = Vector3.ONE * float(o.get("taille", 1.0))
@@ -748,12 +750,14 @@ class Porte extends StaticBody3D:             # vers : elle mène quelque part ;
 		var d := to_local(monde.heros.global_position)
 		if absf(d.x) > 1.3 or absf(d.y) > 1.2 or d.z > 2.0 or d.z < -0.3 or monde.occupe or monde.histoire.scene: return
 		var ouverte: bool = o.has("vers") and (not o.has("cle") or monde.vrai(o["cle"]))
-		monde.ui.invite(self, "entrer" if ouverte else "regarder")
+		monde.ui.invite(self, ("sortir" if o["vers"] == "bourg" and monde.infos.get("interieur", false) else "entrer") if ouverte else ("frapper à la porte" if o.has("nu") else "regarder"))
 		if monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
 			if ouverte:
 				Jeu.son("porte")
 				monde.aller(o["vers"])
-			else: monde.histoire.dit([["plume" if Jeu.fait("plume") else "", o.get("texte", "C'est fermé.")]])
+			else:
+				if o.has("nu"): Jeu.son("chute", 1.7, 0.7)
+				monde.histoire.dit([[o.get("qui", "plume") if Jeu.fait("plume") else "", o.get("texte", "C'est fermé.") if Jeu.pigment("jaune") or not o.has("gris") else o["gris"]]])
 
 class Passage extends Node3D:                 # une zone qui mène ailleurs dès qu'on y marche
 	var monde

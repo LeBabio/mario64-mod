@@ -24,12 +24,12 @@ func ecrire(chemin: String, d: Array) -> void:
 	print(chemin.get_file(), " : ", d.size(), " maillages")
 
 func _init() -> void:
-	for n in ["bourg", "galerie", "clocher", "jardin", "vallee", "collines", "mine", "fete", "coulisses", "reve"].filter(func(x): return FileAccess.file_exists("res://assets/niveaux/%s.bin" % x) and (OS.get_cmdline_user_args().is_empty() or OS.get_cmdline_user_args().has(x))):
+	for n in ["bourg", "galerie", "clocher", "jardin", "vallee", "collines", "mine", "fete", "coulisses", "reve", "livre", "maison_boulangerie", "maison_enfants", "maison_pecheur", "maison_tailleur", "maison_biblio", "maison_envers"].filter(func(x): return FileAccess.file_exists("res://assets/niveaux/%s.bin" % x) and (OS.get_cmdline_user_args().is_empty() or OS.get_cmdline_user_args().has(x))):
 		var infos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
 		var o := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % n).decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
 		var l := []
 		for b in infos["batis"]:
-			for s in b["surfaces"]: l.append(allege(Corps.tableaux_bati(s, o)) if s["tex"] not in ["eau"] else {})
+			for s in b["surfaces"]: l.append(allege(Corps.tableaux_bati(s, o)) if s["tex"] not in ["eau"] and not infos.get("poupee", false) else {})
 		ecrire("res://assets/niveaux/%s_lods.bin" % n, l)
 	if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has("persos"): quit(); return
 	for f in DirAccess.get_files_at("res://assets/persos"):

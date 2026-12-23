@@ -346,6 +346,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 		Jeu.son(niveau.pas_sous(global_position) if niveau else "pas", randf_range(0.9, 1.1), 0.6)
 	_monter_marche(dt)
 	_avance(avant() * v + Vector3(0, -2.0, 0))
+	if _toile(): return
 	if is_on_wall():
 		var n := get_wall_normal()
 		var face := -n.dot(avant())
@@ -624,10 +625,24 @@ func rebondir(force: float) -> void:
 func _pres_du_sol() -> bool:
 	return not _rayon(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.45).is_empty()
 
+# une toile tendue (les stores des boutiques) : dès qu'on pose le pied dessus, elle nous renvoie
+func _toile() -> bool:
+	if _tenu("bas") or not is_on_floor(): return false
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i).get_collider()
+		if c == null or not c.has_meta("rebond"): continue
+		var dehors: Vector3 = c.global_basis.z                 # un peu vers la rue, pour passer la gouttière
+		rebondir(float(c.get_meta("rebond")) * (1.12 if _tenu("saut") else 1.0))
+		vh = vh - dehors * vh.dot(dehors) + dehors * maxf(2.6, vh.dot(dehors))
+		Jeu.son("boing", 1.0, 0.7)
+		return true
+	return false
+
 func _atterrit() -> void:
 	if vy < -5.0 and not _tenu("bas") and niveau and niveau.trace.ici(global_position) == "vert":
 		rebondir(REBOND_VERT_HAUT if _tenu("saut") else REBOND_VERT)
 		return
+	if _toile(): return
 	var dure := vy < -17.0
 	v = maxf(0.0, vh.dot(avant()))
 	if figure in ["arriere", "cote", "triple", "long", "haut"]: rang = 0

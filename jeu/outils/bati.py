@@ -147,17 +147,37 @@ def une_fois(f):
     return g
 
 
+STORE = 3.08                # la hauteur des stores, au ras du mur (la toile tendue fait rebondir : voir l'objet « store »)
+PERRON = 0.34               # les portes sont surélevées : deux marches rondes y mènent
+
+
 @une_fois
-def porte(l=1.25, h=2.15, bois="8a5233", cadre="e9dcc3"):
-    out, inn = arche(l + 0.36, h + 0.18, -0.3, 0.14), arche(l, h, -0.6, 0.6)
-    fc = lambda p: smax(out(p), -inn(p), 0.04)
-    P = [Piece("uni", cadre, *fin(fc, (-1.1, -0.05, -0.35), (1.1, h + 0.4, 0.25), 0.045, 1000)),
-         Piece("bois", bois, *fin(arche(l + 0.04, h + 0.02, -0.25, 0.02), (-0.9, -0.05, -0.3), (0.9, h + 0.2, 0.1), 0.05, 260))]
-    P.append(Piece("uni", "e6b23c", *fin(boule((l / 2 - 0.2, h * 0.47, 0.07), 0.065), (0.2, 0.7, -0.05), (0.7, 1.4, 0.2), 0.02, 120)))
-    fer = unir(boite((-0.12, h * 0.25, 0.03), (0.42, 0.04, 0.025), 0.02), boite((-0.12, h * 0.68, 0.03), (0.42, 0.04, 0.025), 0.02))
-    P.append(Piece("uni", "5b4334", *fin(fer, (-0.7, 0.3, -0.04), (0.5, h, 0.1), 0.025, 200)))
-    P.append(Piece("pierre", "cfc4b2", *fin(boite((0, 0.02, 0.38), (l * 0.75, 0.10, 0.42), 0.07), (-1.3, -0.15, -0.1), (1.3, 0.2, 0.9), 0.05, 240)))
+def porte(l=1.25, h=2.15, bois="4f8f86", cadre="f6ead0"):
+    """Une porte ronde, peinte de la couleur des volets, bien en avant du mur, avec son encadrement et ses deux marches. Le seuil est à y = 0."""
+    out, inn = arche(l + 0.44, h + 0.22, -0.3, 0.24), arche(l, h, -0.6, 0.6)
+    fc = lambda p: smax(out(p), -inn(p), 0.05)
+    P = [Piece("uni", cadre, *fin(fc, (-1.1, -0.05, -0.35), (1.1, h + 0.45, 0.35), 0.045, 1000))]
+    feuille = arche(l + 0.04, h + 0.02, -0.25, 0.12)
+    ronde = lambda p: np.hypot(p[:, 0], p[:, 1] - h * 0.70)
+    rain = lambda p: np.min([np.abs(p[:, 0] - x) for x in (-l * 0.30, -l * 0.10, l * 0.10, l * 0.30)], axis=0)
+    fl = lambda p: smax(smax(feuille(p), 0.035 - np.maximum(rain(p), 0.10 - p[:, 2]), 0.02), 0.27 - ronde(p), 0.02)
+    P.append(Piece("uni", bois, *fin(fl, (-0.9, -0.05, -0.3), (0.9, h + 0.2, 0.2), 0.032, 1500)))
+    P.append(Piece("uni", _fonce(bois, 0.62), *fin(lambda p: smax(feuille(p) + 0.05, 0.25 - ronde(p), 0.02), (-0.9, -0.05, -0.3), (0.9, h + 0.2, 0.15), 0.05, 260)))
+    P.append(Piece("verre", "ffd98a", *fin(lambda p: np.maximum(ronde(p) - 0.27, np.abs(p[:, 2] - 0.05) - 0.03), (-0.35, h * 0.7 - 0.35, -0.05), (0.35, h * 0.7 + 0.35, 0.12), 0.035, 140)))
+    P.append(Piece("uni", cadre, *fin(lambda p: np.minimum(np.maximum(np.abs(ronde(p) - 0.28) - 0.035, np.abs(p[:, 2] - 0.12) - 0.05),
+                                                          np.maximum(np.maximum(np.minimum(np.abs(p[:, 0]), np.abs(p[:, 1] - h * 0.70)) - 0.022, ronde(p) - 0.28), np.abs(p[:, 2] - 0.10) - 0.03)), (-0.4, h * 0.7 - 0.4, 0.0), (0.4, h * 0.7 + 0.4, 0.22), 0.028, 420)))
+    P.append(Piece("uni", "e6b23c", *fin(boule((l / 2 - 0.2, h * 0.43, 0.20), 0.075), (0.2, 0.6, 0.05), (0.7, 1.3, 0.35), 0.025, 140)))
+    P.append(Piece("pierre", "e6dcc8", *fin(lambda p: marches(p), (-1.7, -PERRON - 0.3, -0.3), (1.7, 0.12, 1.75), 0.05, 700)))
     return P
+
+
+def marches(p, z=0.0):
+    """Le perron : deux demi-lunes de pierre (le seuil est à y = 0)."""
+    d = []
+    for (r, y0) in ((0.98, 0.0), (1.42, -PERRON / 2)):
+        q = np.hypot(p[:, 0], np.maximum(p[:, 2] - z, 0.0) * 1.05) - r
+        d.append(smax(np.maximum(q, p[:, 1] - y0), np.maximum(-PERRON - 0.25 - p[:, 1], z - 0.25 - p[:, 2]), 0.05))
+    return np.minimum(*d)
 
 
 @une_fois
@@ -249,7 +269,9 @@ def maison(a=2.8, b=2.5, h=3.0, toit="pignon", ht=3.0, mur="f2d9a0", tuile="d969
     v, n, t = maille(ft, (-A - 0.2, h - 0.8, -B - 0.2), (A + 0.2, h + ht + 0.8, B + 0.2), 0.10, 2000)
     P.append(Piece("tuile", tuile, v, n, t, T.uv(v)))
     # le pied du mur, en pierre
-    pied = murs(a + 0.10, b + 0.10, 0.62, r + 0.08, 0.0, None, -0.85)
+    px = a * 0.48 if boutique else porte_x
+    pied0 = murs(a + 0.10, b + 0.10, 0.62, r + 0.08, 0.0, None, -0.85)
+    pied = lambda p: smax(pied0(p), -np.maximum(np.maximum(np.abs(p[:, 0] - px) - 0.80, -p[:, 2]), PERRON - 0.4 - p[:, 1]), 0.03)      # (la pierre s'arrête de chaque côté de la porte)
     P.append(Piece("pierre", "c9bda9", *maille(pied, (-A, -0.9, -B), (A, 0.8, B), 0.09, 420)))
     if not rond and toit == "pignon":                                    # la planche de rive et le faîte
         ys = lambda x: T.dessus(np.array([[x, 0, 0]]))[0]
@@ -279,15 +301,15 @@ def maison(a=2.8, b=2.5, h=3.0, toit="pignon", ht=3.0, mur="f2d9a0", tuile="d969
             P.append(k.place(q, ry(90 * cote)))
     F = lambda **k: fenetre(volet=volet, teinte_fleur=fleur, **k)
     if boutique:
-        pose(porte(bois=bois), a * 0.48, 0, 0)
+        pose(porte(bois=volet), px, PERRON, 0)
         pose(fenetre(l=1.9, h=1.7, volets=False, teinte_fleur=fleur), -a * 0.36, 0.75, 0)
-        pose(store(l=round(a * 1.72, 2), prof=1.45, c1=boutique), 0, 2.98, 0)
+        pose(store(l=round(a * 1.72, 2), prof=1.75, c1=boutique), 0, STORE, 0)
     else:
-        pose(porte(bois=bois), porte_x, 0, 0)
+        pose(porte(bois=volet), px, PERRON, 0)
         if a > 2.3 and not rond:
             for x in (-a * 0.60, a * 0.60) if abs(porte_x) < 0.1 else (-np.sign(porte_x) * a * 0.42,):
                 pose(F(volets=False), x, 0.95, 0)
-        pose(lampe(), porte_x + 0.98, 1.95, 0)
+        pose(lampe(), porte_x + 1.05, 2.15, 0)
     cotes = [1, 2, 3] if rond else [1, 3, 2]
     for c in cotes:
         L = b if c % 2 else a
@@ -342,17 +364,26 @@ def maison(a=2.8, b=2.5, h=3.0, toit="pignon", ht=3.0, mur="f2d9a0", tuile="d969
         for k in lierre(min(h - 0.2, 3.2), int(g.integers(1, 4))):
             P.append(k.place((a * 0.93, 0, b * 0.78), ry(48)))
     ch = boite((chem[0], T.dessus(np.array([[chem[0], 0, chem[1]]]))[0] + 0.85, chem[1]), (0.37, 1.35, 0.37), 0.08) if chem else None
-    plein = lambda p: np.min([q(p) for q in (m, ft, pied) + ((ch,) if ch else ()) + ((luc,) if luc else ())], axis=0)
+    zpas = zmur(px, PERRON + 0.6)
+    plein = lambda p: np.min([q(p) for q in (m, ft, pied, lambda p: marches(p - V(px, PERRON, 0), zpas)) + ((ch,) if ch else ()) + ((luc,) if luc else ())], axis=0)
     solides = [maille(plein, (-A - 0.2, -0.9, -B - 0.2), (A + 0.2, h + ht + 2.4, B + 0.2), 0.16, 1800)]
-    if boutique:
-        lg = round(a * 1.72, 2)
-        zz = zmur(0, 3.58)
-
-        def fs(p):
-            u = np.clip((p[:, 2] - zz) / 1.45, 0, 1)
-            return np.maximum(np.maximum(np.abs(p[:, 1] - (2.98 - 0.55 * u - 0.36 * u * (1 - u))) * 0.85 - 0.09, np.abs(p[:, 0]) - lg / 2), np.maximum(zz - 0.3 - p[:, 2], p[:, 2] - zz - 1.5))
-        solides.append(maille(fs, (-lg / 2 - 0.2, 1.9, zz - 0.4), (lg / 2 + 0.2, 3.3, zz + 1.7), 0.09, 260))
     return P, solides
+
+
+def devanture(a=2.8, b=2.5, h=3.0, toit="pignon", ht=3.0, etages=1, boutique=None, arrondi=0.95, graine=0, porte_x=0.0, **_):
+    """Où sont la porte et le store d'une maison (mêmes nombres que « maison »)."""
+    rond = toit == "cone"
+    T = Toit(toit, a, b, h, ht, 0.62 if etages > 1 else 0.72, 1.35 if rond else 1.18)
+    m = murs(a, b, h, min(a, b) if rond else arrondi, 0.05, T, -0.8)
+
+    def z(x, y):
+        lo, hi = 0.0, 8.0
+        for _ in range(30):
+            c = (lo + hi) / 2
+            lo, hi = (c, hi) if m(V(x, y, c)[None])[0] < 0 else (lo, c)
+        return lo
+    px = a * 0.48 if boutique else porte_x
+    return dict(px=px, zp=z(px, PERRON + 0.6), zs=z(0, STORE + 0.6), ls=round(a * 1.72, 2))
 
 
 def _fonce(c, k):
