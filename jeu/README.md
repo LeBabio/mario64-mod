@@ -26,7 +26,9 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 12. **Le Livre animé** (début du chapitre 5) : dans la Galerie, le premier livre de Garance attend sur un pupitre. Chaque page se couche et son décor en carton se dresse : la forêt à étage, la mer et
     la baleine qui boude, le grand coloriage, la roue des saisons, le dragon à l'écharpe, puis une ville toute blanche dont le nom manque. Huit cocottes à attraper, à pas de loup.
 
-79 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 7 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, et 2 dans chacun des trois tableaux cachés. Chaque éclat repeint son coin ; chaque
+**Fusain, le rival**, a sa propre histoire, en trois rencontres : une course sur les toits du bourg, un duel de pinceaux au-dessus du gouffre de la Mine, une poursuite d'ombres dans les Coulisses.
+
+80 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, et 2 dans chacun des trois tableaux cachés. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 

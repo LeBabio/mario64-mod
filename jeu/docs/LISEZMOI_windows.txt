@@ -58,7 +58,10 @@ LE GRAND PAYS (nouveau)
 FUSAIN (nouveau)
 - Quand la porte du nord s'ouvre, un garnement tout noir attend sur la place du bourg. Il dessine des planches entre les toits :
   suis-le avant qu'elles s'effacent. Si tu tombes, reparle-lui.
-- Pour y aller tout de suite : F2, Histoire, "Fusain, le rival, attend au bourg".
+- Deuxieme rencontre : un duel de pinceaux a la Mine, quand le rouge est trouve. Le plus de paves colories gagne.
+- Troisieme rencontre : une poursuite d'ombres dans les Coulisses, quand le violet est trouve. Accroupi (tenir) pour se coucher dans son ombre.
+- Pour y aller tout de suite : F2, Histoire, "Fusain, le rival, attend au bourg", "Fusain, le duel au-dessus du gouffre",
+  "Fusain, la poursuite dans les Coulisses".
 
 LA LOUPE ET LES TABLEAUX CACHES
 - Safran, devant la Galerie, prete sa loupe. V (clic du stick droit) : ce qui est cache brille. R (RB) : viser.

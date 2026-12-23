@@ -328,6 +328,7 @@ func _physics_process(dt: float) -> void:
 	_tampon = TAMPON if _appui("saut") else maxf(0.0, _tampon - dt)
 	_mur_t = maxf(0.0, _mur_t - dt)
 	_raide = maxf(0.0, _raide - dt)
+	ebloui = maxf(0.0, ebloui - dt)
 	_passe = maxf(0.0, _passe - dt)
 	if Jeu.triche["vol"] and controle: _vole_libre(dt); return
 	collision_mask = 17 if etat == E.OMBRE or _passe > 0.0 else 25
@@ -431,6 +432,9 @@ func _sol(dt: float, dir: Vector3) -> void:
 			_saute([SAUT_1, SAUT_2, SAUT_3][rang - 1] + v * BONUS_COURSE, avant() * v, ["saut", "double", "triple"][rang - 1], true)
 			Jeu.son(["saut", "saut2", "saut3"][rang - 1])
 		return
+	if Poursuite.en_cours and _tenu("bas") and ombre_possible():      # pendant la poursuite, il s'aplatit en pleine course
+		_ombre_debut()
+		return
 	if _appui("bas") or (_tenu("bas") and t > 0.1 and m < 0.1):
 		_va(E.BAS)
 		return
@@ -520,8 +524,13 @@ func _bas(dt: float, dir: Vector3) -> void:
 	elif not _tenu("bas"): _va(E.SOL)
 
 # --- le violet : accroupi, il se couche dans son ombre
+var ebloui := 0.0                       # un projecteur vient d'effacer son ombre
+func eblouit() -> void:
+	_va(E.SOL); v = 0.0; t_sol = 9.0; ebloui = 0.8
+	Jeu.son("gresille", 1.3, 0.7)
+	Formes.particules(get_parent(), global_position + Vector3.UP * 0.5, Color("ffe9a0"), 18, 4.0, 0.10)
 func ombre_possible() -> bool:
-	return Jeu.fait("nuit") and Jeu.partie["pigments"].has("violet") and (couleur == "violet" or niveau and niveau.trace.ici(global_position) == "violet")
+	return ebloui <= 0.0 and Jeu.fait("nuit") and Jeu.partie["pigments"].has("violet") and (couleur == "violet" or niveau and niveau.trace.ici(global_position) == "violet")
 
 func _ombre_debut() -> void:
 	_va(E.OMBRE)
@@ -554,7 +563,7 @@ func debout_possible() -> bool:
 
 func _ombre(dt: float, dir: Vector3) -> void:
 	if dir.length() > 0.05: cap = rotate_toward(cap, atan2(dir.x, dir.z), 14.0 * dt)
-	v = move_toward(v, minf(1.0, dir.length()) * OMBRE_V, 42.0 * dt)
+	v = move_toward(v, minf(1.0, dir.length()) * OMBRE_V * (Poursuite.en_cours.glisse(global_position) if Poursuite.en_cours else 1.0), 42.0 * dt)
 	if t > 0.12 and (_tampon > 0.0 or not _tenu("bas")) and debout_possible():
 		if _tampon > 0.0:                                   # il jaillit
 			rang = 0

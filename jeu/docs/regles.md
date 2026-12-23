@@ -65,6 +65,13 @@ Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et o
 - Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), le triple saut (bleu), planer (rouge). Au début, Ocre ne saute ni loin ni haut.
 - Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché). le **couteau à palette** (la petite, à la fin du Rêve). À venir : l'éponge, le pochoir, le compas.
 
+## Fusain, le rival
+- **La course** (bourg, porte du nord ouverte) : suivre ses planches avant qu'elles s'effacent.
+- **Le duel** (Mine, après le rouge) : 91 pavés, 40 secondes, deux manches gagnantes. Peindre un pavé le prend ; en faire le tour remplit l'intérieur ; un coup de pinceau l'étourdit et éclabousse.
+  Il ralentit un peu à chaque duel perdu. On y gagne son bâton (un pinceau).
+- **La poursuite** (Coulisses, après le violet) : trois tronçons, à suivre couché dans son ombre. Un projecteur efface l'ombre (la sienne aussi : il attend) ; un rideau se passe par-dessous ;
+  sur sa trace de charbon, on glisse plus vite. Trop loin, on reprend au tronçon. Au bout, un éclat.
+
 ## Les ennemis
 Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
 - La **tache** (un brouillon vexé) court vers Ocre. Un coup de pinceau, un saut dessus ou une attaque au sol, et elle éclate en couleur.

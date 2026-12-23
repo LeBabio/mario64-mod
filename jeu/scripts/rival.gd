@@ -49,8 +49,12 @@ func _ready() -> void:
 	modele.pinceau = Corps.new("fusain_baton", true)
 	modele.rival = true
 	add_child(modele)
+	joues()
 	modele.scale = Vector3.ONE * TAILLE
 
+func joues() -> void:                # celles qu'Ocre lui a peintes, ou pas
+	var c := int(Jeu.partie["choix"].get("fusain", 2))
+	if Jeu.fait("fusain3") and c < 2: modele.peau.mine("rose", [Color("ff7f86"), Color("ff9a3c")][c]); modele.peau.mine("joues", 1.0)
 func va(e: int, f := "") -> void:
 	etat = e; t = 0.0
 	if f != "": figure = f

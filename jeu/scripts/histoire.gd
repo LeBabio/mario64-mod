@@ -4,7 +4,7 @@ extends Node
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
 	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
-const TOTAL := 79                   # les éclats de tout le jeu
+const TOTAL := 80                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -681,6 +681,120 @@ func fusain_duel_gagne(f: Duel) -> void:
 	monde.cam.derriere()
 	Jeu.sauver()
 	if h.modele.tenue > 0.0: monde.ui.nouveau("Un pinceau pour la collection", "Le bâton de Fusain", "Pour en changer : le carnet, page Affaires", Pinceaux.TOUS["fusain"]["quoi"])
+
+# --- la troisième rencontre : la poursuite d'ombres, dans les Coulisses
+func fusain_ombre(f: Poursuite) -> void:
+	_debut()
+	Jeu.son("parle", 0.8)
+	var p := f.global_position; var d := (h.global_position - p) * Vector3(1, 0, 1)
+	d = d.normalized() if d.length() > 0.1 else Vector3.BACK
+	plan(p + d * 3.4 - d.cross(Vector3.UP) * 2.2 + Vector3(0, 1.7, 0), p + d * 0.6 + Vector3(0, 1.05, 0))
+	if not Jeu.fait("poursuite_parle"):
+		await dit([["fusain", "Tu as du violet, maintenant. La couleur des ombres."], ["plume", "Il sait se coucher dans la sienne ! Presque aussi bien que toi !"],
+			["fusain", "Moi, je ne me couche pas dedans. Je me suis levé, un jour, c'est tout."], ["plume", "Et qu'est-ce que tu fais là, dans le noir ?"],
+			["fusain", "Il y a un endroit que je ne montre à personne. ...Si tu me suis jusqu'au bout, tu le verras. Si une lumière t'attrape, tant pis pour toi."]])
+		Jeu.faire("poursuite_parle")
+	else: await dit([["fusain", ["Tu reviens. Tu veux vraiment voir ?", "Les lumières tournent toujours pareil. Regarde-les, avant.", "Ma trace glisse. Reste dessus."][f.ratees % 3]]])
+	var loin := f.k > 0
+	var r: int = await monde.ui.choix("fusain", "Tu me suis ?", ["Je te suis !", "On reprend où on en était", "Plus tard"] if loin else ["Je te suis !", "Plus tard"])
+	if r == (2 if loin else 1):
+		await dit([["fusain", "Ça attendra. Ça a l'habitude."]])
+		_fin(); return
+	_fin()
+	if r == 0: f.ratees = 0
+	f.commence(f.k if r == 1 else 0)
+	Jeu.message.emit("Suis l'ombre de Fusain ! %s (tenir) : se coucher dans la tienne" % Jeu.touche("bas"), 3.6)
+
+func fusain_ombre_perdue(f: Poursuite) -> void:       # trop loin : il attend, on repart du dernier point de passage
+	_debut()
+	Jeu.son("parle", 0.8)
+	await dit([["fusain", ["Tu marches. Les ombres, ça ne marche pas : ça glisse.", "La lumière, attends qu'elle passe. Moi, j'attends aussi.", "Reste sur ma trace. Le charbon, ça glisse.", "Bon. Je vais ralentir un peu. Ne le dis à personne."][mini(f.ratees - 1, 3)]]])
+	var r: int = await monde.ui.choix("fusain", "On arrête là ?", ["Encore !", "J'arrête"])
+	await monde.ui.rideau(1.0, 0.4)
+	_fin()
+	if r == 0: f.commence(f.k)
+	else: f.arrete()
+	monde.cam.derriere()
+	await monde.ui.rideau(0.0, 0.4)
+
+func fusain_loge(f: Poursuite) -> void:                # au bout, il y a la loge de Garance, et une feuille
+	_debut()
+	h.vh = Vector3.ZERO; h.v = 0.0
+	await monde.ui.rideau(1.0, 0.3)
+	f.range_tout()
+	var c := Vector3(-35.0, 0, 2.0)
+	var pf := c + Vector3(0.13, 0, -1.17); var po := c + Vector3(-0.7, 0, 0.88); var pe := c + Vector3(-1.9, 0, -1.5)      # lui, Ocre, la feuille
+	f.global_position = pf; f.cap = atan2(pe.x - pf.x, pe.z - pf.z); f.regarde = false; f._avant = Vector3.INF
+	h.placer(po + Vector3.UP * 0.08, atan2(pe.x - po.x, pe.z - po.z))
+	var d := (po - pf).normalized(); var l := d.cross(Vector3.DOWN)                                                         # de lui vers Ocre, et de côté
+	var large := func(): plan((pf + po) * 0.5 + l * 3.1 + Vector3(0, 1.55, 0), (pf + po) * 0.5 + Vector3(0, 0.62, 0))
+	var visage := func(x: float): plan(pf + d * x + l * x * 0.42 + Vector3(0, 1.25, 0), pf + Vector3(0, 0.98 - x * 0.16, 0))
+	var fe := Poursuite.Feuille.new()
+	monde.lieu.add_child(fe)
+	fe.global_position = pe; fe.rotation.y = atan2(1.9, 1.8)
+	plan(c + Vector3(3.3, 2.0, 1.2), c + Vector3(-1.1, 0.55, -0.7))
+	await monde.ui.rideau(0.0, 0.4)
+	await attend(0.6)
+	await dit([["plume", "Mais... c'est la loge de Garance ! C'est là que tu vas, toutes les nuits ?"], ["fusain", "Chut. Regarde. C'est tout."]])
+	var n := fe.global_transform.basis.z.normalized()
+	var feuille := func(): plan(pe + n * 2.25 + Vector3(0, 1.25, 0), pe + Vector3(0, 1.0, 0))
+	feuille.call()
+	await attend(0.8)
+	await dit([["plume", "Oh. C'est toi, sur la feuille !"], ["plume", "Il y a un mot, en bas, de son écriture. « Fusain. À finir. Lui faire des joues. »"]])
+	f.regarde = true
+	visage.call(1.75)
+	await dit([["fusain", "Elle a dit « plus tard ». Alors j'ai attendu."], ["fusain", "Au bout d'un moment, j'ai dit que la couleur, c'était sale. C'est plus facile à dire que « j'attends »."],
+		["plume", "..."], ["plume", "Ocre a un pinceau, tu sais."], ["fusain", "Je sais. Pourquoi tu crois que je cours toujours devant lui, et jamais trop loin ?"]])
+	var r: int = await monde.ui.choix("fusain", "Alors ? Tu sais faire des joues ?", ["Des joues roses", "Des joues orange", "Tu es fini comme ça"])
+	Jeu.partie["choix"]["fusain"] = r
+	Jeu.faire("fusain3")
+	large.call()
+	h.cap = atan2(pf.x - po.x, pf.z - po.z)
+	h.modele.tenue = 2.0; h.modele.geste = "peint"
+	await attend(0.9)
+	h.modele.geste = ""
+	Jeu.son("splotch", 1.3, 0.6)
+	if r < 2:
+		f.joues()
+		Formes.particules(monde.lieu, f.global_position + Vector3.UP * 1.1, [Color("ff7f86"), Color("ff9a3c")][r], 26, 3.0, 0.10)
+		visage.call(1.25)
+		await attend(0.8)
+		await dit([["fusain", "..."], ["fusain", "Ça chauffe."], ["plume", ["Elles sont roses ! Roses comme quand on a couru !", "Elles sont orange ! On dirait deux petits soleils !"][r]], ["fusain", "C'est comme ça tout le temps, vous ? Et vous arrivez à dormir ?"]])
+	else:
+		fe.fini()
+		feuille.call()
+		await attend(1.0)
+		await dit([["plume", "Ocre a barré « À finir ». Il a écrit : « Fini. »"]])
+		visage.call(1.25)
+		await dit([["fusain", "Fini."], ["fusain", "Je n'avais pas pensé que c'était permis."], ["plume", "Il pleure ? Ça fait des traits plus foncés. C'est joli."]])
+	large.call()
+	await dit([["fusain", "Tiens. C'était coincé derrière la feuille. Je le gardais pour le jour où elle reviendrait."], ["fusain", "C'est toi qui es venu."]])
+	for e in get_tree().get_nodes_in_group("eclats"): if e.condition == "fusain3": e.global_position = c + Vector3(2.6, 1.4, 1.7); e.reset_physics_interpolation()
+	Jeu.son("cadeau")
+	await dit([["fusain", "Je passerai peut-être au bourg. Ne remplis pas tout d'ici là."]])
+	f.disparait()
+	await attend(0.9)
+	_fin()
+	monde.cam.derriere()
+	Jeu.sauver()
+
+func fusain_ami(f: Rival) -> void:                    # au bourg, après
+	_debut()
+	Jeu.son("parle", 0.8)
+	var p := f.global_position; var d := ((h.global_position - p) * Vector3(1, 0, 1)).normalized()
+	plan(p + d * 3.2 + d.cross(Vector3.UP) * 1.8 + Vector3(0, 1.6, 0), p + d * 0.4 + Vector3(0, 1.0, 0))
+	var c := int(Jeu.partie["choix"].get("fusain", 2))
+	if not Jeu.fait("fusain_ami"):
+		Jeu.faire("fusain_ami")
+		await dit([["fusain", "Je passais."], ["plume", "Tu es là depuis ce matin. Miel t'a vu."], ["fusain", "...Je passais lentement."],
+			["fusain", ["Mimosa a dit que ça m'allait bien. Le rose. Je n'ai rien demandé.", "Les gens me disent bonjour. À cause des joues, je crois. L'orange, ça se voit de loin.", "Un petit pantin m'a demandé où étaient mes couleurs. J'ai dit : « Je suis fini. » Il a dit : « Ah, d'accord. »"][c]]])
+	else:
+		var l: Array = [["fusain", "Tes traits sont plus droits qu'avant. Un peu."], ["fusain", ["Quand je suis près de la forge, on ne voit plus la différence. Tout le monde est rose.", "Le soir, l'orange, c'est la couleur de tout. Je me fonds.", "Le noir, ça va avec tout. Lilas me l'a dit. Elle voulait que je lui vende l'idée."][c]],
+			["fusain", "Si tu retrouves Garance... dis-lui que la feuille, ce n'est plus la peine. C'est fait."], ["fusain", "J'ai refait le tour des toits. Tout seul, c'est moins bien."]]
+		await dit([l[_fusain_mot % l.size()]]); _fusain_mot += 1
+	_fin()
+	monde.cam.derriere()
+var _fusain_mot := 0
 
 # ------------------------------------------------------------------ le vert
 func arrivee_collines() -> void:

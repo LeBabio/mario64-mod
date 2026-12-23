@@ -2161,6 +2161,7 @@ func demo(partie: String) -> void:
 		"o3": await demo_stylo()
 		"o4": await demo_pinceaux()
 		"o5": await demo_duel()
+		"o6": await demo_ombre()
 		"1":                                          # la veille, puis la Nuit Blanche
 			Jeu.partie = Jeu.VIDE.duplicate(true)
 			monde.charger("jardin")
@@ -2279,6 +2280,21 @@ func demo_seches() -> void:                             # trois gouttes sèches 
 				var l := get_tree().get_nodes_in_group("perles_libres")
 				if l.size(): await cours(l[0].global_position, 90, 0.4)
 			va(Vector3.ZERO); await images(40)
+func demo_ombre() -> void:                              # Fusain dans les Coulisses : les ombres, la lumière, les rideaux
+	var f := await _poursuite(); Jeu.vite = false
+	for x in ["poursuite_parle", "poursuite_lumiere", "vu_perle", "ici_coulisses"]: Jeu.partie["etapes"][x] = 1
+	await pret_a_filmer()
+	dit_en_bas("Fusain, dans les Coulisses : il se couche dans son ombre, et il file.")
+	f.commence(0); await images(60)
+	await _suit_ombre(f, 210)
+	dit_en_bas("La lumière efface les ombres : on attend qu'elle passe.")
+	await _suit_ombre(f, 330)
+	f.commence(1); await images(50)
+	dit_en_bas("Les rideaux, on passe dessous. Et sur sa trace de charbon, on glisse plus vite.")
+	await _suit_ombre(f, 480)
+	Input.action_release("bas")
+	dit_en_bas("Où est-ce qu'il va comme ça ? À toi de le suivre jusqu'au bout.")
+	await images(110)
 func demo_duel() -> void:                               # Fusain dans la Mine : l'arène, une boucle, un coup de pinceau, la fin
 	etat("rouge"); for x in ["fusain1", "duel_vu", "duel_parle", "duel_aide", "ici_mine"]: Jeu.partie["etapes"][x] = 1
 	monde.charger("mine"); await pret_a_filmer(); sans_ennemis()
@@ -2866,6 +2882,20 @@ func captures(args: Array) -> void:
 			await lieu("livre", "livre3"); sans_ennemis()
 			for i in 5: Jeu.faire("case_livre_%d" % i)
 			monde.charger("livre"); await images(8); sans_ennemis(); _oeil(Vector3(-15, 13, -76), Vector3(1, 3.5, -93)); await images(6),
+		"ombre_a": func(): var f := await _poursuite(); await pose(f.place + Vector3(-1.0, 0.3, 2.2), PI); monde.histoire.fusain_ombre(f); await images(70),
+		"ombre_b": func(): var f := await _poursuite(); f.commence(0); await images(90); await _suit_ombre(f, 130),
+		"ombre_c": func(): var f := await _poursuite(); f.commence(0); await images(60); await _suit_ombre(f, 330),
+		"ombre_d": func(): var f := await _poursuite(); f.commence(1); await images(60); await _suit_ombre(f, 200),
+		"ombre_e": func(): var f := await _poursuite(); f.commence(1); await images(60); await _suit_ombre(f, 480),
+		"ombre_f": func(): var f := await _poursuite(); f.commence(2); await images(60); await _suit_ombre(f, 240),
+		"ombre_g": func(): await _loge_vue(0, 1),
+		"ombre_h": func(): await _loge_vue(0, 2),
+		"ombre_i": func(): await _loge_vue(0, 3),
+		"ombre_j": func(): await _loge_vue(1, 4),
+		"ombre_n": func(): var f := await _poursuite(); f.commence(1); await images(60); await _suit_ombre(f, 330),
+		"ombre_k": func(): await _loge_vue(2, 4),
+		"ombre_l": func(): await _ami_vue(0),
+		"ombre_m": func(): await _ami_vue(2),
 		"duel_a": func(): var f := await _duel_vue(false); await pose(f.place + Vector3(0.4, 0.3, 2.2), PI); monde.histoire.fusain_duel(f); await images(70),
 		"duel_b": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 500),
 		"duel_c": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 330); Input.action_release("peindre"); f.bond = 0.0; f._bondit(); await images(26),
@@ -4092,3 +4122,114 @@ func demo_l5() -> void:
 	await suit_mobiles("", chemin("dragon"), an); await tape("saut", 8); await images(200)
 	await _tourne(6, Vector3(0, 0, 0.9)); await images(20)
 	_place(Vector3(64, 0.3, -112), PI, 0.2, 0.05); await images(130)
+
+# ---------------------------------------------------------------- la poursuite d'ombres
+func _poursuite() -> Poursuite:
+	await lieu("coulisses", "ombre")
+	if not Jeu.partie["pigments"].has("violet"): Jeu.partie["pigments"].append("violet")
+	for x in ["coulisses", "ombre_vue", "fusain1", "fusain2", "poursuite_vue"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("coulisses"); await images(8); sans_ennemis()
+	var l := get_tree().get_nodes_in_group("rival").filter(func(x): return x is Poursuite)
+	return l[0] if l.size() else null
+# un joueur soigneux : il garde l'ombre, suit la trace, et attend au bord de la lumière
+func _suit_ombre(f: Poursuite, maxi: int, attentif := true) -> void:
+	Input.action_press("bas")
+	var pris := 0
+	for i in maxi:
+		if f.mode in ["souffle", "bout", "fini"] or monde.histoire.scene: break
+		var u := f.ligne.get_closest_offset(h.global_position)
+		var p := f.ligne.sample_baked(u + 1.6)
+		var avant_ := h.etat
+		if attentif and f.eclaire(p, 0.25) and not f.eclaire(h.global_position, 0.1): va(Vector3.ZERO)
+		else: vers(p)
+		await images(1)
+		if avant_ == Heros.E.OMBRE and h.etat != Heros.E.OMBRE: pris += 1
+	va(Vector3.ZERO)
+	_pris = pris
+var _pris := 0
+func g_poursuite() -> void:
+	await lieu("coulisses", "ombre"); sans_ennemis()
+	verifie("avant le duel, Fusain n'est pas là", get_tree().get_nodes_in_group("rival").is_empty())
+	var f := await _poursuite()
+	verifie("après le duel, il attend dans les Coulisses", f != null and f.mode == "attend")
+	if f == null: return
+	await pose(f.place + Vector3(-1.2, 0.3, 1.8), PI); await images(20)
+	Jeu.reponse = 1; await tape("parler"); await scene_finie()
+	verifie("on peut refuser", f.mode == "attend" and Jeu.fait("poursuite_parle"))
+	# le chemin est libre, d'un bout à l'autre, pour une ombre
+	for k in 3:
+		f.commence(k); await images(70)
+		var gene := []
+		var q := PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); b.radius = 0.28; q.shape = b; q.collision_mask = 1
+		var x := 0.0
+		while x < f.ligne.get_baked_length():
+			q.transform = Transform3D(Basis.IDENTITY, f.ligne.sample_baked(x) + Vector3.UP * 0.42)
+			var r := h.get_world_3d().direct_space_state.intersect_shape(q, 3).filter(func(y): return not (y["collider"] is Heros or y["collider"] is Rival))
+			if r.size(): gene.append([f.ligne.sample_baked(x).snapped(Vector3.ONE * 0.1), str(r[0]["collider"].name)])
+			var bas: Dictionary = h._rayon(f.ligne.sample_baked(x) + Vector3.UP, f.ligne.sample_baked(x) - Vector3.UP)
+			if bas.is_empty() or absf(bas.position.y) > 0.12: gene.append([f.ligne.sample_baked(x).snapped(Vector3.ONE * 0.1), "sol", bas.get("position", Vector3.INF).y])
+			x += 0.4
+		verifie("tronçon %d : %d m sans rien en travers" % [k, roundi(f.ligne.get_baked_length())], gene.is_empty(), gene.slice(0, 6))
+		var trop := []
+		for l in f.lampes: for m in f.lampes: if l != m and l.get_index() < m.get_index() and l.x[0].distance_to(m.x[0]) < 1.0: trop.append(l.x)
+		verifie("tronçon %d : %d projecteurs, %d rideaux" % [k, f.lampes.size(), f.rideaux.size()], f.lampes.size() >= 3 and f.rideaux.size() >= 1 and trop.is_empty())
+	f.arrete(); await images(4)
+	verifie("en arrêtant, tout se range", f.mode == "attend" and f.lampes.is_empty() and Poursuite.en_cours == null and f.global_position.distance_to(f.place) < 0.1)
+	# la lumière efface l'ombre
+	f.commence(0); await images(60)
+	var lu: Node3D = f.lampes[0]
+	await pose(lu.global_position + Vector3(0, 0.1, 5.0), PI); h.couleur = "violet"; Input.action_press("bas"); await images(20)
+	var ombre := h.etat == Heros.E.OMBRE
+	h.global_position = lu.global_position + Vector3.UP * 0.05; await images(3)
+	verifie("la lumière efface l'ombre d'Ocre", ombre and h.etat != Heros.E.OMBRE and h.ebloui > 0.0, [ombre, h.etat, h.ebloui])
+	Input.action_release("bas")
+	# trop loin : il attend, et on recommence
+	Jeu.reponse = 0; h.placer(Vector3(0, 0.3, 39), PI)
+	await attend(func(): return f.ratees == 1, 1500); await scene_finie()
+	verifie("trop loin, on reprend au même point", f.ratees == 1 and f.mode in ["plonge", "file"] and h.global_position.distance_to(f.ligne.sample_baked(0.0)) < 3.0, [f.ratees, f.mode, h.global_position])
+	# et on le suit jusqu'au bout
+	f.ratees = 0; f.commence(0)
+	for k in 3:
+		var t0 := Engine.get_physics_frames()
+		await _suit_ombre(f, 3600)
+		verifie("tronçon %d suivi" % k, f.mode in ["souffle", "bout", "fini"] or monde.histoire.scene, [f.mode, h.global_position, f.global_position, (Engine.get_physics_frames() - t0) / 60.0, "ébloui", _pris, "ratés", f.ratees])
+		if k == 2: break
+		Input.action_release("bas")
+		await cours(f.global_position, 200, 3.0)
+		await attend(func(): return f.k == k + 1, 500)
+	await cours(Vector3(-33.6, 0, 1.6), 200, 1.5) if not monde.histoire.scene else null
+	Input.action_release("bas"); va(Vector3.ZERO); Jeu.reponse = 0
+	await attend(func(): return monde.histoire.scene, 200); await scene_finie(3000)
+	verifie("la loge, la feuille, et des joues", Jeu.fait("fusain3") and int(Jeu.partie["choix"].get("fusain", -1)) == 0, Jeu.partie["choix"])
+	var e := get_tree().get_nodes_in_group("eclats").filter(func(y): return y.condition == "fusain3")
+	verifie("l'éclat est là", e.size() == 1 and e[0].visible)
+	if e.size(): await cours(e[0].global_position, 200, 0.4); await images(60); await attend(func(): return h.etat != Heros.E.FIGE, 900); await scene_finie()
+	verifie("et il est pris", Jeu.a("eclats", "coulisses", 7), h.global_position)
+	await lieu_garde("bourg")
+	var am := get_tree().get_nodes_in_group("rival").filter(func(y): return y is Poursuite.Ami)
+	verifie("Fusain passe au bourg", am.size() == 1)
+	if am.size():
+		await pose(am[0].global_position + Vector3(1.2, 0.4, 1.5), PI); await images(20)
+		for i in 3: await tape("parler"); await scene_finie()
+		verifie("on lui parle", Jeu.fait("fusain_ami") and monde.histoire._fusain_mot == 2, monde.histoire._fusain_mot)
+func lieu_garde(n: String) -> void: monde.charger(n); await images(8); sans_ennemis()
+
+# la scène de la loge, arrêtée à un moment : 1 l'arrivée, 2 la feuille, 3 ce qu'il raconte, 4 après la réponse
+func _loge_vue(rep: int, moment: int) -> void:
+	var f := await _poursuite()
+	Jeu.vite = false; Jeu.passe_dialogues = false
+	f.k = 2; f.mode = "fini"; f.global_position = Vector3(-33.6, 0, 1.2); h.placer(Vector3(-33.0, 0.1, 2.2), 0.0)
+	monde.histoire.fusain_loge(f)
+	for i in 2400:                                      # on fait défiler les répliques jusqu'au bon moment
+		await images(1)
+		if not monde.ui.boite.visible or i % 10 != 0: continue
+		var t: String = monde.ui.boite_texte.text
+		if [false, true, "joues. »" in t, "Je sais" in t, Jeu.fait("fusain3") and (t == "Fini." or "chauffe" in t)][moment]: break
+		if "Je sais" in t: Jeu.reponse = rep; Jeu.vite = true; Jeu.passe_dialogues = true; monde.ui._suite(); await images(12); Jeu.vite = false; Jeu.passe_dialogues = false; continue
+		monde.ui._suite()
+	await images(50)
+func _ami_vue(c: int) -> void:
+	await lieu("bourg", "tout"); for x in ["fusain1", "fusain2", "fusain3", "chapitre1", "porte_nord", "chapitre2", "chapitre3", "chapitre4", "bourg_sauve", "blanc_bourg", "fete"]: Jeu.partie["etapes"][x] = 1
+	Jeu.partie["eclats"]["bourg"] = [8]; Jeu.partie["choix"]["fusain"] = c; monde.charger("bourg"); await images(8); sans_ennemis()
+	var a: Node3D = get_tree().get_nodes_in_group("rival")[0]
+	await pose(a.global_position + Vector3(0.4, 0.3, 2.0), PI); monde.histoire.fusain_ami(a); await images(80)

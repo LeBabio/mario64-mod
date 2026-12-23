@@ -877,6 +877,7 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     ob("eclat", -4.0, 9.6, 1.4, id=7, nom="Cinq murs de papier", condition="bourg_sauve")
     ob("eclat", 12.0, -5.0, 1.4, id=8, nom="Suis-moi si tu peux", condition="fusain1")      # (en haut du parcours de Fusain ; ici, si on l'a laissé là-haut)
     ob("fusain", 12.0, -5.0, y=0.0, angle=200, si="porte_nord", sauf="fusain1")
+    ob("fusain_ami", 14.0, -5.8, y=0.0, angle=230, si="fusain3")
     ob("perle", x, z, y=h + 7.3)                                              # sur un toit de la place
     ob("perle", 0, 0, y=5.5)                                                  # au sommet de la fontaine
     ob("perle", -26.0, 23.2, y=1.2)                                           # au bout du ponton

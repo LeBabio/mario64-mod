@@ -523,6 +523,8 @@ def coulisses():
     ob("mot", -9.6, 4.6, y=Y_D, id=2, angle=115)
     ob("mot", L[0] - 0.6, L[1] - 4.6, id=3, angle=8)
     ob("eclat", -24.5, 5.5, y=1.5, id=4, nom="Les mots cachés", condition="mots")
+    ob("eclat", L[0] + 2.6, L[1] + 1.7, y=1.4, id=7, nom="À finir plus tard", condition="fusain3")
+    ob("poursuite", 2.2, 34.0, y=0.0, angle=30)
     ob("eclat", 0, 16.0, y=1.5, id=5, nom="Les perles", condition="perles")
     for (x, y, z) in ((-14.0, 1.0, 32.6), (6.5, 1.0, -16.4), (-8.6, 5.8, -24.6), (19.0, 13.5, -31.0), (36.5, 2.9, -3.0), (-8.2, Y_D + 1.0, 6.4), (-39.0, 1.0, 16.0), (25.5, 1.0, -9.0)):
         ob("perle", x, z, y=y)
