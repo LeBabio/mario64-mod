@@ -117,7 +117,7 @@ func inspecte(monde, nom: String) -> void:
 	var arr: Array = infos["arrivee"]
 	seme.call(Vector3(arr[0], arr[1], arr[2]), depart)
 	for o in infos["objets"]:
-		if o["genre"] in ["goutte", "eclat", "vermillon", "pantin", "tache", "bocal"]: seme.call(Vector3(o["pos"][0], o["pos"][1], o["pos"][2]), [])
+		if o["genre"] in ["goutte", "eclat", "perle", "pantin", "tache", "bocal"]: seme.call(Vector3(o["pos"][0], o["pos"][1], o["pos"][2]), [])
 	var sorties := {}
 	var tete := 0
 	while tete < file.size() and Time.get_ticks_msec() - t0 < 45000:
@@ -202,10 +202,10 @@ func inspecte(monde, nom: String) -> void:
 	# --- des objets enfermés dans un mur, ou loin de tout endroit où l'on tient
 	var murs := []; var loin := []
 	for o in infos["objets"]:
-		if o["genre"] not in ["goutte", "eclat", "vermillon", "pantin", "tache", "bocal"]: continue
+		if o["genre"] not in ["goutte", "eclat", "perle", "pantin", "tache", "bocal"]: continue
 		var p := Vector3(o["pos"][0], o["pos"][1] + 0.35, o["pos"][2])
 		if _dans(p): murs.append([p, o["genre"]])
-		elif o["genre"] in ["goutte", "vermillon", "eclat"]:
+		elif o["genre"] in ["goutte", "perle", "eclat"]:
 			var best := 99.0
 			for dx in range(-4, 5): for dz in range(-4, 5):
 				var c := Vector2i(roundi(p.x / PAS) + dx, roundi(p.z / PAS) + dz)

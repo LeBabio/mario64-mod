@@ -14,6 +14,8 @@ import zlib
 
 import numpy as np
 
+import perles
+
 import bati as B
 import maisons as M
 from bati import Piece, maille, ry, smax
@@ -390,6 +392,7 @@ def bibliotheque():
     infos = dict(titre="La Bibliothèque géante", arrivee=[0.0, 0.3, 8.6], angle=180, fond=-20, rayon=90, rayon_eclat=22, musique="biblio", ambiance="biblio", retour="maison_biblio", maillages=[], herbes=[], eaux=[],
                  objets=O, eclats=2, carte=[-20, -20, 20, 20], chemins=ch, batis=N.batis, taille=N.n)
     open(os.path.join(SORTIE, "bibliotheque.bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
+    perles.semer("bibliotheque", infos["objets"])
     json.dump(infos, open(os.path.join(SORTIE, "bibliotheque.json"), "w"), ensure_ascii=False)
     print("bibliotheque : %d bâtis, %dk triangles, %d objets, %.1f Mo" % (len(N.batis), sum(s["nt"] for b in N.batis for s in b["surfaces"]) // 1000, len(O), N.n / 1e6))
 

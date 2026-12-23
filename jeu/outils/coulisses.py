@@ -517,15 +517,15 @@ def coulisses():
     for (x, z) in ((-5, 2.8), (5.5, 2.4)):
         ob("tache", x, z, y=Y_D + 0.2)
     # le violet, les mots, les gouttes
-    ob("pigment", 0, 0, y=Y_S + 1.5, couleur="violet", condition="projecteurs", sauf="pigment:violet")
+    ob("voiles", 0, -3.6, y=Y_S)                                # le violet : un voile bleu, un voile rouge, l'un sur l'autre
     ob("mot", 3.8, 41.2, id=0, angle=185)
     ob("mot", 0, -14.75, id=1, angle=180)
     ob("mot", -9.6, 4.6, y=Y_D, id=2, angle=115)
     ob("mot", L[0] - 0.6, L[1] - 4.6, id=3, angle=8)
     ob("eclat", -24.5, 5.5, y=1.5, id=4, nom="Les mots cachés", condition="mots")
-    ob("eclat", 0, 16.0, y=1.5, id=5, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", 0, 16.0, y=1.5, id=5, nom="Les perles", condition="perles")
     for (x, y, z) in ((-14.0, 1.0, 32.6), (6.5, 1.0, -16.4), (-8.6, 5.8, -24.6), (19.0, 13.5, -31.0), (36.5, 2.9, -3.0), (-8.2, Y_D + 1.0, 6.4), (-39.0, 1.0, 16.0), (25.5, 1.0, -9.0)):
-        ob("vermillon", x, z, y=y)
+        ob("perle", x, z, y=y)
     # du désordre : malles, costumes, sacs de sable, une lune oubliée
     pose("malle", 36.5, -3.0, 20, l=1.5, h=1.1)
     for k, (x, z, a, l) in enumerate(((34.0, 1.0, 60, 1.1), (38.5, 3.5, 100, 1.2), (24.0, 14.0, 15, 1.0), (36.0, 16.5, 200, 1.3), (33.0, 19.0, 130, 0.9), (-20.5, 27.5, 30, 1.1), (-34.5, 11.8, 80, 1.0), (-30.0, -4.8, 140, 1.1), (16.5, -14.5, 50, 1.0), (10.0, 37.5, 200, 1.0), (-10.5, 37.0, 160, 1.1))):

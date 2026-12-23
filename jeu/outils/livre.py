@@ -11,6 +11,8 @@ import sys
 
 import numpy as np
 
+import perles
+
 from bati import Piece, maille, ry, smax
 from bourg import P_, TEXTURES, bruit2, lisse
 from pays import Pays, solide
@@ -693,8 +695,8 @@ def livre():
     ob(1, "eclat", 0.0, 25.2, 7.9 + 1.5, id=0, nom="Le nid du hibou")
     W.chemins["foret"] = [pt(1, 11.4, 10.4, 2.0), pt(1, 7.8, 9.6, 4.1), pt(1, 3.6, 12.5, 6.0), pt(1, -4.0, 12.6, 6.0), pt(1, -4.0, 19.0, 6.5), pt(1, 7.2, 19.0, 6.5), pt(1, 7.2, 25.5, 7.9), pt(1, 1.5, 25.5, 7.9)]
     W.chemins["foret_bas"] = [pt(1, u, w, 0) for (u, w) in ((0, 2.5), (-9, 5.2), (-9, 9), (2, 10.8), (7, 12), (7, 15.4), (-5.5, 18), (-5.5, 22), (9, 24.4), (9, 28.4), (0, 29.4))]
-    ob(1, "vermillon", 11.6, 16.6, 0.9, id=0)
-    ob(1, "vermillon", 8.6, 18.9, 7.4, id=1)
+    ob(1, "perle", 11.6, 16.6, 0.9, id=0)
+    ob(1, "perle", 8.6, 18.9, 7.4, id=1)
     gouttes(1, [(-9, 5.5), (-9, 9), (2, 10.8), (7, 12)], 9)
     gouttes(1, [(7, 15.6), (-5.5, 18), (-5.5, 22), (9, 24)], 9)
     gouttes(1, [(4, 12.5, 6.0), (-4, 12.5, 6.0)], 4)
@@ -716,8 +718,8 @@ def livre():
     ob(2, "eclat", B[0], B[1] - 2.9, -0.4 - 0.95 + 1.35, id=1, nom="La baleine qui boudait")
     ob(2, "tirette", 8.4, 31.2, id=2)
     ob(2, "souffle", B[0], B[1] + 1.6, 2.1, r=1.3, h=8.0, force=15.0)
-    ob(2, "vermillon", B[0], B[1] + 1.6, 10.4, id=2)
-    ob(2, "vermillon", 12.4, 30.4, 0.9, id=3)
+    ob(2, "perle", B[0], B[1] + 1.6, 10.4, id=2)
+    ob(2, "perle", 12.4, 30.4, 0.9, id=3)
     W.chemins["baleine"] = [pt(2, 8.4, 8.6, -0.7), pt(2, 8.4, 13.6, -1.3)]
     gouttes(2, [(-6, 9.6), (-4.5, 14.8), (-7, 20), (-5, 25.2)], 4, 1.4)
     gouttes(2, [(-10, 31), (0, 33), (6, 31.4)], 6)
@@ -735,7 +737,7 @@ def livre():
     W.chemins["cases"] = [pt(3, u, w, 0) for (_, _, u, w) in CASES]
     ob(3, "languette", 11.6, 12.2, 11.6, id=4)
     pose(3, "plateau", -11.0, 26.5, forme="carton", h=5.6, r=1.3)
-    ob(3, "vermillon", -11.0, 26.5, 6.6, id=4)
+    ob(3, "perle", -11.0, 26.5, 6.6, id=4)
     ob(3, "cocotte", -7.4, 24.6, 0.2)
     ob(3, "tache", 5.0, 9.0, 0.2)
     gouttes(3, [(10, 4), (11.5, 9), (9, 22.5), (2, 24)], 8)
@@ -746,7 +748,7 @@ def livre():
     ob(4, "goutte", ROUE[0] + 4, ROUE[1], 9.2); ob(4, "goutte", ROUE[0] - 4, ROUE[1], 9.2); ob(4, "goutte", ROUE[0], ROUE[1] + 4, 11.2)
     for a in range(0, 360, 45):
         ob(4, "goutte", 9.4 * math.cos(math.radians(a)), 16 + 9.4 * math.sin(math.radians(a)), 0.7)
-    ob(4, "vermillon", 12.6, 28.9, 0.9, id=5)
+    ob(4, "perle", 12.6, 28.9, 0.9, id=5)
     ob(4, "languette", 0, 30.2, id=5)
     W.chemins["roue"] = [pt(4, 0, 2.6, 0.1), pt(4, 0, 16, 0), pt(4, 0, 29.6, 0.1)]
     # --- 5. le dragon
@@ -764,7 +766,7 @@ def livre():
     pose(5, "plateau", -11.4, 19.0, forme="carton", h=8.6, r=1.6)
     ob(5, "languette", -11.4, 19.0, 8.6, id=6)
     W.chemins["languette6"] = [pt(5, -11.4, 19.0, 8.6)]
-    ob(5, "vermillon", 1.0, 15.4, 0.9, id=6)
+    ob(5, "perle", 1.0, 15.4, 0.9, id=6)
     for (g, u, w) in (("tache", -1.5, 14.0), ("tache", 3.4, 16.6), ("cocotte", 10.0, 26.0), ("cocotte", -10.5, 12.0)):
         ob(5, g, u, w, 0.2)
     gouttes(5, [(-12, 27), (-8, 33), (8, 33), (12, 27)], 9)
@@ -789,13 +791,13 @@ def livre():
     pose(6, "maison_blanche", 8.0, 14.6, l=4.4, p=3.6, h=2.3, graine=3)
     pose(6, "maison_blanche", 10.4, 21.6, l=3.8, p=3.4, h=4.2, graine=4)
     ob(6, "tirette", 8.0, 14.6, 2.3, id=6)
-    ob(6, "vermillon", -10.6, 20.4, 5.4, id=7)
+    ob(6, "perle", -10.6, 20.4, 5.4, id=7)
     for i, (u, w, y, r) in enumerate(((-4.0, 35.0, -0.6, 2.2), (-9.5, 41.0, 0.8, 2.6), (-3.0, 47.5, 2.0, 3.0))):
         pose(6, "lambeau", u, w, y, r=r, graine=i, mobile=dict(type="onde", amp=0.25, duree=5.0 + i, phase=0.3 * i))
         ob(6, "goutte", u, w, y + 1.0)
     ob(6, "eclat", -3.0, 47.5, 2.0 + 1.5, id=5, nom="La page arrachée")
     W.chemins["lambeaux"] = [pt(6, u, w, y) for (u, w, y) in ((-4.0, 35.0, -0.6), (-9.5, 41.0, 0.8), (-3.0, 47.5, 2.0))]
-    ob(6, "eclat", 5.6, 8.0, 1.35, id=6, nom="Les huit gouttes du livre", condition="vermillon")
+    ob(6, "eclat", 5.6, 8.0, 1.35, id=6, nom="Les perles", condition="perles")
     ob(6, "sortie", 0.0, 13.2, si="couteau", vers="galerie", a=180)
     ob(6, "cocotte", 5.0, 24.0, 0.2)
     ob(6, "cocotte", -4.6, 25.4, 0.2)
@@ -817,6 +819,7 @@ def livre():
     c = os.path.join(SORTIE, "livre.json")
     d = json.load(open(c))
     d.pop("roche", None)
+    perles.semer("livre", d["objets"])
     json.dump(d, open(c, "w"), ensure_ascii=False)
 
 

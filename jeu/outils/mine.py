@@ -237,7 +237,7 @@ def mine():
     ob("trouvaille", -9.0, -62.0, 1.1, quete="basile", id=5)
     ob("eclat", LAC[0] + 5.5, LAC[1] + 2.0, y=-5.0, id=0, nom="Le lac de cristal")
     ob("eclat", FOSSE[0], FOSSE[1], y=1.6 + 1.4, id=1, nom="Au milieu du gouffre")
-    ob("eclat", 0, 47, 1.5, id=2, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", 0, 47, 1.5, id=2, nom="Les perles", condition="perles")
     ob("eclat", 50.6, 9.8, y=25.5 + 1.4, id=3, nom="Le puits d'air chaud")
     ob("eclat", -38, -46, 1.5, id=4, nom="La galerie murée")
     ob("eclat", 0, -55, y=4 + 10.6 + 1.3, id=5, nom="Le chapeau du fourneau")
@@ -257,7 +257,7 @@ def mine():
     ob("nacelle", -7.0, 11.6, y=0.5, vers=[14.0, 0.0, 0.0], duree=9.0, r=1.7, teinte="4f86c8")
     ob("nacelle", 7.0, -1.6, y=0.5, vers=[-14.0, 0.0, 0.0], duree=9.0, r=1.7, teinte="d8924a")
     for (x, z, y) in ((-13.5, 50, 1.0), (13.8, 47, 1.0), (22.0, 12.0, 1.0), (LAC[0] - 7.0, LAC[1] - 3.0, -4.6), (-51, 20.5, 1.0), (40.5, 15.4, 1.0), (8.0, -61, 5.0), (15.5, -45, 5.0)):
-        ob("vermillon", x, z, y=max(y, H(x, z) + 0.9) if y > 0 else y)
+        ob("perle", x, z, y=max(y, H(x, z) + 0.9) if y > 0 else y)
     for (x, z) in ((-6, 46), (8, 44), (18, 1), (-19, 4), (9, -40), (-8, -50), (46, 14)):
         ob("tache", x, z, 0.2)
     ob("gomme", 0, 28, 1.0)

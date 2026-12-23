@@ -13,6 +13,8 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
+import perles
+
 import bati as B
 from bati import Piece, arche, maille, plan_rond, ry, smax
 from bourg import SORTIE, Niveau, P_, banc, pol
@@ -55,6 +57,7 @@ def ecrire(nom, P, S, infos, mobiles=(), fins=()):
         N.bati("fins", [], list(fins), (0, 0, 0), 0, fin=1)
     infos |= dict(interieur=True, fond=-20, angle=180, maillages=[], herbes=[], eaux=[], eclats=0, batis=N.batis, taille=N.n)
     open(os.path.join(SORTIE, nom + ".bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
+    perles.semer(nom, infos["objets"])
     json.dump(infos, open(os.path.join(SORTIE, nom + ".json"), "w"), ensure_ascii=False)
     print("%s : %d pièces, %dk triangles, %.1f Mo" % (nom, len(P), sum(len(k.t) for k in P) // 1000, N.n / 1e6))
 

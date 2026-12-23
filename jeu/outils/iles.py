@@ -13,6 +13,8 @@ import zlib
 
 import numpy as np
 
+import perles
+
 import bourg as BG
 from bati import maille, smax
 from bourg import SORTIE, Niveau, P_, banc, tonneau
@@ -138,6 +140,7 @@ def iles():
     infos["herbes"] = BG.herbes(N, sans, hauteur, plein, dans, 62, 60000)
     infos |= dict(batis=N.batis, taille=N.n)
     open(os.path.join(SORTIE, "iles.bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
+    perles.semer("iles", infos["objets"])
     json.dump(infos, open(os.path.join(SORTIE, "iles.json"), "w"), ensure_ascii=False)
     print("iles : %d bâtis, %dk triangles, %d objets, %.1f Mo" % (len(N.batis), sum(s["nt"] for b in N.batis for s in b["surfaces"]) // 1000, len(O), N.n / 1e6))
 

@@ -168,19 +168,26 @@ func _vie_et_pots(t: Control) -> void:
 	var h: Heros = monde.heros
 	var np := h.vie_pleine()
 	var k := 1.0 + 0.10 * _bat
-	_boite(Vector2(20, 18), Vector2(28 + np * 33, 50), ENCRE, 25)
-	_boite(Vector2(25, 23), Vector2(18 + np * 33, 40), Color("d9a56c"), 20)
+	var pas := minf(33.0, 430.0 / np)
+	# les pastilles : cinq d'ocre, puis une de chaque couleur retrouvée, puis celles qu'on a gagnées
+	var teintes: Array = range(5).map(func(_i): return Color("e2762e")) + Jeu.couleurs_a_soi().map(func(q): return Objets.Goutte.TEINTES[q])
+	_boite(Vector2(20, 18), Vector2(28 + np * pas, 50), ENCRE, 25)
+	_boite(Vector2(25, 23), Vector2(18 + np * pas, 40), Color("d9a56c"), 20)
 	for i in np:
-		var p := Vector2(51 + i * 33, 43)
+		var p := Vector2(51 + i * pas, 43)
+		var c: Color = teintes[i] if i < teintes.size() else Color("f2c86a")
 		t.draw_circle(p, 13.5 * (k if i == h.vie - 1 else 1.0), ENCRE, true, -1, true)
 		t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), Color("f7ecd6"), true, -1, true)
 		if i < h.vie:
-			t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), Color("e2762e") if h.vie > 1 or Time.get_ticks_msec() % 600 < 380 else Color("e23a2a"), true, -1, true)
+			t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), c if h.vie > 1 or Time.get_ticks_msec() % 600 < 380 else Color("e23a2a"), true, -1, true)
 			t.draw_circle(p + Vector2(-3, -4), 3, Color(1, 1, 1, 0.65), true, -1, true)
-		elif i == h.vie and h.forces > 0:                # les quarts déjà ramassés
-			var q := PackedVector2Array([p])
-			for j in 13: q.append(p + Vector2(0, -10.5).rotated(TAU * h.forces / 4.0 * j / 12.0))
-			t.draw_colored_polygon(q, Color("eba468"))
+		elif i == h.vie and h.forces > 0: _part(t, p, 10.5, h.forces / 4.0, c.lightened(0.35))
+	if h.vie >= np and h.forces > 0:                     # la réserve : trois petites pastilles d'avance
+		for i in 3:
+			var p := Vector2(66 + np * pas + i * 21, 43)
+			t.draw_circle(p, 9.0, ENCRE, true, -1, true)
+			t.draw_circle(p, 6.5, Color("cdbfa6"), true, -1, true)
+			_part(t, p, 6.5, clampf(h.forces / 4.0 - i, 0.0, 1.0), Color("ff9d7a"))
 	var miens: Array = Jeu.pots_a_soi()
 	var sert: Dictionary = Jeu.MELANGES.get(h.couleur, {})
 	var x := 26.0
@@ -196,12 +203,45 @@ func _vie_et_pots(t: Control) -> void:
 		_boite(o + Vector2(6, -1), Vector2(24, 5), c.darkened(0.12), 2)
 		t.draw_line(o + Vector2(10, 14), o + Vector2(10, 32), Color(1, 1, 1, 0.55), 3.0, true)
 		x += 46.0
-	# le pinceau, trempé dans la couleur choisie
-	var q := Vector2(x + 16, 112)
-	t.draw_line(q + Vector2(28, -28), q, ENCRE, 12, true)
-	t.draw_line(q + Vector2(27, -27), q + Vector2(3, -3), Color("c98a52"), 6, true)
-	for e in [[15.0, ENCRE], [11.0, h.couleur_vive()]]: t.draw_colored_polygon(PackedVector2Array(range(20).map(func(i): return q + Vector2(cos(TAU * i / 20), sin(TAU * i / 20)) * e[0] * (1.45 if i == 7 or i == 8 else 1.0))), e[1])
-	if Jeu.couleurs_a_soi().size() > 1: _mot(q + Vector2(24, 14), Jeu.touche("couleur"), 16)
+	if Jeu.fait("nuit"): _roue(t, Vector2(76, 192 if not miens.is_empty() else 142), h.couleur, h.couleur_vive())
+
+func _part(t: Control, p: Vector2, r: float, f: float, c: Color) -> void:      # une part de camembert
+	if f <= 0.01: return
+	if f >= 0.99: t.draw_circle(p, r, c, true, -1, true); return
+	var q := PackedVector2Array([p])
+	for j in 13: q.append(p + Vector2(0, -r).rotated(TAU * f * j / 12.0))
+	t.draw_colored_polygon(q, c)
+
+# la palette : trois couleurs primaires, et entre deux, leur mélange. Un « ? » bat quand on a les deux couleurs, mais pas encore la recette
+func _roue(t: Control, c: Vector2, choisie: String, vive: Color) -> void:
+	var s := Time.get_ticks_msec() * 0.001
+	var ou := func(i: int, r := 38.0) -> Vector2: return c + Vector2(0, -r).rotated(TAU * i / 6.0)
+	t.draw_circle(c, 56, ENCRE, true, -1, true)
+	t.draw_circle(c, 51, Color("d9a56c"), true, -1, true)
+	t.draw_circle(c, 47, Color("e3b47c"), true, -1, true)
+	for i in 6:                                          # les traits de crayon : qui se mélange avec qui
+		if i % 2: t.draw_line(ou.call(i - 1), ou.call(i + 1), Color(ENCRE, 0.28), 3.0, true)
+	for i in 6:
+		var k: String = Jeu.ROUE[i]
+		var r := 13.0 if i % 2 == 0 else 10.5
+		var p: Vector2 = ou.call(i)
+		if k == choisie: r += 2.5; t.draw_circle(p, r + 5.5, PAPIER, true, -1, true)
+		t.draw_circle(p, r + 3.0, ENCRE, true, -1, true)
+		if Jeu.a_couleur(k):
+			t.draw_circle(p, r, Objets.Goutte.TEINTES[k], true, -1, true)
+			t.draw_circle(p + Vector2(-0.3, -0.4) * r, r * 0.26, Color(1, 1, 1, 0.7), true, -1, true)
+		elif Jeu.pressent(k):
+			t.draw_circle(p, r, Color("fff6dd").lerp(Objets.Goutte.TEINTES[k], 0.12 + 0.12 * sin(s * 4.0)), true, -1, true)
+			_mot(p + Vector2(0, 7), "?", int(19 + 2.5 * sin(s * 4.0)), true)
+		else: t.draw_circle(p, r, Color("cabda4"), true, -1, true)
+	t.draw_circle(c, 15, ENCRE, true, -1, true)            # au milieu, le pinceau trempé dans la couleur choisie
+	t.draw_circle(c, 12, vive, true, -1, true)
+	t.draw_line(c + Vector2(13, -13), c, ENCRE, 9, true)
+	t.draw_line(c + Vector2(12, -12), c + Vector2(2, -2), Color("c98a52"), 4.5, true)
+	if Jeu.couleurs_a_soi().size() > 1: _mot(c + Vector2(48, 50), Jeu.touche("couleur"), 16)
+
+var _t_perle := -9999
+func perle_prise() -> void: _t_perle = Time.get_ticks_msec()
 
 # --- les compteurs
 func _dessine() -> void:
@@ -211,13 +251,12 @@ func _dessine() -> void:
 	var l := t.size.x
 	var n: int = Jeu.nombre("eclats", monde.nom)
 	if int(monde.infos["eclats"]) > 0 and Jeu.fait("nuit"): _compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")
-	for i in Jeu.PIGMENTS.size():                    # les pigments retrouvés
-		if not Jeu.fait("nuit"): break
-		var q := Vector2(l / 2 + (i - 2) * 34, 34)
-		t.draw_circle(q, 13, ENCRE, true, -1, true)
-		t.draw_circle(q, 9.5, Histoire.TEINTES[Jeu.PIGMENTS[i]] if Jeu.pigment(Jeu.PIGMENTS[i]) else Color("cfc4ae"), true, -1, true)
-	_compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "bocal")
-	if monde.vermillons > 0: _compte(Vector2(l - 58, 162), "%d / 8" % monde.vermillons, "vermillon")
+	var perles := [0, 0]                                # les perles : ce qu'il y a dans la bourse, et ce lieu
+	for q in Jeu.couleurs_a_soi():
+		var x: Array = monde.perles_de(monde.infos, monde.nom, q)
+		perles[0] += x[0]; perles[1] += x[1]
+	if Jeu.fait("vu_perle") or int(Jeu.partie["bocal"]) > 0: _compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "perle")
+	if perles[1] > 0 and (perles[0] < perles[1] or Time.get_ticks_msec() - _t_perle < 5000): _mot(Vector2(l - 34, 152), "ici : %d / %d" % perles, 19, false, true)
 	if is_instance_valid(_invite) and Time.get_ticks_msec() - _t_invite < 120 and not boite.visible:
 		var p3: Vector3 = _invite.global_position + Vector3.UP * 2.45
 		if not monde.cam.oeil.is_position_behind(p3):
@@ -252,20 +291,16 @@ func _compte(p: Vector2, s: String, icone: String) -> void:
 		t.draw_colored_polygon(PackedVector2Array(pts.map(func(q): return p + q * 1.28)), ENCRE)
 		for i in 4:
 			t.draw_colored_polygon(PackedVector2Array([p + pts[i], p + pts[(i + 1) % 4], p + Vector2(0, -3)]), Color.from_hsv(fmod(h + i * 0.2, 1.0), 0.6, 1.0))
-	elif icone == "bocal":                             # les gouttes en trop, gardées dans un bocal
-		for e in [[Vector2(-19, -17), Vector2(38, 42), ENCRE], [Vector2(-15, -13), Vector2(30, 34), Color("dff0ee")], [Vector2(-15, 1), Vector2(30, 20), Color("cfc6b4")], [Vector2(-14, -25), Vector2(28, 10), ENCRE], [Vector2(-11, -23), Vector2(22, 6), Color("c98a52")]]:
-			var b := StyleBoxFlat.new()
-			b.bg_color = e[2]; b.set_corner_radius_all(9 if e[1].y > 15 else 3)
-			t.draw_style_box(b, Rect2(p + e[0], e[1]))
-	else:
-		var c := Color("f4b81f") if icone == "goutte" else Color("e23a2a")
-		for e in [[1.22, ENCRE], [1.0, c]]:
-			var pts := PackedVector2Array()
-			for i in 28:
-				var a := TAU * i / 28.0
-				pts.append(p + Vector2(0, 2) + Vector2(18.0 * sin(a) * pow(absf(sin(a / 2)), 1.3), -20.0 * cos(a)) * e[0])
-			t.draw_colored_polygon(pts, e[1])
-		t.draw_circle(p + Vector2(-5, 9), 3.4, Color(1, 1, 1, 0.75))
+	else:                                              # une perle, dans son anneau
+		var e := 1.0 + 0.35 * maxf(0.0, 1.0 - (Time.get_ticks_msec() - _t_perle) / 350.0)
+		var c: Color = Color("f7ecd6") if Jeu.couleurs_a_soi().is_empty() else Objets.Goutte.TEINTES[Jeu.couleurs_a_soi()[int(Time.get_ticks_msec() * 0.0005) % Jeu.couleurs_a_soi().size()]]
+		t.draw_circle(p, 17.5 * e, ENCRE, true, -1, true)
+		t.draw_circle(p, 14.0 * e, c, true, -1, true)
+		t.draw_circle(p + Vector2(-5, -5) * e, 4.0 * e, Color(1, 1, 1, 0.85), true, -1, true)
+		t.draw_set_transform(p, -0.45, Vector2(1.0, 0.36))
+		t.draw_arc(Vector2.ZERO, 22.0 * e, -0.25, PI + 0.25, 24, ENCRE, 9.0, true)
+		t.draw_arc(Vector2.ZERO, 22.0 * e, -0.2, PI + 0.2, 24, Color("ffd766"), 4.5, true)
+		t.draw_set_transform(Vector2.ZERO)
 	_mot(p + Vector2(-32, 11), s, 32, false, true)
 
 func invite_active() -> bool: return is_instance_valid(_invite) and Time.get_ticks_msec() - _t_invite < 120
@@ -395,9 +430,9 @@ func cartes(textes: Array, ferme := false) -> void:
 		voile.visible = true
 		feuille.visible = false
 
-func banniere(s: String, c: Color) -> void:
+func banniere(s: String, c: Color, dessous := "revient dans le monde !") -> void:
 	bandeau.text = s
-	bandeau2.text = "revient dans le monde !"
+	bandeau2.text = dessous
 	for b in [bandeau, bandeau2]:
 		var tw := create_tween()
 		tw.tween_property(b, "modulate:a", 1.0, 0.3)
@@ -547,25 +582,29 @@ func ouvrir_menu() -> void: menus.pause()
 
 func fermer_menu() -> void: await menus.ferme()
 
-# --- la boutique de Mimosa : ce que contient le bocal sert ici, et à rien d'autre
-const ETAL := [["palette", "Un point de vie de plus", 40, 2], ["pot", "Des pots plus grands", 45, 2], ["brosse", "Une brosse large : la traînée double", 50, 1],
-	["beret:2f5fb8", "Béret de minuit", 15, 1], ["beret:4f8f3a", "Béret des bois", 15, 1], ["beret:3a3540", "Béret d'encre", 15, 1],
-	["blouse:7a4fb0", "Blouse de théâtre", 25, 1], ["blouse:e08a2c", "Blouse de carnaval", 25, 1]]
+# --- la boutique de Mimosa : elle ne prend que les perles
+const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plus sur ta planchette"], ["pot", "Des pots plus grands", 4, 3, "Chaque pot garde plus de peinture"],
+	["brosse", "Une brosse large", 8, 1, "La traînée devient deux fois plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
+	["grelot", "Le grelot à perles", 6, 1, "Il tinte près d'une perle : plus c'est vite, plus c'est près"],
+	["beret:2f5fb8", "Béret de minuit", 3, 1, "Pour faire joli"], ["beret:4f8f3a", "Béret des bois", 3, 1, "Pour faire joli"], ["beret:3a3540", "Béret d'encre", 3, 1, "Pour faire joli"],
+	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Pour faire joli, mais en plus long"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Pour faire joli, mais en plus long"]]
 func ouvrir_boutique() -> void: menus.ouvre(_etaler)
 
 func _etaler() -> void:
 	var t := _etiquette(menu_boutons, 32, Color("a82c1e"), 0)
-	t.text = "Chez Mimosa  -  ton bocal : %d gouttes" % int(Jeu.partie["bocal"])
+	t.text = "Chez Mimosa  -  tu as %s" % ("%d perles" % int(Jeu.partie["bocal"]) if int(Jeu.partie["bocal"]) > 1 else ["aucune perle", "une perle"][int(Jeu.partie["bocal"])])
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var g: GridContainer = menus.grille(2, 14, 8)
 	for i in ETAL.size():
 		var x: Array = ETAL[i]
 		var n := int(Jeu.partie["achats"].get(x[0], 0))
-		var prix: int = x[2] * (n + 1)
-		var suite := "%d gouttes" % prix
+		var suite := "%d perles" % (x[2] * (n + 1))
 		var tenue: PackedStringArray = x[0].split(":")
 		if n >= x[3]: suite = "à toi" if tenue.size() == 1 else ("porté" if Jeu.partie["porte"].get(tenue[0], "") == tenue[1] else "mettre")
-		menus.bouton("%s   -   %s" % [x[1], suite], func(): acheter(i); menus.refait())
-	menus.bouton("Au revoir, Mimosa !", fermer_menu)
+		menus._petit(g, "%s  -  %s" % [x[1], suite], func(): acheter(i); menus.refait(), x[4], 440)
+		if n < x[3] and int(Jeu.partie["bocal"]) < x[2] * (n + 1): g.get_child(-1).modulate = Color(1, 1, 1, 0.6)
+	menus.bouton("Au revoir, Mimosa !", fermer_menu, "Les perles restent invisibles tant que tu ne connais pas leur couleur", 420)
+	menus.description()
 
 func acheter(i: int) -> bool:
 	var x: Array = ETAL[i]

@@ -13,6 +13,8 @@ import zlib
 
 import numpy as np
 
+import perles
+
 import bati as B
 import maisons as M
 from bati import Piece, maille, plan_rond, ry, smax
@@ -457,6 +459,7 @@ def cuisine():
                  objets=O, eclats=2, chemins=ch, batis=N.batis, taille=N.n)
     infos["carte"] = [XC - A - 2, -A - 2, XC + A + 2, A + 2]
     open(os.path.join(SORTIE, "cuisine.bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
+    perles.semer("cuisine", infos["objets"])
     json.dump(infos, open(os.path.join(SORTIE, "cuisine.json"), "w"), ensure_ascii=False)
     print("cuisine : %d bâtis, %dk triangles, %d objets, %.1f Mo" % (len(N.batis), sum(s["nt"] for b in N.batis for s in b["surfaces"]) // 1000, len(O), N.n / 1e6))
 

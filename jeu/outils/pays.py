@@ -11,6 +11,8 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
+import perles
+
 import bati as B
 import bourg as BG
 from bati import Piece, maille, plan_rond, ry, smax
@@ -144,6 +146,7 @@ class Pays:
             infos["herbes"] = BG.herbes(N, self.sans, self.haut, self.masques, *herbe)
         infos |= dict(objets=self.O, batis=N.batis, taille=N.n, eclats=len({o["id"] for o in self.O if o["genre"] == "eclat"}))
         open(os.path.join(SORTIE, self.nom + ".bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
+        perles.semer(self.nom, infos["objets"])
         json.dump(infos, open(os.path.join(SORTIE, self.nom + ".json"), "w"), ensure_ascii=False)
         print("%s : %d bâtis, %dk triangles, %d objets, %.1f Mo" % (self.nom, len(N.batis), sum(s["nt"] for b in N.batis for s in b["surfaces"]) // 1000, len(self.O), N.n / 1e6))
 

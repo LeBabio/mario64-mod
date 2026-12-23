@@ -67,9 +67,9 @@ const QUETES := {
 		"debut": ["De l'eau, de la vraie ! J'attendais ça pour envoyer mes bouteilles. Trois bouteilles à la mer, avec un message dedans !", "...Elles ont coulé. J'avais oublié les bouchons. Tu sais nager, toi ?"],
 		"reste": ["%d sur trois. Elles brillent un peu, au fond du lac. Cherche du côté des roseaux, et sous le ponton."],
 		"choix": ["Il y en a une qui n'est pas à moi. Elle est vieille, avec un dessin de poisson dedans. Elle est à qui, tu crois ?", "À toi, garde-la", "À Indigo, le pêcheur"],
-		"fin": [["À moi ? Alors j'ai reçu une réponse ! La mer m'a répondu !", "Tiens, j'ai trente-cinq gouttes de côté. C'était pour un bateau. Mais maintenant, j'ai mieux."],
-			["À Indigo ? ...Oui. C'est son écriture. Il en envoyait aussi, quand il était petit !", "Il a dit : « Le poisson du dessin, il existe. » Et il m'a donné trente-cinq gouttes pour toi."]],
-		"donne": {"gouttes": 35}},
+		"fin": [["À moi ? Alors j'ai reçu une réponse ! La mer m'a répondu !", "Tiens, j'ai quatre perles de côté. C'était pour un bateau. Mais maintenant, j'ai mieux."],
+			["À Indigo ? ...Oui. C'est son écriture. Il en envoyait aussi, quand il était petit !", "Il a dit : « Le poisson du dessin, il existe. » Et il m'a donné quatre perles pour toi."]],
+		"donne": {"perles": 4}},
 	"olive": {"nb": 5, "quoi": "moineaux", "couleur": "vert",
 		"debut": ["Je les nourris tous les jours, mes moineaux. Mais le Blanc leur a fait peur, et ils se sont posés trop haut.", "Ils sont cinq, sur les toits. Il suffit de s'approcher doucement : ils redescendront me voir."],
 		"reste": ["%d sur cinq. Regarde en l'air ! Une vieille dame ne monte pas sur les toits. Enfin, plus maintenant."],
@@ -87,12 +87,12 @@ const QUETES := {
 		"choix": ["Il reste un trou, tout au nord, derrière le Grand Cadre. Là, il n'y a rien. Du papier. Je ne sais pas quoi mettre.", "Dessine ce que tu imagines", "Laisse du blanc"],
 		"fin": [["Ce que j'imagine ? Mais... et si je me trompe ?", "...Une maison. Avec de la lumière à la fenêtre. Voilà. Tu iras voir si j'avais raison.", "Et tu sais quoi ? Pendant que je dessinais, je suis montée sur ma chaise. Je n'ai même pas eu peur !"],
 			["Du blanc. Oui. Ça veut dire : « Personne n'y est encore allé. » C'est plutôt joli, au fond.", "Garance, elle, le blanc la réveillait la nuit. Moi, il me donne envie de partir.", "Et tu sais quoi ? J'ai dessiné le sommet de la montagne debout sur ma chaise. Je n'ai même pas eu peur !"]],
-		"donne": {"gouttes": 30}},
+		"donne": {"perles": 4}},
 	"prune": {"nb": 5, "quoi": "notes", "couleur": "violet",
 		"debut": ["Écoute. Ding, dong, ding... et là, un trou. Il me manque cinq notes. Le Blanc les a prises, et on ne peut pas les voir.", "Mais tu as du violet, toi. Tu vois ce qu'on cache. Prends-le en main, et ouvre les yeux autant que les oreilles."],
 		"reste": ["%d sur cinq. Le violet en main ! Sinon tu passeras devant sans rien voir."],
 		"fin": [["Ding, dong, ding, dong... DING ! Voilà. C'est la berceuse que Garance chantait en peignant.", "Je la jouerai ce soir. Peut-être qu'elle l'entendra, de l'autre côté."]],
-		"donne": {"gouttes": 50}},
+		"donne": {"perles": 5}},
 }
 # les lettres : à qui, et ce qui dépasse de l'enveloppe
 const LETTRES := [
@@ -147,7 +147,7 @@ static func donner(d: Dictionary, monde) -> void:
 	var a: Dictionary = Jeu.partie["achats"]
 	if d.has("vie"): Jeu.partie["cadeaux"]["vie"] = int(Jeu.partie["cadeaux"].get("vie", 0)) + 1; monde.heros.remplir(); monde.ui.eclat("Un point de vie de plus !", false, 0, 0)
 	if d.has("pot"): Jeu.partie["cadeaux"]["pot"] = int(Jeu.partie["cadeaux"].get("pot", 0)) + 1; monde.heros.remplir_pots(); monde.ui.eclat("Des pots plus grands !", false, 0, 0)
-	if d.has("gouttes"): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + int(d["gouttes"]); Jeu.message.emit("+ %d gouttes dans le bocal" % int(d["gouttes"]), 3.0)
+	if d.has("perles"): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + int(d["perles"]); Jeu.faire("vu_perle"); monde.ui.perle_prise(); Jeu.message.emit("+ %d perles" % int(d["perles"]), 3.0)
 	Jeu.son("eclat", 1.2)
 	Jeu.sauver()
 	Jeu.compte_change.emit()

@@ -613,7 +613,7 @@ def grandpays(sol):
     ym = 3.0
     ob("eclat", haut[9][0], haut[9][2], y=haut[9][1] + 1.3, id=0, nom="Le plus grand crayon")
     ob("eclat", *MONT, y=ym + 32.0 + 1.3, id=1, nom="Le sommet plié")
-    ob("eclat", 0, 94.4, 1.4, id=2, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", 0, 94.4, 1.4, id=2, nom="Les perles", condition="perles")
     ob("eclat", LAC[0] + 1.0, LAC[1], 1.1, id=3, nom="Au fond du lac plié")
     ob("eclat", CADRE[0], CADRE[1], y=hc - 0.4 + 20.75 + 1.5, id=4, nom="Le bord du Grand Cadre")
     s, c = math.sin(math.radians(330)), math.cos(math.radians(330))
@@ -637,10 +637,10 @@ def grandpays(sol):
     ob("longuevue", BUTTE[0] + 1.8, BUTTE[1] - 1.6, cle=E % 6, angle=205, vue=[BUTTE[0] - 6, yb + 4, BUTTE[1] + 8, BUTTE[0] + 1.8, yb + 1, BUTTE[1] - 1.6], dit="La longue-vue de Sienne est installée sur la butte")
     xb, zb = -101.0, 38.0
     ob("courant", 0, 0, y=0.0, cle=E % 7, v=13.0, pts=[[xa + 1.6, 8.6, za - 0.6], [-120, 13, 42], [-110, 15, 40], [xb, H(xb, zb) + 2.4, zb]], vue=[-92.0, 16.0, 30.0, -116.0, 9.0, 42.0], dit="Un petit vent ramène de l'aiguille à la falaise")
-    # ---- les gouttes vermillon
+    # ---- les perles
     xn, zn = au_pied(150, 24.3)
     for (x, z, y) in ((-20.0, 133.4, H(-24, 134) - 0.3 + 5.35 + 1.0), (X_PONT, ZP, 0.1), (-99.5, 67.5, None), (xn, zn, ym + 5.3 + 1.7), (xp, zp, 1.5 + 1.0), (92.0, -100.5, None), (-121.0, -60.0, 1.3), (-34, -92, None)):
-        ob("vermillon", x, z, 0.0 if y is not None else 1.0, y)
+        ob("perle", x, z, 0.0 if y is not None else 1.0, y)
     # ---- ceux qui rôdent
     for (x, z) in ((-14, 70), (18, 50), (40, 72), (-60, -36), (62, -56), (70, -62), (-86, -46), (10, -70)):
         ob("tache", x, z, 0.2)

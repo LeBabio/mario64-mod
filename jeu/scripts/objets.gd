@@ -3,8 +3,8 @@ class_name Objets
 
 static func creer(o: Dictionary, monde) -> Node3D:
 	match o["genre"]:
-		"goutte": return Goutte.new(monde, false)
-		"vermillon": return Goutte.new(monde, true)
+		"goutte": return Goutte.new(monde)
+		"perle": return Perle.new(monde, o)
 		"eclat": return Eclat.new(monde, o)
 		"tache": return Tache.new(monde)
 		"gomme": return Gomme.new(monde)
@@ -32,51 +32,56 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsK.creer(o, monde)
 	if x == null: x = ObjetsP.creer(o, monde)
 	if x == null: x = ObjetsT.creer(o, monde)
+	if x == null: x = ObjetsM.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
 
 # ---------------------------------------------------------------- les gouttes de peinture
+# Chaque goutte a une vraie couleur (Monde.colorer_gouttes), mais elle reste grise tant qu'Ocre ne connaît pas cette couleur.
 class Goutte extends Node3D:
-	const TEINTES := {"gris": Color("b3aca2"), "jaune": Color("f4b81f"), "bleu": Color("3f97e8"), "rouge": Color("f0603c"), "vermillon": Color("e23a2a")}
+	const TEINTES := {"gris": Color("b3aca2"), "jaune": Color("f4b81f"), "bleu": Color("3f97e8"), "rouge": Color("ee4a34"), "vert": Color("5cb83c"), "orange": Color("f58a1f"), "violet": Color("9a5fd8")}
 	static var forme: ArrayMesh
 	static var mats := {}
 	var monde
-	var rare: bool
-	var teinte := "gris"               # gris : des forces ; une couleur : de quoi remplir son pot (voir Monde.teinter_gouttes)
-	var repousse := false              # dans un coin repeint par un éclat, elle revient
+	var vraie := "gris"                # sa couleur
+	var teinte := "gris"               # celle qu'on voit
+	var repousse := false              # dans un coin repeint par un éclat, ou près de sa source, elle revient
 	var m: MeshInstance3D
 	var saute := Vector3.ZERO          # lancée par un ennemi ou une caisse
 	var vole := false
 	var age := 0.0
-	func _init(w, r: bool) -> void:
-		monde = w
-		rare = r
+	func _init(w) -> void: monde = w
+	static func prepare() -> void:
+		if forme != null: return
+		var p := []
+		for i in 13:
+			var a := PI * i / 12.0
+			p.append(Vector2(0.2 * sin(a) * (1.0 - 0.45 * i / 12.0), -0.2 * cos(a) + 0.16 * pow(i / 12.0, 3)))
+		forme = Formes.tour(p, 14)
+		for k in TEINTES:
+			mats[k] = Formes.matiere(TEINTES[k], 0.24)
+			mats[k].set_shader_parameter("vivant", 1.0)
 	func _ready() -> void:
-		if forme == null:
-			var p := []
-			for i in 13:
-				var a := PI * i / 12.0
-				p.append(Vector2(0.2 * sin(a) * (1.0 - 0.45 * i / 12.0), -0.2 * cos(a) + 0.16 * pow(i / 12.0, 3)))
-			forme = Formes.tour(p, 14)
-			for k in TEINTES:
-				mats[k] = Formes.matiere(TEINTES[k], 0.24)
-				mats[k].set_shader_parameter("vivant", 1.0)
-		if rare: teinte = "vermillon"; add_to_group("vermillons")
-		else: add_to_group("gouttes")
-		m = Formes.pose(self, forme, mats[teinte], Vector3.ZERO, Vector3.ONE * (1.45 if rare else 1.0))
+		prepare()
+		add_to_group("gouttes")
+		m = Formes.pose(self, forme, mats[teinte])
 		m.visibility_range_end = 75.0
 		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		age = randf() * 6.0
-	func teinter(k: String) -> void:
-		if k == teinte or rare: return
+	func teinter(fete := false) -> void:       # on connaît sa couleur ? elle la montre
+		var k: String = vraie if Jeu.a_couleur(vraie) else "gris"
+		if k == teinte: return
 		teinte = k
 		m.material_override = mats[k]
+		if fete and visible:
+			if global_position.distance_to(monde.heros.global_position) < 40.0: Formes.particules(monde.lieu, global_position, TEINTES[k], 8, 3.5, 0.07, 0.5)
+			m.scale = Vector3.ONE * 1.9
+			create_tween().tween_property(m, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	func _process(dt: float) -> void:
 		age += dt
 		m.position.y = sin(age * 2.4) * 0.07
 		m.rotation.y += dt * 2.0
-		m.scale.y = (1.45 if rare else 1.0) * (1.0 + 0.06 * sin(age * 4.8))
 	func _physics_process(dt: float) -> void:
 		if vole:
 			saute.y -= 24.0 * dt
@@ -90,31 +95,124 @@ class Goutte extends Node3D:
 				saute = saute.bounce(h.normal) * 0.5
 			if global_position.y < monde.fond: queue_free()
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
-		if absf(d.y) < 1.25 and Vector2(d.x, d.z).length() < (0.95 if rare else 0.85) and (not vole or saute.y < 2.0):
-			if rare: monde.vermillon()
-			else:
-				Jeu.son("goutte", 1.0 + 0.02 * (monde.gouttes % 5))
-				monde.goutte(teinte)
+		if absf(d.y) < 1.25 and Vector2(d.x, d.z).length() < 0.85 and (not vole or saute.y < 2.0):
+			Jeu.son("goutte", 1.0 + 0.02 * (monde.gouttes % 5))
+			monde.goutte(teinte, global_position)
 			Formes.particules(get_parent(), global_position, TEINTES[teinte], 7, 3.5, 0.07, 0.4)
 			if repousse and not vole: _dort()
 			else: queue_free()
+		elif not vole and Jeu.partie["achats"].has("aimant") and d.length() < 4.5:      # le foulard aimanté les attire
+			global_position += d.normalized() * dt * (11.0 - 2.0 * d.length())
 	func _dort() -> void:                      # la zone est vivante : une autre pousse à la même place
+		var p := position
 		set_physics_process(false)
 		visible = false
 		await get_tree().create_timer(30.0).timeout
+		position = p
 		visible = true
 		m.scale = Vector3.ONE * 0.05
 		create_tween().tween_property(m, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		set_physics_process(true)
 
-static func jeter_gouttes(monde, p: Vector3, n: int) -> void:
+static func jeter_gouttes(monde, p: Vector3, n: int, k := "") -> void:
 	for i in n:
-		var g := Goutte.new(monde, false)
+		var g := Goutte.new(monde)
 		g.vole = true
+		g.vraie = Jeu.POTS[randi() % 3] if k == "primaire" else k if k != "" else ["jaune", "bleu", "rouge", "vert", "jaune", "bleu", "orange", "violet"][randi() % 8]
 		var a := TAU * i / n + randf() * 0.5
 		g.saute = Vector3(cos(a) * 2.4, 7.5, sin(a) * 2.4)
 		g.position = p
 		monde.lieu.add_child(g)
+		g.teinter()
+
+# une goutte mélangée qui se sépare : deux filets de peinture partent vers les pots
+class Separee extends Node3D:
+	var monde
+	var c: Color
+	var t := 0.0
+	var cote := 1.0
+	var m: MeshInstance3D
+	func _init(w, k: String, s: float) -> void:
+		monde = w
+		c = Goutte.TEINTES[k]
+		cote = s
+	func _ready() -> void:
+		var mat := Formes.matiere(c, 0.5)
+		mat.set_shader_parameter("vivant", 1.0)
+		m = Formes.pose(self, Formes.boule(0.13, 10), mat)
+	func _process(dt: float) -> void:
+		t += dt / 0.55
+		var a: float = t * 5.0 * cote
+		var r := 0.95 * sin(PI * clampf(t, 0.0, 1.0))
+		global_position = monde.heros.global_position + Vector3(cos(a) * r * cote, 0.8 + 1.1 * t, sin(a) * r)
+		m.scale = Vector3.ONE * (1.2 - 0.7 * t)
+		if t >= 1.0: Formes.particules(monde.lieu, global_position, c, 5, 2.0, 0.05, 0.3); queue_free()
+
+# ---------------------------------------------------------------- les perles : l'argent. Uniques, et invisibles tant qu'on ne connaît pas leur couleur
+class Perle extends Node3D:
+	static var mats := {}
+	static var or_: ShaderMaterial
+	static var anneau: TorusMesh
+	var monde
+	var id := 0
+	var couleur := "jaune"
+	var m: Node3D
+	var r: MeshInstance3D
+	var age := randf() * 6.0
+	var _pas := 0.0
+	func _init(w, o: Dictionary) -> void:
+		monde = w
+		id = int(o["id"])
+		couleur = o["couleur"]
+	func _ready() -> void:
+		if prise(): queue_free(); return
+		if mats.is_empty():
+			for k in Jeu.ROUE:
+				mats[k] = Formes.matiere(Goutte.TEINTES[k].lightened(0.12), 0.34)
+				mats[k].set_shader_parameter("vivant", 1.0)
+				mats[k].set_shader_parameter("brillant", 1.0)
+			or_ = Formes.matiere(Color("ffe08a"), 0.4)
+			or_.set_shader_parameter("vivant", 1.0)
+			anneau = TorusMesh.new()
+			anneau.inner_radius = 0.38
+			anneau.outer_radius = 0.44
+			anneau.rings = 28
+			anneau.ring_segments = 8
+		add_to_group("perles_ici")
+		m = Formes.noeud(self)
+		Formes.pose(m, Formes.boule(0.27, 20), mats[couleur])
+		r = Formes.pose(m, anneau, or_)
+		for x in m.get_children():
+			x.visibility_range_end = 90.0
+			x.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		montre()
+	func prise() -> bool: return Jeu.partie["perles"].get(monde.nom, []).has(id)
+	func montre(fete := false) -> void:
+		var v: bool = Jeu.a_couleur(couleur)
+		if fete and v and not visible:
+			Formes.particules(monde.lieu, global_position, Goutte.TEINTES[couleur], 16, 5.0, 0.09, 0.8)
+			m.scale = Vector3.ONE * 0.05
+			create_tween().tween_property(m, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		visible = v
+		if v: add_to_group("perles")
+		set_process(v)
+		set_physics_process(v)
+	func _process(dt: float) -> void:
+		age += dt
+		m.position.y = 0.09 * sin(age * 2.0)
+		r.rotation = Vector3(0.5 + 0.35 * sin(age * 0.9), age * 1.7, 0.3)
+	func _physics_process(dt: float) -> void:
+		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
+		if absf(d.y) < 1.3 and Vector2(d.x, d.z).length() < 1.0:
+			Formes.particules(get_parent(), global_position, Goutte.TEINTES[couleur], 16, 5.0, 0.09, 0.7)
+			Formes.particules(get_parent(), global_position, Color("fff3c8"), 8, 3.5, 0.06, 0.7)
+			monde.perle(self)
+			queue_free()
+		elif Jeu.partie["achats"].has("grelot") and d.length() < 16.0:       # le grelot tinte de plus en plus vite
+			_pas -= dt
+			if _pas <= 0.0:
+				_pas = 0.35 + d.length() * 0.13
+				Jeu.son("grelot", 1.25 - 0.02 * d.length(), 0.55 - 0.025 * d.length())
 
 # ---------------------------------------------------------------- les éclats de couleur
 class Eclat extends Node3D:

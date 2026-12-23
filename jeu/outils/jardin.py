@@ -12,6 +12,8 @@ import zlib
 
 import numpy as np
 
+import perles
+
 import bati as B
 import bourg as BG
 import escaliers as E
@@ -298,7 +300,7 @@ def jardin(peindre):
     ob("eclat", 32.4, 14.8, -9, id=1, nom="La cheminée aux deux murs", si="nuit")
     ob("eclat", *(ETANG[0], -4.5, ETANG[1]), id=2, nom="Le fond de l'étang", si="nuit")
     ob("eclat", 58.8, 3.5, 47.8, id=3, nom="Les îlots du vide", si="nuit")
-    ob("eclat", 0, 1.7, 0, id=4, nom="Les huit gouttes vermillon", condition="vermillon", si="nuit")
+    ob("eclat", 0, 1.7, 0, id=4, nom="Les perles", condition="perles", si="nuit")
     c, q = math.cos(math.radians(100)), math.sin(math.radians(100))
     ob("lierre", -36.0 + 0.05 * q, 0.0, 15.5 + 0.05 * c, id=0, l=4.4, h=9.0, angle=100, si="nuit")
     ob("eclat", -36.0 - 2.3 * q, 10.4, 15.5 - 2.3 * c, id=5, nom="Le rocher aux lierres", si="nuit")
@@ -336,7 +338,7 @@ def jardin(peindre):
         ob("goutte", 0, 0.7, 9 + 2.3 * k)
         ob("goutte", -9.5 - 2.6 * k, H(-9.5 - 2.6 * k, -9.2) + 0.6, -9.2)
     for (x, y, z) in ((5.2, 8.6, -31), (30, 6.8, 8.5), (-24.2, H(-24.2, -17.8) + 0.6, -17.8), (-23.5, -3.0, 17), (21, H(21, 25) + 0.9, 25), (-6.5, 0.8, -33.5), (28.8, 9.0, -25.6), (-13, H(-13, 10) + 0.9, 10)):
-        ob("vermillon", x, y, z, si="nuit")
+        ob("perle", x, y, z, si="nuit")
     for (x, z) in ((-15, -3), (15, -15), (9, 26), (20, 18), (-9, 27)):
         ob("tache", x, H(x, z), z, si="nuit")
     ob("gomme", 17, 0, -9, si="nuit")
@@ -362,6 +364,7 @@ def jardin(peindre):
     infos["herbes"] = BG.herbes(N, sans, haut, masques, lambda x, z: np.hypot(x, z) < rebord(np.arctan2(z, x)) - 0.7, 47, 13000)
     infos |= dict(batis=N.batis, taille=N.n)
     open(os.path.join(SORTIE, "jardin.bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
+    perles.semer("jardin", infos["objets"])
     json.dump(infos, open(os.path.join(SORTIE, "jardin.json"), "w"), ensure_ascii=False)
     print("jardin : %d bâtis, %dk triangles, %.1f Mo" % (len(N.batis), sum(s["nt"] for b in N.batis for s in b["surfaces"]) // 1000, N.n / 1e6))
     if peindre:

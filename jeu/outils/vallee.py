@@ -244,7 +244,7 @@ def vallee(sol):
     ob("trouvaille", 28.0, 14.0, 1.1, quete="basile", id=3)
     ob("eclat", 0, 0, y=-6.2, id=0, nom="Le clocher à l'envers")
     ob("eclat", 0, 0, y=22.4, id=1, nom="Le clocher à l'endroit")
-    ob("eclat", 4.5, 4.5, y=2.0, id=2, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", 4.5, 4.5, y=2.0, id=2, nom="Les perles", condition="perles")
     ob("eclat", L[9][0], L[9][2], y=L[9][1] + 1.3, id=3, nom="Les aiguilles de l'est")
     xv, zv = VERT[0] - 2.0 * math.sin(math.radians(40)), VERT[1] - 2.0 * math.cos(math.radians(40))
     ob("eclat", xv, zv, y=4.5 + 10 + 1.3, id=4, nom="Le rocher aux lierres")
@@ -264,7 +264,7 @@ def vallee(sol):
     ob("courant", 0, 0, y=0.0, cle="eclat:vallee:5", v=13.0, pts=[[19.6, 9.4, -11.0], [8.0, 14.0, -21.0], [-13.0, 15.5, -20.5], [-34.0, 14.5, -14.0], [-50.5, 12.2, -8.4]], vue=[4.0, 21.0, -46.0, -17.0, 11.0, -14.0], dit="Le vent du lac emporte jusqu'au belvédère")
     ob("courant", 0, 0, y=0.0, cle="eclat:vallee:6", v=13.0, pts=[[CAGE[0] - 5.0, yc + 10.5, CAGE[1] - 3.0], [22.0, yc + 12.0, 31.0], [10.0, 8.0, 18.0], [4.0, 3.6, 8.5]], vue=[8.0, 16.0, 46.0, 18.0, 10.0, 28.0], dit="De la volière, le vent emporte jusqu'à l'île du clocher")
     for (x, z, y) in ((0, 27.4, 1.0), (pts[2][0], pts[2][2], pts[2][1] + 1.0), (-4.6, -5.2, 1.6), (0, 0, -33.0), (19.5, 12.0, -4.6), (BEL[0] - 2.0, BEL[1] - 6.4, yb + 0.9), (L[4][0], L[4][2], L[4][1] + 0.9), (0, OBS[1] - 9.4, 8.1)):
-        ob("vermillon", x, z, y=y)
+        ob("perle", x, z, y=y)
     for (x, z) in ((9, 60), (-15, 64), (26, 44), (-46, 22), (-15, -48)):
         ob("tache", x, z, 0.2)
     ob("punaise", 14, -52, 0.2)

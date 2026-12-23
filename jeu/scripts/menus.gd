@@ -25,6 +25,7 @@ const GESTES := [
 	["La loupe de Safran", "V, puis R pour viser", "clic du stick droit, puis RB", "Ce qui est caché brille. Vise longtemps ce qui n'est pas dessiné.", "don:loupe:Safran, le gardien, prête quelque chose"],
 	["L'avion de papier", "clic gauche en l'air, et garder", "X en l'air, et garder", "Plume te porte très loin, en descendant doucement.", "don:avion:un pliage perdu quelque part dans le ciel"],
 	["La carte de Sienne", "M", "croix, vers le bas", "Elle se dessine depuis les points de vue.", "don:carte:une cartographe la donne, au premier carrefour du nord"],
+	["Séparer les couleurs", "en ramassant une goutte mélangée", "en ramassant une goutte mélangée", "Une goutte verte remplit aussi le jaune et le bleu.", "don:couteau:quelqu'un, dans un rêve, sait défaire les mélanges"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
@@ -41,9 +42,9 @@ const MOMENTS := [
 	["La Mine", "mine", ["mine"], [], 14],
 	["Le rouge est revenu, le Blanc aussi", "bourg", ["soufflets", "chapitre2", "blanc_bourg"], ["rouge"], 19],
 	["La Fête Foraine", "fete", ["bourg_sauve", "fete"], [], 20],
-	["Chapitre 4 : les Coulisses", "coulisses", ["chapitre3", "coulisses"], [], 24],
+	["Chapitre 4 : les Coulisses", "coulisses", ["brasero_fete_0", "brasero_fete_1", "brasero_fete_2", "chapitre3", "coulisses"], ["orange"], 24],
 	["Le violet, et le Rêve", "reve", ["ombre_vue"], ["violet"], 28],
-	["Après le chapitre 4", "bourg", ["reve", "chapitre4"], [], 34],
+	["Après le chapitre 4", "bourg", ["reve", "petite", "chapitre4", "don_couteau"], [], 34],
 ]
 
 var ui
@@ -354,13 +355,14 @@ func au_titre() -> void:
 # ------------------------------------------------------------------ le carnet
 func _carnet() -> void:
 	titre("Le carnet d'Ocre")
-	onglets(["Éclats", "Croquis", "Gestes", "Promesses", "Carte"])
+	onglets(["Éclats", "Croquis", "Gestes", "Promesses", "Carte", "Perles"])
 	match _onglet:
 		0: _c_eclats()
 		1: _c_croquis()
 		2: _c_gestes()
 		3: _c_promesses()
 		4: _c_carte()
+		5: _c_perles()
 	bouton("Retour", retour, "", 300, 21)
 
 static var _noms := {}
@@ -392,6 +394,44 @@ func _c_eclats() -> void:
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size.x = 500
 
+static var _infos := {}
+static func infos_de(n: String) -> Dictionary:
+	if not _infos.has(n): _infos[n] = {"objets": JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))["objets"].filter(func(o): return o["genre"] == "perle")}
+	return _infos[n]
+func _c_perles() -> void:                             # ce qui reste à trouver, lieu par lieu, pour les couleurs qu'on connaît
+	texte("Tu as %d perles dans ta bourse. Elles servent à Mimosa, au marché." % int(Jeu.partie["bocal"]), 22, ROUGE)
+	var g := grille(2, 40, 6)
+	var maisons := {}
+	for q in LIEUX:
+		if q[0] == "livre" or infos_de(q[0])["objets"].is_empty(): continue
+		var l: Array = Jeu.ROUE.map(func(k): return [k, monde.perles_de(infos_de(q[0]), q[0], k)]).filter(func(x): return x[1][1] > 0)
+		if q[0].begins_with("maison"):
+			for x in l: maisons[x[0]] = [maisons.get(x[0], [0, 0])[0] + x[1][0], maisons.get(x[0], [0, 0])[1] + x[1][1]]
+			continue
+		if Jeu.fait("ici_" + q[0]): _ligne_perles(g, q[1], l, true)
+	if Jeu.fait("ici_bourg"): _ligne_perles(g, "Dans les maisons du bourg", maisons.keys().map(func(k): return [k, maisons[k]]), Jeu.fait("ici_bourg"))
+	texte("Une perle grise : il te manque encore sa couleur. Et il y en a d'autres, là où tu n'es pas encore allé.", 18, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+func _ligne_perles(g: Control, nom: String, l: Array, vu: bool) -> void:
+	var b := HBoxContainer.new()
+	b.custom_minimum_size = Vector2(500, 32)
+	b.add_theme_constant_override("separation", 6)
+	g.add_child(b)
+	texte(nom, 20, ENCRE if vu else Color("a89c92"), b).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not vu: return
+	for x in l:
+		var a: bool = Jeu.a_couleur(x[0])
+		var p := Panel.new()
+		var s := StyleBoxFlat.new()
+		s.bg_color = Objets.Goutte.TEINTES[x[0]] if a else Color("c9c0b2")
+		s.border_color = ENCRE
+		s.set_border_width_all(3)
+		s.set_corner_radius_all(12)
+		p.add_theme_stylebox_override("panel", s)
+		p.custom_minimum_size = Vector2(23, 23)
+		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.add_child(p)
+		texte("%d/%d" % x[1] if a else "?", 19, Color("4f7f3a") if a and x[1][0] == x[1][1] else ENCRE, b).custom_minimum_size.x = 38
+
 func _c_croquis() -> void:
 	texte("Les croquis perdus de Garance : %d sur %d.  Tous les quatre, les pots grandissent." % [ObjetsB.croquis_trouves(), ObjetsB.CROQUIS.size()], 21)
 	var g := grille(6, 14, 6)
@@ -416,12 +456,21 @@ static func a_geste(g: Array) -> bool:
 	if g[4].begins_with("don:"): return Jeu.geste(g[4].get_slice(":", 1))
 	return g[4] == "" or Jeu.couleurs_a_soi().has(g[4])
 func _c_gestes() -> void:
-	var g := grille(3, 24, 3)
+	var g := grille(3, 24, 2)
+	var indices := []                                 # ce qui manque : un indice, une seule fois
 	for q in GESTES:
-		var a := a_geste(q)
-		texte(q[0] if a else "? ? ?", 20, ROUGE if a else Color("a89c92"), g)
-		texte((q[2] if Jeu.manette else q[1]) if a else q[4].get_slice(":", 2).capitalize().left(1) + q[4].get_slice(":", 2).substr(1) if q[4].begins_with("don:") else "Il manque %s" % ("l'orange" if q[4] == "orange" else "le " + q[4]), 18, ENCRE if a else Color("a89c92"), g)
-		texte(q[3] if a else "", 18, Color("5a4a48"), g)
+		if a_geste(q):
+			texte(q[0], 19, ROUGE, g)
+			texte(q[2] if Jeu.manette else q[1], 17, ENCRE, g)
+			texte(q[3], 17, Color("5a4a48"), g)
+			continue
+		var i: String = q[4].get_slice(":", 2) if q[4].begins_with("don:") else Jeu.bouche(q[4]) + " manque à ta palette"
+		if not indices.has(i): indices.append(i)
+	if indices.is_empty(): return
+	var t := texte("Il te reste des gestes à trouver :  " + "  -  ".join(indices) + ".", 17, Color("8d8078"), ui.menu_boutons)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 960
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 var _lieu_carte := ""
 func _c_carte() -> void:                               # la carte de Sienne : d'abord l'endroit où l'on est
@@ -526,14 +575,14 @@ func _atelier() -> void:
 		1:
 			for i in MOMENTS.size(): _petit(g, MOMENTS[i][0], func(): moment(i), "Remplace la partie en cours par ce moment de l'histoire", 350)
 		2:
-			for k in Jeu.PIGMENTS:
-				_petit(g, "%s le %s" % ["Rendre" if Jeu.partie["pigments"].has(k) else "Donner", k], func():
+			for k in Jeu.ROUE:
+				_petit(g, "%s %s" % ["Rendre" if Jeu.partie["pigments"].has(k) else "Donner", Jeu.bouche(k)], func():
 					if not Jeu.fait("nuit"): for e in MOMENTS[1][2]: Jeu.partie["etapes"][e] = 1
 					if Jeu.partie["pigments"].has(k): Jeu.partie["pigments"].erase(k)
 					else: Jeu.partie["pigments"].append(k)
 					_rafraichis(), "La couleur revient ou repart, avec ses pouvoirs")
 			_petit(g, "Vie et pots pleins", func(): monde.heros.remplir(); monde.heros.remplir_pots(); Jeu.compte_change.emit())
-			_petit(g, "100 gouttes dans le bocal", func(): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 100; Jeu.compte_change.emit(); Jeu.son("goutte"))
+			_petit(g, "50 perles de plus", func(): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 50; Jeu.faire("vu_perle"); Jeu.compte_change.emit(); Jeu.son("vermillon"))
 			_petit(g, "Tous les éclats de ce lieu", func():
 				if FileAccess.file_exists("res://assets/niveaux/%s.json" % monde.nom): for e in eclats_de(monde.nom): Jeu.noter("eclats", monde.nom, e[0])
 				_rafraichis())
@@ -557,7 +606,7 @@ func _atelier() -> void:
 		4:
 			texte("Chaque appui emmène à la suivante   (F4 : le prochain éclat)", 19, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			ui.menu_boutons.move_child(ui.menu_boutons.get_child(-1), g.get_index())
-			for q in [["Éclat suivant", "eclats"], ["Croquis suivant", "croquis"], ["Objet perdu suivant", "trouvailles"], ["Habitant suivant", "pantins"], ["Chose à peindre suivante", "peignables"], ["Goutte vermillon suivante", "vermillons"], ["Ennemi suivant", "ennemis"]]:
+			for q in [["Éclat suivant", "eclats"], ["Croquis suivant", "croquis"], ["Objet perdu suivant", "trouvailles"], ["Habitant suivant", "pantins"], ["Chose à peindre suivante", "peignables"], ["Perle suivante", "perles"], ["Ennemi suivant", "ennemis"]]:
 				_petit(g, q[0], func(): ferme(); suivant(q[1]))
 			_petit(g, "Le début du lieu", func(): ferme(); monde.heros.placer(Vector3(monde.infos["arrivee"][0], monde.infos["arrivee"][1] + 0.3, monde.infos["arrivee"][2]), 0.0))
 	bouton("Retour", retour, "", 300, 21)
@@ -585,7 +634,7 @@ static func donne_eclats(n: int) -> void:             # des éclats, dans l'ordr
 	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque"]:
 		for e in eclats_de(q):
 			if Jeu.total_eclats() >= n: return
-			if e[1] in ["Les huit gouttes vermillon", "Les huit gouttes du livre"]: continue
+			if e[1].begins_with("Les perles"): continue
 			if not Jeu.a("eclats", q, e[0]):
 				if not Jeu.partie["eclats"].has(q): Jeu.partie["eclats"][q] = []
 				Jeu.partie["eclats"][q].append(e[0])

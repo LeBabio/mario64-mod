@@ -14,6 +14,8 @@ import zlib
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
+
+import perles
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
@@ -828,6 +830,7 @@ def bourg(peindre):
     infos["eclats"] = len({o["id"] for o in O if o["genre"] == "eclat"})
     open(os.path.join(SORTIE, "bourg.bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
     infos["taille"] = N.n                                    # (le fichier est compressé)
+    perles.semer("bourg", infos["objets"])
     json.dump(infos, open(os.path.join(SORTIE, "bourg.json"), "w"), ensure_ascii=False)
     print("bourg : %d bâtiments, %dk triangles, %d objets, %d touffes, %.1f Mo" % (len(N.batis), tri // 1000, len(O), sum(h["n"] for h in infos["herbes"]), N.n / 1e6))
     if peindre:
@@ -859,12 +862,12 @@ def MOINEAUX(ph, yg):
 
 
 def eclats_et_rouges(ob, ph, yc, yg, yt):
-    """Les six éclats du bourg et ses huit gouttes vermillon."""
+    """Les six éclats du bourg et ses perles."""
     ob("eclat", 0, 15.8, 1.4, id=0, nom="Les couleurs des maisons", condition="facades")
     ob("eclat", LAC[0] - 1.0, LAC[1] + 3.0, 1.0, id=1, nom="Au fond du trou de la palette")
     a = math.radians(250)
     ob("eclat", MOULIN[0] + 3.5 * math.sin(a), MOULIN[1] + 3.5 * math.cos(a), y=8.9, id=2, nom="Le balcon du meunier")
-    ob("eclat", 0, 17.8, 1.4, id=3, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", 0, 17.8, 1.4, id=3, nom="Les perles", condition="perles")
     x, h, z = ph[2]
     ob("eclat", x, z, y=h + 9.6, id=4, nom="Au-dessus des toits")
     ob("eclat", -4.4, 14.6, 1.4, id=5, nom="Cache-cache", condition="miel")
@@ -872,14 +875,14 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     d = math.hypot(x, z)
     ob("eclat", 0, GALERIE[1], y=yg + 14.0, id=6, nom="Le chapeau de la Galerie")
     ob("eclat", -4.0, 9.6, 1.4, id=7, nom="Cinq murs de papier", condition="bourg_sauve")
-    ob("vermillon", x, z, y=h + 7.3)                                              # sur un toit de la place
-    ob("vermillon", 0, 0, y=5.5)                                                  # au sommet de la fontaine
-    ob("vermillon", -26.0, 23.2, y=1.2)                                           # au bout du ponton
-    ob("vermillon", 0.8, 50, 6.6)                                                 # sur l'arcade fleurie
-    ob("vermillon", 32.0, 7.5, y=float(hauteur(32.0, 7.5)) + 3.9)                 # sur la toile d'un étal
-    ob("vermillon", CLOCHER[0] + 4.0, CLOCHER[1] - 5.5, 0.9)                      # derrière le clocher
-    ob("vermillon", -5.0, -45.5, 0.9)                                             # derrière la Galerie
-    ob("vermillon", THEATRE[0] - 4.6, THEATRE[1] - 5.2, 0.9)                      # derrière le théâtre
+    ob("perle", x, z, y=h + 7.3)                                              # sur un toit de la place
+    ob("perle", 0, 0, y=5.5)                                                  # au sommet de la fontaine
+    ob("perle", -26.0, 23.2, y=1.2)                                           # au bout du ponton
+    ob("perle", 0.8, 50, 6.6)                                                 # sur l'arcade fleurie
+    ob("perle", 32.0, 7.5, y=float(hauteur(32.0, 7.5)) + 3.9)                 # sur la toile d'un étal
+    ob("perle", CLOCHER[0] + 4.0, CLOCHER[1] - 5.5, 0.9)                      # derrière le clocher
+    ob("perle", -5.0, -45.5, 0.9)                                             # derrière la Galerie
+    ob("perle", THEATRE[0] - 4.6, THEATRE[1] - 5.2, 0.9)                      # derrière le théâtre
 
 
 if __name__ == "__main__":

@@ -60,12 +60,14 @@ var t_sol := 9.0
 var derape := 0.0
 var coup := 0.0                        # temps restant du coup de pinceau
 var coup_n := 0
-# la vie : six points. La peinture est à part, dans trois pots (voir Jeu.POTS)
+# la vie : cinq pastilles d'ocre, et une de plus pour chaque couleur retrouvée. La peinture est à part, dans trois pots (voir Jeu.POTS)
 const COUT_METRE := 0.6                # peindre un mètre de sol
 const COUT_MAISON := 6.0
 const COUT_ETINCELLE := 7.0
-var vie := 6
-var forces := 0                        # quatre gouttes font un point de vie
+var vie := 5
+var forces := 0                        # la réserve de soins, en quarts de point : elle referme les blessures toute seule
+const RESERVE := 12
+var _calme := 0.0                      # depuis combien de temps il n'a pas été blessé
 var couleur := ""                      # la couleur active ("" : aucune, le pinceau est gris)
 var peint := false                     # il est en train de peindre
 var _trait := Vector3.INF
@@ -135,8 +137,21 @@ func placer(p: Vector3, angle: float) -> void:
 	figure = ""; rang = 0; plane = false
 	reset_physics_interpolation()
 
-func vie_pleine() -> int: return 6 + int(Jeu.partie["achats"].get("palette", 0)) + int(Jeu.partie["cadeaux"].get("vie", 0))
-func remplir() -> void: vie = vie_pleine(); forces = 0
+func vie_pleine() -> int: return 5 + Jeu.couleurs_a_soi().size() + int(Jeu.partie["achats"].get("palette", 0)) + int(Jeu.partie["cadeaux"].get("vie", 0))
+func remplir() -> void: vie = vie_pleine()
+func soigne(n: int) -> void:                              # n quarts de point ; ce qui dépasse reste en réserve
+	forces = mini(RESERVE + 3, forces + n)
+	while vie < vie_pleine() and forces >= 4:
+		forces -= 4
+		vie += 1
+		Jeu.son("vermillon", 0.9, 0.6)
+	forces = mini(RESERVE, forces)
+	Jeu.compte_change.emit()
+func _reserve(dt: float) -> void:                         # à l'abri un instant, la réserve soigne un point à la fois
+	_calme += dt
+	if vie > 0 and vie < vie_pleine() and forces >= 4 and _calme > 2.5:
+		_calme = 1.6
+		soigne(0)
 func remplir_pots() -> void:
 	for p in Jeu.POTS: Jeu.partie["pots"][p] = Jeu.pot_plein()
 
@@ -161,6 +176,7 @@ func _peindre(_dt: float) -> void:
 	peint = false
 	if niveau == null or etat not in [E.SOL, E.BAS, E.GLISSE]:
 		_trait = Vector3.INF
+		if niveau and couleur == "orange" and etat == E.AIR and _tenu("peindre") and not _tenait and depense(COUT_ETINCELLE): _lance_etincelle()      # en sautant aussi
 		_tenait = _tenu("peindre")
 		return
 	var mur := maison_devant()
@@ -227,6 +243,7 @@ var _t_sec := 0.0
 func _revient(dt: float) -> void:
 	for p in Jeu.pots_a_soi():
 		if float(Jeu.partie["pots"][p]) < 10.0 and not _tenu("peindre"): Jeu.partie["pots"][p] = float(Jeu.partie["pots"][p]) + 0.8 * dt
+	if etat == E.NAGE and Jeu.pots_a_soi().has("bleu"): Jeu.verser("bleu", 5.0 * dt)      # l'eau est pleine de bleu
 
 func _lance_etincelle() -> void:
 	coup = 0.32
@@ -304,6 +321,7 @@ func _physics_process(dt: float) -> void:
 	_coup(dt)
 	_t_sec = maxf(0.0, _t_sec - dt)
 	_peindre(dt)
+	_reserve(dt)
 	haut_max = maxf(haut_max, global_position.y)
 	# l'endroit sûr, où l'on revient après une chute dans le vide
 	_t_sur += dt
@@ -941,9 +959,10 @@ func rebond() -> void:                                    # sur la tête d'un en
 func blesser(depuis: Vector3, force := 1) -> bool:
 	if Jeu.triche["intouchable"] or invincible > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
 	vie = maxi(0, vie - force)
+	_calme = 0.0
 	Jeu.compte_change.emit()
 	Jeu.son("mal")
-	if niveau and vie > 0: Objets.jeter_gouttes(niveau, global_position + Vector3.UP * 1.0, 2 * force)
+	if niveau and vie > 0: Objets.jeter_gouttes(niveau, global_position + Vector3.UP * 1.0, 2 * force, "primaire")
 	if cam: cam.secoue(0.3)
 	var d := global_position - depuis
 	d.y = 0

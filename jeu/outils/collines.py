@@ -176,12 +176,24 @@ def collines(sol):
     ob("passage", 93.0, 15.0, l=4.2, angle=270, vers="grandpays")
     ob("curieux", 82.0, 18.4, portee=2.4, qui="plume", texte=["Par ce col, on retourne au Grand Pays. On voit déjà les pointes des crayons !"])
     ob("roi", *ROI, y=3.0)
-    ob("pigment", *ROI, 1.5, couleur="vert", condition="roi", sauf="pigment:vert")
+    # le bassin aux deux sources, derrière lui : le jaune d'un côté, le bleu de l'autre, et du vert au milieu
+    bx, bz = ROI[0], ROI[1] - 9.5
+    sources, rigoles = [], []
+    for s in (-1, 1):
+        sx, sz = bx + 8.2 * s, bz + 2.6
+        sources.append([sx, float(H(sx, sz)), sz])
+        a, b = np.array([bx + 7.3 * s, sz - 0.3]), np.array([bx + 2.25 * s, bz + 0.5])
+        r = []
+        for t in np.linspace(0, 1, 23):
+            q = a + (b - a) * t + np.array([0.0, 0.75 * np.sin(t * np.pi * 2)])
+            r.append([round(float(q[0]), 3), round(float(H(q[0], q[1])), 3), round(float(q[1]), 3)])
+        rigoles.append(r)
+    ob("fontaine_verte", bx, bz, y=float(H(bx, bz)), sources=sources, rigoles=rigoles)
     ob("pantin", FERME[0] - 3.6, FERME[1] - 5.6, qui="pistache", angle=200, si="pigment:vert")
     ob("trouvaille", 54.0, 48.0, 1.1, quete="basile", id=4)
     ob("eclat", *LABY, 1.4, id=0, nom="Le coeur du labyrinthe")
     ob("eclat", c[-1][0], c[-1][2], y=c[-1][1] + 1.3, id=1, nom="Le grand chêne")
-    ob("eclat", 2.0, 27.0, 1.4, id=2, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", 2.0, 27.0, 1.4, id=2, nom="Les perles", condition="perles")
     ob("eclat", FALAISE[0] + 6.0, FALAISE[1], y=H(FALAISE[0] + 6, FALAISE[1]) + 1.4, id=3, nom="La falaise aux lierres")
     ob("eclat", iles[3][0], iles[3][1], y=iles[3][2] + 1.4, id=4, nom="Le verger volant")
     ob("eclat", xh, zh, y=H(xh, zh) + 12.9 + 1.3, id=5, nom="La pierre haute")
@@ -194,7 +206,7 @@ def collines(sol):
     for (x, z, y) in ((LABY[0] + e * math.sin(math.radians(130)), LABY[1] + e * math.cos(math.radians(130)), 3.9), (LABY[0] + 13.7 * math.sin(math.radians(165)), LABY[1] + 13.7 * math.cos(math.radians(165)), 3.9),
                       (c[4][0], c[4][2], c[4][1] + 0.9), (-24, 62, H(-24, 62) + 1.0), (FERME[0], FERME[1] + 5.6, 4.5), (iles[1][0], iles[1][1], iles[1][2] + 0.9),
                       (ROI[0], ROI[1] - 15.0, 4.0), (30, 24, H(30, 24) + 1.0)):
-        ob("vermillon", x, z, y=y)
+        ob("perle", x, z, y=y)
     for (x, z) in ((14, 40), (-20, 44), (20, 2), (-24, -18), (40, 20)):
         ob("tache", x, z, 0.2)
     for (x, z) in ((30, -18), (-60, -14)):

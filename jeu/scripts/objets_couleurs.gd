@@ -79,7 +79,7 @@ class Etincelle extends Node3D:
 		m.scale = Vector3.ONE * (1.0 + 0.2 * sin(age * 40.0))
 		if fmod(age, 0.05) < dt: Formes.particules(monde.lieu, a, Color("ffb24a"), 2, 1.5, 0.08, 0.4)
 		for o in get_tree().get_nodes_in_group("peignables"):
-			if o.couleur in ["rouge", "jaune"] and o.touche(b): o.peint_en(o.couleur, b); _eclate(); return
+			if o.couleur in ["rouge", "jaune", "orange"] and o.touche(b): o.peint_en(o.couleur, b); _eclate(); return
 		for t in get_tree().get_nodes_in_group("frappable"):
 			if t is Objets.Tache and t.global_position.distance_to(b) < 0.9: t.frappe("etincelle", monde.heros); _eclate(); return
 		if age > 2.2 or not monde.heros._rayon(a, b).is_empty(): _eclate(); return

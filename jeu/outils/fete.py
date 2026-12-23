@@ -150,6 +150,8 @@ def fete(sol):
     ob("eclat", ROUE[0], ROUE[1], y=29.2, id=0, nom="Tout en haut de la grande roue")
     # le manège et le chapiteau
     ob("manege", *MANEGE, y=0.1, r=6.0, vitesse=0.32)
+    ob("roue_couleurs", -6.9, 19.4, angle=32)                    # l'orange : des quartiers rouges, des quartiers jaunes, et on la lance
+    ob("meche", 2.7, 13.4)                                       # le mât du feu d'artifice : sa mèche est trop haute pour le pinceau
     pose("fete", "chapiteau", *CHAPI, 0, 0.0)
     ob("bourgeon", CHAPI[0], CHAPI[1] + 4.0, y=0.0, id=0, force=20.0)
     ob("brasero", CHAPI[0] + 14.8, CHAPI[1] + 3.0, id=3, haut=22.0, r=2.4)
@@ -196,7 +198,7 @@ def fete(sol):
         ob("brasero", x, z, id=k, haut=7.0, r=1.7)
         W.sans.append((x, z, 2))
     ob("eclat", 0, 24, 1.5, id=6, nom="Le feu d'artifice", condition="chapitre3")
-    ob("eclat", 0, 30, 1.5, id=1, nom="Les huit gouttes vermillon", condition="vermillon")
+    ob("eclat", 0, 30, 1.5, id=1, nom="Les perles", condition="perles")
     ob("ballon", -7.5, 49.5, vers="bourg", retour=1)
     ob("pantin", 5.0, 33.0, qui="carmin", angle=200)
     for (ax, az, bx, bz) in ((-4.6, 43, -13, 34), (5, 45, 13, 34), (-13, 12, -13, -10), (13, 12, 13, -10), (-6, -13, -15, -24), (6, -13, 14, -24)):
@@ -213,7 +215,7 @@ def fete(sol):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.7))
     for (x, z, y) in ((ROUE[0], ROUE[1], 14.6), (MANEGE[0] + 4.4, MANEGE[1], 1.6), (CHAPI[0], CHAPI[1] + 4.0, 5.2), (vol[0][0] - 0.9, vol[0][2], vol[0][1] + 0.9), (36, -6, 1.2), (-50, 20, None), (-8.5, 29, 3.9), (10, -52, None)):
-        ob("vermillon", x, z, y=H(x, z) + 1.0 if y is None else y)
+        ob("perle", x, z, y=H(x, z) + 1.0 if y is None else y)
     for (x, z) in ((-18, -24), (22, 26), (-44, 14), (-16, 44)):
         ob("tache", x, z, 0.2)
     ob("punaise", 30, 26, 0.2)

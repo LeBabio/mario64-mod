@@ -10,7 +10,6 @@ var cam: Node3D
 var ui
 var lieu: Node3D
 var gouttes := 0
-var vermillons := 0
 var soleil: DirectionalLight3D
 var occupe := false
 var _depuis := ""
@@ -154,7 +153,6 @@ func charger(n: String, par := "") -> void:
 	eaux = infos["eaux"]
 	papier = []
 	gouttes = 0
-	vermillons = 0
 	lieu = Node3D.new()
 	add_child(lieu)
 	var octets := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % n)
@@ -214,8 +212,7 @@ func charger(n: String, par := "") -> void:
 	Jeu.rayon_max = float(infos.get("rayon", 200.0))
 	Jeu.couleurs()
 	histoire.poser_blanc()
-	for g in get_tree().get_nodes_in_group("gouttes"): if lieu.is_ancestor_of(g): g.repousse = protege(g.global_position)
-	teinter_gouttes()
+	colorer_gouttes()
 	heure("jour")
 	Jeu.musique(air())
 	Jeu.ambiance(fond_sonore())
@@ -545,36 +542,69 @@ func recommencer() -> void:
 	heros.remplir()
 	aller(nom)
 
-# une goutte grise redonne des forces (quatre font un point de vie), une goutte de couleur remplit son pot ; le surplus va dans le bocal
-func goutte(k := "gris") -> void:
+# Une goutte grise redonne un quart de point de vie. Une primaire remplit son pot. Une couleur mélangée soigne un point entier ;
+# et quand Ocre sait séparer les couleurs, elle remplit aussi ses deux pots. Rien ne se perd : le surplus va dans la réserve de soins.
+func goutte(k := "gris", _p := Vector3.ZERO) -> void:
 	gouttes += 1
-	var trop := true
-	if k != "gris": trop = not Jeu.verser(k, 4.0)
-	elif heros.vie < heros.vie_pleine():
-		trop = false
-		heros.forces += 1
-		if heros.forces >= 4: heros.forces = 0; heros.vie += 1; Jeu.son("vermillon", 0.9, 0.6)
-	if trop: Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 1
+	if k in Jeu.POTS:
+		if not Jeu.verser(k, 4.0): heros.soigne(1)
+	elif Jeu.RECETTES.has(k):
+		heros.soigne(4)
+		if Jeu.fait("don_couteau"):
+			for i in 2:
+				Jeu.verser(Jeu.RECETTES[k][i], 4.0)
+				lieu.add_child(Objets.Separee.new(self, Jeu.RECETTES[k][i], 1.0 - 2.0 * i))
+	else: heros.soigne(1)
 	Jeu.compte_change.emit()
 
-# près d'une lumière, de l'eau ou du feu, les gouttes prennent la couleur de l'endroit... si cette couleur est revenue
-func teinter_gouttes() -> void:
-	var l := get_tree().get_nodes_in_group("gouttes").filter(func(g): return g.is_inside_tree() and not g.is_queued_for_deletion() and lieu.is_ancestor_of(g) and not g.vole)
-	for g in l: g.teinter("gris")
-	var part := ceili(l.size() * 0.28)
-	for k in Jeu.pots_a_soi():
+# la vraie couleur de chaque goutte : près de l'eau, bleue ; près d'une lampe, jaune ; près du feu, rouge ; et ailleurs, de tout
+const PARTS := {"jaune": 0.24, "bleu": 0.22, "rouge": 0.22, "vert": 0.12, "orange": 0.10, "violet": 0.10}
+func colorer_gouttes() -> void:
+	var l := get_tree().get_nodes_in_group("gouttes").filter(func(g): return lieu.is_ancestor_of(g) and not g.vole)
+	var reste := l.size()
+	for k in PARTS:
 		var s := sources(k)
 		var d := []
 		for i in l.size():
-			if l[i].teinte != "gris": continue
+			if l[i].vraie != "gris": continue
 			var p: Vector3 = l[i].global_position
-			var q: float = 1000.0 + ((i * 7 + k.length()) % 11)                  # (rien de tel ici : quelques gouttes, réparties)
+			var q: float = 1000.0 + ((i * 7 + k.length() * 5) % 13)              # (rien de tel ici : quelques gouttes, réparties)
 			for x in s: q = minf(q, (p.distance_to(x) if x is Vector3 else _vers_eau(p, x)))
 			d.append([q, i])
 		d.sort()
-		for i in mini(part, d.size()):
-			if d[i][0] > 9.0 and i >= ceili(part * 0.6): break
-			l[d[i][1]].teinter(k)
+		var part := mini(d.size(), reste if k == "violet" else roundi(l.size() * PARTS[k]))
+		reste -= part
+		for i in part:
+			l[d[i][1]].vraie = k
+			if d[i][0] < 7.0: l[d[i][1]].set_meta("source", true)
+	for g in l: g.teinter()
+	repousser()
+func repousser() -> void:                             # elles reviennent là où un éclat a tout repeint, et près de leur source
+	for g in get_tree().get_nodes_in_group("gouttes"):
+		if lieu.is_ancestor_of(g) and not g.vole: g.repousse = protege(g.global_position) or g.has_meta("source") and Jeu.a_couleur(g.vraie)
+# une couleur de plus : les gouttes et les perles qui l'attendaient se montrent
+func teinter_gouttes(fete := true) -> void:
+	for g in get_tree().get_nodes_in_group("gouttes"): if lieu.is_ancestor_of(g): g.teinter(fete)
+	for x in get_tree().get_nodes_in_group("perles_ici"): if lieu.is_ancestor_of(x) and not x.is_queued_for_deletion(): x.montre(fete)
+	repousser()
+
+# --- les perles
+func serie() -> String: return str(infos["objets"].filter(func(o): return o["genre"] == "perle").reduce(func(a, o): return o["couleur"] if a == "" else a, ""))
+static func perles_de(inf: Dictionary, n: String, k := "") -> Array:     # [trouvées, en tout] ; k : d'une couleur seulement
+	var l: Array = inf["objets"].filter(func(o): return o["genre"] == "perle" and (k == "" or o["couleur"] == k))
+	var a: Array = Jeu.partie["perles"].get(n, [])
+	return [l.filter(func(o): return a.has(int(o["id"]))).size(), l.size()]
+func perle(x: Node3D) -> void:
+	if not Jeu.partie["perles"].has(nom): Jeu.partie["perles"][nom] = []
+	Jeu.partie["perles"][nom].append(x.id)
+	Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 1
+	var q := perles_de(infos, nom, x.couleur)
+	Jeu.son("vermillon", 1.0 + 0.04 * (q[0] % 9))
+	Jeu.message.emit("Perles %s : %d / %d" % [Histoire.PLURIEL[x.couleur], q[0], q[1]], 1.4)
+	if not Jeu.fait("vu_perle"): Jeu.faire("vu_perle"); histoire.premiere_perle.call_deferred()
+	ui.perle_prise()
+	Jeu.sauver()
+	Jeu.compte_change.emit()
 
 func _vers_eau(p: Vector3, w: Array) -> float:
 	return Vector3(maxf(0.0, maxf(w[0] - p.x, p.x - w[2])), minf(0.0, w[4] - p.y + 1.5), maxf(0.0, maxf(w[1] - p.z, p.z - w[3]))).length()
@@ -582,6 +612,7 @@ func _vers_eau(p: Vector3, w: Array) -> float:
 func sources(k: String) -> Array:
 	if k == "bleu": return Array(eaux)
 	var l := []
+	if k not in Jeu.POTS: return l
 	for o in infos["objets"]:
 		var feu: bool = o["genre"] in ["brasero", "soufflet"] or o["genre"] == "lumiere" and Color(o.get("couleur", "ffd08a")).h < 0.095
 		var lampe: bool = o["genre"] in ["lumiere", "projecteur", "lampion"] or o["genre"] == "decor" and o.get("nom", "") == "lanterne"
@@ -594,15 +625,11 @@ func protege(p: Vector3) -> bool:
 		if o["genre"] == "eclat" and Jeu.a("eclats", nom, int(o["id"])) and Vector3(o["pos"][0], o["pos"][1], o["pos"][2]).distance_to(p) < _rayon_eclat(): return true
 	return false
 
-func vermillon() -> void:
-	vermillons += 1
-	Jeu.son("vermillon", 1.0 + vermillons * 0.04)
-	Jeu.message.emit("%d / 8" % vermillons, 1.0)
-	Jeu.compte_change.emit()
-
 func condition(c: String) -> bool:                    # quand un éclat caché apparaît-il ?
 	match c:
-		"vermillon": return vermillons >= 8
+		"perles":
+			var q := perles_de(infos, nom, serie())
+			return q[0] >= q[1]
 		"facades": return range(7).all(func(i): return Jeu.partie["maisons"].has(str(i)))
 		"miroirs": return Jeu.nombre("miroirs", nom) >= 3
 		"projecteurs": return Jeu.fait("ombre_vue")
@@ -616,6 +643,7 @@ func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	heros.figer()
 	heros.remplir()
 	for p in Jeu.pots_a_soi(): Jeu.verser(p, 14.0)
+	repousser.call_deferred()
 	Jeu.son("eclat")
 	cam.lacet = heros.cap                               # la caméra passe devant lui
 	cam.tangage = -0.12

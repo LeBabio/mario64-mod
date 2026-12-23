@@ -6,8 +6,10 @@ signal compte_change
 
 const REGLAGES := "user://reglages.json"
 var partie_n := 1                  # la partie ouverte (il y en a trois)
-const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}}
-const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]
+const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "version": 2}
+const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]              # les couleurs du monde (une valeur chacune dans les shaders)
+const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la palette : trois primaires, et entre deux, leur mélange
+const RECETTES := {"vert": ["jaune", "bleu"], "violet": ["bleu", "rouge"], "orange": ["rouge", "jaune"]}
 var partie := VIDE.duplicate(true)
 var reglages := {"dessin": 1.0, "sensibilite": 1.0, "suivi": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9, "plein": false, "finesse": 1.0, "cadence": 60}
 var triche := {"vol": false, "intouchable": false, "peinture": false, "sauts": false, "infos": false, "collisions": false, "paix": false}      # (l'atelier du développeur ; jamais enregistré)
@@ -30,7 +32,7 @@ const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
 const REPLI := {"taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
-	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "toupie": "boing"}
+	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "toupie": "boing", "grelot": "tic", "source": "plouf", "remous": "nage", "roue": "engrenage", "voile": "feuille"}
 var _onde: Tween
 
 func _ready() -> void:
@@ -136,7 +138,14 @@ func charger() -> void:
 func fiche(i: int) -> Dictionary:                        # une partie, telle qu'elle est écrite (vide si elle n'a pas commencé)
 	var d := _lit(_fichier(i))
 	if not d.get("etapes", {}).has("accueil"): return {}
+	if not d.has("version"): _rajeunit(d)
 	return VIDE.duplicate(true).merged(d, true)
+func _rajeunit(d: Dictionary) -> void:                    # une partie d'avant les perles : l'orange s'apprend à la Fête, et le bocal ne garde plus de gouttes
+	d["version"] = 2
+	var k: Array = d.get("pigments", [])
+	if d["etapes"].has("chapitre3") and not k.has("orange"): k.append("orange")
+	if d["etapes"].has("chapitre4"): d["etapes"]["don_couteau"] = 1
+	d["bocal"] = mini(30, int(int(d.get("bocal", 0)) / 6.0))
 func ouvrir(i: int) -> void:
 	Trace.fermer()
 	partie_n = i
@@ -257,9 +266,11 @@ const POTS := ["jaune", "bleu", "rouge"]
 const MELANGES := {"jaune": {"jaune": 1.0}, "bleu": {"bleu": 1.0}, "rouge": {"rouge": 1.0}, "vert": {"jaune": 0.55, "bleu": 0.55}, "violet": {"bleu": 0.55, "rouge": 0.55}, "orange": {"jaune": 0.55, "rouge": 0.55}}
 func couleurs_a_soi() -> Array:                 # ce qu'Ocre sait peindre : rien au début
 	if not fait("nuit"): return []
-	var l: Array = PIGMENTS.filter(func(k): return partie["pigments"].has(k))
-	if l.has("jaune") and l.has("rouge"): l.append("orange")
-	return l
+	return ROUE.filter(func(k): return partie["pigments"].has(k))
+func a_couleur(k: String) -> bool: return fait("nuit") and partie["pigments"].has(k)
+func pressent(k: String) -> bool:                # un mélange qu'on ne connaît pas encore, mais dont on a les deux couleurs : « ? »
+	return RECETTES.has(k) and not a_couleur(k) and RECETTES[k].all(a_couleur)
+func bouche(k: String) -> String: return ("l'" if k == "orange" else "le ") + k
 func pots_a_soi() -> Array: return POTS.filter(func(k): return fait("nuit") and partie["pigments"].has(k))
 func pot_plein() -> float: return 40.0 + 15.0 * (int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)) + partie["croquis"].size() / 4)      # (la boutique, les habitants, et un cran tous les quatre croquis)
 func peut_payer(k: String, x: float) -> bool: return triche["peinture"] or MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
