@@ -468,10 +468,11 @@ class Voiles extends Node3D:
 			_glissent()
 			Jeu.message.emit("Un bleu, un rouge ! Tape dessus pour les faire glisser l'un sur l'autre", 3.5)
 	func _glissent() -> void: for v in voiles: v.add_to_group("frappable")
-	var _libre := 0
+	var _attend := 0.0                                         # un coup de pinceau ne pousse qu'une fois
+	func _process(dt: float) -> void: _attend -= dt
 	func pousse(v, _genre: String, _h) -> void:
-		if fini or Time.get_ticks_msec() < _libre: return
-		_libre = Time.get_ticks_msec() + (0 if Jeu.vite else 380)
+		if fini or _attend > 0.0: return
+		_attend = 0.0 if Jeu.vite else 0.38
 		Jeu.son("voile", randf_range(0.95, 1.1))
 		var x: float = move_toward(v.position.x, 0.0, 1.8)
 		create_tween().tween_property(v, "position:x", x, 0.05 if Jeu.vite else 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

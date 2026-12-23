@@ -325,13 +325,13 @@ func g_monde() -> void:
 	for i in 60:
 		if not is_instance_valid(t): break
 		vers(t.global_position, 0.6); await images(1)
-	verifie("tache écrasée d'un saut", not is_instance_valid(t) and h.vie == 6, h.vie)
+	verifie("tache écrasée d'un saut", not is_instance_valid(t) and h.vie == h.vie_pleine(), h.vie)
 	t = get_tree().get_nodes_in_group("taches")[1]
 	await pose(t.global_position + Vector3(3.5, 0.6, 0), -PI / 2)
 	for i in 200:
 		await images(1)
-		if h.vie < 6: break
-	verifie("la tache attaque", h.vie == 5, h.vie)
+		if h.vie < h.vie_pleine(): break
+	verifie("la tache attaque", h.vie == h.vie_pleine() - 1, h.vie)
 	await images(130)
 	for i in 200:
 		if not is_instance_valid(t): break
@@ -348,8 +348,8 @@ func g_monde() -> void:
 	monde.trace.poser(g.global_position, "bleu", 1.6)
 	for i in 400:
 		await images(1)
-		if h.vie < 6: break
-	verifie("la gomme fait un plat sur Ocre", h.vie == 5 and g.mode == "plat", [h.vie, g.mode])
+		if h.vie < h.vie_pleine(): break
+	verifie("la gomme fait un plat sur Ocre", h.vie == h.vie_pleine() - 1 and g.mode == "plat", [h.vie, g.mode])
 	verifie("elle efface la peinture", monde.trace.ici(g.global_position) == "", monde.trace.ici(g.global_position))
 	# un coup de pinceau quand elle est debout : du caoutchouc, elle rebondit
 	for i in 400:
@@ -615,6 +615,9 @@ func g_bourg() -> void:
 	verifie("Miel donne l'éclat", Jeu.fait("miel"))
 	for i in 7: monde.trace.repeindre(i, monde.facades[i]["pos"], "bleu")
 	await images(10)
+	var vues := get_tree().get_nodes_in_group("perles").size()
+	verifie("avec le jaune et le bleu, on ne voit que les perles jaunes et bleues", vues == monde.perles_de(monde.infos, monde.nom, "jaune")[1] + monde.perles_de(monde.infos, monde.nom, "bleu")[1], vues)
+	Jeu.partie["pigments"] = Jeu.ROUE.duplicate(); monde.teinter_gouttes(false); await images(3)
 	await perles("bourg")
 	for i in 6:
 		for e in get_tree().get_nodes_in_group("eclats"):
@@ -1879,7 +1882,7 @@ func g_reve3() -> void:                         # la constellation, le cauchemar
 	verifie("éclat du grand blanc", Jeu.a("eclats", "reve", 4), h.global_position)
 	# rattrapé : on revient au début du chemin
 	await en_reve(); q = get_tree().get_nodes_in_group("cauchemar")[0]
-	await pose(q.pts[6] + Vector3(0, 0.4, 0), PI); var v0 := h.vie; await images(260)
+	await pose(q.pts[6] + Vector3(0, 0.4, 0), PI); h.forces = 0; var v0 := h.vie; await images(260)
 	verifie("rattrapé, on recommence au début", q.mode == "dort" and (h.global_position - q.pts[0]).length() < 6.0 and h.vie < v0, [q.mode, h.global_position, h.vie])
 
 func g_pouvoirs() -> void:                      # le vert et le rouge
@@ -1974,6 +1977,7 @@ func demo(partie: String) -> void:
 			for q in [Vector3(-6, 0, 8.0), Vector3(0, 0, 10.2), Vector3(6.5, 0, 7.8), Vector3(10, 0, 1.5), Vector3(8, 0, -6), Vector3(1, 0, -10)]: await cours(q, 120, 1.2)
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
+		"c1", "c2", "c3", "c4", "c5", "c6": await call("demo_" + partie)
 		"vert": await demo_vert()
 		"rouge": await demo_rouge()
 		"reve1", "reve2", "reve3": await demo_reve(partie)
@@ -2089,6 +2093,166 @@ func demo_rouge() -> void:
 	await plane_vers(b, v[0], 24.0); await images(20)
 	for k in 3: Jeu.partie["etapes"]["brasero_fete_%d" % k] = 1
 	await monde.histoire.feu_artifice()
+	await images(30)
+
+# le film des couleurs, des gouttes et des perles : six morceaux, avec une phrase en haut de l'écran
+var _legende: Label
+func dit_en_haut(t: String) -> void:
+	if _legende == null:
+		var cl := CanvasLayer.new()
+		cl.layer = 90
+		add_child(cl)
+		_legende = Label.new()
+		_legende.add_theme_font_override("font", preload("res://assets/polices/patrick-hand-latin-400-normal.woff2"))
+		_legende.add_theme_font_size_override("font_size", 27)
+		_legende.add_theme_color_override("font_color", Color("2a1f3d"))
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color("fff6df"); st.border_color = Color("2a1f3d"); st.set_border_width_all(3); st.set_corner_radius_all(14)
+		st.content_margin_left = 20; st.content_margin_right = 20; st.content_margin_top = 6; st.content_margin_bottom = 8
+		_legende.add_theme_stylebox_override("normal", st)
+		_legende.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_legende.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_legende.custom_minimum_size.x = 700
+		_legende.position = Vector2(425, 10)
+		cl.add_child(_legende)
+	_legende.text = t
+	printerr("dit : %s | %s vie %d pots %s perles %s couleurs %s" % [t.left(40), h.global_position.snapped(Vector3.ONE * 0.1), h.vie, Jeu.partie["pots"], Jeu.partie["bocal"], Jeu.partie["pigments"]])
+	_legende.reset_size()
+	_legende.visible = t != ""
+func pret_a_filmer() -> void:
+	sans_ennemis()
+	for g in get_tree().get_nodes_in_group("gommes"): g.queue_free()
+	h.remplir(); h.remplir_pots(); await images(4)
+func fin_scene() -> void:
+	await images(4)
+	while monde.histoire.scene or monde.occupe: await images(1)
+func va_vers(p: Vector3, maxi := 200, pres := 0.5) -> void: await cours(p, maxi, pres); va(Vector3.ZERO)
+
+func demo_c1() -> void:                                  # gris, puis le jaune
+	etat("gris"); monde.charger("bourg"); await pret_a_filmer()
+	Jeu.faire("mimosa"); Jeu.faire("safran_vu")
+	_place(Vector3(0.6, 0.4, 47), PI, 0.15, -0.18)
+	dit_en_haut("Au début : aucune couleur. Toutes les gouttes sont grises, et le pinceau ne peint pas.")
+	h.vie = 3; await images(50)
+	for g in 3:
+		var l := get_tree().get_nodes_in_group("gouttes").filter(func(x): return x.visible and absf(x.global_position.y - h.global_position.y) < 1.5)
+		l.sort_custom(func(a, b): return a.global_position.distance_to(h.global_position) < b.global_position.distance_to(h.global_position))
+		if not l.is_empty(): await cours(l[0].global_position, 100, 0.5)
+	va(Vector3.ZERO); await images(10); await tape("peindre", 4); await images(70)
+	dit_en_haut("Une couleur primaire se trouve. D'un coup, ses gouttes et ses perles se montrent.")
+	_place(Vector3(1.0, 0.4, 37.5), PI, 0.25, -0.22); await images(20)
+	await monde.histoire.pigment("jaune", h.global_position); await fin_scene(); await images(30)
+	dit_en_haut("Les gouttes jaunes remplissent le pot jaune. Chaque couleur donne aussi une pastille de vie.")
+	var p: Node3D = get_tree().get_nodes_in_group("perles").filter(func(x): return x.global_position.z > 25.0)[0]
+	_place(p.global_position + Vector3(0.4, 0.3, 11.0), PI, 0.25, -0.22); await images(16)
+	h.couleur = "jaune"; Input.action_press("peindre"); await cours(p.global_position + Vector3(0, 0, 3.0), 120, 0.6); Input.action_release("peindre")
+	va(Vector3.ZERO); monde.cam.distance = 5.0; await images(40)
+	dit_en_haut("Une perle ! Elle est unique : une fois prise, elle est à toi pour toujours. C'est l'argent du jeu.")
+	await va_vers(p.global_position, 60, 0.2); await images(60); await fin_scene(); await images(40)
+
+func demo_c2() -> void:                                  # Mimosa explique, et vend
+	etat("jaune"); Jeu.faire("mimosa"); Jeu.faire("safran_vu"); Jeu.faire("chapitre1"); monde.charger("bourg"); await pret_a_filmer()
+	var m: Node3D = monde.trouve("mimosa"); var f: Vector3 = m.global_basis.z
+	_place(m.global_position + f * 1.9 + Vector3.UP * 0.3, atan2(-f.x, -f.z), atan2(f.x, f.z) + 0.5, -0.12); await images(30)
+	dit_en_haut("Au marché, Mimosa explique : les perles sont partout, mais on ne les voit qu'avec leur couleur.")
+	monde.ui.auto = 1.6; await tape("parler")
+	for i in 3000:
+		await images(1)
+		if monde.ui.menu.visible: break
+	Jeu.partie["bocal"] = 24; monde.ui.menus.refait()
+	dit_en_haut("Sa boutique ne prend que les perles : vie, pots, brosse, aimant à gouttes, grelot, tenues...")
+	await get_tree().create_timer(2.6).timeout
+	for i in [4, 0]:
+		monde.ui.acheter(i); monde.ui.menus.refait(); await get_tree().create_timer(1.5).timeout
+	monde.ui.fermer_menu(); await images(20)
+	dit_en_haut("Le carnet compte les perles, lieu par lieu. En gris : la couleur manque, il faudra revenir.")
+	for n in ["jardin", "bourg", "maison_boulangerie"]: Jeu.faire("ici_" + n)
+	Jeu.partie["perles"] = {"bourg": [0, 6]}
+	monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(5); await get_tree().create_timer(4.5).timeout
+	monde.ui.fermer_menu(); await images(10)
+
+func demo_c3() -> void:                                  # le vert
+	etat("bleu"); for x in ["mimosa", "safran_vu", "chapitre1", "porte_nord", "roi_vu", "roi", "vu_perle", "collines"]: Jeu.faire(x)
+	monde.charger("collines"); await pret_a_filmer()
+	var fo := objet(ObjetsM.Fontaine)
+	dit_en_haut("Les mélanges ne se trouvent pas : ils se fabriquent. Entre le jaune et le bleu, la palette montre un « ? ».")
+	_place(Vector3(0, 3.4, -52), PI, 0.0, -0.22); await images(90)
+	for i in 2:
+		var q: Node3D = fo.sources[i]; var d: Vector3 = Vector3(-0.35 if i == 0 else 0.35, 0, 1).normalized()
+		dit_en_haut(["Le vert, dans les Collines : une source attend du jaune...", "... et l'autre du bleu."][i])
+		h.couleur = ["jaune", "bleu"][i]
+		_place(q.global_position + d * 6.0 + Vector3.UP * 0.4, atan2(-d.x, -d.z), atan2(d.x, d.z) + (0.5 if i == 0 else -0.5), -0.3); await images(16)
+		await cours(q.global_position + d * 1.7, 90, 0.35); va(Vector3.ZERO); await images(6); h.couleur = ["jaune", "bleu"][i]; await tape("peindre", 4)
+		await images(130 if i == 0 else 100)
+	dit_en_haut("Jaune + bleu = vert ! La première fois, on le fait soi-même. Ensuite, le pinceau le refait tout seul.")
+	while not Jeu.a_couleur("vert"): await images(1)
+	await fin_scene(); await images(20)
+	dit_en_haut("Les gouttes et les perles vertes apparaissent, ici et dans tous les lieux déjà visités.")
+	_place(Vector3(-2.75, 2.9, -45.0), 0.0, PI, -0.2); await images(20)
+	await va_vers(Vector3(-2.75, 2.3, -35.1), 160, 0.3); await images(60)
+
+func demo_c4() -> void:                                  # l'orange
+	etat("rouge"); for x in ["mine", "blanc_bourg", "bourg_sauve", "fete", "vu_perle", "brasero_fete_0", "brasero_fete_1", "brasero_fete_2"]: Jeu.faire(x)
+	monde.charger("fete"); await pret_a_filmer()
+	var ro := objet(ObjetsM.Roue); var av: Vector3 = ro.global_basis.z; var a := atan2(-av.x, -av.z)
+	dit_en_haut("L'orange, à la Fête : une roue à peindre, un quartier en rouge, un quartier en jaune...")
+	_place(ro.global_position + av * 6.5 + Vector3.UP * 0.4, a, a + PI + 0.45, -0.12); await images(30)
+	await cours(ro.global_position + av * 2.2, 90, 0.4); va(Vector3.ZERO); await images(6)
+	for c in ["rouge", "jaune"]: h.couleur = c; await tape("peindre", 4); await images(46)
+	dit_en_haut("... et on tape dedans. Quand elle tourne assez vite, l'œil mélange tout seul.")
+	await cours(ro.global_position + av * 1.45, 30, 0.2); va(Vector3.ZERO)
+	for i in 16:
+		if Jeu.a_couleur("orange") or monde.histoire.scene: break
+		h.cap = a; await tape("coup", 3); await images(17)
+	await images(20); await fin_scene()
+	dit_en_haut("L'orange s'envole : il allume de loin ce que le pinceau ne peut pas toucher.")
+	var me := objet(ObjetsM.Meche)
+	_place(me.global_position + Vector3(0.6, 0.3, 8.0), PI, 0.3, -0.02); h.couleur = "orange"; await images(20)
+	va(PAS); await images(8); await tape("saut", 8); va(Vector3.ZERO); await tape("peindre", 4)
+	await images(50); dit_en_haut(""); await fin_scene(); await images(10)
+
+func demo_c5() -> void:                                  # le violet, et plus une goutte grise
+	etat("ombre"); Jeu.faire("vu_perle"); monde.charger("coulisses"); await pret_a_filmer()
+	var vo := objet(ObjetsM.Voiles)
+	dit_en_haut("Le violet, aux Coulisses : deux voiles devant la lumière. Un en bleu, un en rouge.")
+	for i in 2:
+		var q: Node3D = vo.voiles[i]
+		_place(q.global_position + Vector3(-0.8 if i else 0.8, 0.4, 6.0), PI, 0.35 if i else -0.35, -0.1); h.couleur = "rouge" if i else "bleu"; await images(16)
+		await cours(q.global_position + Vector3(0, 0, 1.4), 80, 0.35); va(Vector3.ZERO); await images(4); h.cap = PI; await tape("peindre", 4); await images(80)
+	dit_en_haut("On les fait glisser l'un sur l'autre...")
+	for i in 2:
+		var q: Node3D = vo.voiles[i]; var s := 1.0 if i else -1.0
+		for k in 3:
+			if fposmod(k, 3) == 0: _place(q.global_position + Vector3(s * 0.4, 0.4, 1.3), PI, 0.35 if i else -0.35, -0.1); await images(8)
+			else: await cours(Vector3(q.position.x + vo.global_position.x, 0, vo.global_position.z + 1.3), 40, 0.3); va(Vector3.ZERO); await images(12)
+			h.cap = PI; await tape("coup", 3); await images(30)
+	dit_en_haut("... et la lumière devient violette. Les six couleurs sont là : il n'y a plus une goutte grise.")
+	while not Jeu.a_couleur("violet"): await images(1)
+	await fin_scene(); _place(Vector3(0, 1.4, 6.0), 0.4, PI + 0.2, -0.25); await images(110)
+
+func demo_c6() -> void:                                  # revenir, et séparer
+	etat("tout"); for x in ["chapitre1", "chapitre2", "chapitre3", "chapitre4", "coulisses", "reve", "vallee"]: Jeu.faire(x)
+	monde.charger("vallee"); await pret_a_filmer()
+	Jeu.partie["bocal"] = 31
+	dit_en_haut("Retour dans un lieu du début : des perles qu'on ne pouvait pas voir attendent partout.")
+	var p: Node3D = get_tree().get_nodes_in_group("perles").filter(func(x): return x.global_position.distance_to(Vector3(0, 1, 27.4)) < 2.0)[0]
+	_place(p.global_position + Vector3(0, 0.4, 9.0), PI, 0.3, -0.18); await images(30)
+	await va_vers(p.global_position, 120, 0.25); await images(40)
+	dit_en_haut("Plus tard, Ocre reçoit le couteau à palette : il sépare les couleurs mélangées.")
+	await monde.histoire._debut(); await monde.histoire._le_couteau(); monde.histoire._fin()
+	for k in 60:
+		await images(1)
+		if not monde.ui.menu.visible: break
+	dit_en_haut("Une goutte verte rend du jaune et du bleu. Une violette, du bleu et du rouge. Une orange, du rouge et du jaune.")
+	for k in ["vert", "violet", "orange"]:
+		for q in Jeu.POTS: Jeu.partie["pots"][q] = 6.0
+		var d: Vector3 = -Vector3(sin(monde.cam.lacet), 0, cos(monde.cam.lacet))
+		for i in 4:
+			var g := Objets.Goutte.new(monde); g.vraie = k; g.position = h.global_position + d * (3.0 + 1.6 * i) + Vector3.UP * 0.9; monde.lieu.add_child(g); g.teinter(false)
+		await images(16); h.couleur = "bleu"
+		var b := h.global_position + d * 9.0
+		await cours(b, 110, 0.6); va(Vector3.ZERO); await images(34)
+		printerr("goutte ", k, " : ", Jeu.partie["pots"])
 	await images(30)
 
 func demo_reve(partie: String) -> void:

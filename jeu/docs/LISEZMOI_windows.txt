@@ -20,7 +20,7 @@ CLAVIER ET SOURIS
 POUR ESSAYER LE JEU VITE : L'ATELIER
   F2, ou menu pause puis "Atelier (developpeur)" :
   - Lieux : aller partout.          - Histoire : partir de n'importe quel moment du jeu (remplace la partie en cours).
-  - Donner : couleurs, gouttes, eclats, croquis.
+  - Donner : couleurs, perles, eclats, croquis.
   - Pouvoirs : voler, ne rien craindre, peinture sans fin, sauts en l'air, vitesse du jeu, collisions visibles.
   - Aller voir : le prochain eclat, croquis, habitant, objet perdu...
   Raccourcis : F3 voler, F4 prochain eclat, F5 infos a l'ecran.
@@ -29,8 +29,17 @@ POUR ESSAYER LE JEU VITE : L'ATELIER
 LA PEINTURE
 - Tes points de vie et ta peinture sont separes.
 - Au debut, tout est gris : les gouttes grises ne donnent que des forces, et on ne peut pas peindre.
-- Chaque pigment retrouve donne un pot : jaune, bleu, rouge. Les gouttes de sa couleur le remplissent.
-- Le vert se fait avec le jaune et le bleu, l'orange avec le jaune et le rouge, le violet avec le bleu et le rouge.
+- Les trois couleurs primaires se trouvent : jaune, bleu, rouge. Chacune donne un pot, et ses gouttes le remplissent.
+- Les melanges se fabriquent : quand la palette montre un "?" entre deux couleurs, cherche l'endroit pour les melanger.
+  Vert dans les Collines, orange a la Fete, violet aux Coulisses. Apres, ton pinceau le refait tout seul.
+- Chaque couleur donne aussi un point de vie de plus.
+
+LES PERLES (nouveau)
+- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 142, et chacune est unique.
+- On ne voit pas une perle tant que sa couleur manque : reviens dans les anciens lieux !
+- Le carnet (F1), page "Perles", compte ce qui reste, lieu par lieu.
+
+ENCORE LA PEINTURE
 - Ce que tu peins reste peint, meme quand tu reviens plus tard.
 - L'eau sans bleu n'est que du papier : on marche dessus. Avec le bleu, c'est de la vraie eau, et on nage.
 

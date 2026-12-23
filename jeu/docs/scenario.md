@@ -32,8 +32,9 @@ Sur papier : `docs/grand_plan.pdf` (source : `docs/plan/grand.html`). Il complè
 - **Le bourg n'est que l'acte 1.** Avec le jaune et le bleu, la porte du nord s'ouvre sur le **Grand Pays**, qu'on explore à pied : l'archipel, les Collines, la Mine,
   la Fête, les Marges. Les grands tableaux de la Galerie deviennent des raccourcis. Le vert et le rouge se font dans l'ordre qu'on veut.
   *Fait :* la porte du nord, le Grand Pays (8 éclats, six points de vue, la carte de Sienne, les taille-crayons), les passages à pied vers les Collines et la Mine, l'ordre libre.
-- **On ne peint qu'avec une couleur retrouvée.** Au début les gouttes sont grises et le pinceau ne peint pas. Trois pots : jaune, bleu, rouge. Vert = jaune + bleu,
-  violet = bleu + rouge, orange = jaune + rouge. Les trois ensemble : gardé pour la fin. La vie est à part.
+- **Trouver, mélanger, séparer, éclairer** (règles dans `regles.md`). Au début les gouttes sont grises et le pinceau ne peint pas. Les trois primaires se trouvent ; vert, orange et
+  violet se fabriquent une première fois à la main (*fait*). Le couteau sépare les gouttes mélangées (*fait*). La lumière et ses trois verres : pour la fin du jeu (*à faire*).
+- **Les perles sont l'argent** : uniques, invisibles tant que leur couleur manque (*fait*). Idée en réserve : réparer le bourg, chaque réparation payée en peinture.
 - **Un éclat sert** : une chose du lieu se remet en marche, des gouttes de couleur y repoussent, les ennemis n'y reviennent plus, un passage s'ouvre.
 - **Des outils** donnés par des personnages (loupe, éponge, pochoir, compas, couteau) et **dix petits tableaux cachés**, qui demandent une compétence et en donnent une.
 - **Des gens qui ont une histoire**, en trois visites chacun. Le rival : **Fusain** (proposé, à confirmer par le joueur).

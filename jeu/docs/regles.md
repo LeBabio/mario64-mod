@@ -2,25 +2,33 @@
 
 On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule question, **qu'est-ce qu'on fait avec un pinceau ?**
 
-## La vie et la peinture : deux choses à part
+## Le fil des couleurs : trouver, mélanger, séparer, éclairer
+1. **Trouver.** Une **primaire** (jaune, bleu, rouge) ne se fabrique pas : elle se trouve, c'est un pigment. Elle donne un **pot**.
+2. **Mélanger.** Entre deux primaires connues, la palette montre un « ? ». Le mélange se fait **une première fois soi-même**, à un endroit du monde. Ensuite, le pinceau le refait tout seul.
+3. **Séparer.** À la fin du Rêve, la petite Garance donne le **couteau à palette** : une goutte mélangée remplit aussi les deux pots d'où elle vient.
+4. **Éclairer.** À faire (fin du jeu) : la lanterne et ses trois verres, rouge, vert et bleu.
+
+## La vie, les gouttes, les perles
 | | |
 |---|---|
-| **La vie** | six pastilles au début (la boutique et des voisins en donnent). Un choc en retire, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
-| **Les gouttes grises** | un peu de forces : quelques-unes rendent une pastille de vie. Au tout début, il n'y a qu'elles. |
-| **Les gouttes de couleur** | elles remplissent le **pot** de leur couleur. La couleur d'une goutte dépend de l'endroit : jaunes près d'une lumière, bleues près de l'eau, rouges près du feu. |
-| **Le bocal** | pots et vie pleins, les gouttes en trop y vont : c'est l'argent de la boutique de Mimosa et des voisins. |
+| **La vie** | cinq pastilles d'ocre, **plus une par couleur connue** (la boutique et des voisins en donnent d'autres). Un choc en retire une, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
+| **La réserve** | les soins en trop font trois petites pastilles. Elles soignent toutes seules, un peu après un choc. |
+| **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. Grise : un peu de soin. Primaire : elle remplit son pot. Mélangée : elle soigne ; avec le couteau, elle remplit aussi ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
+| **Les perles** | l'argent. Il y en a 142, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
+
+Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu). Les générateurs l'appellent : après avoir refait un lieu, les numéros ne changent que si l'on change l'ordre des perles.
 
 ## Peindre
-**On ne peint qu'avec une couleur retrouvée.** Avant le jaune, le pinceau ne peint pas. Trois pots (jaune, bleu, rouge), et le reste se mélange sur le pinceau :
+**On ne peint qu'avec une couleur connue.** Avant le jaune, le pinceau ne peint pas.
 
-| Couleur | Se fait avec | Ce qu'elle fait |
+| Couleur | Comment on l'apprend | Ce qu'elle fait |
 |---|---|---|
-| **Jaune** | jaune | lumière : les taches sont éblouies et ne font plus mal |
-| **Bleu** | bleu | glisse : on court presque moitié plus vite |
-| **Vert** | jaune + bleu | pousse : un tapis de feuilles qui fait rebondir ; un lierre sur une treille ; les bourgeons s'ouvrent |
-| **Rouge** | rouge | chaleur : brûle le papier, allume les braséros ; dans l'air chaud, Plume porte Ocre |
-| **Orange** | jaune + rouge | une étincelle lancée : elle allume de loin |
-| **Violet** | bleu + rouge | ombre : on se couche dans la sienne, on marche sur celles des autres, on lit les mots cachés |
+| **Jaune** | primaire : la Lanterne du clocher | lumière : les taches sont éblouies et ne font plus mal |
+| **Bleu** | primaire : la Vallée du Miroir | glisse : on court presque moitié plus vite |
+| **Rouge** | primaire : la Mine | chaleur : brûle le papier, allume les braséros ; dans l'air chaud, Plume porte Ocre |
+| **Vert** | jaune + bleu : dans les Collines, deux sources qui coulent dans le même bassin | pousse : un tapis de feuilles qui fait rebondir ; un lierre sur une treille ; les bourgeons s'ouvrent |
+| **Orange** | rouge + jaune : à la Fête, une roue peinte par quartiers, qu'on lance très vite | une étincelle lancée, au sol ou en l'air : elle allume de loin |
+| **Violet** | bleu + rouge : aux Coulisses, deux voiles qu'on fait glisser l'un sur l'autre | ombre : on se couche dans la sienne, on marche sur celles des autres, on lit les mots cachés |
 | *les trois ensemble* | | gardé pour la fin |
 
 Bouton pinceau tenu (RT, clic droit ou K) : une traînée derrière Ocre (0,6 par mètre). Devant une maison : elle prend la couleur, pour toujours (6). Le croisillon, C ou Tab
@@ -31,7 +39,7 @@ Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et o
 
 ## Les gestes, les outils
 - Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), le triple saut (bleu), planer (rouge). Au début, Ocre ne saute ni loin ni haut.
-- Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché). À venir : l'éponge, le pochoir, le compas, le couteau.
+- Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché). le **couteau à palette** (la petite, à la fin du Rêve). À venir : l'éponge, le pochoir, le compas.
 
 ## Les ennemis
 Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.

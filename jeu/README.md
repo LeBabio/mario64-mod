@@ -19,16 +19,17 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 6. **Les Collines** (tableau ouvert avec 8 éclats) : le Roi des taches a avalé le **vert**. Grand chêne, labyrinthe, verger volant.
 7. **La Mine de Cristal** (14 éclats) : trois soufflets pour rallumer la forge. C'est le **rouge**.
 8. **Le retour du Blanc** : la moitié du bourg s'efface ; cinq murs de papier à brûler. Puis la montgolfière.
-9. **La Fête Foraine** : grande roue, petit train, dix ballons, montgolfières au large, et le feu d'artifice.
-10. **Les Coulisses** (24 éclats) : on passe derrière la toile. Trois projecteurs, et le **violet**. La loge de Garance, ses mots cachés.
+9. **La Fête Foraine** : grande roue, petit train, dix ballons, montgolfières au large, la roue de l'**orange**, et le feu d'artifice.
+10. **Les Coulisses** (24 éclats) : on passe derrière la toile. Trois projecteurs, puis deux voiles pour fabriquer le **violet**. La loge de Garance, ses mots cachés.
 11. **Le Rêve** : la nuit, un lit géant, la petite Garance, sept moutons à compter, la lune, et un cauchemar qui court vite.
 
 57 éclats en tout : 8 au jardin, 8 au bourg, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 7 dans les Coulisses, 6 dans le Rêve. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 
-**La peinture** est à la fois la vie, l'outil et la monnaie d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse ; vert : on rebondit et on grimpe ; rouge : on brûle le papier, on s'envole ; violet : on se couche dans son ombre et on marche sur les ombres), on repeint les
-maisons du bourg, et le surplus remplit un bocal pour la boutique de Mimosa.
+**La peinture** est l'outil d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse ; vert : on rebondit et on grimpe ; rouge : on brûle le papier, on s'envole ; violet : on se couche dans son ombre et on marche sur les ombres), on repeint les
+maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (142, uniques, invisibles tant que leur
+couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes : `docs/regles.md`.
 
 ## Commandes
 | | Manette | Clavier (AZERTY) |
