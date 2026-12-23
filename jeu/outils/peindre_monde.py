@@ -267,9 +267,9 @@ ruban([(1120, 1560), (1070, 1460), (1110, 1390), (1092, 1318)], 190, 60, "f4dfa6
 ruban([(980, 1480), (760, 1452), (520, 1440), (400, 1416)], 100, 56, "f4dfa6", "cfa968")
 pose("atelier", 316, 1424, 500)
 pose("encrier", 1620, 1330, 230)
-fleurs(760, 1250, 1536, lambda x, y: abs(x - 1090) < 150 or (x < 620 and y < 1430) or (x > 1420 and y > 1380) or y < 1290 + abs(x - 1050) * -0.05 or (380 < x < 1000 and 1410 < y < 1500))
-pose("fus", 700, 1392, 82)
-pose("duo", 1062, 1494, 236)
+fleurs(760, 1250, 1536, lambda x, y: abs(x - 1090) < 150 or (580 < x < 830 and y > 1250) or (x < 620 and y < 1430) or (x > 1420 and y > 1380) or y < 1290 + abs(x - 1050) * -0.05 or (380 < x < 1000 and 1410 < y < 1500))
+pose("fus", 1330, 1420, 82)
+pose("duo", 698, 1506, 236)
 
 # ------------------------------------------------------------------ la touche de pinceau : du plus gros au plus fin, là où il en faut
 ref = Image.fromarray(np.clip(toile, 0, 255).astype(np.uint8))

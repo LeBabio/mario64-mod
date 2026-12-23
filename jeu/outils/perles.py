@@ -12,7 +12,7 @@ import numpy as np
 
 SERIE = dict(jardin="bleu", bourg="vert", vallee="vert", collines="orange", grandpays="orange", mine="violet", fete="violet", coulisses="violet", livre="violet", sepia="jaune")
 AUTRES = dict(bourg=dict(jaune=4, orange=4, violet=4), grandpays=dict(bleu=4, rouge=4), vallee=dict(orange=4), collines=dict(vert=4), mine=dict(rouge=4), fete=dict(orange=4),
-              coulisses=dict(vert=4), sepia=dict(orange=4), reve=dict(violet=6), iles=dict(bleu=5), cuisine=dict(rouge=5), bibliotheque=dict(vert=5), galerie=dict(jaune=1, violet=1),
+              coulisses=dict(vert=4), sepia=dict(orange=4), dernier=dict(rouge=3, vert=3, bleu=3), dernier_nuit=dict(jaune=3, violet=3), dernier_crayon=dict(orange=3, vert=3), reve=dict(violet=6), iles=dict(bleu=5), cuisine=dict(rouge=5), bibliotheque=dict(vert=5), galerie=dict(jaune=1, violet=1),
               maison_boulangerie=dict(jaune=1), maison_enfants=dict(jaune=1), maison_cave=dict(bleu=1), maison_pecheur=dict(bleu=1), maison_tailleur=dict(vert=1),
               maison_biblio=dict(orange=1), maison_envers=dict(violet=1))
 NOMS = dict(jaune="jaunes", bleu="bleues", rouge="rouges", vert="vertes", orange="orange", violet="violettes")

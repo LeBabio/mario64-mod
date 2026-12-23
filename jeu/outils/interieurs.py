@@ -202,7 +202,7 @@ def galerie():
         O.append(dict(genre="goutte", pos=[round(x, 3), 1.75, round(z, 3)]))
     O += [dict(genre="porte", pos=[0.0, 0.0, R - 0.12], angle=180, vers="bourg", taille=1.15), dict(genre="pantin", pos=[0.0, 0.0, -7.2], angle=0, qui="lilas"),
           dict(genre="lutrin", pos=[0.0, 0.0, 0.0], angle=0, si="chapitre4", vers="livre"), dict(genre="sortie", pos=[7.0, 0.0, -1.2], angle=96, si="sepia", vers="sepia"),
-          dict(genre="tableau_fini", pos=[-10.55, 4.3, 0.0], angle=90, l=4.6, si="chapitre6")]
+          dict(genre="tableau_fini", pos=[-7.3, 0.0, 0.3], angle=84, l=3.9, si="chapitre6")]
     ar = dict(livre=[0.0, 0.3, 4.6, 180], sepia=[3.6, 0.3, -1.0, 270])
     for (qui, a) in TABLEAUX:
         x, z = pol(a, 7.0)

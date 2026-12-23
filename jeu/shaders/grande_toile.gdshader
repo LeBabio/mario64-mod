@@ -50,10 +50,10 @@ void fragment() {
 	t = max(t, smoothstep(0.05, 0.02, abs(length(p - vec2(9.0, -4.0)) - 3.4 - 0.2 * bruit(p))));
 	nu = mix(nu, vec3(0.74, 0.72, 0.76), t * 0.30);
 	// le monde, avec ses coups de pinceau
-	vec2 w = UV + (vec2(bruit(p * 3.1), bruit(p * 3.1 + 40.0)) - 0.5) * 0.0065;
+	vec2 w = UV + (vec2(bruit(p * 3.1), bruit(p * 3.1 + 40.0)) - 0.5) * 0.0020;
 	vec3 c = texture(monde, w).rgb;
 	float poil = bruit(vec2(p.x * 1.1 + p.y * 0.4, p.y * 9.0 - p.x * 2.0));
-	c *= 0.90 + 0.20 * poil;
+	c *= 0.94 + 0.12 * poil;
 	// la couleur fraîche, puis elle sèche et le monde remonte
 	float frais = 1.0 - smoothstep(0.35, 1.7, maintenant - doux(age, UV).r + 0.5 * n);
 	float bord = peint * (1.0 - smoothstep(0.42, 0.56, a));

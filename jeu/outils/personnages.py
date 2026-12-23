@@ -39,7 +39,8 @@ def ocre():
     os_["foulard2"] = ("foulard1", (0.07, 0.54, -0.32), (0.08, 0.48, -0.43))
     os_["meche"] = ("tete", (0.03, 1.27, 0.20), (0.05, 1.17, 0.33))
     os_["dos"] = ("torse", (0, 0.50, -0.25), (0, 0.50, -0.25))
-    os_["mainG"] = ("avbrasG", (0.170, 0.335, 0.0), (0.170, 0.27, 0.0))
+    long_ = 0.065                                            # (le bras gauche est un peu plus long que l'autre : c'est voulu, voir docs/histoire.md)
+    os_["mainG"] = ("avbrasG", (0.170, 0.335 - long_, 0.0), (0.170, 0.27 - long_, 0.0))
     os_["mainD"] = ("avbrasD", (-0.170, 0.335, 0.0), (-0.170, 0.27, 0.0))
     for (c, m) in (("G", 1), ("D", -1)):
         os_["pied" + c] = ("tibia" + c, (m * 0.09, 0.075, -0.01), (m * 0.10, 0.04, 0.15))
@@ -83,10 +84,11 @@ def ocre():
     for (x, y, r, co) in ((0.115, 0.47, 0.034, "ffcb3d"), (-0.125, 0.33, 0.040, "f2553d"), (0.155, 0.315, 0.026, "fff3df")):
         p.piece("tache", co, garder(garder(gonfler(bl, 0.004), lambda q, x=x, y=y, r=r: np.hypot(q[:, 0] - x, q[:, 1] - y) - r), lambda q: -q[:, 2]), ["torse", "bassin"], 0.005, 220, 0.05, trait=0)
     for (c, s) in (("G", 1), ("D", -1)):
-        f = fondre(0.03, boudin((s * 0.125, 0.59, 0), (s * 0.158, 0.47, 0.0), 0.060, 0.062), boudin((s * 0.158, 0.47, 0), (s * 0.166, 0.425, 0.0), 0.062, 0.064))
+        e = long_ if c == "G" else 0.0
+        f = fondre(0.03, boudin((s * 0.125, 0.59, 0), (s * 0.158, 0.47, 0.0), 0.060, 0.062), boudin((s * 0.158, 0.47, 0), (s * 0.166, 0.425 - e * 0.6, 0.0), 0.062, 0.064))
         p.piece("manche", "2ba3ac", f, ["torse", "bras" + c, "avbras" + c], 0.009, 620, 0.03)
-        p.piece("revers", "fff3df", anneau((s * 0.166, 0.412, 0.0), 0.047, 0.022, None, (1, 1.05, 1)), ["avbras" + c, "bras" + c], 0.007, 420, 0.02)
-        f = fondre(0.03, boudin((s * 0.166, 0.43, 0), (s * 0.170, 0.345, 0.0), 0.038, 0.036), mitaine(s, 0.170, 0.305, 0.064))
+        p.piece("revers", "fff3df", anneau((s * 0.166, 0.412 - e * 0.6, 0.0), 0.047, 0.022, None, (1, 1.05, 1)), ["avbras" + c, "bras" + c], 0.007, 420, 0.02)
+        f = fondre(0.03, boudin((s * 0.166, 0.43 - e * 0.6, 0), (s * 0.170, 0.345 - e, 0.0), 0.038, 0.036), mitaine(s, 0.170, 0.305 - e, 0.064))
         p.piece("main", "ffd0b0", f, ["avbras" + c, "main" + c], 0.007, 900, 0.03)
         # un pantalon court, de grosses chaussures rondes
         p.piece("jambe", "5a5a9e", boudin((s * 0.088, 0.31, 0), (s * 0.09, 0.15, 0), 0.080, 0.070), ["bassin", "cuisse" + c, "tibia" + c], 0.009, 420, 0.04)

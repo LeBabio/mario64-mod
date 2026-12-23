@@ -7,7 +7,8 @@ const ENCRE := Color("20182c")
 static var ROUGE: Color:                                # (les petits titres : au crayon tant que le rouge manque)
 	get: return Papeterie.rouge()
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["dernier", "Le dernier tableau : le Grand Essai"], ["dernier_nuit", "Le dernier tableau : la nuit"], ["dernier_crayon", "Le dernier tableau : au crayon"],
+	["dernier_page", "Le dernier tableau : la première page"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
@@ -57,6 +58,14 @@ const MOMENTS := [
 	["Sépia, la ville aux trois couches", "sepia", ["couteau_blanc", "gratter", "sepia", "don_couches"], [], 41],
 	["Sépia, l'horloge est réglée : la tour", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul", "horloge"], [], 45],
 	["Après le chapitre 5", "bourg", ["chapitre5"], [], 48],
+	["Chapitre 6 : le tableau a retrouvé son coin", "bourg", ["dernier_vu"], [], 48],
+	["La lanterne et les trois phares", "fete", ["lanterne_vide", "lanterne"], [], 48],
+	["Les trois rayons, au Jardin", "jardin", ["verre_rouge", "verre_vert", "verre_bleu", "phare_rouge", "phare_vert", "phare_bleu"], [], 50],
+	["Dans le dernier tableau", "dernier", ["toile_ouverte"], [], 50],
+	["Dans le dernier tableau : la nuit", "dernier_nuit", ["dernier"], [], 52],
+	["Dans le dernier tableau : au crayon", "dernier_crayon", ["dernier_nuit"], [], 54],
+	["La toute fin du jeu (attention !)", "dernier_page", ["dernier_crayon"], [], 56],
+	["Après la fin", "bourg", ["dernier_page", "place_vue", "garance_vue", "tache", "toile_finie", "chapitre6"], [], 60],
 ]
 
 var ui
@@ -404,7 +413,7 @@ func _c_eclats() -> void:
 	texte("%d éclats sur %d" % [Jeu.total_eclats(), Histoire.TOTAL], 24, ROUGE)
 	var g := grille(2, 34, 5)
 	for q in LIEUX:
-		if q[0] in ["clocher", "galerie"] or q[0].begins_with("maison"): continue
+		if q[0] in ["clocher", "galerie", "dernier_page"] or q[0].begins_with("maison"): continue
 		var vu: bool = Jeu.fait("ici_" + q[0]) or Jeu.nombre("eclats", q[0]) > 0
 		var b := VBoxContainer.new()
 		b.add_theme_constant_override("separation", 0)
@@ -821,7 +830,7 @@ func _pars(n: String) -> void:
 	continuer()
 
 static func donne_eclats(n: int) -> void:             # des éclats, dans l'ordre des lieux, jusqu'à n
-	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque"]:
+	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque", "livre", "sepia", "dernier", "dernier_nuit", "dernier_crayon"]:
 		for e in eclats_de(q):
 			if Jeu.total_eclats() >= n: return
 			if e[1].begins_with("Les perles"): continue

@@ -320,7 +320,7 @@ func garance_vue() -> void:
 	await his.attend(3.0)
 	await his.dit([["garance", "J'entends des pas. Ne dis rien. Si je me retourne, je vais voir tout ce que j'ai raté."], ["garance", "Regarde-la, plutôt. La dernière. Elle doit montrer le monde entier, d'un seul coup d'oeil."],
 		["garance", "Je sais tout ce qu'il y a dessus. Le lac, le clocher, la grande roue. Dans ma tête, elle est parfaite."], ["garance", "Et chaque fois que j'approche mon pinceau, elle l'est un peu moins. Alors j'efface."]])
-	his.vol(his.vue(p + Vector3(-1.4, 1.5, -3.4), p + Vector3(0.4, 1.0, 1.0)), his.vue(p + Vector3(-0.7, 1.35, -2.5), p + Vector3(0.4, 1.05, 1.0)), 9.0)
+	his.vol(his.vue(p + Vector3(-1.5, 1.15, -3.6), p + Vector3(0.35, 0.62, 0.0)), his.vue(p + Vector3(-0.8, 0.95, -2.7), p + Vector3(0.30, 0.60, 0.0)), 9.0)
 	await his.dit([["plume", "Garance ! C'est nous ! C'est Plume. Et c'est Ocre."], ["garance", "...Ocre ?"], ["garance", "Tu as fait tout ce chemin. Avec ton grand bras et ton petit bras."],
 		["garance", "J'ai effacé un lac, une montagne, une ville entière. Je ne sais plus par où commencer, Ocre. Je ne sais plus commencer."]])
 	_grande().ouvre()
@@ -337,11 +337,13 @@ func parle_garance(g: Node3D) -> void:
 	g.saute()
 	await his.dit([["garance", "Oh, le lac ! Il est là, juste là ! Continue !" if k < 0.4 else "Tu dépasses de partout. C'est merveilleux. Ne t'arrête pas !" if k < 0.8 else "Encore un peu, Ocre. Elle respire déjà toute seule."]])
 
+const EUX := -7.0                                       # où sont Garance et Ocre, dans le tableau
 func premiere_tache(t: GrandeToile, d: Vector2, _c: String, co: Color) -> void:      # le premier coup de pinceau : une tache, de travers
 	if his.scene: return
 	his._debut()
 	d = Vector2(clampf(d.x, -t.l / 2 + 4.0, t.l / 2 - 4.0), clampf(d.y, -t.p / 2 + 4.0, t.p / 2 - 4.5))
 	if d.x > t.l / 2 - 13.0 and d.y > t.p / 2 - 6.0: d.x = t.l / 2 - 13.0      # (le coin où l'on signe)
+	if d.y > t.p / 2 - 9.0 and absf(d.x - EUX) < 4.6: d.x = EUX + 4.6 * (1.0 if d.x > EUX - 2.0 else -1.0)      # (là, il y aura quelqu'un)
 	Jeu.faire("tache")
 	Jeu.couper_musique(0.4)
 	Jeu.son("splotch", 0.55)
@@ -451,7 +453,7 @@ func la_fete() -> void:
 	g.rotation.y = PI
 	h.placer(_au_sol(Vector3(0.8, 0, 13.4)), PI)
 	monde.plume.saute_a(h.global_position + Vector3(-1.2, 1.8, 0))
-	his.vol(his.vue(Vector3(-16, 13, 34), Vector3(0, 5, -4)), his.vue(Vector3(-7, 5.4, 22), Vector3(0, 3.0, 0)), 9.0)
+	his.vol(his.vue(Vector3(1.6, 13, 38), Vector3(0, 7, -6)), his.vue(Vector3(0.4, 4.4, 20.5), Vector3(0, 2.7, 0)), 11.0)      # par la rue du sud, entre les maisons
 	await monde.ui.blanc(0.0, 1.4)
 	_fusees(40)
 	await his.attend(4.0)
@@ -460,7 +462,7 @@ func la_fete() -> void:
 	his.vol(his.vue(q + Vector3(-2.6, 1.6, -3.0), q + Vector3(0.9, 1.1, 0)), his.vue(q + Vector3(-1.4, 1.5, -2.8), q + Vector3(0.9, 1.2, 0)), 8.0)
 	g.saute()
 	await his.dit([["garance", "Dire que j'ai failli ne jamais voir ça."], ["garance", "Demain, je commence autre chose. Un tout petit tableau. Raté, si possible."], ["garance", "Merci, Ocre."]])
-	his.vol(his.vue(Vector3(-5, 6, 24), Vector3(0, 9, -10)), his.vue(Vector3(6, 17, 36), Vector3(0, 13, -12)), 40.0)
+	his.vol(his.vue(Vector3(0, 5, 22), Vector3(0, 9, -10)), his.vue(Vector3(2.4, 17, 40), Vector3(0, 13, -12)), 40.0)
 	await his.attend(0.6)
 	await monde.ui.generique()
 	await monde.ui.rideau(1.0, 1.4)
@@ -515,24 +517,63 @@ func garance_chez_elle() -> void:
 	monde.ui.nouveau("Le dernier pinceau", "Le stylo en relief", "RT, en retombant ou en marchant dans le vide" if Jeu.manette else "clic droit ou K, en retombant ou en marchant dans le vide", "La peinture durcit en l'air : une planche sous tes pieds, puis une autre. Avec lui, on va partout.")
 	await his.dit([["garance", "Maintenant, il n'y a plus un seul endroit où tu ne puisses pas aller. Même là où je n'ai rien dessiné."], ["plume", "Même les perles qu'on n'attrapait pas ? Ocre ! On y retourne !"]])
 
-class TableauFini extends Node3D:                         # à la Galerie, avec sa tache et sa signature
+class TableauFini extends StaticBody3D:                   # à la Galerie, sur son chevalet, avec sa tache et sa signature
 	var monde
 	var o: Dictionary
+	var toile: Node3D
 	func _ready() -> void:
-		var l: float = o.get("l", 4.4)
+		collision_layer = 1
+		var l: float = o.get("l", 3.9)
 		var p := l * 0.75
+		var c := CollisionShape3D.new()
+		var k := BoxShape3D.new()
+		k.size = Vector3(l + 0.4, p + 1.2, 0.5)
+		c.shape = k
+		c.position = Vector3(0, (p + 1.2) / 2, -0.12)
+		add_child(c)
+		var bois := Formes.matiere(Color("9a6238"))
 		var or_ := Formes.matiere(Color("e0b04a"))
-		or_.set_shader_parameter("vivant", 1.0)
-		for q in [[Vector3(0, p / 2 + 0.12, 0), Vector3(l + 0.48, 0.24, 0.20)], [Vector3(0, -p / 2 - 0.12, 0), Vector3(l + 0.48, 0.24, 0.20)], [Vector3(-l / 2 - 0.12, 0, 0), Vector3(0.24, p, 0.20)], [Vector3(l / 2 + 0.12, 0, 0), Vector3(0.24, p, 0.20)]]:
-			Formes.pose(self, Formes.boite(q[1]), or_, q[0])
-		var m := GrandeToile.matiere()
-		m.set_shader_parameter("taille", Vector2(44, 33))
+		for m in [bois, or_]: m.set_shader_parameter("vivant", 1.0)
+		toile = Formes.noeud(self, Vector3(0, 0.86 + p / 2, 0))
+		toile.rotation.x = -0.07
+		for q in [[Vector3(0, p / 2 + 0.10, 0), Vector3(l + 0.40, 0.20, 0.16)], [Vector3(0, -p / 2 - 0.10, 0), Vector3(l + 0.40, 0.20, 0.16)], [Vector3(-l / 2 - 0.10, 0, 0), Vector3(0.20, p, 0.16)], [Vector3(l / 2 + 0.10, 0, 0), Vector3(0.20, p, 0.16)]]:
+			Formes.pose(toile, Formes.boite(q[1]), or_, q[0])
+		Formes.pose(toile, Formes.boite(Vector3(l, p, 0.05)), bois, Vector3(0, 0, -0.04))
 		var q := QuadMesh.new()
 		q.size = Vector2(l, p)
-		Formes.pose(self, q, m, Vector3(0, 0, 0.05)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		GrandeToile.remets(self, m, l, p, true)
-		var s := get_node_or_null("signature")
-		if s: s.position.z = 0.08
+		var m := GrandeToile.matiere()
+		m.set_shader_parameter("taille", Vector2(44, 33))
+		Formes.pose(toile, q, m, Vector3(0, 0, 0.03)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		GrandeToile.remets(toile, m, l, p, true)
+		var s := toile.get_node_or_null("signature")
+		if s: s.position.z = 0.05
+		Formes.pose(self, Formes.boite(Vector3(l * 0.94, 0.12, 0.40)), bois, Vector3(0, 0.62, 0.05))
+		for x in [-1, 1]: Formes.pose(self, Formes.boite(Vector3(0.14, p + 1.5, 0.12)), bois, Vector3(x * l * 0.36, (p + 1.4) / 2, -0.20)).rotation = Vector3(-0.07, 0, x * 0.05)
+		Formes.pose(self, Formes.boite(Vector3(0.14, p + 1.0, 0.12)), bois, Vector3(0, (p + 0.7) / 2, -0.85)).rotation.x = 0.34
+	func _physics_process(_dt: float) -> void:
+		var h: Heros = monde.heros
+		var d := global_transform.affine_inverse() * h.global_position
+		if d.z < 0.3 or d.z > 3.4 or absf(d.x) > 2.2 or monde.occupe or monde.histoire.scene: return
+		monde.ui.invite(self, "regarder")
+		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): monde.finale.regarde(self)
+
+func regarde(x: TableauFini) -> void:
+	his._debut()
+	var p := x.toile.global_position
+	var f := x.global_basis.z
+	var d := x.global_basis.x
+	his.vol(his.vue(p + f * 3.9 + Vector3.UP * 0.2, p), his.vue(p + f * 3.1 + Vector3.UP * 0.1 + d * 0.3, p + d * 0.2), 9.0)
+	h.visible = false
+	monde.plume.visible = false
+	await his.attend(2.0)
+	await his.dit([[["plume", "Le monde entier, d'un seul coup d'oeil. Elle avait raison : c'est le plus beau de tous."], ["plume", "Et le plus de travers."]],
+		[["plume", "Le jour d'un côté, la nuit de l'autre. Elle n'a pas voulu choisir."]],
+		[["plume", "Tu nous vois, tous les deux ? Moi, je vole en haut, à gauche. Je suis très ressemblant."]],
+		[["plume", "La tache est toujours là. Hier, un petit pantin a dit que c'était un dragon qui dort."]]][_tour(4)])
+	h.visible = true
+	monde.plume.visible = true
+	his._fin()
+	monde.cam.derriere()
 
 # ---------------------------------------------------------------- les objets
 class Flamme extends Node3D:                              # en haut du clocher : on allume la vieille lanterne à la grande

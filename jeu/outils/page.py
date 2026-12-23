@@ -78,7 +78,7 @@ def traits(lignes, r=0.055, z=0.08, c=LIGNE, k=0.035, faces=130, pas=None):
     for n, l in enumerate(lignes):
         L = np.array(l, float)
         d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(L, axis=0).T))])
-        m = max(2, int(d[-1] / max(0.22, r * 3.2)) + 1)
+        m = max(len(l) if len(l) > 8 else 2, int(d[-1] / max(0.22, r * 3.2)) + 1)      # (un petit rond reste rond)
         t = np.linspace(0, d[-1], m)
         q = np.stack([np.interp(t, d, L[:, 0]), np.interp(t, d, L[:, 1])], 1)
         q = q + k * np.stack([np.sin(t * 2.9 + n * 1.7), np.sin(t * 3.7 + n * 2.3)], 1)
@@ -183,7 +183,7 @@ def fleur(h=8.4, c="f06a9a", graine=0):
     """Une fleur plus haute que la maison. Elle sourit."""
     n = 7
     pe = [rond(1.35 * math.cos(2 * math.pi * k / n + 0.2), h + 1.35 * math.sin(2 * math.pi * k / n + 0.2), 0.85, 0.62, math.degrees(2 * math.pi * k / n + 0.2)) for k in range(n)]
-    tige = [(0.25 * math.sin(y * 0.8 + graine), y) for y in np.linspace(0, h - 0.6, 14)]
+    tige = [(0.25 * math.sin(y * 0.8 + graine), y) for y in np.linspace(0, h - 1.7, 14)]
     P = [traits([tige], 0.17, 0.0, "3f9a4a", 0.0, 90, 0.12), plaque("4fae52", ou(rond(1.15, h * 0.36, 1.1, 0.42, 28), rond(-1.05, h * 0.50, 1.0, 0.40, 150)), (-2.4, h * 0.2), (2.6, h * 0.7), 0.0, 0.08, 0.11, 420)]
     P.append(plaque(c, tremble(ou(*pe), 0.04, graine), (-2.4, h - 2.4), (2.4, h + 2.4), 0.0, 0.09, 0.11, 1100))
     P.append(plaque("ffd23c", tremble(rond(0, h, 0.92), 0.03, graine), (-1.1, h - 1.1), (1.1, h + 1.1), 0.05, 0.10, 0.10, 420))

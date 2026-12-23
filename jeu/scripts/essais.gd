@@ -2172,6 +2172,10 @@ func demo(partie: String) -> void:
 		"o4": await demo_pinceaux()
 		"o5": await demo_duel()
 		"o6": await demo_ombre()
+		"f1": await demo_f1()
+		"f2": await demo_f2()
+		"f3": await demo_f3()
+		"f4": await demo_f4()
 		"s1": await demo_s1()
 		"s2": await demo_s2()
 		"s3": await demo_s3()
@@ -3021,6 +3025,10 @@ func captures(args: Array) -> void:
 			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(10),
 		"nuit": func(): await lieu("jardin", "veille"); monde.heure("nuit"); monde.trouve("garance").tourne = PI + 0.25; _oeil(Vector3(-1.5, 2.4, -19.5), Vector3(-6.5, 2.2, -26.5)); await images(40),
 		"t_sepia": func(): await lieu("sepia", "sepia/tilleul,chapitre5"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(30, 40, 26), Vector3(-3, 17, -36)); await images(10),
+		"t_dernier": func(): await lieu("dernier", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 7.4, 73), Vector3(-2, 6.0, 0)); await images(10),
+		"t_dernier_nuit": func(): await lieu("dernier_nuit", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 8.5, 21), Vector3(1, 5.5, -30)); await images(10),
+		"t_dernier_crayon": func(): await lieu("dernier_crayon", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(22, 26, 62), Vector3(6, 23, -14)); await images(10),
+		"t_dernier_page": func(): await lieu("dernier_page", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-8, 9, 54), Vector3(0, 5, 10)); await images(10),
 		"t_vallee": func(): await lieu("vallee", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(26, 20, 66), Vector3(0, 5, 4)); await images(10),
 		"t_collines": func(): await lieu("collines", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-4, 15, 78), Vector3(2, 13, 0)); await images(10),
 		"t_mine": func(): await lieu("mine", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(7, 8.5, -33), Vector3(-1, 7, -55)); await images(10),
@@ -3434,7 +3442,7 @@ func g_iles() -> void:
 	var bien := true
 	for q in chemin("appel"): bien = await saute_bord(q) and bien
 	verifie("de nuage en nuage avant qu'ils ne partent", bien and h.global_position.distance_to(chemin("appel")[4]) < 1.8, h.global_position)
-	verifie("et on saute sur l'île de la girouette", await saute_bord(I[3]) and h.global_position.y > 5.6, h.global_position)
+	await saute_bord(I[3]); verifie("et on saute sur l'île de la girouette", h.is_on_floor() and h.global_position.y > 5.6 and h.global_position.distance_to(I[3]) < 4.0, h.global_position)
 	await images(500)
 	if monde.nom != "iles" or not is_instance_valid(nu[0]): return
 	verifie("les nuages sont repartis", nu.filter(func(n): return n.o.has("appel")).all(func(n): return not n.visible))
@@ -4546,7 +4554,7 @@ func g_dernier2() -> void:
 	verifie("la place oubliée, à l'envers des verres", await suit_verres("oubliee"), h.global_position)
 	await saute_vers(Vector3(-39.0, 8.9, 31.6)); await tape("saut", 14); await images(80); await scene_finie()
 	verifie("l'éclat de la place oubliée", Jeu.a("eclats", "dernier", 2), h.global_position)
-	await pose(Vector3(9, 21.2, -82.4), PI); await cours(Vector3(9, 21, -87), 120, 0.3); va(Vector3.ZERO); await images(200)
+	await pose(Vector3(9, 21.2, -82.4), PI); await saute_vers(Vector3(9, 21, -86.6)); await images(200)
 	verifie("la toile mène à l'essai de la nuit", monde.nom == "dernier_nuit", monde.nom)
 
 func lampe_a(id: int, c: int) -> void:                     # aller à une lampe, et lui laisser cette lumière
@@ -4611,7 +4619,7 @@ func g_dernier_nuit2() -> void:                            # le blanc, les trois
 	await cours(Vector3(-44.0, 9, -61.6), 90, 0.4); await tape("saut", 14); await images(60); await scene_finie()
 	verifie("l'éclat des trois lampes", Jeu.a("eclats", "dernier_nuit", 2), h.global_position)
 	await pose(Vector3(0, 3.7, -36.0), PI); verifie("la lampe verte qui ne change pas", await suit_verres("verte", 0, 2), h.global_position)
-	await pose(Vector3(0, 6.3, -62.0), PI); await cours(Vector3(0, 6, -66), 120, 0.3); va(Vector3.ZERO); await images(200)
+	await pose(Vector3(0, 6.3, -62.0), PI); await saute_vers(Vector3(0, 6, -65.8)); await images(200)
 	verifie("la toile mène à l'essai au crayon", monde.nom == "dernier_crayon", monde.nom)
 
 func souffle(id: int) -> Node3D:                          # le braséro numéro « id » de ce lieu
@@ -4673,7 +4681,7 @@ func g_dernier_crayon2() -> void:                          # la montgolfière, l
 	await pose(Vector3(-3.2, 29.7, -36.6), -PI / 2); verifie("vers le braséro de la lune", await saute_vers(Vector3(-7.2, 30.8, -39.4)), h.global_position)
 	b = souffle(1); await allume(b); await plane_vers(b, Vector3(-35.4, 40, -55.4), 20.0); await cours(eclat(2), 60, 0.3); va(Vector3.ZERO); await images(60); await scene_finie()
 	verifie("l'éclat de la lune", Jeu.a("eclats", "dernier_crayon", 2), h.global_position)
-	await pose(Vector3(36.1, 50.3, -38.4), PI); await cours(Vector3(36.1, 50, -44), 120, 0.3); va(Vector3.ZERO); await images(200)
+	await pose(Vector3(36.1, 50.3, -38.4), PI); await saute_vers(Vector3(36.1, 50, -43.2)); await images(200)
 	verifie("la toile mène à la première page", monde.nom == "dernier_page", monde.nom)
 
 const FIN := "fin/dernier_vu,lanterne_vide,lanterne,verre_rouge,verre_vert,verre_bleu,phare_rouge,phare_vert,phare_bleu,toile_ouverte,dernier,dernier_nuit,dernier_crayon"
@@ -4725,10 +4733,35 @@ func g_finale() -> void:                                  # la première page, l
 	verifie("Garance est à l'Atelier", monde.trouve("garance") != null and Jeu.fait("garance_rentree"))
 	await parle_a("garance"); await scene_finie(); verifie("le stylo en relief", Pinceaux.a("stylo") and Pinceaux.mien() == "stylo", Pinceaux.mien())
 	monde.charger("galerie"); await images(20)
-	var tf: Array = monde.lieu.get_children().filter(func(x): return x is Finale.TableauFini); verifie("le tableau est accroché à la Galerie", tf.size() == 1 and tf[0].get_node_or_null("signature") != null, tf.size())
+	var tf: Array = monde.lieu.get_children().filter(func(x): return x is Finale.TableauFini); verifie("le tableau est accroché à la Galerie", tf.size() == 1 and tf[0].toile.get_node_or_null("signature") != null, tf.size())
 	monde.charger("dernier_page"); await images(20); await scene_finie(); g = get_tree().get_nodes_in_group("grande_toile")[-1]
 	verifie("la première page, après : la toile finie, et quelqu'un à côté de la petite fille", g.mode == "fini" and get_tree().get_nodes_in_group("place_vide")[-1].get_child_count() == 1)
 	await monde.aller("bourg"); await images(30); await scene_finie(); verifie("plus de fête en revenant", h.controle)
+
+func _fin_film(n: String, q := "") -> void:               # (attention : ces films racontent la fin)
+	etat(FIN + q); Menus.donne_eclats(96); monde.charger(n); await pret_a_filmer(); monde.ui.auto = 2.0; Jeu.vite = false; Jeu.passe_dialogues = false
+func _peins_en_marchant(pts: Array, cs: Array) -> void:
+	Input.action_press("peindre")
+	for i in pts.size(): h.couleur = cs[i % cs.size()]; await cours(pts[i], 200, 0.9)
+	Input.action_release("peindre"); va(Vector3.ZERO)
+func demo_f1() -> void:                                   # la première page, la place vide
+	await _fin_film("dernier_crayon"); monde.aller("dernier_page"); await images(60); await fin_scene()
+	for q in [Vector3(-1.0, 0, 34), Vector3(2.0, 0, 26), Vector3(6.0, 0, 20.5)]: await cours(q, 300, 0.8)
+	va(Vector3.ZERO); await images(20); await fin_scene(); await images(40)
+func demo_f2() -> void:                                   # Garance, la tache
+	await _fin_film("dernier_page", ",dernier_page,place_vue"); _place(Vector3(1.0, 0.1, 8), PI, 0.0)
+	await cours(Vector3(0.5, 0, -2.5), 200, 0.8); va(Vector3.ZERO); await images(20); await fin_scene()
+	await cours(Vector3(3.5, 0, -17), 300, 0.6); va(Vector3.ZERO); h.couleur = "jaune"; await images(10); await tape("peindre", 10); await images(20); await fin_scene(); await images(60)
+func demo_f3() -> void:                                   # on peint, le reste vient, la signature
+	await _fin_film("dernier_page", ",dernier_page,place_vue,garance_vue,tache"); Jeu.partie["choix"]["tache"] = [3.5, 10.5, 2.6, 1.5, "ffcb3d"]; monde.charger("dernier_page"); await images(4)
+	GrandeToile.en_cours.mat.set_shader_parameter("tache", Vector4(3.5, 10.5, 2.6, 1.5)); GrandeToile.en_cours.mat.set_shader_parameter("tache_c", Color("ffcb3d"))
+	_place(Vector3(3.5, 0.1, -15), PI, 0.0); await images(30)
+	await _peins_en_marchant([Vector3(-6, 0, -18), Vector3(-14, 0, -14), Vector3(-17, 0, -22), Vector3(-6, 0, -24), Vector3(8, 0, -20)], ["bleu", "vert", "rouge", "jaune", "violet"])
+	h.couleur = "orange"; await tape("saut", 14); await tape("bas", 3); await images(40)
+	Jeu.reponse = 1; await _barbouille(1.2); await images(500)
+func demo_f4() -> void:                                   # la fête, les noms
+	Jeu.partie["choix"]["signature"] = 1
+	await _fin_film("bourg", ",dernier_page,place_vue,garance_vue,tache,toile_finie,fusain,fusain2,fusain3"); monde.finale.la_fete(); await images(2400)
 
 func g_sepia3() -> void:                                   # gratter partout : jamais coincé, jamais dans un mur, jamais sous le monde
 	await lieu("sepia", "sepia/tilleul,horloge,vu_bosse,couche_1,couche_2,couche_3"); await images(20); await scene_finie(); sans_ennemis()
