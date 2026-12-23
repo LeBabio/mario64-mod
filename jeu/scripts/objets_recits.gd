@@ -3,7 +3,7 @@ class_name ObjetsH
 # Les brouillons qui ont un nom (Pâté, Mie, Copeau, Pique, Huit-Plis, le petit doute), l'ombre de Lilas, le bateau d'Indigo,
 # la colline de Pistache, le ciel de la Fête, la cachette de Fusain, et le Roi quand il nous suit.
 
-const BOUEES := 18                         # à la régate : deux tours, neuf portes par tour
+const BOUEES := 21                         # à la régate : trois tours, sept portes par tour
 const CHAPEAUX := {"chat": "Les oreilles de chat", "copeau": "Le copeau enroulé", "casquette": "La casquette du père d'Indigo"}
 
 static func creer(o: Dictionary, monde) -> Node3D:
@@ -47,7 +47,7 @@ static func papier(l: float, h: float, n := 8) -> ArrayMesh:                    
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in n:
 		for i in n:
-			for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+			for q in [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]]:
 				var u: float = float(i + q[0]) / n; var v: float = float(j + q[1]) / n
 				st.set_uv(Vector2(u, 1.0 - v)); st.set_normal(Vector3(0, 0, 1))
 				st.add_vertex(Vector3((u - 0.5) * l, v * h, 0))
@@ -138,7 +138,7 @@ class Pate extends Quidam:
 			regarde = false
 			add_to_group("frappable")
 	var rayon := 1.1
-	func coeur() -> Vector3: return Vector3(global_position.x, place.y + 1.0, global_position.z)         # (on tape sur le tronc)
+	func coeur() -> Vector3: return Vector3(o["arbre"][0], place.y + 1.0, o["arbre"][1])         # (on tape sur le tronc)
 	func frappe(_g: String, _h) -> void: secoue()
 	func _pose() -> void:
 		mode = "tache"
@@ -243,7 +243,7 @@ class Pate extends Quidam:
 			tourne.rotation.y = rotate_toward(tourne.rotation.y, wrapf(atan2(d.x, d.z) - global_rotation.y, -PI, PI), 5.0 * dt)
 			q = 1.0
 		var c := age * 9.0
-		os_["corps"].position.y = 0.0 + q * 0.035 * absf(sin(c))
+		os_["corps"].decale = Vector3(0, q * 0.035 * absf(sin(c)), 0)
 		os_["corps"].rotation = Vector3(0, 0, q * 0.06 * sin(c))
 		for k in [["piedG", 1.0], ["piedD", -1.0]]: os_[k[0]].rotation = Vector3(q * 0.6 * sin(c + (0.0 if k[1] > 0 else PI)), 0, 0)
 		os_["queue"].rotation = Vector3(0, 0.35 * sin(age * 1.7), 0.12 * sin(age * 1.1))
@@ -500,6 +500,12 @@ class GrandCrayon extends StaticBody3D:
 		tw.tween_property(escalier, "rotation:y", 0.0, 0.05 if Jeu.vite else 2.2).set_ease(Tween.EASE_OUT)
 		await tw.finished
 		if is_inside_tree(): add_child(c)
+	func chemin(n := 40) -> Array:               # le milieu du ruban, de bas en haut (essais)
+		var l := []
+		for i in range(1, n + 1):
+			var f := 0.985 * i / n; var a := TAU * TOURS * f
+			l.append(to_global(Vector3(cos(a) * (R + 1.2), lerpf(-0.25, H + 0.35, minf(1.0, f / 0.94)), sin(a) * (R + 1.2))))
+		return l
 	func sommet() -> Vector3:                    # le palier, en haut du ruban
 		var a := TAU * TOURS * 0.985
 		return to_global(Vector3(cos(a) * (R + 1.4), H + 0.4, sin(a) * (R + 1.4)))
@@ -672,7 +678,7 @@ class Pique extends Quidam:
 		var tw := create_tween()
 		tw.tween_method(func(k: float): tourne.position = a.lerp(b, k) + Vector3(0, 1.0 * sin(k * PI), 0.8 * sin(k * PI)); tourne.rotation.x = -PI / 2 * k; corps.rotation.x = PI * k; corps.scale = Vector3.ONE * lerpf(0.95, 0.5, k), 0.0, 1.0, 0.05 if Jeu.vite else 0.6)
 		await tw.finished
-		Jeu.son("punaise" if false else "pilon", 1.9, 0.7)
+		Jeu.son("pilon", 1.9, 0.7)
 		Formes.particules(monde.lieu, panneau.to_global(Vector3(0.44, 2.14, 0.2)), Color("ffd84a"), 16, 3.0, 0.08)
 		_tient()
 		Jeu.faire("pique")
@@ -741,6 +747,7 @@ class Affiche extends Node3D:                # elle se pose, elle repart ; à ch
 			if vol >= 1.0: vol = -1.0; t = 0.0; rotation = Vector3(-0.22, rotation.y, 0); Jeu.son("papier", 1.2, 0.5)
 			return
 		m.position.y = 0.05 + (0.03 * absf(sin(age * 3.0)) if souffle > 0 else 0.0)
+		rotation.y = lerp_angle(rotation.y, atan2(h.global_position.x - global_position.x, h.global_position.z - global_position.z), 1.0 - exp(-3.0 * dt))      # (on la lit d'où l'on est)
 		if monde.occupe or monde.histoire.scene: return
 		var d := h.global_position.distance_to(global_position)
 		if souffle > 0:
@@ -794,18 +801,16 @@ class Doute extends Quidam:
 
 # --------------------------------------------------------------------------- la colline de Pistache : quatre repères, et elle pousse (les Collines)
 class Colline extends Node3D:
-	const TOURS := 2.2
-	const LARGE := 1.15                      # la demi-largeur du chemin
 	var monde
 	var o: Dictionary
-	var r_bas := 14.0
-	var r_haut := 7.6
+	var tours := 1.2                         # la forme : celle de butte(), dans outils/collines.py
+	var r0 := 12.5                           # le bord du chemin, en bas
+	var pas := 2.45                          # ce qu'il se rapproche du milieu à chaque tour (sa largeur, aussi)
+	var r_bas := 12.2                        # le rond au crayon
 	var y0 := 0.0
 	var y1 := 30.0
 	var a0 := 0.0                            # d'où part le chemin
 	var reperes := []
-	var butte: MeshInstance3D
-	var solide: StaticBody3D
 	var _pret := false
 	func _init(w, d: Dictionary) -> void:
 		monde = w
@@ -813,8 +818,8 @@ class Colline extends Node3D:
 	func delai() -> float: return [16.0, 13.0, 10.5][Jeu.niveau()]
 	func _ready() -> void:
 		y0 = float(o["y0"]) - position.y; y1 = float(o["y1"]) - position.y; a0 = deg_to_rad(float(o["depart"]))
-		r_bas = float(o.get("r_bas", 14.0)); r_haut = float(o.get("r_haut", 7.6))
-		if Jeu.fait("colline"): _pousse(true)
+		r_bas = float(o["r_bas"]); tours = float(o["tours"]); r0 = float(o["r0"]); pas = float(o["pas"])
+		if Jeu.fait("colline"): _fleurs(self)
 	func _physics_process(_dt: float) -> void:
 		if _pret or not Jeu.fait("colline_vue") or Jeu.fait("colline"): set_physics_process(not _pret and not Jeu.fait("colline")); return
 		if ObjetsH.sol(monde, global_position + Vector3(r_bas, y0, 0), 8.0, 20.0) == Vector3.INF: return
@@ -849,113 +854,61 @@ class Colline extends Node3D:
 		Jeu.son("ping", 0.7 + 0.15 * n)
 		if n < 4: Jeu.message.emit("%d / 4 : la colline se souvient !" % n, 1.6); return
 		for x in reperes: x.reste = INF
-		_pousse(false)
+		Jeu.faire("colline")
+		_pousse()
 		Recits.colline_finie(monde.histoire)
 	func retombe() -> void:                      # le premier s'est effacé : tout est à refaire
 		for x in reperes: x.eteint()
 		Jeu.son("nuage", 0.6)
 		Jeu.message.emit("Le premier trait s'est effacé. « Encore une fois ! »", 2.6)
-	func hauteur(r: float, a: float) -> Vector2:   # la hauteur de la colline ici, et 1 si c'est le chemin
-		var f := fposmod(a - a0, TAU)
-		var fin := TAU * TOURS
-		var av_r := INF; var av_y := 0.0
-		for k in 4:
-			var ph := f + TAU * k
-			if ph > fin: break
-			var u := ph / fin
-			var c := lerpf(r_bas - LARGE - 0.1, r_haut + LARGE, u); var y := lerpf(y0, y1, u)
-			if r > c + LARGE:
-				if k == 0: return Vector2(y - (r - c - LARGE) * 3.2 - 0.05, 0)               # dehors : ça plonge sous l'herbe
-				return Vector2(lerpf(av_y, y, smoothstep(av_r - LARGE, c + LARGE, r)), 0)
-			if r > c - LARGE: return Vector2(y - 0.10 * absf(r - c) / LARGE, 1)
-			av_r = c; av_y = y
-		return Vector2(lerpf(av_y, y1, smoothstep(av_r - LARGE, av_r - LARGE - 1.3, r)), 0)     # le dessus, au ras du verger
-	func _pousse(vite: bool) -> void:
+	func haut(ph: float) -> float: return lerpf(y0, y1, minf(1.0, ph / (TAU * tours)))
+	func ici(ph: float, dedans: float) -> Vector3:   # un point du chemin : l'angle parcouru, et combien on est loin du bord
+		var r := r0 - pas * ph / TAU - dedans
+		return Vector3(cos(a0 + ph) * r, haut(ph), sin(a0 + ph) * r)
+	func _pousse() -> void:
 		var t := get_node_or_null("trait")
 		if t: t.queue_free()
-		var na := 132; var nr := 74
-		var g := FastNoiseLite.new()
-		g.seed = 7; g.frequency = 0.16
-		var pts := PackedVector3Array(); var cols := PackedColorArray()
-		var rmax := r_bas + 2.2; var rmin := r_haut - 2.8
-		for j in nr + 1:
-			for i in na + 1:
-				var a := TAU * i / na; var r := lerpf(rmax, rmin, float(j) / nr)
-				var h := hauteur(r, a)
-				var p := Vector3(cos(a) * r, h.x, sin(a) * r)
-				var b := g.get_noise_3dv(p)
-				if h.y < 0.5: p += Vector3(cos(a), 0, sin(a)) * b * 0.55
-				pts.append(p)
-				var c := Color("6fb04a").lerp(Color("a5cf5c"), clampf(0.5 + b, 0.0, 1.0)).lerp(Color("4c8a3c"), clampf(0.28 - (h.x - y0) * 0.004, 0.0, 0.3))
-				if h.y > 0.5: c = Color("ecd3a0").lerp(Color("d9b87f"), clampf(0.5 + b * 1.4, 0.0, 1.0))
-				cols.append(c)
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for j in nr:
-			for i in na:
-				for q in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]:
-					var k: int = (j + q[1]) * (na + 1) + i + q[0]
-					st.set_color(cols[k]); st.set_smooth_group(0); st.add_vertex(pts[k])
-		st.index()
-		st.generate_normals()
-		butte = MeshInstance3D.new()
-		butte.mesh = st.commit()
-		var mat := Formes.matiere(Color.WHITE)
-		mat.set_shader_parameter("par_sommet", true)
-		butte.material_override = mat
-		add_child(butte)
-		_fleurs(g)
-		if vite: _solide(); return
-		butte.scale.y = 0.01
 		monde.cam.secoue(0.5)
-		Jeu.son("pousse"); Jeu.son("avalanche" if false else "pilon", 0.5)
+		Jeu.son("pousse"); Jeu.son("pilon", 0.5)
 		var h_: Heros = monde.heros
-		var d := (h_.global_position - global_position) * Vector3(1, 0, 1)
 		h_.placer(global_position + Vector3(cos(a0 - 0.25), 0, sin(a0 - 0.25)) * (r_bas + 7.0) + Vector3.UP * (y0 + 1.6), atan2(-cos(a0), -sin(a0)))
 		var s := ObjetsH.sol(monde, h_.global_position, 6.0, 14.0)
 		if s != Vector3.INF: h_.placer(s + Vector3.UP * 0.1, h_.cap)
 		var loin := global_position + Vector3(cos(a0 - 0.5), 0, sin(a0 - 0.5)) * 46.0 + Vector3.UP * (y0 + 15.0)
 		monde.histoire.plan.call_deferred(loin, global_position + Vector3.UP * 15.0)
+		var b: Node3D = monde.bati_tardif("butte")
+		_fleurs(b)
+		var pousse := func(k: float): b.scale.y = k; b.position.y = global_position.y + y0 * (1.0 - k) - 2.0 * (1.0 - k)
+		pousse.call(0.01)
 		var tw := create_tween()
-		tw.tween_property(butte, "scale:y", 1.0, 0.05 if Jeu.vite else 2.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_method(pousse, 0.01, 1.0, 0.05 if Jeu.vite else 2.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		for k in 10: Formes.particules(monde.lieu, global_position + Vector3(cos(k * 0.63) * r_bas, y0 + 0.5, sin(k * 0.63) * r_bas), Color("7fb850"), 16, 7.0, 0.18)
-		await tw.finished
-		if is_inside_tree(): _solide()
-	func _fleurs(g: FastNoiseLite) -> void:
+	func _fleurs(ou_: Node3D) -> void:          # des fleurs et des touffes, au bord du chemin
 		var al := RandomNumberGenerator.new()
 		al.seed = 12
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = Formes.boule(0.16, 8)
-		var tr := []
-		for k in 900:
-			var a := al.randf() * TAU; var r := al.randf_range(r_haut - 1.0, r_bas - 0.3)
-			var h := hauteur(r, a); var h2 := hauteur(r + 0.4, a)
-			if h.y > 0.5 or h2.y > 0.5 or absf(h.x - h2.x) > 3.4 or h.x < y0 + 0.8: continue
-			tr.append(Vector3(cos(a) * r, h.x, sin(a) * r) + Vector3(cos(a), 0, sin(a)) * (g.get_noise_3d(cos(a) * r, h.x, sin(a) * r) * 0.55 + 0.05))
-		mm.instance_count = tr.size()
-		for k in tr.size():
-			mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * al.randf_range(0.7, 1.3)), tr[k]))
-			mm.set_instance_color(k, [Color("ffffff"), Color("ffd34d"), Color("f29bb0"), Color("5a9a3e"), Color("5a9a3e"), Color("8cc061")][al.randi() % 6])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		var mat := Formes.matiere(Color.WHITE, 0.0, false)
-		mat.set_shader_parameter("par_sommet", true)
-		mi.material_override = mat
-		butte.add_child(mi)
-	func _solide() -> void:
-		solide = StaticBody3D.new()
-		solide.collision_layer = 1; solide.collision_mask = 0
-		var c := CollisionShape3D.new()
-		c.shape = butte.mesh.create_trimesh_shape()
-		solide.add_child(c)
-		add_child(solide)
+		for q in [[Formes.boule(0.11, 8), 260, [Color("ffffff"), Color("ffd34d"), Color("f29bb0"), Color("c9a4ee")], 0.10], [Formes.boule(0.30, 10), 150, [Color("7fb544"), Color("6aa53c"), Color("9ccb58")], 0.02]]:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = q[0]
+			mm.instance_count = q[1]
+			for k in int(q[1]):
+				var ph := al.randf_range(0.25, TAU * (tours + 0.9))
+				var p := ici(ph, al.randf_range(0.10, 0.42) if al.randf() < 0.6 or ph > TAU * tours else al.randf_range(pas - 0.45, pas - 0.15))
+				mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, al.randf() * TAU).scaled(Vector3(1.0, 0.75, 1.0) * al.randf_range(0.6, 1.25)), p + global_position + Vector3.UP * float(q[3])))
+				mm.set_instance_color(k, q[2][al.randi() % q[2].size()])
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			var mat := Formes.matiere(Color.WHITE, 0.0, false)
+			mat.set_shader_parameter("par_sommet", true)
+			mi.material_override = mat
+			mi.top_level = ou_ == self                    # (les places sont celles du monde)
+			ou_.add_child(mi)
+			if mi.top_level: mi.global_transform = Transform3D.IDENTITY
 	func chemin(n := 24) -> Array:                # le milieu du chemin, de bas en haut (essais, pièces)
 		var l := []
 		for i in n + 1:
-			var u := float(i) / n; var a := a0 + TAU * TOURS * u; var r := lerpf(r_bas - LARGE - 0.1, r_haut + LARGE, u)
-			l.append(global_position + Vector3(cos(a) * r, lerpf(y0, y1, u), sin(a) * r))
+			l.append(global_position + ici(TAU * tours * i / n, pas * 0.5))
 		return l
 
 class Repere extends ObjetsC.Peignable:      # un trait de la colline : peint, il se soulève, et il retombe
@@ -1205,9 +1158,9 @@ static func regate(monde) -> void:
 	monde.lieu.add_child(r)
 
 class Regate extends Node3D:
-	const R := 27.5                          # le tour du lac, à mi-chemin de l'île et du bord
 	const BORD := 3.4                        # de combien on peut s'écarter
-	const PAS := 9                           # les portes d'un tour
+	const PAS := 7                           # les portes d'un tour
+	const AIGUILLE := -0.40                  # à cet angle, une aiguille de pierre : la course passe à l'intérieur
 	static var en_cours: Regate
 	var monde
 	var quai: Mouillage
@@ -1237,16 +1190,24 @@ class Regate extends Node3D:
 			b.size = Vector3(1.5, 0.12, 3.2)
 			forme(b, Vector3(0, 0.0, 0))
 	func eau() -> float: return monde.eaux[0][4]
-	func ou(b: float, e: float) -> Vector3: return Vector3(cos(a0 + b) * (R + e), eau(), sin(a0 + b) * (R + e))
-	func ecart(i: int) -> float:                # un slalom : doux au premier tour, plus serré au second
+	func _degage(oui: bool) -> void:            # le lac est à nous : Outremer tire, et les nénuphars se poussent
+		for g in ["outremer", "nenuphars"]:
+			for q in monde.get_tree().get_nodes_in_group(g):
+				q.visible = not oui
+				q.process_mode = Node.PROCESS_MODE_DISABLED if oui else Node.PROCESS_MODE_INHERIT
+	func rayon(b: float) -> float:              # le tour du lac, à mi-chemin de l'île et du bord
+		var d := wrapf(a0 + b - AIGUILLE, -PI, PI) / 0.46
+		return 21.2 - 4.6 * exp(-d * d)
+	func ou(b: float, e: float) -> Vector3: return Vector3(cos(a0 + b) * (rayon(b) + e), eau(), sin(a0 + b) * (rayon(b) + e))
+	func ecart(i: int) -> float:                # un slalom : de plus en plus serré, à chaque tour
 		var s := 1.0 if i % 2 == 0 else -1.0
-		return s * (1.3 + 0.5 * float(i % 3)) if i < PAS else s * (2.0 + 0.45 * float((i * 2) % 3))
+		return s * ([1.2, 1.6, 2.0][mini(2, i / PAS)] + 0.45 * float((i * 2) % 3))
 	func large() -> float: return [1.9, 1.55, 1.25][Jeu.niveau()]
 	func _ready() -> void:
 		en_cours = self
 		a0 = atan2(quai.bateau.global_position.z, quai.bateau.global_position.x)
 		quai.bateau.visible = false; quai.pantin.visible = false
-		for q in monde.get_tree().get_nodes_in_group("outremer"): q.visible = false; q.process_mode = Node.PROCESS_MODE_DISABLED; q.collision_layer = 0
+		_degage(true)
 		bateau = Porte_.new()
 		add_child(bateau)
 		indigo = Corps.new("pantin_indigo", true)
@@ -1280,7 +1241,8 @@ class Regate extends Node3D:
 		var n := Formes.noeud(self)
 		var b := (i + 1.4) * TAU / PAS
 		n.position = ou(b, ecart(i))
-		n.rotation.y = -(a0 + b)
+		var tg := _tangente(b)
+		n.rotation.y = atan2(tg.x, tg.z)
 		var l := large()
 		for s in [-1.0, 1.0]:
 			var q := Formes.noeud(n, Vector3(s * (l + 0.35), 0, 0))
@@ -1295,7 +1257,7 @@ class Regate extends Node3D:
 		n.set_meta("m", m)
 		n.visible = i < 4
 		return n
-	func _tangente(b: float) -> Vector3: return Vector3(-sin(a0 + b), 0, cos(a0 + b))
+	func _tangente(b: float) -> Vector3: return (ou(b + 0.02, 0.0) - ou(b - 0.02, 0.0)).normalized()
 	func _place(dt: float) -> void:
 		var p := ou(a, x)
 		var tg := _tangente(a)
@@ -1309,7 +1271,7 @@ class Regate extends Node3D:
 		if h.etat != Heros.E.SOL: h._va(Heros.E.SOL)
 		h.cap = cap
 		# Outremer, devant, au bout du fil
-		var b := a + 9.0 / R
+		var b := a + 9.0 / rayon(a)
 		var q := ou(b, x * 0.45 + 0.5 * sin(age * 0.9)); var tq := _tangente(b)
 		var y := -2.15 + 0.22 * sin(age * 1.7)
 		var pique := 0.05 * sin(age * 1.7)
@@ -1333,21 +1295,21 @@ class Regate extends Node3D:
 	func _physics_process(dt: float) -> void:
 		if fini: return
 		age += dt
-		var vise := lerpf(9.5, 12.8, clampf((a - TAU * 0.9) / 2.0, 0.0, 1.0))
+		var vise := lerpf(9.0, 12.4, clampf((a - TAU * 0.6) / TAU, 0.0, 1.0))
 		v = move_toward(v, vise, 4.0 * dt)
 		var g := Input.get_axis("gauche", "droite")
 		if Jeu.vite and has_meta("barre"): g = float(get_meta("barre"))
 		vx = move_toward(vx, g * 7.0, 26.0 * dt)
 		x = clampf(x + vx * dt, -BORD, BORD)
 		if absf(x) >= BORD: vx *= 0.8
-		a += v * dt / R
+		a += v * dt / rayon(a)
 		if saut > 0.0:
 			saut += dt / 0.75
 			if saut >= 1.0: saut = 0.0; _gicle(1.6); Jeu.son("plouf", 1.2, 0.8)
 		if plonge >= 0.0:
 			plonge += dt / 1.7
 			if plonge >= 1.0: plonge = -1.0; _eclabousse()
-		elif a > TAU * 1.05 and a < TAU * 1.05 + 0.1 or a > TAU * 1.72 and a < TAU * 1.72 + 0.1:
+		elif [1.05, 1.72, 2.55].any(func(q): return a > TAU * q and a < TAU * q + 0.1):
 			plonge = 0.0
 			_eclabousse()
 			Jeu.son("outremer", 1.1)
@@ -1365,7 +1327,7 @@ class Regate extends Node3D:
 			if i == k: n.scale = Vector3.ONE * (1.0 + 0.05 * sin(age * 8.0))
 		_cam = _cam.interpolate_with(_camera(), 1.0 - exp(-6.0 * dt))
 		monde.cam.fixe = _cam
-		if a >= TAU * 2.0 + 0.75: _arrive()
+		if a >= TAU * 3.0 + 0.95: _arrive()
 	func _passe() -> void:
 		var n: Node3D = portes[k]
 		if absf(x - ecart(k)) < large():
@@ -1392,7 +1354,7 @@ class Regate extends Node3D:
 		Jeu.son("eclat")
 		await monde.ui.rideau(1.0, 0.35)
 		var h: Heros = monde.heros
-		for q in monde.get_tree().get_nodes_in_group("outremer"): q.visible = true; q.process_mode = Node.PROCESS_MODE_INHERIT; q.collision_layer = 1
+		_degage(false)
 		quai.bateau.visible = true; quai.pantin.visible = true
 		var av := quai.pantin.global_basis.z.normalized()
 		h.placer(quai.pantin.global_position + av * 1.9 + Vector3.UP * 0.2, atan2(-av.x, -av.z))

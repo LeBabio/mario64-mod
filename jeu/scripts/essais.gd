@@ -1070,6 +1070,278 @@ func g_portrait() -> void:
 	monde.charger("bourg"); await images(6)
 	verifie("en revenant, il est resté peint", is_equal_approx(get_tree().get_first_node_in_group("portrait").m.get_shader_parameter("fait"), 9.0))
 
+# ---------------------------------------------------------------- les histoires de chacun (scripts/recits.gd)
+func _recit(genre: String) -> Node3D:                      # l'objet d'une histoire, par sa sorte
+	for x in monde.lieu.get_children():
+		if x is ObjetsH.Quidam and x.qui == genre: return x
+	return null
+func _devant(x: Node3D, d := 1.6) -> void:                 # se mettre devant quelqu'un, et lui faire face
+	var av := x.global_basis.z.normalized()
+	var p := x.global_position + av * d
+	await pose(p + Vector3.UP * 0.4, atan2(-av.x, -av.z)); await images(6)
+func _bocal() -> int: return int(Jeu.partie["bocal"])
+func g_recits() -> void:                                   # le carnet, la recette, Pâté, l'ombre de Lilas, le sixième joueur
+	await lieu("bourg", "gris"); sans_ennemis()
+	verifie("chaque fiche a un nom, un corps et de quoi lire", Recits.TOUS.all(func(f): return f["l"].size() >= 1 and (f["corps"][0] == "@" or FileAccess.file_exists("res://assets/persos/%s.bin" % f["corps"]))), Recits.TOUS.size())
+	verifie("au début, presque personne n'est connu", Recits.TOUS.filter(func(f): return Recits.connue(f, monde)).size() < 8 and Recits.finies(monde) == 0, Recits.TOUS.filter(func(f): return Recits.connue(f, monde)).map(func(f): return f["k"]))
+	await lieu("bourg", "tout"); sans_ennemis()
+	monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(1); await images(8)
+	var bs: Array = monde.ui.menus._boutons
+	verifie("la page des histoires a un bouton par personne", bs.size() == Recits.TOUS.size() + 1 and monde.ui.menus._figure != null, bs.size())
+	var plein := true
+	for b in bs.slice(0, -1): b.grab_focus(); await get_tree().process_frame; plein = plein and monde.ui.menus._figure.corps != null
+	verifie("chacun monte sur le socle", plein)
+	verifie("tout est lu", Recits.neuves(monde).is_empty(), Recits.neuves(monde).map(func(f): return f["k"]))
+	monde.ui.menus.ferme(); await images(5)
+	# --- la recette de Mimosa
+	for x in ["portrait_0", "boutique", "mimosa", "olive", "miel", "safran_vu"]: Jeu.faire(x)
+	await monde.histoire.parler("mimosa"); await fini()
+	verifie("Mimosa avoue : elle ne connaît pas le goût de ses brioches", Jeu.fait("recette_vue"))
+	for q in ["olive", "miel", "safran"]: await monde.histoire.parler(q); await fini()
+	verifie("trois devinettes, chez trois personnes", Recits.indices() == 3)
+	Jeu.reponse = 9; await monde.histoire.parler("mimosa"); await fini()
+	verifie("les mauvais ingrédients : pas de brioche", not Jeu.fait("recette"))
+	Jeu.reponse = 0; await monde.histoire.parler("mimosa"); await fini(); monde.ui.menus.ferme(); await images(10)
+	verifie("les bons : une brioche en poche", Jeu.fait("recette") and int(Jeu.partie["cadeaux"].get("brioche", 0)) == 1)
+	await pose(Vector3(9, 0.4, -1)); h.vie = 1; h.invincible = 0.0; h.blesser(h.global_position + Vector3(1, 0, 0)); await images(120)
+	verifie("au dernier coup, Ocre la croque et se relève", h.vie >= 3 and Jeu.fait("brioche_mangee") and int(Jeu.partie["cadeaux"]["brioche"]) == 0, h.vie)
+	await monde.histoire.parler("mimosa"); await fini()
+	verifie("Mimosa en redonne une", int(Jeu.partie["cadeaux"]["brioche"]) == 1)
+	# --- Pâté
+	var c := _recit("pate")
+	verifie("il y a quelqu'un dans l'arbre", c != null and c.mode == "arbre")
+	await pose(Vector3(c.global_position.x + 1.2, 0.5, c.global_position.z - 1.2), PI * 0.25); await images(5)
+	await _parle(); await images(120); await fini()
+	verifie("on secoue l'arbre : Pâté tombe, et dit merci", c.mode == "tache" and Jeu.fait("pate_vu"), c.mode)
+	h.couleur = "orange"; await _devant(c, 1.3); Input.action_press("peindre"); await images(60); Input.action_release("peindre"); await images(60); await fini()
+	verifie("de l'orange : c'est un chat, et un chapeau", c.mode == "chat" and Jeu.fait("pate") and Jeu.partie["achats"].has("chapeau:chat"), [c.mode, Jeu.partie["achats"]])
+	monde.charger("bourg"); await images(20); c = _recit("pate")
+	var d0 := c.global_position
+	await pose(Vector3(3, 0.4, 5)); await images(1500)
+	verifie("en revenant, elle est là, et elle se promène", c.mode == "chat" and c.global_position.distance_to(d0) > 1.0, c.global_position.distance_to(d0))
+	# --- l'ombre de Lilas
+	for x in ["lilas"]: Jeu.faire(x)
+	Jeu.partie["pigments"] = Jeu.ROUE.duplicate()
+	await monde.histoire.parler("lilas"); await fini()
+	var o: Node3D = get_tree().get_first_node_in_group("ombre_lilas")
+	verifie("Lilas a perdu son ombre : elle se promène sur la place", o != null and Jeu.fait("ombre_lilas_vue"))
+	Jeu.reponse = 0
+	await pose(o.global_position + Vector3(2.5, 0.4, 2.5)); h.couleur = "violet"; h.remplir_pots()
+	Input.action_press("bas"); await images(12)
+	var n := 0
+	while o.prises < 3 and n < 5400:
+		vers(o.global_position); h.remplir_pots(); await images(1); n += 1
+	Input.action_release("bas"); va(Vector3.ZERO)
+	verifie("couché dans la sienne, on la rattrape trois fois", o.prises == 3, "%d prises, %.1f s, état %d" % [o.prises, n / 60.0, h.etat])
+	await fini()
+	verifie("elle rentre, et Lilas donne le fil d'ombre", Jeu.fait("ombre_lilas") and Jeu.fait("fil_ombre") and Jeu.fait("ombre_rentree"))
+	await images(10); o = get_tree().get_nodes_in_group("ombre_lilas").filter(func(x): return not x.is_queued_for_deletion())[0]
+	verifie("l'ombre est recousue sous lui", o.mode == "cousue" and o.global_position.distance_to(monde.trouve("lilas").global_position) < 1.5, o.mode)
+	# --- le sixième joueur
+	Jeu.faire("fusain3"); Jeu.faire("fusain_ami")
+	await monde.histoire.parler("miel"); await fini()
+	var k: Node3D = get_tree().get_first_node_in_group("cachette")
+	verifie("Miel compte sept joueurs : des traces noires", k != null and Jeu.fait("sixieme_vu"))
+	await images(10); verifie("huit mains par terre", k.find_children("*", "MeshInstance3D", false, false).size() == 8, k.find_children("*", "MeshInstance3D", false, false).size())
+	monde.charger("bourg"); await images(20)
+	verifie("Fusain n'est qu'à un endroit à la fois", monde.lieu.get_children().filter(func(x): return x is Poursuite.Ami).is_empty())
+	k = get_tree().get_first_node_in_group("cachette")
+	await pose(k.global_position + Vector3(1.4, 0.4, 0.4), -PI / 2); await images(5); await _parle()
+	verifie("trouvé !", Jeu.fait("sixieme"))
+	await images(10); verifie("il revient à sa place", monde.lieu.get_children().filter(func(x): return x is Poursuite.Ami).size() == 1)
+
+func g_recits2() -> void:                                  # la Fête (Carmin et Vermeil, Pique), les Collines (le Roi, la colline)
+	await lieu("fete", "tout"); sans_ennemis()
+	Jeu.faire("chapitre3")
+	for q in ["vermeil", "carmin", "vermeil", "carmin"]: Jeu.reponse = 1; await monde.histoire.parler(q); await fini()
+	verifie("une nuit de lanternes", Jeu.fait("bouquet") and Jeu.fait("bouquet_doux") and Jeu.fait("bouquet_secret"))
+	await images(60); var ciel: Node3D = get_tree().get_first_node_in_group("ciel_fete")
+	verifie("les lanternes montent", ciel != null and ciel.lanternes.size() > 3)
+	monde.charger("fete"); await images(20); verifie("elles reviennent à chaque visite", get_tree().get_nodes_in_group("ciel_fete").size() == 1)
+	for x in ["bouquet", "bouquet_doux", "bouquet_vu", "bouquet_dit", "bouquet_secret", "bouquet_carmin"]: Jeu.partie["etapes"].erase(x)
+	monde.charger("fete"); await images(20)
+	for q in ["vermeil", "carmin", "vermeil", "carmin"]: Jeu.reponse = 0; await monde.histoire.parler(q); await fini()
+	verifie("ou un grand bouquet, tous ensemble", Jeu.fait("bouquet_fort") and not Jeu.fait("bouquet_doux"))
+	# --- Pique
+	var p := _recit("pique"); var b := _bocal()
+	verifie("une punaise à côté d'un panneau vide", p != null)
+	await _devant(p); await _parle()
+	var a: Node3D = get_tree().get_first_node_in_group("affiche")
+	verifie("l'affiche s'envole", Jeu.fait("pique_vue") and a != null)
+	verifie("toutes ses haltes sont au sol", a.etapes.all(func(q): return ObjetsH.sol(monde, q, 3.0, 8.0) != Vector3.INF), a.etapes.size())
+	var n := 0; var vols := 0
+	while is_instance_valid(a) and n < 9000:                # on lui court après, pour de vrai
+		if a.vol < 0.0 and h.global_position.distance_to(a.global_position) > 16.0: h.placer(a.global_position + (h.global_position - a.global_position).normalized() * 12.0 * Vector3(1, 0, 1) + Vector3.UP * 0.6, 0.0); vols += 1
+		vers(a.global_position); await images(1); n += 1
+		if is_instance_valid(a) and n % 240 == 0 and a.vol < 0.0 and h.global_position.distance_to(a.global_position) > 3.4: h.placer(a.global_position + Vector3(3.0, 0.6, 0), 0.0); vols += 1      # (coincé derrière un stand)
+	va(Vector3.ZERO)
+	verifie("elle finit par se poser pour de bon", Jeu.fait("affiche"), "%.0f s, %d vols" % [n / 60.0, vols])
+	await _devant(p); await _parle(); await images(60); await fini()
+	verifie("Pique la tient, et donne six perles", Jeu.fait("pique") and _bocal() == b + 6, _bocal() - b)
+	monde.charger("fete"); await images(20); p = _recit("pique")
+	verifie("elle tient toujours", p.panneau.get_node_or_null("affiche") != null)
+	# --- le Roi
+	await lieu("collines", "tout"); sans_ennemis()
+	for x in ["pistache"]: Jeu.faire(x)
+	Jeu.partie["eclats"]["collines"] = range(5)
+	monde.charger("collines"); await images(20)
+	Jeu.faire("roi_parle"); Jeu.reponse = 1
+	await monde.histoire.parler("roi"); await fini(); monde.ui.menus.ferme(); await images(10)
+	verifie("on lui donne un nom", Recits.nom_roi() == "Cinq-Pattes" and Jeu.fait("roi_suit"))
+	var c: Node3D = get_tree().get_first_node_in_group("compagnon")
+	verifie("il nous suit", c != null)
+	await pose(Vector3(0, H_sol(0, 78), 78)); c.global_position = h.global_position + Vector3(0, 0, 2)
+	for q in [Vector3(4, 0, 62), Vector3(-2, 0, 50), Vector3(6, 0, 40)]: await cours(q, 260, 0.8)
+	va(Vector3.ZERO); await images(90)
+	verifie("il trotte derrière", c.global_position.distance_to(h.global_position) < 5.0, c.global_position.distance_to(h.global_position))
+	await pose(Vector3(-30, H_sol(-30, -14), -14)); await images(120)
+	verifie("semé, il ressort d'une flaque", c.global_position.distance_to(h.global_position) < 6.0, c.global_position.distance_to(h.global_position))
+	monde.charger("bourg"); await images(20); verifie("il nous suit d'un lieu à l'autre", get_tree().get_nodes_in_group("compagnon").size() == 1)
+	monde.charger("mine"); await images(20); verifie("il attend dehors quand il fait noir", get_tree().get_nodes_in_group("compagnon").is_empty())
+	# --- la colline
+	Jeu.partie["etapes"].erase("roi_suit")
+	monde.charger("collines"); await images(20); sans_ennemis()
+	await monde.histoire.parler("pistache"); await fini(); await images(20)
+	var col: Node3D
+	for x in monde.lieu.get_children(): if x is ObjetsH.Colline: col = x
+	verifie("Pistache montre le trait, sous le verger", Jeu.fait("colline_vue") and col != null and col.reperes.size() == 4)
+	h.couleur = "vert"
+	await pose(col.reperes[0].global_position + Vector3(0, 0.5, 0) + (col.reperes[0].global_position - col.global_position).normalized() * Vector3(1, 0, 1) * 1.2)
+	Input.action_press("peindre"); await images(40); Input.action_release("peindre")
+	verifie("un repère peint se soulève", col.reperes[0].vif)
+	await images(int(col.delai() * 60) + 30); verifie("tout seul, il retombe", not col.reperes[0].vif)
+	n = 0
+	for i in [0, 3, 2, 1]:                                   # la ronde, à pied
+		var r: Node3D = col.reperes[i]
+		var dehors: Vector3 = (r.global_position - col.global_position) * Vector3(1, 0, 1)
+		if i == 0: await pose(r.global_position + dehors.normalized() * 1.3 + Vector3.UP * 0.5); n = Engine.get_physics_frames()
+		var a0 := atan2(h.global_position.z - col.global_position.z, h.global_position.x - col.global_position.x)
+		var a1 := atan2(dehors.z, dehors.x)
+		var da := wrapf(a1 - a0, -PI, PI)
+		if i != 0:
+			for k in range(1, 7): await cours(col.global_position + Vector3(cos(a0 + da * k / 6.0), 0, sin(a0 + da * k / 6.0)) * 13.6, 140, 1.0)
+		await cours(r.global_position + dehors.normalized() * 1.0, 60, 0.6)
+		va(Vector3.ZERO); Input.action_press("peindre")
+		for k in 60:
+			await images(1)
+			if not is_instance_valid(r) or r.vif: break
+		Input.action_release("peindre")
+	verifie("les quatre à temps : la colline pousse", Jeu.fait("colline"), "%.1f s sur %.1f" % [(Engine.get_physics_frames() - n) / 60.0, col.delai()])
+	await images(200); await fini()
+	verifie("on peut marcher dessus", ObjetsH.sol(monde, col.chemin(60)[30], 2.0, 3.0) != Vector3.INF)
+	var pts: Array = col.chemin(60)
+	var ok_ := true; var pire := 0.0
+	await pose(pts[1] + Vector3.UP * 0.6)
+	for q in pts.slice(2): ok_ = await cours(q, 160, 0.9) and ok_; pire = maxf(pire, absf(h.global_position.y - q.y))
+	va(Vector3.ZERO); await images(20)
+	verifie("on monte jusqu'au verger, sans sauter", ok_ and h.global_position.y > 29.5, "%.1f m, écart %.1f" % [h.global_position.y, pire])
+	await cours(Vector3(18, 0, -22), 200, 1.0); verifie("et on entre dans le verger", h.global_position.y > 30.0 and Vector2(h.global_position.x - 18, h.global_position.z + 22).length() < 2.0, h.global_position)
+	monde.charger("collines"); await images(20); verifie("elle est toujours là", ObjetsH.sol(monde, Vector3(18, 20, -22) + Vector3(10.9, 0, 0), 14.0, 25.0).y > 3.0)
+
+func H_sol(x: float, z: float) -> float:
+	var s := ObjetsH.sol(monde, Vector3(x, 0, z), 60.0, 40.0)
+	return s.y + 0.4 if s != Vector3.INF else 5.0
+
+func g_recits3() -> void:                                  # le Grand Pays (Mie, Copeau), la Vallée (la régate), le Livre, le Rêve
+	await lieu("grandpays", "tout"); sans_ennemis()
+	for t in get_tree().get_nodes_in_group("taillecrayons"): t.queue_free()
+	var m := _recit("mie"); var b := _bocal()
+	verifie("une gomme au bord d'une page noire", m != null)
+	await pose(m.global_position + Vector3(0, 0.4, 6)); await images(20)
+	await _devant(m); await _parle()
+	verifie("elle nous suit", m.mode == "suit" and m.page.m != null, m.mode)
+	verifie("les points sont tous sur la page", range(11).all(func(i): return m.page.sur(m.ou(i))))
+	for i in range(12): await cours(m.ou(i), 200, 0.5)
+	va(Vector3.ZERO); await images(120); await fini()
+	verifie("la lune apparaît, et six perles", Jeu.fait("mie") and _bocal() == b + 6, [m.k, _bocal() - b])
+	await images(300); verifie("Mie est rentrée chez elle", m.mode == "attend", m.mode)
+	# --- Copeau
+	var c := _recit("copeau")
+	verifie("un taille-crayon, et un grand crayon usé", c != null and c.crayon.is_inside_tree())
+	await _devant(c); await _parle()
+	verifie("il se place", c.mode in ["place", "vise"], c.mode)
+	var n := 0; var heurts := h.vie
+	while not Jeu.fait("copeau") and n < 5400:               # on tourne autour du crayon, à l'opposé
+		var d: Vector3 = (c.crayon.global_position - c.global_position) * Vector3(1, 0, 1)
+		var but: Vector3 = c.crayon.global_position + d.normalized() * 3.4
+		var ici: Vector3 = (h.global_position - c.crayon.global_position) * Vector3(1, 0, 1)
+		var a0 := atan2(ici.x, ici.z); var a1 := atan2(d.x, d.z); var da := wrapf(a1 - a0, -PI, PI)
+		if absf(da) > 0.3: but = c.crayon.global_position + Vector3(sin(a0 + signf(da) * 0.4), 0, cos(a0 + signf(da) * 0.4)) * 3.4
+		if (but - h.global_position).length() > 0.5: vers(but)
+		else: va(Vector3.ZERO)
+		await images(1); n += 1
+	va(Vector3.ZERO); await images(30); await fini()
+	verifie("trois coups : le crayon a une pointe, et on gagne un chapeau", Jeu.fait("copeau") and Jeu.partie["achats"].has("chapeau:copeau"), "%.0f s, vie %d/%d" % [n / 60.0, h.vie, heurts])
+	await images(20); verifie("le copeau fait un escalier", c.crayon.escalier != null)
+	var fait_ := await _monte_copeau(c.crayon)
+	verifie("on monte dessus jusqu'en haut : cinq perles", fait_ and Jeu.fait("copeau_haut"), h.global_position.y - c.crayon.global_position.y)
+	# --- Indigo
+	await lieu("bourg", "tout"); sans_ennemis()
+	Jeu.faire("indigo"); Jeu.faire("bonde_puits"); Jeu.faire("fil_ombre")
+	await monde.histoire.parler("indigo"); await fini(); await monde.histoire.parler("indigo"); await fini()
+	verifie("Indigo part avec son bateau", Jeu.fait("indigo_part"))
+	monde.charger("vallee"); await images(20)
+	verifie("au bourg, plus personne sur le quai ; au lac, il nous attend", monde.trouve("indigo") != null and get_tree().get_nodes_in_group("mouillage").size() == 1)
+	await _devant(monde.trouve("indigo")); verifie("on peut l'approcher", h.is_on_floor() and h.global_position.distance_to(monde.trouve("indigo").global_position) < 2.6, h.global_position)
+	Jeu.reponse = 0; b = _bocal()
+	await monde.histoire.parler("indigo"); await images(5)
+	var r = ObjetsH.Regate.en_cours
+	verifie("la régate part", r != null)
+	n = 0; var hauts := []
+	while ObjetsH.Regate.en_cours and n < 5000:
+		if r.k < r.portes.size() and not r.fini: r.set_meta("barre", clampf((r.ecart(r.k) - r.x) * 1.4 - r.vx * 0.12, -1, 1))
+		if not r.fini and n % 20 == 0:                       # la voie est-elle libre, et dans l'eau ?
+			var s := ObjetsH.sol(monde, r.ou(r.a, 0.0) + Vector3.UP * 0.2, 6.0, 1.2)
+			for e in [-3.6, 0.0, 3.6]:
+				var q: Dictionary = h._rayon(r.ou(r.a, e) + Vector3.UP * 5.0, r.ou(r.a, e) + Vector3.UP * -0.1)
+				if not q.is_empty() and not (q.collider is ObjetsC.Porteur): hauts.append([int(rad_to_deg(r.a0 + r.a)), e, snappedf(q.position.y - r.eau(), 0.01)])
+		await images(1); n += 1
+	verifie("tout le tour est dans l'eau, sans rien heurter", hauts.is_empty(), hauts.slice(0, 40))
+	verifie("un bon barreur prend toutes les bouées", int(Jeu.partie["choix"].get("regate", 0)) == ObjetsH.BOUEES, "%d, %.0f s" % [int(Jeu.partie["choix"].get("regate", 0)), n / 60.0])
+	await images(80); await fini()
+	verifie("la casquette de son père", Jeu.fait("regate_parfaite") and Jeu.partie["achats"].has("chapeau:casquette") and _bocal() == b + 8, _bocal() - b)
+	verifie("on rend la main à Ocre", h.controle and h.global_position.distance_to(monde.trouve("indigo").global_position) < 4.0)
+	Jeu.reponse = 0; await monde.histoire.parler("indigo"); await images(5); r = ObjetsH.Regate.en_cours; r.set_meta("barre", 1.0); await images(3200); await fini(); await images(60); await fini()
+	verifie("mal barré, le record reste", int(Jeu.partie["choix"]["regate"]) == ObjetsH.BOUEES and h.controle)
+	# --- Huit-Plis, le petit doute
+	await lieu("livre", "livre7"); await images(10)
+	var q8 := _recit("huitplis"); b = _bocal(); Jeu.reponse = 0
+	verifie("une vieille cocotte", q8 != null)
+	await _devant(q8); await _parle()
+	verifie("on la déplie, on la replie", Jeu.fait("huitplis") and _bocal() == b + 3)
+	await lieu("reve", "livre7"); Jeu.faire("cauchemar"); monde.charger("reve"); await images(10)
+	var dt := _recit("doute")
+	verifie("un tout petit doute au bord du lit", dt != null)
+	await _devant(dt, 1.2); await images(60); await _parle()
+	verifie("il peut rester", Jeu.fait("doute"), [monde.occupe, monde.histoire.scene, h.controle, dt.pres(), dt.age, h.global_position, dt.global_position, h.etat])
+	Jeu.reponse = 0
+func _monte_copeau(cr) -> bool:
+	var l: Array = cr.chemin(60)
+	await pose(l[0] + Vector3.UP * 0.5)
+	for q in l.slice(1): if not await cours(q, 120, 0.7): return false
+	va(Vector3.ZERO); await images(30)
+	return h.global_position.distance_to(cr.sommet()) < 2.2
+
+func _histoires_vues() -> void:                            # (pour la photo : une partie bien avancée)
+	for x in ["eveil_mimosa", "recette_vue", "safran_vu", "portrait_0", "eveil_miel", "miel", "eveil_indigo", "indigo_reve", "eveil_pistache", "colline_vue", "eveil_carmin", "bouquet_vu", "eveil_vermeil", "lilas", "eveil_basile", "q_basile", "eveil_ambre", "eveil_azur", "eveil_olive", "eveil_cerise",
+		"pate_vu", "pate", "mie_vue", "copeau_vu", "copeau", "pique_vue", "pique", "roi", "roi_nom", "fusain1", "fusain2"]: Jeu.partie["etapes"][x] = 1
+	for f in Recits.TOUS: if f["k"] != "pate" and f["k"] != "roi": Recits.lue(f, monde)
+func _rc2(de: Vector3, vers_: Vector3, ou_: Vector3) -> void:
+	sans_ennemis()
+	await pose(ou_, atan2(vers_.x - ou_.x, vers_.z - ou_.z)); monde.ui.visible = false
+	_oeil(de, vers_); await images(30)
+func _rc(l: String, etapes: Array, de: Vector3, vers_: Vector3, ou_: Vector3) -> void:      # une photo pour les histoires
+	await lieu(l, "tout+4")
+	for x in etapes: Jeu.faire(x)
+	monde.charger(l); await images(6)
+	await _rc2(de, vers_, ou_)
+func _mie_a_moitie() -> void:
+	var m := _recit("mie")
+	m.commence()
+	for i in 8: await cours(m.ou(i), 200, 0.5)
+	va(Vector3.ZERO); await images(30)
+func _parle() -> void: await tape("parler", 2); await images(20); await fini(); await images(20); await fini()
+
 func _ouvre_carnet(i: int) -> void: monde.ui.menus._onglet = i; monde.ui.menus.ouvre(monde.ui.menus._carnet)
 func _rendu_carnet() -> void:
 	await lieu("bourg", "tout+4"); sans_ennemis()
@@ -3130,6 +3402,30 @@ func captures(args: Array) -> void:
 			for i in 7: monde.trace.repeindre(i, monde.facades[i]["pos"], ["bleu", "jaune", "bleu"][i % 3])
 			va(Vector3.ZERO); Input.action_release("peindre"); await images(100); _oeil(Vector3(-5.5, 4.2, 14.5), Vector3(5, 0.8, 1)); await images(2),
 		"traits": func(): await _traits("tout"),
+		"rc_pate": func(): await _rc("bourg", [], Vector3(-9.4, 1.8, 22.4), Vector3(-13, 2.8, 27), Vector3(-11.6, 0.4, 25.2)),
+		"rc_pate2": func(): await _rc("bourg", ["pate_vu", "pate"], Vector3(-9.6, 1.4, 22.6), Vector3(-11.6, 0.6, 24.4), Vector3(-12.6, 0.4, 23.2)),
+		"rc_ombre": func(): await _rc("bourg", ["ombre_lilas_vue"], Vector3(14, 4.0, 3.5), Vector3(7, 0, 1), Vector3(12, 0.4, 2)),
+		"rc_cachette": func(): await _rc("bourg", ["sixieme_vu", "fusain3"], Vector3(-3.4, 3.4, 33.6), Vector3(-7.4, 0.5, 29.6), Vector3(-3.4, 0.4, 25.0)),
+		"rc_pique": func(): await _rc("fete", [], Vector3(-3.6, 2.0, 42.2), Vector3(-7.2, 1.2, 46.2), Vector3(-5.6, 0.4, 44.4)),
+		"rc_pique2": func(): await _rc("fete", ["pique_vue", "affiche", "pique"], Vector3(-6.2, 2.0, 42.2), Vector3(-9.2, 1.5, 46.8), Vector3(-6.6, 0.4, 44.4)),
+		"rc_affiche": func(): await _rc("fete", ["pique_vue"], Vector3(8, 3.0, 26), Vector3(14, 0.8, 30), Vector3(9.2, 0.4, 29)); await images(120); var a_: Node3D = get_tree().get_first_node_in_group("affiche"); _oeil(a_.global_position + Vector3(3.2, 1.6, 4.2), a_.global_position + Vector3.UP * 0.7),
+		"rc_lanternes": func(): await _rc("fete", ["bouquet", "bouquet_doux"], Vector3(0, 2.0, 40), Vector3(0, 12, 0), Vector3(0, 0.4, 34)); ObjetsH.ciel(monde).fete(); await images(420),
+		"rc_trait": func(): await _rc("collines", ["pistache", "colline_vue"], Vector3(36, 14, 12), Vector3(18, 3, -22), Vector3(24, 3, -6)),
+		"rc_trait2": func(): await _rc("collines", ["pistache", "colline_vue"], Vector3(30, 6.0, -2), Vector3(24, 2, -12), Vector3(27, 3, -8)); for x in monde.lieu.get_children(): if x is ObjetsH.Colline: x.reperes[0].peint_en("vert", Vector3.ZERO); await images(50),
+		"rc_colline": func(): await _rc("collines", ["pistache", "colline_vue", "colline"], Vector3(48, 22, 18), Vector3(18, 14, -22), Vector3(26, 3, -6)),
+		"rc_colline2": func(): await _rc("collines", ["pistache", "colline_vue", "colline"], Vector3(33, 5, 2), Vector3(18, 9, -22), Vector3(24.8, 3, -9)),
+		"rc_roi": func(): await _rc("collines", ["roi_parle", "roi_nom"], Vector3(4, 2.0, 66), Vector3(0, 1, 72), Vector3(0, 3, 74)); Jeu.faire("roi_suit"); ObjetsH.chien(monde); await images(40); var c_: Node3D = get_tree().get_first_node_in_group("compagnon"); _oeil(c_.global_position + Vector3(2.4, 1.4, -2.6), c_.global_position + Vector3.UP * 0.7),
+		"rc_mie": func(): await _rc("grandpays", ["mie_vue"], Vector3(-12.5, 9.5, 41.5), Vector3(-19, 5, 49.5), Vector3(-13.4, 5.4, 45)),
+		"rc_mie2": func(): await _rc("grandpays", ["mie_vue"], Vector3(-20, 15.5, 57.5), Vector3(-20, 5, 50.4), Vector3(-20.2, 5.4, 47)); await _mie_a_moitie(),
+		"rc_mie3": func(): await _rc("grandpays", ["mie_vue", "mie"], Vector3(-20, 17.5, 58.5), Vector3(-20, 5, 50.6), Vector3(-13.4, 5.4, 45)),
+		"rc_copeau": func(): await _rc("grandpays", ["copeau_vu"], Vector3(62, 8.5, 50), Vector3(53, 7.5, 42), Vector3(56.6, 4.8, 43.2)),
+		"rc_copeau2": func(): await _rc("grandpays", ["copeau_vu", "copeau"], Vector3(63, 10.0, 52), Vector3(52, 8.5, 42), Vector3(56.6, 4.8, 43.2)),
+		"rc_quai": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)),
+		"rc_regate": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part", "regate_vue"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)); ObjetsH.regate(monde); await images(330),
+		"rc_regate2": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part", "regate_vue"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)); ObjetsH.regate(monde); await images(840),
+		"rc_huitplis": func(): await lieu("livre", "livre7"); await _rc2(Vector3(4.2, 1.8, -23.6), Vector3(2.2, 0.6, -26.6), Vector3(3.8, 0.4, -25.4)),
+		"rc_doute": func(): await lieu("reve", "livre7"); Jeu.faire("cauchemar"); monde.charger("reve"); await images(6); await _rc2(Vector3(-1.4, 6.3, 48.6), Vector3(-4.2, 5.2, 45.4), Vector3(-3.4, 5.0, 46.8)),
+		"carnet_histoires": func(): await _menu_vue("bourg", "tout+4", func(): _histoires_vues(); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(1); monde.ui.menus._boutons[21].grab_focus()),
 		"boutique": func(): await _boutique("jaune", 0, 1),
 		"boutique1": func(): await _boutique("bleu", 1, 2),
 		"boutique2": func(): await _boutique("tout", 2, 4),

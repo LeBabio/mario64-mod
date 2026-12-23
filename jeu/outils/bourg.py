@@ -954,7 +954,7 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     ob("fusain_ami", 14.0, -5.8, y=0.0, angle=230, si="fusain3", sauf="sixieme_vu&!sixieme")      # (parti se cacher : objets_recits.gd, Cachette)
     # les histoires de chacun (scripts/recits.gd)
     H = lambda x, z: round(float(hauteur(x, z)), 3)
-    ob("pate", -13.0, 27.0, 3.3, place=[-11.6, H(-11.6, 24.4), 24.4], tour=[[x, H(x, z), z] for (x, z) in ((-11.6, 24.4), (-6.5, 21.0), (-2.6, 27.6), (-6.0, 34.5), (-12.6, 31.4))])
+    ob("pate", -12.05, 25.05, 2.75, arbre=[-13.0, 27.0], place=[-11.6, H(-11.6, 24.4), 24.4], tour=[[x, H(x, z), z] for (x, z) in ((-11.6, 24.4), (-6.5, 21.0), (-2.6, 27.6), (-6.0, 34.5), (-12.6, 31.4))])
     ob("ombre_lilas", 9.0, -1.0, si="ombre_lilas_vue", pts=[[x, 0.0, z] for (x, z) in ((9, -1), (6.6, 4.6), (2, 8.6), (-4.2, 7.6), (-8.6, 3.4), (-9, -3), (-6.4, -7.6), (-0.6, -11), (5.4, -8))])
     ob("cachette", PUITS[0] - 0.4, PUITS[1] + 2.7, angle=20, si="sixieme_vu", sauf="sixieme",
        traces=[[x, H(x, z), z, a] for (x, z, a) in ((-2.4, 22.0, -50), (-3.6, 23.4, -35), (-4.4, 25.0, -15), (-4.7, 26.8, 5), (-5.0, 28.4, -25), (-6.0, 29.7, -55), (-7.2, 30.4, -75), (-8.2, 30.7, -95))])

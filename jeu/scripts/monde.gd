@@ -317,6 +317,17 @@ static func matiere_bati(tex: String) -> Material:
 var _i_lod := 0
 var plis: Array[Dictionary] = []                      # les morceaux d'un livre animé : voir objets_livre.gd
 var lavis := {}                                       # les matières du décor qui changera de teinte d'un coup (la ville sans nom)
+func bati_tardif(quoi: String) -> Node3D:              # un bâtiment (« si »…) qui arrive en cours de visite
+	var z := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % nom)
+	var octets := z.decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
+	var lods := Corps.lire_lods("res://assets/niveaux/%s_lods.bin" % nom)
+	_i_lod = 0
+	for d in infos["batis"]:
+		if d["nom"] != quoi: _i_lod += d["surfaces"].size(); continue
+		var n := lieu.get_child_count()
+		_bati(d, octets, lods)
+		return lieu.get_child(n)
+	return null
 func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 	if d.has("si") and not vrai(d["si"]):
 		_i_lod += d["surfaces"].size()

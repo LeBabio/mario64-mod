@@ -106,7 +106,7 @@ const TOUS := [
 	{"k": "pique", "nom": "Pique", "corps": "punaise", "vu": "pique_vue", "l": [
 		["", "Elle gardait l'affiche de la Fête. Un coup de vent, et elle n'a plus rien tenu du tout."],
 		["pique", "L'affiche est revenue, un peu froissée. Pique la tient par le coin, très droite. Elle ne la lâchera plus."]]},
-	{"k": "cocottes", "nom": "Les cocottes", "corps": "cocotte", "vu": "ici_livre", "taille": 1.5, "l": [
+	{"k": "cocottes", "nom": "Les cocottes", "corps": "@cocotte", "vu": "ici_livre", "taille": 1.5, "l": [
 		["", "Des pages du Livre animé qui se sont pliées toutes seules pour aller voir ailleurs. Huit plis chacune."],
 		["huitplis", "L'une d'elles se demandait ce qu'il y avait d'écrit à l'intérieur. Maintenant, elle sait."]]},
 	{"k": "sepioles", "nom": "Les sépioles", "corps": "sepiole", "vu": "vu_sepiole", "l": [
@@ -414,7 +414,7 @@ static func _indigo_lac(his) -> void:
 			await his.dit([["indigo", "Tu vois ? Je suis venu. J'ai fermé les yeux les trois premiers virages, mais je suis venu."], ["indigo", "Et il est là. Il est LÀ. Il m'a dit : « Tu as grandi. »"], ["indigo", "Il veut bien me tirer, avec le fil. Moi, je tiens la corde. Il me faut quelqu'un pour la barre."]])
 			Jeu.faire("regate_vue")
 	var l := ["On y va !", "Pas tout de suite"]
-	if await _choix(his, "indigo", "Un tour de l'île, entre les bouées ? Toi, tu barres." if not Jeu.fait("regate") else "On refait un tour ? Ton record, c'est %d bouées sur %d." % [int(Jeu.partie["choix"].get("regate", 0)), ObjetsH.BOUEES], l) != 0: return
+	if await _choix(his, "indigo", "Trois tours de l'île, entre les bouées ? Toi, tu barres." if not Jeu.fait("regate") else "On remet ça ? Ton record, c'est %d bouées sur %d." % [int(Jeu.partie["choix"].get("regate", 0)), ObjetsH.BOUEES], l) != 0: return
 	ObjetsH.regate(his.monde)
 static func regate_finie(his, n: int) -> void:
 	var avant := int(Jeu.partie["choix"].get("regate", 0))
@@ -440,7 +440,6 @@ static func pistache(his) -> bool:
 			["pistache", "Et tu sais quoi ? Garance ne l'avait pas oubliée, ma colline. Elle l'a tracée ! Au crayon, sous le verger. Il y a encore ses quatre repères."],
 			["pistache", "Du vert sur les quatre, et la colline pousse. Seulement, un trait tout seul, ça ne tient pas : ça retombe. Il faut les quatre avant que le premier s'efface."]])
 		Jeu.faire("colline_vue")
-		his.monde.poser_genre("colline")
 		return true
 	await his.dit([["pistache", "Quatre repères, sous le verger. Regarde d'abord où ils sont, et cours après ! Si le premier retombe, on recommence, ce n'est pas grave."]])
 	return true
@@ -544,7 +543,7 @@ static func pique(his, x: Node3D) -> void:
 		x.lache()
 	else: await his.dit([["pique", "Elle se fatigue à chaque envol. Cours après, et ne la laisse pas souffler !"]])
 static func pique_finie(his) -> void:
-	await his.dit([["pique", "Voilà. Un coin. Je tiens. Je TIENS !"], ["plume", "« Ce soir, grande fête. Venez comme vous êtes. » C'est l'écriture de Garance."], ["pique", "Je n'avais jamais lu ce qui était écrit. J'étais trop occupée à tenir."],
+	await his.dit([["pique", "Voilà. Un coin. Je tiens. Je TIENS !"], ["plume", "« Ce soir, grande fête. On n'attend que vous ! » C'est l'écriture de Garance."], ["pique", "Je n'avais jamais lu ce qui était écrit. J'étais trop occupée à tenir."],
 		["pique", "Dis aux autres punaises qu'il reste des murs. Tiens, prends ça. C'est ce que les gens laissent tomber en levant la tête."]])
 	Habitants.donner({"perles": 6}, his.monde)
 
@@ -590,7 +589,7 @@ static func sixieme(his) -> bool:                       # Miel, quand Fusain est
 	return true
 static func sixieme_trouve(his) -> void:
 	his._debut()
-	await his.dit([["fusain", "...Je ne joue pas."], ["plume", "Tu es accroupi derrière un tonneau."], ["fusain", "Je me repose. Accroupi."], ["miel", "TROUVÉ ! Trouvé, trouvé, trouvé ! Tu as tenu plus longtemps que tout le monde !"],
+	await his.dit([["fusain", "...Je ne joue pas."], ["plume", "Tu es accroupi derrière un puits."], ["fusain", "Je me repose. Accroupi."], ["miel", "TROUVÉ ! Trouvé, trouvé, trouvé ! Tu as tenu plus longtemps que tout le monde !"],
 		["fusain", "...Plus longtemps que tout le monde ?"], ["miel", "C'est à toi de compter, maintenant ! C'est la règle ! Le dernier trouvé, il compte !"], ["fusain", "Je sais compter. Un. Deux. ...Vous ne vous cachez pas ? Trois."]])
 	Jeu.faire("sixieme")
 	Habitants.donner({"perles": 4}, his.monde)

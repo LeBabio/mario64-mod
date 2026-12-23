@@ -96,7 +96,7 @@ def page():
 
 
 def affiche():
-    """« Ce soir, grande fête. Venez comme vous êtes. » : un chapiteau, des ballons, une grande roue."""
+    """« Ce soir, grande fête. On n'attend que vous ! » : un chapiteau, des ballons, une grande roue."""
     L, H = 480, 640
     g = np.random.default_rng(8)
     im = Image.new("RGB", (L, H), "#fbeecb")
@@ -136,7 +136,7 @@ def affiche():
     enc = "#3a2a4a"
     d.text((L / 2, 466), "Ce soir,", font=police(38), fill=enc, anchor="mm")
     d.text((L / 2, 520), "GRANDE FÊTE", font=police(60), fill="#d8402b", anchor="mm")
-    d.text((L / 2, 580), "Venez comme vous êtes.", font=police(33), fill=enc, anchor="mm")
+    d.text((L / 2, 580), "On n'attend que vous !", font=police(33), fill=enc, anchor="mm")
     a = np.asarray(im.filter(ImageFilter.GaussianBlur(0.7)), float)
     b = np.asarray(Image.fromarray(g.uniform(0, 255, (H // 4, L // 4)).astype("uint8")).resize((L, H), Image.BICUBIC), float)[..., None] / 255
     a = a * (0.92 + 0.13 * b)

@@ -93,7 +93,7 @@ class Mannequin extends Node3D:
 class Figurine extends SubViewportContainer:
 	var _vue := SubViewport.new()
 	var _socle := Node3D.new()
-	var corps: Corps
+	var corps: Node3D
 	var _age := 0.0
 	var _saute := 0.0
 	func _init(taille := Vector2i(230, 250)) -> void:
@@ -129,6 +129,14 @@ class Figurine extends SubViewportContainer:
 		Formes.pose(_socle, c, m, Vector3(0, -0.05, 0))
 	func montre(modele: String, connu: bool, couronne := false) -> void:
 		if corps: corps.queue_free()
+		if modele == "@cocotte":                          # (elle n'est pas sculptée : elle est pliée)
+			corps = Node3D.new()
+			_socle.add_child(corps)
+			Formes.pose(corps, ObjetsL.Cocotte.pliage(), Formes.matiere(Color("fbf3dc")))
+			corps.scale = Vector3.ONE * 1.05; corps.position.y = 0.0; corps.rotation.y = 0.9
+			modulate = Color.WHITE if connu else Color(0.10, 0.06, 0.14, 0.35)
+			_saute = 1.0 if connu else 0.0
+			return
 		corps = Corps.new(modele, true)
 		_socle.add_child(corps)
 		if couronne: ObjetsH.couronne(corps)
@@ -144,4 +152,5 @@ class Figurine extends SubViewportContainer:
 		_age += dt
 		_saute = maxf(0.0, _saute - dt * 2.4)
 		_socle.rotation.y = 0.40 * sin(_age * 0.7)
-		if corps: corps.vit(dt); _socle.position.y = 0.16 * absf(sin(_saute * PI))
+		if corps is Corps: corps.vit(dt)
+		_socle.position.y = 0.16 * absf(sin(_saute * PI))

@@ -8,7 +8,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	match o["genre"]:
 		"courant": x = Courant.new()
 		"geyser": x = Geyser.new()
-		"nenuphars": x = Nenuphars.new()
+		"nenuphars": x = Nenuphars.new(); x.add_to_group("nenuphars")
 		"draps": x = Draps.new()
 		"monte": x = MonteCharge.new()
 		"girouette": x = Girouette.new()
