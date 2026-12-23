@@ -47,6 +47,7 @@ RUES = [([(0, 62), (2.5, 54), (-1.5, 44), (1.5, 34), (0, 24), (0, 12)], 2.7, Tru
         ([(-8, 9), (-15, 14), (-21, 19)], 1.9, True), ([(12, 3), (22, 3), (30, 4)], 2.4, True), ([(-20, 18), (-24, 9), (-32, 8.5), (-38, 9.0)], 1.4, False),
         ([(1, 40), (-8, 41), (-17, 38)], 1.5, False),
         ([(-16.6, -24.6), (-20.6, -30), (-25, -37), (-28.4, -44), (-31.2, -50), (-34.6, -57.5), (-41, -71)], 2.1, False)]
+COMBE = (0.2, 61.2)                                          # le bout de la rue du sud : une petite place ronde entre les collines, et la toile du Jardin
 PORTE_N, A_NORD = (-30.4, -48.2), 25.0                      # la porte du nord, et l'angle vers la ville
 
 # les maisons : angle, rayon, ce qui la rend unique
@@ -114,7 +115,8 @@ def relief(x, z):
     b = bord(x, z)
     col = np.sin(np.arctan2(x, z) * 9) * 0.9 + np.sin(np.arctan2(x, z) * 23 + 1) * 0.4
     nord = lisse(4.2, 12.5, dist_rue(x, z, RUES[-1][0]))      # la route du nord se glisse entre les collines
-    y = y + ((11.5 + col) * lisse(0.0, 11.0, b) - 5.0 * lisse(12, 20, b)) * nord
+    sud = lisse(3.6, 11.6, np.minimum(dist_rue(x, z, RUES[0][0]), np.hypot(x - COMBE[0], z - COMBE[1]) - 2.8))      # et celle du sud finit dans une combe
+    y = y + ((11.5 + col) * lisse(0.0, 11.0, b) - 5.0 * lisse(12, 20, b)) * nord * sud
     d = rive(x, z)
     y = y * lisse(-0.5, 4.0, d) + (-4.2) * lisse(0.8, -6.5, d)
     return y
@@ -577,6 +579,7 @@ def masques(x, z):
     pave = np.minimum(pave, np.hypot(x - CLOCHER[0], z - CLOCHER[1]) - 6.2)
     pave = np.minimum(pave, np.maximum(np.abs(x) - 6.5, np.abs(z + 22.0) - 5.0))
     pave = np.minimum(pave, np.hypot(x - 29, z - 3) - 7.0)
+    pave = np.minimum(pave, np.hypot(x - COMBE[0], z - COMBE[1]) - 3.9)
     sable = rive(x, z) - 1.5
     return pave + n * 0.7, terre + n, sable + n
 
@@ -768,6 +771,9 @@ def bourg(peindre):
     for i, (x, z, l) in enumerate(((-4.2, 15.0, 1.1), (4.2, 15.0, 1.1), (-7.4, -21.0, 1.3), (7.4, -21.0, 1.3), (3.8, 47.0, 1.0), (-2.6, 47.0, 1.0), (16.5, -13.5, 1.0), (24.0, -26.5, 1.1), (-24.5, -14.8, 1.1), (-16.5, 9.0, 1.0), (17.6, 5.6, 0.9), (17.6, -0.2, 0.9))):
         plan.append(("massif", dict(c=("e8566c", "f4c12c", "9a70d0", "5a90e0")[i % 4], graine=i, l=l), x, z, i * 40, None, {}))
         sans.append((x, z, l + 0.2))
+    for i, (dx, dz) in enumerate(((-4.9, -1.6), (4.9, -3.6))):           # au bout de la rue du sud
+        plan.append(("massif", dict(c=("f4c12c", "e8566c")[i], graine=40 + i, l=1.0), COMBE[0] + dx, COMBE[1] + dz, 70 * i, None, {}))
+        sans.append((COMBE[0] + dx, COMBE[1] + dz, 1.2))
     def haut_mur(i, dy):
         x, h, z = ph[i]
         d = math.hypot(x, z)
@@ -800,6 +806,7 @@ def bourg(peindre):
         if (abs(x * r) > 5 or z < 0) and dist_rue(x * r, z * r, RUES[-1][0]) > 6.5:
             ob("arbre", x * r, z * r, taille=round(g.uniform(0.75, 1.25), 2))
             sans.append((x * r, z * r, 0.6))
+    O[:] = [o for o in O if math.hypot(o["pos"][0] - COMBE[0], o["pos"][2] - COMBE[1]) > 7.6]                  # (la combe reste dégagée)
     for (x, z, t) in ((-13.0, 27.0, 0.9), (12.5, 31.0, 1.0), (15.2, -28.0, 1.0), (-14.5, -29.0, 1.0), (-15.6, -31.4, 0.9), (22.0, -38.0, 1.0), (36.5, 14.0, 0.95), (-43.5, 24.0, 1.1), (-24.0, 40.0, 1.0), (9.0, 45.0, 0.9), (-8.5, 47.0, 0.9), (-41.0, -8.0, 1.0)):
         ob("arbre", x, z, taille=t)
         sans.append((x, z, 0.6))
@@ -847,7 +854,11 @@ def bourg(peindre):
     ob("ballon", *BALLON, vers="fete", cle="bourg_sauve", texte="La montgolfière de Carmin ! Mais avec tout ce Blanc, personne ne s'envole.", si="pigment:rouge&pigment:vert")
     ob("bourgeon", -7.6, -24.2, id=0, force=29.5)
     ob("roue", MOYEU[0], MOYEU[2], y=MOYEU[1], r=R_ROUE)
-    ob("sortie", 0, 60.5, vers="jardin")
+    ob("sortie", COMBE[0], COMBE[1] + 2.9, vers="jardin")
+    cx_, cz_ = COMBE
+    for s in (-1, 1): ob("decor", cx_ + s * 3.7, cz_ + 2.3, nom="lanterne", taille=0.95, solide=0.2)
+    for (dx, dz, t_) in ((-5.4, 3.3, 1.25), (5.7, 2.2, 1.0), (-5.9, -4.2, 0.8)): ob("decor", cx_ + dx, cz_ + dz, -0.1, nom="rocher", taille=t_, solide=0.6)
+    for (dx, dz, t_) in ((4.6, 4.4, 1.2), (-3.4, 5.0, 1.0), (6.2, -1.4, 0.9), (-6.6, 0.2, 1.1)): ob("decor", cx_ + dx, cz_ + dz, nom="buisson", taille=t_)
     # la porte du nord : fermée sur du papier, jusqu'à ce que le jaune et le bleu soient revenus
     ob("curieux", *nord(0, 1.6), portee=2.4, qui="plume", sauf="porte_nord", texte=["La porte du nord. Garance disait : « Derrière, il y a tout le reste. »", "Colle ton oreille... Rien. Pas de vent, pas d'herbe. Derrière, pour l'instant, c'est du papier."])
     ob("panorama", *nord(0, -17.0), y=2.9, l=44.0, h=24.75, image="panorama_grandpays", angle=A_NORD, si="porte_nord")
