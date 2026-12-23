@@ -7,7 +7,7 @@ le bourg change et l'histoire avance.
 
 | Chapitre | L'histoire | Grands lieux | Petits lieux | Ce qu'on gagne |
 |---|---|---|---|---|
-| **1. La Nuit Blanche** (jouable) | Le Blanc déborde, Garance disparaît | Jardin de l'Atelier (8), Bourg-Palette (9), Vallée du Miroir (7) | Le Reflet (7), au fond du lac | **jaune** : éblouir ; **bleu** : glisser, nager |
+| **1. La Nuit Blanche** (jouable) | Le Blanc déborde, Garance disparaît | Jardin de l'Atelier (8), Bourg-Palette (9), Vallée du Miroir (7) | Le Reflet (7), au fond du lac ; le Puits (7), au fond du puits du bourg | **jaune** : éblouir ; **bleu** : glisser, nager |
 | **2. Le vert** (jouable) | Le Roi des taches a avalé le vert ; il devient un ami | Les Collines (7), avec le grand chêne, le labyrinthe de haies et le verger volant | | **vert** : rebondir, faire pousser |
 | **3. Le rouge** (jouable) | Le bourg prépare une fête, mais le Blanc revient et en efface la moitié | Mine de Cristal (7), Fête Foraine (7) | | **rouge** : brûler le papier, s'envoler en ballon |
 | **4. Le violet** (jouable) | On passe derrière la toile ; Garance n'a pas été enlevée, elle se cache | Coulisses (8), Le Rêve (6) | | **violet** : se coucher dans son ombre, marcher sur les ombres, lire les mots cachés |
@@ -17,7 +17,7 @@ le bourg change et l'histoire avance.
 *En italique : à inventer. Les autres partent d'une idée du mod.*
 
 ## Ce qui fait durer
-- Une centaine d'éclats (103 aujourd'hui, entre parenthèses dans le tableau).
+- Une centaine d'éclats (110 aujourd'hui, entre parenthèses dans le tableau).
 - Des **tableaux voilés**, raccourcis vers les lieux trouvés à pied, ou qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet, puis vers 36 et 48.
 - Des **retours** : chaque couleur ouvre des passages dans les anciens lieux (treilles et bourgeons pour le vert, braséros et murs de papier pour le rouge, ombres et barreaux pour le violet).
 - Le bourg vivant : des habitants réveillés à chaque couleur, avec leurs petites demandes ; des maisons à repeindre.

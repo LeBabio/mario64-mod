@@ -7,7 +7,7 @@ photo() { echo "$X '$G' --path . --resolution $1 --audio-driver Dummy -- --catal
 python3 outils/codes.py
 "$G" --headless --path . --import > /dev/null 2>&1
 if [ -z "$SANS_PHOTOS" ]; then
-  L="jardin bourg clocher galerie maison_boulangerie maison_cave maison_pecheur maison_tailleur maison_biblio maison_enfants maison_envers vallee reflet grandpays collines mine fete coulisses reve livre sepia iles cuisine bibliotheque dernier dernier_nuit dernier_crayon dernier_page"
+  L="jardin bourg clocher galerie maison_boulangerie maison_cave maison_pecheur maison_tailleur maison_biblio maison_enfants maison_envers vallee reflet puits grandpays collines mine fete coulisses reve livre sepia iles cuisine bibliotheque dernier dernier_nuit dernier_crayon dernier_page"
   { photo 640x360 donnees
     for l in $L; do photo 1400x1400 carte:$l; photo 1280x640 vue:$l; photo 480x480 "formes:$l objets:$l"; done
     for i in 0 1 2 3; do photo 480x480 figures:$i/4; done
@@ -29,6 +29,8 @@ livre/pages,souffle,case,encre,=plateau,=plume_oie
 mine/duel,=rails
 fete/defi
 reflet/ronds_eau
+puits/courant_eau,bonde,niveau_eau,outremer
+bourg/dechiree
 reve/cauchemar,constellation
 collines/fontaine_verte!vert
 mine/papier!bleu

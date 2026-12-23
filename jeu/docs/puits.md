@@ -42,7 +42,7 @@ Après, il nage aussi dans le lac de la Vallée : « L'eau, c'est tout le même 
 
 ## Le grand souffle
 Cadeau d'Outremer, quand la bonde s'ouvre. Sous l'eau, *coup* : Ocre part comme une torpille, traverse les courants, et ouvre les **grosses huîtres** fermées des autres lacs
-(l'étang du Jardin, le lac du bourg, la Vallée, les Collines, la Mine) : trois perles chacune.
+(l'étang du Jardin, le lac du bourg, la Vallée, la Mine, le Grand Pays) : trois perles chacune.
 
 ## Les habitants de l'eau
 - **La sépiole** : une toute petite seiche. Sous l'eau, elle recule en lâchant un nuage d'encre qui pique. À sec, elle fait la crêpe par terre, vexée : on rebondit dessus.

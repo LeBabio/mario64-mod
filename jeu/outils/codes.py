@@ -20,11 +20,11 @@ REGISTRE = os.path.join(ICI, "codes.json")
 
 # le lieu -> son préfixe, dans l'ordre du manuel
 LIEUX = dict(jardin="JAR", bourg="BOU", clocher="CLO", galerie="GAL", maison_boulangerie="MBO", maison_cave="MCA", maison_pecheur="MPE", maison_tailleur="MTA", maison_biblio="MBI",
-             maison_enfants="MEN", maison_envers="MEV", vallee="VAL", reflet="REF", grandpays="PAY", collines="COL", mine="MIN", fete="FET", coulisses="COU", reve="REV", livre="LIV", sepia="SEP",
+             maison_enfants="MEN", maison_envers="MEV", vallee="VAL", reflet="REF", puits="PUI", grandpays="PAY", collines="COL", mine="MIN", fete="FET", coulisses="COU", reve="REV", livre="LIV", sepia="SEP",
              iles="ILE", cuisine="CUI", bibliotheque="BIB", dernier="DER", dernier_nuit="NUI", dernier_crayon="CRA", dernier_page="PAG")
 
 # la lettre -> ce que c'est
-LETTRES = dict(E="Éclat", P="Perle", C="Croquis", O="Objet à trouver", A="Coin oublié (à colorier)", G="Grosse goutte sèche", H="Habitant", N="Ennemi", I="Chose à regarder", S="Sortie, porte, tableau",
+LETTRES = dict(E="Éclat", P="Perle", C="Croquis", O="Objet à trouver", A="Coin oublié (à colorier)", G="Grosse goutte sèche", Q="Grosse huître", H="Habitant", N="Ennemi", I="Chose à regarder", S="Sortie, porte, tableau",
                M="Mécanisme", B="Bâtiment ou décor")
 GENRES = dict(
     E="eclat", P="perle", C="croquis",
@@ -36,7 +36,9 @@ GENRES = dict(
     M="gardelivres livre page bourgeon roue papier store nenuphars monte geyser draps craies girouette longuevue courant lierre phare vitrail projecteur levier ombre brasero cintre rideau grille nacelle "
       "voiles mot poursuite caisse grillepain plaque appel vapeur lampe mouton place_vide grande_toile grande_roue manege roue_couleurs meche wagon defi vue cerfvolant nuage pages languette tirette souffle "
       "case enseigne encre rayon soufflet duel ronds_eau cloche_midi papillons coussin constellation pousse horloge manivelle chambre bosse portrait miroir fontaine_verte panorama guirlande")
-LETTRE = {g: l for l, s in GENRES.items() for g in s.split()}
+# arrivés après la première édition du manuel : leur numéro de sorte (J-...) vient après tous les autres, pour ne rien décaler
+NOUVEAUX = dict(H="outremer", N="oursin sepiole", S="dechiree", M="conque niveau_eau chaine bonde bouchon benitier huitre courant_eau")
+LETTRE = {g: l for d in (GENRES, NOUVEAUX) for l, s in d.items() for g in s.split()}
 SANS = {"goutte", "lumiere", "arbre", "decor"}                 # trop nombreux : ils ont le code de leur sorte (J-..., F-...)
 
 
@@ -113,7 +115,7 @@ TEXTURES = [
                                                                        ("mine.png", "la Mine"), ("fete.png", "la Fête"), ("coulisses.png", "les Coulisses"), ("sepia.png", "Sépia"), ("iles.png", "les Îles du Ciel"), ("cuisine.png", "la Cuisine géante"),
                                                                        ("bibliotheque.png", "la Bibliothèque géante"), ("maison_cave.png", "la cave"), ("maison_biblio.png", "chez Safran"), ("dernier.png", "le Grand Essai"), ("dernier_nuit.png", "l'Essai de la nuit"),
                                                                        ("dernier_crayon.png", "l'Essai au crayon"), ("dernier_page.png", "la première page"), ("dernier.webp", "le dernier tableau, sur le chevalet"), ("monde.webp", "la grande toile finie"),
-                                                                       ("vide.png", "la toile blanche"), ("voile.png", "la toile voilée"))]),
+                                                                       ("vide.png", "la toile blanche"), ("voile.png", "la toile voilée"), ("puits.png", "le Puits"))]),
     (400, "Cartes et lointains", [("carte_%s" % n, "carte : " + t) for n, t in (("jardin.webp", "le Jardin"), ("bourg.webp", "le Bourg"), ("vallee.webp", "la Vallée"), ("grandpays.webp", "le Grand Pays"), ("collines.webp", "les Collines"), ("mine.webp", "la Mine"),
                                                                                  ("fete.webp", "la Fête"), ("coulisses.webp", "les Coulisses"), ("reve.webp", "le Rêve"), ("livre.webp", "le Livre"), ("sepia.webp", "Sépia"), ("vide.png", "papier vierge"))]
      + [("panorama_%s.webp" % n, "lointain : " + t) for n, t in (("bourg", "le Bourg"), ("grandpays", "le Grand Pays"), ("collines", "les Collines"), ("montagne", "la montagne"), ("crayons", "les crayons"))]),
@@ -135,34 +137,34 @@ FIGURES = [
     (100, "Personnages", [("ocre", "Ocre"), ("plume", "Plume"), ("garance", "Garance"), ("petite", "la petite (au Rêve)"), ("fusain", "Fusain, le rival")]
      + [("pantin_" + n, t) for n, t in (("mimosa", "Mimosa, la boulangère"), ("safran", "Safran, le gardien"), ("miel", "Miel, l'enfant du cache-cache"), ("indigo", "Indigo, le pêcheur"), ("pistache", "Pistache, le jardinier"), ("carmin", "Carmin, le mineur"),
                                         ("lilas", "Lilas, le tailleur"), ("basile", "Basile, le facteur"), ("ambre", "Ambre, l'allumeuse de lanternes"), ("azur", "Azur"), ("olive", "Olive"), ("cerise", "Cerise"), ("prune", "Prune, musique"), ("sienne", "Sienne, cartographe"),
-                                        ("vermeil", "Vermeil, le forain"), ("muscade", "Muscade, boulangère de Sépia"), ("noisette", "Noisette, l'enfant à la craie"), ("cannelle", "Cannelle, du lavoir"), ("bistre", "Bistre, l'horloger"), ("aube", "Aube, du matin"), ("brune", "Brune, du soir"))]),
-    (200, "Ennemis", [("tache", "la tache"), ("gomme", "la gomme"), ("punaise", "la punaise"), ("taillecrayon", "le taille-crayon")]),
+                                        ("vermeil", "Vermeil, le forain"), ("muscade", "Muscade, boulangère de Sépia"), ("noisette", "Noisette, l'enfant à la craie"), ("cannelle", "Cannelle, du lavoir"), ("bistre", "Bistre, l'horloger"), ("aube", "Aube, du matin"), ("brune", "Brune, du soir"))] + [("outremer", "Outremer, le poisson du puits")]),
+    (200, "Ennemis", [("tache", "la tache"), ("gomme", "la gomme"), ("punaise", "la punaise"), ("taillecrayon", "le taille-crayon")] + [("sepiole", "la sépiole"), ("oursin", "l'oursin")]),
     (300, "Pinceaux", [("pinceau", "l'apprenti"), ("pinceau_plate", "la brosse plate"), ("pinceau_craie", "la grosse craie"), ("pinceau_crayon", "le crayon de couleur"), ("pinceau_plume", "la plume"), ("pinceau_eventail", "l'éventail"), ("fusain_baton", "le bâton de Fusain"),
                        ("pinceau_or", "le pinceau de Garance"), ("pinceau_stylo", "le stylo en relief"), ("lanterne", "la lanterne")]),
     (400, "Outils des habitants", [("outil_" + n, t) for n, t in (("accordeon", "accordéon"), ("arrosoir", "arrosoir"), ("balai", "balai"), ("battoir", "battoir"), ("canne", "canne à pêche"), ("carte", "carte"), ("ciseaux", "ciseaux"), ("cle", "clé"), ("craie", "craie"), ("lettre", "lettre"),
                                                                     ("marteau", "marteau"), ("panier", "panier"), ("pelle", "pelle à pain"), ("perche", "perche"), ("plateau", "plateau"), ("plumeau", "plumeau"))]),
     (500, "Étal de Mimosa", [("etal_" + n, t) for n, t in (("palette", "une vie de plus"), ("pot", "un pot plus grand"), ("brosse", "la brosse"), ("aimant", "l'aimant"), ("grelot", "le grelot"), ("beret", "un béret"), ("chapeau", "le chapeau de papier"), ("blouse", "une blouse"), ("perle", "une perle"))]),
-    (600, "Nature et petites choses", [("arbre_a", "arbre rond"), ("arbre_b", "arbre haut"), ("buisson", "buisson"), ("rocher", "rocher"), ("porte", "porte"), ("pot", "pot de peinture"), ("engrenage", "engrenage")]),
+    (600, "Nature et petites choses", [("arbre_a", "arbre rond"), ("arbre_b", "arbre haut"), ("buisson", "buisson"), ("rocher", "rocher"), ("porte", "porte"), ("pot", "pot de peinture"), ("engrenage", "engrenage")] + [("conque", "la conque"), ("huitre", "l'huître"), ("benitier", "le grand bénitier")]),
 ]
 
 
 L_ = (("jardin", "le Jardin"), ("bourg", "le Bourg"), ("vallee", "la Vallée"), ("reflet", "le Reflet"), ("grandpays", "le Grand Pays"), ("collines", "les Collines"), ("mine", "la Mine"), ("fete", "la Fête"), ("coulisses", "les Coulisses"),
       ("reve", "le Rêve"), ("livre", "le Livre"), ("sepia", "Sépia"), ("iles", "les Îles du Ciel"), ("cuisine", "la Cuisine géante"), ("biblio", "la Bibliothèque géante"))
 SONS = [
-    (100, "Musiques", [("m_" + n, t) for n, t in L_] + [("m_nuit", "la Nuit Blanche"), ("m_gris", "un lieu sans couleur"), ("m_dernier", "le dernier tableau"), ("m_page", "la première page"), ("m_fin", "la fin")]),
-    (200, "Fonds sonores", [("a_" + n, t) for n, t in L_] + [("a_blanc", "un lieu sans couleur"), ("a_dedans", "dans une maison")]),
+    (100, "Musiques", [("m_" + n, t) for n, t in L_] + [("m_nuit", "la Nuit Blanche"), ("m_gris", "un lieu sans couleur"), ("m_dernier", "le dernier tableau"), ("m_page", "la première page"), ("m_fin", "la fin"), ("m_puits", "le Puits")]),
+    (200, "Fonds sonores", [("a_" + n, t) for n, t in L_] + [("a_blanc", "un lieu sans couleur"), ("a_dedans", "dans une maison"), ("a_puits", "le Puits"), ("a_sous", "sous l'eau, partout")]),
     (300, "Ocre", [("saut", "saut"), ("saut2", "deuxième saut"), ("saut3", "triple saut"), ("mur", "saut mural"), ("elan", "plongeon"), ("chute", "retombée"), ("pilon", "attaque au sol"), ("pas", "pas sur la terre"), ("pas_herbe", "pas dans l'herbe"),
                    ("pas_pierre", "pas sur la pierre"), ("pas_bois", "pas sur le bois"), ("pas_papier", "pas sur le papier"), ("pinceau", "coup de pinceau"), ("peinture", "peindre le sol"), ("mal", "prendre un coup"), ("plouf", "tomber dans l'eau"), ("nage", "nager"),
-                   ("plane", "planer avec Plume"), ("avion", "l'avion de papier"), ("ombre", "se coucher dans son ombre"), ("traverse", "traverser l'eau du Reflet"), ("gratte", "gratter au couteau")]),
+                   ("plane", "planer avec Plume"), ("avion", "l'avion de papier"), ("ombre", "se coucher dans son ombre"), ("traverse", "traverser l'eau du Reflet"), ("gratte", "gratter au couteau"), ("souffle", "le grand souffle")]),
     (400, "Ce qu'on ramasse, ce qui se passe", [("goutte", "goutte"), ("vermillon", "perle"), ("eclat", "éclat"), ("pigment", "un pigment revient"), ("cadeau", "un cadeau"), ("grelot", "le grelot à perles"), ("loupe", "la loupe a trouvé"), ("revele", "un dessin caché apparaît"),
                                                 ("murmure", "un mot caché"), ("carte", "ouvrir la carte"), ("vue", "un point de vue"), ("toile", "plonger dans un tableau"), ("rond", "un anneau du Reflet"), ("feuille", "rebondir sur un bourgeon"), ("pousse", "une plante pousse"),
                                                 ("feu", "un braséro s'allume"), ("papier", "le papier brûle"), ("remous", "les couleurs se mélangent"), ("source", "une source coule"), ("miroir", "un miroir, un lieu qui change"), ("vent", "le grand vent blanc")]),
     (500, "Les créatures et les gens", [("splotch", "une tache éclate"), ("gomme", "la gomme tombe à plat"), ("boing", "rebondir sur la gomme"), ("frotte", "la gomme efface"), ("taille", "le taille-crayon charge"), ("taille_vu", "le taille-crayon t'a vu"), ("coince", "il se coince"),
-                                        ("copeaux", "il éclate en copeaux"), ("toupie", "la punaise tourne"), ("mouton", "un mouton"), ("parle", "un habitant parle")]),
+                                        ("copeaux", "il éclate en copeaux"), ("toupie", "la punaise tourne"), ("mouton", "un mouton"), ("parle", "un habitant parle"), ("outremer", "Outremer chante"), ("outremer_dort", "Outremer dort"), ("outremer_a", "Outremer va éternuer"), ("atchoum", "Outremer éternue"), ("encre", "la sépiole lâche son encre")]),
     (600, "Les objets et les machines", [("porte", "une porte"), ("trappe", "la trappe"), ("toc", "se cogner la tête"), ("engrenage", "un engrenage"), ("carillon", "le carillon du bourg"), ("cloche", "la cloche du Reflet"), ("tic", "une horloge"), ("manivelle", "une manivelle"),
                                          ("soufflet", "un soufflet de la forge"), ("ballon", "un ballon éclate"), ("fusee", "une fusée"), ("roue", "la roue des couleurs"), ("projecteur", "un projecteur"), ("levier", "un levier"), ("voile", "un voile glisse"),
                                          ("nuage", "un nuage arrive"), ("ping", "le grille-pain"), ("gresille", "se brûler"), ("chauffe", "une plaque chauffe"), ("bouilloire", "la bouilloire"), ("livre", "un livre sort"), ("pages", "la page qui claque"),
-                                         ("depliage", "un décor se déplie"), ("grande_page", "une page se tourne"), ("verre", "changer de verre"), ("vitrail", "un vitrail tient"), ("lampe", "une lampe"), ("phare", "un phare")]),
+                                         ("depliage", "un décor se déplie"), ("grande_page", "une page se tourne"), ("verre", "changer de verre"), ("vitrail", "un vitrail tient"), ("lampe", "une lampe"), ("phare", "un phare"), ("conque", "une conque"), ("conque_felee", "la conque fêlée"), ("eau_monte", "l'eau monte"), ("eau_descend", "l'eau descend"), ("coquille", "une coquille se ferme"), ("chaine", "tirer une chaîne"), ("bonde", "la bonde s'ouvre")]),
     (700, "Les menus", [("menu", "un bouton")]),
 ]
 ECRANS = [("titre0", "l'écran titre, au début"), ("titre1", "l'écran titre, avec deux couleurs"), ("pause", "la pause"), ("hud_gris", "l'écran de jeu, sans couleur"), ("hud_bleu", "l'écran de jeu, avec le jaune et le bleu"), ("hud_tout", "l'écran de jeu, avec tout"),
@@ -183,7 +185,7 @@ def numeros(cat, lettre):
 def sortes():
     """genre d'objet -> code J-... : dans l'ordre des lettres, puis des genres ci-dessus."""
     r, k = {}, 0
-    for g in ["goutte", "lumiere", "arbre", "decor"] + [g for l in GENRES.values() for g in l.split()]:
+    for g in ["goutte", "lumiere", "arbre", "decor"] + [g for d in (GENRES, NOUVEAUX) for l in d.values() for g in l.split()]:
         k += 1
         r[g] = "J-%d" % k
     return r

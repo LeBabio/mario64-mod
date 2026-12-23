@@ -8,9 +8,9 @@ const PAPIER := Color("fbf3e2")
 const ETATS := {"livre": "livre7", "sepia": "sepia/tilleul,horloge,chapitre5", "dernier": "fin/verre_rouge,verre_vert,verre_bleu,toile_ouverte", "dernier_nuit": "fin/verre_rouge,verre_vert,verre_bleu,toile_ouverte,dernier",
 	"dernier_crayon": "fin/verre_rouge,verre_vert,verre_bleu,toile_ouverte,dernier,dernier_nuit", "dernier_page": "fin/verre_rouge,verre_vert,verre_bleu,toile_ouverte,dernier,dernier_nuit,dernier_crayon"}
 # les plafonds : on coupe tout ce qui est plus haut
-const COUPE := {"mine": 9.0, "coulisses": 12.0, "clocher": 20.0, "galerie": 3.4, "maison_boulangerie": 2.3, "maison_cave": 2.3, "maison_pecheur": 2.3, "maison_tailleur": 2.3, "maison_biblio": 2.3, "maison_enfants": 2.3, "maison_envers": 2.3, "cuisine": 22.0, "bibliotheque": 38.0, "iles": 180.0}
+const COUPE := {"mine": 9.0, "coulisses": 12.0, "clocher": 20.0, "galerie": 3.4, "maison_boulangerie": 2.3, "maison_cave": 2.3, "maison_pecheur": 2.3, "maison_tailleur": 2.3, "maison_biblio": 2.3, "maison_enfants": 2.3, "maison_envers": 2.3, "cuisine": 22.0, "bibliotheque": 38.0, "iles": 180.0, "puits": 26.0}
 # les lieux en hauteur : une coupe, vue du sud. [z de la coupe, bas, haut]
-const PROFILS := {"clocher": [0.0], "bibliotheque": [2.0], "cuisine": [999.0], "dernier_crayon": [999.0], "iles": [999.0], "reve": [999.0]}
+const PROFILS := {"clocher": [0.0], "bibliotheque": [2.0], "cuisine": [999.0], "dernier_crayon": [999.0], "iles": [999.0], "reve": [999.0], "puits": [0.0]}
 
 # la photo d'ouverture de chaque lieu : [d'où, vers où]
 const VUES := {
@@ -55,7 +55,7 @@ func _matiere(n: String) -> void:
 
 # une chose à sa place, dans le lieu : pour ce qui ne se voit pas tout seul (un courant d'air, une ombre...). « vallee/courant,geyser », « livre/=plateau » pour un décor
 const SITU := {"duel": 16.0, "encre": 30.0, "ronds_eau": 34.0, "constellation": 40.0, "cauchemar": 16.0, "courant": 16.0, "geyser": 12.0, "pages": 30.0, "nenuphars": 14.0, "guirlande": 14.0, "monte": 14.0, "souffle": 14.0, "passage": 14.0, "store": 7.0, "mot": 4.5, "fontaine_verte": 15.0, "defi": 9.0,
-	"poursuite": 9.0, "cintre": 10.0, "projecteur": 9.0, "gardelivres": 9.0, "cerfvolant": 9.0, "draps": 9.0, "moineaux": 4.0, "croquis": 3.4, "curieux": 5.0, "ombre": 7.0, "=guirlande": 14.0, "=rails": 12.0, "=velours": 14.0, "=suspendu": 9.0, "=cerf": 7.0, "=clocher7": 8.0, "papier": 11.0, "papillons": 2.6}
+	"poursuite": 9.0, "cintre": 10.0, "projecteur": 9.0, "gardelivres": 9.0, "cerfvolant": 9.0, "draps": 9.0, "moineaux": 4.0, "croquis": 3.4, "curieux": 5.0, "ombre": 7.0, "=guirlande": 14.0, "=rails": 12.0, "=velours": 14.0, "=suspendu": 9.0, "=cerf": 7.0, "=clocher7": 8.0, "papier": 11.0, "papillons": 2.6, "courant_eau": 12.0, "bonde": 12.0, "niveau_eau": 30.0, "outremer": 26.0, "dechiree": 5.0}
 func _situ(q_: String) -> void:                         # « mine/papier!bleu » : à un autre moment de la partie
 	var q := q_.get_slice("!", 0)
 	var n := q.get_slice("/", 0)
@@ -89,7 +89,9 @@ func _donnees() -> void:                               # ce que le jeu sait et q
 	for n in Oublis.COINS: coins[n] = Oublis.COINS[n].map(func(c): return [c[0].x, c[0].y, c[0].z, c[2]])
 	var seches := {}
 	for n in Oublis.SECHES: seches[n] = Oublis.SECHES[n].map(func(c): return [c[0].x, c[0].y, c[0].z, c[1], c[2], c[3]])
-	FileAccess.open(dossier + "/donnees.json", FileAccess.WRITE).store_string(JSON.stringify({"fiches": Habitants.FICHES, "quetes": Habitants.QUETES, "lettres": Habitants.LETTRES, "noms": Histoire.NOMS, "coins": coins, "seches": seches,
+	var huitres := {}
+	for n in Oublis.HUITRES: huitres[n] = [[Oublis.HUITRES[n].x, Oublis.HUITRES[n].y, Oublis.HUITRES[n].z]]
+	FileAccess.open(dossier + "/donnees.json", FileAccess.WRITE).store_string(JSON.stringify({"fiches": Habitants.FICHES, "quetes": Habitants.QUETES, "lettres": Habitants.LETTRES, "noms": Histoire.NOMS, "coins": coins, "seches": seches, "huitres": huitres,
 		"pinceaux": Pinceaux.TOUS, "dons": ObjetsK.DONS, "croquis": ObjetsB.CROQUIS, "gestes": Menus.GESTES, "commandes": Menus.COMMANDES, "moments": Menus.MOMENTS, "etal": monde.ui.ETAL, "rayons": monde.ui.RAYONS, "titres": Menus.LIEUX, "total": Histoire.TOTAL}, " "))
 
 func fait(args: Array) -> void:

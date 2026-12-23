@@ -7,7 +7,7 @@ const ENCRE := Color("20182c")
 static var ROUGE: Color:                                # (les petits titres : au crayon tant que le rouge manque)
 	get: return Papeterie.rouge()
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["reflet", "Le Reflet"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["dernier", "Le dernier tableau : le Grand Essai"], ["dernier_nuit", "Le dernier tableau : la nuit"], ["dernier_crayon", "Le dernier tableau : au crayon"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["reflet", "Le Reflet"], ["puits", "Le Puits"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["dernier", "Le dernier tableau : le Grand Essai"], ["dernier_nuit", "Le dernier tableau : la nuit"], ["dernier_crayon", "Le dernier tableau : au crayon"],
 	["dernier_page", "Le dernier tableau : la première page"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
@@ -30,6 +30,7 @@ const GESTES := [
 	["Séparer les couleurs", "en ramassant une goutte mélangée", "en ramassant une goutte mélangée", "Une goutte verte remplit aussi le jaune et le bleu.", "don:couteau:quelqu'un, dans un rêve, sait défaire les mélanges"],
 	["Gratter le blanc", "clic gauche, devant une croûte de blanc", "X, devant une croûte de blanc", "Le couteau à palette enlève ce qui a été repeint en blanc. Dessous, rien n'est perdu.", "couteau_blanc:un livre d'enfant, à la Galerie, cache un nom sous le blanc"],
 	["Changer de couche", "F, à Sépia (ou E en l'air)", "croix vers le haut, à Sépia (ou Y en l'air)", "Un coup de couteau, et le décor change : le blanc, la peinture, l'esquisse. Les sauts restent les mêmes.", "don:couches:une ville a été peinte trois fois au même endroit"],
+	["Le grand souffle", "clic gauche, sous l'eau", "X, sous l'eau", "Ocre file comme une torpille. De quoi remonter un courant, ou ouvrir ce qui est bien fermé.", "don:souffle:quelqu'un de très grand, tout au fond d'un puits"],
 	["Changer de verre", "F (en l'air : E)", "croix vers le haut (en l'air : Y)", "La lanterne éclaire en rouge, en vert ou en bleu. Une chose colorée ne tient que dans la lumière de sa couleur.", "fait:lanterne:une vieille lanterne, à la toute fin du voyage"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
@@ -57,6 +58,8 @@ const MOMENTS := [
 	["Fusain, la poursuite dans les Coulisses", "coulisses", ["duel_vu", "duel_parle", "fusain2"], [], 28],
 	["Après le chapitre 4", "bourg", ["reve", "petite", "chapitre4", "don_couteau"], [], 34],
 	["Le Reflet, au fond du lac de la Vallée", "reflet", [], [], 34],
+	["Le vieux puits du bourg, et sa toile déchirée", "bourg", ["cadre_puits"], [], 34],
+	["Le Puits, au fond du vieux puits", "puits", ["veut_ballon", "vermeil_ballon", "a_ballon", "a_coin", "vu_puits"], [], 34],
 	["Chapitre 5 : le livre de la Galerie", "galerie", [], [], 34],
 	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
 	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
@@ -838,7 +841,7 @@ func _pars(n: String) -> void:
 	continuer()
 
 static func donne_eclats(n: int) -> void:             # des éclats, dans l'ordre des lieux, jusqu'à n
-	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque", "reflet", "livre", "sepia", "dernier", "dernier_nuit", "dernier_crayon"]:
+	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque", "reflet", "puits", "livre", "sepia", "dernier", "dernier_nuit", "dernier_crayon"]:
 		for e in eclats_de(q):
 			if Jeu.total_eclats() >= n: return
 			if e[1].begins_with("Les perles"): continue

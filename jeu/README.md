@@ -37,12 +37,15 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 **Le Reflet**, tableau caché au fond du lac de la Vallée : le même lac, le matin d'un côté de la toile, le soir de l'autre, et l'eau entre les deux. En marchant, elle porte ; si on saute et qu'on retombe dedans, on
 passe de l'autre côté et on ressort aussi haut qu'on est tombé. Récompense : le ricochet sur tous les lacs. Conception : `docs/reflet.md`.
 
-103 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, 7 au Reflet, et 2 dans chacun des trois petits tableaux cachés. Chaque éclat repeint son coin ; chaque
+**Le Puits**, tableau caché au fond du vieux puits du bourg : la toile est déchirée, et Miel échange l'autre moitié contre un ballon de Vermeil. Un fût rond de quarante mètres, des salles autour, et des conques :
+on souffle, et toute l'eau monte ou descend jusqu'à elles. Au milieu, Outremer, un poisson trop grand pour se retourner. Récompense : le grand souffle, qui ouvre les grosses huîtres de cinq autres lacs. Conception : `docs/puits.md`.
+
+110 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, 7 au Reflet, 7 au Puits, et 2 dans chacun des trois petits tableaux cachés. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 
 **La peinture** est l'outil d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse ; vert : on rebondit et on grimpe ; rouge : on brûle le papier, on s'envole ; violet : on se couche dans son ombre et on marche sur les ombres), on repeint les
-maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (199, uniques, invisibles tant que leur
+maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (211, uniques, invisibles tant que leur
 couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes : `docs/regles.md`.
 
 **Le manuel complet** (`docs/manuel.pdf`) : chaque lieu avec ses cartes, ses secrets, ses listes à cocher, et toutes les textures, figures, objets, sons et écrans, numérotés. Chaque chose a un code court

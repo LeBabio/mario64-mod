@@ -222,9 +222,9 @@ def lettre(n, l):
 
 def coins(n):
     r = []
-    for l, d in (("A", D["coins"]), ("G", D["seches"])):
+    for l, d in (("A", D["coins"]), ("G", D["seches"]), ("Q", D["huitres"])):
         for i, c in enumerate(d.get(n, [])):
-            r.append(dict(genre="coin" if l == "A" else "seche", pos=c[:3], code="%s-%s%d" % (LIEUX[n], l, i + 1), reste=c[3:]))
+            r.append(dict(genre={"A": "coin", "G": "seche", "Q": "grosse_huitre"}[l], pos=c[:3], code="%s-%s%d" % (LIEUX[n], l, i + 1), reste=c[3:]))
     return r
 
 
@@ -312,7 +312,7 @@ def lieu(n, num):
     r = []
     # ---- l'ouverture
     perles = collections.Counter(o["couleur"] for o in ob if o["genre"] == "perle")
-    comptes = [("Éclats", nb["eclat"]), ("Perles", nb["perle"]), ("Croquis", nb["croquis"]), ("Objets à trouver", len(lettre(n, "O"))), ("Coins oubliés", len(D["coins"].get(n, []))), ("Gouttes sèches", len(D["seches"].get(n, []))), ("Habitants", len(lettre(n, "H"))),
+    comptes = [("Éclats", nb["eclat"]), ("Perles", nb["perle"]), ("Croquis", nb["croquis"]), ("Objets à trouver", len(lettre(n, "O"))), ("Coins oubliés", len(D["coins"].get(n, []))), ("Gouttes sèches", len(D["seches"].get(n, []))), ("Grosses huîtres", len(D["huitres"].get(n, []))), ("Habitants", len(lettre(n, "H"))),
                ("Choses à regarder", nb["curieux"]), ("Ennemis", len(lettre(n, "N"))), ("Mécanismes", len(lettre(n, "M"))), ("Sorties, portes", len(lettre(n, "S"))), ("Décors", len(d["batis"])), ("Gouttes de peinture", nb["goutte"]), ("Arbres", nb["arbre"])]
     puces = lambda l: "<ul>%s</ul>" % "".join("<li>%s</li>" % codes_dans(q) for q in l) if l else ""
     r.append('<section class="page lieu" id="l_%s"><h2><span class="pre">%s</span> %s <small>%s</small></h2>%s<div class="deux haut"><div>'
@@ -457,6 +457,8 @@ def nom_de(n, o):
         return "%s %s" % (e(T.SORTES[g][0]), o["couleur"])
     if g == "coin":
         return "coin oublié"
+    if g == "grosse_huitre":
+        return "grosse huître"
     if g == "seche":
         return "grosse goutte sèche %s" % o["reste"][0].replace("violet", "violette").replace("vert", "verte")
     if g in ("vue", "cache"):
@@ -481,6 +483,8 @@ def savoir(n, o):
         return e(D["pinceaux"][o["pinceau"]]["quoi"]) + q
     if g == "coin":
         return "Au dos : " + cite(o["reste"][0])
+    if g == "grosse_huitre":
+        return "Au grand souffle : elle s'ouvre. Dedans, 3 perles."
     if g == "seche":
         return "Au couteau : elle s'ouvre. Dedans, %d perles%s." % (o["reste"][2], ", et un souffle qui monte" if o["reste"][1] == "souffle" else "")
     if g == "curieux":
@@ -529,7 +533,7 @@ def total_par_lieu():
 
 
 # où chaque lieu est posé sur le schéma des chemins (en mm)
-SCHEMA = dict(collines=(74, 10), mine=(150, 10), grandpays=(112, 30), fete=(28, 34), clocher=(28, 54), bourg=(88, 66), galerie=(140, 66), livre=(186, 34), sepia=(226, 34), coulisses=(186, 54), reve=(226, 54), vallee=(186, 76), reflet=(226, 76),
+SCHEMA = dict(collines=(74, 10), mine=(150, 10), grandpays=(112, 30), fete=(28, 34), clocher=(28, 54), bourg=(88, 66), galerie=(140, 66), livre=(186, 34), sepia=(226, 34), coulisses=(186, 54), reve=(226, 54), vallee=(186, 76), reflet=(226, 76), puits=(226, 92),
               jardin=(28, 78), iles=(28, 98), maison_pecheur=(88, 134), maison_tailleur=(88, 122), maison_envers=(88, 110), maison_enfants=(140, 134), maison_boulangerie=(140, 122), maison_cave=(186, 122), cuisine=(226, 122), maison_biblio=(140, 110), bibliotheque=(186, 106))
 
 
@@ -581,10 +585,10 @@ def partie1():
              "<h4>La boucle</h4><p>On explore un lieu, on y prend des <b>éclats</b>. Chaque éclat repeint un coin du lieu et remet une chose en marche (un courant d'air, un pont, un ascenseur). Une nouvelle couleur donne de nouveaux gestes, et rend visibles des perles dans les lieux déjà vus : on y revient.</p>"
              "<h4>Ce qui bloque la suite</h4><p>À pied, rien n'est fermé par un nombre d'éclats, sauf les Coulisses (24 éclats). Les tableaux de la Galerie se dévoilent à 8, 14 et 24 éclats.</p></div><div>%s<div class='gros'>%s</div></div></div></section>" % (
                  img(photo("vue_bourg", 1280), "large"), "".join("<div><b>%s</b>%s</div>" % q for q in [
-                     (nl, "lieux"), (compte(["eclat"]), "éclats"), (compte(["perle"]), "perles"), (6, "couleurs"), (compte(["croquis"]), "croquis"), (sum(len(v) for v in D["coins"].values()), "coins oubliés"), (sum(len(v) for v in D["seches"].values()), "gouttes sèches"),
+                     (nl, "lieux"), (compte(["eclat"]), "éclats"), (compte(["perle"]), "perles"), (6, "couleurs"), (compte(["croquis"]), "croquis"), (sum(len(v) for v in D["coins"].values()), "coins oubliés"), (sum(len(v) for v in D["seches"].values()), "gouttes sèches"), (len(D["huitres"]), "grosses huîtres"),
                      (len(D["pinceaux"]), "pinceaux"), (compte(["pantin", "jumelle"]) , "habitants"), (compte("tache gomme punaise taillecrayon cocotte".split()), "ennemis"), (len(D["quetes"]), "recherches"), (sum(len(x["batis"]) for x in L.values()), "décors")])))
-    r.append('<section class="page" id="lieux"><h2>Tous les lieux, et ce qu\'il y a dedans</h2>%s<p class="petit">Les pastilles donnent la couleur des perles du lieu. En plus des %d perles : %d dans les grosses gouttes sèches, et 2 par lieu dont tous les coins oubliés sont coloriés (%d).</p></section>' % (
-        total_par_lieu(), compte(["perle"]), sum(c[5] for v in D["seches"].values() for c in v), 2 * len(D["coins"])))
+    r.append('<section class="page" id="lieux"><h2>Tous les lieux, et ce qu\'il y a dedans</h2>%s<p class="petit">Les pastilles donnent la couleur des perles du lieu. En plus des %d perles : %d dans les grosses gouttes sèches, %d dans les grosses huîtres, et 2 par lieu dont tous les coins oubliés sont coloriés (%d).</p></section>' % (
+        total_par_lieu(), compte(["perle"]), sum(c[5] for v in D["seches"].values() for c in v), 3 * len(D["huitres"]), 2 * len(D["coins"])))
     r.append('<section class="page" id="chemins"><h2>Les chemins entre les lieux</h2><div class="legende"><span><i style="background:#3c8a2e"></i>à pied, une porte</span><span><i style="background:#2461b0"></i>un tableau, un livre, un lit</span><span><i style="background:#c2621b"></i>la montgolfière</span><span><i style="background:#c2377f"></i>un tableau caché (avec la loupe)</span></div>%s</section>' % schema())
     et = "".join('<div class="etape"><i>%d</i><b>%s</b><span>%s</span><p>%s</p><p class="gain">%s</p>%s</div>' % (i + 1, e(a), e(b), e(c), e(g), "<p class='petit'>%d éclats pour le tableau</p>" % m if m else "") for i, (a, b, c, g, m) in enumerate(T.ETAPES))
     r.append('<section class="page" id="deroule"><h2>Le déroulé du jeu</h2><p class="petit">Les étapes A et B se font dans l\'ordre qu\'on veut. La suite (le dernier tableau, la fin) est dans la dernière partie du manuel, à part.</p><div class="etapes">%s</div></section>' % et)
@@ -607,17 +611,18 @@ def partie1():
                                           ["<b>Les perles</b> (%d)" % compte(["perle"]), "L'argent. Uniques, gardées pour toujours, invisibles tant que leur couleur manque. " + ", ".join("%d %s" % (k, PLUR[c]) for c, k in per.most_common()) + "."],
                                           ["<b>Les coins oubliés</b> (%d)" % sum(len(v) for v in D["coins"].values()), "Après le violet : on les colorie avec la couleur juste. Un lieu fini donne 2 perles ; tous finis, le pinceau de Garance."],
                                           ["<b>Les gouttes sèches</b> (%d)" % sum(len(v) for v in D["seches"].values()), "Avec le couteau : on les ouvre. Des perles, parfois un souffle qui emmène en haut."],
+                                          ["<b>Les grosses huîtres</b> (%d)" % len(D["huitres"]), "Une au fond de cinq lacs. Le grand souffle d'Outremer (au Puits) les ouvre : trois perles chacune."],
                                           ["<b>Les croquis</b> (%d)" % compte(["croquis"]), "Des dessins d'enfance de Garance. Tous les quatre croquis, les pots grandissent."]], larg=["25%", "75%"])))
     # les gestes
     def condition(c):
         return "tout de suite" if c == "" else (pastille(c) if c in TEINTE else e({"don:loupe": "la loupe, prêtée par Safran", "don:avion": "l'avion de papier (Îles du Ciel)", "don:carte": "la carte, donnée par Sienne", "don:couteau": "le couteau (fin du Rêve)", "couteau_blanc": "la page 6 du Livre",
-                                                                                      "don:couches": "en arrivant à Sépia", "fait:lanterne": "la lanterne (fin du jeu)"}.get(":".join(c.split(":")[:2]) if not c.startswith("couteau_blanc") else "couteau_blanc", c)))
+                                                                                      "don:souffle": "Outremer, quand la bonde du Puits s'ouvre", "don:couches": "en arrivant à Sépia", "fait:lanterne": "la lanterne (fin du jeu)"}.get(":".join(c.split(":")[:2]) if not c.startswith("couteau_blanc") else "couteau_blanc", c)))
     r.append('<section class="page" id="gestes"><h2>Les gestes et les commandes</h2><div class="deux egal"><div data-fit><h3>Ce qu\'on sait faire, et quand</h3>%s</div><div data-fit><h3>Les commandes</h3>%s</div></div></section>' % (
         table(["", "Geste", "Clavier", "Manette", "Débloqué par"], [[BOITE, "<b>%s</b>" % e(a), e(b), e(c), condition(q)] for a, b, c, _, q in D["gestes"]] + [[BOITE, "<b>Ricochet sur un lac</b>", "saut en longueur au-dessus d'un lac", "le même", "midi, au Reflet"]], larg=["4%", "20%", "30%", "26%", "20%"]),
         table(["Action", "Manette", "Clavier et souris"], [[e(a), e(b), e(c)] for a, b, c in D["commandes"]], larg=["42%", "26%", "32%"])))
     # les outils et cadeaux
     dons = {o["don"]: o for n in LIEUX for o in L[n]["objets"] if o["genre"] == "don"}
-    ou_don = dict(loupe="Safran, au bourg, quand il ouvre la Galerie", carte="Sienne, au premier carrefour du Grand Pays", couteau="la petite, à la fin du Rêve", chapeau="à la dernière page du Livre, après huit cocottes aplaties", ricochet="les deux cloches de midi, au Reflet")
+    ou_don = dict(loupe="Safran, au bourg, quand il ouvre la Galerie", carte="Sienne, au premier carrefour du Grand Pays", couteau="la petite, à la fin du Rêve", chapeau="à la dernière page du Livre, après huit cocottes aplaties", ricochet="les deux cloches de midi, au Reflet", souffle="Outremer, au fond du Puits, quand la bonde s'ouvre")
     r.append('<section class="page" id="outils"><h2>Les outils et la boutique</h2><div class="deux egal"><div data-fit><h3>Les outils et cadeaux</h3>%s</div><div data-fit><h3>La boutique de Mimosa</h3>%s</div></div></section>' % (
         table(["Outil", "Où", "À quoi il sert"], [["<b>%s</b>" % e(v["nom"]), code(dons[k]["code"]) if k in dons else e(ou_don.get(k, "")), e(v["quoi"])] for k, v in D["dons"].items()], larg=["26%", "30%", "44%"]),
         table(["", "Objet", "Prix", "Fois", "Effet"], [[img(image(os.path.join(JEU, "assets/menu/i_%s.png" % (x[0].replace("pinceau:", "p_").replace(":", "_"))), 90), "icone"), "<b>%s</b>" % e(x[1]), prix(x), x[3], e(x[4] or D["pinceaux"].get(x[0].split(":")[-1], {}).get("quoi", ""))]

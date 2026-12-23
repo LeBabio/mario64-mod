@@ -13,6 +13,7 @@
 "maison_envers":"MEV",
 "vallee":"VAL",
 "reflet":"REF",
+"puits":"PUI",
 "grandpays":"PAY",
 "collines":"COL",
 "mine":"MIN",
@@ -94,6 +95,11 @@
 -118.0,
 -118.0,
 236.0
+],
+"puits":[
+-50.67,
+-88.0,
+101.34
 ],
 "grandpays":[
 -151.0,
@@ -410,6 +416,10 @@
 "F-126",
 "Brune, du soir"
 ],
+"outremer":[
+"F-127",
+"Outremer, le poisson du puits"
+],
 "tache":[
 "F-201",
 "la tache"
@@ -425,6 +435,14 @@
 "taillecrayon":[
 "F-204",
 "le taille-crayon"
+],
+"sepiole":[
+"F-205",
+"la sépiole"
+],
+"oursin":[
+"F-206",
+"l'oursin"
 ],
 "pinceau":[
 "F-301",
@@ -593,6 +611,18 @@
 "engrenage":[
 "F-607",
 "engrenage"
+],
+"conque":[
+"F-608",
+"la conque"
+],
+"huitre":[
+"F-609",
+"l'huître"
+],
+"benitier":[
+"F-610",
+"le grand bénitier"
 ]
 },
 "sortes":{
@@ -1067,6 +1097,54 @@
 "guirlande":[
 "J-118",
 "guirlande"
+],
+"outremer":[
+"J-119",
+"Outremer"
+],
+"oursin":[
+"J-120",
+"oursin"
+],
+"sepiole":[
+"J-121",
+"sépiole"
+],
+"dechiree":[
+"J-122",
+"la toile déchirée"
+],
+"conque":[
+"J-123",
+"conque"
+],
+"niveau_eau":[
+"J-124",
+"le niveau de l'eau"
+],
+"chaine":[
+"J-125",
+"chaîne de la bonde"
+],
+"bonde":[
+"J-126",
+"la bonde"
+],
+"bouchon":[
+"J-127",
+"bouchon de liège"
+],
+"benitier":[
+"J-128",
+"le grand bénitier"
+],
+"huitre":[
+"J-129",
+"huître"
+],
+"courant_eau":[
+"J-130",
+"courant d'eau"
 ]
 },
 "sons":{
@@ -1090,6 +1168,7 @@
 "m_dernier":"SON-118",
 "m_page":"SON-119",
 "m_fin":"SON-120",
+"m_puits":"SON-121",
 "a_jardin":"SON-201",
 "a_bourg":"SON-202",
 "a_vallee":"SON-203",
@@ -1107,6 +1186,8 @@
 "a_biblio":"SON-215",
 "a_blanc":"SON-216",
 "a_dedans":"SON-217",
+"a_puits":"SON-218",
+"a_sous":"SON-219",
 "saut":"SON-301",
 "saut2":"SON-302",
 "saut3":"SON-303",
@@ -1129,6 +1210,7 @@
 "ombre":"SON-320",
 "traverse":"SON-321",
 "gratte":"SON-322",
+"souffle":"SON-323",
 "goutte":"SON-401",
 "vermillon":"SON-402",
 "eclat":"SON-403",
@@ -1161,6 +1243,11 @@
 "toupie":"SON-509",
 "mouton":"SON-510",
 "parle":"SON-511",
+"outremer":"SON-512",
+"outremer_dort":"SON-513",
+"outremer_a":"SON-514",
+"atchoum":"SON-515",
+"encre":"SON-516",
 "porte":"SON-601",
 "trappe":"SON-602",
 "toc":"SON-603",
@@ -1189,10 +1276,18 @@
 "vitrail":"SON-626",
 "lampe":"SON-627",
 "phare":"SON-628",
+"conque":"SON-629",
+"conque_felee":"SON-630",
+"eau_monte":"SON-631",
+"eau_descend":"SON-632",
+"coquille":"SON-633",
+"chaine":"SON-634",
+"bonde":"SON-635",
 "menu":"SON-701"
 },
 "decors":{
 "aiguille":"aiguille de roche",
+"algues":"algues",
 "anneau_dragon":"anneau du dragon",
 "appui":"appui du ravin",
 "arbre":"arbre",
@@ -1203,6 +1298,7 @@
 "arche_pierre":"arche de pierre",
 "atelier":"atelier de Garance",
 "aube":"aube de la roue",
+"bague":"bague",
 "balai":"balai",
 "balancier":"balancier",
 "baleine":"baleine",
@@ -1212,6 +1308,7 @@
 "bateau":"bateau de papier",
 "belvedere":"belvédère",
 "beurre":"beurre",
+"bloc":"bloc",
 "bocal":"bocal à biscuits",
 "boite_pop":"boîte en carton",
 "bouchon":"bouchon",
@@ -1242,6 +1339,7 @@
 "colonne":"colonne",
 "copeau":"copeau",
 "coque":"les murs et le dôme",
+"corail":"corail",
 "corniche":"corniche",
 "coulee":"coulure de blanc",
 "coupole":"coupole",
@@ -1318,6 +1416,7 @@
 "jetee":"jetée",
 "lambeau":"lambeau de page",
 "lampe":"lampe",
+"lanterne_eau":"lanterne eau",
 "lavoir":"lavoir",
 "lit":"lit",
 "lit_escalier":"lit-escalier",
@@ -1358,6 +1457,7 @@
 "mannequin":"mannequin",
 "marche":"marche",
 "marche_tour":"marche de la tour",
+"margelle":"margelle",
 "massif":"massif de fleurs",
 "mat":"mât",
 "meuble":"meuble",
@@ -1377,6 +1477,7 @@
 "oreiller":"oreiller",
 "ours":"ours",
 "pas_creuse":"marche creusée",
+"pas_mur":"pas mur",
 "passerelle":"passerelle",
 "phare":"phare",
 "piece":"la pièce (murs, sol)",
@@ -1403,6 +1504,7 @@
 "porte_close":"porte close",
 "porte_nord":"porte du nord",
 "poteau":"poteau",
+"puits":"puits",
 "pupitre":"pupitre",
 "quai":"quai",
 "rail":"voie du petit train",
@@ -1431,6 +1533,7 @@
 "sac2":"sac de farine 2",
 "sac_de_sable":"sac de sable",
 "scene":"la grande scène",
+"seau":"seau",
 "seuil":"seuil",
 "sirop":"sirop",
 "socle":"socle",
@@ -1442,6 +1545,7 @@
 "suspendu":"nacelle suspendue",
 "table":"table",
 "table_cartes":"table à cartes de Sienne",
+"table_corail":"table corail",
 "tabouret":"tabouret",
 "tas":"tas de blanc",
 "tasse":"tasse",
@@ -1457,6 +1561,7 @@
 "tiroirs":"tiroirs",
 "titre":"le titre de l'enfant",
 "toile_de_fond":"toile de fond",
+"toise":"toise",
 "tonneau":"tonneau",
 "tour":"tour",
 "tour_blanche":"tour blanche",
@@ -1464,6 +1569,7 @@
 "tour_penchee":"tour qui penche",
 "tourelle":"tourelle",
 "treillage":"treillage",
+"tubes":"tubes",
 "vague":"vague",
 "vantail":"battant de la porte",
 "velours":"rideau de velours",
