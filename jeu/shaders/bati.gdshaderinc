@@ -103,7 +103,7 @@ void fragment() {
 	}
 	trace_ici(peint, pm, normalize(nm), s);
 #ifdef PAR_REFLET
-	if (sol && (CAMERA_VISIBLE_LAYERS & 4u) != 0u) peint = mix(peint, vec3(dot(peint, vec3(0.32, 0.46, 0.22))) * vec3(0.86, 0.78, 1.28), 0.62);      // le soir, l'herbe est bleue
+	if (sol && (CAMERA_VISIBLE_LAYERS & 6u) == 4u) peint = mix(peint, vec3(dot(peint, vec3(0.32, 0.46, 0.22))) * vec3(0.86, 0.78, 1.28), 0.62);      // le soir, l'herbe est bleue
 #endif
 	float trait = 1.0 - m.a;
 	peint *= 1.0 - (sol ? 0.20 : 0.30) * trait;

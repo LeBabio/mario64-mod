@@ -7,7 +7,7 @@ const ENCRE := Color("20182c")
 static var ROUGE: Color:                                # (les petits titres : au crayon tant que le rouge manque)
 	get: return Papeterie.rouge()
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["dernier", "Le dernier tableau : le Grand Essai"], ["dernier_nuit", "Le dernier tableau : la nuit"], ["dernier_crayon", "Le dernier tableau : au crayon"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["reflet", "Le Reflet"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["dernier", "Le dernier tableau : le Grand Essai"], ["dernier_nuit", "Le dernier tableau : la nuit"], ["dernier_crayon", "Le dernier tableau : au crayon"],
 	["dernier_page", "Le dernier tableau : la première page"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
@@ -53,6 +53,7 @@ const MOMENTS := [
 	["Le violet, et le Rêve", "reve", ["ombre_vue"], ["violet"], 28],
 	["Fusain, la poursuite dans les Coulisses", "coulisses", ["duel_vu", "duel_parle", "fusain2"], [], 28],
 	["Après le chapitre 4", "bourg", ["reve", "petite", "chapitre4", "don_couteau"], [], 34],
+	["Le Reflet, au fond du lac de la Vallée", "reflet", [], [], 34],
 	["Chapitre 5 : le livre de la Galerie", "galerie", [], [], 34],
 	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
 	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
@@ -737,6 +738,7 @@ func _reglages() -> void:
 	reglage("Bruitages", pc.call(r["sons"]), func(s): r["sons"] = clampf(r["sons"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
 	reglage("Plein écran", "oui" if r["plein"] else "non", func(_s): r["plein"] = not r["plein"]; Jeu.regler_image())
 	reglage("Dessin", "complet" if r["dessin"] > 0.5 else "léger", func(_s): r["dessin"] = 0.0 if r["dessin"] > 0.5 else 1.0; monde.dessin(), "Léger : sans ombres ni petite herbe, si le jeu rame")
+	reglage("Culbute de la caméra, au Reflet", "oui" if r["retournement"] > 0.5 else "non", func(_s): r["retournement"] = 0.0 if r["retournement"] > 0.5 else 1.0, "Non : la caméra reste droite quand on traverse l'eau")
 	reglage("Finesse de l'image", pc.call(r["finesse"]), func(s): r["finesse"] = FINESSES[posmod(_rang(FINESSES, r["finesse"]) + s, 4)]; Jeu.regler_image(), "Plus bas : plus rapide, un peu plus flou")
 	reglage("Images par seconde", "sans limite" if int(r["cadence"]) == 0 else str(int(r["cadence"])), func(s): r["cadence"] = CADENCES[posmod(_rang(CADENCES, r["cadence"]) + s, 4)]; Jeu.regler_image())
 	bouton("Retour", retour, "", 300)
@@ -832,7 +834,7 @@ func _pars(n: String) -> void:
 	continuer()
 
 static func donne_eclats(n: int) -> void:             # des éclats, dans l'ordre des lieux, jusqu'à n
-	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque", "livre", "sepia", "dernier", "dernier_nuit", "dernier_crayon"]:
+	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque", "reflet", "livre", "sepia", "dernier", "dernier_nuit", "dernier_crayon"]:
 		for e in eclats_de(q):
 			if Jeu.total_eclats() >= n: return
 			if e[1].begins_with("Les perles"): continue

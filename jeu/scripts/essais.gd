@@ -26,6 +26,7 @@ func _ready() -> void:
 			if n == "livre": monde.charger(n); await images(10); sans_ennemis()
 			var audit = load("res://scripts/%s.gd" % ("places" if x == "--places" else "audit")).new()
 			add_child(audit)
+			if monde.reflet and OS.get_environment("COTE") == "1": monde.reflet.met(1); await images(3)
 			if x == "--chutes": await audit.chutes(monde, n, self)
 			elif x == "--sauts": await audit.sauts(monde, n, self, Array(args.slice(args.find(x) + 2)))
 			else: await audit.inspecte(monde, n)
@@ -64,7 +65,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	Jeu.partie = Jeu.VIDE.duplicate(true)
 	if q.ends_with("+e"):
 		q = q.trim_suffix("+e")
-		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "grandpays", "cuisine", "bibliotheque"]: Jeu.partie["eclats"][n] = range(9)
+		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "grandpays", "cuisine", "bibliotheque", "reflet"]: Jeu.partie["eclats"][n] = range(9)
 	var e := {"veille": ["accueil", "mission"], "gris": ["accueil", "mission", "nuit", "plume", "bourg"]}
 	for x in e["veille" if q == "veille" else "gris"]: Jeu.partie["etapes"][x] = 1
 	if q in ["jaune", "bleu", "tout"]: Jeu.partie["pigments"].append("jaune")
@@ -3044,6 +3045,8 @@ func captures(args: Array) -> void:
 			await lieu("jardin", "gris"); Jeu._g("pal_apres", Vector4(1, 1, 1, 1)); Jeu._g("couleur_centre", Vector3(0, 1, 6)); Jeu._g("couleur_rayon", 19.0)
 			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(10),
 		"nuit": func(): await lieu("jardin", "veille"); monde.heure("nuit"); monde.trouve("garance").tourne = PI + 0.25; _oeil(Vector3(-1.5, 2.4, -19.5), Vector3(-6.5, 2.2, -26.5)); await images(40),
+		"reflet_moi": func(): await lieu("reflet", "tout"); Jeu.faire("midi"); monde.reflet._moi(true); await pose(Vector3(4, 0.1, 22)); monde.plume.saute_a(Vector3(5.2, 1.4, 22)); _oeil(Vector3(4, 2.4, 27.5), Vector3(4, -0.2, 21)); await images(20),
+		"t_reflet": func(): await lieu("reflet", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 13, 30), Vector3(-1, 3.0, -38)); await images(10),
 		"t_sepia": func(): await lieu("sepia", "sepia/tilleul,chapitre5"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(30, 40, 26), Vector3(-3, 17, -36)); await images(10),
 		"t_dernier": func(): await lieu("dernier", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 7.4, 73), Vector3(-2, 6.0, 0)); await images(10),
 		"t_dernier_nuit": func(): await lieu("dernier_nuit", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 8.5, 21), Vector3(1, 5.5, -30)); await images(10),
@@ -5070,3 +5073,298 @@ func demo_d6() -> void:                                  # l'essai au crayon : t
 	dit_en_haut("L'essai au crayon : tout le voyage, empilé."); await images(50); await suit("le grand chêne", c); await images(30)
 	var l: Node3D = get_tree().get_nodes_in_group("lierres")[0]
 	await saute_bord(Vector3(0.6, 10.4, 5.4), 60); await grimpe(l, 8.6); await images(50)
+
+# ================================================================ le Reflet
+# tomber dans l'eau d'une hauteur donnée ; rend la hauteur à laquelle il ressort
+func plouf(p: Vector3, ricochet := false) -> float:
+	await pose(Vector3(p.x, 0.1, p.z)); await images(5)
+	h.global_position = p; h.vy = 0.0; h.vh = Vector3.ZERO; h.etat = Heros.E.AIR; h.reset_physics_interpolation()
+	var n: int = monde.reflet.passages
+	for k in 400:
+		await images(1)
+		if ricochet and h.vy < 0.0 and h.global_position.y < 1.3: Input.action_press("saut")
+		if monde.reflet.passages > n: break
+	Input.action_release("saut")
+	var y := 0.0
+	for k in 300:
+		await images(1)
+		y = maxf(y, h.global_position.y)
+		if h.vy < 0.0: break
+	return y
+func g_reflet() -> void:
+	await lieu("reflet", "tout+e"); Jeu.partie["eclats"].erase("reflet"); for x in ["reflet", "vu_aube", "vu_brune"]: Jeu.faire(x)
+	monde.charger("reflet"); await images(10); sans_ennemis()
+	var r: Reflet = monde.reflet
+	verifie("un lac, et c'est le matin", r != null and r.ici == 0 and h.etat == Heros.E.SOL, h.global_position)
+	# l'eau porte
+	await pose(Vector3(12, 0.1, 20)); await images(30)
+	verifie("l'eau porte", absf(h.global_position.y) < 0.06 and r.ici == 0 and h.etat == Heros.E.SOL, h.global_position)
+	await tape("saut", 3); await au_sol()
+	verifie("un petit saut de rien : elle porte encore ou on passe, mais on revient debout", h.etat == Heros.E.SOL and h.global_position.y > -0.1, "%d passages" % r.passages)
+	# on ressort aussi haut
+	for y in [2.0, 5.0, 12.0]:
+		var c := r.ici
+		var u: float = await plouf(Vector3(12, y, 20))
+		verifie("tombé de %.0f m : de l'autre côté, aussi haut" % y, r.ici == 1 - c and absf(u - y) < 0.35, "%.2f" % u)
+		var n := r.passages
+		await au_sol()
+		verifie("   puis l'eau le porte", r.passages == n and absf(h.global_position.y) < 0.1, h.global_position)
+	# le ricochet
+	r.ici = 0; r.regle()
+	await plouf(Vector3(12, 3.0, 20))
+	var n0 := r.passages
+	var hauts := []
+	for k in 3:
+		for i in 200:
+			await images(1)
+			if h.vy < 0.0 and h.global_position.y < 1.4: break
+		await tape("saut", 2)
+		var y := 0.0
+		for i in 100:
+			await images(1)
+			y = maxf(y, h.global_position.y)
+			if r.passages > n0 + k and h.vy < 0.0: break
+		hauts.append(snappedf(y, 0.01))
+	verifie("trois ricochets à la suite, sans perdre de hauteur", r.passages == n0 + 3 and hauts.all(func(q): return q > 2.6), hauts)
+	await au_sol()
+	# toc : sous un rocher de l'autre côté
+	r.met(0)
+	var k0 := r.refus
+	await plouf_court(Vector3(0, 2.4, 21.5))
+	verifie("toc : un rocher, de l'autre côté ; on reste ici", r.refus > k0 and r.ici == 0 and h.global_position.y > -0.1, h.global_position)
+	await au_sol()
+	r.met(1)
+	verifie("les murs du soir sont là, pas ceux du matin", r.murs.any(func(m): return m["cote"] == 1 and m["corps"].collision_layer & 1) and r.murs.all(func(m): return m["cote"] != 0 or not (m["corps"].collision_layer & 1)))
+	var g: Array = get_tree().get_nodes_in_group("gouttes") if get_tree().has_group("gouttes") else []
+	var pe: Array = r.objets.filter(func(q): return is_instance_valid(q["x"]) and q["x"] is Objets.Eclat)
+	verifie("les éclats du matin dorment, le soir", pe.any(func(q): return q["cote"] == 0) and pe.all(func(q): return q["x"].dort == (q["cote"] == 0)), "%d éclats, %d gouttes" % [pe.size(), g.size()])
+func plouf_court(p: Vector3) -> void:
+	await pose(Vector3(p.x, 0.1, p.z)); await images(5)
+	h.global_position = p; h.vy = 0.0; h.vh = Vector3.ZERO; h.etat = Heros.E.AIR; h.reset_physics_interpolation()
+	await images(40)
+
+# sauter dans l'eau en « entree », et de l'autre côté, se poser sur « cible »
+func plonge(entree: Vector3, cible: Vector3, tenir := 60, maxi := 560) -> bool:
+	var n: int = monde.reflet.passages
+	vers(entree)
+	Input.action_press("saut")
+	for i in maxi:
+		var la: bool = monde.reflet.passages > n
+		var f: Vector3 = (cible if la else entree) - h.global_position - h.vh * (0.22 if la else 0.12)
+		f.y = 0
+		if la and h.vy > 0.0 and h.global_position.y < cible.y - 0.2 and Vector2(h.global_position.x - cible.x, h.global_position.z - cible.z).length() < 2.9: f = -h.vh * 0.3      # (il attend d'être au-dessus du bord)
+		va((f * 1.2).limit_length(1.0))
+		await images(1)
+		if i == tenir: Input.action_release("saut")
+		if i > 8 and h.etat in [Heros.E.SOL, Heros.E.CORNICHE]: break
+		if h.etat == Heros.E.FIGE: break
+	Input.action_release("saut")
+	if h.etat == Heros.E.CORNICHE:
+		va(Vector3.ZERO); await images(12); await tape("saut"); await images(35)
+	va(Vector3.ZERO)
+	await images(12)
+	return absf(h.global_position.y - cible.y) < 0.4 and Vector2(cible.x - h.global_position.x, cible.z - h.global_position.z).length() < 2.4
+func _reflet(cote: int) -> void:
+	await lieu("reflet", "tout+e"); Jeu.partie["eclats"].erase("reflet"); for x in ["reflet", "vu_aube", "vu_brune"]: Jeu.faire(x)
+	monde.charger("reflet"); await images(10); sans_ennemis(); monde.reflet.met(cote); await images(3)
+func pris(i: int) -> bool:
+	for k in 90: await images(1); if Jeu.a("eclats", "reflet", i): break
+	var q: bool = Jeu.a("eclats", "reflet", i)
+	await scene_finie(); await images(10)
+	return q
+
+func g_reflet_a() -> void:                                # le premier rocher, l'île haute, le cratère
+	await _reflet(0)
+	await pose(Vector3(3.4, 0.1, 22.5))
+	var c := Vector3(0, 1.25, 21.5)
+	var q := await plonge(Vector3(2.9, 0, 21.8), c, 40)
+	verifie("un saut dans l'eau, et on se pose sur le rocher du soir", q or Jeu.a("eclats", "reflet", 0), h.global_position)
+	verifie("l'éclat du premier plongeon", await pris(0))
+	# le plongeoir
+	monde.reflet.met(0)
+	var l := chemin("plongeoir")
+	await pose(Vector3(l[0].x, 1.2, l[0].z) + Vector3(l[0].x - 28.0, 0, l[0].z - 9.5) * 0.9)
+	verifie("on monte au plongeoir", await suit("plongeoir", l), h.global_position)
+	await saute_vers(Vector3(28, 12.9, 9.5), 60)
+	verifie("en haut du plongeoir", absf(h.global_position.y - 12.9) < 0.3, h.global_position)
+	var il: Vector3 = chemin("ile")[0]
+	await cours(Vector3(28, 12.9, 4.4), 200, 0.4)
+	q = await plonge(Vector3(28, 0, -4.5), il + Vector3(0, 0, 2.0), 60)
+	verifie("du plongeoir : on ressort au-dessus de l'île haute", q or h.global_position.y > 10.0, h.global_position)
+	await cours(eclat(1), 120, 0.6); va(Vector3.ZERO)
+	verifie("l'éclat de l'île haute", await pris(1))
+	await images(90); await scene_finie()
+	verifie("la longue-vue est sortie", get_tree().get_nodes_in_group("reveils").any(func(x): return x is Reveils.LongueVue and x.on))
+func g_reflet_b() -> void:                                # le cratère
+	await _reflet(1)
+	var b := chemin("breche")
+	await pose(b[0] * Vector3(1, 0, 1) + Vector3.UP * 0.4); await cours(b[1], 200, 0.6); await cours(b[2], 200, 0.6)
+	var l := chemin("corniches")
+	verifie("le soir, on entre par la brèche", Vector2(h.global_position.x + 33, h.global_position.z - 5).length() < 5.0, h.global_position)
+	await pose(Vector3(l[0].x, 0.2, l[0].z).lerp(Vector3(-33, 0.2, 5), 0.3))
+	verifie("on monte de corniche en corniche", await suit("corniches", l), h.global_position)
+	await plonge(Vector3(-33, 0, 5), Vector3(-33, 0, 5), 60)
+	verifie("l'éclat de la chambre du milieu", await pris(4), h.global_position)
+	monde.reflet.met(0); await pose(Vector3(-33, 0.2, 5))
+	verifie("le matin, on n'en sort qu'en repassant par l'eau", true)
+	# la même chose sans les corniches : trop bas
+	Jeu.partie["eclats"].erase("reflet"); monde.charger("reflet"); await images(6); monde.reflet.met(1); await pose(Vector3(-33, 0.2, 5)); await plonge(Vector3(-33, 0, 5), Vector3(-33, 0, 5), 60); await images(20)
+	verifie("d'en bas, on ne l'attrape pas", not Jeu.a("eclats", "reflet", 4))
+func g_reflet_c() -> void:                                # l'escalier des deux mondes
+	await _reflet(1)
+	var l := chemin("escalier")
+	await pose(Vector3(-38, 1.2, -28.5))
+	verifie("la première marche, le soir", await saute_bord(l[0], 60), h.global_position)
+	for k in 6:
+		var ok_ := false
+		for essai in 2:
+			var u: Vector3 = (l[k + 1] - l[k]) * Vector3(1, 0, 1)
+			var e: Vector3 = l[k] + u * 0.5
+			ok_ = await plonge(e, l[k + 1], 60)
+			if ok_ or (k == 5 and Jeu.a("eclats", "reflet", 2)): ok_ = true; break
+			monde.reflet.met(1 if k % 2 == 0 else 0); await pose(l[k] + Vector3.UP * 0.3)
+		verifie("marche %d, %s" % [k + 1, Reflet.NOMS[monde.reflet.ici]], ok_, h.global_position)
+		if not ok_: monde.reflet.met(0 if k % 2 == 0 else 1); await pose(l[k + 1] + Vector3.UP * 0.3)
+	verifie("l'éclat de l'escalier", await pris(2))
+	var n: Node3D = get_tree().get_nodes_in_group("reveils").filter(func(x): return x is Reveils.Nenuphars and x.cle() == "eclat:reflet:2")[0]
+	await pose(n.global_position + Vector3(2.6, 0.1, 0)); var y := 0.0; vers(n.global_position); await tape("saut", 8)
+	var monte := false
+	for k in 300: monte = monte or h.vy > 20.0; va((((l[6] if monte and h.global_position.y > 10.9 else n.global_position) - h.global_position - h.vh * 0.3) * Vector3(1, 0, 1)).limit_length(1.0)); await images(1); y = maxf(y, h.global_position.y); if monte and h.etat == Heros.E.SOL: break
+	va(Vector3.ZERO)
+	verifie("le grand nénuphar : d'un bond, en haut de l'escalier", h.global_position.y > 10.5, "monté à %.1f ; %s ; %s, %d passages" % [y, h.global_position, Reflet.NOMS[monde.reflet.ici], monde.reflet.passages])
+func g_reflet_d() -> void:                                # les ronds
+	await _reflet(0)
+	var l := chemin("ronds")
+	var x: ObjetsR.Ronds = null
+	for y in monde.lieu.get_children(): if y is ObjetsR.Ronds: x = y
+	for essai in 2:
+		monde.reflet.met(0)
+		await pose(Vector3(47.0, 1.3, -11.0))
+		await saute_ronds(l, x)
+		if Jeu.fait("ronds_eau"): break
+	verifie("huit ronds, de ricochet en ricochet", Jeu.fait("ronds_eau"), "%d ronds" % x.k)
+	await au_sol(); await images(20)
+	var e := eclat(3)
+	verifie("l'éclat est apparu", get_tree().get_nodes_in_group("eclats").any(func(q): return q.visible and q.global_position.distance_to(e) < 0.6) or Jeu.a("eclats", "reflet", 3))
+	await cours(e, 400, 0.6); va(Vector3.ZERO)
+	verifie("l'éclat des ronds", await pris(3))
+func saute_ronds(l: Array, x) -> void:
+	for k in 200:
+		vers(l[0])
+		var p := h.global_position; var u: Vector3 = (l[0] - p) * Vector3(1, 0, 1)
+		if h._rayon(p + u.normalized() * 0.55 + Vector3.UP * 0.5, p + u.normalized() * 0.55 - Vector3.UP * 0.9).is_empty() or u.length() < 4.4: break
+		await images(1)
+	Input.action_press("saut")
+	for i in 900:
+		await images(1)
+		if i == 40: Input.action_release("saut")
+		if i > 60:
+			if h.vy < 0.0 and h.global_position.y < 1.3: Input.action_press("saut")
+			else: Input.action_release("saut")
+		if x.k < 8: va(((l[x.k] - h.global_position) * Vector3(1, 0, 1)).limit_length(1.0))
+		else: va(Vector3.ZERO)
+		if i > 20 and h.etat == Heros.E.SOL: break
+		if Jeu.fait("ronds_eau"): break
+	Input.action_release("saut"); va(Vector3.ZERO)
+func g_reflet_e() -> void:                                # la tour, les cloches, midi
+	await _reflet(0)
+	var l := chemin("tour")
+	await pose(Vector3(l[0].x, 0.2, l[0].z).lerp(Vector3(0, 0.9, -58), 0.0) + Vector3((l[0].x) * 0.35, 0, (l[0].z + 58) * 0.35))
+	verifie("les marches du matin", await suit("tour matin", l.slice(0, 6)), h.global_position)
+	var dehors: Vector3 = (l[5] - Vector3(0, l[5].y, -58)).normalized()
+	var tang := Vector3(dehors.z, 0, -dehors.x)
+	var q := false
+	for essai in 2:
+		q = await plonge(l[5] + dehors * 2.6 + tang * 0.6, l[6], 60)
+		if q: break
+		monde.reflet.met(0); await pose(l[5] + Vector3.UP * 0.3)
+	verifie("au bout, la suite est le soir", q and monde.reflet.ici == 1, h.global_position)
+	if not q: monde.reflet.met(1); await pose(l[6] + Vector3.UP * 0.3)
+	verifie("les marches du soir", await suit("tour soir", l.slice(6)), h.global_position)
+	var a := atan2(l[11].x, l[11].z + 58)
+	await saute_vers(Vector3(sin(a) * 3.6, 21.2, -58 + cos(a) * 3.6), 60)
+	verifie("sur le balcon", absf(h.global_position.y - 21.2) < 0.3, h.global_position)
+	var c: Array = get_tree().get_nodes_in_group("cloches_midi")
+	await cours(Vector3(0, 21.2, -54.4), 240, 0.2) if h.global_position.z > -58 else await pose(Vector3(0, 21.4, -54.4))
+	await cours(Vector3(0, 21, -56.8), 100, 0.3); await tape("saut", 20)
+	for k in 60: vers(Vector3(0, 21, -58)); await images(1); if monde.reflet.sonnent[1] > 0.0: break
+	va(Vector3.ZERO)
+	verifie("la cloche du soir sonne", monde.reflet.sonnent[1] > 10.0, "%d cloches, %.1f s" % [c.size(), monde.reflet.sonnent[1]])
+	await au_sol()
+	await cours(Vector3(0, 21.2, -54.4), 120, 0.3)
+	await plonge(Vector3(0, 0, -48.0), Vector3(0, 21.2, -54.2), 60)
+	verifie("un plongeon du balcon, et on est sur l'autre balcon", monde.reflet.ici == 0 and h.global_position.y > 21.0, "%s ; il reste %.1f s" % [h.global_position, monde.reflet.sonnent[1]])
+	if h.global_position.y < 21.0: await pose(Vector3(0, 21.4, -54.4))
+	await cours(Vector3(0, 21, -54.4), 60, 0.3); await cours(Vector3(0, 21, -56.8), 100, 0.3); await tape("saut", 20)
+	for k in 60: vers(Vector3(0, 21, -58)); await images(1); if monde.reflet.sonnent[0] > 0.0 or Jeu.fait("midi"): break
+	va(Vector3.ZERO)
+	verifie("midi !", Jeu.fait("midi"))
+	await scene_finie(); await images(20)
+	await attend(func(): return Jeu.fait("don_ricochet"), 300); await scene_finie()
+	verifie("le ricochet est appris", Jeu.fait("don_ricochet") and h.controle)
+	verifie("les deux soeurs sont ensemble", monde.reflet.soeur("aube").global_position.distance_to(monde.reflet.soeur("brune").global_position) < 2.0)
+	await cours(eclat(5), 300, 0.6); va(Vector3.ZERO)
+	verifie("l'éclat des deux cloches", await pris(5), h.global_position)
+func g_reflet_f() -> void:                                # l'arrivée, les deux sœurs, les perles, le ricochet dans un vrai lac
+	await lieu("vallee", "tout+e"); Jeu.partie["eclats"].erase("reflet")
+	monde.aller("reflet"); await images(60); await scene_finie()
+	verifie("l'arrivée au Reflet", monde.nom == "reflet" and Jeu.fait("reflet") and h.controle, monde.nom)
+	var a: Node3D = monde.reflet.soeur("aube"); var b: Node3D = monde.reflet.soeur("brune")
+	await pose(Vector3(12, 0.1, 24)); await images(240)
+	verifie("Brune suit Ocre, sous l'eau", Vector2(b.global_position.x - 12, b.global_position.z - 24).length() < 1.0, b.global_position)
+	verifie("Aube est chez elle", Vector2(a.global_position.x - a.maison.x, a.global_position.z - a.maison.z).length() < 0.4, a.global_position)
+	monde.reflet.met(1); await images(500)
+	verifie("le soir, c'est l'inverse", Vector2(a.global_position.x - 12, a.global_position.z - 24).length() < 1.0 and Vector2(b.global_position.x - b.maison.x, b.global_position.z - b.maison.z).length() < 0.4, "%s %s" % [a.global_position, b.global_position])
+	await pose(b.maison + Vector3(0.9, 0.3, 0.9)); await images(20); await tape("parler", 3); await images(20); await scene_finie()
+	verifie("Brune raconte", Jeu.fait("vu_brune"))
+	for cote in 2:
+		monde.reflet.met(cote); await images(3)
+		for p in get_tree().get_nodes_in_group("perles"):
+			if not p.is_queued_for_deletion() and not p.get("dort"): h.placer(p.global_position - Vector3.UP * 0.6, 0.0); await images(8); await scene_finie()
+	var q: Array = monde.perles_de(monde.infos, "reflet", monde.serie())
+	verifie("les perles, des deux côtés", q[0] >= q[1] and q[1] == 12, str(q))
+	await pose(Vector3(-2.6, 1.3, 44.5)); await images(20); await cours(eclat(6), 120, 0.5); va(Vector3.ZERO)
+	verifie("l'éclat des perles", await pris(6))
+	Jeu.faire("don_ricochet")
+	monde.charger("vallee"); await images(10); sans_ennemis()
+	await pose(Vector3(-15, 1.0, 26.0), PI)
+	h.v = 10.0; h.vh = Vector3(0, 0, -10.0); h.vy = 9.4; h.etat = Heros.E.AIR; h.figure = "long"; h.global_position.y = 1.0; va(Vector3(0, 0, -1))
+	var bonds := 0; var avant_ := 0.0
+	for k in 260:
+		await images(1)
+		if h.vy > 4.0 and avant_ < 0.0 and h.etat == Heros.E.AIR: bonds += 1
+		avant_ = h.vy
+		if h.etat == Heros.E.NAGE: break
+	va(Vector3.ZERO)
+	verifie("dans la Vallée, un saut en longueur ricoche trois fois", bonds == 3, "%d bonds, %s" % [bonds, h.global_position])
+
+func g_reflet_g() -> void:                                # l'entrée : tout au fond du lac de la Vallée, une toile blanche
+	await lieu("vallee", "bleu"); sans_ennemis(); Jeu.faire("don_loupe")
+	var c: ObjetsK.Cache = get_tree().get_nodes_in_group("caches")[0]
+	await pose(Vector3(9, 0.4, 10)); await images(30)
+	Input.action_press("bas")
+	for k in 700: va(((Vector3(6, 0, 3) if h.global_position.y > -34.0 else c.global_position + Vector3(0, 0, 4)) - h.global_position) * Vector3(0.5, 0, 0.5)); await images(1); if h.global_position.distance_to(c.global_position + Vector3(0, 0, 4)) < 1.4: break
+	Input.action_release("bas"); va(Vector3.ZERO)
+	verifie("on nage jusqu'au fond", h.etat == Heros.E.NAGE and h.global_position.y < -30.0, "%s ; la toile : %s" % [h.global_position, c.global_position])
+	for k in 60: vers(c.global_position + Vector3(0, 0, 3.4)); await images(1)
+	va(Vector3.ZERO); await images(10)
+	await tape("parler", 3); await images(20)
+	verifie("Plume parle de la toile blanche", monde.ui._invite == c, "%s, état %d, %.1f m, %s" % [h.global_position, h.etat, h.global_position.distance_to(c.global_position), c.is_in_group("caches")]); await scene_finie()
+	Input.action_press("bas"); await images(5)
+	monde.cam.changer_vue(true); await images(50); regarde(c.centre()); await images(90); Input.action_release("bas")
+	verifie("à la loupe : le Reflet", Jeu.fait("vu_reflet"))
+	monde.cam.changer_vue(false); await images(50)
+	for k in 200:
+		var d: Vector3 = c.centre() - Vector3.UP * 0.75 - h.global_position
+		va((d * Vector3(1, 0, 1)).limit_length(1.0))
+		if d.y > 0.2: Input.action_press("saut")
+		else: Input.action_release("saut")
+		await images(1)
+		if monde.nom == "reflet" or monde.occupe: break
+	Input.action_release("saut"); va(Vector3.ZERO)
+	for k in 200: await images(1); if monde.nom == "reflet": break
+	await scene_finie()
+	verifie("on nage dans la toile : le Reflet", monde.nom == "reflet" and h.controle, monde.nom)
+	if monde.nom != "reflet": return
+	monde.aller("vallee"); await images(80); await scene_finie()
+	verifie("on ressort au bord du lac, au sec", monde.nom == "vallee" and h.etat == Heros.E.SOL and h.global_position.y > 0.0, h.global_position)

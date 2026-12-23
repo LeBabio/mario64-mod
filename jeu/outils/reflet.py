@@ -25,7 +25,7 @@ ILES = [(*RIVE, 14.0, 1.0), (*PLONGE, 8.0, 0.9), (*CRAT, 13.0, 0.8), (*MIDI, 5.4
         (-17.0, 33.0, 4.2, 0.6), (22.0, 36.0, 3.4, 0.6), (-62.0, 14.0, 6.5, 1.8), (62.0, 14.0, 7.0, 1.6), (34.0, -56.0, 6.5, 1.5), (-36.0, -62.0, 7.0, 2.0)]
 BASSIN = 5.9                                               # le trou d'eau, au milieu du cratère
 BRECHE = math.degrees(math.atan2(RIVE[0] - CRAT[0], RIVE[1] - CRAT[1]))      # la brèche regarde la rive
-HERBE_M, HERBE_S, ROCHE_M, ROCHE_S = "9bcf5e", "8a7fd6", "e6c39a", "8f86c8"
+HERBE_M, HERBE_S, ROCHE_M, ROCHE_S = "9bcf5e", "6f8fd8", "e6c39a", "a59cc4"
 
 
 def _a(x, z, cx, cz):
@@ -78,7 +78,7 @@ def plongeoir(h=12.0):
         P.append(P_("bois", "e2664a", lambda p, y=y: smax(mat(p) - 0.03, np.abs(p[:, 1] - y) - 0.42, 0.03), (-0.8, y - 0.6, -0.8), (0.8, y + 0.6, 0.8), 0.07, 420))
     rond = lambda p, r: smax(np.hypot(p[:, 0], p[:, 2]) - r, np.abs(p[:, 1] + 0.14) - 0.14, 0.05)
     for (a, y) in pas_plongeoir(h):
-        c = V(2.75 * math.sin(math.radians(a)), y, 2.75 * math.cos(math.radians(a)))
+        c = V(2.95 * math.sin(math.radians(a)), y, 2.95 * math.cos(math.radians(a)))
         K = solide("bois", "c98a52", lambda p, c=c: rond(p - c, 1.15), c - V(1.4, 0.5, 1.4), c + V(1.4, 0.2, 1.4), 0.09, 420)
         bras = lambda p, c=c: boudin((0, c[1] - 1.0, 0), (c[0] * 0.95, c[1] - 0.26, c[2] * 0.95), 0.11)(p)
         P += [K[0], P_("bois", "84512f", bras, np.minimum(c, 0) - 0.3 + V(0, c[1] - 1.2 if c[1] > 0 else 0, 0) * 0 + V(0, 0, 0), np.maximum(c, 0) + 0.3, 0.09, 260)]
@@ -208,7 +208,10 @@ def escalier():
     """Les sept marches des deux mondes : le soir, le matin, le soir... Chacune à 1,6 m de plus."""
     pts = np.array(lisser_pts([(-37.0, -32.5), (-34.5, -40.0), (-28.0, -46.5), (-20.0, -49.0), (-12.5, -46.5)], 20))
     s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
-    return [(float(np.interp(k / 6 * s[-1], s, pts[:, 0])), round(1.6 + 1.6 * k, 2), float(np.interp(k / 6 * s[-1], s, pts[:, 1])), "soir" if k % 2 == 0 else "matin") for k in range(7)]
+    L = [(float(np.interp(k / 6 * s[-1], s, pts[:, 0])), round(1.6 + 1.6 * k, 2), float(np.interp(k / 6 * s[-1], s, pts[:, 1])), "soir" if k % 2 == 0 else "matin") for k in range(7)]
+    (x, y, z, c), q = L[6], L[5]                          # (la dernière est plus large : un peu plus loin)
+    d = math.hypot(x - q[0], z - q[2])
+    return L[:6] + [(x + (x - q[0]) / d * 1.1, y, z + (z - q[2]) / d * 1.1, c)]
 
 
 PAS_ROND = 6.2                                            # d'un rond au suivant : un ricochet exactement
@@ -291,14 +294,49 @@ def reflet(sol):
     R = anneaux()
     ob("ronds_eau", 0, 0, y=0, pts=[[round(q, 2) for q in p[:3]] for p in R], cotes=[p[3] for p in R], pres=[47.0, -12.0])
     ob("eclat", R[7][0] + 1.3 * (R[7][0] - R[6][0]), R[7][2] + 1.3 * (R[7][2] - R[6][2]), y=1.5, id=3, nom="Les ronds dans l'eau", condition="ronds_eau")
-    ob("eclat", *CRAT, y=7.4, id=4, nom="La chambre du milieu", **M)
+    ob("eclat", *CRAT, y=9.6, id=4, nom="La chambre du milieu", **M)
     for c in (M, S):
         ob("cloche_midi", *MIDI, y=0.6 + H_MIDI, **c)
     ob("eclat", MIDI[0], MIDI[1] + 3.6, y=0.6 + H_MIDI + 1.2, id=5, nom="Les deux cloches", condition="midi")
     ob("jumelle", -3.4, 45.4, qui="aube", angle=20)
     ob("jumelle", -3.4, 45.4, qui="brune", angle=20)
+    # --- les perles : six le matin, six le soir ; on les voit dans l'eau avant de les trouver
+    CO = [(CRAT[0] + 5.7 * math.sin(math.radians(a)), y, CRAT[1] + 5.7 * math.cos(math.radians(a))) for (a, y, r) in CORNICHES]
+    for (x, y, z, c) in ((PLONGE[0], 0.9 + 12.0 + 1.0, PLONGE[1] - 4.2, M), (ih[0] + 2.6, ih[1] + 0.9, ih[2] - 2.2, S), (E[3][0], E[3][1] + 0.95, E[3][2], M), (E[4][0], E[4][1] + 0.95, E[4][2], S),
+                         (T[4][0], T[4][1] + 0.95, T[4][2], M), (T[9][0], T[9][1] + 0.95, T[9][2], S), (CO[1][0], CO[1][1] + 0.9, CO[1][2], S), (12.0, 5.6, 27.0, S), (-64.6, W.H(-64.6, 15.4) + 0.9, 15.4, M),
+                         (64.4, W.H(64.4, 15.2) + 0.9, 15.2, S), (-37.0, W.H(-37.0, -64.6) + 0.9, -64.6, S), (35.0, W.H(35.0, -58.4) + 0.9, -58.4, M)):
+        ob("perle", x, z, y=y, **c)
+    ob("eclat", -2.6, 43.0, 1.3, id=6, nom="Les perles", condition="perles")
+    # --- des gouttes, des deux côtés
+    W.file([(0, 53), (0.4, 47), (0, 42)], 5)
+    W.file([(-4, 27), (0, 24.5), (4, 27)], 4, y=0.7)
+    for (c, x, z) in ((M, -62.0, 12.5), (S, 62.0, 12.5), (S, 34.0, -55.0), (M, -36.0, -61.0)):
+        W.rond(x, z, 2.6, 6, **c)
+    for q in E[1:6]:
+        ob("goutte", q[0], q[2] + 0.9, y=q[1] + 0.7, cote=q[3])
+    for q in T[1::2]:
+        ob("goutte", q[0], q[2], y=q[1] + 0.7, cote=q[3])
+    for (a, y) in pas_plongeoir()[1::2]:
+        ob("goutte", PLONGE[0] + 2.95 * math.sin(math.radians(a)), PLONGE[1] + 2.95 * math.cos(math.radians(a)), y=0.9 + y + 0.7, **M)
+    for q in (CO[0], CO[2]):
+        ob("goutte", q[0], q[2], y=q[1] + 0.7, **S)
+    W.rond(MIDI[0], MIDI[1], 3.5, 6, y=0.6 + H_MIDI + 0.7, **S)
+    W.rond(18.0, -8.0, 3.0, 6, y=0.7, **M)
+    W.rond(-8.0, -20.0, 3.0, 6, y=0.7, **S)
+    # --- des taches : les îles du fond n'ont pas été nettoyées
+    for (x, z, c) in ((-60.0, 16.5, M), (60.0, 16.5, M), (60.5, 12.0, S), (32.5, -54.0, S), (-34.0, -60.5, S), (-38.5, -60.0, M)):
+        ob("tache", x, z, 0.2, **c)
+    # --- ce que chaque éclat remet en marche (scripts/reveils.gd)
+    ob("nenuphars", -9.0, 25.0, y=0.12, cle="eclat:reflet:0", bond=17.6, pts=[[-9.0, 0.12, 25.0, 1.7], [9.5, 0.12, 24.0, 1.7]], vue=[2.0, 5.0, 36.0, -5.0, 0.0, 24.0], dit="Des nénuphars bien tendus : ils renvoient haut. De quoi replonger de plus haut !")
+    ob("longuevue", ih[0] - 2.6, ih[2] + 2.4, y=ih[1], angle=200, cle="eclat:reflet:1", vue=[ih[0] + 5.0, ih[1] + 4.0, ih[2] + 8.0, ih[0] - 2.6, ih[1] + 1.0, ih[2] + 2.4], dit="Une longue-vue ! D'ici, on voit toutes les marches du soir", **S)
+    ob("nenuphars", E[6][0] + 4.4, E[6][2] + 2.0, y=0.12, cle="eclat:reflet:2", bond=30.0, pts=[[round(E[6][0] + 4.4, 2), 0.12, round(E[6][2] + 2.0, 2), 1.9]], vue=[E[6][0] + 15.0, 7.0, E[6][2] + 14.0, E[6][0] + 3.0, 3.0, E[6][2]], dit="Un grand nénuphar : d'un seul bond, tout en haut de l'escalier")
+    ob("craies", 0, 0, y=0.0, cle="eclat:reflet:3", vue=[9.0, 6.0, -42.0, 2.0, 0.6, -52.0], dit="Des flèches à la craie : elles montrent ce qui est encore caché ici")
+    ob("nenuphars", CRAT[0] + 13.4, CRAT[1] - 2.0, y=0.12, cle="eclat:reflet:4", bond=28.6, pts=[[CRAT[0] + 13.4, 0.12, CRAT[1] - 2.0, 1.9]], vue=[CRAT[0] + 26.0, 8.0, CRAT[1] + 9.0, CRAT[0] + 10.0, 4.0, CRAT[1]], dit="Un grand nénuphar : on entre dans le cratère par le haut, le matin comme le soir")
+    for i, (x, z) in enumerate(((-5.4, 43.5), (3.8, 50.0), (-2.0, 39.5), (0.0, 30.0))):
+        ob("papillons", x, z, 0.4, cle="midi")
+    ob("girouette", 5.6, 41.0, cle="eclat:reflet:6", vue=[-1.0, 4.4, 48.0, 5.6, 2.0, 41.0], dit="La girouette montre l'éclat le plus proche")
     W.chemins |= dict(escalier=[[round(q, 3) for q in p[:3]] for p in E], ronds=[[round(q, 3) for q in p[:3]] for p in R], tour=[[round(q, 3) for q in p[:3]] for p in T],
-                      plongeoir=[[round(PLONGE[0] + 2.75 * math.sin(math.radians(a)), 3), round(0.9 + y, 3), round(PLONGE[1] + 2.75 * math.cos(math.radians(a)), 3)] for (a, y) in pas_plongeoir()],
+                      plongeoir=[[round(PLONGE[0] + 2.95 * math.sin(math.radians(a)), 3), round(0.9 + y, 3), round(PLONGE[1] + 2.95 * math.cos(math.radians(a)), 3)] for (a, y) in pas_plongeoir()],
                       corniches=[[round(CRAT[0] + 5.7 * math.sin(math.radians(a)), 3), y, round(CRAT[1] + 5.7 * math.cos(math.radians(a)), 3)] for (a, y, r) in CORNICHES],
                       ile=[list(ih)], breche=[[round(CRAT[0] + q * math.sin(math.radians(BRECHE)), 2), 0.8, round(CRAT[1] + q * math.cos(math.radians(BRECHE)), 2)] for q in (15.0, 9.0, 3.0)])
     W.ecrire(dict(titre="Le Reflet", arrivee=[0.0, W.H(0, 57) + 0.3, 57.0], angle=180, rayon=230, rayon_eclat=28, musique="reflet", ambiance="reflet", reflet=0.0, sans_vent=1, fond=-30, sommet=[0, 8, 0], retour="vallee"),

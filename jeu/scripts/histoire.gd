@@ -323,6 +323,16 @@ func arrivee(n: String) -> void:
 	await (monde.finale if monde.finale.has_method(s) else self).call(s)
 func deux_couleurs() -> bool: return Jeu.pigment("vert") and Jeu.pigment("rouge")      # le vert et le rouge, dans l'ordre qu'on veut
 
+func apres_midi() -> void:                               # la suite de reflet.gd : midi()
+	monde.charger("reflet", "ici")
+	h.placer(Vector3(0, 21.3, -61.4), PI)
+	monde.cam.fixe = null
+	monde.cam.derriere()
+	Jeu.sauver()
+	await monde.ui.blanc(0.0, 0.7)
+	await cadeau("ricochet")
+	_fin()
+	Jeu.message.emit("Maintenant, l'eau te montre aussi.", 3.0)
 func arrivee_reflet() -> void: await monde.reflet.arrivee()
 func arrivee_bourg() -> void:
 	_debut()

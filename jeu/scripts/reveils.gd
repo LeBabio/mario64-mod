@@ -170,6 +170,7 @@ class Nenuphars extends Reveil:
 			var f := Feuille.new()
 			f.r = float(q[3]) if q.size() > 3 else 1.3
 			f.position = pt(q) - position
+			if o.has("bond"): f.set_meta("rebond", float(o["bond"])); f.set_meta("droit", 1)      # (celui-là renvoie)
 			add_child(f)
 			feuilles.append(f)
 	func eveil(vite: bool) -> void:

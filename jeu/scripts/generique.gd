@@ -5,7 +5,7 @@ extends Control
 signal fini
 const CARTES := [["jardin", "Le Jardin de l'Atelier", "Garance, peintre\nOcre, apprenti, un peu de travers\nPlume, le coin d'un tableau"],
 	["bourg", "Bourg-Palette", "Mimosa, boulangère     Safran, gardien de la Galerie\nBasile, facteur     Ambre, allumeuse de lanternes\nOlive     Cerise, fleuriste     Miel"],
-	["vallee", "La Vallée du Miroir", "Indigo, pêcheur\nAzur, mousse"], ["collines", "Les Collines", "Pistache, jardinier\nSienne, cartographe\nLe Roi des taches"],
+	["vallee", "La Vallée du Miroir", "Indigo, pêcheur\nAzur, mousse"], ["reflet", "Le Reflet", "Aube, le matin\nBrune, le soir\nToutes les deux, à midi"], ["collines", "Les Collines", "Pistache, jardinier\nSienne, cartographe\nLe Roi des taches"],
 	["mine", "La Mine de Cristal", "Carmin, forgeronne"], ["fete", "La Fête Foraine", "Vermeil, forain\nPrune, musicienne\nTous les ballons"],
 	["coulisses", "Les Coulisses", "Fusain, qui passait par là\nLilas, tailleur\nLes brouillons sous la scène"], ["sepia", "Sépia", "Muscade, boulangère     Bistre, horloger\nCannelle, lavandière     Noisette"]]
 

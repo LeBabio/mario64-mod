@@ -54,9 +54,9 @@ class Cache extends Node3D:
 		if Jeu.fait(cle()) or monde.occupe or monde.histoire.scene: return
 		if not is_in_group("caches"): _guette(); return
 		var h: Heros = monde.heros
-		if h.global_position.distance_to(global_position) > 2.6 or monde.cam.premiere: return
+		if h.global_position.distance_to(global_position) > (2.6 if h.etat != Heros.E.NAGE else 4.5) or monde.cam.premiere: return
 		monde.ui.invite(self, "regarder")
-		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
+		if h.controle and h.etat in [Heros.E.SOL, Heros.E.NAGE] and Input.is_action_just_pressed("parler"):
 			monde.histoire.dit([["plume", "Une toile toute blanche... Pourtant, quelqu'un a pris la peine de l'accrocher ici."],
 				["plume", "Et si elle n'était pas vide ? Regarde-la à travers la loupe de Safran !" if Jeu.fait("don_loupe") else "Si on avait de quoi la regarder de tout près... Safran a une loupe, à la Galerie."]])
 	func revele() -> void:

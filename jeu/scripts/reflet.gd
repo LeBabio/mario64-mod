@@ -85,10 +85,17 @@ func _ready() -> void:
 	oeil.environment = env
 	oeil.make_current()
 	mat.set_shader_parameter("image", vue.get_texture())
+	if Jeu.fait("midi"): _moi(true)
 	_suit()
+
+func _moi(oui: bool) -> void:                             # après midi, l'eau montre aussi Ocre et Plume
+	for n in [monde.heros, monde.plume]:
+		for x in n.find_children("*", "VisualInstance3D", true, false):
+			if not x is Light3D: x.layers = x.layers | 6 if oui else 1
 
 func _exit_tree() -> void:
 	ici_static = -1
+	_moi(false)
 	monde.soleil.shadow_caster_mask = 0xFFFFFFFF
 	monde.cam.oeil.cull_mask = 0xFFFFF
 
@@ -345,13 +352,7 @@ func midi() -> void:
 		["brune", "...Il est midi. On n'a qu'à dire : à table."], ["aube", "Ocre, viens là ! On n'a pas grand-chose. Mais on a un truc à nous. On le fait depuis toujours, sur l'eau."]])
 	await monde.ui.blanc(1.0, 0.5)
 	plein_midi = 0.0
-	monde.charger("reflet", "ici")
-	h.placer(Vector3(TOUR.x, 21.3, TOUR.z - 3.4), PI)
-	Jeu.sauver()
-	his.scene = false
-	await monde.ui.blanc(0.0, 0.7)
-	await his.cadeau("ricochet")
-	Jeu.message.emit("Maintenant, l'eau te montre aussi.", 3.0)
+	his.apres_midi()                                     # (le lieu se recharge, et ce script avec lui)
 func _danse(a: Node3D, b: Node3D) -> void:                # elles sautent de joie, bras en l'air
 	for i in 160:
 		if not is_instance_valid(a) or not is_instance_valid(b): return
