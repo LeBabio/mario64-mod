@@ -3,8 +3,8 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
-const TOTAL := 80                   # les éclats de tout le jeu
+	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "voix": "Une voix", "": ""}
+const TOTAL := 87                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -43,6 +43,7 @@ func parler(qui: String) -> void:
 		await dit([["plume", p.get(qui, "Il ne bouge plus...")], ["plume", "%s n'est plus qu'un croquis. Il lui manque %s." % [n, MANQUE[COULEUR[qui]]]]])
 		return
 	if Habitants.QUETES.has(qui): await Habitants.parler(qui, self); return
+	if Habitants.FICHES.get(qui, {}).has("cherche"): await _sepien(qui); return
 	match qui:
 		"garance": await _garance()
 		"safran":
@@ -58,9 +59,10 @@ func parler(qui: String) -> void:
 			elif not deux_couleurs(): await dit([["safran", "J'entends la fontaine d'ici ! Tu l'as fait, petit."], ["safran", "Les autres cadres sont voilés. Mais trouve leurs pays à pied, par la porte du nord, et les voiles tomberont tout seuls." if not Jeu.fait("collines") and not Jeu.fait("mine")
 				else "Un voile est tombé, cette nuit ! Tu es passé là-bas, pas vrai ? Maintenant, tu peux y aller d'un saut."], ["safran", "Et repasse dans les tableaux que tu connais déjà. Avec une couleur de plus, on n'y marche plus de la même façon."]])
 			elif Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): await dit([["safran", "J'ai fermé les volets de la Galerie. Il ne prendra pas les tableaux. Va, petit, brûle-moi ce papier !"]])
-			elif Jeu.fait("chapitre4"): await dit([["safran", "Elle se cache dans SES tableaux ? Alors elle est chez moi, en somme. Et je ne lui ai même pas fait payer l'entrée."]])
+			elif Jeu.fait("chapitre5"): await dit([["safran", "Une toile s'est accrochée toute seule, cette nuit. Une ville couleur de pain d'épices. Mon grand-père avait raison !"], ["safran", "Et la tour... elle penche, non ? J'ai essayé de redresser le cadre. Le cadre était droit."]])
 			elif Jeu.fait("gratter"): await dit([["safran", "Sépia... Mais oui ! Mon grand-père en parlait. Une ville couleur de pain d'épices, avec des rues en pente."], ["safran", "Et puis un matin, plus rien. Je croyais qu'il l'avait inventée."]])
-			elif Jeu.fait("chapitre4"): await dit([["safran", "Un pupitre est arrivé dans ma Galerie, cette nuit. Avec un livre dessus. Je n'ai rien entendu !"], ["safran", "C'est l'écriture de Garance, mais toute petite, toute penchée. Il est resté ouvert. Je crois qu'il attend quelqu'un."]])
+			elif Jeu.fait("chapitre4") and not Jeu.fait("livre"): await dit([["safran", "Un pupitre est arrivé dans ma Galerie, cette nuit. Avec un livre dessus. Je n'ai rien entendu !"], ["safran", "C'est l'écriture de Garance, mais toute petite, toute penchée. Il est resté ouvert. Je crois qu'il attend quelqu'un."]])
+			elif Jeu.fait("chapitre4"): await dit([["safran", "Elle se cache dans SES tableaux ? Alors elle est chez moi, en somme. Et je ne lui ai même pas fait payer l'entrée."]])
 			elif Jeu.pigment("violet"): await dit([["safran", "On passe derrière, c'est ça ? Trente ans que je garde ces tableaux, et je n'ai jamais pensé à regarder au dos."]])
 			elif Jeu.fait("chapitre3") and Jeu.total_eclats() >= 24: await dit([["safran", "Le voile violet est tombé tout seul, cette nuit. Le tableau est vide... On dirait qu'on voit l'envers."]])
 			elif Jeu.fait("chapitre3"): await dit([["safran", "Le dernier voile, le violet... On dirait que quelqu'un le tient, de l'autre côté. À vingt-quatre éclats, tu tireras plus fort que lui."]])
@@ -162,7 +164,10 @@ func objectif() -> String:
 	if not Jeu.fait("gratter"):
 		var k: int = range(1, 7).filter(func(i): return Jeu.fait("page_livre_%d" % i)).size()
 		return "Tourner les pages du livre de Garance (%d / 6)" % k if k < 6 else "Lire le nom de la ville, en haut de la tour blanche"
-	return "La ville s'appelait Sépia (à suivre). Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), TOTAL]
+	if not Jeu.fait("sepia"): return "Sauter dans la toile de Sépia, à la dernière page du livre"
+	if not Jeu.fait("horloge"): return "Trouver pourquoi l'horloge de la tour s'est arrêtée" if Jeu.fait("vu_horloge") else "Traverser Sépia, de couche en couche, jusqu'à la tour qui penche"
+	if not Jeu.fait("chapitre5"): return "Monter dans la chambre de Garance, en haut de la tour"
+	return "Le dernier tableau attend, au Jardin (à suivre). Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), TOTAL]
 
 func _objectif_pays() -> String:                         # l'acte 2 : deux couleurs à trouver, dans l'ordre qu'on veut
 	if not Jeu.fait("porte_nord"): return "Rentrer à Bourg-Palette"
@@ -302,6 +307,7 @@ func _scene_de(n: String) -> String:                     # la scène qui attend 
 	if not Jeu.fait("nuit"): return ""
 	if n in ["bourg", "grandpays", "collines", "mine", "fete", "coulisses", "reve"] and not Jeu.fait(n): return "arrivee_" + n
 	if n == "livre" and not Jeu.fait("livre"): return "arrivee_livre"
+	if n == "sepia" and not Jeu.fait("sepia"): return "arrivee_sepia"
 	if n == "galerie" and Jeu.fait("chapitre4") and not Jeu.fait("lutrin"): return "le_lutrin"
 	if n != "bourg" or Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): return ""
 	if deux_couleurs() and not Jeu.fait("blanc_bourg"): return "retour_du_blanc"
@@ -1119,6 +1125,7 @@ func _conseil_violet() -> String:
 	if not Jeu.fait("reve"): return "Sa loge est dans les Coulisses, à l'ouest. Je suis sûr qu'elle y dort !"
 	if not Jeu.fait("chapitre4"): return "Retournons dans son rêve. L'oreiller est encore tiède."
 	if not Jeu.fait("gratter"): return _conseil_livre()
+	if not Jeu.fait("chapitre5") or monde.nom == "sepia": return _conseil_sepia()
 	return "Avec du violet, il y a des choses à trouver au jardin, dans la Vallée et à la mine. Les ombres aussi ont leurs chemins !"
 
 func arrivee_coulisses() -> void:
@@ -1288,7 +1295,173 @@ func cocotte(i: int) -> void:
 		await cadeau("chapeau")
 
 # --- Sépia
-func gratte(_c: int) -> void: pass
+func arrivee_sepia() -> void:
+	_debut()
+	Jeu.faire("sepia")
+	var r: Array = monde.infos["vues"]["arrivee"]
+	vol(vue(Vector3(26, 46, 34), Vector3(0, 12, -30)), vue(Vector3(12, 22, 78), Vector3(0, 9, 10)), 9.0)
+	await attend(2.2)
+	await dit([["plume", "Sépia ! Elle est là ! Elle est... toute blanche."], ["plume", "On dirait qu'on a versé un pot sur la ville. Même les gens sont dessous. Bonjour ? ...Non. Rien."]])
+	plan(_v(r[0]), _v(r[1]))
+	await dit([["plume", "Attends. Dans le livre, tu as gratté le blanc, et la couleur était dessous. Et si on essayait ici ? Sur... tout ?"]])
+	Jeu.faire("don_couches")
+	Jeu.son("cadeau")
+	monde.ui.nouveau("Nouveau geste", "Changer de couche", "croix vers le haut   (en l'air : Y)" if Jeu.manette else "F   (en l'air : E)", "La ville a été peinte trois fois au même endroit : l'esquisse, la peinture, le blanc. Un coup de couteau, et on passe à la couche d'en dessous.")
+	_fin()
+	monde.cam.derriere()
+	Jeu.message.emit("%s : un coup de couteau" % Jeu.touche("gratter"), 5.0)
+
+const COUCHE_DIT := ["", "Du crayon ! C'est l'esquisse. Tout est ouvert, rien n'est fini.", "Les couleurs ! Sépia, comme elle était. Avec des gens dedans !", "Sous l'esquisse, il n'y a que la toile. Alors le blanc recoule par-dessus."]
+func gratte(c: int) -> void:                             # la première fois dans chaque couche : un mot, sans arrêter le jeu
+	if Jeu.fait("couche_%d" % c) or scene: return
+	Jeu.faire("couche_%d" % c)
+	Jeu.message.emit("Plume : « %s »" % COUCHE_DIT[c], 5.0)
+
+func sous_le_blanc(p: Vector3) -> void:
+	Jeu.faire("vu_bosse")
+	_debut()
+	plan(p + (h.global_position - p).normalized() * 3.4 + Vector3(0, 1.5, 0), p + Vector3.UP * 0.8)
+	await dit([["plume", "Cette bosse... Elle a une tête. Il y a quelqu'un, là-dessous !"], ["plume", "Vite, le couteau ! Tout doucement, hein. Ne lui coupe pas une oreille."]])
+	_fin()
+
+# ceux de Sépia : on leur a peint un corps, un tablier, une boutique. Le visage, elle l'avait gardé pour la fin
+const SANS_VISAGE := {
+	"muscade": [["C'est qui ? Approche, je ne vois rien. Il fait noir. Il fait noir depuis longtemps, non ?", "On m'a peint le tablier, le four, chaque miche une par une. Et le visage ? « Je le ferai demain », elle a dit."],
+		"Mon esquisse doit être quelque part, en dessous. Elle dessinait les gens près des portes. Tout en haut, pour qu'on ne les efface pas."],
+	"cannelle": [["Attention, c'est mouillé ! Enfin, je crois. Je lave, je lave, mais je ne vois pas si c'est propre.", "J'ai un visage, j'en suis sûre. Je l'ai fait tomber en me penchant. Dans l'eau."],
+		"Il a coulé au fond du canal. Si seulement on pouvait enlever l'eau..."],
+	"noisette": [["Hé ! T'es qui, toi ? T'as une drôle de voix. Moi, j'ai pas de figure, alors je peux pas te regarder.", "Elle me l'avait faite, pourtant ! Avec des taches de rousseur ! Je l'ai cachée. Et je me souviens plus où."],
+		"C'était en haut. Très haut. J'avais grimpé dans une maison pas finie."],
+	"bistre": [["Quelle heure est-il ? Ne réponds pas, je sais : la même. C'est toujours la même.", "Je règle cette horloge au toucher. On m'a donné une loupe, mais pas d'œil pour la mettre. C'est du Garance tout craché."],
+		"Elle m'avait dessiné sur un bout de planche, au chantier. De l'autre côté du mur."]}
+const VISAGE_RENDU := {
+	"muscade": ["Oh ! Oh, mais il fait encore jour ! Et mes miches ! Elles sont... Elles sont toutes de travers.", "Elles sont magnifiques. Tiens, petit. Ne dis rien. Tiens."],
+	"cannelle": ["Ça pique ! C'est l'air ? C'est l'air !", "Dix ans que je lave ce drap, et il est propre depuis le début. Eh bien, je le relaverai. Pour le plaisir."],
+	"noisette": ["Je te vois ! T'es tout de travers ! T'as un bras plus long que l'autre !", "...C'est bien. Moi aussi, je fais les gens comme ça. Tiens, c'est mon trésor. Je t'en donne la moitié."],
+	"bistre": ["Voilà donc l'heure qu'il est. Et voilà donc... Ah. La tour penche.", "Personne n'avait osé me le dire. Vingt ans que je cale mes rouages avec des bouts de carton, et c'était la tour !"]}
+func _sepien(q: String) -> void:
+	if Jeu.fait("rendu_" + q):
+		for x in Habitants.DIT[q]:
+			if x[0] == "" or monde.vrai(x[0]): await dit(x[1].map(func(t): return [q, t])); return
+	if not Jeu.fait("portrait_" + q):
+		if Jeu.fait("vu_" + q): await dit([[q, SANS_VISAGE[q][1]]])
+		else:
+			Jeu.faire("vu_" + q)
+			await dit(SANS_VISAGE[q][0].map(func(t): return [q, t]) + [[q, SANS_VISAGE[q][1]]])
+		return
+	_debut()
+	var n: Node3D = monde.trouve(q)
+	var d: Vector3 = h.global_position - n.global_position
+	d.y = 0
+	d = d.normalized() if d.length() > 0.1 else Vector3.BACK
+	plan(n.global_position + d.rotated(Vector3.UP, 0.7) * 2.7 + Vector3.UP * 1.3, n.global_position + Vector3.UP * (0.95 if q != "noisette" else 0.72))
+	await dit([[q, "C'est... c'est moi, ça ?"]])
+	n.visage_rendu()
+	await attend(2.0)
+	await dit(VISAGE_RENDU[q].map(func(t): return [q, t]))
+	_fin()
+	monde.cam.derriere()
+	Habitants.donner({"perles": 3}, monde)
+	if ObjetsS.portraits() == 4: Jeu.message.emit("Quelque chose brille sur la place, près du canal", 4.0)
+
+func portrait(q: String) -> void:
+	var n := ["muscade", "cannelle", "noisette", "bistre"].filter(func(x): return Jeu.fait("portrait_" + x)).size()
+	if n == 1: await dit([["plume", "Un visage au crayon ! Avec des yeux, un nez, tout ce qu'il faut."], ["plume", "Quelqu'un doit le chercher, là-haut, dans la peinture. %s" % ("On dirait une boulangère." if q == "muscade" else "Regarde ce sourire." if q == "cannelle" else "Oh, une petite fille !" if q == "noisette" else "Avec une loupe sur l'œil.")]])
+	Jeu.message.emit("Le visage de %s   (%d / 4)   — à lui rapporter" % [q.capitalize(), n], 3.5)
+
+func tilleul(p: Vector3) -> void:                        # l'arbre fini dans l'esquisse pousse dans les autres couches
+	_debut()
+	vol(vue(p + Vector3(4, 2.4, 6), p + Vector3(0, 1.2, 0)), vue(p + Vector3(9, 9, 19), p + Vector3(0, 7.5, 0)), 5.0)
+	await attend(1.6)
+	await dit([["plume", "C'est joli, mais il est tout petit. Attends... Regarde la peinture !"]])
+	monde.couches.met(2)
+	Jeu.son("gratte"); Jeu.son("pousse", 0.7)
+	plan(p + Vector3(9, 9, 19), p + Vector3(0, 7.5, 0))
+	await attend(1.6)
+	await dit([["plume", "Il a poussé ! Ce qu'on finit dans l'esquisse, il a toujours été là dans les autres !"]])
+	monde.couches.met(3)
+	Jeu.son("gratte", 0.7)
+	await attend(1.0)
+	await dit([["plume", "Et sous le blanc, ses branches sont dures comme de la pierre. On dirait des marches."]])
+	monde.couches.met(1)
+	_fin()
+	monde.cam.derriere()
+
+func horloge_juste() -> void:                            # la même heure dans les trois couches : sept coups, et l'escalier revient
+	if Jeu.fait("horloge"): return
+	_debut()
+	Jeu.faire("horloge")
+	var r: Array = monde.infos["vues"]["horloge"]
+	var t: Array = monde.infos["vues"]["tour"]
+	plan(_v(r[0]), _v(r[1]))
+	Jeu.couper_musique(0.6)
+	await attend(1.0)
+	for i in 3:
+		monde.couches.met([1, 2, 3][i])
+		Jeu.son("cloche", [0.8, 1.0, 0.9][i])
+		monde.cam.secoue(0.15)
+		await attend(1.1)
+	vol(vue(_v(r[0]), _v(r[1])), vue(_v(t[0]), _v(t[1])), 3.5)
+	for i in 4:
+		Jeu.son("cloche", 1.0)
+		monde.couches.met([2, 1, 3, 2][i])
+		await attend(0.9)
+	await dit([["plume", "Sept heures. Dans les trois couches en même temps !"], ["plume", "Et regarde, autour de la tour : des marches ! Il y en a dans le blanc, dans la peinture, dans l'esquisse. Un escalier en trois morceaux..."],
+		["bistre" if Jeu.fait("vu_bistre") else "plume", "Elle montait par là tous les soirs. La lumière restait allumée très tard." if Jeu.fait("vu_bistre") else "On monte ? Prépare le couteau."]])
+	Jeu.musique(monde.air())
+	_fin()
+	monde.cam.derriere()
+
+func la_chambre(c: Node3D) -> void:                      # tout en haut : le tableau sous le drap, et la fin du chapitre
+	if Jeu.fait("chapitre5"): return
+	_debut()
+	var r: Array = monde.infos["vues"]["chambre"]
+	plan(_v(r[0]), _v(r[1]))
+	Jeu.couper_musique(1.0)
+	await attend(1.2)
+	await dit([["plume", "C'est une chambre. Le lit est tout petit. Elle avait ton âge, Ocre."], ["plume", "Et là, sous le drap... On regarde ? On regarde."]])
+	c.devoile()
+	await attend(1.6)
+	plan(c.global_position + Vector3(0.0, 2.0, 1.2), c.global_position + Vector3(-0.65, 1.45, -2.0))
+	await dit([["plume", "C'est Sépia ! Vue d'ici, un soir. La tour est dessus, elle penche."], ["plume", "Il y a un mot, dans le coin. Tout petit. « Fini. »"]])
+	vol(vue(c.global_position + Vector3(2.6, 2.2, 2.4), c.global_position + Vector3(-1.0, 1.2, -0.8)), vue(c.global_position + Vector3(3.0, 2.4, 0.6), c.global_position + Vector3(-1.0, 1.3, -0.8)), 14.0)
+	await dit([["voix", "...Vous l'avez retrouvée."], ["voix", "Celle-là, je l'avais finie. J'étais fière. J'ai couru la montrer. Et on m'a dit : « Tiens, ta tour penche. »"], ["voix", "Après, je n'ai plus vu que ça. Chaque soir, elle penchait un peu plus. Alors un soir, j'ai pris le blanc."]])
+	var tous := ObjetsS.portraits() == 4
+	await dit([["plume", "Elle penche, oui. Et elle tient ! Il y a un monsieur qui la cale avec du carton, et une dame qui fait du pain tordu en bas."],
+		["plume", "Ils ne te demandent pas de la redresser. " + ("Ils ont tous leur visage, maintenant. Ils t'attendaient pour la fête." if tous else "Il y en a qui cherchent encore leur visage. On va les aider.")],
+		["voix", "...Muscade fait toujours son pain ?"], ["plume", "Tous les soirs, à sept heures ! Viens le goûter !"],
+		["voix", "J'ai un tableau à finir, avant. Le dernier. Mais je suis entrée dedans pour le voir de plus près, et il est si blanc... Je ne trouve plus le bord."]])
+	Jeu.son("eclat", 0.6)
+	monde.couches.met(2)
+	Jeu.faire("chapitre5")
+	var v: Array = monde.infos["vues"]["haut"]
+	vol(vue(_v(v[0]), _v(v[1])), vue(Vector3(-22, 38, 48), Vector3(0, 12, -30)), 12.0)
+	Jeu.onde(c.global_position)
+	for i in 7: get_tree().create_timer(0.5 + 0.9 * i).timeout.connect(func(): Jeu.son("cloche", 1.0, 0.5))
+	await attend(3.0)
+	await dit([["plume", "Le dernier tableau... Il est chez nous, au Jardin. Sur le chevalet, là où tout a commencé."], ["plume", "Il lui manque un coin. Tu sais lequel ? ...Moi. Le coin, c'est moi."]])
+	await monde.ui.cartes(["Fin du cinquième chapitre", "Sépia n'est plus sous le blanc. Et le dernier tableau attend son coin manquant."], true)
+	Jeu.musique(monde.air())
+	_fin()
+	monde.cam.derriere()
+
+func revoir_sepia() -> void: await dit([["plume", "« Fini. » C'est écrit tout petit, mais c'est écrit."], ["plume", "Tu crois qu'elle l'emporterait, si on le lui rapportait ? ...Non. Laissons-le ici. C'est chez lui."]])
+
+func _conseil_sepia() -> String:
+	if monde.nom != "sepia": return "La toile de Sépia est à la dernière page du livre. Et le livre est à la Galerie." if not Jeu.fait("sepia") else "Une toile de Sépia est arrivée à la Galerie. Safran dit qu'elle s'est accrochée toute seule. On y retourne ?"
+	var p := h.global_position
+	if Jeu.fait("chapitre5"):
+		if ObjetsS.portraits() < 4: return "Il y a encore des gens sans visage, dans la peinture. Leur esquisse est toujours dessous, quelque part en hauteur, ou au fond de l'eau."
+		return "On a tout remis en place. Enfin, presque droit." if Jeu.nombre("eclats", "sepia") >= 7 else "Les branches du tilleul, la cour sans porte, le grenier du moulin... Il reste des choses à trouver, ici."
+	if p.z > 50.0: return "Dans l'esquisse, il y a une planche sur le fossé. Mais la porte n'est ouverte que dans la peinture. Avance, puis gratte juste devant !"
+	if p.z > 26.0: return "Le porche est bouché ? Gratte ! Quand un mur n'existe pas encore, on passe. Et plus haut, la rue est coupée : il n'y a que le blanc qui ait coulé par-dessus."
+	if p.z > -34.0 and p.y < 16.0: return "Il faut passer par les toits. La première maison, au nord du canal : dans l'esquisse, sa charpente est ouverte, on y grimpe comme à une échelle."
+	if p.z > -40.0: return "D'un toit à l'autre ! Il y en a un qui n'existe que dans la peinture. Et tout au bout, le blanc a coulé par-dessus le mur : c'est notre pont."
+	if p.z > -74.0: return "Chaque pierre du ravin n'existe que dans une couche. Saute d'abord, et gratte en l'air ! Pour la dernière, il faut gratter deux fois."
+	if not Jeu.fait("horloge"):
+		Jeu.faire("vu_horloge")
+		return "Regarde l'horloge dans les trois couches. Dans le blanc, ses aiguilles sont prises : elles ne bougeront plus. Les deux autres ont une manivelle. Mets-les à la même heure !"
+	return "Les marches tournent autour de la tour, une fois dans une couche, une fois dans l'autre. Comme au ravin !"
 
 func premier_coup_de_couteau() -> void:
 	if Jeu.fait("couteau_blanc"): return

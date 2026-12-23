@@ -348,7 +348,7 @@ func _poser(o: Dictionary) -> Node3D:
 		x.position = Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 		x.rotation.y = deg_to_rad(o.get("angle", 0))
 		lieu.add_child(x)
-		if couches and o.has("couches"): couches.ajoute(x, o["couches"])
+		if couches and (o.has("couches") or o.has("quand")): couches.ajoute(x, o.get("couches", [1, 2, 3]), o.get("quand", ""))
 	return x
 
 func poser_genre(g: String) -> void:                  # des objets qui n'arrivent qu'en cours de route
@@ -674,6 +674,7 @@ func condition(c: String) -> bool:                    # quand un éclat caché a
 		"miroirs": return Jeu.nombre("miroirs", nom) >= 3
 		"projecteurs": return Jeu.fait("ombre_vue")
 		"mots": return histoire.mots() >= 4
+		"portraits": return ObjetsS.portraits() >= 4
 		"coloriage": return range(5).all(func(i): return Jeu.fait("case_livre_%d" % i))
 	return Jeu.fait(c)
 

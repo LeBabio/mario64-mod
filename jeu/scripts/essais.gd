@@ -3007,6 +3007,7 @@ func captures(args: Array) -> void:
 			await lieu("jardin", "gris"); Jeu._g("pal_apres", Vector4(1, 1, 1, 1)); Jeu._g("couleur_centre", Vector3(0, 1, 6)); Jeu._g("couleur_rayon", 19.0)
 			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(10),
 		"nuit": func(): await lieu("jardin", "veille"); monde.heure("nuit"); monde.trouve("garance").tourne = PI + 0.25; _oeil(Vector3(-1.5, 2.4, -19.5), Vector3(-6.5, 2.2, -26.5)); await images(40),
+		"t_sepia": func(): await lieu("sepia", "sepia/tilleul,chapitre5"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(30, 40, 26), Vector3(-3, 17, -36)); await images(10),
 		"t_vallee": func(): await lieu("vallee", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(26, 20, 66), Vector3(0, 5, 4)); await images(10),
 		"t_collines": func(): await lieu("collines", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-4, 15, 78), Vector3(2, 13, 0)); await images(10),
 		"t_mine": func(): await lieu("mine", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(7, 8.5, -33), Vector3(-1, 7, -55)); await images(10),

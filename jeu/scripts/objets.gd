@@ -38,6 +38,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsT.creer(o, monde)
 	if x == null: x = ObjetsM.creer(o, monde)
 	if x == null: x = ObjetsL.creer(o, monde)
+	if x == null: x = ObjetsS.creer(o, monde)
 	if x == null: x = ObjetsO.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
@@ -713,11 +714,13 @@ class Pantin extends AnimatableBody3D:
 				"accordeon": corps.attache("torse", outil); outil.position = Vector3(0, 0.22, 0.30)
 				"balai": corps.attache("avbrasD", outil); outil.position = Vector3(0.10, -0.15, 0.04); outil.rotation.x = 1.0
 				"panier": corps.attache("avbrasG", outil); outil.position = Vector3(0.0, -0.28, 0.06); outil.rotation.x = 1.1
-				_: corps.attache("avbrasD", outil); outil.position = Vector3(-0.012, -0.155, 0.02); outil.rotation.x = {"canne": 1.15, "arrosoir": 1.0, "marteau": 1.5, "perche": 1.0, "plumeau": 1.7, "lettre": 1.5, "ciseaux": 1.7}.get(fiche["outil"], 1.4)
+				_: corps.attache("avbrasD", outil); outil.position = Vector3(-0.012, -0.155, 0.02); outil.rotation.x = {"canne": 1.15, "arrosoir": 1.0, "marteau": 1.5, "perche": 1.0, "plumeau": 1.7, "lettre": 1.5, "ciseaux": 1.7, "pelle": 1.35, "cle": 1.6, "battoir": 1.5, "craie": 1.9}.get(fiche["outil"], 1.4)
+		if fiche.get("outil", "") == "pelle": outil.basis = Basis(Vector3.RIGHT, 1.35) * Basis(Vector3.UP, PI)      # (la miche dessus !)
 		if fiche.get("geste", "") == "jongle":
 			for co in ["f2553d", "ffcb3d", "4fa3e0"]: balles.append(Formes.pose(corps, Formes.boule(0.075, 12), Formes.matiere(Color(co))))
 		var sa: String = Histoire.COULEUR.get(qui, "")
 		fige = sa != "" and (not Jeu.pigment(sa) or not Jeu.fait("eveil_" + qui))
+		if fiche.has("cherche") and not Jeu.fait("rendu_" + qui): corps.mine("efface", 1.0)      # (Sépia : elle a oublié de lui faire un visage)
 		if fige: _dessine()
 		elif sa != "": _vivant()
 		tour_ = fiche.get("tour", {}).get(monde.nom, [])
@@ -753,6 +756,13 @@ class Pantin extends AnimatableBody3D:
 		tw.tween_property(corps, "scale", Vector3(e[0] * 0.8, e[1] * 1.15, e[0] * 1.35), 0.16)
 		tw.tween_property(corps, "scale", Vector3(e[0], e[1], e[0]), 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	func surprise() -> void: _t_surprise = 9.0
+	func visage_rendu() -> void:                # Sépia : son esquisse est retrouvée, il a enfin un visage
+		Jeu.faire("rendu_" + qui)
+		_joie = 1.9
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 1.1, Color("ffe2a8"), 26, 5.0, 0.13)
+		Jeu.son("miroir", 1.2); Jeu.son("vermillon", 1.3, 0.7)
+		corps.mine("sourire", 1.3)
+		create_tween().tween_method(func(v: float): corps.mine("efface", v), 1.0, 0.0, 0.05 if Jeu.vite else 0.8)
 	func _physics_process(dt: float) -> void:
 		age += dt
 		var d: Vector3 = monde.heros.global_position - global_position
@@ -849,6 +859,19 @@ class Pantin extends AnimatableBody3D:
 			"balaie":
 				var s := sin(age * 3.2)
 				bd = Vector3(-0.50, 0, 0.10); ad = Vector3(-0.50, 0, 0.1); bg = Vector3(-0.70, 0, -0.10); ag = Vector3(-0.7, 0, -0.5); to.y = 0.35 * s; te.y = -0.25 * s
+			"enfourne":
+				var s := sin(age * 1.7)
+				bd = Vector3(-0.70 - 0.22 * s, 0, 0.12); ad = Vector3(-0.75 + 0.30 * s, 0, 0.1); bg = Vector3(-0.85 - 0.22 * s, 0, -0.05); ag = Vector3(-0.55 + 0.30 * s, 0, -0.35); to.x = 0.08 + 0.10 * s
+			"regle":
+				bd = Vector3(-1.05, 0, 0.14); ad = Vector3(-0.80, 0.55 * sin(age * 3.0), 0); bg = Vector3(-0.75, 0, -0.05); ag = Vector3(-1.05, 0, -0.35); te.x = 0.20
+			"bat":
+				var c := fmod(age, 1.3)
+				var leve := smoothstep(0.0, 0.7, c) * (1.0 - smoothstep(0.78, 0.88, c))
+				bd = Vector3(-0.60 - 1.2 * leve, 0, -0.10); ad = Vector3(-0.4 - 0.5 * leve, 0, 0); to.x = 0.14 - 0.14 * leve; bg = Vector3(-0.5, 0, 0.15); ag.x = -0.6; k = 1.0 - exp(-20.0 * dt)
+				if c > 0.87 and _coup < 0.87 and plat < 22.0: Formes.particules(monde.lieu, global_position + global_basis.z * 0.55 + Vector3.UP * 0.45, Color("bfe6ee"), 5, 2.6, 0.05, 0.4)
+				_coup = c
+			"dessine":
+				to.x = 0.42; te.x = 0.18; bd = Vector3(-0.95, 0.25 * sin(age * 2.1), 0.05); ad = Vector3(-0.35 + 0.22 * sin(age * 6.0), 0, 0); bg = Vector3(0.25, 0, 0.35); ag.x = -0.2
 			"miettes":
 				var c := fmod(age, 3.2)
 				bg = Vector3(-0.45, 0, 0.05); ag = Vector3(-1.2, 0, -0.5)

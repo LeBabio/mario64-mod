@@ -56,8 +56,11 @@ void fragment() {
 	}
 	if (falaise) {
 		float r = 1.0 - smoothstep(0.60, 0.72, normalize(nm).y + 0.22 * (bruit(pm.xz * 0.9 + pm.y * 0.7) - 0.5));
+		vec3 gn = normalize(cross(dFdx(pm), dFdy(pm)));       // la vraie pente du triangle : un mur étroit a des normales trop douces
+		float raide = 1.0 - smoothstep(0.42, 0.52, abs(gn.y));
+		r = max(r, raide);
 		vec3 q = pm * 0.13;
-		vec3 b = pow(abs(normalize(nm)), vec3(5.0)) * vec3(1.0, 0.35, 1.0);
+		vec3 b = pow(abs(mix(normalize(nm), gn, raide)), vec3(5.0)) * vec3(1.0, 0.35, 1.0);
 		b /= b.x + b.y + b.z;
 		vec4 t = texture(image_roche, q.zy * vec2(1.0, -1.0)) * b.x + texture(image_roche, q.xz) * b.y + texture(image_roche, q.xy * vec2(1.0, -1.0)) * b.z;
 		m = mix(m, vec4(t.rgb * teinte_roche * (0.86 + 0.22 * smoothstep(-6.0, 16.0, pm.y)), t.a), r);

@@ -54,6 +54,9 @@ const MOMENTS := [
 	["Chapitre 5 : le livre de la Galerie", "galerie", [], [], 34],
 	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
 	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
+	["Sépia, la ville aux trois couches", "sepia", ["couteau_blanc", "gratter", "sepia", "don_couches"], [], 41],
+	["Sépia, devant l'horloge", "sepia", ["heure_1", "heure_2", "horloge"], [], 45],
+	["Après le chapitre 5", "bourg", ["chapitre5"], [], 48],
 ]
 
 var ui

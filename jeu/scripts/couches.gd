@@ -53,8 +53,8 @@ func ajoute_mur(d: Dictionary, n: Node3D, corps: CollisionObject3D, faces: Packe
 	var p: int = bits(d["couches"]) if d.has("couches") else 7
 	murs.append({"n": n, "corps": corps, "p": p, "base": corps.collision_layer if corps else 1, "quand": d.get("quand", ""), "avant": d.get("avant", ""), "faces": faces, "cadre": cadre})
 
-func ajoute(x: Node3D, couches: Array) -> void:           # un objet : endormi et caché quand sa couche n'est pas là
-	objets.append({"x": x, "p": bits(couches)})
+func ajoute(x: Node3D, couches: Array, quand := "") -> void:           # un objet : endormi et caché quand sa couche n'est pas là (ou son étape pas encore faite)
+	objets.append({"x": x, "p": bits(couches), "quand": quand, "avant": ""})
 
 func _la(p: int, c: int) -> bool: return (p & (1 << (c - 1))) != 0
 func _prevu(m: Dictionary) -> bool: return (m["quand"] == "" or monde.vrai(m["quand"])) and (m["avant"] == "" or not monde.vrai(m["avant"]))
@@ -71,7 +71,7 @@ func regle(vite := true) -> void:                         # qui est là ? les mu
 func _objets() -> void:
 	for o in objets.duplicate():
 		if not is_instance_valid(o["x"]): objets.erase(o); continue
-		var oui := _la(o["p"], ici)
+		var oui: bool = _la(o["p"], ici) and _prevu(o)
 		o["x"].visible = oui
 		o["x"].process_mode = Node.PROCESS_MODE_INHERIT if oui else Node.PROCESS_MODE_DISABLED      # (ses collisions s'endorment avec lui)
 

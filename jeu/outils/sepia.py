@@ -655,6 +655,7 @@ def sepia(sol):
     ob("manivelle", -4.4, -90.6, id=1, couches=[1], angle=20)
     ob("manivelle", 4.4, -90.6, id=2, couches=[2], angle=-20)
     ob("chambre", tx + float(axe(H_TOUR)), tz, y=yc)
+    ob("sortie", 0.0, 101.5, vers="galerie")
     # ---- les gens (dans la peinture), et leur forme sous le blanc
     for (q, x, z, vx, vz) in (("muscade", -21.6, 9.0, -20, 14), ("noisette", 11.6, 7.4, 6, 10), ("cannelle", -8.8, -6.4, -4, 0), ("bistre", -5.6, -86.2, 0, -80)):
         ob("pantin", x, z, qui=q, couches=[2], angle=round(_vers(vx - x, vz - z), 1))

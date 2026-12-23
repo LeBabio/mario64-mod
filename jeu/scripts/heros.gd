@@ -304,7 +304,8 @@ func chose_devant() -> Node3D:
 		if o.devant(self): return o
 	return null
 
-func vol_possible() -> bool: return Jeu.fait("nuit") and Jeu.partie["pigments"].has("rouge")
+func sans_vent() -> bool: return niveau != null and niveau.infos.has("sans_vent")      # (à Sépia, pas un souffle : Plume ne porte personne)
+func vol_possible() -> bool: return Jeu.fait("nuit") and Jeu.partie["pigments"].has("rouge") and not sans_vent()
 
 func _va(e: int) -> void:
 	if etat == E.OMBRE and e != E.OMBRE: _ombre_fin()
@@ -826,7 +827,7 @@ const AVION_V := 11.6                  # l'avion de papier : il file, et descend
 const AVION_CHUTE := 3.8
 func _plongeon(dt: float, dir: Vector3) -> void:
 	vy = maxf(vy - 30.0 * dt, -CHUTE_MAX)
-	if Jeu.geste("avion") and _tenu("coup") and vy < 1.0 and t > 0.10:
+	if Jeu.geste("avion") and not sans_vent() and _tenu("coup") and vy < 1.0 and t > 0.10:
 		if not avion:
 			avion = true
 			_deja_vole = true

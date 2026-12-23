@@ -808,7 +808,7 @@ def livre():
     ob(6, "eclat", -7.4, 53.0, 1.2 + 1.5, id=5, nom="La page arrachée")
     W.chemins["lambeaux"] = [pt(6, u, w, y) for (u, w, y, _) in LAMBEAUX]
     ob(6, "eclat", 5.6, 8.0, 1.35, id=6, nom="Les perles", condition="perles")
-    ob(6, "sortie", 0.0, 13.2, si="gratter", vers="galerie", a=180)
+    ob(6, "sortie", 0.0, 13.2, si="gratter", vers="sepia", a=180)
     ob(6, "cocotte", 5.0, 24.0, 0.2)
     ob(6, "cocotte", -4.6, 25.4, 0.2)
     gouttes(6, [(0, 3), (0, 9.4), (-3.4, 13), (-4.4, 19)], 7)

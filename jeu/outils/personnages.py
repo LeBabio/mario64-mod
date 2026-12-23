@@ -613,6 +613,49 @@ def pantins():
         yield "sangle", "7a4426", garder(gonfler(p.habit, 0.014), lambda q: np.abs(q[:, 1] - 0.50 + 0.62 * q[:, 0]) - 0.024), J
         yield "echarpe", "3f9aa0", fondre(0.02, anneau((0, 0.735, 0.0), 0.135, 0.044, rot(6, 0, 0)), chemin([(-0.07, 0.72, 0.145), (-0.10, 0.62, 0.20), (-0.105, 0.52, 0.225)], [0.040, 0.042, 0.028])), C
 
+    # --- les gens de Sépia
+    def fourniere(p):
+        """Muscade : un fichu noué, des joues de farine, un grand tablier à carreaux."""
+        yield "cheveux", "5a3422", fondre(0.03, calotte(0.94), chemin([(-0.02, 1.25, 0.15), (0.12, 1.20, 0.245), (0.225, 1.08, 0.215)], [0.05, 0.056, 0.016]), oeuf((0, 1.02, -0.30), (0.13, 0.12, 0.10))), T
+        yield "fichu", "c8613a", garder(gonfler(calotte(0.94), 0.020), lambda q: 1.175 - 0.32 * np.clip(-q[:, 2] - 0.05, 0, 1) - q[:, 1]), T
+        yield "noeud", "c8613a", unir(symetrique(oeuf((0.080, 1.365, 0.09), (0.085, 0.046, 0.038), rot(0, 0, 26))), boule((0, 1.345, 0.10), 0.040)), T
+        yield "pois", "fff3df", garder(gonfler(calotte(0.94), 0.0225), lambda q: np.maximum(1.215 - q[:, 1], np.min([np.linalg.norm(q - V(x, y, z), axis=1) for (x, y, z) in ((0.14, 1.31, 0.10), (-0.15, 1.30, 0.10), (0.22, 1.24, -0.06), (-0.22, 1.24, -0.06), (0.0, 1.38, -0.10), (0.13, 1.32, -0.17), (-0.13, 1.32, -0.17))], 0) - 0.030)), T
+        yield "tablier", "f7ead0", devant(gonfler(p.habit, 0.015), 0.165, 0.19, 0.62), J
+        yield "galon", "c8613a", devant(gonfler(p.habit, 0.021), 0.165, 0.225, 0.262), J
+        yield "poche", "e8a860", devant(gonfler(p.habit, 0.024), 0.075, 0.37, 0.45), J
+
+    def horloger(p):
+        """Bistre : le crâne lisse, deux touffes blanches, une loupe sur l'œil, un gilet et sa montre."""
+        yield "touffes", "ffffff", fondre(0.03, symetrique(fondre(0.03, boule((0.275, 1.07, -0.02), 0.095), boule((0.300, 0.98, 0.0), 0.075), boule((0.26, 1.13, -0.10), 0.085))), oeuf((0, 1.00, -0.255), (0.21, 0.13, 0.075))), T
+        yield "epi", "ffffff", chemin([(0.0, 1.31, 0.02), (0.015, 1.39, 0.02), (0.06, 1.43, 0.01)], [0.018, 0.016, 0.008]), T
+        yield "barbiche", "ffffff", fondre(0.02, oeuf((0, 0.805, 0.225), (0.062, 0.085, 0.050)), symetrique(chemin([(0.0, 0.945, 0.300), (0.08, 0.930, 0.292), (0.150, 0.955, 0.255)], [0.024, 0.036, 0.014]))), T
+        yield "loupe", "c98b3a", fondre(0.006, anneau((-0.105, 1.018, 0.300), 0.074, 0.014, rot(90, -16, 0)), chemin([(-0.17, 1.03, 0.275), (-0.26, 1.10, 0.13), (-0.27, 1.16, -0.04)], [0.010, 0.010, 0.010])), T
+        yield "gilet", "6b4a30", garder(gonfler(p.habit, 0.014), lambda q: np.maximum(np.maximum(0.33 - q[:, 1], q[:, 1] - 0.72), 0.030 + 0.42 * np.clip(q[:, 1] - 0.52, 0, 1) - np.abs(q[:, 0]) - 9 * (q[:, 2] < 0))), J
+        yield "chaine", "e0b04a", chemin([(0.045, 0.47, 0.216), (0.085, 0.425, 0.216), (0.130, 0.44, 0.192)], [0.009] * 3), J
+        yield "montre", "e0b04a", oeuf((0.140, 0.425, 0.200), (0.040, 0.040, 0.020), rot(0, 32, 0)), J
+        yield noeud_pap(0.715, 0.135, "a8452f")
+
+    def lavandiere(p):
+        """Cannelle : une couronne de tresses, les manches retroussées, un drap sur l'épaule."""
+        tr = np.arange(17) * 6.2832 / 17
+        yield "cheveux", "b5652f", fondre(0.02, calotte(0.94), chemin([(0.0, 1.28, 0.12), (-0.12, 1.22, 0.235), (-0.215, 1.09, 0.225)], [0.05, 0.052, 0.016])), T
+        yield "tresse", "c97a3c", unir(*[boule((0.245 * np.sin(a), 1.235 + 0.050 * np.cos(a) + 0.012 * (-1) ** i, 0.232 * np.cos(a) - 0.02), 0.052) for i, a in enumerate(tr)]), T
+        yield "fleur", "fff3df", unir(*[boule((0.225 + 0.026 * np.cos(b), 1.29 + 0.026 * np.sin(b), 0.115 + 0.012 * np.cos(b)), 0.024) for b in np.arange(5) * 1.2566]), T
+        yield "coeur", "e8b03c", boule((0.236, 1.292, 0.134), 0.018), T
+        yield "drap", "fff6e6", fondre(0.02, garder(gonfler(p.habit, 0.032), lambda q: np.maximum(np.abs(q[:, 0] - 0.115) - 0.052 - 0.05 * np.clip(0.6 - q[:, 1], 0, 1), 0.36 - q[:, 1])), oeuf((0.125, 0.705, 0.0), (0.066, 0.030, 0.115))), J
+        yield "tablier", "9db7b4", garder(devant(gonfler(p.habit, 0.014), 0.150, 0.19, 0.50), lambda q: q[:, 0] - 0.06), J
+
+    def gamine(p):
+        """Noisette : deux nattes qui rebiquent, une blouse pleine de craie."""
+        yield "cheveux", "8a5230", fondre(0.03, calotte(0.94), chemin([(0.0, 1.29, 0.12), (0.05, 1.22, 0.255), (-0.02, 1.14, 0.292)], [0.05, 0.046, 0.014]), symetrique(chemin([(0.24, 1.05, -0.06), (0.37, 0.97, -0.03), (0.45, 1.01, 0.0), (0.49, 1.10, 0.01)], [0.080, 0.066, 0.056, 0.020]))), T
+        yield "rubans", "e8a03c", symetrique(oeuf((0.305, 1.005, -0.045), (0.034, 0.066, 0.066), rot(0, 0, 20))), T
+        yield "col", "fff3df", garder(gonfler(p.habit, 0.020), lambda q: 0.635 + 0.10 * np.abs(q[:, 0]) - q[:, 1]), C
+        yield "taches", "fff6ea", garder(gonfler(p.habit, 0.006), lambda q: np.min([np.linalg.norm((q - V(x, y, z)) / V(1, 0.75, 1), axis=1) for (x, y, z) in ((0.12, 0.33, 0.22), (-0.09, 0.42, 0.20), (0.03, 0.24, 0.25), (-0.17, 0.27, 0.19))], 0) - 0.042), J
+
+    pantin("muscade", "c8764a", dict(large=1.08, robe=True, manches=True, pieds="6b4128"), fourniere)
+    pantin("bistre", "e6d2a8", dict(large=1.04, manches=True, bas="8a6a4a", pieds="4a3426"), horloger)
+    pantin("cannelle", "e0a45c", dict(large=1.0, robe=True, pieds="7a5230"), lavandiere)
+    pantin("noisette", "d99a62", dict(large=0.96, robe=True, manches=True, pieds="8a4a34"), gamine)
     pantin("sienne", "d9824a", dict(large=0.96, manches=True, bas="6a7a4a", pieds="5a3a26"), cartographe)
     pantin("basile", "f7c23c", dict(large=0.98, manches=True, bas="3f6fc0", pieds="4a3a2c"), facteur)
     pantin("ambre", "ffab2e", dict(large=0.94, robe=True, manches=True, pieds="7a4426"), allumeuse)
@@ -672,6 +715,11 @@ def outils():
     objet("carte", ("papier", "fff3df", unir(feuille, symetrique(boudin((0.222, -0.03, 0.006), (0.222, 0.29, 0.006), 0.026))), 0.009, 700),
           ("route", "e2492f", garder(gonfler(feuille, 0.004), lambda q: np.maximum(np.abs(q[:, 1] - 0.13 - 0.06 * np.sin(q[:, 0] * 20)) - 0.008, np.abs(q[:, 0]) - 0.16)), 0.007, 400, dict(trait=0)),
           ("bois", "a9743f", symetrique(unir(boule((0.222, 0.305, 0.006), 0.020), boule((0.222, -0.045, 0.006), 0.020))), 0.008, 200))
+    objet("pelle", ("manche", "a9743f", boudin((0, -0.55, 0), (0, 0.72, 0), 0.018), 0.012, 240), ("plat", "c98a52", fondre(0.03, boite((0, 0.94, 0), (0.145, 0.19, 0.012), 0.010), boudin((0, 0.70, 0), (0, 0.78, 0), 0.030)), 0.012, 400),
+          ("miche", "d98a3c", garder(oeuf((0, 0.95, 0.045), (0.115, 0.135, 0.070)), lambda q: -q[:, 2]), 0.012, 500), ("croute", "f6dca6", garder(gonfler(oeuf((0, 0.95, 0.045), (0.115, 0.135, 0.070)), 0.004), lambda q: np.maximum(np.min([np.abs(q[:, 0] + q[:, 1] - 0.95 - k) for k in (-0.09, 0.0, 0.09)], 0) - 0.010, 0.05 - q[:, 2])), 0.008, 260))
+    objet("cle", ("fer", "e0b04a", unir(boudin((0, 0.0, 0), (0, 0.24, 0), 0.016), symetrique(anneau((0.052, 0.30, 0), 0.046, 0.015, rot(90, 0, 0)))), 0.008, 500, dict(matiere="metal")))
+    objet("battoir", ("bois", "c98a52", fondre(0.02, boite((0, 0.28, 0), (0.075, 0.135, 0.020), 0.015), boudin((0, -0.08, 0), (0, 0.16, 0), 0.022)), 0.010, 400))
+    objet("craie", ("craie", "fffaf0", boudin((0, 0.0, 0), (0, 0.12, 0), 0.020, 0.017), 0.007, 200))
     objet("ciseaux", ("lames", "dfe4f0", unir(boudin((-0.02, 0.08, 0), (0.035, 0.30, 0), 0.014, 0.008), boudin((0.02, 0.08, 0), (-0.035, 0.30, 0), 0.014, 0.008)), 0.008, 260, dict(matiere="metal")),
           ("anneaux", "f2553d", symetrique(anneau((0.045, 0.03, 0), 0.036, 0.012, rot(90, 0, 0))), 0.008, 300))
 
