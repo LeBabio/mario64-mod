@@ -76,11 +76,11 @@ vec3 eclaire(vec3 a, vec3 pm, out vec3 lueur_) {
 	un_feu(feu4, pm, l, bord); un_feu(feu5, pm, l, bord); un_feu(feu6, pm, l, bord); un_feu(feu7, pm, l, bord);
 	float q = max(l.r, max(l.g, l.b));
 	if (feux.x > 1.5) {                                    // la nuit : on ne voit que ce qui est éclairé
-		vec3 c = vec3(0.16, 0.14, 0.20) * q + l * 0.86;
+		vec3 c = vec3(0.27, 0.25, 0.32) * q + l * 0.70;
 		lueur_ = a * c * 0.92 + bord * q * 0.10;
 		return a * mix(vec3(0.16, 0.17, 0.34), vec3(0.30), q);
 	}
-	float f = feux.x > 0.75 ? 0.46 : 0.20;
+	float f = feux.x > 0.75 ? 0.30 : 0.20;
 	vec3 c = mix(vec3(1.0 - f), vec3(1.0), l);
 	a *= mix(vec3(1.0), c, q);
 	return mix(a, a * mix(vec3(0.72), vec3(1.06), l), bord * q * 0.7);

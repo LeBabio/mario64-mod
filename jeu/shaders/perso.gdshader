@@ -42,10 +42,16 @@ void fragment() {
 	crayon = 1.0 - s.x;
 	vec3 a = mix(au_crayon(c, 0.0), c, s.x);
 	if (abs(vivant) < 0.5) a = couche_teinte(a, pm);
+	vec3 feu_ = vec3(0.0);
+	if (feux.x > 1.5) {                  // l'essai de la nuit : les choses attendent qu'on les éclaire ; Ocre et les siens gardent un peu de couleur
+		vec3 e = eclaire(a, pm, feu_);
+		a = mix(e, a, vivant > 0.5 ? 0.62 : 0.0);
+		feu_ *= vivant > 0.5 ? 0.30 : 1.0;
+	}
 	ALBEDO = mix(a, vec3(1.0), clignote);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	float haut = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.6 + 0.5, 0.0, 1.0);
-	EMISSION = a * lueur * s.x + mix(a, vec3(1.0), 0.35) * fr * haut * 0.24 * s.x;
+	EMISSION = feu_ + a * lueur * s.x + mix(a, vec3(1.0), 0.35) * fr * haut * 0.24 * s.x;
 	ROUGHNESS = 1.0;
 }
 void light() {

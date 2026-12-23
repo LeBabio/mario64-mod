@@ -171,6 +171,9 @@ func charger(n: String, par := "") -> void:
 		couches = Couches.new()
 		couches.monde = self
 		lieu.add_child(couches)
+	else:                                             # un lieu tout en blanc (3) ou tout au crayon (1) : le dernier tableau
+		var asp := float(infos.get("aspect", 0))
+		RenderingServer.global_shader_parameter_set("couche", Vector4(asp, asp, 9999.0, 1.0) if asp > 0.0 else Vector4.ZERO)
 	lumiere = null
 	if Eclairage.utile(infos):
 		lumiere = Eclairage.new()
@@ -537,6 +540,10 @@ func _jour() -> Array:
 				1: return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]
 				3: return [Color(1.0, 0.98, 0.94), 0.36, Color(0.84, 0.87, 1.0), 0.56, Color(0.80, 0.84, 0.93), 0.0]
 			return [Color(1.0, 0.78, 0.50), 0.44, Color(0.96, 0.82, 0.84), 0.58, Color(0.97, 0.76, 0.52), 0.0]
+		"blanc": return [Color(1.0, 0.98, 0.94), 0.36, Color(0.84, 0.87, 1.0), 0.56, Color(0.86, 0.885, 0.95), 0.0]
+		"crayon": return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]
+		"noir": return [Color(0.62, 0.68, 1.0), 0.16, Color(0.52, 0.56, 0.95), 0.62, Color(0.05, 0.05, 0.14), 1.0]      # l'essai de la nuit
+		"cire": return [Color(1.0, 0.95, 0.84), 0.30, Color(0.95, 0.94, 1.0), 0.72, Color(0.97, 0.94, 0.86), 0.0]      # la première page
 		"reve": return [Color(0.88, 0.84, 1.0), 0.32, Color(0.74, 0.68, 1.0), 0.72, Color(0.42, 0.34, 0.72), 1.0]
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
@@ -554,7 +561,7 @@ func heure(q: String) -> void:
 	env.background_mode = Environment.BG_COLOR if infos.get("poupee", false) else Environment.BG_SKY      # (une maison ouverte : dessinée sur une page)
 	env.background_color = Color("efe4cb") if Jeu.pigment("jaune") else Color("e9e7e2")
 	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
-	env.fog_depth_end = 420.0 if couches == null else 210.0
+	env.fog_depth_end = 420.0 if couches == null and not infos.has("aspect") else 210.0
 	_lumiere([Color(0.62, 0.72, 1.0), 0.24, Color(0.46, 0.52, 0.92), 0.52, Color(0.10, 0.12, 0.28), 1.0] if q == "nuit" else _jour())
 
 func jour_doux(d: float) -> void:

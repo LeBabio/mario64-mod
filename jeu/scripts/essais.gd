@@ -4391,6 +4391,194 @@ func g_lumiere() -> void:                                  # le dernier tableau,
 	monde.aller("jardin"); await images(60); await scene_finie()
 	verifie("les trois rayons ouvrent la toile", Jeu.fait("toile_ouverte"))
 
+# --- le dernier tableau : d'un vitrail à l'autre, en changeant de verre pendant le saut
+func verre_a(c: int) -> void:                              # prendre ce verre, debout
+	for i in 3:
+		if monde.lumiere.verre == c: break
+		await tape("gratter", 2); await images(3)
+func saute_verre(ou: Callable, c: int, tenir := 40, course := true, quand := Callable()) -> bool:
+	if course:
+		for k in 200:
+			var b: Vector3 = ou.call()
+			var u := Vector3(b.x - h.global_position.x, 0, b.z - h.global_position.z)
+			vers(b)
+			var q: Vector3 = h.global_position + u.normalized() * 0.6
+			if h._rayon(q + Vector3.UP * 0.5, q - Vector3.UP * 0.7).is_empty() or u.length() < 3.0: break
+			await images(1)
+	vers(ou.call()); Input.action_press("saut")
+	for i in 150:
+		var p: Vector3 = ou.call()
+		var f := p - h.global_position - h.velocity * 0.22
+		f.y = 0
+		va((f * 1.2).limit_length(1.0))
+		await images(1)
+		if i == tenir: Input.action_release("saut")
+		if c > 0 and monde.lumiere.verre != c and i > 5 and i % 5 == 0 and (not quand.is_valid() or quand.call()): Input.action_press("parler")
+		elif i % 5 == 2: Input.action_release("parler")
+		if i > 8 and h.etat in [Heros.E.SOL, Heros.E.CORNICHE]: break
+	Input.action_release("saut"); Input.action_release("parler")
+	if h.etat == Heros.E.CORNICHE: va(Vector3.ZERO); await images(12); await tape("saut"); await images(35)
+	va(Vector3.ZERO); await images(10)
+	var p2: Vector3 = ou.call()
+	return absf(h.global_position.y - p2.y) < 0.4 and Vector2(p2.x - h.global_position.x, p2.z - h.global_position.z).length() < (2.3 if c > 0 else 8.0)
+func vitrail_en(p: Vector3) -> Node3D:
+	var m: Node3D = null
+	for x in get_tree().get_nodes_in_group("vitraux"): if m == null or x._a.distance_to(p) < m._a.distance_to(p): m = x
+	return m
+func suit_verres(nom: String, de := 0, lampes := 0) -> bool:            # le chemin « nom » : [x, y, z, la couleur qu'il faut tenir]
+	var l: Array = chemin_brut(nom)
+	for i in range(de, l.size()):
+		var b := Vector3(l[i][0], l[i][1], l[i][2]); var c := int(l[i][3]) & ~lampes if l[i].size() > 3 else 0
+		if c > 0 and (i == 0 or l[i - 1].size() < 4): await verre_a(c)
+		var ok_ := false
+		for essai in 2:
+			ok_ = await saute_verre(func(): return b, c)
+			if ok_: break
+			if i > 0 and l[i - 1].size() < 4 or i == 0: await images(30); continue
+			break
+		if not ok_: print("   ", nom, " ", i, " : ", h.global_position, " ", b); return false
+	return true
+func chemin_brut(n: String) -> Array: return monde.infos["chemins"][n]
+
+func g_dernier() -> void:                                  # le grand essai, du début à la toile de la nuit
+	await lieu("dernier", "fin/verre_rouge,verre_vert,verre_bleu"); sans_ennemis(); await scene_finie()
+	verifie("dedans, la lumière est blanche sur blanc", monde.lumiere != null and monde.lumiere.mode == 1.0)
+	await pose(Vector3(0, 0.3, 54.0), PI); await verre_a(4)
+	var r0 := vitrail_en(Vector3(0, 0.2, 47.2))
+	verifie("dans le bleu, la pierre rouge n'est pas là", r0.collision_layer == 0)
+	await verre_a(1); await images(3); verifie("dans le rouge, elle porte", r0.collision_layer == 1)
+	verifie("trois pierres rouges", await suit_verres("rouge"), h.global_position)
+	verifie("la deuxième place", await saute_vers(Vector3(0, 2.0, 32.0)), h.global_position)
+	await pose(Vector3(1.5, 2.3, 26.6), PI / 2); await verre_a(1)
+	verifie("rouge, vert, bleu : un verre par saut", await suit_verres("tour"), h.global_position)
+	await pose(Vector3(31, 8.3, 0.0), PI); await verre_a(1); await cours(Vector3(31, 8, -9), 90, 0.5)
+	verifie("la porte rouge est un mur dans le rouge", h.global_position.z > -5.6, h.global_position)
+	await verre_a(4); await cours(Vector3(31, 8, -9), 90, 0.5); va(Vector3.ZERO)
+	verifie("dans le bleu, on la traverse", h.global_position.z < -8.0, h.global_position)
+	await verre_a(2); await cours(Vector3(31, 8, -13), 120, 0.5); va(Vector3.ZERO)
+	verifie("et la bleue dans le vert", h.global_position.z < -12.0, h.global_position)
+	verifie("la pierre verte devant la porte verte", await saute_verre(func(): return Vector3(31, 8, -17.5), 2), h.global_position)
+	await pose(Vector3(31, 8.3, -17.5), PI); await verre_a(2); await images(4)
+	verifie("on saute, on change : la porte verte n'est plus là", await saute_verre(func(): return Vector3(31, 8, -23.6), 4, 40, false) and h.global_position.z < -21.4, h.global_position)
+	await verre_a(1); await cours(Vector3(31, 8, -29.6), 120, 0.5); va(Vector3.ZERO)
+	verifie("deux dalles, et le bout de la galerie", await suit_verres("galerie2", 1), h.global_position)
+	await pose(Vector3(27.0, 8.3, -45.5), -PI / 2); verifie("vers la cage", await saute_vers(Vector3(21.4, 8.4, -45.5)), h.global_position)
+	await verre_a(2); await saute_verre(func(): return Vector3(14.0, 8.4, -45.5), 4, 40, true, func(): return h.global_position.x < 15.2); await cours(Vector3(12.8, 8, -45.5), 60, 0.4); va(Vector3.ZERO); await images(60); await scene_finie()
+	verifie("l'éclat de la cage de verre bleu", Jeu.a("eclats", "dernier", 0), h.global_position)
+
+func g_dernier2() -> void:
+	await lieu("dernier", "fin/verre_rouge,verre_vert,verre_bleu"); sans_ennemis(); await scene_finie()
+	await pose(Vector3(31, 8.3, -49.0), PI); verifie("le grand escalier", await suit_chemin([Vector3(31, 0, -54), Vector3(31, 0, -61.6)]) and h.global_position.y > 12.0, h.global_position)
+	var a := vitrail_en(Vector3(24.6, 12.3, -61.6)); var b := vitrail_en(Vector3(15.8, 12.4, -61.6))
+	await pose(Vector3(30.6, 12.6, -61.6), -PI / 2); await verre_a(2)
+	for f in 700:
+		if a.position.x < 22.0 and a.position.x > 21.0: break
+		await images(1)
+	for f in 700:
+		if a.position.x > 23.6: break
+		await images(1)
+	verifie("la pierre qui avance", await saute_verre(func(): return a.position + Vector3.UP * 0.16, 2, 40, true), h.global_position)
+	for f in 700:
+		if absf(a.position.x - b.position.x) < 5.2 and b.position.y < h.global_position.y + 0.4 and b.position.y > h.global_position.y - 1.5: break
+		await images(1)
+	verifie("la pierre qui monte", await saute_verre(func(): return b.position + Vector3.UP * 0.16, 4, 40, false), h.global_position)
+	for f in 700:
+		if h.global_position.y > 16.2: break
+		await images(1)
+	verifie("la petite place", await saute_vers(Vector3(11.5, 17.0, -61.6)), h.global_position)
+	# le puits : un verre par rebond
+	var haut := false
+	for essai in 3:
+		await pose(Vector3(-1.2, 17.3, -61.6), PI / 2); await verre_a(1); va(Vector3.RIGHT); await images(3); await tape("saut", 14)
+		var sens := 1.0
+		for f in 500:
+			va(Vector3(sens, 0, 0))
+			if h.global_position.y > 34.8: vers(Vector3(-6.8, 0, -61.6))
+			if h._mur_t > 0.10 and h.vy < 9.0 and h._mur_n.x * sens < 0 and h.global_position.y < 34.9:
+				Input.action_press("saut"); await images(1); Input.action_release("saut"); sens = -sens
+				await images(4); await tape("parler", 2)
+			await images(1)
+			if h.etat == Heros.E.CORNICHE: va(Vector3.ZERO); await images(12); await tape("saut"); await images(30); break
+			if h.etat == Heros.E.SOL and f > 40: break
+		va(Vector3.ZERO); await images(20)
+		if h.global_position.y > 34.0: haut = true; break
+		print("   le puits : ", h.global_position)
+	verifie("le puits de verre, de vitre en vitre", haut, h.global_position)
+	await cours(Vector3(-6.8, 0, -61.6), 60, 0.4); va(Vector3.ZERO); await images(20); await scene_finie()
+	verifie("l'éclat du puits", Jeu.a("eclats", "dernier", 1), h.global_position)
+	await pose(Vector3(9, 17.3, -64.5), PI); verifie("jusqu'au temple", await suit_chemin([Vector3(9, 0, -70), Vector3(9, 0, -75.5), Vector3(9, 0, -82.0)]), h.global_position)
+	await pose(Vector3(-4.8, 2.3, 28.4), -PI / 2); await verre_a(4)
+	verifie("la place oubliée, à l'envers des verres", await suit_verres("oubliee"), h.global_position)
+	await saute_vers(Vector3(-39.0, 8.9, 31.6)); await tape("saut", 14); await images(80); await scene_finie()
+	verifie("l'éclat de la place oubliée", Jeu.a("eclats", "dernier", 2), h.global_position)
+	await pose(Vector3(9, 21.2, -82.4), PI); await cours(Vector3(9, 21, -87), 120, 0.3); va(Vector3.ZERO); await images(200)
+	verifie("la toile mène à l'essai de la nuit", monde.nom == "dernier_nuit", monde.nom)
+
+func lampe_a(id: int, c: int) -> void:                     # aller à une lampe, et lui laisser cette lumière
+	for x in get_tree().get_nodes_in_group("lampes"):
+		if int(x.o["id"]) != id: continue
+		await pose(x.global_position + Vector3(1.5, 0.3, 0), -PI / 2); await images(6)
+		if x.couleur != c: await verre_a(c); await tape("coup", 3); await images(30)
+		verifie("la lampe %d est %s" % [id, Eclairage.NOMS[c]], x.couleur == c, x.couleur)
+
+func g_dernier_nuit() -> void:                             # l'essai de la nuit : le jaune, le turquoise, le rose
+	await lieu("dernier_nuit", "fin/verre_rouge,verre_vert,verre_bleu"); sans_ennemis(); await scene_finie()
+	verifie("c'est la nuit", monde.lumiere != null and monde.lumiere.mode == 2.0)
+	await lampe_a(2, 1); var j := vitrail_en(Vector3(-13.8, 0.5, 0))
+	await verre_a(1); await images(4); verifie("rouge et rouge : pas de jaune", j.collision_layer == 0)
+	await verre_a(2); await images(4); verifie("rouge et vert : du jaune", j.collision_layer == 1)
+	await pose(Vector3(-8.0, 0.3, 0), -PI / 2); verifie("le chemin jaune", await suit_verres("jaune", 0, 1), h.global_position)
+	await lampe_a(3, 2); await pose(Vector3(-31.6, 3.3, -2.0), PI)
+	verifie("turquoise, jaune, turquoise, jaune", await suit_verres("deux", 0, 2), h.global_position)
+	await cours(Vector3(-31.6, 7, -31.8), 90, 0.4); await tape("saut", 14); await images(60); await scene_finie()
+	verifie("l'éclat du jaune et du turquoise", Jeu.a("eclats", "dernier_nuit", 0), h.global_position)
+	# les pierres roses s'en vont, la lampe reste
+	await lampe_a(4, 1); var a := vitrail_en(Vector3(13.8, 0.44, 0)); var b := vitrail_en(Vector3(24.2, 1.24, -3.4))
+	await pose(Vector3(7.0, 0.3, 0), PI / 2); await verre_a(4)
+	for f in 900:
+		if a.position.x < 14.0: break
+		await images(1)
+	verifie("la première pierre rose", await saute_verre(func(): return a.position + Vector3.UP * 0.16, 4), h.global_position)
+	for f in 900:
+		if a.position.x > 18.6 and absf(b.position.z) < 2.0: break
+		await images(1)
+	verifie("la deuxième, avant que la première s'éteigne", await saute_verre(func(): return b.position + Vector3.UP * 0.16, 4, 40, false), h.global_position)
+	for f in 900:
+		if absf(b.position.z) < 1.0: break
+		await images(1)
+	verifie("l'île de l'est", await saute_verre(func(): return Vector3(30.0, 2.2, 0), 0), h.global_position)
+	var c := vitrail_en(Vector3(33.4, 2.84, -8.4)); var d := vitrail_en(Vector3(37.8, 8.64, -8.4))
+	await pose(Vector3(33.4, 2.5, -3.6), PI); await verre_a(4)
+	for f in 900:
+		if c.position.y < 3.2: break
+		await images(1)
+	verifie("le premier monte-charge", await saute_verre(func(): return c.position + Vector3.UP * 0.16, 4), h.global_position)
+	for f in 900:
+		if c.position.y > 6.6 and d.position.y < c.position.y + 1.4: break
+		await images(1)
+	verifie("le deuxième", await saute_verre(func(): return d.position + Vector3.UP * 0.16, 4, 40, false), h.global_position)
+	for f in 900:
+		if d.position.y > 13.2: break
+		await images(1)
+	await saute_verre(func(): return Vector3(38.6, 14.4, -13.4), 0); await cours(Vector3(38.6, 14, -13.8), 60, 0.4); va(Vector3.ZERO); await images(60); await scene_finie()
+	verifie("l'éclat des pierres roses", Jeu.a("eclats", "dernier_nuit", 1), h.global_position)
+
+func g_dernier_nuit2() -> void:                            # le blanc, les trois lampes, la dernière place
+	await lieu("dernier_nuit", "fin/verre_rouge,verre_vert,verre_bleu"); sans_ennemis(); await scene_finie()
+	await lampe_a(6, 1); await lampe_a(7, 2)
+	await pose(Vector3(0, 0.3, -7.0), PI); verifie("rouge, vert et bleu : du blanc", await suit_verres("blanc", 0, 3), h.global_position)
+	await lampe_a(8, 1); await pose(Vector3(-4.0, 3.7, -34.0), -PI / 2)
+	verifie("une lampe rouge pour le jaune et le rose", await suit_verres("trois1", 0, 1), h.global_position)
+	await lampe_a(9, 2); await pose(Vector3(-18.6, 5.7, -39.6), PI)
+	verifie("une verte pour le turquoise et le jaune", await suit_verres("trois2", 0, 2), h.global_position)
+	await lampe_a(10, 4); await pose(Vector3(-30.6, 7.7, -49.6), PI)
+	verifie("une bleue pour le rose et le turquoise", await suit_verres("trois3", 0, 4), h.global_position)
+	await cours(Vector3(-44.0, 9, -61.6), 90, 0.4); await tape("saut", 14); await images(60); await scene_finie()
+	verifie("l'éclat des trois lampes", Jeu.a("eclats", "dernier_nuit", 2), h.global_position)
+	await pose(Vector3(0, 3.7, -36.0), PI); verifie("la lampe verte qui ne change pas", await suit_verres("verte", 0, 2), h.global_position)
+	await pose(Vector3(0, 6.3, -62.0), PI); await cours(Vector3(0, 6, -66), 120, 0.3); va(Vector3.ZERO); await images(200)
+	verifie("la toile mène à l'essai au crayon", monde.nom == "dernier_crayon", monde.nom)
+
 func g_sepia3() -> void:                                   # gratter partout : jamais coincé, jamais dans un mur, jamais sous le monde
 	await lieu("sepia", "sepia/tilleul,horloge,vu_bosse,couche_1,couche_2,couche_3"); await images(20); await scene_finie(); sans_ennemis()
 	var g := RandomNumberGenerator.new(); g.seed = 7

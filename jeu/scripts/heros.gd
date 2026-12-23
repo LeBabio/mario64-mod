@@ -484,7 +484,9 @@ func _monter_marche(dt: float) -> void:
 			global_position.y += h
 			return
 
-func _sol_large() -> bool:
+func _sol_large() -> bool:                              # (un vitrail peut s'éteindre : on ne revient jamais dessus après une chute)
+	var sous := _rayon(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 0.8)
+	if not sous.is_empty() and sous["collider"] is Node and sous["collider"].is_in_group("vitraux"): return false
 	for a in 4:
 		var p := global_position + Vector3(cos(a * PI / 2), 0, sin(a * PI / 2)) * 0.9 + Vector3.UP * 0.5
 		if _rayon(p, p + Vector3.DOWN * 1.6).is_empty(): return false
