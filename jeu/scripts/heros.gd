@@ -718,10 +718,10 @@ func _toile() -> bool:
 	if _tenu("bas") or not is_on_floor(): return false
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i).get_collider()
-		if c == null or not c.has_meta("rebond"): continue
+		if c == null or not c.has_meta("rebond") or get_slide_collision(i).get_normal().y < 0.5: continue
 		var dehors: Vector3 = c.global_basis.z                 # un peu vers la rue, pour passer la gouttière
 		rebondir(float(c.get_meta("rebond")) * (1.12 if _tenu("saut") else 1.0), "toile")
-		vh = vh - dehors * vh.dot(dehors) + dehors * maxf(2.6, vh.dot(dehors))
+		if not c.has_meta("droit"): vh = vh - dehors * vh.dot(dehors) + dehors * maxf(2.6, vh.dot(dehors))
 		Jeu.son("boing", 1.0, 0.7)
 		return true
 	return false

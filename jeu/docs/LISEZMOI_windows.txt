@@ -1,0 +1,59 @@
+LE MONDE SANS COULEURS
+
+Double-clique sur LeMondeSansCouleurs.exe. Rien a installer.
+Windows peut afficher "Windows a protege votre ordinateur", car le jeu n'est pas signe :
+clique sur "Informations complementaires", puis "Executer quand meme".
+
+MANETTE (style Xbox)
+  stick gauche   courir                    stick droit    camera (clic : voir par les yeux d'Ocre)
+  A              sauter                    X ou B         pinceau (en courant : plongeon)
+  LB ou LT       s'accroupir, attaque au sol en l'air
+  RT (tenir)     peindre                   croix G / D    changer de couleur
+  Y              parler, entrer, ou un conseil de Plume
+  RB             camera derriere           Start / Select pause / carnet
+
+CLAVIER ET SOURIS
+  ZQSD courir, souris camera, V voir par ses yeux, Espace sauter, clic gauche pinceau, Maj s'accroupir,
+  E parler ou entrer, R camera derriere, clic droit ou K (tenir) peindre, C ou X changer de couleur,
+  Echap pause, F1 carnet.
+
+POUR ESSAYER LE JEU VITE : L'ATELIER
+  F2, ou menu pause puis "Atelier (developpeur)" :
+  - Lieux : aller partout.          - Histoire : partir de n'importe quel moment du jeu (remplace la partie en cours).
+  - Donner : couleurs, gouttes, eclats, croquis.
+  - Pouvoirs : voler, ne rien craindre, peinture sans fin, sauts en l'air, vitesse du jeu, collisions visibles.
+  - Aller voir : le prochain eclat, croquis, habitant, objet perdu...
+  Raccourcis : F3 voler, F4 prochain eclat, F5 infos a l'ecran.
+  Conseil : garde ta vraie partie dans un emplacement, et essaie l'atelier dans un autre (il y en a trois).
+
+LA PEINTURE
+- Tes points de vie et ta peinture sont separes.
+- Au debut, tout est gris : les gouttes grises ne donnent que des forces, et on ne peut pas peindre.
+- Chaque pigment retrouve donne un pot : jaune, bleu, rouge. Les gouttes de sa couleur le remplissent.
+- Le vert se fait avec le jaune et le bleu, l'orange avec le jaune et le rouge, le violet avec le bleu et le rouge.
+- Ce que tu peins reste peint, meme quand tu reviens plus tard.
+- L'eau sans bleu n'est que du papier : on marche dessus. Avec le bleu, c'est de la vraie eau, et on nage.
+
+LES GESTES : ils sont tous dans le carnet, avec leurs touches, a mesure que tu les apprends.
+
+CE QUE LES ECLATS FONT
+- Chaque eclat remet quelque chose en marche dans son lieu : un pont se leve, un courant d'air souffle, un monte-sacs repart...
+
+LA LOUPE ET LES TABLEAUX CACHES (nouveau)
+- Safran, devant la Galerie, prete sa loupe. V (clic du stick droit) : ce qui est cache brille. R (RB) : viser.
+- Vise longtemps une toile blanche : son dessin revient, et on peut plonger dedans.
+- Le premier : dans le jardin, plus loin que le dernier ilot (il faut le grand elan). Son cadeau : l'avion de papier.
+  En l'air, clic gauche (X) pour plonger, et garde le bouton : tu voles. Lache : tu retombes.
+- Pour y aller tout de suite : F2, Lieux, "Les Iles du Ciel".
+
+LES HABITANTS : sans leur couleur, ce sont des dessins plats. Quand elle revient, approche-toi : ils se reveillent.
+Plusieurs ont perdu quelque chose, et tiennent leurs promesses.
+
+SI TU ES PERDU
+- Y (ou E) sans personne devant toi : Plume, l'oiseau de papier, te dit quoi faire.
+- L'objectif en cours est ecrit dans le menu pause.
+
+SI LE JEU RAME
+- Reglages : "Dessin : leger", ou "Finesse de l'image" plus bas.
+
+La partie se sauvegarde toute seule. Une ancienne partie devient la partie 1.

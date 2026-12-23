@@ -304,6 +304,9 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		for s in d["surfaces"]: if not s["detail"] and int(s["nt"]) > nt: nt = int(s["nt"]); gros = s["tex"]
 		c.set_meta("matiere", "sol" if gros.begins_with("sol") else gros)
 		if d.has("facade"): c.set_meta("facade", int(d["facade"]))
+		if d.has("rebond"):                                # (une gomme, au bout d'un crayon)
+			c.set_meta("rebond", float(d["rebond"]))
+			c.set_meta("droit", true)
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
 func _poser(o: Dictionary) -> Node3D:

@@ -10,6 +10,6 @@ python3 outils/maisons.py
 python3 outils/croquis.py
 python3 outils/vallee.py
 python3 outils/iles.py
-for l in collines mine fete coulisses reve; do python3 outils/$l.py; done
+for l in grandpays collines mine fete coulisses reve livre; do python3 outils/$l.py; done
 "$1" --headless --path . --import > /dev/null
 "$1" --headless --path . -s outils/lods.gd

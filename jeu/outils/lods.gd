@@ -24,7 +24,10 @@ func ecrire(chemin: String, d: Array) -> void:
 	print(chemin.get_file(), " : ", d.size(), " maillages")
 
 func _init() -> void:
-	for n in ["bourg", "galerie", "clocher", "jardin", "vallee", "collines", "mine", "fete", "coulisses", "reve", "livre", "maison_boulangerie", "maison_enfants", "maison_pecheur", "maison_tailleur", "maison_biblio", "maison_envers"].filter(func(x): return FileAccess.file_exists("res://assets/niveaux/%s.bin" % x) and (OS.get_cmdline_user_args().is_empty() or OS.get_cmdline_user_args().has(x))):
+	var demande := OS.get_cmdline_user_args()
+	for f in DirAccess.get_files_at("res://assets/niveaux"):
+		var n := f.get_basename()
+		if not f.ends_with(".bin") or n.ends_with("_lods") or not (demande.is_empty() or demande.has(n)): continue
 		var infos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
 		var o := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % n).decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
 		var l := []
