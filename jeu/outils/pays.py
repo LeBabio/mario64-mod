@@ -188,8 +188,10 @@ def ilot(r=3.0, graine=0, h=None):
     a, b = g.uniform(0, 6, 2)
     h = h or 1.6 + r * 1.1
     on = lambda p: 0.06 * r * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 3 + a) + 0.04 * r * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 5 + b)
-    dessus = lambda p: smax(tour([(-0.75, r * 0.93), (-0.45, r + 0.05), (-0.12, r + 0.02), (0.0, r - 0.12)])(p) + on(p), p[:, 1], 0.06)
-    roc = lambda p: tour([(-h, 0.1), (-h * 0.72, r * 0.26), (-h * 0.42, r * 0.58), (-h * 0.2, r * 0.84), (-0.45, r * 0.95)])(p) + on(p) + 0.05 * r * np.sin(p[:, 0] * 2.1 + p[:, 1]) * np.sin(p[:, 2] * 2.3 - p[:, 1] * 1.4)
+    def ec(p):                                               # le contour ondule ; le dessus, lui, reste bien plat jusqu'au milieu
+        return p / np.stack([1 - on(p) / r, np.ones(len(p)), 1 - on(p) / r], 1)
+    dessus = lambda p: smax(tour([(-0.75, r * 0.93), (-0.45, r + 0.05), (-0.12, r + 0.02), (0.0, r - 0.12)])(ec(p)), p[:, 1], 0.06)
+    roc = lambda p: tour([(-h, 0.1), (-h * 0.72, r * 0.26), (-h * 0.42, r * 0.58), (-h * 0.2, r * 0.84), (-0.45, r * 0.95)])(ec(p)) + 0.05 * r * np.sin(p[:, 0] * 2.1 + p[:, 1]) * np.sin(p[:, 2] * 2.3 - p[:, 1] * 1.4)
     e = r * 1.2 + 0.2
     pas = max(0.12, r * 0.05)
     A = solide("uni", "8fc24e", dessus, (-e, -1.1, -e), (e, 0.2, e), pas, 1000)

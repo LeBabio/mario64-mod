@@ -4579,6 +4579,68 @@ func g_dernier_nuit2() -> void:                            # le blanc, les trois
 	await pose(Vector3(0, 6.3, -62.0), PI); await cours(Vector3(0, 6, -66), 120, 0.3); va(Vector3.ZERO); await images(200)
 	verifie("la toile mène à l'essai au crayon", monde.nom == "dernier_crayon", monde.nom)
 
+func souffle(id: int) -> Node3D:                          # le braséro numéro « id » de ce lieu
+	for x in monde.lieu.get_children(): if x is ObjetsC.Brasero and int(x.o["id"]) == id: return x
+	return null
+func g_dernier_crayon() -> void:                           # l'essai au crayon : le chêne, le nid, le lierre, les crayons
+	await lieu("dernier_crayon", "fin/verre_rouge,verre_vert,verre_bleu"); sans_ennemis(); await scene_finie()
+	await pose(Vector3(1.5, 0.3, 27.0), PI); verifie("du Jardin au pied du chêne", await saute_vers(Vector3(1.0, -0.6, 20.4)), h.global_position)
+	var c := chemin("chene"); await pose(Vector3(c[0].x + 2.2, -0.3, c[0].z + 1.4), -PI / 2)
+	if await suit("le grand chêne", c): verifie("du chêne au rocher", await saute_bord(Vector3(0.6, 10.4, 5.4), 60), h.global_position)
+	var l: Node3D = get_tree().get_nodes_in_group("lierres")[0]
+	await grimpe(l, 8.6); await cours(Vector3(0, 19, -1.0), 60, 0.4); verifie("le lierre au crayon", h.global_position.y > 19.2, h.global_position)
+	var b := souffle(0); await allume(b); await plane_vers(b, eclat(0), 11.0); await cours(eclat(0), 40, 0.3); va(Vector3.ZERO); await images(60); await scene_finie()
+	verifie("l'éclat du nid, en planant à l'envers", Jeu.a("eclats", "dernier_crayon", 0), h.global_position)
+	# les grands crayons
+	await pose(Vector3(2.4, 19.6, -2.0), PI / 2); verifie("vers les crayons", await saute_vers(Vector3(7.6, 18.4, -1.6)), h.global_position)
+	var f: Node3D = null
+	for x in monde.lieu.get_children(): if x is ObjetsC.Bourgeon: f = x
+	await pose(f.global_position + Vector3(-1.4, 0.3, 0.0), PI / 2); h.couleur = "vert"; await tape("peindre", 4); await images(40); verifie("le bourgeon s'ouvre", f.vif)
+	var k := chemin("crayons"); vers(f.global_position); await tape("saut", 12)
+	for i in 200:
+		var u: Vector3 = (f.global_position if h.vy < 12.0 and h.global_position.y < f.global_position.y + 4.0 and i < 60 else k[0]) - h.global_position - h.velocity * 0.2
+		u.y = 0; va(u.limit_length(1.0)); await images(1)
+		if i > 60 and h.is_on_floor(): break
+	va(Vector3.ZERO); await images(10); verifie("sur le premier crayon", absf(h.global_position.y - k[0].y) < 0.4, h.global_position)
+	await verre_a(1); verifie("la dalle rouge", await saute_verre(func(): return k[1], 1), h.global_position); verifie("le deuxième crayon", await saute_vers(k[2]), h.global_position)
+	var m := vitrail_en(k[3]); await verre_a(4)
+	for i in 600:
+		if m.position.y < k[3].y + 0.3: break
+		await images(1)
+	verifie("la dalle bleue qui monte", await saute_verre(func(): return m.position + Vector3.UP * 0.16, 4), h.global_position)
+	for i in 600:
+		if m.position.y > k[3].y + 0.6: break
+		await images(1)
+	verifie("le dernier crayon", await saute_vers(k[4]), h.global_position); await tape("saut", 14); await images(60); await scene_finie()
+	verifie("l'éclat au bout des crayons", Jeu.a("eclats", "dernier_crayon", 1), h.global_position)
+
+func g_dernier_crayon2() -> void:                          # la montgolfière, les ombres, la tour, la lune, le bourg
+	await lieu("dernier_crayon", "fin/verre_rouge,verre_vert,verre_bleu"); sans_ennemis(); await scene_finie()
+	var b := souffle(0); await allume(b); await plane_vers(b, Vector3(-13.6, 25.2, -11.4), 12.0)
+	verifie("la montgolfière au crayon", h.global_position.distance_to(Vector3(-13.6, 25.2, -11.4)) < 2.4, h.global_position)
+	await pose(Vector3(-13.6, 25.5, -11.4), PI); h.couleur = "violet"; await images(20); var o: Array = chemin_brut("ombres"); var bon := true
+	for i in o.size():
+		var q := Vector3(o[i][0], o[i][1], o[i][2]); var v := int(o[i][3]) if o[i].size() > 3 else 0
+		bon = bon and await saute_verre(func(): return q, v)
+		if not bon: print("   ombres ", i, h.global_position, q); break
+	verifie("les ombres et les verres", bon, h.global_position)
+	verifie("au pied de la tour qui penche", await saute_verre(func(): return Vector3(-1.4, 29.4, -30.6), 0), h.global_position)
+	var t: Array = chemin_brut("tour"); await pose(Vector3(t[0][0] + 0.2, 29.7, t[0][2] + 3.6), PI); bon = true
+	for i in t.size():
+		var q := Vector3(t[i][0], t[i][1], t[i][2]); var v := int(t[i][3]) if t[i].size() > 3 else 0
+		bon = bon and await saute_verre(func(): return q, v)
+		if not bon: print("   tour ", i, h.global_position, q); break
+	verifie("la tour, une marche de bois, une marche de verre", bon, h.global_position)
+	await pose(Vector3(8.0, 46.3, -34.0), -PI / 2); await cours(Vector3(6.6, 46, -34), 40, 0.4); await verre_a(2); await tape("coup", 3); await images(30)
+	var la: Node3D = get_tree().get_nodes_in_group("lampes")[0]; verifie("la lampe, en vert", la.couleur == 2, la.couleur)
+	await pose(Vector3(8.2, 46.3, -34.2), PI / 2); verifie("jaune, turquoise, jaune, et le bourg", await suit_verres("bourg", 0, 2), h.global_position)
+	# la lune, depuis le pied de la tour
+	await pose(Vector3(-3.2, 29.7, -36.6), -PI / 2); verifie("vers le braséro de la lune", await saute_vers(Vector3(-7.2, 30.8, -39.4)), h.global_position)
+	b = souffle(1); await allume(b); await plane_vers(b, Vector3(-35.4, 40, -55.4), 20.0); await cours(eclat(2), 60, 0.3); va(Vector3.ZERO); await images(60); await scene_finie()
+	verifie("l'éclat de la lune", Jeu.a("eclats", "dernier_crayon", 2), h.global_position)
+	await pose(Vector3(36.1, 50.3, -38.4), PI); await cours(Vector3(36.1, 50, -44), 120, 0.3); va(Vector3.ZERO); await images(200)
+	verifie("la toile mène à la première page", monde.nom == "dernier_page", monde.nom)
+
 func g_sepia3() -> void:                                   # gratter partout : jamais coincé, jamais dans un mur, jamais sous le monde
 	await lieu("sepia", "sepia/tilleul,horloge,vu_bosse,couche_1,couche_2,couche_3"); await images(20); await scene_finie(); sans_ennemis()
 	var g := RandomNumberGenerator.new(); g.seed = 7

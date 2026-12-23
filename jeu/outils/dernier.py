@@ -294,6 +294,35 @@ def dernier():
                   vues=dict(arrivee=[[-22.0, 26.0, 82.0], [16.0, 8.0, 0.0], [5.0, 3.4, 70.5], [0.0, 2.2, 40.0]])))
 
 
+def nid(r=1.75):
+    """Un nid de brindilles, et trois oeufs. Quelqu'un doit revenir."""
+    g = np.random.default_rng(8)
+    br = []
+    for k in range(20):
+        a0, q, y, l = g.uniform(0, 6.283), r * g.uniform(0.84, 1.06), g.uniform(-0.16, 0.40), g.uniform(1.0, 1.9)
+        br.append(chemin([(q * (1 + 0.03 * j) * math.sin(a0 + l * j / 4), y + 0.05 * math.sin(j * 2.1 + k), q * (1 + 0.03 * j) * math.cos(a0 + l * j / 4)) for j in range(5)], [0.07, 0.08, 0.08, 0.07, 0.04]))
+    e = r * 1.35
+    bol = lambda p: smax(tour([(-0.55, 0.3), (-0.35, r * 0.80), (0.0, r * 1.0), (0.36, r * 1.04), (0.42, r * 0.98)])(p) * 0.9, -tour([(0.06, 0.1), (0.10, r * 0.70), (0.30, r * 0.84), (0.60, r * 0.92)])(p), 0.05)
+    P = [P_("bois", "a9793f", unir(*br), (-e, -0.5, -e), (e, 0.8, e), 0.07, 3400), P_("bois", "8a6236", bol, (-e, -0.7, -e), (e, 0.6, e), 0.10, 900)]
+    for (x, z, a) in ((0.42, -0.62, 20), (0.80, -0.25, 70), (0.30, -0.10, -30)):
+        P.append(P_("uni", "f4ecd8", oeuf((x, 0.32, z), (0.22, 0.29, 0.22)), (x - 0.4, 0, z - 0.4), (x + 0.4, 0.8, z + 0.4), 0.05, 220))
+    return P, [maille(bol, (-e, -0.7, -e), (e, 0.6, e), 0.16, 420)]
+
+
+def mot(l=0.95, h=0.70):
+    """Une feuille piquée sur un bâton : Garance écrit dans la marge."""
+    f = lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - l / 2, np.abs(p[:, 1] - 1.05) - h / 2), np.abs(p[:, 2] - 0.06 - 0.05 * np.sin(p[:, 0] * 4.0)) - 0.022)
+    li = unir(*[chemin([(x, y + 0.012 * math.sin(x * 40 + y * 9), 0.092 + 0.05 * math.sin(x * 4.0)) for x in np.linspace(-l * 0.38, l * (0.36 if k < 3 else 0.05), 14)], [0.012] * 14) for k, y in enumerate((1.26, 1.13, 1.00, 0.87))])
+    return [P_("bois", "8a6236", boudin((0, -0.3, 0), (0, 1.35, 0), 0.05), (-0.1, -0.3, -0.1), (0.1, 1.45, 0.1), 0.05, 120), P_("crepi", "fffaf0", f, (-l, 0.6, -0.1), (l, 1.5, 0.2), 0.035, 500),
+            P_("uni", "4a4560", li, (-l / 2, 0.7, 0.0), (l / 2, 1.4, 0.2), 0.022, 700), P_("uni", "d8574a", boule((0, 1.34, 0.12), 0.05), (-0.1, 1.2, 0), (0.1, 1.5, 0.2), 0.03, 60)], []
+
+
+def ecrit(W, x, y, z, a, *texte):
+    """Un mot de Garance, et de quoi le lire."""
+    W.pose("mot", x, y, z, a)
+    W.ob("curieux", x, z, y=y + 0.6, texte=list(texte), portee=1.9)
+
+
 # ------------------------------------------------------------------------------------------------ 2. l'essai de la nuit
 def dernier_nuit():
     W = Essai("dernier_nuit")
@@ -387,6 +416,120 @@ def dernier_nuit():
     W.ecrire(dict(titre="L'Essai de la nuit", arrivee=[0, 0.4, 6.6], arrivees=dict(dernier_crayon=[0, 6.4, -61.6, 0]), rayon=330, rayon_eclat=24, musique="dernier", ambiance="noir", lumiere=2,
                   fond=-20, sans_vent=1, retour="dernier",
                   vues=dict(arrivee=[[20.0, 16.0, 24.0], [0.0, 2.0, -20.0], [4.4, 3.2, 12.0], [-1.0, 2.0, -10.0]])))
+
+
+# ------------------------------------------------------------------------------------------------ 3. l'essai au crayon : tout le voyage, empilé
+def dernier_crayon():
+    from pays import monte, points_plateaux
+    from sepia import MARCHES_TOUR, H_TOUR, R_TOUR, axe
+    W = Essai("dernier_crayon")
+    ob, pose, emp = W.ob, W.pose, W.emprunte
+    ch = W.chemins
+    def maison(x, y, z, a, k):
+        m = (dict(a=2.3, b=2.1, h=3.0, ht=2.8), dict(a=2.0, b=2.0, h=3.6, ht=3.0, toit="cone", chem=None), dict(a=2.5, b=2.1, h=3.2, ht=3.0), dict(a=2.2, b=2.0, h=4.6, ht=2.8, etages=2))[k]
+        emp("bati", "maison", x, y, z, a, graine=20 + k, **m)
+    # --- en bas, le Jardin
+    emp("pays", "ilot", 0, 0, 34, 15, r=9.0, graine=2)
+    maison(-5.2, 0, 35.5, 70, 1)
+    ob("toile", 0, 42.0, y=0.0, vers="dernier_nuit", angle=180, retour=1)
+    ob("arbre", 6.4, 36.6, y=-0.1, taille=0.9)
+    ob("decor", -4.2, 29.4, y=-0.05, nom="buisson", taille=1.0)
+    ob("decor", 6.9, 31.6, y=-0.05, nom="rocher", taille=0.9)
+    ecrit(W, 3.0, 0, 30.6, -30, "« J'ai onze ans. Je veux mettre le monde entier sur une feuille. »", "« Il n'y a déjà plus de place, alors j'empile. »")
+    # --- le grand chêne des Collines, sans ses feuilles, et le nid
+    XC, YC, ZC = 0.0, -0.6, 15.5
+    pl = monte(17.0, 1.7, 7, 1.4, 1.68, 1.3, 1.9, 104)
+    emp("pays", "ilot", XC, YC, ZC, 60, r=6.5, graine=4)
+    emp("pays", "grand_arbre", XC, YC, ZC, 0, h=17.0, r=1.7, plateaux=pl, couronne=5.4, feuillu=False)
+    ch["chene"] = points_plateaux(17.0, 1.7, pl, XC, YC, ZC)
+    xn = XC + 0.35 * 1.7 * math.sin(4.0)
+    pose("nid", xn, YC + 17.45, ZC, 0)
+    ob("eclat", xn, ZC, y=YC + 18.9, id=0, nom="Le nid du grand chêne")
+    # --- le rocher aux lierres de la Vallée
+    YR = 10.4
+    emp("pays", "ilot", 0, YR, 1.6, 100, r=6.0, graine=6)
+    emp("vallee", "roche_lierre", 0, YR, 1.0, 0, l=6.4, h=9.0, prof=4.8, fond=1.6, graine=4)
+    ob("lierre", 0, 1.05, y=YR, id=0, l=4.6, h=9.0, angle=0)
+    YH = YR + 9.0
+    ch["lierre"] = [[0, YR, 1.0], [0, YH, -1.4]]
+    ob("brasero", -1.3, -2.3, y=YH, id=0, haut=14.0, r=2.2)
+    ecrit(W, 4.0, YR, 4.6, 20, "« Le lierre, je l'ai dessiné feuille par feuille. Il y en a quatre cent douze. »", "« Personne ne les comptera. »")
+    # --- à l'est : les grands crayons
+    emp("pays", "ilot", 9.2, YH - 1.0, -2.0, 30, r=3.2, graine=1)
+    ob("bourgeon", 10.6, -3.0, y=YH - 1.0, id=0, force=27.0)
+    C = [(13.8, 26.6, -5.4), (21.2, 28.3, -10.8), (27.8, 30.0, -3.8)]
+    for k, (x, y, z) in enumerate(C):
+        emp("grandpays", "crayon", x, y - 9.0, z, 20 * k, h=9.0, r=1.35, c=("e2503c", "4f7fd0", "f2b63c")[k], tete="gomme" if k == 2 else "plat")
+    ch["crayons"] = [[*C[0]], W.verre(17.4, 27.4, -8.3, R), [*C[1]], W.verre(24.6, 29.1, -7.4, B_, va=[0, 1.6, 0], duree=5.0), [*C[2]]]
+    ob("eclat", C[2][0], C[2][2], y=C[2][1] + 1.4, id=1, nom="Au bout des crayons")
+    # --- la montgolfière de la Fête, puis les ombres des Coulisses
+    BA = (-13.6, 25.2, -11.4)
+    emp("fete", "montgolfiere", *BA, 0)
+    om = [(-14.8, 26.0, -16.6), (-10.4, 27.9, -24.2)]
+    for q in om:
+        ob("ombre", q[0], q[2], y=q[1], r=1.4)
+    ch["ombres"] = [[*om[0]], W.verre(-13.6, 27.0, -20.7, R), [*om[1]], W.verre(-6.6, 28.7, -27.2, G)]
+    # --- la tour qui penche : une marche de bois, une marche de verre
+    TX, TY, TZ = 4.0, 29.4, -34.0
+    emp("pays", "ilot", TX, TY, TZ, 200, r=8.2, graine=8)
+    emp("sepia", "tour_penchee", TX, TY, TZ, 0)
+    pts = []
+    for k, (a, y, _) in enumerate(MARCHES_TOUR):
+        r = float(R_TOUR(y)) + (1.35 if y < 11 else 2.45)
+        x, z = TX + float(axe(y)) + r * math.sin(math.radians(a)), TZ + r * math.cos(math.radians(a))
+        if k in (2, 4, 6):
+            pts.append(W.verre(x, TY + y, z, {2: R, 4: G, 6: B_}[k], 1.2))
+        else:
+            emp("sepia", "marche_tour", x, TY + y, z, 0, couche=1, ang=a, bras=round(r - float(R_TOUR(y)) + 0.2, 2))
+            pts.append([round(x, 3), round(TY + y, 3), round(z, 3)])
+    YT = TY + H_TOUR
+    xg = TX + float(axe(H_TOUR))
+    ch["tour"] = pts + [[round(xg + 2.6, 3), round(YT, 3), TZ]]
+    ob("lampe", xg - 0.9, TZ, y=YT, id=1, portee=19.0)
+    ecrit(W, TX - 4.4, TY, TZ + 5.4, -20, "« La tour penche. Tout le monde a ri. »", "« Je ne l'ai pas gommée. Elle a l'air de regarder quelque chose. »")
+    # --- à l'ouest : la lune, en planant
+    emp("pays", "ilot", -8.6, TY + 1.4, -40.4, 0, r=3.2, graine=3)
+    ob("brasero", -9.0, -40.8, y=TY + 1.4, id=1, haut=22.0, r=2.3)
+    L = (-36.0, 40.0, -56.0)
+    emp("reve", "nuage", *L, 40, r=4.6, graine=2)
+    emp("reve", "lune", L[0] - 2.5, L[1] + 9.0, L[2] - 5.5, 28)
+    ob("eclat", L[0] - 0.6, L[2] - 0.6, y=L[1] + 1.4, id=2, nom="La lune de papier")
+    ob("mouton", L[0] + 2.4, L[2] + 1.6, y=L[1], id=0, angle=60, force=16.0)
+    # --- et tout en haut, le Bourg : une lampe, deux verres
+    BO = (35.8, 50.0, -36.0)
+    ch["bourg"] = [W.verre(13.8, 46.9, -37.0, J), W.verre(18.0, 47.9, -38.6, T), W.verre(22.0, 48.9, -36.8, J), [27.6, 50.0, -36.0]]
+    emp("pays", "ilot", *BO, 40, r=9.5, graine=5)
+    maison(BO[0] - 4.4, 50, BO[2] - 5.6, 35, 0)
+    maison(BO[0] + 5.0, 50, BO[2] - 5.0, -40, 2)
+    maison(BO[0] + 6.4, 50, BO[2] + 2.6, -100, 3)
+    maison(BO[0] - 1.4, 50, BO[2] + 6.6, 185, 1)
+    emp("pays", "ilot", BO[0] + 9.0, 46.0, BO[2] - 17.0, 0, r=6.4, graine=7)
+    emp("bourg", "clocher", BO[0] + 9.0, 46.0, BO[2] - 17.0, 0)
+    ob("toile", BO[0] + 0.3, BO[2] - 6.6, y=50.0, vers="dernier_page", angle=0)
+    ecrit(W, BO[0] - 3.6, 50, BO[2] + 1.8, -70, "« Chez nous, tout en haut. C'est de là qu'on voit le mieux. »", "« Il y a des maisons, une place, un clocher. Mais personne dedans. Je ne sais pas dessiner les gens. »", "« Si. J'en ai fait un, une fois. Le tout premier. »")
+    # --- des taille-crayons, bien sûr
+    ob("taillecrayon", BO[0], BO[2] + 1.5, y=50.1)
+    ob("tache", 3.0, 17.6, y=YC + 0.2)
+    ob("tache", TX - 5.6, TZ + 1.0, y=TY + 0.2)
+    # --- quand un éclat est pris, un courant d'air dessine un raccourci
+    E = "eclat:dernier_crayon:%d"
+    ob("courant", 0, 0, y=0.0, cle=E % 0, v=14.0, pts=[[4.6, 1.8, 27.6], [9.0, 10.0, 20.0], [8.0, 19.0, 9.0], [4.4, 23.0, 2.0], [1.4, YH + 2.0, -1.6]], vue=[16.0, 14.0, 34.0, 4.0, 12.0, 12.0], dit="Un courant d'air monte du Jardin jusqu'au rocher aux lierres")
+    ob("courant", 0, 0, y=0.0, cle=E % 1, v=14.0, pts=[[2.4, YH + 1.7, -3.0], [9.0, 27.0, -10.0], [13.0, 33.0, -20.0], [11.4, TY + 3.4, -28.6]], vue=[26.0, 32.0, 6.0, 8.0, 27.0, -16.0], dit="Un courant d'air monte du rocher jusqu'à la tour qui penche")
+    ob("courant", 0, 0, y=0.0, cle=E % 2, v=16.0, pts=[[L[0] + 3.0, L[1] + 1.8, L[2] + 3.0], [-22.0, 50.0, -50.0], [-2.0, 60.0, -46.0], [18.0, 58.0, -40.0], [31.4, 52.4, -35.0]], vue=[-20.0, 58.0, -20.0, -2.0, 52.0, -44.0], dit="Un courant d'air descend de la lune jusqu'au Bourg")
+    for (x, y, z, r, nb) in ((0, 0, 33, 4.2, 8), (0, YR, 5.2, 1.4, 4), (TX, TY, TZ, 7.4, 10), (BO[0], 50, BO[2], 3.2, 8), (L[0], L[1], L[2], 2.8, 6)):
+        W.rond(x, z, r, nb, y=y)
+    for q in ch["chene"][1:-1] + ch["ombres"] + ch["crayons"][:-1] + ch["bourg"][:-1] + pts[1::2]:
+        ob("goutte", q[0], q[2], y=q[1] + 1.0)
+    # --- au loin, ce qu'elle n'a pas eu la place d'empiler
+    g = np.random.default_rng(12)
+    for k in range(9):
+        t, r = 2 * math.pi * k / 9 + g.uniform(-0.2, 0.2), g.uniform(66, 104)
+        x, y, z = r * math.sin(t), g.uniform(-12, 62), -14 + r * math.cos(t)
+        emp("pays", "ilot", x, y, z, g.uniform(0, 360), r=4.4, graine=k % 3)
+        maison(x, y, z, math.degrees(t) + 180 + g.uniform(-40, 40), k % 4)
+    W.batir()
+    W.ecrire(dict(titre="L'Essai au crayon", arrivee=[0, 0.4, 39.4], arrivees=dict(dernier_page=[BO[0], 50.4, BO[2] - 3.2, 0]), rayon=330, rayon_eclat=26, musique="dernier", ambiance="crayon", aspect=1, lumiere=1,
+                  fond=-18, retour="dernier_nuit", vues=dict(arrivee=[[44.0, 34.0, 40.0], [4.0, 26.0, -14.0], [5.0, 3.6, 45.0], [0.0, 6.0, 10.0]])))
 
 
 if __name__ == "__main__":
