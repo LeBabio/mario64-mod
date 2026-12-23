@@ -399,7 +399,10 @@ func scene_finie(maxi := 1500) -> void:
 func perles(n: String) -> void:
 	var av := int(Jeu.partie["bocal"]); var l := get_tree().get_nodes_in_group("perles")
 	verifie("%s : on voit toutes les perles" % n, l.size() == get_tree().get_nodes_in_group("perles_ici").size() and l.size() > 0, l.size())
-	for g in l: if is_instance_valid(g): h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
+	for g in l:
+		if not is_instance_valid(g): continue
+		if monde.couches: for o in monde.couches.objets: if o["x"] == g: monde.couches.met(1 if int(o["p"]) & 1 else 2 if int(o["p"]) & 2 else 3)      # (chacune dans sa couche)
+		h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
 	await images(10); await scene_finie()
 	var x: Array = monde.perles_de(monde.infos, monde.nom)
 	verifie("%s : toutes les perles, dans la bourse" % n, x[0] == x[1] and int(Jeu.partie["bocal"]) == av + l.size(), [x, l.size(), int(Jeu.partie["bocal"]) - av])
@@ -4074,6 +4077,247 @@ func g_livre3() -> void:
 	for k in 8: if not Jeu.fait("cocotte_livre_%d" % k): await monde.histoire.cocotte(k); await images(20)
 	await scene_finie(); verifie("huit cocottes : un chapeau", Jeu.partie["porte"].get("chapeau", "") == "papier" and h.modele.chapeau and h.modele.chapeau.visible)
 	verifie("Mimosa le garde", h.vie > 0 and monde.ui.acheter(monde.ui.ETAL.size() - 1) and not h.modele.chapeau.visible)
+
+# ------------------------------------------------------------------ Sépia, la ville aux trois couches
+func couche_vers(c: int) -> bool:                          # gratte pour de bon, jusqu'à la couche voulue
+	for i in 3:
+		if monde.couches.ici == c: return true
+		await tape("gratter", 2); await images(3)
+	return monde.couches.ici == c
+func couche(c: int) -> void: monde.couches.met(c); await images(3)
+func suit_chemin(pts: Array, pres := 0.9, maxi := 260) -> bool:         # à pied
+	for p in pts:
+		if not await cours(p, maxi, pres): va(Vector3.ZERO); return false
+	va(Vector3.ZERO); return true
+func suit_couches(nom: String, pts: Array, cs: Array, d0: int) -> bool: # d'un appui à l'autre, en changeant de couche avant (ou pendant) le saut
+	for i in range(d0, pts.size()):
+		await images(6)
+		var c: int = int(cs[i - d0].x) if i - d0 < cs.size() else 0
+		var ok_ := false
+		for essai in 2:
+			if essai > 0:
+				if i == 0: break
+				if i - d0 > 0: await couche(int(cs[i - d0 - 1].x))
+				await pose(pts[i - 1] + Vector3.UP * 0.3); await images(10)
+			ok_ = await saute_couche(pts[i], c)
+			if ok_: break
+			print("   essai raté vers %d : %s, couche %d, état %d" % [i, h.global_position, monde.couches.ici, h.etat])
+		if not ok_: verifie("%s : appui %d" % [nom, i], false, [h.global_position, pts[i], monde.couches.ici]); return false
+	verifie("%s : tous les sauts passent" % nom, true); return true
+func saute_couche(p: Vector3, c: int) -> bool:             # au bord, on saute ; en l'air, un coup de couteau (ou deux)
+	var loin := Vector2(p.x - h.global_position.x, p.z - h.global_position.z).length() > 3.4
+	if loin:
+		for k in 120:
+			var u := Vector3(p.x - h.global_position.x, 0, p.z - h.global_position.z); vers(p)
+			var q: Vector3 = h.global_position + u.normalized() * 0.5
+			if h._rayon(q + Vector3.UP * 0.5, q - Vector3.UP * 0.7).is_empty() or u.length() < 3.0: break
+			await images(1)
+	vers(p); Input.action_press("saut")
+	for i in 150:
+		var d := Vector2(p.x - h.global_position.x, p.z - h.global_position.z).length()
+		vers(p, clampf(d / 1.6, 0.0, 1.0)); if d < 0.25: va(Vector3.ZERO)
+		if i == 60: Input.action_release("saut")
+		if c > 0 and monde.couches.ici != c and i >= 8 and i % 7 == 1: Input.action_press("gratter")
+		else: Input.action_release("gratter")
+		await images(1)
+		if i > 12 and h.etat == Heros.E.CORNICHE: Input.action_release("saut"); va(Vector3.ZERO); await images(4); vers(p); await tape("saut", 4)
+		if i > 10 and h.etat == Heros.E.SOL: break
+	Input.action_release("saut"); Input.action_release("gratter"); va(Vector3.ZERO); await images(8)
+	return h.etat == Heros.E.SOL and absf(h.global_position.y - p.y) < 0.8 and Vector2(p.x - h.global_position.x, p.z - h.global_position.z).length() < 1.9 and (c == 0 or monde.couches.ici == c)
+func hp(x: float, z: float, y := 40.0, bas := 60.0) -> Vector3:        # le sol, dessous
+	var r := h._rayon(Vector3(x, y, z), Vector3(x, y - bas, z)); return r["position"] if not r.is_empty() else Vector3(x, -99, z)
+
+func g_sepia() -> void:                                    # l'arrivée, la porte, le porche, la tranchée, les toits, le ravin
+	Jeu.partie["etapes"] = {}; etat("livre7"); Jeu.partie["etapes"].erase("sepia"); Jeu.partie["etapes"].erase("don_couches"); Jeu.partie["etapes"].erase("chapitre5")
+	h.remplir_pots(); monde.charger("galerie"); await images(6); monde.aller("sepia", "galerie"); await images(60); await scene_finie(); sans_ennemis()
+	verifie("l'arrivée à Sépia : on apprend à gratter", Jeu.fait("sepia") and Jeu.fait("don_couches"))
+	verifie("on arrive dans le blanc", monde.couches.ici == 3 and monde.eaux.is_empty())
+	for c in [2, 1, 3]:
+		await tape("gratter", 3); await images(34)
+		verifie("un coup de couteau : couche %d" % c, monde.couches.ici == c and Jeu.fait("couche_%d" % c), [monde.couches.ici])
+	# le fossé : rien dans le blanc, rien dans la peinture (la porte est levée), une planche dans l'esquisse
+	await pose(Vector3(0, 0.3, 73.5), PI); await couche(3)
+	verifie("le blanc : pas de planche sur le fossé", hp(0, 64.6, 2.0, 6.0).y < -1.5, hp(0, 64.6, 2.0, 6.0))
+	await couche(1); verifie("l'esquisse : une planche", hp(0, 64.6, 2.0, 6.0).y > -0.4, hp(0, 64.6, 2.0, 6.0))
+	verifie("on passe la planche", await suit_chemin([Vector3(0, 0, 64.6), Vector3(0, 0, 59.4)]), h.global_position)
+	var q := h.global_position
+	await cours(Vector3(0, 0, 52.0), 60, 0.4); va(Vector3.ZERO)
+	verifie("l'esquisse : un mur ferme la porte", h.global_position.z > 56.8, h.global_position)
+	await pose(q + Vector3.UP * 0.2, PI); verifie("sur le seuil, on gratte vers la peinture", await couche_vers(2), h.global_position)
+	verifie("la porte est ouverte", await cours(Vector3(0, 0, 52.4), 200, 0.5), h.global_position); await cours(Vector3(0, 0, 50.8), 30, 0.5); va(Vector3.ZERO)
+	await images(450); await scene_finie(); verifie("l'éclat de la porte basse", Jeu.a("eclats", "sepia", 0), h.global_position)
+	# le porche : bouché dans le blanc et la peinture ; dans l'esquisse, on passe
+	var pr := [Vector3(-9, 2, 41), Vector3(-12, 2, 39.8)]; var ap := Vector3(-20, 3.8, 36.5)
+	for c in [3, 2]:
+		await pose(Vector3(-10.4, 3.0, 40.6), PI); await couche(c); await cours(ap, 110, 0.8); va(Vector3.ZERO)
+		verifie("le porche est fermé (couche %d)" % c, h.global_position.x > -15.4, h.global_position)
+	await pose(Vector3(-10.4, 3.0, 40.6), PI); await couche(1)
+	verifie("le porche s'ouvre dans l'esquisse", await cours(ap, 200, 0.8), h.global_position); va(Vector3.ZERO)
+	# la tranchée : seule la coulée de peinture la traverse
+	for c in [1, 2]: await couche(c); verifie("la tranchée est vide (couche %d)" % c, hp(-28, 23, 12, 30).y < 1.0, hp(-28, 23, 12, 30))
+	await couche(3); await pose(Vector3(-28, 6.6, 31.0), PI)
+	verifie("la coulée passe la tranchée", await suit_chemin([Vector3(-28, 0, 27), Vector3(-28, 0, 23), Vector3(-28, 0, 19), Vector3(-28, 0, 15.4)], 0.6), h.global_position)
+	verifie("la rue des Fours, puis la place", await suit_chemin([Vector3(-24, 0, 13), Vector3(-19, 0, 11), Vector3(-8, 0, 7), Vector3(-1.5, 0, -1.0)]), h.global_position)
+	# le canal : plein de blanc, plein d'eau, à sec
+	await couche(3); verifie("le canal est plein de blanc", hp(12, -12, 14, 14).y > 8.2, hp(12, -12, 14, 14)); verifie("pas d'eau dans le blanc", monde.eau_a(Vector3(12, 8, -12)) < -50)
+	await couche(2); verifie("de l'eau dans la peinture", monde.eau_a(Vector3(12, 8, -12)) > 8.0)
+	await pose(Vector3(12, 9.0, -12.0)); await images(40); verifie("on y nage", h.etat == Heros.E.NAGE, h.etat)
+	await tape("gratter", 3); await images(80); verifie("dans l'esquisse, on tombe au fond : il est à sec", monde.couches.ici == 1 and h.global_position.y < 5.0 and h.etat == Heros.E.SOL, [monde.couches.ici, h.global_position, h.etat])
+	await tape("gratter", 3); await images(20)
+	verifie("au fond du canal, le blanc ne veut pas (pas de place)", monde.couches.ici == 1 and monde.couches.refus > 0, [monde.couches.ici, monde.couches.refus, h.global_position])
+	# les toits du nord
+	await _toits_sepia()
+	# le ravin
+	await couche(3); await pose(Vector3(0, 17.4, -48.4), PI); var pts := chemin("ravin")
+	await suit_couches("le ravin", pts, chemin("ravin_couches") + [Vector3(1, 0, 0)], 1)
+	print("   au bout du ravin : ", h.global_position); await cours(Vector3(0, 0, -78.0), 120, 0.5); va(Vector3.ZERO); print("   ", h.global_position); await images(450); await scene_finie()
+	verifie("l'éclat du ravin", Jeu.a("eclats", "sepia", 4), h.global_position)
+	await couche(2); await images(20); verifie("le pont du ravin s'est baissé", hp(-9, -62.8, 30, 20).y > 16.0, hp(-9, -62.8, 30, 20))
+	await pose(Vector3(-9, 21.2, -76.0), 0.0); verifie("on revient par le pont", await cours(Vector3(-9, 0, -48.0), 400, 0.8), h.global_position); va(Vector3.ZERO)
+
+func _toits_sepia() -> void:                              # monter dans la première charpente, passer par le blanc et la peinture, glisser par-dessus le mur
+	await monte_charpente("la charpente", Vector3(22, 10, -30.5), 0.0)
+	verifie("en haut de la charpente, on gratte vers le blanc", await couche_vers(3) and h.global_position.y > 18.0, [monde.couches.ici, h.global_position])
+	var y := 18.75
+	verifie("du toit 1 au toit 2, dans le blanc", await saute_couche(Vector3(13.8, y, -30.5), 3), [h.global_position, y])
+	await couche(3); verifie("le toit 3 n'est pas dans le blanc", hp(2, -30.5, 26, 20).y < 16.0, hp(2, -30.5, 26, 20))
+	verifie("du toit 2 au toit 3, dans la peinture", await saute_couche(Vector3(3.8, y, -30.5), 2), [h.global_position, monde.couches.ici])
+	verifie("du toit 3 au toit 4", await saute_couche(Vector3(-6.2, y, -30.5), 2), h.global_position)
+	await cours(Vector3(-8, 0, -30.5), 60, 0.3); va(Vector3.ZERO); await images(10)
+	verifie("sur le toit 4, jusqu'au blanc", await couche_vers(3) and h.global_position.y > 17.5, [monde.couches.ici, h.global_position])
+	verifie("la coulée passe par-dessus le mur", await suit_chemin([Vector3(-8, 0, -34.5), Vector3(-8, 0, -38.4), Vector3(-8, 0, -43), Vector3(-8, 0, -48)], 0.6), h.global_position)
+	verifie("on est au chantier", h.is_on_floor() and h.global_position.y > 16.5 and h.global_position.y < 18.2, h.global_position)
+
+func g_sepia2() -> void:                                   # le tilleul, la cour, le moulin, les quatre visages, l'horloge, la tour, la chambre
+	await lieu("sepia", "sepia"); await images(20); await scene_finie(); sans_ennemis()
+	for x in ["vu_bosse", "couche_1", "couche_2", "couche_3"]: Jeu.partie["etapes"][x] = 1
+	# le tilleul
+	verifie("pas d'arbre au début", hp(5, 3, 30, 30).y < 10.0, hp(5, 3, 30, 30))
+	await couche(1); await pose(Vector3(5, 9.6, 5.2), PI); h.couleur = "vert"; await tape("peindre", 8); await images(30); await scene_finie()
+	verifie("un peu de vert dans l'esquisse : le tilleul a poussé", Jeu.fait("tilleul"), h.global_position)
+	await couche(3); await pose(Vector3(5, 9.6, 5.2) + Vector3(-3.2, 0, -5.4), 0.0)
+	verifie("on grimpe le tilleul blanc", await suit("le tilleul", chemin("tilleul")), h.global_position)
+	await images(10); await tape("saut", 10); await images(450); await scene_finie(); verifie("l'éclat du tilleul", Jeu.a("eclats", "sepia", 1), h.global_position)
+	# la cour sans porte : on plonge dans la peinture, on passe sous le lavoir
+	await couche(2); await pose(Vector3(-6.5, 8.0, -12.0), -PI / 2); await images(30)
+	verifie("on nage", h.etat == Heros.E.NAGE, h.etat)
+	await nage_vers([Vector3(-9.5, 5.0, -12.0), Vector3(-16.0, 5.0, -12.0), Vector3(-23.5, 5.2, -12.0), Vector3(-26.0, 7.0, -13.4)])
+	verifie("sous le lavoir, dans la cour", h.global_position.x < -21.5, h.global_position)
+	await cour_sepia()
+	# le grenier du moulin
+	await moulin_sepia()
+	await visages_sepia()
+	await tour_sepia()
+
+func monte_charpente(nom: String, o: Vector3, a: float) -> void:       # les trois escaliers d'une maison qui n'est encore que des traits
+	var b := Basis(Vector3.UP, deg_to_rad(a)); var f := func(l: Array) -> Array: return l.map(func(q): return o + b * Vector3(q[0], 0, q[1]))
+	await couche(1); await pose(o + b * Vector3(2.33, 0.4, 3.6), PI + deg_to_rad(a))
+	verifie(nom + " : le premier escalier", await suit_chemin(f.call([[2.33, 1.9], [2.33, -1.7]]), 0.35, 160) and h.global_position.y > o.y + 2.6, h.global_position)
+	verifie(nom + " : le deuxième", await suit_chemin(f.call([[0.6, -1.7], [-2.33, -1.9], [-2.33, 1.75]]), 0.35, 200) and h.global_position.y > o.y + 5.3, h.global_position)
+	verifie(nom + " : le troisième", await suit_chemin(f.call([[-1.2, 1.7], [-0.4, 0.0], [1.8, 0.0], [2.3, 1.4], [-1.8, 1.62], [-1.4, 0], [0, 0]]), 0.35, 200) and h.global_position.y > o.y + 8.4, h.global_position)
+func nage_vers(pts: Array) -> void:                        # sous l'eau : on vise, on avance
+	for p in pts:
+		for i in 300:
+			vers(p); var dy: float = p.y - h.global_position.y
+			Input.action_release("bas"); Input.action_release("saut")
+			if dy < 0.0: Input.action_press("bas")
+			elif dy > 0.6 and monde.eau_a(h.global_position) - h.global_position.y > 2.2: Input.action_press("saut")
+			await images(1)
+			if h.global_position.distance_to(p) < 1.0: break
+	va(Vector3.ZERO); Input.action_release("bas"); Input.action_release("saut")
+func cour_sepia() -> void:
+	va(Vector3(0, 0, -1)); await images(50); await tape("saut", 14); await images(30); va(Vector3.ZERO); await images(10)
+	verifie("on se hisse sur le quai de la cour", h.global_position.z < -15.8 and h.global_position.y > 8.6, [h.global_position, h.etat])
+	await cours(Vector3(-26, 0, -18), 90, 0.5); va(Vector3.ZERO); await images(450); await scene_finie()
+	verifie("l'éclat de la cour sans porte", Jeu.a("eclats", "sepia", 2), h.global_position)
+	await couche(1); var e := Vector3(-31.2, 9.1, -6.0); await pose(e + Vector3(0, 0.4, 1.4), PI)
+	verifie("on sort par l'échafaudage", await suit("l'échafaudage", [[0.0, 1.95], [2.6, 3.9], [5.2, 5.85], [7.8, 7.8], [10.4, 9.75], [7.8, 11.7]].map(func(q): return e + Vector3(q[0], q[1], 0))), h.global_position)
+	await saute_vers(Vector3(-23.4, 9, -1.0), 30); await images(90); verifie("dehors, de l'autre côté du mur", h.global_position.z > -4.0 and h.global_position.y < 12.0, h.global_position)
+func moulin_sepia() -> void:
+	await couche(2); await pose(Vector3(45.3, 9.6, -14.9), -PI / 2)
+	var a: Node3D = null; var l := mobiles("aube")
+	for i in 1200:
+		await images(1)
+		for m in l: if absf(m.position.y - 9.4) < 0.3 and m.position.x > 41.0: a = m
+		if a: break
+	verifie("un godet passe devant la jetée", a != null, l.size())
+	if a == null: return
+	await saute_ou(func(): return a.position, 60)
+	verifie("on est dessus", h.global_position.distance_to(a.position) < 1.3, [h.global_position, a.position])
+	for i in 700:
+		vers(a.position, clampf(Vector2(a.position.x - h.global_position.x, a.position.z - h.global_position.z).length(), 0, 1)); await images(1)
+		if a.position.y > 18.9 and absf(a.position.x - 38.0) < 0.9: break
+	va(Vector3.ZERO); verifie("il monte jusqu'en haut de la roue", h.global_position.y > 18.5, h.global_position)
+	verifie("en l'air, un coup de couteau : le grenier s'ouvre", await saute_couche(Vector3(38, 18.2, -17.6), 1), [h.global_position, monde.couches.ici])
+	await cours(Vector3(38, 0, -21.2), 100, 0.5); va(Vector3.ZERO); await images(450); await scene_finie(); verifie("l'éclat du grenier", Jeu.a("eclats", "sepia", 3), h.global_position)
+func batie(n: String, k := 0) -> Vector3:                  # où est posé le k-ième bâti de ce nom
+	var p = monde.infos["batis"].filter(func(b): return b["nom"] == n)[k]["pos"]; return Vector3(p[0], p[1], p[2])
+func portrait_(q: String) -> Node3D:
+	var l := get_tree().get_nodes_in_group("portraits").filter(func(x): return x.o["qui"] == q); return l[0] if l else null
+func visages_sepia() -> void:
+	verifie("quatre portraits", get_tree().get_nodes_in_group("portraits").size() == 4)
+	await couche(2); await parle_a("muscade"); await scene_finie(); verifie("elle n'a pas de visage", Jeu.fait("vu_muscade") and not Jeu.fait("rendu_muscade"))
+	await couche(1)
+	var e := batie("echafaud", 0); var b := Basis(Vector3.UP, atan2(-0.925, -0.379)); await pose(e + b * Vector3(-1.6, 0.4, 0) + b * Vector3(0, 0, -1.6), 0.0)
+	verifie("l'échafaudage du porche", await suit("l'échafaudage du porche", [[0.0, 1.7], [2.6, 3.3], [5.2, 4.9], [7.8, 6.3]].map(func(q): return e + b * Vector3(q[0], q[1], 0))), h.global_position)
+	await images(60); await scene_finie(); verifie("le visage de Muscade", Jeu.fait("portrait_muscade"), h.global_position)
+	await pose(Vector3(8.0, 9.5, -7.0), 0.0)
+	verifie("on descend au fond du canal à sec", await suit_chemin([Vector3(10.6, 0, -9.15), Vector3(4.4, 0, -9.15), Vector3(5.5, 0, -12), Vector3(19.0, 0, -12)], 0.6), h.global_position)
+	await images(60); await scene_finie(); verifie("le visage de Cannelle", Jeu.fait("portrait_cannelle"), h.global_position)
+	await monte_charpente("la maison de Noisette", Vector3(9.0, 8.446, 18.2), rad_to_deg(atan2(-4.0, -13.2)))
+	await images(60); await scene_finie(); verifie("le visage de Noisette", Jeu.fait("portrait_noisette"), h.global_position)
+	await pose(Vector3(15.6, 17.4, -49.4), PI / 2); await cours(Vector3(17, 0, -49.4), 60, 0.4); va(Vector3.ZERO); await images(60); await scene_finie(); verifie("le visage de Bistre", Jeu.fait("portrait_bistre"), h.global_position)
+	await pose(eclat(5) - Vector3.UP); await images(60); verifie("l'éclat des visages attend", not Jeu.a("eclats", "sepia", 5))
+	await couche(2); var av := int(Jeu.partie["bocal"])
+	for q in ["muscade", "cannelle", "noisette", "bistre"]:
+		await parle_a(q); await scene_finie(); verifie("%s a retrouvé son visage" % q, Jeu.fait("rendu_" + q))
+		await parle_a(q); await scene_finie()
+	verifie("douze perles en merci", int(Jeu.partie["bocal"]) == av + 12, int(Jeu.partie["bocal"]) - av)
+	await images(30); await pose(eclat(5) - Vector3.UP); await images(450); await scene_finie(); verifie("l'éclat des quatre portraits", Jeu.a("eclats", "sepia", 5))
+func tour_sepia() -> void:
+	var m := get_tree().get_nodes_in_group("frappable").filter(func(x): return x is ObjetsS.Manivelle)
+	verifie("deux manivelles", m.size() == 2)
+	for x in m:
+		var c := int(x.o["id"]); await couche(c); var d: Vector3 = x.global_transform.basis.z
+		for k in 11:
+			if ObjetsS.heure(c) == ObjetsS.HEURE_BLANC: break
+			await pose(x.global_position + d * 1.35 + Vector3.UP * 0.2, atan2(-d.x, -d.z)); await tape("coup"); await images(36)
+		verifie("sept heures dans la couche %d" % c, ObjetsS.heure(c) == 7, ObjetsS.heure(c))
+	await images(30); await scene_finie(3000); verifie("la même heure partout : les marches de la tour", Jeu.fait("horloge"))
+	await couche(2); var t := chemin("tour"); await pose(Vector3(t[0].x + 1.6, 22.4, t[0].z + 2.4), PI)
+	await suit_couches("la tour", t, chemin("tour_couches"), 0)
+	await images(60); await scene_finie(4000); verifie("la chambre, et la fin du chapitre", Jeu.fait("chapitre5"), h.global_position)
+	verifie("on finit dans la peinture", monde.couches.ici == 2)
+	await perles("sepia")
+	await pose(eclat(6) - Vector3.UP); await images(450); await scene_finie(); verifie("l'éclat des perles", Jeu.a("eclats", "sepia", 6))
+	verifie("cinq éclats de Sépia (les deux autres : premier groupe)", Jeu.partie["eclats"]["sepia"].size() == 5, Jeu.partie["eclats"]["sepia"])
+
+func g_sepia3() -> void:                                   # gratter partout : jamais coincé, jamais dans un mur, jamais sous le monde
+	await lieu("sepia", "sepia/tilleul,horloge,vu_bosse,couche_1,couche_2,couche_3"); await images(20); await scene_finie(); sans_ennemis()
+	var g := RandomNumberGenerator.new(); g.seed = 7
+	var fait := 0; var refuses := 0; var coinces := []; var perdus := []
+	for i in 420:
+		var c := 1 + i % 3; monde.couches.met(c); await images(1)
+		var x := g.randf_range(-40, 46); var z := g.randf_range(-108, 98)
+		var r := h._rayon(Vector3(x, g.randf_range(3.0, 45.0), z), Vector3(x, -6, z))
+		if r.is_empty() or r["normal"].y < 0.8: continue
+		var q := PhysicsShapeQueryParameters3D.new(); var f := CapsuleShape3D.new(); f.radius = 0.33; f.height = 1.4
+		q.shape = f; q.transform.origin = r["position"] + Vector3.UP * 0.9; q.collision_mask = 1; q.exclude = [h.get_rid()]
+		if not h.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(): continue
+		h.placer(r["position"] + Vector3.UP * 0.06, 0.0); h.vie = 9; h.invincible = 9.0; await images(4)
+		if h.etat != Heros.E.SOL: continue
+		var av: int = monde.couches.coups; var p0 := h.global_position
+		await tape("gratter", 2)
+		if monde.couches.coups == av: refuses += 1; continue
+		fait += 1; await images(3)
+		var libres := 0
+		for k in 8:
+			var d := Vector3(cos(k * PI / 4), 0, sin(k * PI / 4)) * 0.6
+			if not h.test_move(Transform3D(h.global_basis, h.global_position + Vector3.UP * 0.3), d): libres += 1
+		if libres < 2: coinces.append([c, p0.snappedf(0.1), libres])
+		if h.global_position.y < p0.y - 40.0: perdus.append([c, p0.snappedf(0.1)])
+	print("   grattés : %d, refusés : %d" % [fait, refuses])
+	verifie("gratter partout : jamais coincé", coinces.is_empty(), coinces); verifie("gratter partout : jamais perdu", perdus.is_empty(), perdus)
 
 # ------------------------------------------------------------------ la petite vidéo du Livre animé
 func _tourne(k: int, pas: Vector3) -> void:                 # devant la languette, un coup, et on regarde

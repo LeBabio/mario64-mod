@@ -124,6 +124,23 @@ def poutres(*segs, r=0.09):
     return unir(*[boudin(a, b, r) for (a, b) in segs])
 
 
+def volee(d, m, y0, y1, w=0.62):
+    """Un escalier de planches, de d (x, z) en y0 jusqu'à m en y1, et son palier. Pour les pieds : une rampe. -> (ce qu'on voit, ce qu'on touche)"""
+    L = math.hypot(m[0] - d[0], m[1] - d[1])
+    ux, uz = (m[0] - d[0]) / L, (m[1] - d[1]) / L
+    H_ = y1 - y0
+    n = int(math.ceil(H_ / 0.29))
+    def loc(p):                                            # (en travers, en hauteur, en long)
+        x, z = p[:, 0] - d[0], p[:, 2] - d[1]
+        return np.column_stack([x * uz - z * ux, p[:, 1] - y0, x * ux + z * uz])
+    f = unir(*[boite((0, H_ * (k + 1) / n - 0.05, L * (k + 0.5) / n), (w, 0.05, L / n / 2 + 0.03), 0.02) for k in range(n)],
+             *[boudin((t * w * 0.8, -0.02, 0), (t * w * 0.8, H_ - 0.16, L), 0.07) for t in (-1, 1)])
+    pal = boite((0, H_ - 0.07, L + 0.40), (w, 0.07, 0.45), 0.03)
+    c, k = L / math.hypot(L, H_), H_ / math.hypot(L, H_)
+    r = lambda q: np.maximum(np.maximum(np.abs(q[:, 0]) - w, np.abs(q[:, 2] - L / 2) - L / 2 - 0.1), np.abs(q[:, 1] * c - q[:, 2] * k + 0.09) - 0.09)
+    return (lambda p: np.minimum(f(loc(p)), pal(loc(p)))), (lambda p: np.minimum(r(loc(p)), pal(loc(p))))
+
+
 def charpente(a=3.0, b=2.5, h=3.1, ht=3.0, etages=1, monte=False, pont=False):
     """Une maison qui n'est encore que des traits : des poteaux, des poutres. monte : un escalier et des planchers, jusqu'au faîte.
     pont : une plate-forme au sommet, à la hauteur du faîte."""
@@ -134,7 +151,7 @@ def charpente(a=3.0, b=2.5, h=3.1, ht=3.0, etages=1, monte=False, pont=False):
     for y in ys:
         S += [((-X, y, t * Z), (X, y, t * Z)) for t in (-1, 1)] + [((s * X, y, -Z), (s * X, y, Z)) for s in (-1, 1)]
     F = h + ht
-    S += [((-X, F, 0), (X, F, 0))] + [((s * X, h, t * Z), (s * X, F, 0)) for s in (-1, 1) for t in (-1, 1)] + [((0, h, t * Z), (0, F, 0)) for t in (-1, 1)]
+    S += [((-X, F, 0), (X, F, 0))] + [((s * X, h, t * Z), (s * X, F, 0)) for s in (-1, 1) for t in (-1, 1)] + [((0, h, t * Z), (0, F, 0)) for t in (-1, 1) if not monte]
     y0 = 0.0
     for y in ys:                                           # les croix, sur les côtés
         S += [((s * X, y0 + 0.2, -Z), (s * X, y - 0.2, Z)) for s in (-1, 1)]
@@ -147,14 +164,15 @@ def charpente(a=3.0, b=2.5, h=3.1, ht=3.0, etages=1, monte=False, pont=False):
         y0, s = 0.0, 1
         for i, y in enumerate(niv):
             haut = i == len(niv) - 1
-            l = X - 0.1 if not haut else 1.7
-            ouv = 1.15
-            sol_ = boite((-s * ouv * 0.5 if not haut else 0, y - 0.09, 0), (l - ouv * 0.5 if not haut else l, 0.09, Z - 0.05 if not haut else 1.0), 0.04)
-            n = int(math.ceil((y - y0) / 0.55))            # un escalier de planches, le long du pignon
-            px = s * (X - 0.55) if not haut else s * 2.1
-            zz = [(-1) ** i * (Z - 0.55) * (1 - 2 * k / max(1, n - 1)) if not haut else (-1) ** i * (1.0 - 2.0 * k / max(1, n - 1)) for k in range(n)]
-            ma = unir(*[boite((px, y0 + (y - y0) * (k + 1) / n - 0.07, zz[k]), (0.62, 0.07, 0.42), 0.04) for k in range(n)])
-            A = solide("bois", "c79a66", unir(sol_, ma), (-a - 0.5, y0 - 0.2, -b - 0.2), (a + 0.5, y + 0.2, b + 0.2), 0.075, 900, 0.13)
+            cote = (-1) ** i                               # un escalier de planches le long du pignon ; le dernier, le long de la façade
+            d, m = ((s * (X - 0.55), cote * (Z - 0.30)), (s * (X - 0.55), -cote * (Z - 0.62))) if not haut else ((s * (X - 1.08), cote * (Z - 0.76)), (-s * (X - 1.38), cote * (Z - 0.76)))
+            sol_ = boite((-s * 0.575, y - 0.09, 0), (X - 0.675, 0.09, Z - 0.05), 0.04) if not haut else boite((-s * 0.35, y - 0.09, 0), (2.05, 0.09, 1.0), 0.04)
+            mar, rampe = volee(d, m, y0, y)
+            if not haut:                                   # un garde-corps, aux deux pignons
+                mar = unir(mar, *[boudin((t * X, y + 0.85, -Z), (t * X, y + 0.85, Z), 0.08) for t in (-1, 1)], *[boudin((t * X, y - 0.1, k * Z * 0.5), (t * X, y + 0.85, k * Z * 0.5), 0.06) for t in (-1, 1) for k in (-1, 0, 1)])
+                rampe = unir(rampe, *[boite((t * X, y + 0.45, 0), (0.09, 0.45, Z), 0.02) for t in (-1, 1)])
+            lo2, hi2 = (-a - 0.5, y0 - 0.3, -b - 0.2), (a + 0.5, y + 1.1, b + 0.2)
+            A = [P_("bois", "c79a66", unir(sol_, mar), lo2, hi2, 0.06, 2200), maille(unir(sol_, rampe), lo2, hi2, 0.08, 700)]
             P.append(A[0]); C.append(A[1])
             y0, s = y, -s
     if pont:
@@ -262,7 +280,7 @@ def nappe(l=12.0, larg=8.0, y0=-4.2, graine=0):
     return [A[0]], [A[1]]
 
 
-def lavoir(l=9.0, larg=13.0, dessous=6.2, sol=9.2):
+def lavoir(l=9.0, larg=13.0, dessous=7.3, sol=9.2):
     """Il enjambe le canal : on ne passe que dessous, dans l'eau. Origine : au milieu, y = 0 en bas du monde (hauteurs absolues)."""
     base = lambda p: smax(np.maximum(np.abs(p[:, 0]) - l / 2, np.abs(p[:, 2]) - larg / 2), np.maximum(p[:, 1] - sol - 0.25, np.where(np.abs(p[:, 2]) < 3.7, dessous, 3.0) - p[:, 1]), 0.08)
     A = solide("pierre", PIERRE, base, (-l / 2 - 0.3, 2.8, -larg / 2 - 0.3), (l / 2 + 0.3, sol + 0.6, larg / 2 + 0.3), 0.17, 1700, 0.3)
@@ -284,8 +302,8 @@ def lavoir(l=9.0, larg=13.0, dessous=6.2, sol=9.2):
 
 def pas_creuse(l=9.0):
     """Dans l'esquisse, on n'a pas encore creusé sous le lavoir."""
-    f = lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - l / 2 + 0.3, np.abs(p[:, 2]) - 3.95), np.maximum(p[:, 1] - 6.6, 3.6 - p[:, 1])) + 0.08 * np.sin(p[:, 1] * 3 + p[:, 2] * 2)
-    A = solide("roche", "c9ad84", f, (-l / 2 - 0.2, 3.3, -4.3), (l / 2 + 0.2, 6.9, 4.3), 0.2, 900, 0.36)
+    f = lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - l / 2 + 0.3, np.abs(p[:, 2]) - 3.95), np.maximum(p[:, 1] - 7.7, 3.6 - p[:, 1])) + 0.08 * np.sin(p[:, 1] * 3 + p[:, 2] * 2)
+    A = solide("roche", "c9ad84", f, (-l / 2 - 0.2, 3.3, -4.3), (l / 2 + 0.2, 8.0, 4.3), 0.2, 900, 0.36)
     return [A[0]], [A[1]]
 
 
@@ -301,14 +319,18 @@ def enceinte(x0=-33.0, x1=-18.6, z0=-20.0, z1=-4.0, h=11.0):
     return [A[0], Piece("tuile", TUILE, v, n, t, np.column_stack([(v[:, 0] + v[:, 2]) / 3.4, np.abs(v[:, 1]) / 3.4]))], [A[1], maille(cap, (-X - 1.0, h - 0.4, -Z - 1.0), (X + 1.0, h + 0.9, Z + 1.0), 0.28, 700)]
 
 
-def echafaud(niveaux=((0.0, 1.7), (2.2, 3.4), (0.0, 5.1), (2.2, 6.8)), larg=1.5):
-    """Des planches en zigzag, de plus en plus haut : (x, hauteur). Pour grimper dans l'esquisse."""
+def echafaud(niveaux=((0.0, 1.7), (2.6, 3.4), (5.2, 5.1), (7.8, 6.8)), larg=1.5):
+    """Des planches de plus en plus hautes : (x, hauteur). Rien au-dessus de la tête quand on saute de l'une à l'autre. Pour grimper dans l'esquisse."""
     H = max(y for (_, y) in niveaux)
-    x0, x1 = min(x for (x, _) in niveaux) - 1.3, max(x for (x, _) in niveaux) + 1.3
+    xs = sorted({x for (x, _) in niveaux})
+    x0, x1 = xs[0] - 1.3, xs[-1] + 1.3
     pl = unir(*[boite((x, y - 0.09, 0), (1.25, 0.09, larg / 2), 0.04) for (x, y) in niveaux])
-    A = solide("bois", "c79a66", pl, (x0 - 0.3, 0.8, -larg), (x1 + 0.3, H + 0.3, larg), 0.08, 700, 0.14)
-    po = poutres(*[((x, -0.3, s * larg * 0.55), (x, H + 0.9, s * larg * 0.55)) for x in (x0, (x0 + x1) / 2, x1) for s in (-1, 1)], ((x0, 0.3, -larg * 0.55), (x1, H, -larg * 0.55)), r=0.07)
-    return [A[0], P_("bois", BOIS, po, (x0 - 0.3, -0.5, -larg), (x1 + 0.3, H + 1.2, larg), 0.08, 1300)], [A[1]]
+    A = solide("bois", "c79a66", pl, (x0 - 0.3, 0.8, -larg), (x1 + 0.3, H + 0.3, larg), 0.08, 1000, 0.14)
+    z = larg * 0.55
+    haut = lambda x: max(y for (u, y) in niveaux if abs(u - x) < 1.6)
+    t = [((x, -0.3, s * z), (x, haut(x) + 0.7, s * z)) for x in [x0] + [u + 1.3 for u in xs] for s in (-1, 1)]
+    t += [((u - 1.3, 0.3, -z), (u + 1.3, haut(u), -z)) for u in xs]
+    return [A[0], P_("bois", BOIS, poutres(*t, r=0.07), (x0 - 0.3, -0.5, -larg), (x1 + 0.3, H + 1.2, larg), 0.08, 2200)], [A[1]]
 
 
 def aube(larg=1.5):
@@ -573,8 +595,8 @@ def sepia(sol):
     met("porte_close", px, pz, ap, yp, c=(2,))
     W.sans.append((px, pz, 5.0))
     dx, dz = math.sin(math.radians(ap)), math.cos(math.radians(ap))
-    ex, ez = px - 2.0 * dx + 5.6 * dz, pz - 2.0 * dz - 5.6 * dx          # l'échafaudage, contre le mur, du côté d'où l'on vient
-    met("echafaud", ex, ez, ap, H(ex, ez), 2.5, c=(1,), niveaux=((0.0, 1.7), (2.2, 3.3), (0.0, 4.9), (2.2, 6.3)))
+    ex, ez = px - 2.0 * dx + 3.6 * dz, pz - 2.0 * dz - 3.6 * dx          # l'échafaudage, contre le mur, du côté d'où l'on vient
+    met("echafaud", ex, ez, ap, H(ex, ez), 2.5, c=(1,), niveaux=((0.0, 1.7), (2.6, 3.3), (5.2, 4.9), (7.8, 6.3)))
     # ---- la tranchée de la rue des Fours : seule la peinture qui a coulé la traverse
     z0, z1 = TRANCHEE[1] + 0.8, TRANCHEE[0] - 0.8
     y0, y1 = H(-28, z0), H(-28, z1)
@@ -600,7 +622,7 @@ def sepia(sol):
     met("enceinte", (COUR[0] + COUR[1]) / 2, -12.0, 0, 9.1)
     for (x, z) in ((28.0, zc0 + 1.15), (5.0, zc1 - 1.15), (-28.6, zc1 - 1.15)):
         met("lit_escalier", x, z, 0, Y_LIT, l=5.0, h=4.8)
-    met("echafaud", -30.4, zc1 + 2.0, 0, 9.1, c=(1,), niveaux=((0.0, 1.7), (2.2, 3.4), (0.0, 5.1), (2.2, 6.8), (0.0, 8.5), (2.2, 10.2), (0.0, 11.7)))
+    met("echafaud", -31.2, zc1 + 2.0, 0, 9.1, c=(1,), niveaux=((0.0, 1.95), (2.6, 3.9), (5.2, 5.85), (7.8, 7.8), (10.4, 9.75), (7.8, 11.7)))
     W.sans += [(x, -12, 6.0) for x in range(-30, 49, 6)] + [(-30, -5.6, 3), (-26, -18, 2)]
     met("pont", 24.0, -12.0, 90, 9.1, mod="pays", l=10.0, larg=1.6)
     # ---- le moulin
@@ -624,8 +646,9 @@ def sepia(sol):
     met("bouchon", TOITS[2][0], RANG, 0, 10, c=(3,), l=6.4, h=3.4, ep=2.2, graine=2)      # (R3, effondrée sous la peinture)
     xr = TOITS[3][0]
     met("mur_perce", 3.0, Z_MUR, 0, 17.0, l=42.0, h=7.0, fond=8.6, ep=0.9, creneaux=False)
-    met("coulee", xr, Z_MUR + 3.9, 0, 18.75, c=(3,), l=8.2, larg=1.7, dy=5.5, creux=0.2, graine=3)
-    met("coulee", xr, Z_MUR - 4.0, 180, 17.15, c=(3,), l=8.4, larg=1.9, dy=7.1, creux=0.3, graine=4)
+    met("coulee", xr, Z_MUR + 4.3, 0, 18.75, c=(3,), l=7.0, larg=1.7, dy=5.65, creux=0.15, graine=3)
+    met("coulee", xr, Z_MUR, 0, 24.36, c=(3,), l=1.0, larg=1.9, dy=0.0, creux=0.0, graine=5)
+    met("coulee", xr, Z_MUR - 5.0, 180, 17.15, c=(3,), l=8.6, larg=1.9, dy=7.2, creux=0.3, graine=4)
     # ---- le chantier
     met("grue", 12.0, -45.5, 200, 17.0, 2.4)
     for (f, x, z, a, g) in (("planches", 17.5, -43.0, 20, 1), ("planches", 5.0, -42.0, -12, 2), ("pierres", 18.6, -48.4, 60, 3), ("pierres", -2.2, -42.4, 5, 4), ("planches", -14.0, -47.4, 78, 5)):
@@ -662,7 +685,7 @@ def sepia(sol):
         ob("bosse", x, z, couches=[3])
         W.sans.append((x, z, 1.5))
     xg = 9.0; zg = 18.2
-    ob("portrait", ex + 2.2 * dz, ez - 2.2 * dx, y=H(ex, ez) + 6.3 + 1.0, id=0, qui="muscade", couches=[1])
+    ob("portrait", ex + 7.8 * dz, ez - 7.8 * dx, y=H(ex, ez) + 6.3 + 1.0, id=0, qui="muscade", couches=[1])
     ob("portrait", 20.0, -12.0, y=Y_LIT + 1.0, id=1, qui="cannelle", couches=[1])
     ob("portrait", xg, zg, y=H(xg, zg) + 8.75 + 1.0, id=2, qui="noisette", couches=[1])
     ob("portrait", 17.0, -49.4, 1.0, id=3, qui="bistre", couches=[1])

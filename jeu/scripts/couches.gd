@@ -22,6 +22,7 @@ var objets := []                                          # {x, p} : les objets 
 var coups := 0                                            # (essais)
 var refus := 0
 var _refus_t := 0.0
+var _a_revoir := false
 static var _mats := {}
 
 static func bits(l) -> int: return int(l.reduce(func(a, c): return int(a) | (1 << (int(c) - 1)), 0))
@@ -42,6 +43,7 @@ func _ready() -> void:
 	avant = ici
 	_shader()
 	ici_static = ici
+	Jeu.compte_change.connect(func(): _a_revoir = true)   # une étape, un éclat : un mur a pu arriver ou partir
 
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("couche", Vector4.ZERO)
@@ -122,6 +124,7 @@ func met(c: int) -> void:                                 # sans discuter (il es
 
 func _process(dt: float) -> void:
 	_refus_t = maxf(0.0, _refus_t - dt)
+	if _a_revoir: _a_revoir = false; regle(k >= 1.0)
 	if k >= 1.0: return
 	var moitie := k < 0.12
 	k = 1.0 if Jeu.vite else minf(1.0, k + dt / DUREE)
