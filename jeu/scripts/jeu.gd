@@ -27,10 +27,10 @@ var _fond: AudioStreamPlayer              # l'ambiance du lieu, en boucle
 # les sons : un .ogg (outils/bruitages.py), parfois en plusieurs variantes (nom_1, nom_2...), sinon le .wav de outils/composer_sons.py
 const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch", "mal", "plouf", "miroir", "toile", "menu",
 	"parle", "vent", "pigment", "porte", "tic", "feuille", "pousse", "feu"]
-const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles", "m_grandpays", "m_cuisine", "m_biblio", "m_livre", "m_sepia", "m_dernier", "m_page", "m_fin", "m_reflet"]
-const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles", "a_grandpays", "a_cuisine", "a_biblio", "a_livre", "a_sepia", "a_reflet"]
+const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles", "m_grandpays", "m_cuisine", "m_biblio", "m_livre", "m_sepia", "m_dernier", "m_page", "m_fin", "m_reflet", "m_puits"]
+const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles", "a_grandpays", "a_cuisine", "a_biblio", "a_livre", "a_sepia", "a_reflet", "a_puits", "a_sous"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
-const REPLI := {"toc": "pilon", "traverse": "plouf", "rond": "miroir", "verre": "goutte", "vitrail": "miroir", "lampe": "miroir", "phare": "projecteur", "cloche": "miroir", "manivelle": "porte", "taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
+const REPLI := {"eau_monte": "plouf", "eau_descend": "plouf", "conque": "miroir", "conque_felee": "miroir", "coquille": "pilon", "chaine": "porte", "encre": "splotch", "outremer": "miroir", "outremer_dort": "vent", "outremer_a": "elan", "atchoum": "plouf", "souffle": "elan", "bonde": "porte", "toc": "pilon", "traverse": "plouf", "rond": "miroir", "verre": "goutte", "vitrail": "miroir", "lampe": "miroir", "phare": "projecteur", "cloche": "miroir", "manivelle": "porte", "taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
 	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "depliage": "livre", "grande_page": "pages", "gratte": "copeaux", "toupie": "boing", "grelot": "tic", "source": "plouf", "remous": "nage", "roue": "engrenage", "voile": "feuille"}
 var _onde: Tween
@@ -49,6 +49,7 @@ func _ready() -> void:
 	if _sons["a_livre"].is_empty(): _sons["a_livre"] = _sons["a_dedans"]
 	if _sons["a_sepia"].is_empty(): _sons["a_sepia"] = _sons["a_bourg"]
 	if _sons["m_reflet"].is_empty(): _sons["m_reflet"] = _sons["m_vallee"]
+	if _sons["m_puits"].is_empty(): _sons["m_puits"] = _sons["m_reflet"]
 	if _sons["m_sepia"].is_empty(): _sons["m_sepia"] = _sons["m_livre"]
 	for i in 12:
 		var v := AudioStreamPlayer.new()

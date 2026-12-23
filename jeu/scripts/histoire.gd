@@ -3,7 +3,7 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "voix": "Une voix", "": ""}
+	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": ""}
 const TOTAL := 103                  # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
@@ -188,6 +188,7 @@ func conseil() -> void:
 		return
 	var s := ""
 	if monde.reflet: s = monde.reflet.conseil()
+	elif monde.nom == "puits": s = Puits.conseil(monde)
 	elif monde.nom == "jardin" and not Jeu.fait("bourg"): s = "Le chevalet ! La toile du bourg est encore bonne. Cours et saute dedans, tête la première !"
 	elif not Jeu.pigment("jaune"):
 		s = "La Lanterne est tout en haut du clocher, au nord-est de la place. On entre par la porte du bas."
@@ -313,6 +314,7 @@ func _scene_de(n: String) -> String:                     # la scène qui attend 
 	if n == "livre" and not Jeu.fait("livre"): return "arrivee_livre"
 	if n == "sepia" and not Jeu.fait("sepia"): return "arrivee_sepia"
 	if n == "reflet" and not Jeu.fait("reflet"): return "arrivee_reflet"
+	if n == "puits" and not Jeu.fait("puits"): return "arrivee_puits"
 	if n == "galerie" and Jeu.fait("chapitre4") and not Jeu.fait("lutrin"): return "le_lutrin"
 	if n != "bourg" or Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): return ""
 	if deux_couleurs() and not Jeu.fait("blanc_bourg"): return "retour_du_blanc"
@@ -333,7 +335,12 @@ func apres_midi() -> void:                               # la suite de reflet.gd
 	await cadeau("ricochet")
 	_fin()
 	Jeu.message.emit("Maintenant, l'eau te montre aussi.", 3.0)
+var _tours := {}
+func suite(k: String, n: int) -> int:                    # des phrases qui passent à tour de rôle : 0, 1, 2... puis on recommence
+	_tours[k] = int(_tours.get(k, -1)) + 1
+	return _tours[k] % n
 func arrivee_reflet() -> void: await monde.reflet.arrivee()
+func arrivee_puits() -> void: await Puits.arrivee(monde)
 func arrivee_bourg() -> void:
 	_debut()
 	Jeu.faire("bourg")
@@ -461,7 +468,7 @@ func cadeau(k: String) -> void:                      # un cadeau : on le montre 
 	await attend(1.8)
 	h.liberer()
 	if d["dit"].size(): await dit(d["dit"])
-	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
+	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Un cadeau d'Outremer" if k == "souffle" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 
 func _apres_jaune() -> void:
 	await monde.ui.rideau(1.0, 0.8)

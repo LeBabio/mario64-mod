@@ -34,6 +34,7 @@ class Os:
 			decale = v
 			sk.set_bone_pose_position(i, repos + v)
 	func vers(r: Vector3, k: float) -> void: rotation = rotation.lerp(r, k)
+	func taille(e: Vector3) -> void: sk.set_bone_pose_scale(i, e)
 
 var nom: String
 var teinte := Color.WHITE        # pour les pièces « teinte » (la peinture d'un pot)

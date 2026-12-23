@@ -5,6 +5,7 @@ render_mode cull_disabled, specular_disabled;
 uniform vec2 taille = vec2(4.0);
 uniform vec2 point = vec2(0.5);
 uniform float brule = 0.0;
+uniform float mouille = 0.0;            // trempé : gris-bleu, plus sombre
 uniform bool rond = false;             // un bouchon : on ne garde que le disque
 varying vec3 pm;
 void vertex() {
@@ -21,6 +22,7 @@ void fragment() {
 	vec3 c = mix(vec3(0.93, 0.90, 0.83), vec3(0.99, 0.98, 0.95), smoothstep(0.5, 1.1, pli)) * (1.0 - 0.14 * arete);
 	float g = smoothstep(0.02, 0.0, abs(fract((p.x + p.y) * 0.9 + 0.2 * pli) - 0.5)) * step(0.62, bruit(p * 0.5 + 9.0));
 	c *= 1.0 - 0.22 * g;                       // quelques traits de crayon oubliés
+	c = mix(c, c * vec3(0.62, 0.70, 0.80), mouille);
 	float d = length((UV - point) * taille) + 1.3 * (bruit(p * 1.8) - 0.5);
 	float r = brule * (length(taille) + 1.0);
 	float bord = brule > 0.0 ? smoothstep(r - 0.1, r + 0.55, d) : 1.0;

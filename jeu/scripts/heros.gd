@@ -319,6 +319,7 @@ func _va(e: int) -> void:
 	if e != E.AIR: plane = false
 	if e != E.AIR and e != E.PLONGEON: _deja_vole = false
 	avion = false
+	_souffle = minf(_souffle, 0.0)
 	t = 0.0
 
 func _voulu() -> Vector3:
@@ -345,7 +346,7 @@ func _physics_process(dt: float) -> void:
 	if cam and cam.premiere and controle and etat == E.SOL and (v < 0.6 or _appui("coup")): cap = wrapf(cam.lacet + PI, -PI, PI)      # il se tourne vers ce qu'on regarde
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
 	if etat == E.AIR and figure == "long" and vy < 0.0 and eau > -INF and global_position.y < eau + 0.05 and _ricochets < 3 and Jeu.geste("ricochet"): _ricoche(eau)
-	elif eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE]:       # (en train de sauter hors de l'eau : on le laisse partir)
+	elif eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE, E.VENT]:       # (en train de sauter hors de l'eau : on le laisse partir)
 		if vy < -6.0:
 			Jeu.son("plouf")
 			Formes.particules(get_parent(), Vector3(global_position.x, eau, global_position.z), Color(0.75, 0.92, 0.95), 18, 6.0)
@@ -981,6 +982,8 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 		_va(E.AIR)
 		return
 	var prof := eau - global_position.y
+	if _souffle > 0.0 or _appui("coup") and _souffle < -0.35 and Jeu.geste("souffle"): _torpille(dt, dir, prof); return
+	_souffle -= dt
 	vh = vh.move_toward(dir * 5.4, 12.0 * dt)
 	if dir.length() > 0.1: cap = rotate_toward(cap, atan2(dir.x, dir.z), 6.0 * dt)
 	var cible := 0.9 if prof > 1.25 else 0.0
@@ -999,7 +1002,9 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 		return
 	if surface and vy > 0.0 and prof <= 1.2:
 		vy = (1.2 - prof) * -2.0
-	_avance(vh + Vector3(0, vy, 0))
+	var courant := Vector3.ZERO                       # un courant : plus fort que lui
+	for c in get_tree().get_nodes_in_group("courants_eau"): courant += c.pousse_eau(global_position + Vector3.UP * 0.7)
+	_avance(vh + Vector3(0, vy, 0) + courant)
 	if is_on_floor() and prof < 1.05:
 		v = vh.length(); vy = 0.0
 		_va(E.SOL)
@@ -1007,6 +1012,32 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 		var n := get_wall_normal()
 		n.y = 0
 		if n.length() > 0.5: _attraper(n.normalized())
+
+# le grand souffle (cadeau d'Outremer) : une torpille, droit où il regarde ; Saut et Maj la font monter ou descendre
+const SOUFFLE_T := 0.55
+const SOUFFLE_V := 15.0
+var _souffle := -1.0                              # > 0 : il file ; ensuite, le temps qu'il reprenne haleine
+var _souffle_d := Vector3.FORWARD
+func _torpille(dt: float, dir: Vector3, prof: float) -> void:
+	if _souffle <= 0.0:
+		_souffle = SOUFFLE_T
+		var d := dir if dir.length() > 0.1 else avant()
+		if cam and cam.premiere: d = -cam.oeil.global_basis.z
+		_souffle_d = d.normalized()
+		Jeu.son("souffle")
+	_souffle -= dt
+	var leve := (1.0 if _tenu("saut") else 0.0) - (1.0 if _tenu("bas") else 0.0)
+	var but := Vector3(_souffle_d.x, _souffle_d.y if leve == 0.0 else leve * 0.75, _souffle_d.z)
+	if dir.length() > 0.1: but = Vector3(dir.x, but.y, dir.z)
+	_souffle_d = _souffle_d.slerp(but.normalized(), 1.0 - exp(-6.0 * dt)) if _souffle_d.angle_to(but) < 3.0 else but.normalized()
+	if prof < 1.4 and _souffle_d.y > 0.0: _souffle_d.y = 0.0
+	cap = atan2(_souffle_d.x, _souffle_d.z)
+	var q := _souffle_d * SOUFFLE_V * (0.55 + 0.45 * smoothstep(0.0, SOUFFLE_T * 0.6, _souffle))
+	vh = Vector3(q.x, 0, q.z) * 0.5; vy = q.y * 0.5
+	if randf() < 0.7: Formes.particules(get_parent(), global_position + Vector3.UP * 0.6 - _souffle_d * 0.7, Color("dff6ff"), 3, 1.5, 0.09, 0.6)
+	_avance(q)
+	frapper(global_position + Vector3.UP * 0.6 + _souffle_d * 0.8, 1.1, "souffle")
+	if is_on_wall() and get_wall_normal().dot(_souffle_d) < -0.7: _souffle = minf(_souffle, 0.0)
 
 # ------------------------------------------------------------------- coups, blessures
 func _donner_un_coup() -> void:
@@ -1024,14 +1055,14 @@ func _coup(dt: float) -> void:
 
 func frapper(p: Vector3, r: float, genre: String) -> void:
 	for o in get_tree().get_nodes_in_group("frappable"):
-		if o.global_position.distance_to(p) < r + o.rayon: o.frappe(genre, self)
+		if (o.coeur() if o.has_method("coeur") else o.global_position).distance_to(p) < r + o.rayon: o.frappe(genre, self)      # (coeur : là où ça se tape, pour ce qui est très grand)
 
 func rebond() -> void:                                    # sur la tête d'un ennemi
 	_saute(14.4 if _tenu("saut") else 9.8, vh, "saut", false)
 	rang = 0
 
 func blesser(depuis: Vector3, force := 1) -> bool:
-	if Jeu.triche["intouchable"] or invincible > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
+	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
 	vie = maxi(0, vie - force)
 	_calme = 0.0
 	Jeu.compte_change.emit()

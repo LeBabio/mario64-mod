@@ -72,7 +72,7 @@ GROTTE = (-11.0, -73.0)
 
 #        nom, champ, matière, teinte, ondulation
 CREUX = [("fut", fut, "pierre", (222, 208, 180), 0.0),
-         ("citerne", salle(*CIT, 10.4, 9.8, 8.0, 41.5, 3.2), "pierre", (186, 212, 200), 0.0),
+         ("citerne", salle(*CIT, 10.4, 9.8, 8.0, 44.5, 3.2), "pierre", (186, 212, 200), 0.0),
          ("e2", gal((9, 15.9, 0), (19, 15.9, 0), 2.6, Q2), "pierre", (206, 210, 190), 0.0),
          ("e3", gal((9, 27.4, 0), (19, 27.4, 0), 2.6, 25.3), "pierre", (206, 210, 190), 0.0),
          ("corail", salle(*COR, 11.8, 11.2, 4.0, 33.0), "roche", (250, 206, 178), 1.0),
@@ -84,7 +84,8 @@ CREUX = [("fut", fut, "pierre", (222, 208, 180), 0.0),
          ("chambre", salle(*ZC, 6.2, 5.8, S_CH, 23.6), "pierre", (190, 214, 206), 0.0),
          ("boyau", gal((0, 17.5, -50), (0, 17.5, -62), 2.0, S_CH), "roche", (226, 200, 176), 0.2),
          ("bout", salle(*ZE, 4.8, 4.6, S_CH, 22.0), "roche", (236, 206, 176), 0.4),
-         ("grotte", salle(*GROTTE, 12.5, 10.5, -11.0, 13.5), "roche", (158, 188, 226), 1.0)]
+         ("grotte", salle(*GROTTE, 12.5, 10.5, -11.0, 13.5), "roche", (158, 188, 226), 1.0),
+         ("lac", gal((-18.0, -6.4, -70.5), (-34.0, -6.4, -70.5), 2.9), "roche", (150, 206, 240), 0.4)]
 CREUX += [("t_%s%s" % t, boudin(T_[t[0]], T_[t[1]], RT), "uni", (222, 146, 100), 0.0) for t in TUYAUX]
 CREUX += [("r%d" % k, boudin(a, b, RR), "roche", (138, 168, 214), 0.7) for k, (a, b) in enumerate(zip(RIV[:-1], RIV[1:]))]
 
@@ -92,7 +93,7 @@ CREUX += [("r%d" % k, boudin(a, b, RR), "roche", (138, 168, 214), 0.7) for k, (a
 def sable(x, z):
     """Le sol du jardin de corail, et la plage de la grotte."""
     a = 4.0 + 0.9 * lisse(5.0, 11.0, np.hypot(x - COR[0], z - COR[1])) + 0.22 * np.sin(x * 0.9) * np.sin(z * 0.8 + 1)
-    b = -11.0 + 14.0 * lisse(-72.0, -76.5, z)
+    b = np.interp(-z, [68.5, 73.0, 77.0, 78.0], [-11.0, 0.4, 3.0, 3.0])      # (raide sous l'eau, douce au bord)
     return np.where(z < -55, b, np.where(x < -16.5, a, -99.0))
 
 
@@ -334,7 +335,7 @@ def lanterne_eau(c="9fe8ff"):
 # ------------------------------------------------------------------------------------------------ le lieu
 PAS_BAS = [(264 + 22 * k, round(12.5 - 1.7 * k, 2)) for k in range(6)]                    # de l'anneau au quai du milieu
 PAS_HAUT = [(53 - 22 * k, round(16.0 + 1.7 * k, 2)) for k in range(6)]                    # du quai du milieu au quai d'arrivée
-COLONNES = [(30 + 60 * k, h) for k, h in enumerate((28.1, 29.8, 31.5, 33.2, 34.9, 21.0))]
+COLONNES = [(30 + 60 * k, h) for k, h in enumerate((30.5, 32.2, 33.9, 35.6, 37.3, 21.0))]
 TABLES = [(-33.2, -4.2, 17.4, 3.0, "f0917f"), (-23.0, 6.6, 9.6, 2.2, "f2b04c"), (-30.4, 6.4, 12.6, 2.4, "e88ab0"), (-35.0, 2.2, 15.0, 1.9, "b58be0"), (-22.4, -7.0, 13.0, 2.0, "f2b04c")]
 
 
@@ -368,7 +369,7 @@ def puits():
     for k, (x, z, e, c) in enumerate(((-24.8, 2.8, 1.0, "b58be0"), (-31.4, -8.0, 1.2, "7fc4d8"), (-21.4, 9.0, 0.9, "b58be0"), (-36.4, 4.8, 1.0, "7fc4d8"), (-28.8, 9.4, 1.0, "f2d070"))):
         pose("puits", "tubes", x, z, 70 * k, S(x, z), c=c, graine=k % 3, e=e)
     for k, (x, z, y, h) in enumerate(((-18.6, 6.6, None, 9.0), (-33.8, -8.0, None, 11.0), (-24.0, -9.6, None, 8.0), (-37.0, 0.8, None, 7.0), (-30.6, 10.0, None, 9.0), (6.2, 1.6, -15.8, 9.0), (-5.6, 3.2, -15.6, 11.0), (-3.4, -5.0, -15.4, 7.0), (4.4, 4.6, -15.6, 8.0),
-                                      (35.0, 5.0, 8.0, 9.0), (34.6, -4.6, 8.0, 7.0), (27.0, 8.4, 8.0, 11.0), (27.4, -8.4, 8.0, 8.0), (-16.0, -68.0, -10.6, 8.0), (-4.0, -70.0, -10.6, 7.0), (4.6, -24.8, 3.0, 4.0), (13.6, -20.0, 3.0, 5.0))):
+                                      (35.6, -1.8, 8.0, 9.0), (34.6, -4.6, 8.0, 7.0), (23.4, 8.0, 8.0, 11.0), (28.6, -8.6, 8.0, 8.0), (-16.0, -68.0, -10.6, 8.0), (-4.0, -70.0, -10.6, 7.0), (4.6, -24.8, 3.0, 4.0), (13.6, -20.0, 3.0, 5.0))):
         pose("puits", "algues", x, z, 47 * k, S(x, z) if y is None else y, h=h, graine=k % 4, n=6 + k % 3, c=("5fae6a", "4f9f86", "86b84e")[k % 3])
     # --- les bagues des tuyaux
     for (u, w) in TUYAUX:
@@ -404,7 +405,7 @@ def puits():
     ob("papier", nx, nz, y=Q2 - 0.1, id=0, l=4.6, h=4.4, angle=140, mouille=1)
     ob("eclat", *pol(140, 16.4), y=Q2 + 1.3, id=0, nom="Le papier mouillé")
     # 1 : la citerne aux bouchons
-    for k, (x, z, r) in enumerate(((21.6, 3.4, 1.3), (25.6, 7.2, 1.3), (32.6, 0.6, 1.2), (28.6, -6.6, 1.3), (22.6, -4.6, 1.15))):
+    for k, (x, z, r) in enumerate(((20.9, -2.9, 1.2), (24.9, 1.6, 1.3), (28.9, 1.9, 1.3), (27.0, 8.2, 1.2), (25.0, -7.9, 1.15))):
         ob("bouchon", x, z, y=HAUT, r=r, fond=8.0)
     ob("eclat", COL[4][0], COL[4][1], y=COL[4][2] + 1.4, id=1, nom="La citerne aux bouchons")
     # 2 : le grand bénitier
@@ -417,7 +418,7 @@ def puits():
     # 4 : à tes souhaits !
     ob("eclat", SEAU[0], SEAU[2], y=SEAU[1] + 1.35, id=4, nom="À tes souhaits !")
     # 5 : la bonde, et la rivière
-    for k, (x, y, z, a) in enumerate(((34.4, 8.0, 0.0, 270), (-36.0, S(-36.0, 3.6), 3.6, 90), (11.6, 3.0, -25.4, 205))):
+    for k, (x, y, z, a) in enumerate(((33.9, 8.0, 5.6, 231), (-36.0, S(-36.0, 3.6), 3.6, 90), (11.6, 3.0, -25.4, 205))):
         ob("chaine", x, z, y=y, id=k, angle=a)
     ob("bonde", 0, -7.6, y=-9.6, r=RR + 0.35, angle=0)
     CR = [[(0, -9.6, -12), (4.2, -9.8, -21.6)], [(9, -10, -28.6), (9, -9.6, -38)], [(3.0, -9.0, -48.2), (-5.4, -7.0, -59.4)]]
@@ -425,9 +426,11 @@ def puits():
         ob("courant_eau", *[(a[0] + b[0]) / 2, (a[2] + b[2]) / 2], y=(a[1] + b[1]) / 2, a=list(b), b=list(a), r=RR + 0.6, v=9.5)      # (il pousse de a vers b : vers le puits)
     ob("eclat", GROTTE[0], -78.4, y=4.4, id=5, nom="La rivière de dessous")
     ob("curieux", GROTTE[0] + 4.6, -78.0, y=4.0, qui="plume", texte=["De la lumière bleue, là-bas, derrière le rocher... On dirait le lac de la Vallée !", "Alors c'est ça ! L'eau du bourg, l'eau du lac : c'est tout le même chemin."])
+    ob("lumiere", -27.0, -70.5, y=-6.4, couleur="8fd8ff", portee=16.0, force=9.0)
+    ob("passage", -29.0, -70.5, y=-6.4, l=3.2, vers="vallee", angle=90)
     # 6 : les perles. Cinq dans des huîtres (elles ne s'ouvrent que sous l'eau), sept ailleurs
     e_ = T_["e"]
-    H_ = [(-23.0, 6.6, 9.6), (-35.0, 2.2, 15.0), (e_[0], e_[2], e_[1] - RT + 0.18), (30.6, 6.6, 8.0), (*pol(75, 4.2), -15.7)]
+    H_ = [(-23.0, 6.6, 9.6), (-35.0, 2.2, 15.0), (e_[0], e_[2], e_[1] - RT + 0.18), (30.4, 7.4, 8.0), (*pol(75, 4.2), -15.7)]
     for (x, z, y) in H_:
         ob("huitre", x, z, y=y, angle=30)
         ob("perle", x, z, y=y + 0.55)
@@ -472,9 +475,10 @@ def puits():
         ob("goutte", CIT[0] + 3.2 * math.cos(a), CIT[1] + 3.2 * math.sin(a), y=8.8)
     # --- ce que chaque éclat remet en marche
     ob("craies", 0, 0, y=Q2, cle="eclat:puits:0", vue=[-6.0, 19.0, 4.0, 5.0, 14.6, -6.0], dit="Des flèches à la craie : elles montrent ce qui est encore caché ici")
-    ob("bouchon", CIT[0] + 0.4, CIT[1], y=HAUT, r=2.1, fond=8.0, si="eclat:puits:1")
+    ob("bouchon", CIT[0], -2.0, y=HAUT, r=2.1, fond=8.0, cle="eclat:puits:1", vue=[19.0, 31.0, 3.0, 27.0, 26.6, -2.0], dit="Le plus gros des bouchons remonte : un vrai radeau, et il ne s'enfonce presque pas")
     ob("nenuphars", TABLES[0][0], TABLES[0][1], y=by, cle="eclat:puits:2", bond=26.0, pts=[[-26.6, 5.0, -1.4, 1.7]], vue=[-20.0, 9.0, 4.0, -26.6, 5.4, -1.4], dit="Une anémone bien tendue, au milieu du corail : à sec, elle renvoie très haut")
-    ob("geyser", 0, -46, y=S_CH + 0.2, cle="eclat:puits:3", haut=6.0, r=1.5, vue=[4.5, 20.5, -42.5, 0, 17.5, -46.0], dit="Le tuyau souffle : on ressort de la chambre sans se mouiller")
+    ob("courant", 0, -46, y=S_CH, cle="eclat:puits:3", v=15.0, r=1.9, entree=3.5, pts=[[0, 18.6, -46], [0, 14.4, -46], *[list(T_[k]) for k in ("z0", "k", "j", "i", "c", "a1", "a")], [0, 20.4, -5.0]], vue=[4.0, 20.5, -42.8, 0, 16.5, -46.0],
+       dit="Le tuyau aspire ! Un courant ramène tout droit au grand puits")
     ob("girouette", *pol(204, 9.4), y=Q3, cle="eclat:puits:4", vue=[*[pol(230, 3.0)[0], 30.0], pol(230, 3.0)[1], pol(204, 9.4)[0], Q3 + 1.4, pol(204, 9.4)[1]], dit="La girouette montre l'éclat le plus proche")
     W.chemins |= dict(pas_bas=[[round(q, 3) for q in (pol(a, 9.7)[0], y, pol(a, 9.7)[1])] for (a, y) in reversed(PAS_BAS)], pas_haut=[[round(q, 3) for q in (pol(a, 9.7)[0], y, pol(a, 9.7)[1])] for (a, y) in PAS_HAUT],
                       colonnes=[[round(x, 3), h, round(z, 3)] for (x, z, h) in COL[:5]], tuyaux=[list(T_[k]) for k in ("a", "a1", "c", "i", "j", "k", "z0", "z1")], riviere=[list(q) for q in RIV],

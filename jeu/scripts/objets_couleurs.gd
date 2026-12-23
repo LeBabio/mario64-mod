@@ -7,7 +7,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"lierre": return Lierre.new(monde, o)
 		"bourgeon": return Bourgeon.new(monde, o)
 		"brasero": return Brasero.new(monde, o)
-		"papier": return Papier.new(monde, o)
+		"papier": return ObjetsU.PapierMouille.new(monde, o) if o.has("mouille") else Papier.new(monde, o)
 		"nacelle": return Nacelle.new(monde, o)
 		"ballon": return Ballon.new(monde, o)
 		"roi": return Roi.new(monde, o)

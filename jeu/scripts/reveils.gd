@@ -103,10 +103,10 @@ class Courant extends Reveil:
 		if not on: return
 		_repos = maxf(0.0, _repos - dt)
 		var h: Heros = monde.heros
-		if _repos > 0.0 or monde.occupe or monde.histoire.scene or h.etat not in [Heros.E.AIR, Heros.E.PLONGEON]: return
+		if _repos > 0.0 or monde.occupe or monde.histoire.scene or h.etat not in ([Heros.E.AIR, Heros.E.PLONGEON, Heros.E.NAGE] if o.has("entree") else [Heros.E.AIR, Heros.E.PLONGEON]): return
 		var p := h.global_position + Vector3.UP * 0.7
 		var s := c.get_closest_offset(p)
-		if s < long() - 3.0 and en(s).distance_to(p) < r: h.prendre_vent(self, s)
+		if s < float(o.get("entree", long() - 3.0)) and en(s).distance_to(p) < r: h.prendre_vent(self, s)      # (« entree » : on n'y monte qu'au début)
 	func _process(dt: float) -> void:
 		if not on: return
 		age += dt
@@ -119,7 +119,7 @@ class Courant extends Reveil:
 			var cote := d.cross(Vector3.UP).normalized()
 			var a := g.y + s * 0.10 + age * 0.8
 			var e := smoothstep(0.0, 4.0, s) * smoothstep(0.0, 4.0, l - s) * force
-			mm.set_instance_transform(i, Transform3D(Basis.looking_at(d, Vector3.UP) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(e, e * (0.6 + 0.8 * g.z), e) + Vector3.ONE * 0.001), en(s) + (cote * cos(a) + d.cross(cote) * sin(a)) * r * 0.8 * g.z))
+			mm.set_instance_transform(i, Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.98 else Vector3.BACK) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(e, e * (0.6 + 0.8 * g.z), e) + Vector3.ONE * 0.001), en(s) + (cote * cos(a) + d.cross(cote) * sin(a)) * r * 0.8 * g.z))
 
 # ---------------------------------------------------------------- l'air qui pousse vers le haut, tout seul
 class Geyser extends Reveil:

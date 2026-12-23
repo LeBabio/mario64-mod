@@ -13,6 +13,7 @@ var gouttes := 0
 var soleil: DirectionalLight3D
 var occupe := false
 var _depuis := ""
+var porte := ""                     # par où l'on vient d'entrer (« ici » : on n'a pas bougé)
 var plume: Plume
 var histoire: Histoire
 var trace: Trace
@@ -153,6 +154,7 @@ func charger(n: String, par := "") -> void:
 		remove_child(lieu)
 		lieu.queue_free()
 	_depuis = nom if nom != n or par == "" else _depuis
+	porte = par if par != "" else _depuis
 	nom = n
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
 	if Jeu.fait("nuit"): Jeu.partie["etapes"]["ici_" + n] = 1
@@ -367,7 +369,7 @@ func _oubli(x: Node3D, lettre: String, k: int) -> void:
 	x.set_meta("code", "%s-%s%d" % [Reperes.prefixe(nom), lettre, k + 1])
 	lieu.add_child(x)
 
-const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise"]
+const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise", "sepiole", "oursin"]
 func _poser(o: Dictionary) -> Node3D:
 	if o["genre"] in ENNEMIS and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
 	if Jeu.triche["paix"] and o["genre"] in ENNEMIS: return null
@@ -546,7 +548,7 @@ func _lumiere(l: Array) -> void:                       # couleur et force du sol
 	mat_ciel.set_shader_parameter("nuit", l[5])
 	mat_ciel.set_shader_parameter("reve", 1.0 if infos.get("ambiance", "") == "reve" else 0.0)
 
-func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses", "cuisine", "biblio"]
+func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses", "cuisine", "biblio", "puits"]
 
 func _jour() -> Array:
 	match infos.get("ambiance", ""):
@@ -559,6 +561,7 @@ func _jour() -> Array:
 				1: return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]
 				3: return [Color(1.0, 0.98, 0.94), 0.36, Color(0.84, 0.87, 1.0), 0.56, Color(0.80, 0.84, 0.93), 0.0]
 			return [Color(1.0, 0.78, 0.50), 0.44, Color(0.96, 0.82, 0.84), 0.58, Color(0.97, 0.76, 0.52), 0.0]
+		"puits": return [Color(0.92, 0.96, 1.0), 0.22, Color(0.74, 0.86, 1.0), 0.70, Color(0.22, 0.40, 0.56), 0.0]      # un peu de jour, tout en haut
 		"blanc": return [Color(1.0, 0.98, 0.94), 0.36, Color(0.84, 0.87, 1.0), 0.56, Color(0.86, 0.885, 0.95), 0.0]
 		"crayon": return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]
 		"noir": return [Color(0.62, 0.68, 1.0), 0.16, Color(0.52, 0.56, 0.95), 0.62, Color(0.05, 0.05, 0.14), 1.0]      # l'essai de la nuit

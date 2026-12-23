@@ -344,7 +344,7 @@ func _dessine() -> void:
 		t.draw_circle(c, 15, PAPIER, true, -1, true)
 		_mot(c + Vector2(0, 58), "coin oublié" if monde.heros.couleur == "ocre" else "il faut la couleur juste", 19, true)
 	if is_instance_valid(_invite) and Engine.get_physics_frames() - _t_invite < 8 and not boite.visible:
-		var p3: Vector3 = _invite.global_position + Vector3.UP * 2.45
+		var p3: Vector3 = _invite.invite_en() if _invite.has_method("invite_en") else _invite.global_position + Vector3.UP * 2.45
 		if not monde.cam.oeil.is_position_behind(p3):
 			var p: Vector2 = monde.cam.oeil.unproject_position(p3)
 			_mot(p, Jeu.touche("parler") + " : " + _verbe, 24, true)
@@ -616,7 +616,7 @@ func choix(qui: String, question: String, reponses: Array) -> int:      # une qu
 
 func _qui(q: String) -> Corps:
 	if q == "plume": return monde.plume.corps
-	for x in monde.lieu.get_children(): if x is Objets.Pantin and x.qui == q: return x.corps
+	for x in monde.lieu.get_children(): if (x is Objets.Pantin or x is ObjetsU.Outremer) and x.qui == q: return x.corps
 	return null
 
 func _page() -> void:
@@ -629,7 +629,7 @@ func _page() -> void:
 	boite_suite.text = " "
 	var c := _qui(p[0])
 	if c: c.parle = p[1].length() / 48.0
-	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "safran": 0.75, "fusain": 0.8}.get(p[0], 1.0))
+	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "safran": 0.75, "fusain": 0.8, "outremer": 0.45}.get(p[0], 1.0))
 
 func _suite() -> void:
 	if boite_texte.visible_characters >= 0 and boite_texte.visible_characters < boite_texte.text.length():

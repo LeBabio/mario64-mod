@@ -5503,3 +5503,246 @@ func g_reperes() -> void:
 	verifie("au Reflet, on sait de quel côté on est", "matin" in r.ou_je_suis(), r.ou_je_suis())
 	await lieu("sepia", "sepia")
 	verifie("à Sépia, on sait dans quelle couche on est", ["esquisse", "peinture", "blanc"].any(func(x): return x in r.ou_je_suis()), r.ou_je_suis())
+
+# ------------------------------------------------------------------ le Puits
+func nage_a(p: Vector3, maxi := 300, pres := 0.6) -> bool:
+	for k in maxi:
+		var d := p - h.global_position
+		va((d * Vector3(1, 0, 1)).limit_length(1.0))
+		if d.y > 0.25: Input.action_press("saut"); Input.action_release("bas")
+		elif d.y < -0.25: Input.action_press("bas"); Input.action_release("saut")
+		else: Input.action_release("saut"); Input.action_release("bas")
+		await images(1)
+		if d.length() < pres or monde.occupe: break
+	Input.action_release("saut"); Input.action_release("bas"); va(Vector3.ZERO)
+	return p.distance_to(h.global_position) < pres + 0.4
+func pris_ici(i: int) -> bool:
+	for k in 90: await images(1); if Jeu.a("eclats", monde.nom, i): break
+	var q: bool = Jeu.a("eclats", monde.nom, i)
+	await scene_finie(); await images(10)
+	return q
+func conque(n: String) -> ObjetsU.Conque:
+	for x in get_tree().get_nodes_in_group("conques"): if x.o["nom"] == n: return x
+	return null
+func eau_puits() -> float: return ObjetsU.niveau(monde).y
+func eau_calme() -> void:
+	for k in 1500: await images(1); if ObjetsU.niveau(monde).calme(): break
+func _puits(eau := 26.0, q := "tout", etapes := ["puits", "outremer"]) -> void:
+	await lieu("puits", q); for x in etapes: Jeu.faire(x)
+	monde.charger("puits"); await images(4); ObjetsU.niveau(monde).met(eau); await images(80)
+func pose_nage(p: Vector3, a := PI) -> void: h.placer(p, a); h.remplir(); h.remplir_pots(); h.liberer(); h.etat = Heros.E.NAGE; va(Vector3.ZERO); await images(4)
+
+func g_puits() -> void:                                   # l'arrivée, les conques, le réveil d'Outremer, le papier mouillé
+	await lieu("bourg", "tout"); monde.aller("puits"); await images(70); await scene_finie()
+	verifie("l'arrivée au puits", monde.nom == "puits" and Jeu.fait("puits") and h.etat == Heros.E.SOL and h.controle, h.global_position)
+	var c := conque("haut")
+	await cours(c.global_position, 200, 2.0); va(Vector3.ZERO); await images(6); await tape("parler"); await images(20)
+	verifie("la conque du haut : l'eau est déjà là", eau_puits() == 26.0 and not Jeu.fait("outremer"))
+	await scene_finie(); await images(40)
+	c = conque("milieu")
+	await cours(Vector3(-3.0, 26, -1.0), 200, 0.6); await images(30)
+	verifie("du quai, on tombe dans l'eau", h.etat == Heros.E.NAGE, [h.etat, h.global_position])
+	await nage_a(c.global_position + Vector3(0, 0.3, 2.0), 500, 0.8); await images(4)
+	verifie("on nage jusqu'à la conque du milieu", h.global_position.distance_to(c.global_position) < 3.1, [h.global_position, c.global_position])
+	await tape("parler"); await images(10)
+	verifie("on souffle sous l'eau : la scène du réveil", monde.histoire.scene and Jeu.fait("outremer"))
+	await eau_calme(); await scene_finie(); await images(80)
+	verifie("l'eau est descendue à 14", absf(eau_puits() - 14.0) < 0.05, eau_puits())
+	var x: ObjetsU.Outremer = ObjetsU.outremer(monde)
+	verifie("Outremer flotte, le nez dehors", absf(x.nez().y - 16.05) < 0.5, x.nez())
+	# le papier mouillé
+	await _puits(26.0)
+	var pa: ObjetsC.Papier = get_tree().get_nodes_in_group("papiers").filter(func(y): return int(y.o["id"]) == 0)[0]
+	var dv := pa.global_basis.z
+	if (pa.global_position + dv).length() > pa.global_position.length(): dv = -dv
+	h.couleur = "rouge"
+	await pose(pa.global_position + dv * 1.6 + Vector3.UP * 0.4, atan2(-dv.x, -dv.z)); await images(60); await tape("peindre", 20)
+	verifie("sous l'eau, le papier ne brûle pas", not Jeu.fait("papier_puits_0"))
+	ObjetsU.niveau(monde).met(14.0); await images(20)
+	await pose(pa.global_position + dv * 1.6 + Vector3.UP * 0.4, atan2(-dv.x, -dv.z)); h.couleur = "rouge"; await images(20); await tape("peindre", 20); await images(90)
+	verifie("à sec, il brûle", Jeu.fait("papier_puits_0"))
+	await cours(eclat(0), 200, 0.5); va(Vector3.ZERO)
+	verifie("le papier mouillé : l'éclat", await pris_ici(0), h.global_position)
+	# les pas de pierre : du fond au quai du milieu, puis au quai d'arrivée
+	for q in [["pas_bas", Vector3.ZERO], ["pas_haut", Vector3.ZERO]]:
+		await _puits(2.0); var l := chemin(q[0]); var ok_ := true
+		await pose(l[0] + Vector3.UP * 0.3)
+		for i in range(1, l.size()):
+			if not await saute_bord(l[i], 60): ok_ = false; print("   pas ", i, " ", h.global_position, " ", l[i]); break
+		verifie("les pas de pierre (%s)" % q[0], ok_)
+
+func g_puits_b() -> void:                                 # la citerne
+	await _puits(26.0); sans_ennemis(); for g in get_tree().get_nodes_in_group("oursins") + get_tree().get_nodes_in_group("sepioles"): g.queue_free()
+	var bs: Array = monde.lieu.get_children().filter(func(y): return y is ObjetsU.Bouchon and y.on)
+	verifie("cinq bouchons flottent", bs.size() == 5 and bs.all(func(b): return absf(b.position.y - 26.55) < 0.25), bs.map(func(b): return snappedf(b.position.y, 0.01)))
+	var b: Node3D = bs[0]
+	await pose(b.global_position + Vector3.UP * 0.3); await images(20)
+	verifie("on tient dessus", h.is_on_floor(), h.global_position)
+	var bas := 99.0; for k in 240: await images(1); bas = minf(bas, b.global_position.y)
+	verifie("il s'enfonce si on y reste", bas < 24.9, bas)
+	# de l'eau au bouchon
+	await pose_nage(b.global_position * Vector3(1, 0, 1) + Vector3(-2.6, 25.2, 0), PI / 2); await images(150)
+	for k in 200:
+		vers(b.global_position); await images(1)
+		if k == 6: Input.action_press("saut")
+		if k == 30: Input.action_release("saut")
+		if h.is_on_floor() and h.global_position.y > 26.0: break
+		if h.etat == Heros.E.CORNICHE: va(Vector3.ZERO); await images(10); await tape("saut"); await images(30); break
+	va(Vector3.ZERO); verifie("de l'eau, on monte sur le bouchon", h.is_on_floor() and h.global_position.y > 25.8, [h.global_position, h.etat])
+	var cols := chemin("colonnes"); var ok_ := false
+	var pres = null
+	for y in bs: if pres == null or y.global_position.distance_to(cols[0]) < pres.global_position.distance_to(cols[0]): pres = y
+	print("   le bouchon le plus près de la première colonne : ", pres.global_position, " ", cols[0])
+	for e in 4:
+		await pose(pres.global_position + Vector3.UP * 0.3); await images(4)
+		ok_ = await saute_deux(cols[0])
+		if ok_: break
+	verifie("du bouchon à la première colonne, en double saut", ok_, h.global_position)
+	for i in range(1, 5):
+		await pose(cols[i - 1] + Vector3.UP * 0.2)
+		var r := false
+		for e in 3:
+			r = await saute_bord(cols[i], 60)
+			if r: break
+			await pose(cols[i - 1] + Vector3.UP * 0.2)
+		verifie("colonne %d" % (i + 1), r or Jeu.a("eclats", "puits", 1), h.global_position)
+	verifie("la citerne aux bouchons : l'éclat", await pris_ici(1), h.global_position)
+
+# un saut, puis un deuxième en retombant
+func saute_deux(p: Vector3) -> bool:
+	vers(p); Input.action_press("saut"); await images(4)
+	for i in 160:
+		vers(p, clampf(Vector2(p.x - h.global_position.x, p.z - h.global_position.z).length(), 0.0, 1.0)); await images(1)
+		if h.vy < 1.0 and i < 90 and i > 6 and not Input.is_action_just_pressed("saut") and h.figure != "saut2": Input.action_release("saut"); await images(1); Input.action_press("saut"); await images(2)
+		if h.is_on_floor() or h.etat == Heros.E.CORNICHE: break
+	Input.action_release("saut")
+	if h.etat == Heros.E.CORNICHE: va(Vector3.ZERO); await images(10); await tape("saut"); await images(35)
+	va(Vector3.ZERO); await images(6)
+	return h.is_on_floor() and absf(h.global_position.y - p.y) < 0.6
+
+func g_puits_c() -> void:                                 # le bénitier, les huîtres, les perles, la sépiole
+	await _puits(14.0)
+	var bn: ObjetsU.Benitier = objet(ObjetsU.Benitier)
+	await images(200); verifie("à sec, le bénitier est fermé", bn.ouvert < 0.05 and bn.eclat != null and bn.eclat.dort, bn.ouvert)
+	ObjetsU.niveau(monde).met(26.0)
+	var vu := [false, false]
+	for k in 400: await images(1); if bn.ouvert > 0.95: vu[0] = true
+	for k in 400: await images(1); if bn.ouvert < 0.02: vu[1] = true
+	verifie("sous l'eau, il s'ouvre et se referme", vu[0] and vu[1], vu)
+	for g in get_tree().get_nodes_in_group("sepioles"): g.queue_free()
+	h.remplir(); h.invincible = 0.0; var v0 := h.vie; await attend(func(): return bn.t > 1.3 and bn.t < 1.5); h.placer(bn.to_global(Vector3(0, 0.9, 1.5)), 0.0); h.etat = Heros.E.NAGE
+	for k in 400: await images(1); if h.vie < v0 or Jeu.a("eclats", "puits", 2): break
+	verifie("trop lent, on est mordu ; assez vite, l'éclat", h.vie < v0 or Jeu.a("eclats", "puits", 2), h.vie)
+	if not Jeu.a("eclats", "puits", 2):
+		await scene_finie(); await pose_nage(bn.to_global(Vector3(0, 2.6, 3.6)))
+		await attend(func(): return bn.t < 0.3 and bn.ouvert > 0.3); await nage_a(eclat(2) - Vector3.UP * 0.6, 110, 0.3)
+	verifie("le grand bénitier : l'éclat", await pris_ici(2), h.global_position)
+	await scene_finie()
+	await _puits(2.0); await images(200)
+	var hu := get_tree().get_nodes_in_group("huitres"); var n := 0
+	for x in hu: if x.global_position.y > 4.0 and x.perle and x.perle.dort: n += 1
+	verifie("à sec, les huîtres gardent leur perle", n == 4, "%d sur %d" % [n, hu.size()])
+	ObjetsU.niveau(monde).met(26.0); await images(200)
+	verifie("sous l'eau, elles s'ouvrent", hu.all(func(x): return x.ouvert > 0.9 and x.perle != null and not x.perle.dort), hu.map(func(x): return snappedf(x.ouvert, 0.01)))
+	for g in get_tree().get_nodes_in_group("sepioles") + get_tree().get_nodes_in_group("oursins"): g.queue_free()
+	await perles("puits"); await images(20)
+	var q: Array = monde.perles_de(monde.infos, "puits", monde.serie()); verifie("les douze perles", q[0] >= q[1] and q[1] == 12, str(q))
+	await pose(eclat(6) + Vector3(-1.5, 0.5, 0)); await cours(eclat(6), 100, 0.4); va(Vector3.ZERO); verifie("l'éclat des perles", await pris_ici(6))
+	# la sépiole
+	await _puits(26.0); var s: ObjetsU.Sepiole = objet(ObjetsU.Sepiole)
+	await pose_nage(s.global_position + Vector3(0, -0.4, 3.2)); await images(60)
+	verifie("la sépiole lâche son encre et recule", s.attend > 0.0 and monde.lieu.get_children().any(func(x): return x is ObjetsU.Encre), s.attend)
+	ObjetsU.niveau(monde).met(2.0); await pose(Vector3(-30, 5.4, 6)); await images(200)
+	verifie("à sec, elle fait la crêpe par terre", s._plat > 0.9, [s._plat, s.global_position])
+	await pose(s.global_position + Vector3(0, 3.0, 0)); h.etat = Heros.E.AIR; h.vy = -3.0; var haut := 0.0
+	for k in 60: await images(1); haut = maxf(haut, h.vy)
+	verifie("on rebondit dessus", haut > 12.0, haut)
+
+func g_puits_d() -> void:                                 # les tuyaux
+	await _puits(26.0); for g in get_tree().get_nodes_in_group("sepioles"): g.queue_free()
+	await pose_nage(Vector3(0, 19.5, -6), PI)
+	var ok_ := true
+	for p in chemin("tuyaux").slice(1):
+		if not await nage_a(p - Vector3.UP * 0.7, 500, 0.9): ok_ = false; print("   bloqué ", h.global_position, " ", p); break
+	verifie("les tuyaux, à la nage, jusqu'à la chambre", ok_, h.global_position)
+	var c := conque("felee")
+	await nage_a(c.global_position + Vector3(1.6, 0.4, 0.8), 300, 0.9); await images(3); await tape("parler"); await images(10); await eau_calme(); await images(60)
+	verifie("la conque fêlée : l'eau à 15,3", absf(eau_puits() - 15.3) < 0.05 and h.etat == Heros.E.SOL, [eau_puits(), h.etat, h.global_position])
+	h.couleur = "rouge"; await pose(Vector3(0, 16.2, -51.2), PI); h.couleur = "rouge"; await images(10); await tape("peindre", 20); await images(90)
+	verifie("le papier des tuyaux brûle", Jeu.fait("papier_puits_1"), h.global_position)
+	await cours(Vector3(0, 0, -61), 300, 0.6); await cours(eclat(3), 200, 0.5); va(Vector3.ZERO)
+	verifie("les tuyaux : l'éclat", await pris_ici(3), h.global_position)
+	await scene_finie(); await images(60)
+	await pose(Vector3(1.9, 16.4, -46)); await images(20); await cours(Vector3(0, 16, -46), 120, 0.3); va(Vector3.ZERO)
+	for k in 1200: await images(1); if h.etat in [Heros.E.NAGE, Heros.E.SOL] and h.global_position.z > -9.0: break
+	verifie("le courant ramène au grand puits", h.global_position.z > -9.0, [h.global_position, h.etat])
+	await _puits(26.0); await pose(c.global_position + Vector3(1.5, 0.4, 0.6)) if is_instance_valid(c) else null
+
+func g_puits_e() -> void:                                 # la tête d'Outremer, et son nez
+	await _puits(26.0); var x: ObjetsU.Outremer = ObjetsU.outremer(monde)
+	await images(120); await pose_nage(Vector3(sin(x.rotation.y + PI) * 7.0, 24.9, cos(x.rotation.y + PI) * 7.0), x.rotation.y); await images(20)
+	for k in 260:
+		vers(x.nez()); await images(1)
+		if k > 40 and h.etat == Heros.E.NAGE and Vector2(h.global_position.x, h.global_position.z).length() < 4.3: Input.action_press("saut")
+		if h.is_on_floor() and x.a_bord() and Vector2(h.global_position.x, h.global_position.z).length() < 0.8: break
+		if h.etat == Heros.E.CORNICHE: Input.action_release("saut"); va(Vector3.ZERO); await images(10); await tape("saut"); await images(30)
+	Input.action_release("saut"); va(Vector3.ZERO); await images(10)
+	verifie("de l'eau, on monte sur sa tête", x.a_bord(), [h.global_position, x.nez(), h.etat])
+	await pose(x.nez() + Vector3.UP * 0.5); await images(20)
+	verifie("debout sur son nez", h.is_on_floor() and x.a_bord(), [h.global_position, x.nez()])
+	ObjetsU.niveau(monde).va(14.0); await eau_calme(); await images(60)
+	verifie("il nous porte quand l'eau descend", x.a_bord() and h.global_position.y < 17.5, [h.global_position, x.nez()])
+	ObjetsU.niveau(monde).va(26.0); await eau_calme(); await images(120)
+	verifie("et quand elle monte", x.a_bord() and h.global_position.y > 26.5, [h.global_position, x.nez()])
+	await pose(x.nez() + Vector3.UP * 0.5); await images(20)
+	await tape("saut", 12); await tape("bas"); var haut := 0.0
+	for k in 260:
+		await images(1); haut = maxf(haut, h.global_position.y)
+		if h.global_position.y > 34.0: vers(Vector3(3.4, 0, 2.6), 0.7)
+		else: va(Vector3.ZERO)
+		if h.is_on_floor() and h.global_position.y > 34.0: break
+	va(Vector3.ZERO)
+	verifie("atchoum : jusqu'au seau", haut > 37.0, haut)
+	verifie("à tes souhaits : l'éclat", await pris_ici(4), h.global_position)
+	await scene_finie()
+	await _puits(14.0); await images(60); await pose(ObjetsU.outremer(monde).nez() + Vector3(0, 0.5, 0)); await images(20); await tape("saut", 12); await tape("bas"); haut = 0.0
+	for k in 200: await images(1); haut = maxf(haut, h.global_position.y)
+	verifie("l'eau au milieu, on n'atteint pas le seau", haut < 34.0 and haut > 24.0, haut)
+
+func g_puits_f() -> void:                                 # les chaînes, la bonde, le grand souffle, la rivière
+	await _puits(26.0); for g in get_tree().get_nodes_in_group("sepioles") + get_tree().get_nodes_in_group("oursins"): g.queue_free()
+	var cs := get_tree().get_nodes_in_group("chaines")
+	await pose_nage(cs[0].global_position + Vector3(0, 0.6, 1.2)); await images(3); await tape("parler"); await images(10)
+	verifie("sous l'eau, la chaîne ne bouge pas", ObjetsU.chaines() == 0)
+	ObjetsU.niveau(monde).met(2.0); await images(60)
+	for i in 3:
+		await pose(cs[i].to_global(Vector3(0, 0.3, 1.3)), cs[i].rotation.y + PI); await images(20); await tape("parler"); await images(40)
+		verifie("chaîne %d" % (i + 1), ObjetsU.chaines() == i + 1, h.global_position)
+	await scene_finie(4000)
+	verifie("la bonde s'est ouverte, et le cadeau est là", Jeu.fait("bonde_puits") and Jeu.fait("don_souffle") and h.controle, h.global_position)
+	await images(60)
+	await pose_nage(Vector3(4.5, -9.0, -3.0)); await nage_a(Vector3(0, -10.3, -10.0), 200, 1.0)
+	verifie("on entre dans la rivière", h.global_position.z < -8.0, h.global_position)
+	var z0 := h.global_position.z; for k in 200: vers(Vector3(4, 0, -22)); await images(1)
+	verifie("à la nage seule, le courant est plus fort", h.global_position.z > z0 - 6.0, h.global_position)
+	await pose_nage(Vector3(0, -10.3, -10.0)); var r := chemin("riviere"); var i := 1; var t0 := 0
+	for k in 3000:
+		t0 = k
+		var d: Vector3 = r[i] - Vector3.UP * 0.7 - h.global_position
+		va((d * Vector3(1, 0, 1)).limit_length(1.0))
+		if d.y > 0.6: Input.action_press("saut"); Input.action_release("bas")
+		elif d.y < -0.6: Input.action_press("bas"); Input.action_release("saut")
+		else: Input.action_release("saut"); Input.action_release("bas")
+		if k % 6 == 0: Input.action_press("coup")
+		else: Input.action_release("coup")
+		await images(1)
+		if d.length() < 2.4:
+			i += 1
+			if i >= r.size(): break
+	for a in ["saut", "bas", "coup"]: Input.action_release(a)
+	verifie("avec le grand souffle, on remonte la rivière", i >= r.size(), "%d points, %d images, %s" % [i, t0, h.global_position])
+	await nage_a(Vector3(-11, 0.8, -74), 600, 1.2); await cours(eclat(5), 300, 0.5); va(Vector3.ZERO)
+	verifie("la rivière de dessous : l'éclat", await pris_ici(5), h.global_position)
+	await scene_finie(); await pose_nage(Vector3(-20, -7, -70.5)); await nage_a(Vector3(-30, -7, -70.5), 400, 0.5)
+	for k in 200: await images(1); if monde.nom == "vallee": break
+	await scene_finie(); verifie("par la lumière bleue : le lac de la Vallée", monde.nom == "vallee", monde.nom)
