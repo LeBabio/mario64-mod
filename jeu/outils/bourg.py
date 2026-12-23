@@ -754,6 +754,7 @@ def bourg(peindre):
                  carte=[-D, -D, D, D], socles={str(i): [round(float(c), 3) for c in p] for i, p in ph.items()},
                  arrivees=arr | dict(fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
     eclats_et_rouges(ob, ph, yc, yg, yt)
+    reveils(ob, yc, yg)
     murs = [(x, z, float(hauteur(x, z)) if y is None else y) for (nom, k, x, z, a, y, plus) in plan if nom == "maison"]           # rien d'enfermé dans une maison
     dedans = lambda o: o["genre"] in ("goutte", "tache") and any(math.hypot(o["pos"][0] - x, o["pos"][2] - z) < 4.0 and o["pos"][1] - y < 2.2 for (x, z, y) in murs)
     O[:] = [o for o in O if not dedans(o)]
@@ -767,6 +768,23 @@ def bourg(peindre):
     print("bourg : %d bâtiments, %dk triangles, %d objets, %d touffes, %.1f Mo" % (len(N.batis), tri // 1000, len(O), sum(h["n"] for h in infos["herbes"]), N.n / 1e6))
     if peindre:
         sol()
+
+
+def reveils(ob, yc, yg):
+    """Ce que chaque éclat du bourg remet en marche (scripts/reveils.gd)."""
+    a = math.radians(245.4)
+    x, z = MOULIN[0] + 5.36 * math.sin(a), MOULIN[1] + 5.36 * math.cos(a)
+    h = float(hauteur(x, z))
+    ob("courant", 0, 0, y=0.0, cle="eclat:bourg:0", v=13.0, pts=[[27.2, yc + 21.0, -29.2], [18.0, yc + 25.0, -8.0], [0.0, 22.0, 10.0], [-18.0, 19.0, 14.0], [-33.6, 16.0, 11.0]], vue=[14.0, 27.0, 34.0, 0.0, 15.0, -6.0],
+       dit="Le vent se lève sur le bourg : du clocher, il emporte jusqu'au moulin")
+    ob("nenuphars", LAC[0], LAC[1], y=Y_EAU, cle="eclat:bourg:1", pts=[[-28.7, Y_EAU + 0.1, 25.4, 1.35], [-31.2, Y_EAU + 0.1, 27.9, 1.25], [-33.4, Y_EAU + 0.1, 30.6, 1.45], [-36.3, Y_EAU + 0.1, 32.0, 1.2]], vue=[-18.0, 7.0, 34.0, -31.0, -0.7, 28.0],
+       dit="Des nénuphars géants poussent sur le lac")
+    ob("monte", round(x, 3), round(z, 3), y=h, cle="eclat:bourg:2", haut=round(7.7 - h, 3), mat=245.4, vue=[x - 5.0, 6.0, z - 11.0, x + 0.6, 4.6, z], dit="Le monte-sacs du moulin marche de nouveau")
+    ob("geyser", 0, 0, y=3.4, cle="eclat:bourg:3", haut=11.0, r=1.7, vue=[-7.0, 4.0, 15.0, 0.0, 7.5, 0.0], dit="La fontaine jaillit : saute dedans, elle porte au-dessus des toits")
+    ob("draps", 0, 0, y=0.0, cle="eclat:bourg:4", pts=[[14.6, 5.4, 14.6, 135, 0.08], [20.0, 5.8, 1.0, 0, -0.07], [-14.5, 5.4, -15.5, 317, 0.02], [-20.0, 5.6, -4.0, 350, -0.27]], vue=[2.0, 12.0, 2.0, 16.5, 5.0, 9.0],
+       dit="On étend le linge entre les maisons : ça rebondit !")
+    ob("craies", 0, 0, y=0.0, cle="eclat:bourg:5", vue=[7.0, 7.0, 22.0, -2.0, 0.5, 12.0], dit="Miel a tout marqué à la craie : ses flèches montrent les cachettes")
+    ob("girouette", 0, GALERIE[1], y=13.9, cle="eclat:bourg:6", vue=[8.0, 17.0, -20.0, 0.0, 15.5, GALERIE[1]], dit="La girouette de la Galerie montre le prochain éclat du bourg")
 
 
 def MOINEAUX(ph, yg):

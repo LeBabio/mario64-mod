@@ -130,6 +130,8 @@ func vrai(c: String) -> bool:                       # une condition écrite dans
 	for x in c.split("&"):
 		if x.begins_with("pigment:"):
 			if not (Jeu.fait("nuit") and Jeu.pigment(x.substr(8))): return false
+		elif x.begins_with("eclat:"):                    # un éclat précis : « eclat:jardin:3 »
+			if not Jeu.a("eclats", x.get_slice(":", 1), int(x.get_slice(":", 2))): return false
 		elif x.begins_with("eclats:"):
 			if Jeu.total_eclats() < int(x.substr(7)): return false
 		elif not Jeu.fait(x): return false
@@ -204,6 +206,7 @@ func charger(n: String, par := "") -> void:
 			if Jeu.a("eclats", n, int(o["id"])): Jeu.peinture(i_e, pos, _rayon_eclat())
 			i_e += 1
 		_poser(o)
+		if o["genre"] == "eclat": _poser({"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [n, int(o["id"])]})
 	var ca: Array = infos.get("carte", [])
 	trace.ouvrir(n, Rect2(ca[0], ca[1], ca[2] - ca[0], ca[3] - ca[1]) if ca.size() == 4 else _cadre())
 	trace.remettre()
@@ -368,6 +371,11 @@ func pas_sous(p: Vector3) -> String:
 func souffle_a(p: Vector3) -> float:                  # l'air chaud : à quelle vitesse il emporte vers le haut
 	var s := 0.0
 	for b in get_tree().get_nodes_in_group("souffles"): s = maxf(s, b.souffle(p))
+	return s
+
+func poussee_a(p: Vector3) -> float:
+	var s := 0.0
+	for b in get_tree().get_nodes_in_group("poussees"): s = maxf(s, b.pousse(p))
 	return s
 
 func _rayon_eclat() -> float: return float(infos.get("rayon_eclat", 20.0))
@@ -611,6 +619,7 @@ func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	await get_tree().create_timer(2.6).timeout
 	heros.liberer()
 	cam.derriere_doux()
+	if nouveau: await Reveils.scene(self, "eclat:%s:%d" % [nom, id])
 	if nouveau and Jeu.nombre("eclats", nom) == total:
 		Jeu.message.emit("%s : tous les éclats sont retrouvés !" % infos["titre"], 4.0)
 

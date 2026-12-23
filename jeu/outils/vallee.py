@@ -155,6 +155,13 @@ def roche_lierre(l=6.0, h=10.0, prof=4.0, c="d2b88e", fond=6.0, graine=1):
     return [A[0], M], [A[1]]
 
 
+def courant_lierre(x, z):
+    """Du haut du rocher aux lierres jusqu'au bord du lac."""
+    q = math.hypot(x, z)
+    en = lambda r, y: [round(x / q * r, 2), y, round(z / q * r, 2)]
+    return [en(q - 3.0, 16.4), en(q * 0.72 + 8.0, 18.0), en(q * 0.35 + 16.0, 11.0), en(31.0, 3.6)]
+
+
 def vallee(sol):
     W = Pays("vallee", D, relief, masques)
     if sol:
@@ -246,6 +253,16 @@ def vallee(sol):
     ob("lierre", VERT[0] + 0.05 * s, VERT[1] + 0.05 * c, y=4.5, angle=40, l=4.0, h=10.0, id=0)
     ob("brasero", 5.5, 35.2, id=0, haut=24.0, r=2.4)
     W.sans.append((5.5, 35.2, 2))
+    # --- ce que chaque éclat remet en marche (scripts/reveils.gd)
+    ye = Y_EAU + 0.1
+    ob("nenuphars", 0, 17, y=ye, cle="eclat:vallee:0", pts=[[0.2, ye, 23.4, 1.4], [-1.5, ye, 20.2, 1.3], [0.9, ye, 17.2, 1.45], [1.7, ye, 13.7, 1.3], [3.9, ye, 10.9, 1.35]], vue=[13.0, 7.0, 30.0, 0.0, 0.0, 15.0],
+       dit="Des nénuphars géants mènent maintenant à l'île")
+    ob("geyser", 0.0, -8.3, y=0.4, cle="eclat:vallee:1", haut=22.4, r=1.6, vue=[14.0, 6.0, -26.0, 0.0, 12.0, -4.0], dit="Au pied du clocher, l'air chante et monte jusqu'aux cloches")
+    ob("craies", 0, 0, y=0.0, cle="eclat:vallee:2", vue=[9.0, 7.0, 14.0, 1.0, 0.6, 3.0], dit="Des flèches à la craie : elles montrent ce qui est encore caché ici")
+    ob("longuevue", BEL[0] + 2.7, BEL[1] - 0.9, y=yb, angle=90, cle="eclat:vallee:3", vue=[BEL[0] + 9.0, yb + 3.5, BEL[1] - 4.0, BEL[0] + 1.0, yb + 1.0, BEL[1]], dit="Au belvédère, la longue-vue n'est plus rouillée")
+    ob("courant", 0, 0, y=0.0, cle="eclat:vallee:4", v=13.0, pts=courant_lierre(xv, zv), vue=[xv * 0.45, 24.0, zv * 0.45, xv * 0.8, 13.0, zv * 0.8], dit="Un courant d'air redescend du rocher vers le lac")
+    ob("courant", 0, 0, y=0.0, cle="eclat:vallee:5", v=13.0, pts=[[19.6, 9.4, -11.0], [8.0, 14.0, -21.0], [-13.0, 15.5, -20.5], [-34.0, 14.5, -14.0], [-50.5, 12.2, -8.4]], vue=[4.0, 21.0, -46.0, -17.0, 11.0, -14.0], dit="Le vent du lac emporte jusqu'au belvédère")
+    ob("courant", 0, 0, y=0.0, cle="eclat:vallee:6", v=13.0, pts=[[CAGE[0] - 5.0, yc + 10.5, CAGE[1] - 3.0], [22.0, yc + 12.0, 31.0], [10.0, 8.0, 18.0], [4.0, 3.6, 8.5]], vue=[8.0, 16.0, 46.0, 18.0, 10.0, 28.0], dit="De la volière, le vent emporte jusqu'à l'île du clocher")
     for (x, z, y) in ((0, 27.4, 1.0), (pts[2][0], pts[2][2], pts[2][1] + 1.0), (-4.6, -5.2, 1.6), (0, 0, -33.0), (19.5, 12.0, -4.6), (BEL[0] - 2.0, BEL[1] - 6.4, yb + 0.9), (L[4][0], L[4][2], L[4][1] + 0.9), (0, OBS[1] - 9.4, 8.1)):
         ob("vermillon", x, z, y=y)
     for (x, z) in ((9, 60), (-15, 64), (26, 44), (-46, 22), (14, -52), (-15, -48)):

@@ -50,6 +50,26 @@ func derriere() -> void:
 	_recul = distance
 	_avance_ = Vector3.ZERO
 
+var _jusque := 0.0
+var jumelles := false            # l'œil à la longue-vue
+func vise(p: Vector3, cap: float) -> void:
+	changer_vue(true)
+	jumelles = true
+	_jusque = 0.3
+	zoom = 0.0
+	_pivot = p
+	lacet = wrapf(cap + PI, -PI, PI)
+	tangage = 0.0
+	cible.controle = false
+	cible.v = 0.0
+	Jeu.message.emit("Tout ce qui brille reste à trouver.   « %s » : revenir" % Jeu.touche("parler"), 4.0)
+var pose_a := -99                # (l'instant où l'on a quitté la longue-vue)
+func repose() -> void:
+	jumelles = false
+	pose_a = Engine.get_physics_frames()
+	cible.controle = true
+	changer_vue(false)
+
 func changer_vue(oui: bool) -> void:
 	if oui == premiere: return
 	premiere = oui
@@ -63,6 +83,16 @@ func changer_vue(oui: bool) -> void:
 
 # par ses yeux
 func _yeux(dt: float) -> void:
+	if jumelles:
+		cible.cache = false
+		_main.visible = false
+		zoom = clampf(zoom + (Input.get_action_strength("avant") - Input.get_action_strength("arriere")) * dt * 0.8, 0.0, 1.0)
+		oeil.fov = lerpf(38.0, 14.0, zoom)
+		oeil.position = Vector3.ZERO
+		global_transform = Transform3D(Basis.from_euler(Vector3(tangage, lacet, 0)), _pivot)
+		_jusque -= dt
+		if _jusque < 0.0 and (Input.is_action_just_pressed("parler") or Input.is_action_just_pressed("saut") or Input.is_action_just_pressed("bas")): repose()
+		return
 	var haut := 0.35 if cible.etat == Heros.E.OMBRE else (0.85 if cible.etat == Heros.E.BAS else 1.30)
 	var p := cible.get_global_transform_interpolated().origin
 	_pivot.x = p.x; _pivot.z = p.z
@@ -103,8 +133,8 @@ func _process(dt: float) -> void:
 		return
 	if cible == null: return
 	_repos += dt
-	if cible.controle and Input.is_action_just_pressed("vue"): changer_vue(not premiere)
-	if premiere and cible.etat == Heros.E.FIGE: changer_vue(false)
+	if cible.controle and not jumelles and Input.is_action_just_pressed("vue"): changer_vue(not premiere)
+	if premiere and not jumelles and cible.etat == Heros.E.FIGE: changer_vue(false)
 	var s := Input.get_vector("cam_gauche", "cam_droite", "cam_haut", "cam_bas", 0.18)
 	if s.length() > 0.01:
 		s = s * s.length()

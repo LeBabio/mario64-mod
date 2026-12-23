@@ -4,6 +4,7 @@ extends AnimatableBody3D
 #   va       : aller et retour vers « vers », en « duree » secondes, avec une pause aux deux bouts
 #   tour     : tourne sur lui-même à « vit » radians par seconde (axe : "y" par défaut, "x" ou "z")
 #   glisse   : quand l'étape « cle » est faite, glisse jusqu'à « vers » en « duree » secondes, et y reste
+#   leve     : dort sous le sol (« bas » mètres plus bas) jusqu'à ce que « cle » soit vraie, puis se lève (voir reveils.gd)
 #   pendule  : se balance de « angle » degrés, en « duree » secondes
 
 var m: Dictionary
@@ -21,8 +22,26 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
 	_p0 = position
+	if m["type"] == "leve":
+		add_to_group("reveils")
+		_k = 1.0 if monde().vrai(m["cle"]) else 0.0
+		_debout = _k > 0.5
+		_dort()
 	bouge(0.0)
 	reset_physics_interpolation()
+
+var _debout := false
+func monde() -> Node: return get_tree().get_first_node_in_group("heros").niveau
+func cle() -> String: return m.get("cle", "")
+func donnees() -> Dictionary: return m
+func eveil(vite: bool) -> void:
+	_debout = true
+	if vite: _k = 1.0
+	else: Jeu.son("pilon", 0.6)
+	_dort()
+func _dort() -> void:                              # tant qu'il dort, on ne le voit pas et on ne s'y cogne pas
+	visible = _debout
+	collision_layer = 1 if _debout else 0
 
 func bouge(dt: float) -> void:
 	t += dt
@@ -38,6 +57,10 @@ func bouge(dt: float) -> void:
 			_k = move_toward(_k, 1.0 if Jeu.fait(m["cle"]) else 0.0, dt / float(m["duree"]) if dt > 0.0 else 1.0)
 			var g: Array = m["vers"]
 			position = _p0 + Vector3(g[0], g[1], g[2]) * smoothstep(0.0, 1.0, _k)
+		"leve":
+			if not _debout: return
+			_k = move_toward(_k, 1.0, dt / float(m.get("duree", 2.2)))
+			position = _p0 - Vector3.UP * float(m["bas"]) * (1.0 - ease(_k, -2.0))
 		"pendule":
 			rotation.z = deg_to_rad(float(m["angle"])) * sin(TAU * t / float(m["duree"]))
 

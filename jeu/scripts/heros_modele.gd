@@ -274,6 +274,9 @@ func anime(h, dt: float) -> void:
 				tor.x = -0.1; bx = [-2.6, -2.6]; bz = [0.5, -0.5]; cx = [-1.1, -0.4]; gx = [1.5, 1.0]; px = [-0.3, -0.3]; tet = Vector3(-0.2, 0.7, 0); tour_x = 0.0; tour_y = 0.0; direct = false
 		E.PLONGEON:
 			tour_x = 1.35 - clampf(h.vy, -6, 6) * 0.05; bx = [-2.95, -2.95]; ax = [0, 0]; bz = [0.12, -0.12]; cx = [0.18, -0.12]; gx = [0.15, 0.25]; px = [0.9, 0.9]; tet.x = -0.8
+		E.VENT:                                                          # à plat ventre dans le vent, les bras écartés comme des ailes
+			var b := sin(tps * 2.3)
+			tour_x = 1.30 - clampf(h.vy, -8, 8) * 0.06; bx = [-0.5, -0.5]; bz = [1.55 + 0.12 * b, -1.55 + 0.12 * b]; ax = [-0.05, -0.05]; cx = [0.12 + 0.10 * b, 0.12 - 0.10 * b]; gx = [0.2, 0.3]; px = [0.9, 0.9]; tet.x = -0.85; tor.z = 0.12 * b
 		E.GLISSE:
 			tour_x = 1.5; bx = [-2.95, -2.95]; ax = [0, 0]; cx = [0.1 + 0.08 * sin(h.t * 14.0), 0.1 - 0.08 * sin(h.t * 14.0)]; gx = [0.35, 0.15]; px = [0.9, 0.9]; tet.x = -1.0; bas_y = -0.28
 		E.PILON:

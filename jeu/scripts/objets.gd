@@ -28,6 +28,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsV.creer(o, monde)
 	if x == null: x = ObjetsB.creer(o, monde)
 	if x == null: x = Habitants.creer(o, monde)
+	if x == null: x = Reveils.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
@@ -170,6 +171,12 @@ class Eclat extends Node3D:
 			return
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
 		if absf(d.y) < 1.4 and Vector2(d.x, d.z).length() < 1.15 and not monde.occupe and monde.heros.etat != Heros.E.FIGE:
+			if Jeu.a("eclats", monde.nom, id):                    # déjà trouvé : il rend la forme, sans interrompre le jeu
+				Formes.particules(monde.lieu, global_position, Color("fffaf0"), 14, 5.0)
+				Jeu.son("goutte", 0.8)
+				monde.heros.remplir()
+				queue_free()
+				return
 			Formes.particules(monde.lieu, global_position, Color("f2c233"), 20, 7.0)
 			Formes.particules(monde.lieu, global_position, Color("1f8a8c"), 20, 6.0)
 			Formes.particules(monde.lieu, global_position, Color("d8402b"), 20, 5.0)

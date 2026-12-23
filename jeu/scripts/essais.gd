@@ -58,8 +58,11 @@ func _ready() -> void:
 	get_tree().quit(1 if rates else 0)
 
 # où en est la partie : "veille", "gris", "jaune", "bleu", "tout"
-func etat(q: String) -> void:
+func etat(q: String) -> void:                              # « tout+e » : avec tous les éclats
 	Jeu.partie = Jeu.VIDE.duplicate(true)
+	if q.ends_with("+e"):
+		q = q.trim_suffix("+e")
+		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve"]: Jeu.partie["eclats"][n] = range(9)
 	var e := {"veille": ["accueil", "mission"], "gris": ["accueil", "mission", "nuit", "plume", "bourg"]}
 	for x in e["veille" if q == "veille" else "gris"]: Jeu.partie["etapes"][x] = 1
 	if q in ["jaune", "bleu", "tout"]: Jeu.partie["pigments"].append("jaune")
@@ -2374,6 +2377,15 @@ func captures(args: Array) -> void:
 			await lieu(a[2], a[3]); _oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
 			n = a[1]
 			if n.begins_with("p_"): monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(3)      # (sans rien devant)
+		elif n.begins_with("e:"):                     # la caméra d'un réveil -> e:lieu:éclat
+			var a: PackedStringArray = n.split(":")
+			await lieu(a[1], "tout+e")
+			for x in get_tree().get_nodes_in_group("reveils"):
+				if x.cle() == "eclat:%s:%s" % [a[1], a[2]] and x.donnees().has("vue"):
+					var w: Array = x.donnees()["vue"]
+					_oeil(Vector3(w[0], w[1], w[2]), Vector3(w[3], w[4], w[5]))
+			await images(60)
+			n = "e_%s_%s" % [a[1], a[2]]
 		else: await vues[n].call()
 		get_tree().paused = true
 		await _photo("%s/%s.png" % [dossier, n])
@@ -2383,3 +2395,120 @@ func captures(args: Array) -> void:
 		Jeu.triche["infos"] = false
 		if n == "dialogue": monde.ui.boite.visible = false; h.controle = true
 	print("captures finies")
+
+# ------------------------------------------------------------------ ce que les éclats remettent en marche (reveils.gd)
+func _reveille(n: String, e: Array) -> void:                # le lieu, avec ces éclats-là déjà trouvés
+	etat("tout")
+	Jeu.partie["eclats"][n] = e
+	h.remplir_pots()
+	monde.charger(n, "")
+	await images(12)
+	sans_ennemis()
+func _reveils(t) -> Array: return monde.lieu.get_children().filter(func(x): return is_instance_of(x, t))
+func _prend(c, u := 0.0) -> Array:                           # il saute dans le courant ; où s'arrête-t-il ?
+	await pose(c.en(c.long() * u) + Vector3.UP * 0.2)
+	h.etat = Heros.E.AIR
+	c._repos = 0.0
+	h.global_position = c.en(c.long() * u) - Vector3.UP * 0.5; h.vy = 0.0; h.vh = Vector3.ZERO
+	await images(3)
+	var pris: bool = h.etat == Heros.E.VENT
+	for i in 900:
+		await images(1)
+		if h.etat != Heros.E.VENT: break
+	var fin := h.global_position
+	va(Vector3.ZERO)
+	await au_sol(400)
+	return [pris, fin, h.global_position]
+func _courants(n: String) -> void:
+	for c in _reveils(Reveils.Courant):
+		var r: Array = await _prend(c)
+		var bout: Vector3 = c.en(c.long())
+		verifie("%s, courant %s : pris, et porté jusqu'au bout" % [n, c.cle()], r[0] and r[1].distance_to(bout) < 2.5, [r[1], bout])
+		verifie("%s, courant %s : on retombe sur ses pieds" % [n, c.cle()], h.etat in [Heros.E.SOL, Heros.E.NAGE, Heros.E.CORNICHE] and h.vie > 0, [r[2], h.etat])
+func g_reveils() -> void:
+	# rien n'est éveillé tant qu'on n'a pas les éclats
+	await _reveille("jardin", [])
+	var ponts: Array = monde.lieu.find_children("*", "AnimatableBody3D", true, false).filter(func(x): return x is Mobile and x.m["type"] == "leve")
+	verifie("le pont des îlots dort", ponts.size() == 4 and ponts.all(func(x): return not x.visible and x.collision_layer == 0), ponts.size())
+	verifie("tout dort", get_tree().get_nodes_in_group("reveils").filter(func(x): return x is Reveils.Reveil and x.on).is_empty())
+	# on prend l'éclat des îlots : la petite scène, et le pont se lève
+	await pose(Vector3(58.8, 2.3, 47.8)); await images(60)
+	verifie("l'éclat est pris", Jeu.a("eclats", "jardin", 3))
+	await images(560)
+	verifie("le pont est debout, et Ocre est libre", ponts.all(func(x): return x.visible) and h.controle and monde.cam.fixe == null, [h.controle, h.etat])
+	var pied := Vector3(33.4, 1.4, 25.0)
+	await pose(pied); await images(10)
+	var bas := 99.0; var saut := false
+	for q in [Vector3(39, 0.6, 30), Vector3(45.1, 0.9, 35.5), Vector3(51.4, 1.4, 41.3), Vector3(58.8, 1.9, 47.8)]:
+		for i in 260:
+			vers(q, 0.7); await images(1)
+			bas = minf(bas, h.global_position.y)
+			if Vector2(q.x - h.global_position.x, q.z - h.global_position.z).length() < 0.8: break
+	va(Vector3.ZERO)
+	verifie("on traverse le pont à pied, sans sauter", h.global_position.distance_to(Vector3(58.8, 1.9, 47.8)) < 1.6 and bas > -0.5, [h.global_position, bas])
+	# tout le jardin éveillé
+	await _reveille("jardin", range(8))
+	await _courants("jardin")
+	var g: Node3D = _reveils(Reveils.Geyser)[0]
+	await pose(Vector3(29, 0.4, -9)); var haut := 0.0
+	for i in 260: await images(1); haut = maxf(haut, h.global_position.y)
+	verifie("l'air de la cheminée porte jusqu'en haut", haut > 12.6, haut)
+	var f: Array = _reveils(Reveils.Nenuphars)[0].feuilles
+	await pose(f[0].global_position + Vector3.UP * 0.4)
+	var ok_f: bool = absf(h.global_position.y - f[0].global_position.y) < 0.3
+	for i in range(1, f.size()): ok_f = await saute_vers(f[i].global_position) and ok_f
+	verifie("on traverse l'étang de feuille en feuille", ok_f, h.global_position)
+	var k: Node3D = _reveils(Reveils.Craies)[0]
+	verifie("des flèches à la craie près des choses cachées", k.marques.size() >= 2, k.marques.size())
+	verifie("les papillons sont revenus", _reveils(Reveils.Papillons).size() == 8 and _reveils(Reveils.Papillons).all(func(x): return x.on), _reveils(Reveils.Papillons).size())
+func g_reveils2() -> void:
+	await _reveille("bourg", range(8))
+	await _courants("bourg")
+	var g: Node3D = _reveils(Reveils.Geyser)[0]
+	await pose(g.global_position + Vector3.UP * 1.0); var haut := 0.0
+	for i in 240: await images(1); haut = maxf(haut, h.global_position.y)
+	verifie("la fontaine porte au-dessus des toits", haut > 12.0, haut)
+	for d in _reveils(Reveils.Draps)[0].draps:
+		var c: Node3D = d[2]
+		await pose(c.global_position + Vector3.UP * 2.0); haut = 0.0
+		for i in 80: await images(1); haut = maxf(haut, h.global_position.y - c.global_position.y)
+		verifie("le drap en %s fait rebondir" % c.global_position, haut > 5.0 and haut < 9.0, haut)
+	var m: Node3D = _reveils(Reveils.MonteCharge)[0]
+	await images(200)
+	await pose(m.global_position + Vector3.UP * 0.4); await images(260)
+	verifie("le monte-sacs porte jusqu'au balcon", absf(h.global_position.y - 7.7) < 0.3, h.global_position)
+	await cours(Vector3(-42.3, 7.7, 13.3), 90, 0.6); va(Vector3.ZERO); await images(20)
+	verifie("du plateau, on passe sur le balcon", absf(h.global_position.y - 7.7) < 0.3 and h.etat == Heros.E.SOL, h.global_position)
+	await images(400)
+	verifie("il redescend tout seul", m.p.y < 0.2, m.p.y)
+	var f: Array = _reveils(Reveils.Nenuphars)[0].feuilles
+	await pose(f[0].global_position + Vector3.UP * 0.4)
+	var ok_f := true
+	for i in range(1, f.size()): ok_f = await saute_vers(f[i].global_position) and ok_f
+	verifie("on traverse le lac du bourg de feuille en feuille", ok_f, h.global_position)
+	verifie("des flèches à la craie dans le bourg", _reveils(Reveils.Craies)[0].marques.size() >= 4, _reveils(Reveils.Craies)[0].marques.size())
+	await _reveille("bourg", [6]); await pose(Vector3(0, 0.4, 20)); await images(200)
+	var v: Node3D = _reveils(Reveils.Girouette)[0]
+	var b: Node3D = v.but()
+	verifie("la girouette vise un éclat qui manque", b != null and absf(angle_difference(v.a, atan2(b.global_position.x - v.global_position.x, b.global_position.z - v.global_position.z))) < 0.2, v.a)
+func g_reveils3() -> void:
+	await _reveille("vallee", range(7))
+	await _courants("vallee")
+	var g: Node3D = _reveils(Reveils.Geyser)[0]
+	await pose(g.global_position + Vector3.UP * 0.5); var haut := 0.0
+	for i in 320: await images(1); haut = maxf(haut, h.global_position.y)
+	verifie("l'air monte jusqu'aux cloches", haut > 21.0, haut)
+	var f: Array = _reveils(Reveils.Nenuphars)[0].feuilles
+	await pose(Vector3(0, 0.5, 26.6), PI)
+	var ok_f := true
+	for x in f: ok_f = await saute_vers(x.global_position) and ok_f
+	verifie("du ponton à l'île, de feuille en feuille", ok_f, h.global_position)
+	await saute_vers(Vector3(4.0, 0.6, 5.8))
+	verifie("et on arrive sur l'île", h.global_position.y > 0.2, h.global_position)
+	var l: Node3D = _reveils(Reveils.LongueVue)[0]
+	await _reveille("vallee", [3]); l = _reveils(Reveils.LongueVue)[0]
+	await pose(l.global_position + Vector3(-1.2, 0.4, 0), PI / 2); await images(10)
+	await tape("parler"); await images(40)
+	verifie("l'œil à la longue-vue", monde.cam.jumelles and not h.controle, [h.global_position, l.global_position])
+	await tape("parler"); await images(20)
+	verifie("et on relève la tête", not monde.cam.jumelles and h.controle and not monde.cam.premiere)

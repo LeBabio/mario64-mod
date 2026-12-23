@@ -46,7 +46,7 @@ const COYOTE := 0.10
 const TAMPON := 0.14
 const ENCHAINE := 0.24                 # délai au sol pour enchaîner double et triple saut
 
-enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE }
+enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT }
 
 var etat := E.AIR
 var t := 0.0                           # temps passé dans l'état
@@ -295,6 +295,7 @@ func _physics_process(dt: float) -> void:
 		E.FIGE: _fige(dt)
 		E.GRIMPE: _grimpe(dt, dir)
 		E.OMBRE: _ombre(dt, dir)
+		E.VENT: _vent(dt)
 	_coup(dt)
 	_t_sec = maxf(0.0, _t_sec - dt)
 	_peindre(dt)
@@ -568,6 +569,8 @@ func _air(dt: float, dir: Vector3) -> void:
 		return
 	if vy < 7.5 and dir.length() > 0.2 and _sur_lierre(dir): return
 	_planer(dt, dir)
+	var pousse: float = niveau.poussee_a(global_position) if niveau else 0.0      # l'air d'un geyser
+	if pousse > 0.0: vy = move_toward(vy, pousse, 55.0 * dt) + (G_TOMBE if vy < 0 else G_MONTE) * dt * float(vy < pousse); _coupable = false
 	var avant_choc := vh
 	_avance(vh + Vector3(0, vy, 0))
 	if vy > 0 and is_on_ceiling():
@@ -585,6 +588,45 @@ func _air(dt: float, dir: Vector3) -> void:
 			_mur_t = 0.2
 			vh = avant_choc - n * minf(0.0, avant_choc.dot(n)) * 0.85      # (on garde un appui contre le mur)
 			if vy < 3.0 and _attraper(n): return
+
+# --- un courant d'air (reveils.gd) : il emporte Ocre le long de son chemin ; saut pour en sortir, accroupi pour se laisser tomber
+var vent                               # le Courant
+var _vent_s := 0.0
+var _vent_d := Vector3.ZERO
+func prendre_vent(c, s: float) -> void:
+	vent = c
+	_vent_s = s
+	_vent_d = global_position + Vector3.UP * 0.7 - c.en(s)
+	plane = false; rang = 0; figure = "vent"
+	_va(E.VENT)
+	Jeu.son("plane", 1.2)
+func souleve() -> void:                 # l'air d'un geyser le décolle du sol
+	vh = avant() * v if etat != E.NAGE else vh
+	vy = 7.0
+	rang = 0; figure = "haut"; _coupable = false; _coyote = 0.0
+	_va(E.AIR)
+func _quitte_vent(force: float, elan := 0.75) -> void:
+	var d: Vector3 = vent.vers(_vent_s) if is_instance_valid(vent) else avant()
+	if is_instance_valid(vent): vent.quitte()
+	vh = Vector3(d.x, 0, d.z) * V_MAX * elan
+	vy = force
+	figure = "haut" if force > 4.0 else "tombe"
+	_coupable = false; _coyote = 0.0; _mur_t = 0.0
+	_va(E.AIR)
+func _vent(dt: float) -> void:
+	if not is_instance_valid(vent): _va(E.AIR); figure = "tombe"; return
+	if _tampon > 0.0 and t > 0.25: _tampon = 0.0; Jeu.son("saut2"); _quitte_vent(SAUT_1, 1.1); return
+	if _appui("bas"): _quitte_vent(0.0, 0.3); return
+	_vent_s += vent.v * minf(1.0, 0.35 + t) * dt
+	if _vent_s >= vent.long(): _quitte_vent(4.0); return
+	_vent_d = _vent_d.lerp(Vector3.ZERO, 1.0 - exp(-3.5 * dt))
+	var but: Vector3 = vent.en(_vent_s) + _vent_d - Vector3.UP * 0.7
+	var d: Vector3 = vent.vers(_vent_s)
+	cap = lerp_angle(cap, atan2(d.x, d.z), 1.0 - exp(-8.0 * dt))
+	vh = Vector3(d.x, 0, d.z) * vent.v; vy = d.y * vent.v
+	velocity = ((but - global_position) / dt).limit_length(vent.v * 2.2)
+	move_and_slide()
+	if global_position.distance_to(but) > 2.5: _quitte_vent(2.0, 0.2)        # (un mur l'a arrêté)
 
 # --- Plume se déplie : on plane, et l'air chaud fait monter
 func _planer(dt: float, dir: Vector3) -> void:

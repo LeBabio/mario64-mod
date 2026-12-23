@@ -15,7 +15,7 @@ import numpy as np
 import bati as B
 import bourg as BG
 import escaliers as E
-from bati import maille, plan_rond, ry
+from bati import maille, plan_rond, ry, smax
 from bourg import SORTIE, Niveau, P_, banc, dist_rue, bruit2, lisse, massif, tonneau
 from sculpture import V, anneau, boite, boudin, boule, chemin, oeuf, rot, tour, unir
 
@@ -210,6 +210,14 @@ def arche_noyee():
     return [a[0]], [a[1]]
 
 
+def dalle_pont(l, dy):
+    """Une grande dalle de pierre d'ouest en est, qui monte de dy : un morceau du pont des îlots."""
+    y = lambda x: dy * x / l
+    f = lambda p: smax(np.maximum(np.abs(p[:, 1] - y(p[:, 0]) + 0.22 + 0.05 * np.cos(3.1 * p[:, 0])) - 0.22, np.abs(p[:, 2]) - 1.0 - 0.06 * np.cos(4.0 * p[:, 0])), np.abs(p[:, 0]) - l / 2, 0.12)
+    a = solide("pierre", "f0dfbd", f, (-l / 2 - 0.3, -1.2, -1.4), (l / 2 + 0.3, 1.0, 1.4), 0.09, 900)
+    return [a[0]], [a[1]]
+
+
 ILOTS = ((39, 30, 0.6, 2.6), (45.1, 35.5, 0.9, 2.4), (51.4, 41.3, 1.4, 2.4), (58.8, 47.8, 1.9, 3.3), (69.0, 56.6, 1.7, 2.6))      # (le dernier : avec le grand élan)
 COLONNES = ((20.5, -20, 1.9), (20.5, -24.6, 3.8), (24.2, -28.0, 6.0), (28.8, -25.6, 8.4))
 
@@ -238,6 +246,16 @@ def jardin(peindre):
     pose("ponton", ponton(), -9.0, 20.5, 0, 0.0)
     for i, (x, z, y, r) in enumerate(ILOTS):
         pose("ilot%d" % i, ilot(r), x, z, 40 * i, y)
+    # le pont des îlots : quand on a trouvé leur éclat, il se lève du vide
+    pas = [(34.6, 26.1, H(34.6, 26.1), 0.0)] + [tuple(q) for q in ILOTS[:4]]
+    for k in range(4):
+        (xa, za, ya, ra), (xb, zb, yb, rb) = pas[k], pas[k + 1]
+        n = math.hypot(xb - xa, zb - za)
+        ux, uz = (xb - xa) / n, (zb - za) / n
+        s0, s1 = max(0.0, ra - 0.7), n - rb + 0.7
+        m, l = (s0 + s1) / 2, s1 - s0
+        N.bati("pont%d" % k, *dalle_pont(l, (yb - ya)), (xa + ux * m, (ya + yb) / 2 + 0.03, za + uz * m), math.degrees(math.atan2(-uz, ux)), mobile=dict(type="leve", cle="eclat:jardin:3", bas=6.0 + 2.0 * k, duree=1.8 + 0.5 * k, **(dict(
+            vue=[30.0, 9.0, 47.0, 47.0, 0.0, 37.0], dit="Le pont des îlots se relève") if k == 0 else {})))
     for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0)):
         x = 16.3 + 2.6 * k
         pose("terrasse%d" % k, terrasse(y, k), x, 8.5, 0, 0.0, 2.3)
@@ -290,6 +308,16 @@ def jardin(peindre):
         om.append((depart[0] + (ile_o[0] - depart[0]) * u - q * 0.68, depart[1] + 0.35 + (ile_o[1] - depart[1] - 0.35) * u, depart[2] + (ile_o[2] - depart[2]) * u + q * 0.73))
         ob("ombre", *om[-1], r=1.45, si="nuit")
     ob("eclat", ile_o[0], ile_o[1] + 1.35, ile_o[2], id=7, nom="L'île aux ombres", si="nuit")
+    # --- ce que chaque éclat remet en marche (scripts/reveils.gd)
+    ob("courant", 0, 0, 0, cle="eclat:jardin:0", v=13.0, pts=[[-26.4, 17.0, -10.8], [-14, 20.5, 1.5], [6, 18.5, 14.5], [25, 10.5, 24.5], [36.2, 4.2, 28.6]], vue=[2.0, 24.0, -20.0, -4.0, 14.0, 8.0],
+       dit="La tour du vent souffle de nouveau : saute dans le courant !", si="nuit")
+    ob("geyser", 29, 0.1, -9, cle="eclat:jardin:1", haut=13.8, r=1.7, vue=[29.0, 3.0, 4.0, 29.0, 7.5, -9.0], dit="La cheminée tire de nouveau : elle emporte jusqu'en haut", si="nuit")
+    ob("nenuphars", ETANG[0], -0.62, ETANG[1], cle="eclat:jardin:2", pts=[[-14.7, -0.6, 19.2, 1.3], [-17.8, -0.6, 21.2, 1.45], [-21.0, -0.6, 19.6, 1.25], [-24.0, -0.6, 21.4, 1.4], [-26.6, -0.6, 19.9, 1.2]], vue=[-8.0, 6.0, 30.0, -20.0, -0.6, 20.0],
+       dit="Les nénuphars géants refleurissent sur l'étang", si="nuit")
+    ob("craies", 0, 0, 0, cle="eclat:jardin:4", vue=[7.0, 7.0, 12.0, 0.0, 0.5, 0.0], dit="Des flèches à la craie : elles montrent ce qui est encore caché ici", si="nuit")
+    ob("courant", 0, 0, 0, cle="eclat:jardin:5", v=12.0, pts=[[-35.4, 11.6, 13.0], [-34.6, 15.5, 6.0], [-32.6, 19.0, -3.0], [-29.8, 19.2, -9.5]], vue=[-18.0, 12.0, 16.0, -33.0, 14.0, 2.0], dit="Un courant d'air relie le rocher à la tour du vent", si="nuit")
+    ob("courant", 0, 0, 0, cle="eclat:jardin:6", v=14.0, pts=[[46.0, 17.6, -31.0], [32.0, 20.0, -20.0], [16.0, 15.0, -8.0], [5.5, 5.0, -1.0]], vue=[30.0, 24.0, 2.0, 30.0, 16.0, -18.0], dit="Le vent chaud ramène au milieu du jardin", si="nuit")
+    ob("courant", 0, 0, 0, cle="eclat:jardin:7", v=14.0, pts=[[-54.6, 22.0, -24.0], [-47.0, 24.0, -10.0], [-36.0, 17.0, 6.0], [-24.5, 6.0, 17.5]], vue=[-20.0, 13.0, 34.0, -42.0, 18.0, -6.0], dit="Un courant d'air redescend de l'île vers l'étang", si="nuit")
     chemins_ombres = [[round(c, 3) for c in p] for p in om + [ile_o]]
     for k in range(4):
         ob("goutte", 29, 2.2 + 2.3 * k, -9)
