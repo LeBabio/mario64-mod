@@ -163,7 +163,7 @@ func _process(dt: float) -> void:
 
 func _bouge(dt: float) -> void:
 	if fixe != null:
-		oeil.near = 0.08
+		if oeil.projection == Camera3D.PROJECTION_PERSPECTIVE: oeil.near = 0.08      # (les cartes, elles, coupent les plafonds)
 		if premiere: changer_vue(false)
 		cible.cache = false
 		global_transform = fixe

@@ -236,9 +236,9 @@ func charger(n: String, par := "") -> void:
 		_poser(o)
 		if o["genre"] == "eclat": _poser({"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [n, int(o["id"])]})
 	for k in Oublis.COINS.get(n, []).size():
-		if Jeu.fait("nuit") and not Jeu.partie["coins"].get(n, []).has(k): lieu.add_child(ObjetsO.Coin.new(self, k, Oublis.COINS[n][k]))
+		if Jeu.fait("nuit") and not Jeu.partie["coins"].get(n, []).has(k): _oubli(ObjetsO.Coin.new(self, k, Oublis.COINS[n][k]), "A", k)
 	for k in Oublis.SECHES.get(n, []).size():
-		if Jeu.fait("nuit"): lieu.add_child(ObjetsO.Seche.new(self, k, Oublis.SECHES[n][k]))
+		if Jeu.fait("nuit"): _oubli(ObjetsO.Seche.new(self, k, Oublis.SECHES[n][k]), "G", k)
 	Eclairage.lointains(self)
 	var ca: Array = infos.get("carte", [])
 	trace.ouvrir(n, Rect2(ca[0], ca[1], ca[2] - ca[0], ca[3] - ca[1]) if ca.size() == 4 else _cadre())
@@ -309,6 +309,8 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 	var axe := Vector3(d["pos"][0], d["pos"][1], d["pos"][2]) if mob else Vector3.ZERO
 	var n: Node3D = Mobile.new(d["mobile"]) if mob else Node3D.new()
 	n.name = d["nom"]
+	n.set_meta("code", d.get("code", "")); n.set_meta("decor", d["nom"])      # (F5 : scripts/reperes.gd)
+	for k in ["couches", "cote"]: if d.has(k): n.set_meta(k, d[k])
 	n.position = axe
 	lieu.add_child(n, true)
 	var pli := n                                      # une page, ou un décor qui se dresse : tout pend à un nœud posé sur le pli
@@ -335,6 +337,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 			if not lavis.has(s["tex"]): lavis[s["tex"]] = mat.duplicate()
 			mat = lavis[s["tex"]]
 		mi.material_override = mat
+		mi.set_meta("tex", s["tex"])
 		if s["detail"] or s["tex"] in ["verre", "eau"] or s["tex"].begins_with("sol"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if s["detail"]:
 			mi.visibility_range_end = 95.0
@@ -360,6 +363,10 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 	if d.has("page"): plis.append({"d": d, "pli": pli, "corps": corps})
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
+func _oubli(x: Node3D, lettre: String, k: int) -> void:
+	x.set_meta("code", "%s-%s%d" % [Reperes.prefixe(nom), lettre, k + 1])
+	lieu.add_child(x)
+
 const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise"]
 func _poser(o: Dictionary) -> Node3D:
 	if o["genre"] in ENNEMIS and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
@@ -369,6 +376,7 @@ func _poser(o: Dictionary) -> Node3D:
 	if x:
 		x.position = Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 		x.rotation.y = deg_to_rad(o.get("angle", 0))
+		x.set_meta("code", o.get("code", "")); x.set_meta("genre", o["genre"]); x.set_meta("o", o)
 		lieu.add_child(x)
 		if reflet and not x.has_method("chez_elle") and not x.has_method("calque_fait"): reflet.ajoute(x, o.get("cote"))
 		if couches and (o.has("couches") or o.has("quand")): couches.ajoute(x, o.get("couches", [1, 2, 3]), o.get("quand", ""))

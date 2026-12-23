@@ -799,7 +799,7 @@ func _atelier() -> void:
 			_petit(g, "Peinture sans fin : %s" % oui.call("peinture"), func(): bascule.call("peinture"))
 			_petit(g, "Sauter en l'air : %s" % oui.call("sauts"), func(): bascule.call("sauts"), "Autant de fois qu'on veut")
 			_petit(g, "Vitesse du jeu : %d %%" % roundi(Engine.time_scale * 100), func(): Engine.time_scale = {0.25: 0.5, 0.5: 1.0, 1.0: 2.0, 2.0: 0.25}.get(Engine.time_scale, 1.0); refait(), "25, 50, 100 ou 200 %")
-			_petit(g, "Infos à l'écran : %s" % oui.call("infos"), func(): bascule.call("infos"), "La position, la vitesse, l'état, les images par seconde.   (F5)")
+			_petit(g, "Infos à l'écran : %s" % oui.call("infos"), func(): bascule.call("infos"), "Les codes du manuel : où tu es, ce que tu regardes, ce qui est tout près.   (F5 ; F6 : une photo)")
 			_petit(g, "Voir les collisions : %s" % oui.call("collisions"), func():
 				bascule.call("collisions")
 				get_tree().debug_collisions_hint = t["collisions"]
@@ -871,7 +871,7 @@ func suivant(groupe: String) -> void:
 	monde.cam.derriere()
 	Jeu.message.emit("%s   (%d / %d)" % [str(x.get("titre") if x.get("titre") else (x.get("qui") if x.get("qui") else groupe)), i % l.size() + 1, l.size()], 2.0)
 
-func raccourci(e: InputEvent) -> bool:                # F1 : le carnet ; F2 : l'atelier ; F3 : voler ; F4 : le prochain éclat ; F5 : les infos
+func raccourci(e: InputEvent) -> bool:                # F1 : le carnet ; F2 : l'atelier ; F3 : voler ; F4 : le prochain éclat ; F5 : les codes du manuel ; F6 : une photo
 	if e.is_action_pressed("aide") and not ui._titre_ouvert:
 		if ouvert(): ferme()
 		elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible: _pile = []; _onglet = 0; _va(_carnet)
@@ -891,5 +891,6 @@ func raccourci(e: InputEvent) -> bool:                # F1 : le carnet ; F2 : l'
 		KEY_F3: Jeu.triche["vol"] = not Jeu.triche["vol"]; Jeu.message.emit("Vol libre : %s" % ("oui" if Jeu.triche["vol"] else "non"), 1.2)
 		KEY_F4: if not ouvert(): suivant("eclats")
 		KEY_F5: Jeu.triche["infos"] = not Jeu.triche["infos"]
+		KEY_F6: ui.reperes.signale()
 		_: return false
 	return true

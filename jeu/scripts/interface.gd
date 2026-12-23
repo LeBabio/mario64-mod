@@ -34,7 +34,7 @@ var _bat := 0.0
 var _titre_ouvert := false
 var menus: Menus
 var loupe: Loupe
-var infos: Label                  # (l'atelier : la position, l'état, la cadence)
+var reperes: Reperes              # (F5 : les codes du manuel, la position, la cadence)
 
 func _style(fond: Color, bord := ENCRE, ep := 4, marge := 22) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -98,8 +98,8 @@ func _ready() -> void:
 	bandeau2.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bandeau2.offset_top = -128
 	bandeau2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	infos = _etiquette(self, 18, Color("d8ffd0"), 8)
-	infos.position = Vector2(20, 560)
+	reperes = Reperes.new(monde)
+	add_child(reperes)
 	# les dialogues
 	boite = PanelContainer.new()
 	boite.add_theme_stylebox_override("panel", _style(PAPIER))
@@ -651,11 +651,6 @@ func _process(dt: float) -> void:
 		var p: Vector3 = monde.cam.oeil.global_position
 		eau.visible = monde.eau_a(p) > p.y
 	tableau.queue_redraw()
-	infos.visible = Jeu.triche["infos"]
-	if infos.visible:
-		var h = monde.heros
-		infos.text = "%s   %.1f  %.1f  %.1f\nvitesse %.1f   haut %.1f   %s %s   cap %d°\n%d images/s   %d objets dessinés" % [monde.nom, h.global_position.x, h.global_position.y, h.global_position.z, Vector2(h.velocity.x, h.velocity.z).length(), h.velocity.y,
-			Heros.E.keys()[h.etat], h.figure, roundi(rad_to_deg(h.cap)), Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 	if boite.visible:
 		if Jeu.vite and Jeu.passe_dialogues: _lettres = 9999.0
 		_lettres += dt * 48.0

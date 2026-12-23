@@ -18,6 +18,12 @@ func _ready() -> void:
 		await captures(args.slice(args.find("--captures") + 1))
 		get_tree().quit()
 		return
+	if args.has("--catalogue"):                    # les photos du manuel (scripts/catalogue.gd)
+		var c = load("res://scripts/catalogue.gd").new()
+		add_child(c); c.e = self; c.monde = monde
+		await c.fait(Array(args.slice(args.find("--catalogue") + 1)))
+		get_tree().quit()
+		return
 	for x in ["--collisions", "--chutes", "--sauts", "--places"]:
 		if args.has(x):
 			var n: String = args[args.find(x) + 1]
@@ -2962,6 +2968,8 @@ func captures(args: Array) -> void:
 		"atelier0": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier)),
 		"atelier1": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(1)),
 		"atelier2": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(2)),
+		"reperes": func(): await lieu("bourg", "tout"); await pose(Vector3(2, 1, 16), 0.3); Jeu.triche["infos"] = true; await images(140),
+		"reperes2": func(): await lieu("vallee", "tout"); await pose(Vector3(3, 2, 42), 0.0); Jeu.triche["infos"] = true; await images(40),
 		"atelier3": func(): await _menu_vue("bourg", "tout", func(): Jeu.triche["infos"] = true; monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(3)),
 		"atelier4": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(4)),
 		"bourg_gris": func(): await lieu("bourg", "gris"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
@@ -5368,3 +5376,55 @@ func g_reflet_g() -> void:                                # l'entrée : tout au 
 	if monde.nom != "reflet": return
 	monde.aller("vallee"); await images(80); await scene_finie()
 	verifie("on ressort au bord du lac, au sec", monde.nom == "vallee" and h.etat == Heros.E.SOL and h.global_position.y > 0.0, h.global_position)
+
+# ------------------------------------------------------------------ F5 et F6 : les codes du manuel
+func g_reperes() -> void:
+	var c := Reperes.codes()
+	var sans := []
+	for n in c["lieux"]:                                      # tout ce qu'on pose a un code, et aucun code ne sert deux fois
+		var inf := Carte.lire(n)
+		var vus := {}
+		for o in inf["objets"] + inf.get("batis", []):
+			if o.get("genre", "") in ["goutte", "lumiere", "arbre", "decor"]: continue
+			var k: String = o.get("code", "")
+			if not k.begins_with(c["lieux"][n] + "-") or vus.has(k): sans.append("%s %s" % [n, o.get("genre", o.get("nom"))])
+			vus[k] = 1
+			if o["genre"] == "eclat" if o.has("genre") else false:
+				if k != "%s-E%d" % [c["lieux"][n], int(o["id"]) + 1]: sans.append(k)
+		for b in inf.get("batis", []): for s in b["surfaces"]: if not c["textures"].has(s["tex"]): sans.append("texture " + s["tex"])
+		if not c["cadres"].has(n): sans.append("cadre " + n)
+	verifie("chaque chose a son code, une seule fois", sans.is_empty(), sans.slice(0, 6))
+	verifie("les lieux du menu ont tous un préfixe", Menus.LIEUX.all(func(l): return c["lieux"].has(l[0])))
+	verifie("les cases de la carte vont de A1 à H8", Reperes.case_de("jardin", Vector3(-49, 0, -49)) == "A1" and Reperes.case_de("jardin", Vector3(49, 0, 49)) == "H8" and Reperes.case_de("jardin", Vector3(80, 0, 0)) == "hors carte")
+	await lieu("bourg", "tout")
+	await pose(Vector3(0, 1, 12))
+	var r: Reperes = monde.ui.reperes
+	verifie("sans F5, rien à l'écran", not r.visible)
+	var f5 := InputEventKey.new(); f5.physical_keycode = KEY_F5; f5.pressed = true
+	monde.ui.menus.raccourci(f5)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	verifie("F5 montre les codes", r.visible and Jeu.triche["infos"])
+	var clocher := ""
+	var ou := Vector3.ZERO
+	for d in monde.infos["batis"]: if d["nom"] == "clocher": clocher = d["code"]; ou = Vector3(d["pos"][0], 12.0, d["pos"][2])
+	var v := r.vise(ou + Vector3(-14, 6, 14), Vector3(14, -6, -14).normalized())
+	verifie("le regard trouve le clocher, et sa texture", v.get("code") == clocher and str(v.get("tex", "")).begins_with("T-"), v)
+	v = r.vise(Vector3(0, 30, 45), Vector3.DOWN)
+	verifie("et le sol sous les pieds", v.get("nom", "").begins_with("le sol") and "T-20" in v.get("tex", ""), v)
+	var p := r.voisins(400.0, 500).map(func(x): return x[1])
+	verifie("les choses proches ont leur étiquette", p.has("BOU-E1") or p.has("BOU-E5"), p.slice(0, 5))
+	monde.cam.derriere()
+	await images(60)
+	verifie("au milieu de l'écran, on lit ce qu'on regarde", r.vu.get("tex", "") != "", r.regarde())
+	r.dossier = OS.get_user_data_dir().path_join("essai_signale")
+	var chemin: String = await r.signale() if DisplayServer.get_name() != "headless" else ""
+	if chemin != "":
+		var lignes := FileAccess.get_file_as_string(r.dossier.path_join("signalements.txt"))
+		verifie("F6 range une photo et une ligne", FileAccess.file_exists(chemin) and "BOU  case" in lignes, lignes.strip_edges().right(120))
+		DirAccess.remove_absolute(chemin); DirAccess.remove_absolute(r.dossier.path_join("signalements.txt"))
+	monde.ui.menus.raccourci(f5)
+	await lieu("reflet", "tout")
+	verifie("au Reflet, on sait de quel côté on est", "matin" in r.ou_je_suis(), r.ou_je_suis())
+	await lieu("sepia", "sepia")
+	verifie("à Sépia, on sait dans quelle couche on est", ["esquisse", "peinture", "blanc"].any(func(x): return x in r.ou_je_suis()), r.ou_je_suis())

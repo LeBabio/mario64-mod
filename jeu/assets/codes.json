@@ -1,0 +1,1351 @@
+{
+"lieux":{
+"jardin":"JAR",
+"bourg":"BOU",
+"clocher":"CLO",
+"galerie":"GAL",
+"maison_boulangerie":"MBO",
+"maison_cave":"MCA",
+"maison_pecheur":"MPE",
+"maison_tailleur":"MTA",
+"maison_biblio":"MBI",
+"maison_enfants":"MEN",
+"maison_envers":"MEV",
+"vallee":"VAL",
+"reflet":"REF",
+"grandpays":"PAY",
+"collines":"COL",
+"mine":"MIN",
+"fete":"FET",
+"coulisses":"COU",
+"reve":"REV",
+"livre":"LIV",
+"sepia":"SEP",
+"iles":"ILE",
+"cuisine":"CUI",
+"bibliotheque":"BIB",
+"dernier":"DER",
+"dernier_nuit":"NUI",
+"dernier_crayon":"CRA",
+"dernier_page":"PAG"
+},
+"cadres":{
+"jardin":[
+-50.0,
+-50.0,
+100.0
+],
+"bourg":[
+-75.0,
+-75.0,
+150.0
+],
+"clocher":[
+-11.0,
+-11.0,
+22
+],
+"galerie":[
+-12.0,
+-12.0,
+24
+],
+"maison_boulangerie":[
+-6.7,
+-6.7,
+13.4
+],
+"maison_cave":[
+-6.7,
+-6.7,
+13.4
+],
+"maison_pecheur":[
+-6.7,
+-6.7,
+13.4
+],
+"maison_tailleur":[
+-6.7,
+-6.7,
+13.4
+],
+"maison_biblio":[
+-6.7,
+-6.7,
+13.4
+],
+"maison_enfants":[
+-6.7,
+-6.7,
+13.4
+],
+"maison_envers":[
+-6.7,
+-6.7,
+13.4
+],
+"vallee":[
+-92.0,
+-92.0,
+184.0
+],
+"reflet":[
+-118.0,
+-118.0,
+236.0
+],
+"grandpays":[
+-150.0,
+-150.0,
+300.0
+],
+"collines":[
+-104.0,
+-104.0,
+208.0
+],
+"mine":[
+-76.0,
+-76.0,
+152.0
+],
+"fete":[
+-80.0,
+-80.0,
+160.0
+],
+"coulisses":[
+-46.0,
+-46.0,
+92.0
+],
+"reve":[
+-100.0,
+-100.0,
+200.0
+],
+"livre":[
+-57.0,
+-170.0,
+186
+],
+"sepia":[
+-115.0,
+-116.0,
+230
+],
+"iles":[
+-67.0,
+-91.0,
+120.0
+],
+"cuisine":[
+-32.0,
+-34.25,
+68.5
+],
+"bibliotheque":[
+-20.0,
+-20.0,
+40
+],
+"dernier":[
+-100.0,
+-100.0,
+200.0
+],
+"dernier_nuit":[
+-100.0,
+-100.0,
+200.0
+],
+"dernier_crayon":[
+-100.0,
+-100.0,
+200.0
+],
+"dernier_page":[
+-54.5,
+-52.0,
+109.0
+]
+},
+"textures":{
+"crepi":[
+"T-101",
+"crépi"
+],
+"pierre":[
+"T-102",
+"pierre"
+],
+"bois":[
+"T-103",
+"bois"
+],
+"tuile":[
+"T-104",
+"tuile"
+],
+"roche":[
+"T-105",
+"roche"
+],
+"uni":[
+"T-106",
+"uni"
+],
+"sol_jardin":[
+"T-201",
+"sol du Jardin"
+],
+"sol_bourg":[
+"T-202",
+"sol du Bourg"
+],
+"sol_vallee":[
+"T-203",
+"sol de la Vallée"
+],
+"sol_reflet":[
+"T-204",
+"sol du Reflet"
+],
+"sol_grandpays":[
+"T-205",
+"sol du Grand Pays"
+],
+"sol_collines":[
+"T-206",
+"sol des Collines"
+],
+"sol_fete":[
+"T-207",
+"sol de la Fête"
+],
+"sol_livre":[
+"T-208",
+"pages du Livre"
+],
+"sol_sepia":[
+"T-209",
+"sol de Sépia"
+],
+"eau":[
+"T-701",
+"l'eau"
+],
+"papier":[
+"T-702",
+"l'eau en papier (avant le bleu)"
+],
+"herbe":[
+"T-703",
+"l'herbe"
+],
+"ciel":[
+"T-704",
+"le ciel"
+],
+"verre":[
+"T-705",
+"les vitres et les lampes"
+],
+"miroir":[
+"T-706",
+"l'eau du Reflet"
+],
+"vitrail":[
+"T-707",
+"le verre coloré"
+],
+"encre_mer":[
+"T-708",
+"la mer d'encre du Livre"
+],
+"voile":[
+"T-709",
+"les voiles et rideaux"
+],
+"ombre":[
+"T-710",
+"les ombres où l'on marche"
+],
+"filet":[
+"T-711",
+"les filets"
+],
+"charbon":[
+"T-712",
+"la trace de Fusain"
+],
+"mots":[
+"T-713",
+"les mots cachés"
+],
+"seche":[
+"T-714",
+"les grosses gouttes sèches"
+],
+"encre":[
+"T-715",
+"le trait de crayon autour des formes"
+],
+"visage":[
+"T-716",
+"les visages"
+],
+"perso":[
+"T-717",
+"la peau et les habits des personnages"
+],
+"blanc":[
+"T-718",
+"le Blanc : ce qui n'est pas encore repeint"
+]
+},
+"figures":{
+"ocre":[
+"F-101",
+"Ocre"
+],
+"plume":[
+"F-102",
+"Plume"
+],
+"garance":[
+"F-103",
+"Garance"
+],
+"petite":[
+"F-104",
+"la petite (au Rêve)"
+],
+"fusain":[
+"F-105",
+"Fusain, le rival"
+],
+"pantin_mimosa":[
+"F-106",
+"Mimosa, la boulangère"
+],
+"pantin_safran":[
+"F-107",
+"Safran, le gardien"
+],
+"pantin_miel":[
+"F-108",
+"Miel, l'enfant du cache-cache"
+],
+"pantin_indigo":[
+"F-109",
+"Indigo, le pêcheur"
+],
+"pantin_pistache":[
+"F-110",
+"Pistache, le jardinier"
+],
+"pantin_carmin":[
+"F-111",
+"Carmin, le mineur"
+],
+"pantin_lilas":[
+"F-112",
+"Lilas, le tailleur"
+],
+"pantin_basile":[
+"F-113",
+"Basile, le facteur"
+],
+"pantin_ambre":[
+"F-114",
+"Ambre, l'allumeuse de lanternes"
+],
+"pantin_azur":[
+"F-115",
+"Azur"
+],
+"pantin_olive":[
+"F-116",
+"Olive"
+],
+"pantin_cerise":[
+"F-117",
+"Cerise"
+],
+"pantin_prune":[
+"F-118",
+"Prune, musique"
+],
+"pantin_sienne":[
+"F-119",
+"Sienne, cartographe"
+],
+"pantin_vermeil":[
+"F-120",
+"Vermeil, le forain"
+],
+"pantin_muscade":[
+"F-121",
+"Muscade, boulangère de Sépia"
+],
+"pantin_noisette":[
+"F-122",
+"Noisette, l'enfant à la craie"
+],
+"pantin_cannelle":[
+"F-123",
+"Cannelle, du lavoir"
+],
+"pantin_bistre":[
+"F-124",
+"Bistre, l'horloger"
+],
+"pantin_aube":[
+"F-125",
+"Aube, du matin"
+],
+"pantin_brune":[
+"F-126",
+"Brune, du soir"
+],
+"tache":[
+"F-201",
+"la tache"
+],
+"gomme":[
+"F-202",
+"la gomme"
+],
+"punaise":[
+"F-203",
+"la punaise"
+],
+"taillecrayon":[
+"F-204",
+"le taille-crayon"
+],
+"pinceau":[
+"F-301",
+"l'apprenti"
+],
+"pinceau_plate":[
+"F-302",
+"la brosse plate"
+],
+"pinceau_craie":[
+"F-303",
+"la grosse craie"
+],
+"pinceau_crayon":[
+"F-304",
+"le crayon de couleur"
+],
+"pinceau_plume":[
+"F-305",
+"la plume"
+],
+"pinceau_eventail":[
+"F-306",
+"l'éventail"
+],
+"fusain_baton":[
+"F-307",
+"le bâton de Fusain"
+],
+"pinceau_or":[
+"F-308",
+"le pinceau de Garance"
+],
+"pinceau_stylo":[
+"F-309",
+"le stylo en relief"
+],
+"lanterne":[
+"F-310",
+"la lanterne"
+],
+"outil_accordeon":[
+"F-401",
+"accordéon"
+],
+"outil_arrosoir":[
+"F-402",
+"arrosoir"
+],
+"outil_balai":[
+"F-403",
+"balai"
+],
+"outil_battoir":[
+"F-404",
+"battoir"
+],
+"outil_canne":[
+"F-405",
+"canne à pêche"
+],
+"outil_carte":[
+"F-406",
+"carte"
+],
+"outil_ciseaux":[
+"F-407",
+"ciseaux"
+],
+"outil_cle":[
+"F-408",
+"clé"
+],
+"outil_craie":[
+"F-409",
+"craie"
+],
+"outil_lettre":[
+"F-410",
+"lettre"
+],
+"outil_marteau":[
+"F-411",
+"marteau"
+],
+"outil_panier":[
+"F-412",
+"panier"
+],
+"outil_pelle":[
+"F-413",
+"pelle à pain"
+],
+"outil_perche":[
+"F-414",
+"perche"
+],
+"outil_plateau":[
+"F-415",
+"plateau"
+],
+"outil_plumeau":[
+"F-416",
+"plumeau"
+],
+"etal_palette":[
+"F-501",
+"une vie de plus"
+],
+"etal_pot":[
+"F-502",
+"un pot plus grand"
+],
+"etal_brosse":[
+"F-503",
+"la brosse"
+],
+"etal_aimant":[
+"F-504",
+"l'aimant"
+],
+"etal_grelot":[
+"F-505",
+"le grelot"
+],
+"etal_beret":[
+"F-506",
+"un béret"
+],
+"etal_chapeau":[
+"F-507",
+"le chapeau de papier"
+],
+"etal_blouse":[
+"F-508",
+"une blouse"
+],
+"etal_perle":[
+"F-509",
+"une perle"
+],
+"arbre_a":[
+"F-601",
+"arbre rond"
+],
+"arbre_b":[
+"F-602",
+"arbre haut"
+],
+"buisson":[
+"F-603",
+"buisson"
+],
+"rocher":[
+"F-604",
+"rocher"
+],
+"porte":[
+"F-605",
+"porte"
+],
+"pot":[
+"F-606",
+"pot de peinture"
+],
+"engrenage":[
+"F-607",
+"engrenage"
+]
+},
+"sortes":{
+"goutte":[
+"J-1",
+"goutte de peinture"
+],
+"lumiere":[
+"J-2",
+"lampe, lueur"
+],
+"arbre":[
+"J-3",
+"arbre"
+],
+"decor":[
+"J-4",
+"petit décor"
+],
+"eclat":[
+"J-5",
+"éclat de couleur"
+],
+"perle":[
+"J-6",
+"perle"
+],
+"croquis":[
+"J-7",
+"croquis"
+],
+"trouvaille":[
+"J-8",
+"objet perdu"
+],
+"semis":[
+"J-9",
+"semis"
+],
+"moineaux":[
+"J-10",
+"moineaux d'Olive"
+],
+"mecheteinte":[
+"J-11",
+"lanterne éteinte"
+],
+"don":[
+"J-12",
+"cadeau"
+],
+"pot":[
+"J-13",
+"pot de peinture"
+],
+"verre":[
+"J-14",
+"verre de la lanterne"
+],
+"pigment":[
+"J-15",
+"pigment"
+],
+"pinceau_perdu":[
+"J-16",
+"pinceau à trouver"
+],
+"flamme":[
+"J-17",
+"flamme de la Lanterne"
+],
+"pantin":[
+"J-18",
+"habitant"
+],
+"petite":[
+"J-19",
+"la petite"
+],
+"garance":[
+"J-20",
+"Garance"
+],
+"fusain":[
+"J-21",
+"Fusain"
+],
+"fusain_ami":[
+"J-22",
+"Fusain, après"
+],
+"jumelle":[
+"J-23",
+"Aube et Brune"
+],
+"enfant":[
+"J-24",
+"petit pantin caché"
+],
+"silhouette":[
+"J-25",
+"l'ombre de Garance"
+],
+"roi":[
+"J-26",
+"le Roi des taches"
+],
+"tache":[
+"J-27",
+"tache"
+],
+"gomme":[
+"J-28",
+"gomme"
+],
+"punaise":[
+"J-29",
+"punaise"
+],
+"taillecrayon":[
+"J-30",
+"taille-crayon"
+],
+"cocotte":[
+"J-31",
+"cocotte en papier"
+],
+"cauchemar":[
+"J-32",
+"le cauchemar"
+],
+"curieux":[
+"J-33",
+"chose à regarder"
+],
+"sortie":[
+"J-34",
+"chemin vers un autre lieu"
+],
+"porte":[
+"J-35",
+"porte"
+],
+"passage":[
+"J-36",
+"passage à pied"
+],
+"toile":[
+"J-37",
+"tableau"
+],
+"cache":[
+"J-38",
+"tableau caché"
+],
+"trappe":[
+"J-39",
+"trappe"
+],
+"lit":[
+"J-40",
+"le lit de la loge"
+],
+"lutrin":[
+"J-41",
+"le grand livre ouvert"
+],
+"chevalet":[
+"J-42",
+"le chevalet de Garance"
+],
+"ballon":[
+"J-43",
+"montgolfière"
+],
+"dernier":[
+"J-44",
+"le dernier tableau"
+],
+"cadre":[
+"J-45",
+"tableau voilé"
+],
+"tableau_fini":[
+"J-46",
+"le tableau fini"
+],
+"gardelivres":[
+"J-47",
+"mécanisme des livres"
+],
+"livre":[
+"J-48",
+"livre qui sort"
+],
+"page":[
+"J-49",
+"grande page qui claque"
+],
+"bourgeon":[
+"J-50",
+"bourgeon"
+],
+"roue":[
+"J-51",
+"roue du moulin"
+],
+"papier":[
+"J-52",
+"mur de papier"
+],
+"store":[
+"J-53",
+"store de magasin"
+],
+"nenuphars":[
+"J-54",
+"nénuphars géants"
+],
+"monte":[
+"J-55",
+"monte-sacs du moulin"
+],
+"geyser":[
+"J-56",
+"jet d'air ou d'eau"
+],
+"draps":[
+"J-57",
+"linge étendu"
+],
+"craies":[
+"J-58",
+"flèches à la craie"
+],
+"girouette":[
+"J-59",
+"girouette"
+],
+"longuevue":[
+"J-60",
+"longue-vue"
+],
+"courant":[
+"J-61",
+"courant d'air"
+],
+"lierre":[
+"J-62",
+"treille à lierre"
+],
+"phare":[
+"J-63",
+"phare"
+],
+"vitrail":[
+"J-64",
+"vitrail"
+],
+"projecteur":[
+"J-65",
+"projecteur"
+],
+"levier":[
+"J-66",
+"levier"
+],
+"ombre":[
+"J-67",
+"ombre"
+],
+"brasero":[
+"J-68",
+"braséro"
+],
+"cintre":[
+"J-69",
+"décor suspendu"
+],
+"rideau":[
+"J-70",
+"rideau"
+],
+"grille":[
+"J-71",
+"grille"
+],
+"nacelle":[
+"J-72",
+"nacelle, monte-charge"
+],
+"voiles":[
+"J-73",
+"les deux voiles"
+],
+"mot":[
+"J-74",
+"mot caché"
+],
+"poursuite":[
+"J-75",
+"la poursuite d'ombres"
+],
+"caisse":[
+"J-76",
+"caisse"
+],
+"grillepain":[
+"J-77",
+"grille-pain"
+],
+"plaque":[
+"J-78",
+"plaque de cuisson"
+],
+"appel":[
+"J-79",
+"bouton à écraser"
+],
+"vapeur":[
+"J-80",
+"jet de vapeur"
+],
+"lampe":[
+"J-81",
+"lampe"
+],
+"mouton":[
+"J-82",
+"mouton"
+],
+"place_vide":[
+"J-83",
+"le blanc en forme de bonhomme"
+],
+"grande_toile":[
+"J-84",
+"la grande toile"
+],
+"grande_roue":[
+"J-85",
+"la grande roue"
+],
+"manege":[
+"J-86",
+"le manège"
+],
+"roue_couleurs":[
+"J-87",
+"la roue des couleurs"
+],
+"meche":[
+"J-88",
+"la mèche du feu d'artifice"
+],
+"wagon":[
+"J-89",
+"le petit train"
+],
+"defi":[
+"J-90",
+"le stand des ballons"
+],
+"vue":[
+"J-91",
+"point de vue"
+],
+"cerfvolant":[
+"J-92",
+"cerf-volant"
+],
+"nuage":[
+"J-93",
+"nuage appelé"
+],
+"pages":[
+"J-94",
+"les pages du Livre"
+],
+"languette":[
+"J-95",
+"languette"
+],
+"tirette":[
+"J-96",
+"tirette de carton"
+],
+"souffle":[
+"J-97",
+"le souffle de la baleine"
+],
+"case":[
+"J-98",
+"dessin à colorier"
+],
+"enseigne":[
+"J-99",
+"le nom sous le blanc"
+],
+"encre":[
+"J-100",
+"la mer d'encre"
+],
+"rayon":[
+"J-101",
+"le livre qui brille"
+],
+"soufflet":[
+"J-102",
+"soufflet de la forge"
+],
+"duel":[
+"J-103",
+"le duel de pinceaux"
+],
+"ronds_eau":[
+"J-104",
+"les huit anneaux"
+],
+"cloche_midi":[
+"J-105",
+"cloche de la tour"
+],
+"papillons":[
+"J-106",
+"papillons"
+],
+"coussin":[
+"J-107",
+"coussin"
+],
+"constellation":[
+"J-108",
+"les étoiles à relier"
+],
+"pousse":[
+"J-109",
+"le tilleul au crayon"
+],
+"horloge":[
+"J-110",
+"l'horloge aux trois cadrans"
+],
+"manivelle":[
+"J-111",
+"manivelle"
+],
+"chambre":[
+"J-112",
+"la chambre de Garance"
+],
+"bosse":[
+"J-113",
+"forme sous la peinture"
+],
+"portrait":[
+"J-114",
+"portrait au crayon"
+],
+"miroir":[
+"J-115",
+"miroir de la Vallée"
+],
+"fontaine_verte":[
+"J-116",
+"le bassin aux deux sources"
+],
+"panorama":[
+"J-117",
+"lointain peint"
+],
+"guirlande":[
+"J-118",
+"guirlande"
+]
+},
+"decors":{
+"aiguille":"aiguille de roche",
+"anneau_dragon":"anneau du dragon",
+"appui":"appui du ravin",
+"arbre":"arbre",
+"arbre_carton":"arbre en carton",
+"arbre_dessin":"arbre dessiné",
+"arcade":"arcade",
+"arche":"arche",
+"arche_pierre":"arche de pierre",
+"atelier":"atelier de Garance",
+"aube":"aube de la roue",
+"balai":"balai",
+"balancier":"balancier",
+"baleine":"baleine",
+"ballon":"ballon",
+"banc":"banc",
+"barriere":"barrière",
+"bateau":"bateau de papier",
+"belvedere":"belvédère",
+"beurre":"beurre",
+"bocal":"bocal à biscuits",
+"boite_pop":"boîte en carton",
+"bouchon":"bouchon",
+"bouilloire":"bouilloire",
+"bras":"bras du grand livre",
+"cadran":"cadran",
+"cadre_toile":"cadre de la grande toile",
+"cadre_vide":"cadre vide",
+"cerf":"cerf-volant",
+"champignons":"champignons",
+"chapiteau":"chapiteau",
+"chariot":"chariot de livres",
+"charpente":"charpente au crayon",
+"chat":"chat",
+"chateau":"château en carton",
+"chausson":"chausson géant",
+"cheminee":"cheminée",
+"chevalets":"pieds de la grande roue",
+"clocher":"clocher",
+"clocher0":"clocher, morceau 1",
+"clocher1":"clocher, morceau 2",
+"clocher2":"clocher, morceau 3",
+"clocher3":"clocher, morceau 4",
+"clocher4":"clocher, morceau 5",
+"clocher5":"clocher, morceau 6",
+"clocher6":"clocher, morceau 7",
+"clocher7":"clocher, morceau 8",
+"colonne":"colonne",
+"copeau":"copeau",
+"coque":"les murs et le dôme",
+"corniche":"corniche",
+"coulee":"coulure de blanc",
+"coupole":"coupole",
+"coussin":"coussin",
+"cratere":"cratère",
+"crayon":"crayon",
+"crayon_long":"crayon long",
+"crete":"crête en carton",
+"cristal":"cristal",
+"cubes":"cubes",
+"cuisiniere":"cuisinière",
+"dalle":"dalle",
+"dessin":"dessin",
+"echafaud":"échafaudage",
+"echafaudage":"échafaudage",
+"enceinte":"enceinte",
+"encrier":"encrier",
+"entree_mine":"entrée de la Mine",
+"escalier":"escalier",
+"estrade":"estrade",
+"etage_tour":"marche de la tour blanche",
+"etageres":"étagères",
+"etai":"étai de bois",
+"etal":"étal",
+"etoile":"étoile",
+"famille":"la famille dessinée",
+"fenetre":"fenêtre",
+"fenetre1":"fenêtre 1",
+"fenetre2":"fenêtre 2",
+"fer1":"poêle de fonte 1",
+"fer2":"poêle de fonte 2",
+"feuille":"page du Livre",
+"fins":"objets fins (la caméra passe à travers)",
+"fleur":"fleur dessinée",
+"fontaine":"fontaine",
+"fourneau":"fourneau",
+"froisse":"papier froissé",
+"galerie":"Galerie",
+"galerie0":"Galerie, morceau 1",
+"galerie1":"Galerie, morceau 2",
+"galerie2":"Galerie, morceau 3",
+"gateau":"gâteau à étages",
+"globe":"globe",
+"grand_arbre":"grand arbre",
+"grand_cadre":"le Grand Cadre",
+"grande_toile":"grande toile",
+"grotte":"grotte",
+"grue":"grue",
+"guirlande":"guirlande",
+"haies":"labyrinthe de haies",
+"hall":"le hall (murs, plafond)",
+"helice":"hélice",
+"hibou":"hibou",
+"hotte":"hotte",
+"houle":"nappe de nuages",
+"huile":"huile",
+"ile":"île",
+"ile0":"île, morceau 1",
+"ile1":"île, morceau 2",
+"ile2":"île, morceau 3",
+"ile3":"île, morceau 4",
+"ile4":"île, morceau 5",
+"ile5":"île, morceau 6",
+"ile6":"île, morceau 7",
+"ilot":"îlot",
+"ilot0":"îlot, morceau 1",
+"ilot1":"îlot, morceau 2",
+"ilot2":"îlot, morceau 3",
+"ilot3":"îlot, morceau 4",
+"ilot4":"îlot, morceau 5",
+"ilot_cache":"îlot caché",
+"ilot_haut":"îlot du vent chaud",
+"ilot_ombre":"îlot aux ombres",
+"jetee":"jetée",
+"lambeau":"lambeau de page",
+"lampe":"lampe",
+"lavoir":"lavoir",
+"lit":"lit",
+"lit_escalier":"lit-escalier",
+"livres":"livres",
+"livres_table":"livres sur la table",
+"loge":"loge de Garance",
+"lointain":"colonnes au loin",
+"lune":"lune",
+"lune_decor":"lune de décor",
+"lunettes":"lunettes oubliées",
+"lustre":"lustre",
+"lutrin":"lutrin",
+"machoire":"mâchoire de la baleine",
+"maison":"maison",
+"maison_biblio0":"chez Safran, morceau 1",
+"maison_biblio1":"chez Safran, morceau 2",
+"maison_biblio2":"chez Safran, morceau 3",
+"maison_biblio3":"chez Safran, morceau 4",
+"maison_blanche":"maison blanche",
+"maison_boulangerie0":"boulangerie, morceau 1",
+"maison_boulangerie1":"boulangerie, morceau 2",
+"maison_cave0":"cave, morceau 1",
+"maison_cave1":"cave, morceau 2",
+"maison_cave2":"cave, morceau 3",
+"maison_cave3":"cave, morceau 4",
+"maison_dessin":"maison dessinée",
+"maison_enfants0":"chez les enfants, morceau 1",
+"maison_enfants1":"chez les enfants, morceau 2",
+"maison_enfants2":"chez les enfants, morceau 3",
+"maison_envers0":"maison à l'envers, morceau 1",
+"maison_envers1":"maison à l'envers, morceau 2",
+"maison_pecheur0":"chez Indigo, morceau 1",
+"maison_pecheur1":"chez Indigo, morceau 2",
+"maison_tailleur0":"chez Lilas, morceau 1",
+"maison_tailleur1":"chez Lilas, morceau 2",
+"maison_tailleur2":"chez Lilas, morceau 3",
+"malle":"malle",
+"mannequin":"mannequin",
+"marche":"marche",
+"marche_tour":"marche de la tour",
+"massif":"massif de fleurs",
+"mat":"mât",
+"meuble":"meuble",
+"montagne":"montagne pliée",
+"montgolfiere":"montgolfière",
+"mot":"phrase écrite dans la marge",
+"moulin":"moulin",
+"moulin_trace":"moulin à l'état de trait",
+"mur_perce":"mur percé d'une porte",
+"nappe":"nappe de blanc",
+"nid":"nid",
+"nuage":"nuage",
+"nuage_carton":"nuage en carton",
+"nuage_dessin":"nuage dessiné",
+"observatoire":"observatoire",
+"oiseau_v":"oiseau en V",
+"oreiller":"oreiller",
+"ours":"ours",
+"pas_creuse":"marche creusée",
+"passerelle":"passerelle",
+"phare":"phare",
+"piece":"la pièce (murs, sol)",
+"piedestal":"piédestal",
+"pile":"pile de livres",
+"pilier":"pilier",
+"pinceau":"pinceau géant (la poutre)",
+"place":"place",
+"planche":"planche",
+"plateau":"plateau",
+"plongeoir":"plongeoir",
+"plume_oie":"plume d'oie",
+"poids":"contrepoids",
+"pomme1":"pomme 1",
+"pomme2":"pomme 2",
+"pont":"pont",
+"pont0":"pont, morceau 1",
+"pont1":"pont, morceau 2",
+"pont2":"pont, morceau 3",
+"pont3":"pont, morceau 4",
+"pont_du_ravin":"pont du ravin",
+"pont_leve":"pont-levis",
+"ponton":"ponton",
+"porte_close":"porte close",
+"porte_nord":"porte du nord",
+"poteau":"poteau",
+"pupitre":"pupitre",
+"quai":"quai",
+"rail":"voie du petit train",
+"rails":"rails",
+"rangee":"rangée d'arbres découpés",
+"rayon":"rayon",
+"rayons0":"les rayons de livres, morceau 1",
+"rayons1":"les rayons de livres, morceau 2",
+"rayons2":"les rayons de livres, morceau 3",
+"rayons3":"les rayons de livres, morceau 4",
+"rayons4":"les rayons de livres, morceau 5",
+"rayons5":"les rayons de livres, morceau 6",
+"registre":"registre des emprunts",
+"regle":"règle (le pont)",
+"rempart":"rempart",
+"reveil":"réveil géant",
+"roche_lierre":"rocher à lierre",
+"rocher":"rocher",
+"rocher_plat":"rocher plat",
+"roseaux":"roseaux",
+"roue":"roue",
+"roue_basse":"roue des saisons, en bas",
+"roue_haute":"roue des saisons, en haut",
+"rue_blanche":"rue blanche",
+"sac1":"sac de farine 1",
+"sac2":"sac de farine 2",
+"sac_de_sable":"sac de sable",
+"scene":"la grande scène",
+"seuil":"seuil",
+"sirop":"sirop",
+"socle":"socle",
+"sol":"sol",
+"souche":"souche",
+"souris":"souris",
+"stalactites":"stalactites",
+"stalagmite":"stalagmite",
+"suspendu":"nacelle suspendue",
+"table":"table",
+"table_cartes":"table à cartes de Sienne",
+"tabouret":"tabouret",
+"tas":"tas de blanc",
+"tasse":"tasse",
+"terrain":"le sol (tout le terrain)",
+"terrasse0":"terrasse de la tour, morceau 1",
+"terrasse1":"terrasse de la tour, morceau 2",
+"terrasse2":"terrasse de la tour, morceau 3",
+"terrasse3":"terrasse de la tour, morceau 4",
+"terrasse4":"terrasse de la tour, morceau 5",
+"terrasse5":"terrasse de la tour, morceau 6",
+"tete_dragon":"tête du dragon",
+"theatre":"théâtre",
+"tiroirs":"tiroirs",
+"titre":"le titre de l'enfant",
+"toile_de_fond":"toile de fond",
+"tonneau":"tonneau",
+"tour":"tour",
+"tour_blanche":"tour blanche",
+"tour_midi":"tour de midi",
+"tour_penchee":"tour qui penche",
+"tourelle":"tourelle",
+"treillage":"treillage",
+"vague":"vague",
+"vantail":"battant de la porte",
+"velours":"rideau de velours",
+"voliere":"volière",
+"wagonnet":"wagonnet"
+}
+}
