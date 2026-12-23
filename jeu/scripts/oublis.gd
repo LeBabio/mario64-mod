@@ -33,13 +33,13 @@ const COINS := {
 }
 const SECHES := {
 	"jardin": [[Vector3(-9, 0.36, 31), "violet", "perles", 2]],
-	"bourg": [[Vector3(15.1, 0.1, -15.1), "violet", "souffle", 2, 11.0], [Vector3(-31, 0.2, -0.2), "vert", "perles", 2]],
-	"vallee": [[Vector3(33.5, 1.5, 34.9), "vert", "perles", 2], [Vector3(-36, 1.2, -22), "violet", "souffle", 3, 13.0]],
+	"bourg": [[Vector3(20.9, 0.06, 17.2), "violet", "souffle", 2, 11.0], [Vector3(10.5, 0.99, -31.5), "vert", "perles", 2]],
+	"vallee": [[Vector3(33.5, 1.5, 34.9), "vert", "perles", 2], [Vector3(-35.8, 1.27, -16.2), "violet", "souffle", 3, 13.0]],
 	"collines": [[Vector3(10, 1.24, 40), "orange", "souffle", 3, 13.0], [Vector3(-10, 3.4, -26), "vert", "perles", 2]],
-	"mine": [[Vector3(-19, 0, 8), "violet", "perles", 2], [Vector3(0, 0.1, 62), "orange", "perles", 2]],
-	"fete": [[Vector3(36, -0.2, -2), "orange", "souffle", 3, 14.0], [Vector3(-16, 0.24, 44), "violet", "perles", 2]],
+	"mine": [[Vector3(-19, 0, 8), "violet", "perles", 2], [Vector3(4, 0.06, -12), "orange", "perles", 2]],
+	"fete": [[Vector3(36, -0.2, -2), "orange", "souffle", 3, 14.0], [Vector3(18, -0.13, 26), "violet", "perles", 2]],
 	"coulisses": [[Vector3(-14, 0, 28.6), "vert", "perles", 2], [Vector3(25.5, 0, -5), "violet", "souffle", 2, 9.0]],
-	"grandpays": [[Vector3(18, 1.1, 50), "orange", "souffle", 3, 14.0], [Vector3(-21.7, 4.8, -44.6), "violet", "perles", 2], [Vector3(5, 1.4, -56), "vert", "perles", 2]],
+	"grandpays": [[Vector3(23.5, 1.1, 60.1), "orange", "souffle", 3, 14.0], [Vector3(-21.7, 4.8, -44.6), "violet", "perles", 2], [Vector3(5, 1.4, -56), "vert", "perles", 2]],
 }
 const PAR_LIEU := 2                                       # les perles offertes quand un lieu n'a plus de coin oublié
 

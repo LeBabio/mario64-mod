@@ -1014,7 +1014,15 @@ func g_oublis() -> void:
 	if moitie == "1": lieux = lieux.slice(0, 4)
 	if moitie == "2": lieux = lieux.slice(4)
 	for n in lieux:
-		await lieu(n, "tout+e"); sans_ennemis()
+		await lieu(n, "tout+e")
+		for x in get_tree().get_nodes_in_group("seches"):         # rien ne doit être coincé dessous, et elle ne bouche aucune sortie
+			var gene := []
+			for o in monde.infos["objets"]:
+				var u := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+				if o["genre"] in ["lumiere", "panorama", "semis"] or absf(u.y - x.global_position.y) > 5.0: continue
+				if Vector2(u.x - x.global_position.x, u.z - x.global_position.z).length() < (5.0 if o["genre"] in ["passage", "sortie", "toile", "porte", "duel", "fusain", "eclat"] else 1.9): gene.append(o["genre"])
+			verifie("%s, goutte sèche %d : à l'écart de tout" % [n, x.i], gene.is_empty(), gene)
+		sans_ennemis()
 		for g in ["ennemis", "gommes", "taillecrayons"]: for x in get_tree().get_nodes_in_group(g): x.queue_free()
 		Jeu.faire("couleur_juste"); Jeu.triche["intouchable"] = true
 		var cs := get_tree().get_nodes_in_group("coins")
@@ -2276,15 +2284,15 @@ func demo_duel() -> void:                               # Fusain dans la Mine : 
 	monde.charger("mine"); await pret_a_filmer(); sans_ennemis()
 	var f: Duel = get_tree().get_nodes_in_group("rival")[-1]
 	h.couleur = "bleu"; seed(4)
-	dit_en_haut("Fusain, dans la Mine : celui qui a le plus de pavés gagne la manche.")
+	dit_en_bas("Fusain, dans la Mine : celui qui a le plus de pavés gagne la manche.")
 	f.pose_arene(); f.commence()
 	await attend(func(): return f.mode == "joue", 400)
 	await _joue_un_peu(f, 330)
-	dit_en_haut("Fais le tour d'un trou : il se remplit tout seul.")
+	dit_en_bas("Fais le tour d'un trou : il se remplit tout seul.")
 	var tour := []
 	for k in [Vector2i(-4, 1), Vector2i(-2, -1), Vector2i(0, -2), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 3), Vector2i(-3, 3), Vector2i(-4, 2), Vector2i(-4, 1)]: tour.append(f.paves[f.index[k]].global_position)
 	for p in tour: await cours(p, 50, 0.5)
-	dit_en_haut("Un coup de pinceau : il voit des étoiles, et la couleur éclabousse.")
+	dit_en_bas("Un coup de pinceau : il voit des étoiles, et la couleur éclabousse.")
 	for i in 200:
 		if f.fier <= 0.0 and f.etat == Heros.E.SOL and f.global_position.distance_to(h.global_position) < 1.8: await tape("coup", 2); if f.sonne > 0.0: break
 		vers(f.global_position); await images(1)
@@ -2392,6 +2400,8 @@ func demo_rouge() -> void:
 
 # le film des couleurs, des gouttes et des perles : six morceaux, avec une phrase en haut de l'écran
 var _legende: Label
+func dit_en_bas(t: String) -> void:
+	dit_en_haut(t); _legende.position = Vector2(355, 706 - _legende.get_combined_minimum_size().y)
 func dit_en_haut(t: String) -> void:
 	if _legende == null:
 		var cl := CanvasLayer.new()
@@ -4015,7 +4025,7 @@ func g_livre3() -> void:
 	verifie("le nom est gratté : Sépia", Jeu.fait("gratter"), [e.croutes.size(), h.global_position])
 	verifie("la toile du retour est là", not get_tree().get_nodes_in_group("toiles").filter(func(x): return x.global_position.distance_to(Vector3(64, 0, -121.2)) < 1.0).is_empty())
 	# la page arrachée
-	await pose(Vector3(60.4, 0.3, -131.0)); var la := mobiles("lambeau").filter(func(x): return x.m["type"] == "onde"); la.sort_custom(func(a, b): return a._p0.z > b._p0.z)
+	await pose(Vector3(60.4, 0.3, -131.0)); var la := mobiles("lambeau").filter(func(x): return x.m["type"] == "onde" and x._p0.z < -130.0); la.sort_custom(func(a, b): return a._p0.z > b._p0.z)
 	var pl6 := chemin("lambeaux")
 	verifie("les lambeaux", await suit_mobiles("les lambeaux", pl6.slice(0, 3), la), h.global_position)
 	await pose(la[2].position + (la[3].position - la[2].position).normalized() * 1.2 + Vector3.UP * 0.4); await _saut_long(pl6[3])
