@@ -4,12 +4,14 @@ extends AnimatableBody3D
 #   va       : aller et retour vers « vers », en « duree » secondes, avec une pause aux deux bouts
 #   tour     : tourne sur lui-même à « vit » radians par seconde (axe : "y" par défaut, "x" ou "z")
 #   glisse   : quand l'étape « cle » est faite, glisse jusqu'à « vers » en « duree » secondes, et y reste
+#   battant  : une porte sur ses gonds ; quand « cle » est faite, elle tourne de « angle » degrés en « duree » secondes
 #   leve     : dort sous le sol (« bas » mètres plus bas) jusqu'à ce que « cle » soit vraie, puis se lève (voir reveils.gd)
 #   pendule  : se balance de « angle » degrés, en « duree » secondes
 
 var m: Dictionary
 var t := 0.0
 var _p0 := Vector3.ZERO
+var _r0 := 0.0
 var _k := 0.0
 var ancre := Vector3.INF                 # la place d'Ocre à bord quand il ne bouge pas
 
@@ -22,6 +24,7 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
 	_p0 = position
+	_r0 = rotation.y
 	if m["type"] == "leve":
 		add_to_group("reveils")
 		_k = 1.0 if monde().vrai(m["cle"]) else 0.0
@@ -57,6 +60,9 @@ func bouge(dt: float) -> void:
 			_k = move_toward(_k, 1.0 if Jeu.fait(m["cle"]) else 0.0, dt / float(m["duree"]) if dt > 0.0 else 1.0)
 			var g: Array = m["vers"]
 			position = _p0 + Vector3(g[0], g[1], g[2]) * smoothstep(0.0, 1.0, _k)
+		"battant":
+			_k = move_toward(_k, 1.0 if Jeu.fait(m["cle"]) else 0.0, dt / float(m["duree"]) if dt > 0.0 else 1.0)
+			rotation.y = _r0 + deg_to_rad(float(m["angle"])) * (_k * _k * (3.0 - 2.0 * _k))
 		"leve":
 			if not _debout: return
 			_k = move_toward(_k, 1.0, dt / float(m.get("duree", 2.2)))

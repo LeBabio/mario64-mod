@@ -43,7 +43,9 @@ def _anneau(r, a0, a1, n=40):
 RUES = [([(0, 62), (2.5, 54), (-1.5, 44), (1.5, 34), (0, 24), (0, 12)], 2.7, True), (_anneau(30.0, 8, 162), 1.9, False), (_anneau(30.0, 198, 288), 1.9, False),
         ([(8, -8), (17, -17), (25, -25), (30, -29)], 2.0, True), ([(0, -11), (0, -23)], 3.2, True), ([(-12, -2), (-22, -5), (-29, -10)], 1.8, True),
         ([(-8, 9), (-15, 14), (-21, 19)], 1.9, True), ([(12, 3), (22, 3), (30, 4)], 2.4, True), ([(-20, 18), (-24, 9), (-32, 8.5), (-38, 9.0)], 1.4, False),
-        ([(1, 40), (-8, 41), (-17, 38)], 1.5, False)]
+        ([(1, 40), (-8, 41), (-17, 38)], 1.5, False),
+        ([(-16.6, -24.6), (-20.6, -30), (-25, -37), (-28.4, -44), (-31.2, -50), (-34.6, -57.5), (-41, -71)], 2.1, False)]
+PORTE_N, A_NORD = (-30.4, -48.2), 25.0                      # la porte du nord, et l'angle vers la ville
 
 # les maisons : angle, rayon, ce qui la rend unique
 CREPIS = dict(paille="f4dfa4", peche="f4c4a2", ciel="bcd9e6", menthe="c5e0c0", lilas="d6c8ea", creme="f6ead2", rose="f3bdc0", sable="ead0a0")
@@ -109,7 +111,8 @@ def relief(x, z):
     y = y * lisse(12.5, 19, r)
     b = bord(x, z)
     col = np.sin(np.arctan2(x, z) * 9) * 0.9 + np.sin(np.arctan2(x, z) * 23 + 1) * 0.4
-    y = y + (11.5 + col) * lisse(0.0, 11.0, b) - 5.0 * lisse(12, 20, b)
+    nord = lisse(4.2, 12.5, dist_rue(x, z, RUES[-1][0]))      # la route du nord se glisse entre les collines
+    y = y + ((11.5 + col) * lisse(0.0, 11.0, b) - 5.0 * lisse(12, 20, b)) * nord
     d = rive(x, z)
     y = y * lisse(-0.5, 4.0, d) + (-4.2) * lisse(0.8, -6.5, d)
     return y
@@ -340,6 +343,55 @@ def arcade():
     return P, [maille(f, (-4.2, -0.5, -0.5), (4.2, 6, 0.5), 0.12, 700)]
 
 
+def porte_nord():
+    """La porte du nord : deux tours rondes, un pont de pierre entre les deux. La ville est du côté +z ; les battants sont à part."""
+    P, S = [], []
+    fut = tour([(-2.5, 1.95), (0, 1.88), (0.9, 1.62), (6.3, 1.48), (6.7, 1.78), (7.3, 1.78), (7.4, 1.5)])
+    for s in (-1, 1):
+        c = V(s * 4.25, 0, 0)
+        P.append(P_("pierre", "f0dfbd", lambda p, c=c: fut(p - c), (s * 4.25 - 2.2, -2.6, -2.2), (s * 4.25 + 2.2, 7.6, 2.2), 0.13, 1500))
+        toit = lambda p, c=c: smax((np.hypot(p[:, 0] - c[0], p[:, 2]) - 2.35 * np.clip(1 - (p[:, 1] - 7.05) / 4.4, 0, None) ** 1.35 - 0.04) * 0.8, 7.0 - p[:, 1], 0.10)
+        v, n, t = maille(toit, (s * 4.25 - 2.6, 6.8, -2.6), (s * 4.25 + 2.6, 11.8, 2.6), 0.12, 1100)
+        P.append(Piece("tuile", "5474b8", v, n, t, np.column_stack([np.arctan2(v[:, 0] - c[0], v[:, 2]) * 4 / 6.2832, (11.5 - v[:, 1]) * 1.1 / 3.4])))
+        P.append(P_("uni", "e6b23c", unir(boudin((c[0], 11.0, 0), (c[0], 12.3, 0), 0.05), boule((c[0], 11.7, 0), 0.17), boule((c[0], 12.3, 0), 0.09)), (c[0] - 0.4, 10.8, -0.4), (c[0] + 0.4, 12.6, 0.4), 0.045, 260))
+        S += [maille(lambda p, c=c: fut(p - c), (s * 4.25 - 2.2, -2.6, -2.2), (s * 4.25 + 2.2, 7.6, 2.2), 0.24, 500), maille(toit, (s * 4.25 - 2.6, 6.8, -2.6), (s * 4.25 + 2.6, 11.8, 2.6), 0.3, 240)]
+        P += [k.place(V(c[0], 3.6, 1.55)) for k in B.fenetre(volets=False, fleurs=False, cadre="d8c39c")]
+        # le mur, qui file dans la colline
+        mur = lambda p, s=s: smax(np.maximum(np.abs(p[:, 0] - s * 9.4) - 4.6, np.abs(p[:, 2]) - 0.60 - 0.05 * np.sin(p[:, 0] * 0.9)), np.maximum(p[:, 1] - 4.7, -2.4 - p[:, 1]), 0.12)
+        cha = lambda p, s=s: np.maximum((p[:, 1] - 5.45 + 0.62 * np.abs(p[:, 2])) * 0.85, np.maximum(np.maximum(4.52 - p[:, 1], np.abs(p[:, 0] - s * 9.4) - 4.7), np.abs(p[:, 2]) - 1.12))
+        lo, hi = min(s * 4.6, s * 14.4), max(s * 4.6, s * 14.4)
+        P.append(P_("pierre", "e9dcc3", mur, (lo, -2.6, -1), (hi, 4.9, 1), 0.16, 700))
+        v, n, t = maille(cha, (lo, 4.3, -1.4), (hi, 5.7, 1.4), 0.12, 600)
+        P.append(Piece("tuile", "c4553d", v, n, t, np.column_stack([v[:, 0] / 3.4, np.abs(v[:, 2]) / 3.4])))
+        S += [maille(mur, (lo, -2.6, -1), (hi, 4.9, 1), 0.3, 260), maille(cha, (lo, 4.3, -1.4), (hi, 5.7, 1.4), 0.24, 260)]
+    trou = arche(5.2, 5.0, -3, 3)
+    pont = lambda p: smax(np.maximum(boite((0, 4.1, 0), (3.2, 2.35, 0.95), 0.10)(p), 2.2 - p[:, 1]), -trou(p), 0.08)
+    P.append(P_("pierre", "f0dfbd", pont, (-3.4, 2.0, -1.2), (3.4, 6.7, 1.2), 0.11, 1300))
+    P.append(P_("uni", "d8c39c", lambda p: np.maximum(np.maximum(np.abs(trou(p)) - 0.22, np.abs(np.abs(p[:, 2]) - 0.97) - 0.10), 0.0 - p[:, 1]), (-3.2, 0, -1.2), (3.2, 5.6, 1.2), 0.08, 1500))
+    S.append(maille(lambda p: np.minimum(pont(p), np.maximum(np.maximum(np.maximum(trou(p) - 0.2, -trou(p)), np.abs(p[:, 2]) - 1.0), -0.5 - p[:, 1])), (-3.4, -0.6, -1.3), (3.4, 6.7, 1.3), 0.2, 700))
+    pal = lambda p: np.maximum(np.maximum(np.hypot(p[:, 0] / 1.25, p[:, 1] - 5.95) - 0.62, 0.15 - np.hypot(p[:, 0] - 0.36, p[:, 1] - 5.78)), np.abs(np.abs(p[:, 2]) - 1.0) - 0.07)      # la palette, sur les deux faces
+    P.append(P_("bois", "d9a566", pal, (-1, 5.1, -1.2), (1, 6.8, 1.2), 0.05, 700))
+    for i, c in enumerate(("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")):
+        a = math.radians(38 + 42 * i)
+        x, y = 0.52 * math.cos(a), 5.93 + 0.36 * math.sin(a)
+        P.append(P_("uni", c, unir(*[oeuf((x, y, s * 1.08), (0.12, 0.12, 0.05)) for s in (-1, 1)]), (x - 0.2, y - 0.2, -1.2), (x + 0.2, y + 0.2, 1.2), 0.035, 160))
+    P.append(P_("verre", "ffcf5a", unir(*[oeuf((s * 2.95, 3.5, 1.25), (0.20, 0.27, 0.20)) for s in (-1, 1)]), (-3.3, 3.1, 0.9), (3.3, 3.9, 1.6), 0.05, 300))
+    P.append(P_("uni", "4a4356", unir(*[boudin((s * 2.95, 3.75, 1.25), (s * 2.95, 4.05, 0.9), 0.035) for s in (-1, 1)], *[tour([(3.73, 0.17), (3.86, 0.05)], c=(s * 2.95, 0, 1.25)) for s in (-1, 1)]), (-3.3, 3.6, 0.8), (3.3, 4.2, 1.6), 0.04, 260))
+    return P, S
+
+
+def vantail(s):
+    """Un battant de la porte du nord, posé sur ses gonds (x = 0) ; il se ferme vers -s."""
+    ferme = arche(5.44, 5.08, -0.10, 0.10)
+    f = lambda p: np.maximum(ferme(p + V(s * 2.6, 0, 0)), s * (p[:, 0] + s * 2.6) * -1.0 + 0.004)
+    lo, hi = (-2.7, 0.05, -0.3) if s > 0 else (-0.3, 0.05, -0.3), (0.3, 5.3, 0.3) if s > 0 else (2.7, 5.3, 0.3)
+    fer = lambda p: np.maximum(f(p) - 0.03, np.minimum(np.abs(np.abs(p[:, 1] - 2.2) - 1.25) - 0.10, np.abs(p[:, 1] - 4.35) - 0.06))
+    clous = unir(*[boule((-s * x, y, z), 0.055) for x in np.linspace(0.35, 2.35, 6) for y in (0.95, 3.45) for z in (-0.13, 0.13)])
+    ann = unir(*[anneau((-s * 2.2, 2.2, z), 0.17, 0.035, rot(90, 0, 0)) for z in (-0.17, 0.17)], *[boule((-s * 2.2, 2.38, z), 0.07) for z in (-0.14, 0.14)])
+    v, n, t = maille(f, lo, hi, 0.07, 900)
+    return [Piece("bois", "a8683c", v, n, t, np.column_stack([v[:, 1] / 2.4, v[:, 0] / 2.4])), P_("uni", "4a4356", fer, lo, hi, 0.055, 700), P_("uni", "5a5066", clous, lo, hi, 0.04, 700), P_("uni", "e6b23c", ann, lo, hi, 0.035, 500)], [maille(lambda p: f(p) - 0.04, lo, hi, 0.16, 200)]
+
+
 def ponton():
     l = 7.5
     pl = unir(*[boite((0.05 * math.sin(i * 7), 0.0 + 0.02 * math.sin(i * 5), 0.26 + i * 0.50), (1.15, 0.07, 0.225), 0.04, rot(0, 1.6 * math.sin(i * 3), 0)) for i in range(15)])
@@ -408,7 +460,7 @@ def guirlande(a, b, creux=1.1, n=None):
 def fabrique(args):
     nom, k = args
     f = {"maison": B.maison, "clocher": clocher, "galerie": galerie, "moulin": moulin, "theatre": theatre, "fontaine": fontaine, "etal": etal, "arcade": arcade,
-         "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande}[nom]
+         "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail}[nom]
     return f(**k)
 
 
@@ -624,11 +676,17 @@ def bourg(peindre):
         plan.append(("maison", k | {"graine": i}, x, z, a + 180, h, dict(facade=i, teinte=k["mur"])))
         sans.append((x, z, max(k["a"], k["b"]) + 0.8))
     yc, yg = socle(*CLOCHER, 6.0), socle(*GALERIE, 11.5)
+    yn = socle(*PORTE_N, 6.0, 0.7)
     yt, ym = socle(*THEATRE, 6.2), socle(*MOULIN, 3.9, 0.0)
     # (l'angle amène la façade vers la place)
     at = math.degrees(math.atan2(-THEATRE[0], -THEATRE[1]))
     plan += [("clocher", {}, *CLOCHER, 315, yc, {}), ("galerie", {}, *GALERIE, 0, yg, {}), ("theatre", {}, *THEATRE, at, yt, {}), ("moulin", {}, *MOULIN, 0, ym, {}), ("fontaine", {}, 0, 0, 0, 0, {}),
-             ("arcade", {}, 0.8, 50, 0, None, {}), ("ponton", {}, -19.4, 20.2, 292, 0.0, {})]
+             ("porte_nord", {}, *PORTE_N, A_NORD, yn, {}), ("arcade", {}, 0.8, 50, 0, None, {}), ("ponton", {}, -19.4, 20.2, 292, 0.0, {})]
+    s_, c_ = math.sin(math.radians(A_NORD)), math.cos(math.radians(A_NORD))
+    nord = lambda u, v: (PORTE_N[0] + u * c_ + v * s_, PORTE_N[1] - u * s_ + v * c_)              # u : vers la droite, v : vers la ville
+    for s in (-1, 1):
+        plan.append(("vantail", dict(s=s), *nord(s * 2.6, -0.45), A_NORD, yn, dict(mobile=dict(type="battant", cle="porte_nord", angle=-s * 104.0, duree=3.2))))
+        sans += [(*nord(s * 4.25, 0), 2.1), (*nord(s * 8.0, 0), 1.6), (*nord(s * 11.0, 0), 1.6)]
     for (x, z, a, c1, fr, g) in ((26.0, 7.2, 200, "e2564a", ("e8662f", "e23a2a", "7fb53a"), 1), (32.0, 7.6, 172, "3f86c8", ("f4c12c", "a060c0", "e8662f"), 2), (30.5, -1.6, 350, "4a9a6e", ("7fb53a", "f4c12c", "e23a2a"), 3)):
         plan.append(("etal", dict(c1=c1, fruits=fr, graine=g), x, z, a, socle(x, z, 2.0), {}))
         sans.append((x, z, 2.2))
@@ -670,10 +728,10 @@ def bourg(peindre):
         a = 360 * i / 46 + g.uniform(-3, 3)
         x, z = pol(a, 1)
         r = next(r for r in np.arange(40, 75, 0.5) if bord(x * r, z * r) > g.choice([-1.5, 5.0, 9.5]))
-        if abs(x * r) > 5 or z < 0:
+        if (abs(x * r) > 5 or z < 0) and dist_rue(x * r, z * r, RUES[-1][0]) > 6.5:
             ob("arbre", x * r, z * r, taille=round(g.uniform(0.75, 1.25), 2))
             sans.append((x * r, z * r, 0.6))
-    for (x, z, t) in ((-13.0, 27.0, 0.9), (12.5, 31.0, 1.0), (15.2, -28.0, 1.0), (-14.5, -29.0, 1.0), (-22.5, -30.5, 0.9), (22.0, -38.0, 1.0), (36.5, 14.0, 0.95), (-43.5, 24.0, 1.1), (-24.0, 40.0, 1.0), (9.0, 45.0, 0.9), (-8.5, 47.0, 0.9), (-41.0, -8.0, 1.0)):
+    for (x, z, t) in ((-13.0, 27.0, 0.9), (12.5, 31.0, 1.0), (15.2, -28.0, 1.0), (-14.5, -29.0, 1.0), (-15.6, -31.4, 0.9), (22.0, -38.0, 1.0), (36.5, 14.0, 0.95), (-43.5, 24.0, 1.1), (-24.0, 40.0, 1.0), (9.0, 45.0, 0.9), (-8.5, 47.0, 0.9), (-41.0, -8.0, 1.0)):
         ob("arbre", x, z, taille=t)
         sans.append((x, z, 0.6))
     for (x, z) in ((-4.0, 26.0), (4.2, 36.0), (-5.4, 47.5), (14.6, -10.2), (22.0, -18.6), (-6.2, -17.0), (6.2, -17.0), (-15.0, -7.0), (-21.0, 14.4), (18.0, 7.2), (35.0, 2.5), (-30.0, 6.0), (9.8, 9.8), (-9.8, -9.8)):
@@ -690,7 +748,7 @@ def bourg(peindre):
         sans.append((x, z, 0.8))
     # ce qu'ils ont perdu (voir scripts/habitants.gd)
     ob("moineaux", 0.0, -13.6, nb=5)
-    for i, (x, z) in enumerate(((16.0, 27.5), (-30.5, 1.5), (12.6, -16.8), (18.8, -31.0), (-17.0, -27.0), (22.0, 19.5))):
+    for i, (x, z) in enumerate(((16.0, 27.5), (-30.5, 1.5), (12.6, -16.8), (18.8, -31.0), (-28.6, -32.6), (22.0, 19.5))):
         ob("semis", x, z, id=i, si="pigment:rouge")
         sans.append((x, z, 1.1))
     for i, (x, z, y) in enumerate(((-26.0, 22.2, 0.08), (6.5, -46.5, None), (37.2, -38.2, None), (-36.8, -28.0, None), (-41.5, 9.6, None))):
@@ -714,13 +772,19 @@ def bourg(peindre):
     # le chapitre 3 : la fête se prépare, les murs de papier, la montgolfière
     for (a0, a1) in ((40, 130), (140, 215), (225, 320)):
         (ax, az), (bx, bz) = pol(a0, 12.4), pol(a1, 12.4)
-        ob("guirlande", ax, az, vers=[round(bx - ax, 2), round(H(bx, bz) - H(ax, az), 2), round(bz - az, 2)], h=5.2, si="pigment:rouge")
+        ob("guirlande", ax, az, vers=[round(bx - ax, 2), round(H(bx, bz) - H(ax, az), 2), round(bz - az, 2)], h=5.2, si="pigment:rouge&pigment:vert")
     for i, (x, z, a, l) in enumerate(((-21.5, -4.9, 73, 6.6), (-12.8, 12.5, 128, 6.0), (-27.5, 8.8, 90, 5.0), (-21.2, -21.2, 315, 5.6), (-4.6, 40.4, 90, 4.6))):
         ob("papier", x, z, -0.2, id=i, l=l, h=4.6, angle=a, si="blanc_bourg")
-    ob("ballon", *BALLON, vers="fete", cle="bourg_sauve", texte="La montgolfière de Carmin ! Mais avec tout ce Blanc, personne ne s'envole.", si="pigment:rouge")
+    ob("ballon", *BALLON, vers="fete", cle="bourg_sauve", texte="La montgolfière de Carmin ! Mais avec tout ce Blanc, personne ne s'envole.", si="pigment:rouge&pigment:vert")
     ob("bourgeon", -7.6, -24.2, id=0, force=29.5)
     ob("roue", MOYEU[0], MOYEU[2], y=MOYEU[1], r=R_ROUE)
     ob("sortie", 0, 60.5, vers="jardin")
+    # la porte du nord : fermée sur du papier, jusqu'à ce que le jaune et le bleu soient revenus
+    ob("curieux", *nord(0, 1.6), portee=2.4, qui="plume", sauf="porte_nord", texte=["La porte du nord. Garance disait : « Derrière, il y a tout le reste. »", "Colle ton oreille... Rien. Pas de vent, pas d'herbe. Derrière, pour l'instant, c'est du papier."])
+    ob("panorama", *nord(0, -17.0), y=2.9, l=44.0, h=24.75, image="panorama_grandpays", angle=A_NORD, si="porte_nord")
+    ob("passage", *nord(0, -7.6), l=3.6, angle=A_NORD, vers="grandpays", si="porte_nord")
+    for v in (3.4, 9.5):
+        ob("decor", *nord(-3.3 if v < 5 else 3.0, v), nom="lanterne", taille=0.95, solide=0.2)
     ob("gomme", 14.0, -14.0, 3)
     ob("gomme", 35.5, 24.0, 3)
     for (x, z) in ((20.0, 27.5), (-27.0, -9.0), (10.5, -27.5), (-6.6, 40.0)):
@@ -752,7 +816,7 @@ def bourg(peindre):
                 ob("goutte", x + q[0], z + q[2], y=h + B.STORE + 1.5)
     infos = dict(titre="Bourg-Palette", arrivee=[0.6, H(0.6, 56) + 0.3, 56], angle=180, fond=-40, rayon=170, rayon_eclat=26, musique="bourg", eaux=[[-46, 9, -15.5, 39.5, Y_EAU]], maillages=[], ambiance_eau=True,
                  carte=[-D, -D, D, D], socles={str(i): [round(float(c), 3) for c in p] for i, p in ph.items()},
-                 arrivees=arr | dict(fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
+                 arrivees=arr | dict(grandpays=[round(nord(0, 3.6)[0], 2), yn + 0.3, round(nord(0, 3.6)[1], 2), A_NORD], fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
     eclats_et_rouges(ob, ph, yc, yg, yt)
     reveils(ob, yc, yg)
     murs = [(x, z, float(hauteur(x, z)) if y is None else y) for (nom, k, x, z, a, y, plus) in plan if nom == "maison"]           # rien d'enfermé dans une maison

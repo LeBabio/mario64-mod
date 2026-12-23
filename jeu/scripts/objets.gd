@@ -982,7 +982,7 @@ class Cadre extends Node3D:                   # un tableau voilé de la Galerie
 		monde.ui.invite(self, "regarder")
 		if monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
 			var p := [["plume", o["texte"]]]
-			if o.has("eclats"): p.append(["plume", "Le voile est encore épais. Il s'envolera quand on aura %d éclats. On en a %d." % [int(o["eclats"]), Jeu.total_eclats()] if Jeu.total_eclats() < int(o["eclats"]) else o.get("attend", "...")])
+			if o.has("eclats"): p.append(["plume", ("Le voile est encore épais. Trouvons ce pays à pied, et il tombera tout seul. Ou bien il s'usera : %d éclats. On en a %d." if o.has("pied") else "Le voile est encore épais. Il s'envolera quand on aura %d éclats. On en a %d.") % [int(o["eclats"]), Jeu.total_eclats()] if Jeu.total_eclats() < int(o["eclats"]) else o.get("attend", "...")])
 			monde.histoire.dit(p)
 
 # ---------------------------------------------------------------- ce qui tourne

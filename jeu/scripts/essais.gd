@@ -62,7 +62,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	Jeu.partie = Jeu.VIDE.duplicate(true)
 	if q.ends_with("+e"):
 		q = q.trim_suffix("+e")
-		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles"]: Jeu.partie["eclats"][n] = range(9)
+		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "grandpays"]: Jeu.partie["eclats"][n] = range(9)
 	var e := {"veille": ["accueil", "mission"], "gris": ["accueil", "mission", "nuit", "plume", "bourg"]}
 	for x in e["veille" if q == "veille" else "gris"]: Jeu.partie["etapes"][x] = 1
 	if q in ["jaune", "bleu", "tout"]: Jeu.partie["pigments"].append("jaune")
@@ -71,7 +71,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 		Jeu.partie["etapes"]["galerie"] = 1
 	if q in ["vert", "rouge"]:
 		Jeu.partie["pigments"] = ["jaune", "bleu", "vert"] + (["rouge"] if q == "rouge" else [])
-		for x in ["galerie", "mimosa", "safran_vu", "chapitre1", "roi"] + (["chapitre2"] if q == "rouge" else []): Jeu.partie["etapes"][x] = 1
+		for x in ["galerie", "mimosa", "safran_vu", "chapitre1", "porte_nord", "roi"] + (["chapitre2"] if q == "rouge" else []): Jeu.partie["etapes"][x] = 1
 	if q == "tout": Jeu.partie["pigments"] = Jeu.PIGMENTS.duplicate()
 func lieu(n: String, q := "gris", par := "") -> void:
 	etat(q)
@@ -2436,6 +2436,105 @@ func captures(args: Array) -> void:
 		Jeu.triche["infos"] = false
 		if n == "dialogue": monde.ui.boite.visible = false; h.controle = true
 	print("captures finies")
+
+# ------------------------------------------------------------------ l'acte 2 : la porte du nord, le Grand Pays, et l'ordre qu'on veut
+func _marche(but: Vector3, n := 400) -> void:                # il marche tout droit vers un point, jusqu'à y être ou changer de lieu
+	var ici: String = monde.nom
+	for i in n:
+		if monde.nom != ici or Vector2(h.global_position.x - but.x, h.global_position.z - but.z).length() < 0.8: break
+		vers(but)
+		await images(1)
+	va(Vector3.ZERO)
+func _scene(max := 4000) -> void:                              # laisser une scène se dérouler
+	for i in max:
+		if not monde.histoire.scene and not monde.occupe: return
+		await images(1)
+func g_grandpays() -> void:
+	# la porte du nord : fermée tant que le bleu n'est pas revenu
+	await lieu("bourg", "jaune")
+	h.placer(Vector3(-28.8, 1.2, -44.8), PI + 0.43); await images(10)
+	await _marche(Vector3(-33.6, 0.7, -55.1), 160)
+	verifie("la porte du nord est fermée au début", monde.nom == "bourg" and h.global_position.z > -48.6, h.global_position)
+	etat("bleu"); Jeu.partie["etapes"]["chapitre1"] = 1
+	monde.charger("galerie"); await images(6); await monde.aller("bourg"); await images(10); await _scene()
+	verifie("le jaune et le bleu revenus : la porte du nord s'ouvre", Jeu.fait("porte_nord") and h.controle and monde.cam.fixe == null)
+	await images(240)
+	h.placer(Vector3(-28.8, 1.2, -44.8), PI + 0.43); await images(10)
+	await _marche(Vector3(-33.6, 0.7, -55.1))
+	await images(60)
+	verifie("on la passe à pied", monde.nom == "grandpays", monde.nom)
+	await _scene()
+	verifie("l'arrivée dans le Grand Pays", Jeu.fait("grandpays") and h.controle and absf(h.global_position.z - 127) < 4.0, h.global_position)
+	# Sienne et sa carte
+	verifie("pas encore de carte", not Jeu.geste("carte"))
+	await monde.histoire.parler("sienne")
+	verifie("Sienne donne la carte", Jeu.geste("carte"))
+	monde.ui.menus.raccourci(_touche_carte()); await images(4)
+	verifie("la carte s'ouvre avec sa touche", monde.ui.menus.ouvert() and monde.ui.menus._onglet == 4)
+	monde.ui.menus.ferme(); await images(4)
+	var vs: Array = get_tree().get_nodes_in_group("vues")
+	verifie("six points de vue", vs.size() == 6, vs.size())
+	for v in vs:
+		var f: Vector3 = v.global_transform * Vector3(0, 0.4, -1.1)
+		h.placer(f, v.rotation.y); await images(25)
+		verifie("point de vue %d : on tient devant" % v.id, h.global_position.distance_to(v.global_position) < 2.4, h.global_position.snapped(Vector3.ONE * 0.1))
+		await tape("parler"); await images(10); await _scene(); await images(4)
+		verifie("point de vue %d : dessiné" % v.id, v.vu())
+	verifie("rien ne s'allume avant d'avoir parlé", not Jeu.fait("q_sienne"))
+	await monde.histoire.parler("sienne"); await images(10)
+	verifie("la carte est finie : son éclat apparaît", Jeu.fait("q_sienne"))
+	for e in get_tree().get_nodes_in_group("eclats"):
+		if e.id == 6: h.placer(e.global_position - Vector3.UP * 0.8, 0); await images(60)
+	verifie("l'éclat de la carte se prend", Jeu.a("eclats", "grandpays", 6))
+	# le taille-crayon
+	await lieu("grandpays", "tout"); sans_gommes()
+	var t: Node3D = get_tree().get_nodes_in_group("taillecrayons")[0]
+	h.placer(t.global_position + Vector3(4.0, 1.0, 0), -PI / 2); await images(20)
+	var fonce := false; var coince := false
+	h.invincible = 20.0
+	for i in 900:
+		if t.mode == "fonce": fonce = true
+		if t.mode == "coince": coince = true; break
+		await images(1)
+	verifie("le taille-crayon charge", fonce, t.mode)
+	# les trois passages
+	for q in [["bourg", Vector3(0, 4.6, 131), Vector3(0, 0, 139), "bourg"], ["collines", Vector3(-92.5, 4.6, 88), Vector3(-101, 0, 96), "collines"], ["mine", Vector3(102.8, 4.6, 45.6), Vector3(101.2, 0, 33.5), "mine"]]:
+		await lieu("grandpays", "tout"); sans_ennemis()
+		for x in ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve"]: Jeu.partie["etapes"][x] = 1
+		h.placer(q[1], 0); await images(30)
+		await _marche(q[2]); await images(70); await _scene()
+		verifie("à pied du Grand Pays : %s" % q[0], monde.nom == q[3], [monde.nom, h.global_position.snapped(Vector3.ONE * 0.1)])
+		await images(60)
+		verifie("   on n'y repart pas tout de suite", monde.nom == q[3], monde.nom)
+	for q in [["collines", Vector3(84, 6, 15), Vector3(96, 0, 15)], ["mine", Vector3(0, 1, 61), Vector3(0, 0, 67)]]:
+		await lieu(q[0], "tout"); sans_ennemis()
+		for x in ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve"]: Jeu.partie["etapes"][x] = 1
+		h.placer(q[1], 0); await images(30)
+		await _marche(q[2]); await images(70); await _scene()
+		verifie("à pied de %s au Grand Pays" % q[0], monde.nom == "grandpays", [monde.nom, h.global_position.snapped(Vector3.ONE * 0.1)])
+	# l'ordre qu'on veut : le rouge d'abord
+	etat("bleu"); for x in ["chapitre1", "porte_nord", "grandpays", "mine", "soufflets"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("galerie"); await images(10)
+	verifie("la Mine trouvée à pied : son tableau est ouvert", monde.lieu.get_children().any(func(x): return x is Objets.Toile and x.vers == "mine") and not monde.lieu.get_children().any(func(x): return x is Objets.Toile and x.vers == "collines"))
+	monde.charger("mine"); await images(10)
+	await monde.histoire.pigment("rouge", h.global_position)
+	verifie("le rouge en premier : pas encore de fin de chapitre", Jeu.pigment("rouge") and not Jeu.fait("chapitre2") and h.controle)
+	await monde.aller("bourg"); await images(10); await _scene()
+	verifie("le rouge seul : le Blanc ne revient pas", not Jeu.fait("blanc_bourg"))
+	await monde.histoire.parler("carmin")
+	verifie("l'objectif : le vert", "Collines" in monde.histoire.objectif(), monde.histoire.objectif())
+	for x in ["collines", "roi_vu", "roi"]: Jeu.partie["etapes"][x] = 1
+	monde.charger("collines"); await images(10)
+	await monde.histoire.pigment("vert", h.global_position)
+	verifie("le vert en second : fin du chapitre", Jeu.fait("chapitre2") and h.controle)
+	await monde.aller("bourg"); await images(10); await _scene(9000)
+	verifie("les deux : le Blanc revient sur le bourg", Jeu.fait("blanc_bourg") and h.controle)
+func _touche_carte() -> InputEvent:
+	var e := InputEventKey.new()
+	e.keycode = KEY_M; e.pressed = true
+	return e
+func sans_gommes() -> void:
+	for x in get_tree().get_nodes_in_group("gommes"): x.queue_free()
 
 # ------------------------------------------------------------------ ce que les éclats remettent en marche (reveils.gd)
 func _reveille(n: String, e: Array) -> void:                # le lieu, avec ces éclats-là déjà trouvés

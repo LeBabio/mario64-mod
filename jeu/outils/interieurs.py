@@ -64,7 +64,8 @@ TABLEAUX = (("vallee", 240), ("vert", 300), ("violet", 60), ("rouge", 120))
 R_G = 11.0
 
 
-OUVRE = dict(vert=("collines", "chapitre1", 8), rouge=("mine", "chapitre2", 14), violet=("coulisses", "chapitre3", 24))
+# un voile s'envole quand on a trouvé le lieu à pied (l'étape du même nom), ou avec assez d'éclats
+OUVRE = dict(vert=("collines", "collines|chapitre1", 8), rouge=("mine", "mine|chapitre1", 14), violet=("coulisses", "chapitre3", 24))
 
 
 def galerie():
@@ -115,7 +116,7 @@ def galerie():
                 vers, etape, n = OUVRE[qui]
                 cle = "%s&eclats:%d" % (etape, n)
                 O.append(dict(genre="toile", vers=vers, si=cle) | o)
-                c |= dict(eclats=n, sauf=cle, attend="Le voile tremble... Il attend qu'on ait fini ailleurs.")
+                c |= dict(eclats=n, sauf=cle, attend="Le voile tremble... Il attend qu'on ait fini ailleurs.") | (dict(pied=True) if qui != "violet" else {})
             O.append(c)
     # entre les tableaux : des colonnes, et au nord, le vitrail aux cinq couleurs
     f_col = tour([(-0.1, 0.55), (0.35, 0.52), (0.5, 0.36), (5.0, 0.31), (5.15, 0.46), (5.7, 0.55)])

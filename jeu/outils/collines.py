@@ -21,7 +21,7 @@ CHENE, LABY, ROI, FALAISE, GROTTE, FERME = (4.0, 2.0), (-56.0, 20.0), (0.0, -60.
 R_LABY = 20.5
 RUES = [(lisser_pts(p), w) for (p, w) in (
     ([(0, 92), (3, 76), (-3, 58), (2, 40), (2, 22), (3, 12)], 2.0), ([(0, 52), (14, 54), (26, 56)], 1.5), ([(-2, 46), (-16, 38), (-30, 26), (-36, 20)], 1.5),
-    ([(-2, 8), (-10, -8), (-6, -26), (0, -42)], 1.8), ([(8, -4), (24, -12), (40, -20), (52, -24)], 1.4), ([(-12, -14), (-28, -28), (-42, -38)], 1.3))]
+    ([(-2, 8), (-10, -8), (-6, -26), (0, -42)], 1.8), ([(8, -4), (24, -12), (40, -20), (52, -24)], 1.4), ([(-12, -14), (-28, -28), (-42, -38)], 1.3), ([(3, 14), (14, 8), (30, 2.5), (48, 6), (66, 13), (84, 15), (112, 15)], 1.7))]
 
 
 def relief(x, z):
@@ -32,7 +32,7 @@ def relief(x, z):
     c = np.maximum(np.abs(z - FALAISE[1]) - 13.0, FALAISE[0] + 2.5 * np.sin(z / 6.0) * lisse(5, 9, np.abs(z - FALAISE[1])) - x)
     y = y * lisse(-3.0, 3.0, c) + 14.5 * lisse(1.2, -0.6, c) + 2.5 * (1 - lisse(-3.0, 3.0, c)) * lisse(-0.6, 1.2, c)
     b = r - (88 + 3.0 * np.sin(3 * a + 2.0) + 1.6 * np.sin(5 * a))
-    return y + (19 + 2.6 * np.sin(a * 8) + 1.2 * np.sin(a * 19)) * lisse(0, 14, b)
+    return y + (19 + 2.6 * np.sin(a * 8) + 1.2 * np.sin(a * 19)) * lisse(0, 14, b) * lisse(4.0, 13.0, dist_rue(x, z, RUES[-1][0]))
 
 
 def masques(x, z):
@@ -167,9 +167,14 @@ def collines(sol):
     for i, (x, z) in enumerate(((3.4, 82), (-3.4, 82), (-4.4, 50), (5.4, 34), (-13, -4), (-2.6, -38), (4.0, -40), (22, -8.6), (46, -18.6))):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.8))
+    W.mets("pays", "arche_pierre", 87.0, 15.0, 90, H(87, 15) - 0.3, 3.4, l=6.4, h=6.4)
     W.batir()
     W.terrain(mur=97)
     ob("sortie", 0, 95, vers="galerie")
+    # à l'est, le col : on passe à pied dans le Grand Pays
+    ob("panorama", 103.0, 15.0, y=H(94, 15) + 4.0, l=40.0, h=22.5, image="panorama_crayons", angle=270)
+    ob("passage", 93.0, 15.0, l=4.2, angle=270, vers="grandpays")
+    ob("curieux", 82.0, 18.4, portee=2.4, qui="plume", texte=["Par ce col, on retourne au Grand Pays. On voit déjà les pointes des crayons !"])
     ob("roi", *ROI, y=3.0)
     ob("pigment", *ROI, 1.5, couleur="vert", condition="roi", sauf="pigment:vert")
     ob("pantin", FERME[0] - 3.6, FERME[1] - 5.6, qui="pistache", angle=200, si="pigment:vert")
@@ -209,7 +214,7 @@ def collines(sol):
     for k in range(4):
         ob("goutte", xl - 0.8, FALAISE[1], y=4.0 + 2.6 * k)
     W.bois(110, 14, 87, 8)
-    W.ecrire(dict(titre="Les Collines", arrivee=[0, H(0, 86) + 0.4, 87.0], rayon=250, rayon_eclat=30, musique="collines", roche="e6b48a"),
+    W.ecrire(dict(titre="Les Collines", arrivee=[0, H(0, 86) + 0.4, 87.0], arrivees=dict(grandpays=[81.0, H(81, 15) + 0.4, 15.0, 270]), rayon=250, rayon_eclat=30, musique="collines", roche="e6b48a"),
              (lambda x, z: np.hypot(x, z) < 91, 90, 30000))
 
 

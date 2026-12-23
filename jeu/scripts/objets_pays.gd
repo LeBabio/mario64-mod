@@ -6,7 +6,22 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"vue": return Vue.new(monde, o)
 		"cerfvolant": return CerfVolant.new(monde, o)
 		"taillecrayon": return TailleCrayon.new(monde)
+		"panorama": return Panorama.new(o)
 	return null
+
+# ---------------------------------------------------------------- un lointain peint, derrière une porte (outils/peindre_cartes.py)
+class Panorama extends Node3D:
+	var o: Dictionary
+	func _init(d: Dictionary) -> void: o = d
+	func _ready() -> void:
+		var q := QuadMesh.new()
+		q.size = Vector2(o["l"], o["h"])
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/panorama.gdshader")
+		mat.set_shader_parameter("image", load("res://assets/textures/%s.webp" % o["image"]))
+		mat.set_shader_parameter("plein", o.get("plein", false))
+		mat.render_priority = -1
+		Formes.pose(self, q, mat)
 
 # ---------------------------------------------------------------- un point de vue : un petit cadre vide sur un pied. Ce qu'on y regarde se dessine sur la carte
 class Vue extends Node3D:

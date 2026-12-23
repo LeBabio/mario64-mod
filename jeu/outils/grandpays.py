@@ -34,8 +34,8 @@ ZP = float(RIV(X_PONT))
 RUES = [(lisser_pts(p), w) for (p, w) in (
     ([(0, 140), (1, 122), (0, 104), (0, 88), (-4, 66), (2, 44), (X_PONT, 30), (X_PONT, ZP + 9)], 2.3),
     ([(X_PONT, ZP - 9), (4, -14), (-3, -34), (1, -56), (-2, -74), (0, -92)], 2.1),
-    ([(0, 90), (-20, 84), (-38, 72), (-56, 66), (-74, 72), (-88, 84), (-104, 99)], 1.9),
-    ([(-2, 74), (20, 66), (44, 58), (68, 56), (88, 52), au_pied(A_MINE, 34)], 1.9),
+    ([(0, 90), (-20, 84), (-38, 72), (-56, 66), (-74, 72), (-88, 84), (-99, 94.2), (-116, 110)], 1.9),
+    ([(-2, 74), (20, 66), (44, 58), (68, 56), (88, 52), au_pied(A_MINE, 33.5)], 1.9),
     ([(-1, -40), (22, -46), (42, -60), (58, -72)], 1.6), ([(-2, -42), (-26, -46), (-50, -46), (-76, -50), (-98, -52)], 1.6))]
 
 
@@ -65,7 +65,7 @@ def relief(x, z):
     nord = lisse(-0.55, -0.92, z / np.maximum(r, 1))
     haut = (15 - 11.5 * nord) + 2.2 * np.sin(a * 9) + 1.0 * np.sin(a * 21)
     haut = haut * np.where(z > 0, lisse(24, 62, np.abs(x)), 1.0)          # devant le bourg, le talus s'efface : c'est son mur qu'on voit
-    y = y + haut * lisse(0, 13, b) * lisse(3, 26, cote(x, z)) * lisse(2.6, 9.0, rue)
+    y = y + haut * lisse(0, 13, b) * lisse(3, 26, cote(x, z)) * lisse(2.6, 12.5, rue)
     d = eau(x, z)
     return y * lisse(-0.6, 4.6, d) - 4.6 * lisse(0.8, -5.0, d) - 2.4 * lisse(-6, -22, cote(x, z))
 
@@ -250,7 +250,8 @@ def froisse(r=2.0, graine=0):
     p[:, 1] = np.where(p[:, 1] > haut, haut, p[:, 1])                                              # le dessus est à peu près plat : on peut s'y poser
     T = (p * r)[inv.reshape(-1)].reshape(-1, 3, 3)
     P, C = facettes(T, ("fff7e8", "f3e6cf", "e6d5b8", "faeed9", "ddcaa9"), graine, None)
-    return P, [C]
+    e = r * 0.8
+    return P, [C, maille(boule((0, -0.04 * r, 0), 0.66 * r), (-e, -e, -e), (e, e, e), r * 0.2, 120)]      # un noyau : elle n'est pas creuse
 
 
 # ------------------------------------------------------------------------------------------------ les outils de l'atelier, en grand
@@ -475,10 +476,11 @@ VUES = (("butte", 45.0, "Le pré aux cerfs-volants", (10, 98), 66), ("crayon", 0
 
 def grandpays(sol):
     W = Pays("grandpays", D, relief, masques)
-    pm, em = au_pied(A_MINE, 32.0), au_pied(A_MINE, 29.4)
+    pm, em = au_pied(A_MINE, 32.0), au_pied(A_MINE, 35.0)       # (le fond noir du portique est juste devant la paroi)
     hc = 13.0
     def socles():
         W.socle(*MONT, 34.0, 3.0, 5.0)
+        W.socle(*au_pied(A_MINE, 37.0), 5.2, 3.0, 5.0)
         W.socle(*CADRE, 13.5, hc, 9.0)
         W.socle(ENCRIER[0], ENCRIER[1], 9.5, 6.2, 6.0)
         W.socle(0, 88, 6.0, None, 3.0)
@@ -504,7 +506,7 @@ def grandpays(sol):
                                  ("bati", "maison", 12, 144.0, -20, dict(a=2.8, b=2.5, h=3.4, ht=3.2, mur="f3c9a0", tuile="5474b8", volet="8a5233", fleur="f2b63c", graine=5)), ("bourg", "clocher", 27, 149.0, 180, {})):
         W.plan.append((mod, f, k, x, z, a, 4.6, {}))
     for (x, n, k) in ((-17.4, 2, 1), (-13.8, 4, 2), (-10.2, 5, 3)):                                    # des livres contre le mur : l'escalier du chemin de ronde
-        met("pile", x, 130.2, 4 - 3 * k, H(x, 130.2) - 0.1, 2.4, n=n, graine=k + 4)
+        met("pile", x, 131.3, 4 - 3 * k, H(x, 131.3) - 0.1, 2.4, n=n, graine=k + 4)
     # ---- le carrefour : le poteau, Sienne et sa table
     met("poteau", -4.6, 84.2, 0, None, 1.0)
     met("table_cartes", 4.6, 91.6, 205, None, 2.2)
@@ -533,9 +535,11 @@ def grandpays(sol):
         if min(float(q[0]) for q in masques(np.array([x]), np.array([z]))[1:]) > 1.8 and all(math.hypot(x - a, z - b) > 2.6 for (a, b) in pose):
             met("copeau", x, z, g.uniform(0, 360), None, 0.0, r=round(g.uniform(0.7, 1.7), 2), graine=k % 4, c=COULEURS[k % 8])
     # le passage des Collines, au sud-ouest
-    W.mets("pays", "arche_pierre", -100.0, 95.2, 135, H(-100, 95.2) - 0.3, 3.4, l=6.4, h=6.4)
-    ob("passage", -104.5, 99.4, 0, l=4.0, angle=135, vers="collines")
-    ob("curieux", -96.4, 90.0, portee=2.2, qui="plume", texte=["Ça sent l'herbe coupée. Enfin... l'herbe effacée. Les Collines sont juste derrière."])
+    W.mets("pays", "arche_pierre", -94.9, 90.3, 135, H(-94.9, 90.3) - 0.3, 3.4, l=6.4, h=6.4)
+    ob("passage", -98.6, 93.8, 0, l=4.2, angle=135, vers="collines")
+    ob("panorama", -104.5, 99.4, y=H(-99, 94) + 4.0, l=38.0, h=21.4, image="panorama_collines", angle=135)
+    ob("panorama", 0, 143.0, y=H(0, 137) + 3.2, l=26.0, h=14.6, image="panorama_bourg", angle=180)
+    ob("curieux", -87.0, 80.4, portee=2.2, qui="plume", texte=["Ça sent l'herbe coupée. Enfin... l'herbe effacée. Les Collines sont juste derrière."])
     # ---- la rivière : la règle, et le pinceau qui sert de poutre
     met("regle", X_PONT, ZP, 0, 1.75, 0.0, l=24.0)
     W.sans += [(X_PONT, ZP + 11, 3.0), (X_PONT, ZP - 11, 3.0)]
@@ -548,9 +552,9 @@ def grandpays(sol):
     # ---- la montagne pliée
     met("montagne", *MONT, 0, 3.0, 34.0)
     met("entree_mine", *em, A_MINE, 3.0, 5.0)
-    ob("passage", *au_pied(A_MINE, 28.8), y=3.0, l=2.0, angle=A_MINE, vers="mine")
-    ob("lumiere", *au_pied(A_MINE, 34.0), y=6.0, couleur="ffcf7a", portee=9.0, force=4.0)
-    q = au_pied(A_MINE, 38.5)
+    ob("passage", *au_pied(A_MINE, 34.0), y=3.0, l=2.0, angle=A_MINE, vers="mine")
+    ob("lumiere", *au_pied(A_MINE, 38.0), y=6.0, couleur="ffcf7a", portee=9.0, force=4.0)
+    q = au_pied(A_MINE, 44.0)
     W.plan.append(("mine", "wagonnet", dict(plein="f2c060"), q[0] + 4.2, q[1] - 0.4, 60, None, {}))
     ob("curieux", q[0] - 3.4, q[1], portee=2.2, qui="plume", texte=["« Mine de Cristal. Attention à la tête. » C'est signé Carmin.", "Ça souffle chaud, là-dessous. Le rouge ne doit pas être loin."])
     for (a, r, y, t) in ((168, 24.2, 9, 1.0), (96, 24.4, 9, 1.0), (20, 24.4, 9, 1.0), (312, 15.2, 18, 1.0)):       # des boules de papier roulées là
@@ -560,6 +564,8 @@ def grandpays(sol):
     for k, (x, z, r) in enumerate(((-90, -66, 2.6), (-94.2, -69.4, 3.7), (-88.6, -71.8, 4.6), (-100, -40, 2.0), (-84, -58, 1.5), (-104, -58, 2.4), (-80, -36, 1.8), (-96, -28, 1.6), (-76, -78, 2.2), (-99, -84, 2.6), (-70, -60, 1.3))):
         met("froisse", x, z, 50 * k, H(x, z) + r * 0.42, r * 0.9, r=r, graine=k)
     met("bateau", -121.0, -60.0, 20, Y_EAU, 0.0, l=9.0)
+    xa, za = -127.0, 44.0
+    W.plan.append(("pays", "aiguille", dict(h=14.0, r=2.3, graine=5, c="d9c29a"), xa, za, 0, -7.0, {}))
     # ---- l'encrier renversé
     ye = 6.2
     met("encrier", *ENCRIER, 330, ye - 0.35, 11.0)
@@ -594,11 +600,11 @@ def grandpays(sol):
         ob("cerfvolant", x, z, h=h, teinte=COULEURS[(k * 3) % 8], phase=k * 1.3)
         W.sans.append((x, z, 0.7))
     # ---- le bois, les chemins éclairés
-    for (x, z) in ((3.6, 118), (-3.6, 106), (-7.6, 90), (6.8, 84), (-7.4, 64), (6.0, 47), (-24, 80), (-44, 72), (-90, 88), (28, 66), (56, 60), (82, 56), (1.0, -16), (-5.4, -36), (5.0, -58), (3.6, -80), (-24, -49), (-54, -43), (26, -50), (48, -62)):
+    for (x, z) in ((3.6, 118), (-3.6, 106), (-7.6, 90), (6.8, 84), (-7.4, 64), (6.0, 47), (-24, 80), (-44, 72), (-91.5, 83.0), (28, 66), (56, 60), (82, 56), (1.0, -16), (-5.4, -36), (5.0, -58), (3.6, -80), (-24, -49), (-54, -43), (26, -50), (48, -62)):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.8))
     W.batir()
-    W.terrain(2.0, mur=139.5)
+    W.terrain(2.0, mur=139.5, fin=(-114, -86, 80, 112, 0.7))
     W.sans.append((FORET[0], FORET[1], 26.0))
     W.bois(150, 20, 124, 9, raide=0.7)
     # ---- les passages
@@ -615,8 +621,6 @@ def grandpays(sol):
     ob("lumiere", ENCRIER[0], ENCRIER[1], y=ye + 6.0, couleur="9ab0ff", portee=13.0, force=5.0)
     ob("papier", ENCRIER[0] + 10.1 * s, ENCRIER[1] + 10.1 * c, y=ye - 0.25, id=0, l=6.3, h=6.3, angle=330, rond=True)
     ob("eclat", -3.4, 91.0, 1.4, id=6, nom="La carte de Sienne", condition="q_sienne")
-    xa, za = -127.0, 44.0
-    W.plan.append(("pays", "aiguille", dict(h=14.0, r=2.3, graine=5, c="d9c29a"), xa, za, 0, -7.0, {}))
     ob("eclat", xa, za, y=7.0 + 1.3, id=7, nom="L'aiguille du large")
     W.chemins["aiguille"] = [[xa, 7.0, za]]
     # ---- ce que chaque éclat remet en marche
@@ -635,7 +639,7 @@ def grandpays(sol):
     ob("courant", 0, 0, y=0.0, cle=E % 7, v=13.0, pts=[[xa + 1.6, 8.6, za - 0.6], [-120, 13, 42], [-110, 15, 40], [xb, H(xb, zb) + 2.4, zb]], vue=[-92.0, 16.0, 30.0, -116.0, 9.0, 42.0], dit="Un petit vent ramène de l'aiguille à la falaise")
     # ---- les gouttes vermillon
     xn, zn = au_pied(150, 24.3)
-    for (x, z, y) in ((-20.0, 133.4, H(-24, 134) - 0.3 + 5.35 + 1.0), (X_PONT, ZP, 0.1), (-99.5, 67.5, None), (xn, zn, ym + 5.3 + 1.0), (xp, zp, 1.5 + 1.0), (92.0, -100.5, None), (-121.0, -60.0, 1.3), (-34, -92, None)):
+    for (x, z, y) in ((-20.0, 133.4, H(-24, 134) - 0.3 + 5.35 + 1.0), (X_PONT, ZP, 0.1), (-99.5, 67.5, None), (xn, zn, ym + 5.3 + 1.7), (xp, zp, 1.5 + 1.0), (92.0, -100.5, None), (-121.0, -60.0, 1.3), (-34, -92, None)):
         ob("vermillon", x, z, 0.0 if y is not None else 1.0, y)
     # ---- ceux qui rôdent
     for (x, z) in ((-14, 70), (18, 50), (40, 72), (-30, -30), (16, -40), (-60, -36), (50, -48), (62, -56), (70, -62), (-86, -46), (-12, -62), (10, -70)):
@@ -648,7 +652,7 @@ def grandpays(sol):
     for (x, z) in ((3, 40), (-2, -70), (76, 56)):
         ob("gomme", x, z, 1.0)
     # ---- les gouttes
-    for (p, nb) in (([(0, 122), (0, 104)], 4), ([(-1, 80), (-4, 66), (2, 44), (X_PONT, 32)], 7), ([(4, -14), (-3, -34), (1, -56), (-2, -74), (0, -86)], 9), ([(-14, 85), (-38, 72), (-56, 66)], 6), ([(-70, 71), (-88, 84), (-96, 91)], 4),
+    for (p, nb) in (([(0, 122), (0, 104)], 4), ([(-1, 80), (-4, 66), (2, 44), (X_PONT, 32)], 7), ([(4, -14), (-3, -34), (1, -56), (-2, -74), (0, -86)], 9), ([(-14, 85), (-38, 72), (-56, 66)], 6), ([(-70, 71), (-86, 82)], 3),
                     ([(12, 68), (44, 58), (68, 56), (90, 50)], 8), ([(8, -43), (42, -60), (56, -70)], 6), ([(-12, -44), (-50, -46), (-76, -50), (-96, -52)], 8)):
         W.file(p, nb)
     for k in range(7):
@@ -657,7 +661,7 @@ def grandpays(sol):
         ob("goutte", x, z, y=y + 0.7)
     for (a0, a1, y0_, y1_, r0, r1) in MARCHES:
         for u in (0.2, 0.5, 0.8):
-            x, z = au_pied(a0 + (a1 - a0) * u, r0 + (r1 - r0) * u + 0.7)
+            x, z = au_pied(a0 + (a1 - a0) * u, r0 + (r1 - r0) * u + 1.4)
             ob("goutte", x, z, y=ym + y0_ + (y1_ - y0_) * u + 0.95)
     for a in (180, 210, 270, 300):
         x, z = au_pied(a, 24.4)
@@ -666,7 +670,7 @@ def grandpays(sol):
     W.rond(LAC[0], LAC[1], 5.5, 7, y=-3.2)
     W.rond(*BUTTE, 3.4, 6)
     W.ecrire(dict(titre="Le Grand Pays", arrivee=[0, H(0, 127) + 0.4, 127.0], fond=-30, rayon=360, rayon_eclat=40, musique="grandpays", ambiance_eau=True, retour="bourg", roche="dcc09a", eaux=[[-330, -300, 72, 120, Y_EAU]], vues=vues,
-                  arrivees=dict(bourg=[0, H(0, 127) + 0.4, 127.0, 180], collines=[-95.0, H(-95, 90.4) + 0.4, 90.4, 135], mine=[*[round(v, 2) for v in (au_pied(A_MINE, 37.0)[0],)], H(*au_pied(A_MINE, 37.0)) + 0.4, round(au_pied(A_MINE, 37.0)[1], 2), A_MINE])),
+                  arrivees=dict(bourg=[0, H(0, 127) + 0.4, 127.0, 180], collines=[-90.6, H(-90.6, 86.3) + 0.4, 86.3, 135], mine=[*[round(v, 2) for v in (au_pied(A_MINE, 42.0)[0],)], H(*au_pied(A_MINE, 42.0)) + 0.4, round(au_pied(A_MINE, 42.0)[1], 2), A_MINE])),
              (lambda x, z: (np.hypot(x, z) < 128) & (np.hypot(x - MONT[0], z - MONT[1]) > 33) & ~((z < -100) & (np.hypot(x, z) > 112)), 128, 62000))
 
 

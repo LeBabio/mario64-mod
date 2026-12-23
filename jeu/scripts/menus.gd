@@ -34,11 +34,12 @@ const MOMENTS := [
 	["Le bourg, sans aucune couleur", "bourg", ["bourg"], [], 0],
 	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
 	["La Galerie est ouverte", "galerie", ["safran_vu", "galerie", "mimosa", "boutique"], [], 4],
-	["Le bleu est revenu", "bourg", ["chapitre1"], ["bleu"], 8],
-	["Chapitre 2 : les Collines", "collines", ["collines"], [], 8],
-	["Le vert est revenu", "bourg", ["roi_vu", "roi", "chapitre2"], ["vert"], 14],
-	["Chapitre 3 : la Mine", "mine", ["mine"], [], 14],
-	["Le rouge est revenu, le Blanc aussi", "bourg", ["soufflets", "blanc_bourg"], ["rouge"], 19],
+	["La porte du nord s'ouvre", "bourg", ["chapitre1"], ["bleu"], 8],
+	["Le Grand Pays", "grandpays", ["porte_nord"], [], 8],
+	["Les Collines : le vert d'abord", "collines", ["grandpays", "collines"], [], 9],
+	["Le vert est revenu", "grandpays", ["roi_vu", "roi"], ["vert"], 14],
+	["La Mine", "mine", ["mine"], [], 14],
+	["Le rouge est revenu, le Blanc aussi", "bourg", ["soufflets", "chapitre2", "blanc_bourg"], ["rouge"], 19],
 	["La Fête Foraine", "fete", ["bourg_sauve", "fete"], [], 20],
 	["Chapitre 4 : les Coulisses", "coulisses", ["chapitre3", "coulisses"], [], 24],
 	["Le violet, et le Rêve", "reve", ["ombre_vue"], ["violet"], 28],
@@ -289,7 +290,7 @@ func continuer() -> void:
 		Jeu.faire("plume")
 		monde.plume.visible = true
 	if not Jeu.fait("accueil"): await monde.histoire.ouverture()
-	elif monde.nom == "bourg" and not Jeu.fait("bourg") and Jeu.fait("nuit"): await monde.histoire.arrivee_bourg()
+	elif monde.histoire.a_une_arrivee(monde.nom): await monde.histoire.arrivee(monde.nom)      # une scène attendait encore ici
 	monde.heros.controle = true
 
 func _charge(i: int) -> void:                          # changer de partie

@@ -16,7 +16,7 @@ from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, rot
 
 D = 76.0
 SALLES = [(0, 0, 50, 17, 14, 16), (0, 0, 4, 24, 23, 21), (0, 4, -46, 21, 22, 19), (-45, 0, 8, 15, 15, 15), (44, 0, 6, 12, 38, 12), (-37, 4, -46, 9, 8, 9), (29, 0, 50, 8, 11, 8)]
-TUNNELS = [((0, 1.4, 38), (0, 1.4, 22), 3.3), ((0, 1.4, -14), (0, 5.4, -31), 3.4), ((-21, 1.4, 7), (-34, 1.4, 8), 3.0), ((21, 1.4, 6), (35, 1.4, 6), 3.0), ((-18, 5.4, -46), (-31, 5.4, -46), 2.6), ((13, 1.4, 50), (24, 1.4, 50), 2.3)]
+TUNNELS = [((0, 1.4, 38), (0, 1.4, 22), 3.3), ((0, 1.4, -14), (0, 5.4, -31), 3.4), ((-21, 1.4, 7), (-34, 1.4, 8), 3.0), ((21, 1.4, 6), (35, 1.4, 6), 3.0), ((-18, 5.4, -46), (-31, 5.4, -46), 2.6), ((13, 1.4, 50), (24, 1.4, 50), 2.3), ((0, 1.6, 62), (0, 1.6, 66.4), 2.9)]
 TEINTES = [(166, 184, 230), (150, 198, 236), (238, 172, 140), (140, 214, 214), (172, 214, 164), (240, 206, 140), (204, 176, 238)]
 FOSSE, LAC = (0.0, 5.0, 14.5, 10.5), (-46.0, 8.0, 10.0)
 
@@ -216,6 +216,18 @@ def mine():
     pose("pays", "aiguille", 40.0, 0.4, 0, H(40, 0.4) - 0.2, h=8.4, r=1.8, c="a8b4d4", mousse="d6ac7a", graine=2)
     ob("soufflet", 40.0, 0.4, y=H(40, 0.4) + 8.2, id=2, angle=0)
     W.chemins["pilier"] = [[40.0, H(40, 0.4) + 8.2, 0.4]]
+    # sans le vert : un chemin de cristaux, plus long, jusqu'aux deux soufflets perchés
+    C1 = [(-8.6, -12.6, 1.6), (-4.6, -12.9, 3.2), (-3.8, -8.9, 4.8), (-6.9, -5.9, 6.4), (-10.7, -8.5, 7.7)]
+    C2 = [(36.0, 4.5, 1.6), (40.2, 5.8, 3.2), (44.4, 2.9, 4.8), (44.2, -2.0, 6.4)]
+    for k, (x, z, y) in enumerate(C1 + C2):
+        pose("pays", "aiguille", x, z, 47 * k, H(x, z) - 0.3, h=round(y - H(x, z) + 0.3, 2), r=1.0, c=("8fc4e8", "9fd8d0", "a9b8ec")[k % 3], mousse="dff4fa", graine=k % 4)
+    W.chemins["cristaux"] = [[x, y, z] for (x, z, y) in C1] + [[-15.0, 9.0, -11.1]]
+    W.chemins["colonne"] = [[x, y, z] for (x, z, y) in C2] + [[40.0, round(H(40, 0.4) + 8.2, 2), 0.4]]
+    # la sortie à pied, vers le Grand Pays : le jour au bout du tunnel
+    pose("mine", "etai", 0, 63.2, 0, H(0, 63.2) - 0.1)
+    ob("panorama", 0, 67.0, y=1.9, l=8.0, h=5.6, image="panorama_montagne", angle=180, plein=True)
+    ob("passage", 0, 65.6, l=2.8, angle=180, vers="grandpays")
+    ob("lumiere", 0, 64.0, 2.6, couleur="fff0c8", portee=13.0, force=9.0)
     # la forge
     ob("pigment", 0, -46.5, 1.5, couleur="rouge", condition="soufflets", sauf="pigment:rouge")
     ob("lumiere", 0, -49.5, 3.0, couleur="ff9a4a", portee=22.0, force=12.0, condition="soufflets")
@@ -261,7 +273,7 @@ def mine():
     for (x, z, t) in ((-14.5, 53, 1.3), (14, 41, 1.1), (21, 8.5, 1.2), (-18, 0.5, 1.0), (17.5, -47, 1.4), (-32, 15.5, 1.2), (35.6, 11, 1.0)):
         ob("decor", x, z, -0.05, nom="rocher", taille=t, solide=0.6)
     W.batir()
-    W.ecrire(dict(titre="La Mine de Cristal", arrivee=[0, H(0, 61) + 0.4, 60.0], rayon=150, rayon_eclat=24, musique="mine", ambiance="mine", fond=-13, ambiance_eau=True, eaux=[[-60, -6, -32, 22, -0.55]]))
+    W.ecrire(dict(titre="La Mine de Cristal", arrivee=[0, H(0, 61) + 0.4, 60.0], rayon=150, rayon_eclat=24, musique="mine", ambiance="mine", fond=-13, ambiance_eau=True, arrivees=dict(grandpays=[0, H(0, 60) + 0.4, 60.5, 180]), eaux=[[-60, -6, -32, 22, -0.55]]))
 
 
 

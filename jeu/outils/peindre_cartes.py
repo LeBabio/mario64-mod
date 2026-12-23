@@ -30,3 +30,10 @@ for f in sorted(glob.glob(os.path.join(sys.argv[1], "m_*.png"))):
     c = c * (1 - 0.62 * trait[..., None]) + np.array([0.20, 0.14, 0.20]) * 0.62 * trait[..., None]
     Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)).save(os.path.join(SORTIE, "carte_%s.webp" % nom), quality=88, method=6)
     print(nom)
+
+# les lointains peints, derrière une porte : p_pano_<lieu>.png
+for f in sorted(glob.glob(os.path.join(sys.argv[1], "p_pano_*.png"))):
+    im = Image.open(f).convert("RGB")
+    lave = im.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.ModeFilter(5))
+    Image.blend(im, lave, 0.7).save(os.path.join(SORTIE, "panorama_%s.webp" % os.path.basename(f)[7:-4]), quality=88, method=6)
+    print("panorama", f)

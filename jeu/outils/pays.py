@@ -49,20 +49,24 @@ class Pays:
         self.socles.append((x, z, r, h, flou))
         return h
 
-    def terrain(self, pas=1.0, mur=None, vide=-40):
+    def terrain(self, pas=1.0, mur=None, vide=-40, fin=None):
+        """fin = (x0, x1, z0, z1, pas) : là, la grille est plus serrée (un col étroit, un talus raide)."""
         D, N = self.D, self.N
         n = int(2 * D / pas) + 1
-        ax = np.linspace(-D, D, n)
-        X, Z = np.meshgrid(ax, ax)
+        ax = az = np.linspace(-D, D, n)
+        if fin:
+            serre = lambda q, a, b: np.unique(np.round(np.concatenate([q[(q < a) | (q > b)], np.arange(a, b + 0.01, fin[4])]), 3))
+            ax, az = serre(ax, fin[0], fin[1]), serre(az, fin[2], fin[3])
+        X, Z = np.meshgrid(ax, az)
         Y = self.haut(X, Z)
         e = 0.05
         Nn = np.stack([-(self.haut(X + e, Z) - self.haut(X - e, Z)) / (2 * e), np.ones_like(X), -(self.haut(X, Z + e) - self.haut(X, Z - e)) / (2 * e)], -1)
         Nn /= np.linalg.norm(Nn, axis=-1, keepdims=True)
         v, uv = np.stack([X, Y, Z], -1), np.stack([(X + D) / (2 * D), (Z + D) / (2 * D)], -1)
         surf, coll, m = [], [], 40
-        for j0 in range(0, n - 1, m):
-            for i0 in range(0, n - 1, m):
-                sj, si = slice(j0, min(j0 + m, n - 1) + 1), slice(i0, min(i0 + m, n - 1) + 1)
+        for j0 in range(0, len(az) - 1, m):
+            for i0 in range(0, len(ax) - 1, m):
+                sj, si = slice(j0, min(j0 + m, len(az) - 1) + 1), slice(i0, min(i0 + m, len(ax) - 1) + 1)
                 h, l = v[sj, si].shape[:2]
                 k = np.arange(h * l).reshape(h, l)
                 a, b, c, d = k[:-1, :-1].ravel(), k[:-1, 1:].ravel(), k[1:, 1:].ravel(), k[1:, :-1].ravel()

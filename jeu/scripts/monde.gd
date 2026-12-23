@@ -126,7 +126,8 @@ static func matiere_unie(c: Color, vent := 0.0) -> ShaderMaterial:
 		_matieres[cle] = m
 	return _matieres[cle]
 
-func vrai(c: String) -> bool:                       # une condition écrite dans un fichier de niveau
+func vrai(c: String) -> bool:                       # une condition écrite dans un fichier de niveau : « a&b », ou « a|b&c » (a, ou bien b et c)
+	if "|" in c: return Array(c.split("|")).any(vrai)
 	for x in c.split("&"):
 		if x.begins_with("pigment:"):
 			if not (Jeu.fait("nuit") and Jeu.pigment(x.substr(8))): return false
