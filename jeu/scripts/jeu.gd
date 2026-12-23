@@ -311,9 +311,9 @@ func pressent(k: String) -> bool:                # un mélange qu'on ne connaît
 func bouche(k: String) -> String: return ("l'" if k == "orange" else "le ") + k
 func pots_a_soi() -> Array: return POTS.filter(func(k): return fait("nuit") and partie["pigments"].has(k))
 func pot_plein() -> float: return 40.0 + 15.0 * (int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)) + partie["croquis"].size() / 4)      # (la boutique, les habitants, et un cran tous les quatre croquis)
-func peut_payer(k: String, x: float) -> bool: return triche["peinture"] or MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
+func peut_payer(k: String, x: float) -> bool: return triche["peinture"] or GrandPortrait.sans_fin() or MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
 func payer(k: String, x: float) -> void:
-	if triche["peinture"]: return
+	if triche["peinture"] or GrandPortrait.sans_fin(): return
 	for p in MELANGES[k]: partie["pots"][p] = maxf(0.0, float(partie["pots"][p]) - MELANGES[k][p] * x)
 func verser(p: String, x: float) -> bool:       # faux : le pot est déjà plein
 	var avant := float(partie["pots"][p])

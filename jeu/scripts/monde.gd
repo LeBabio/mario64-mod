@@ -746,6 +746,9 @@ func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	if nouveau: await Reveils.scene(self, "eclat:%s:%d" % [nom, id])
 	if nouveau and Jeu.nombre("eclats", nom) == total:
 		Jeu.message.emit("%s : tous les éclats sont retrouvés !" % infos["titre"], 4.0)
+	if nouveau and Jeu.fait("galerie") and GrandPortrait.ETAPES.any(func(x): return int(x["n"]) == Jeu.total_eclats()):
+		await get_tree().create_timer(0.1 if Jeu.vite else 1.5).timeout
+		Jeu.message.emit("Au bourg, quelque chose a bougé sur le grand portrait...", 4.5)
 
 func _physics_process(_dt: float) -> void:
 	# personne devant soi : on demande conseil à Plume

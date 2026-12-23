@@ -28,6 +28,10 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"arbre": return Decor.new({"nom": ["arbre_a", "arbre_b"][absi(int(o["pos"][0] * 7.0 + o["pos"][2] * 3.0)) % 2], "taille": o["taille"], "solide": 0.34})
 		"toile": return Toile.new(monde, o)
 		"sortie": return Sortie.new(monde, o)
+		"grand_portrait":
+			var gp := GrandPortrait.new()
+			gp.monde = monde; gp.o = o
+			return gp
 	var x := ObjetsC.creer(o, monde)
 	if x == null: x = ObjetsV.creer(o, monde)
 	if x == null: x = ObjetsB.creer(o, monde)

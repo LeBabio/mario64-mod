@@ -419,6 +419,7 @@ static func eclats_de(n: String) -> Array:             # [[numéro, nom]] : lus 
 
 func _c_eclats() -> void:
 	texte("%d éclats sur %d" % [Jeu.total_eclats(), Histoire.TOTAL], 24, ROUGE)
+	if Jeu.fait("galerie"): texte(GrandPortrait.dit_carnet(), 17, Color("5a4a48"))
 	var g := grille(2, 34, 5)
 	for q in LIEUX:
 		if q[0] in ["clocher", "galerie", "dernier_page"] or q[0].begins_with("maison"): continue

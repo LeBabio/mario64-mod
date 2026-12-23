@@ -55,6 +55,7 @@ func parler(qui: String) -> void:
 				Jeu.son("porte")
 				monde.recharger()
 				await _loupe()
+			elif GrandPortrait.attend() and monde.nom == "bourg" and get_tree().get_first_node_in_group("portrait"): await get_tree().get_first_node_in_group("portrait").appelle()
 			elif not Jeu.pigment("bleu"): await dit([["safran", "La Vallée du Miroir, c'est le premier cadre à gauche. Son lac était le plus bleu du monde."], ["safran", "Si le bleu s'est caché quelque part, c'est là-bas."]])
 			elif not deux_couleurs(): await dit([["safran", "J'entends la fontaine d'ici ! Tu l'as fait, petit."], ["safran", "Les autres cadres sont voilés. Mais trouve leurs pays à pied, par la porte du nord, et les voiles tomberont tout seuls." if not Jeu.fait("collines") and not Jeu.fait("mine")
 				else "Un voile est tombé, cette nuit ! Tu es passé là-bas, pas vrai ? Maintenant, tu peux y aller d'un saut."], ["safran", "Et repasse dans les tableaux que tu connais déjà. Avec une couleur de plus, on n'y marche plus de la même façon."]])
@@ -190,6 +191,7 @@ func conseil() -> void:
 	var s := ""
 	if monde.reflet: s = monde.reflet.conseil()
 	elif monde.nom == "puits": s = Puits.conseil(monde)
+	elif monde.nom == "bourg" and Jeu.fait("galerie") and GrandPortrait.attend() and suite("portrait", 2) == 0: s = "Le grand portrait, devant la Galerie... Tu ne trouves pas qu'il a bougé ? Allons voir de plus près !"
 	elif Puits.fil(monde) != "" and suite("fil_puits", 2) == 0: s = Puits.fil(monde)      # (une fois sur deux : l'histoire d'abord)
 	elif monde.nom == "jardin" and not Jeu.fait("bourg"): s = "Le chevalet ! La toile du bourg est encore bonne. Cours et saute dedans, tête la première !"
 	elif not Jeu.pigment("jaune"):

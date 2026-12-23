@@ -37,7 +37,7 @@ GENRES = dict(
       "voiles mot poursuite caisse grillepain plaque appel vapeur lampe mouton place_vide grande_toile grande_roue manege roue_couleurs meche wagon defi vue cerfvolant nuage pages languette tirette souffle "
       "case enseigne encre rayon soufflet duel ronds_eau cloche_midi papillons coussin constellation pousse horloge manivelle chambre bosse portrait miroir fontaine_verte panorama guirlande")
 # arrivés après la première édition du manuel : leur numéro de sorte (J-...) vient après tous les autres, pour ne rien décaler
-NOUVEAUX = dict(H="outremer", N="oursin sepiole", S="dechiree", M="conque niveau_eau chaine bonde bouchon benitier huitre courant_eau")
+NOUVEAUX = dict(H="outremer", N="oursin sepiole", S="dechiree grand_portrait", M="conque niveau_eau chaine bonde bouchon benitier huitre courant_eau")
 LETTRE = {g: l for d in (GENRES, NOUVEAUX) for l, s in d.items() for g in s.split()}
 SANS = {"goutte", "lumiere", "arbre", "decor"}                 # trop nombreux : ils ont le code de leur sorte (J-..., F-...)
 

@@ -61,6 +61,7 @@ SORTES = dict(
     dernier=("le dernier tableau", "Sur son grand chevalet, au Jardin."),
     cadre=("tableau voilé", "Il attend un nombre d'éclats, ou qu'on trouve le lieu à pied."),
     tableau_fini=("le tableau fini", "Accroché à la Galerie après la fin."),
+    grand_portrait=("le grand portrait", "Au crayon au début. À 5, 12, 22, 34, 46, 60, 75, 90 et 110 éclats, quelqu'un y retrouve ses couleurs, et Safran raconte un souvenir de Garance."),
     gardelivres=("mécanisme des livres", "Il fait sortir et rentrer les livres dorés."),
     livre=("livre qui sort", "On frappe le dos doré : les livres sortent quelques secondes et font des marches."),
     page=("grande page qui claque", "Elle envoie Ocre un étage plus haut."),

@@ -106,6 +106,7 @@ func lieu(n: String, q := "gris", par := "") -> void:
 	monde.charger(n, par)
 	await images(6)
 
+func fini() -> void: await images(3); await attend(func(): return not monde.histoire.scene and not monde.occupe, 900); await images(3)      # la scène est finie
 func images(n: int) -> void:
 	for i in n: await get_tree().physics_frame
 
@@ -1034,6 +1035,34 @@ func g_oublis2() -> void:                              # la première rencontre 
 	verifie("le tout dernier coin du monde rend le pinceau de Garance", l.size() == 1 and l[0].nom == "or" if l.size() and "nom" in l[0] else l.size() == 1)
 	await images(60); await cours(c.global_position, 90, 0.3); await images(30)
 	verifie("il est à Ocre", Pinceaux.a("or"))
+
+func g_portrait() -> void:
+	await lieu("bourg", "gris"); sans_ennemis()
+	var p: GrandPortrait = get_tree().get_first_node_in_group("portrait")
+	verifie("le grand portrait est devant la Galerie", p != null)
+	verifie("tout le monde a sa place sur la photo", GrandPortrait.PLACES.size() == GrandPortrait.POSE.size() and GrandPortrait.ETAPES.all(func(e): return e["qui"].all(func(k): return GrandPortrait.PLACES.has(k))))
+	verifie("sans le jaune, rien ne se peint", not GrandPortrait.attend())
+	await pose(p.global_position + p.global_basis.z * 2.6 + Vector3.UP * 0.4); await images(12)
+	verifie("on peut le regarder", monde.ui.invite_active())
+	await tape("parler", 2); await fini(); verifie("on le regarde, et la main revient", h.controle and GrandPortrait.faites() == 0)
+	await lieu("bourg", "bleu"); sans_ennemis(); Jeu.partie["eclats"] = {"jardin": range(5), "bourg": range(8), "vallee": range(2)}
+	p = get_tree().get_first_node_in_group("portrait")
+	verifie("quinze éclats : deux souvenirs attendent", GrandPortrait.dues() == 2 and GrandPortrait.attend(), GrandPortrait.dues())
+	var b := int(Jeu.partie["bocal"]); var v := h.vie_pleine()
+	await pose(p.global_position + p.global_basis.z * 2.6 + Vector3.UP * 0.4); await images(12); await tape("parler", 2); await fini()
+	verifie("le premier souvenir : Mimosa et Basile, et trois perles", GrandPortrait.faites() == 1 and int(Jeu.partie["bocal"]) == b + 3 and is_equal_approx(p.m.get_shader_parameter("fait"), 1.0), Jeu.partie["bocal"])
+	Jeu.faire("don_loupe"); await monde.histoire.parler("safran"); await fini()
+	verifie("Safran nous y emmène pour le deuxième : un point de vie", GrandPortrait.faites() == 2 and h.vie_pleine() == v + 1 and h.global_position.distance_to(p.global_position) < 4.0, [GrandPortrait.faites(), h.vie_pleine() - v])
+	verifie("il attend le prochain", not GrandPortrait.attend() and GrandPortrait.prochain() == 22)
+	Jeu.partie["pigments"] = Jeu.ROUE.duplicate()
+	for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "livre", "sepia", "grandpays", "reflet", "puits"]: Jeu.partie["eclats"][n] = range(9)
+	for i in 7: await p.regarde()
+	verifie("neuf souvenirs, et la place du milieu", GrandPortrait.faites() == 9 and GrandPortrait.prochain() == 0)
+	Jeu.partie["pots"]["bleu"] = 20.0; Jeu.payer("bleu", 5.0)
+	verifie("la palette de Garance : les pots ne se vident plus", is_equal_approx(float(Jeu.partie["pots"]["bleu"]), 20.0) and Jeu.peut_payer("rouge", 500.0))
+	await p.regarde(); verifie("on peut encore le regarder", h.controle)
+	monde.charger("bourg"); await images(6)
+	verifie("en revenant, il est resté peint", is_equal_approx(get_tree().get_first_node_in_group("portrait").m.get_shader_parameter("fait"), 9.0))
 
 func g_oublis() -> void:
 	var moitie: String = OS.get_environment("OUBLIS")
@@ -3201,6 +3230,42 @@ func captures(args: Array) -> void:
 				get_tree().paused = true
 				await _photo("%s/s_%s_%d.png" % [dossier, a[1], k])
 				get_tree().paused = false
+			monde.env.fog_enabled = true; monde.env.glow_enabled = true; monde.env.background_mode = Environment.BG_SKY
+			continue
+		elif n.begins_with("portrait"):               # la photo de famille, pour peindre_portrait.py : le décor, puis chacun, sur du noir et sur du blanc
+			await lieu("bourg", "tout"); await images(20)
+			monde.ui.visible = false; h.visible = false; monde.plume.visible = false
+			for g in ["gouttes", "eclats", "perles_ici", "ennemis", "pantins", "moineaux", "trouvailles", "coins", "portrait", "caches", "croquis", "rival"]: for x in get_tree().get_nodes_in_group(g): x.visible = false
+			for x in monde.lieu.get_children(): if x is Habitants.Moineaux or x is Node3D and x.position != Vector3.ZERO and Vector2(x.position.x, x.position.z + 13.0).length() < 2.4: x.visible = false
+			var oeil: Camera3D = monde.cam.oeil
+			_oeil(Vector3(0.35, 2.6, -3.6), Vector3(0.35, 1.75, -15.0)); oeil.fov = 37.0; await images(6); oeil.fov = 37.0
+			await _photo("%s/portrait_fond.png" % dossier)
+			var gens := {}
+			for k in GrandPortrait.POSE:
+				var q: Array = GrandPortrait.POSE[k]
+				var x: Node3D
+				if k in ["garance", "ocre", "fusain", "tache"]:
+					x = Corps.new(k, true); monde.lieu.add_child(x)
+					if k == "garance": x.os["brasG"].rotation = Vector3(-0.15, 0, 0.35); x.os["brasD"].rotation = Vector3(-0.2, 0, -0.3)
+					if k == "ocre": x.os["brasD"].rotation = Vector3(-0.35, 0, -0.75); x.os["brasG"].rotation = Vector3(0, 0, 2.3)
+					if k == "fusain": x.os["brasG"].rotation = Vector3(-0.9, 0, -0.5); x.os["brasD"].rotation = Vector3(-0.9, 0, 0.5); x.os["avbrasG"].rotation = Vector3(-1.2, 0, 0); x.os["avbrasD"].rotation = Vector3(-1.2, 0, 0)
+				else:
+					Jeu.partie["etapes"]["eveil_" + k] = 1
+					x = Objets.Pantin.new(monde, {"qui": k}); monde.lieu.add_child(x); x.set_physics_process(false)
+					x.corps.os["brasG"].rotation = Vector3(-0.1, 0, 0.32); x.corps.os["brasD"].rotation = Vector3(-0.25, 0, -0.3); x.corps.os["avbrasD"].rotation = Vector3(-0.7, 0, 0)
+				(x if x is Corps else x.corps).mine("sourire", 1.2 if k != "fusain" else 0.0)
+				x.global_position = Vector3(q[0], q[1], q[2]); x.rotation.y = q[3]
+				gens[k] = x
+			await images(12)
+			for y in monde.lieu.get_children(): if y is Node3D and not y in gens.values(): y.visible = false
+			for x in gens.values(): x.visible = false
+			monde.env.fog_enabled = false; monde.env.glow_enabled = false; monde.env.background_mode = Environment.BG_COLOR
+			for k in gens:
+				gens[k].visible = true
+				for b in 2:
+					monde.env.background_color = [Color.BLACK, Color.WHITE][b]
+					await images(2); await _photo("%s/portrait_%s_%d.png" % [dossier, k, b])
+				gens[k].visible = false
 			monde.env.fog_enabled = true; monde.env.glow_enabled = true; monde.env.background_mode = Environment.BG_SKY
 			continue
 		elif n.begins_with("m:"):                     # vu du ciel, tout droit, pour peindre_cartes.py -> m:lieu
