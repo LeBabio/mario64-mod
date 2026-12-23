@@ -312,6 +312,68 @@ def arche_pierre(l=5.0, h=5.5, c="e6d3ae"):
     return [A[0]], [A[1]]
 
 
+def phare(h=12.0, c="e2564a"):
+    """Un vieux phare rayé, avec son balcon rond tout en haut (y = h). La lampe est un objet du jeu (lumiere.gd)."""
+    R = lambda y: np.interp(y, [-2, 0, 0.7, h * 0.45, h - 1.5, h - 0.75, h - 0.30, h], [3.3, 3.1, 2.55, 2.05, 1.85, 2.2, 3.55, 3.6])
+    f = lambda p: smax((np.hypot(p[:, 0], p[:, 2]) - R(p[:, 1])) * 0.85, np.maximum(p[:, 1] - h, -2 - p[:, 1]), 0.08)
+    A = solide("crepi", "f6efe0", f, (-4, -2.2, -4), (4, h + 0.2, 4), 0.16, 2600, 0.26)
+    P, S = [A[0]], [A[1]]
+    n = 3
+    for k in range(n):                                           # les rayures
+        y0 = 1.9 + (h - 4.0) * k / n
+        g = lambda p, y0=y0: smax(np.hypot(p[:, 0], p[:, 2]) - R(p[:, 1]) - 0.05, np.abs(p[:, 1] - y0 - (h - 4.0) / n * 0.25) - (h - 4.0) / n * 0.25, 0.05)
+        P.append(P_("crepi", c, g, (-3, y0 - 0.3, -3), (3, y0 + (h - 4.0) / n * 0.5 + 0.3, 3), 0.12, 1100))
+    P.append(P_("uni", c, lambda p: smax(np.abs(np.hypot(p[:, 0], p[:, 2]) - 3.45) - 0.16, np.abs(p[:, 1] - h - 0.02) - 0.13, 0.06), (-4, h - 0.3, -4), (4, h + 0.3, 4), 0.09, 1200))
+    P += [q.place(V(0, 0.0, 2.72)) for q in B.porte(bois="4f6f8f", cadre="d8c39c")]
+    for (y, a) in ((h * 0.30, 70), (h * 0.48, 190), (h * 0.66, 310), (h * 0.30, 250)):
+        r = float(R(y + 0.6)) - 0.02
+        P += [q.place(V(*ry(a) @ V(0, y, r)), ry(a)) for q in B.fenetre(volets=False, fleurs=False, cadre="d8c39c")]
+    return P, S
+
+
+VERRES = {"rouge": (1, "e2564a"), "vert": (2, "4fae5a"), "bleu": (4, "4a86d8")}
+
+
+def tour_phare(W, couleur, x, z, a0, h=12.0):                     # (avant W.batir)
+    W.plan.append(("pays", "phare", dict(h=h, c=VERRES[couleur][1]), x, z, a0, W.H(x, z) - 0.1, {}))
+
+
+def poser_phare(W, couleur, x, z, a0, h=12.0):                    # (après W.bois : ça ne déplace aucun arbre)
+    """Le phare, sa grosse lampe, le verre à son pied, et les vitraux qui montent (il faut avoir allumé la lanterne). a0 : l'angle (degrés, 0 = sud) où ça commence."""
+    bit, c = VERRES[couleur]
+    y0 = W.H(x, z)
+    si = dict(si="lanterne")
+    P = lambda a, r: (x + r * math.sin(math.radians(a)), z + r * math.cos(math.radians(a)))
+    W.ob("phare", x, z, y=y0 + h - 0.1, couleur=couleur)
+    vx, vz = P(a0, 6.6)
+    W.ob("verre", vx, vz, couleur=couleur, **si)
+    V_ = lambda a, r, y, t=(1.2, 0.16, 1.2), rond=True, tour_=0.0, **k: W.ob("vitrail", *P(a, r), y=y0 + y, c=bit, taille=[round(float(q), 3) for q in t], rond=rond, angle=round(a + tour_, 1), **(si | k))
+    chemin = []
+    if couleur == "bleu":                                        # un escalier rond
+        for k in range(7):
+            a, y = a0 + 42 + 37 * k, 1.35 + 1.55 * k
+            V_(a, 5.6, y)
+            chemin.append(P(a, 5.6) + (y0 + y + 0.16,))
+    elif couleur == "rouge":                                     # des marches qui montent et qui descendent
+        for k, (a, y, dy) in enumerate(((44, 1.3, 0), (84, 2.6, 0), (126, 2.4, 3.6), (168, 6.3, 0), (210, 6.0, 3.6), (252, 9.8, 0), (290, 11.0, 0))):
+            q = dict(va=[0, dy, 0], duree=5.0, phase=0.5 if k == 4 else 0.0) if dy else {}
+            V_(a0 + a, 5.7, y, (1.3, 0.16, 1.3), **q)
+            chemin.append(P(a0 + a, 5.7) + (y0 + y + 0.16, dy))
+    else:                                                        # deux vitres face à face, où l'on rebondit, puis des marches
+        a = a0 + 60
+        cx, cz = P(a, 6.4)
+        ex, ez = math.sin(math.radians(a)), math.cos(math.radians(a))       # vers le dehors
+        for s in (-1, 1):
+            W.ob("vitrail", cx + ex * 1.75 * s, cz + ez * 1.75 * s, y=y0 + 4.2, c=bit, taille=[1.9, 3.9, 0.14], angle=round(a, 1), **si)
+        chemin += [(cx, cz, y0, "mur", ex, ez), ]
+        for k, (b, y) in enumerate(((a + 38, 7.2), (a + 76, 8.7), (a + 114, 10.2), (a + 150, 11.3))):
+            V_(b, 6.0 if k == 0 else 5.6, y, (1.45 if k == 0 else 1.2, 0.16, 1.45 if k == 0 else 1.2))
+            chemin.append(P(b, 6.0 if k == 0 else 5.6) + (y0 + y + 0.16,))
+    chemin.append((x, z, y0 + h - 0.1))
+    W.chemins["phare"] = [[q if isinstance(q, str) else round(float(q), 3) for q in p] for p in chemin]
+    W.sans.append((x, z, 7.5))
+
+
 def cristal(h=2.5, c="8fd6f0", graine=0, n=5):
     """Un bouquet de cristaux, qui luisent."""
     g = np.random.default_rng(graine)

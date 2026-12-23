@@ -26,6 +26,15 @@ global uniform vec4 carte_cadre;
 global uniform vec4 blanc;          // ce que le Blanc a repris : direction (x, z), à partir d'où, force
 global uniform vec4 couche;         // Sépia : la couche d'avant, celle d'après (1 l'esquisse, 2 la peinture, 3 le blanc ; 0 : ailleurs), le rayon du cercle, l'avancée
 global uniform vec3 couche_ou;
+global uniform vec4 feux;           // la lumière (scripts/lumiere.gd) : x : 0 rien, 0,5 un lieu en couleurs, 1 sur du blanc, 2 la nuit
+global uniform vec4 feu0;           // la lanterne, puis les lampes : le foyer ; sa portée + 100 x sa couleur (rouge 1, vert 2, bleu 4)
+global uniform vec4 feu1;
+global uniform vec4 feu2;
+global uniform vec4 feu3;
+global uniform vec4 feu4;
+global uniform vec4 feu5;
+global uniform vec4 feu6;
+global uniform vec4 feu7;
 
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bruit(vec2 p) {
@@ -51,6 +60,30 @@ vec3 couche_teinte(vec3 a, vec3 pm) {
 	vec3 w = mix(vec3(0.80, 0.81, 0.86), vec3(0.985, 0.975, 0.95), smoothstep(0.05, 0.60, l));
 	w *= 0.955 + 0.06 * bruit(vec2((pm.x + pm.z) * 6.0, pm.y * 0.7 + (pm.x - pm.z) * 0.5));
 	return mix(w, a, 0.05);
+}
+// la lumière des trois verres : elle s'additionne. Rouge et vert font du jaune, et les trois ensemble du blanc
+void un_feu(vec4 f, vec3 pm, inout vec3 l, inout float bord) {
+	if (f.w <= 0.0) return;
+	float b = floor(f.w / 100.0), r = f.w - b * 100.0, d = distance(pm, f.xyz);
+	l = max(l, (1.0 - smoothstep(r - 0.30, r, d)) * vec3(mod(b, 2.0), mod(floor(b / 2.0), 2.0), floor(b / 4.0)));
+	bord = max(bord, 1.0 - smoothstep(0.03, 0.13, abs(d - r + 0.12)));
+}
+vec3 eclaire(vec3 a, vec3 pm, out vec3 lueur_) {
+	lueur_ = vec3(0.0);
+	if (feux.x <= 0.0) return a;
+	vec3 l = vec3(0.0); float bord = 0.0;
+	un_feu(feu0, pm, l, bord); un_feu(feu1, pm, l, bord); un_feu(feu2, pm, l, bord); un_feu(feu3, pm, l, bord);
+	un_feu(feu4, pm, l, bord); un_feu(feu5, pm, l, bord); un_feu(feu6, pm, l, bord); un_feu(feu7, pm, l, bord);
+	float q = max(l.r, max(l.g, l.b));
+	if (feux.x > 1.5) {                                    // la nuit : on ne voit que ce qui est éclairé
+		vec3 c = vec3(0.16, 0.14, 0.20) * q + l * 0.86;
+		lueur_ = a * c * 0.92 + bord * q * 0.10;
+		return a * mix(vec3(0.16, 0.17, 0.34), vec3(0.30), q);
+	}
+	float f = feux.x > 0.75 ? 0.46 : 0.20;
+	vec3 c = mix(vec3(1.0 - f), vec3(1.0), l);
+	a *= mix(vec3(1.0), c, q);
+	return mix(a, a * mix(vec3(0.72), vec3(1.06), l), bord * q * 0.7);
 }
 float bande(float h, float a, float b) { return smoothstep(a - 0.018, a + 0.018, h) * (1.0 - smoothstep(b - 0.018, b + 0.018, h)); }
 

@@ -289,6 +289,7 @@ def jardin(peindre):
         O.append(dict(genre=genre, pos=[round(float(x), 3), round(float(y), 3), round(float(z), 3)], **k))
     ob("toile", -6.5, 0.0, -26.5, vers="bourg", angle=0, si="nuit")
     ob("chevalet", -6.5, 0.0, -26.5, sauf="nuit")
+    ob("dernier", 25.0, H(25.0, 23.0) - 0.05, 23.0, angle=227, si="chapitre5")            # le dernier tableau, sur son grand chevalet
     ob("pantin", -5.4, 0.25, -24.3, angle=205, qui="garance", sauf="nuit")
     ob("pot", 29.3, 6.02, 8.5, couleur="rouge", si="mission", sauf="pot_rouge")
     ob("pot", 20.5, 3.82, -24.6, couleur="jaune", si="mission", sauf="pot_jaune")

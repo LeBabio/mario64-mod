@@ -398,6 +398,7 @@ def clocher():
     ob("croquis", pol(676, 8.7)[0], yb4 + 1.05, pol(676, 8.7)[1], id=8)
     ob("trouvaille", pol(944, 8.7)[0], yb5 + 1.0, pol(944, 8.7)[1], quete="basile", id=2, si="pigment:jaune")
     ob("pigment", lan[0], yb5 + 1.75, lan[1], couleur="jaune", sauf="pigment:jaune")
+    ob("flamme", lan[0], yb5 + 1.0, lan[1], si="chapitre5", sauf="lanterne")
     ob("porte", 0.0, 0.0, R - 0.08, angle=180, vers="bourg", taille=1.15)
     ob("tache", -4.2, 0.0, -4.2)
     ob("tache", pol(560, 8.0)[0], yb3, pol(560, 8.0)[1])

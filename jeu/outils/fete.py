@@ -14,7 +14,7 @@ import numpy as np
 import bati as B
 from bati import Piece, maille, smax
 from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
-from pays import Pays, solide
+from pays import Pays, solide, poser_phare, tour_phare
 from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, tour, unir
 
 D, R = 80.0, 60.0
@@ -226,6 +226,8 @@ def fete(sol):
     for k in range(10, len(b) - 10, 14):
         ob("goutte", b[k][0], b[k][2], y=float(b[k][1]) + 1.3)
     W.bois(44, 24, 56, 21, raide=0.5)
+    poser_phare(W, "rouge", 30, -39, 215)
+    tour_phare(W, "rouge", 30, -39, 215)
     W.batir()
     W.terrain()
     W.ecrire(dict(titre="La Fête Foraine", arrivee=[0, H(0, 48) + 0.4, 48.5], rayon=170, rayon_eclat=26, musique="fete", roche="e8b890", fond=-9), (lambda x, z: np.hypot(x, z) < 56, 57, 16000))

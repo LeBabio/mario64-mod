@@ -17,6 +17,8 @@ var plume: Plume
 var histoire: Histoire
 var trace: Trace
 var couches: Couches                 # à Sépia seulement : les trois couches de peinture
+var lumiere: Eclairage               # à la fin du jeu : la lanterne et ses verres (dans les lieux où il y a des vitraux)
+var finale: Finale
 var env: Environment
 var mat_ciel: ShaderMaterial
 var facades := {}                   # les maisons qu'on peut repeindre : numéro -> matières
@@ -91,6 +93,9 @@ func _ready() -> void:
 	plume = Plume.new()
 	plume.monde = self
 	add_child(plume)
+	finale = Finale.new()
+	finale.monde = self
+	add_child(finale)
 	histoire = Histoire.new()
 	histoire.monde = self
 	add_child(histoire)
@@ -166,6 +171,11 @@ func charger(n: String, par := "") -> void:
 		couches = Couches.new()
 		couches.monde = self
 		lieu.add_child(couches)
+	lumiere = null
+	if Eclairage.utile(infos):
+		lumiere = Eclairage.new()
+		lumiere.monde = self
+		lieu.add_child(lumiere)
 	# le décor, un maillage par texture
 	var maille := ArrayMesh.new()
 	for g in infos["maillages"]:
@@ -219,6 +229,7 @@ func charger(n: String, par := "") -> void:
 		if Jeu.fait("nuit") and not Jeu.partie["coins"].get(n, []).has(k): lieu.add_child(ObjetsO.Coin.new(self, k, Oublis.COINS[n][k]))
 	for k in Oublis.SECHES.get(n, []).size():
 		if Jeu.fait("nuit"): lieu.add_child(ObjetsO.Seche.new(self, k, Oublis.SECHES[n][k]))
+	Eclairage.lointains(self)
 	var ca: Array = infos.get("carte", [])
 	trace.ouvrir(n, Rect2(ca[0], ca[1], ca[2] - ca[0], ca[3] - ca[1]) if ca.size() == 4 else _cadre())
 	trace.remettre()

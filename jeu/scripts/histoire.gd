@@ -59,6 +59,7 @@ func parler(qui: String) -> void:
 			elif not deux_couleurs(): await dit([["safran", "J'entends la fontaine d'ici ! Tu l'as fait, petit."], ["safran", "Les autres cadres sont voilés. Mais trouve leurs pays à pied, par la porte du nord, et les voiles tomberont tout seuls." if not Jeu.fait("collines") and not Jeu.fait("mine")
 				else "Un voile est tombé, cette nuit ! Tu es passé là-bas, pas vrai ? Maintenant, tu peux y aller d'un saut."], ["safran", "Et repasse dans les tableaux que tu connais déjà. Avec une couleur de plus, on n'y marche plus de la même façon."]])
 			elif Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): await dit([["safran", "J'ai fermé les volets de la Galerie. Il ne prendra pas les tableaux. Va, petit, brûle-moi ce papier !"]])
+			elif await monde.finale.safran(): return
 			elif Jeu.fait("chapitre5"): await dit([["safran", "Une toile s'est accrochée toute seule, cette nuit. Une ville couleur de pain d'épices. Mon grand-père avait raison !"], ["safran", "Et la tour... elle penche, non ? J'ai essayé de redresser le cadre. Le cadre était droit."]])
 			elif Jeu.fait("gratter"): await dit([["safran", "Sépia... Mais oui ! Mon grand-père en parlait. Une ville couleur de pain d'épices, avec des rues en pente."], ["safran", "Et puis un matin, plus rien. Je croyais qu'il l'avait inventée."]])
 			elif Jeu.fait("chapitre4") and not Jeu.fait("livre"): await dit([["safran", "Un pupitre est arrivé dans ma Galerie, cette nuit. Avec un livre dessus. Je n'ai rien entendu !"], ["safran", "C'est l'écriture de Garance, mais toute petite, toute penchée. Il est resté ouvert. Je crois qu'il attend quelqu'un."]])
@@ -167,7 +168,7 @@ func objectif() -> String:
 	if not Jeu.fait("sepia"): return "Sauter dans la toile de Sépia, à la dernière page du livre"
 	if not Jeu.fait("horloge"): return "Trouver pourquoi l'horloge de la tour s'est arrêtée" if Jeu.fait("vu_horloge") else "Traverser Sépia, de couche en couche, jusqu'à la tour qui penche"
 	if not Jeu.fait("chapitre5"): return "Monter dans la chambre de Garance, en haut de la tour"
-	return "Le dernier tableau attend, au Jardin (à suivre). Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), TOTAL]
+	return monde.finale.objectif()
 
 func _objectif_pays() -> String:                         # l'acte 2 : deux couleurs à trouver, dans l'ordre qu'on veut
 	if not Jeu.fait("porte_nord"): return "Rentrer à Bourg-Palette"
@@ -305,6 +306,7 @@ func nuit() -> void:
 # la première visite d'un lieu
 func _scene_de(n: String) -> String:                     # la scène qui attend à l'arrivée dans ce lieu, s'il y en a une
 	if not Jeu.fait("nuit"): return ""
+	if monde.finale.scene_de(n) != "": return monde.finale.scene_de(n)
 	if n in ["bourg", "grandpays", "collines", "mine", "fete", "coulisses", "reve"] and not Jeu.fait(n): return "arrivee_" + n
 	if n == "livre" and not Jeu.fait("livre"): return "arrivee_livre"
 	if n == "sepia" and not Jeu.fait("sepia"): return "arrivee_sepia"
@@ -313,7 +315,9 @@ func _scene_de(n: String) -> String:                     # la scène qui attend 
 	if deux_couleurs() and not Jeu.fait("blanc_bourg"): return "retour_du_blanc"
 	return "porte_du_nord" if Jeu.fait("chapitre1") and not Jeu.fait("porte_nord") else ""
 func a_une_arrivee(n: String) -> bool: return _scene_de(n) != ""
-func arrivee(n: String) -> void: await call(_scene_de(n))
+func arrivee(n: String) -> void:
+	var s := _scene_de(n)
+	await (monde.finale if monde.finale.has_method(s) else self).call(s)
 func deux_couleurs() -> bool: return Jeu.pigment("vert") and Jeu.pigment("rouge")      # le vert et le rouge, dans l'ordre qu'on veut
 
 func arrivee_bourg() -> void:
@@ -1126,6 +1130,7 @@ func _conseil_violet() -> String:
 	if not Jeu.fait("chapitre4"): return "Retournons dans son rêve. L'oreiller est encore tiède."
 	if not Jeu.fait("gratter"): return _conseil_livre()
 	if not Jeu.fait("chapitre5") or monde.nom == "sepia": return _conseil_sepia()
+	if not Jeu.fait("chapitre6"): return monde.finale.conseil()
 	return "Avec du violet, il y a des choses à trouver au jardin, dans la Vallée et à la mine. Les ombres aussi ont leurs chemins !"
 
 func arrivee_coulisses() -> void:

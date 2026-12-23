@@ -36,6 +36,43 @@ textures/default_filters/anisotropic_filtering_level=3
 theme/custom_font="res://assets/polices/grandstander-latin-600-normal.woff2"
 
 [shader_globals]
+
+feux={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+feu0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+feu1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+feu2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+feu3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+feu4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+feu5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+feu6={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+feu7={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 couche={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

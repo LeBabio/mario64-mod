@@ -85,6 +85,10 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	if q.begins_with("sepia"):                           # « sepia » : on y est déjà passé ; « sepia/tilleul,horloge » : avec ces étapes
 		etat("livre7")
 		for x in ["sepia", "don_couches"] + Array(q.get_slice("/", 1).split(",")) if "/" in q else ["sepia", "don_couches"]: Jeu.partie["etapes"][x] = 1
+	if q.begins_with("fin"):                             # « fin » : la lanterne est allumée ; « fin/verre_rouge,phare_rouge » : avec ces étapes
+		etat("sepia/tilleul,horloge,chapitre5")
+		for x in ["porte_nord", "grandpays", "collines", "mine", "soufflets", "roi", "chapitre2", "blanc_bourg", "bourg_sauve", "fete", "coulisses", "vu_horloge", "boutique", "mimosa", "couleur_juste", "don_loupe"]: Jeu.partie["etapes"][x] = 1
+		if q != "fin-": for x in ["dernier_vu", "lanterne_vide", "lanterne"] + (Array(q.get_slice("/", 1).split(",")) if "/" in q else []): Jeu.partie["etapes"][x] = 1
 func lieu(n: String, q := "gris", par := "") -> void:
 	etat(q)
 	h.remplir_pots()
@@ -4298,6 +4302,95 @@ func tour_sepia() -> void:
 	await pose(eclat(6) - Vector3.UP); await images(450); await scene_finie(); verifie("l'éclat des perles", Jeu.a("eclats", "sepia", 6))
 	verifie("cinq éclats de Sépia (les deux autres : premier groupe)", Jeu.partie["eclats"]["sepia"].size() == 5, Jeu.partie["eclats"]["sepia"])
 
+func phare_de(lieu_: String, k: String) -> Node3D:
+	for x in get_tree().get_nodes_in_group("phares"): if x.couleur == k: return x
+	return null
+func monte_phare(k: String) -> bool:                       # les marches de verre, jusqu'au balcon
+	for i in range(int(monde.infos["chemins"]["phare"].size())):
+		var p: Array = monde.infos["chemins"]["phare"][i]
+		if p.size() > 4:                                   # deux vitres : on rebondit de l'une à l'autre
+			var c := Vector3(p[0], p[2], p[1]); var e := Vector3(p[4], 0, p[5]); var ok_ := false
+			var suite: Array = monde.infos["chemins"]["phare"][i + 1]
+			var but := Vector3(suite[0], suite[2], suite[1])
+			for essai in 3:
+				await pose(c + Vector3.UP * 0.4, atan2(e.x, e.z)); va(e); await images(3); await tape("saut", 14)
+				var sens := 1.0
+				for f in 420:
+					if h.global_position.y > but.y + 0.5: vers(but - h.velocity * 0.12)
+					else: va(e * sens)
+					if h._mur_t > 0.17 and h.vy < 6.0 and h._mur_n.dot(e) * sens < 0 and h.global_position.y < but.y + 0.5:
+						Input.action_press("saut"); await images(1); Input.action_release("saut"); sens = -sens
+					await images(1)
+					if h.etat == Heros.E.CORNICHE: va(Vector3.ZERO); await images(12); await tape("saut"); await images(30); break
+					if h.etat == Heros.E.SOL and f > 30: break
+				va(Vector3.ZERO); await images(10)
+				if h.global_position.y > but.y - 0.4: ok_ = true; break
+			if not ok_: print("   les vitres : ", h.global_position); return false
+			continue
+		var but := Vector3(p[0], p[2], p[1])
+		if absf(h.global_position.y - but.y) < 0.4 and Vector2(h.global_position.x - but.x, h.global_position.z - but.z).length() < 1.2: continue
+		if i > 0 and monde.infos["chemins"]["phare"][i - 1].size() == 4 and float(monde.infos["chemins"]["phare"][i - 1][3]) > 0.0:      # on se laisse porter
+			for f in 400:
+				if h.global_position.y > float(monde.infos["chemins"]["phare"][i - 1][2]) + float(monde.infos["chemins"]["phare"][i - 1][3]) - 0.5: break
+				await images(1)
+		if p.size() == 4 and float(p[3]) > 0.0:            # elle monte et elle descend : on l'attend en bas
+			var v: Node3D = null
+			for x in get_tree().get_nodes_in_group("vitraux"): if Vector2(x.position.x - but.x, x.position.z - but.z).length() < 0.4: v = x
+			for f in 500:
+				if v.position.y < but.y - 0.16 + 0.35: break
+				await images(1)
+		var fait := false
+		for essai in 2:
+			if i == 0:                                       # du sol : on prend son élan
+				var u := Vector3(h.global_position.x - but.x, 0, h.global_position.z - but.z).normalized()
+				await pose(Vector3(but.x, but.y - 1.0, but.z) + u * 6.5, atan2(-u.x, -u.z)); await images(8)
+				for f in 80:
+					vers(but); await images(1)
+					if Vector2(h.global_position.x - but.x, h.global_position.z - but.z).length() < 4.4: break
+			fait = await saute_ou(func(): return but, 40, i > 0)
+			if fait or i > 0: break
+		if not fait and h.global_position.y < but.y - 1.0: print("   marche ", i, " : ", h.global_position, " ", but); return false
+		await images(6)
+	return true
+
+func g_lumiere() -> void:                                  # le dernier tableau, la flamme, les trois verres, les trois phares
+	etat("fin-"); h.remplir_pots()
+	verifie("l'objectif : rentrer au Jardin", "Jardin" in monde.histoire.objectif(), monde.histoire.objectif())
+	monde.charger("bourg"); await images(4); monde.aller("jardin"); await images(60); await scene_finie()
+	verifie("au Jardin, on voit le dernier tableau", Jeu.fait("dernier_vu"))
+	verifie("l'objectif : Safran", "Safran" in monde.histoire.objectif())
+	await lieu_garde("bourg"); await parle_a("safran"); await scene_finie()
+	verifie("Safran donne la vieille lanterne", Jeu.fait("lanterne_vide"))
+	await lieu_garde("clocher"); var l: Array = monde.infos["lanterne"]
+	await pose(Vector3(l[0] + 1.9, l[1] + 0.8, l[2] + 0.6), PI); await images(10); await tape("parler", 3); await images(30); await scene_finie()
+	verifie("on prend une flamme en haut du clocher", Jeu.fait("lanterne"), h.global_position)
+	for k in ["bleu", "rouge", "vert"]:
+		var n: String = Finale.OU[k][0]
+		await lieu_garde(n); sans_ennemis()
+		verifie("%s : la lanterne est là, sans verre" % n, monde.lumiere != null and (monde.lumiere.verre != Eclairage.VERRES[k]))
+		var ph := phare_de(n, k)
+		var v: Array = get_tree().get_nodes_in_group("vitraux")
+		verifie("%s : sans son verre, les vitraux ne portent pas" % n, v.size() >= 6 and v.all(func(x): return x.collision_layer == 0), v.size())
+		var ve: Node3D = null
+		for x in monde.lieu.get_children(): if x is Eclairage.Verre: ve = x
+		var vp := ve.global_position
+		await pose(vp + Vector3(2.4, 0.4, 0.6), PI)
+		if is_instance_valid(ve): await cours(vp, 60, 0.4)
+		va(Vector3.ZERO); await images(20); await scene_finie()
+		verifie("%s : le verre %s" % [n, k], Jeu.fait("verre_" + k) and monde.lumiere.verre == Eclairage.VERRES[k])
+		await images(20)
+		verifie("%s : les vitraux tiennent près de la lanterne" % n, v.any(func(x): return x.collision_layer == 1))
+		await pose(vp + Vector3.UP * 0.3, PI)
+		verifie("%s : on monte en haut du phare" % n, await monte_phare(k), h.global_position)
+		await pose(ph.global_position + Vector3(1.9, 0.3, 0), -PI / 2); await images(30); await tape("coup", 3); await images(40); await scene_finie()
+		verifie("%s : le phare est allumé" % n, Jeu.fait("phare_" + k), h.global_position)
+	verifie("trois verres : on en change", Eclairage.a_soi().size() == 3)
+	var avant: int = monde.lumiere.verre
+	await tape("gratter", 3); await images(6); verifie("un autre verre", monde.lumiere.verre != avant, [avant, monde.lumiere.verre])
+	await lieu_garde("bourg"); verifie("les rayons se voient du bourg", ["rouge", "vert", "bleu"].all(func(k): return monde.lieu.has_node("rayon_" + k)))
+	monde.aller("jardin"); await images(60); await scene_finie()
+	verifie("les trois rayons ouvrent la toile", Jeu.fait("toile_ouverte"))
+
 func g_sepia3() -> void:                                   # gratter partout : jamais coincé, jamais dans un mur, jamais sous le monde
 	await lieu("sepia", "sepia/tilleul,horloge,vu_bosse,couche_1,couche_2,couche_3"); await images(20); await scene_finie(); sans_ennemis()
 	var g := RandomNumberGenerator.new(); g.seed = 7
@@ -4517,14 +4610,14 @@ func demo_s3() -> void:                                  # le ravin
 func demo_s4() -> void:                                  # les gens de Sépia
 	await _sepia_film(3, ",portrait_muscade,vu_muscade"); Jeu.partie["etapes"].erase("vu_bosse"); monde.ui.auto = 1.7
 	var m: Node3D = monde.trouve("muscade"); var p := m.global_position
-	_place(p + Vector3(1.8, 0.3, 5.0), PI, 0.25, -0.2); dit_en_bas("Sous le blanc, il y a quelqu'un."); await images(40)
+	_place(p + Vector3(1.8, 0.3, 5.0), PI, 0.25, -0.2); dit_en_haut("Sous le blanc, il y a quelqu'un."); await images(40)
 	await cours(p + Vector3(0.6, 0, 1.6), 100, 0.4); va(Vector3.ZERO); await fin_scene(); await images(20)
 	await tape("gratter", 3); await images(60)
-	dit_en_bas("Garance ne leur avait pas fini le visage. On le retrouve dans l'esquisse, et on le rapporte."); await tape("parler", 3); await images(10); await fin_scene(); await images(60)
+	dit_en_haut("Garance ne leur avait pas fini le visage. On le retrouve dans l'esquisse, et on le rapporte."); await tape("parler", 3); await images(10); await fin_scene(); await images(60)
 func demo_s5() -> void:                                  # le tilleul, puis la roue du moulin
-	await _sepia_film(1); monde.ui.auto = 1.7; _place(Vector3(5.6, 9.6, 6.2), PI, 0.3, -0.2); h.couleur = "vert"
-	dit_en_bas("Ce qu'on finit dans l'esquisse a toujours été là dans les autres couches."); await images(50)
-	await tape("peindre", 10); await images(20); await fin_scene(); await images(20)
+	await _sepia_film(1); monde.ui.auto = 1.7; _place(Vector3(5, 9.6, 5.2), PI, 0.3, -0.2); h.couleur = "vert"
+	dit_en_haut("Ce qu'on finit dans l'esquisse a toujours été là dans les autres couches."); await images(50)
+	await tape("peindre", 14); await images(24); await fin_scene(); await images(20)
 	await couche(2); await pret_a_filmer(); _place(Vector3(45.3, 9.6, -14.9), -PI / 2, 0.9, -0.1); dit_en_haut("La roue du moulin tourne dans la peinture, et le grenier n'est ouvert que dans l'esquisse.")
 	var a: Node3D = null; var l := mobiles("aube")
 	for i in 1200:

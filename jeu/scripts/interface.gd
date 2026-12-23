@@ -270,6 +270,36 @@ func _pile_de_couches(t: Control) -> void:
 		if la: _mot(o + Vector2(44, 6), Couches.NOMS[q].to_lower(), 18)
 	if a_soi: _mot(c + Vector2(-34, 66), Jeu.touche("gratter") + " : gratter", 16)
 
+# la lumière : les trois verres de la lanterne ; celui qu'on tient est devant
+var _t_lumiere := -9999
+func lumiere(_v: int) -> void: _t_lumiere = Time.get_ticks_msec()
+func signe(t: Control, p: Vector2, bits: int, r: float, c: Color) -> void:      # le signe gravé : triangle, carré, rond
+	var l := [1, 2, 4].filter(func(b): return bits & b)
+	for i in l.size():
+		var o := p + Vector2((i - (l.size() - 1) * 0.5) * r * 2.3, 0)
+		match l[i]:
+			1: t.draw_colored_polygon(PackedVector2Array([o + Vector2(0, -r), o + Vector2(r, r * 0.8), o + Vector2(-r, r * 0.8)]), c)
+			2: t.draw_rect(Rect2(o - Vector2(r, r) * 0.82, Vector2(r, r) * 1.64), c)
+			4: t.draw_circle(o, r * 0.92, c, true, -1, true)
+func _trois_verres(t: Control) -> void:
+	var l: Eclairage = monde.lumiere
+	var a_moi: Array = Eclairage.a_soi()
+	if a_moi.is_empty(): return
+	var e := maxf(0.0, 1.0 - (Time.get_ticks_msec() - _t_lumiere) / 380.0)
+	var c := Vector2(202, 190)
+	for k in ["rouge", "vert", "bleu"]:
+		var b: int = Eclairage.VERRES[k]
+		var i: int = [1, 2, 4].find(b)
+		var p := c + Vector2(0, -34).rotated(TAU * i / 3.0)
+		var la: bool = l.verre == b
+		var r := 21.0 + 6.0 * e if la else 15.0
+		t.draw_circle(p, r + 4.0, ENCRE, true, -1, true)
+		if not Jeu.fait("verre_" + k): t.draw_circle(p, r, Color("cabda4"), true, -1, true); continue
+		t.draw_circle(p, r, Eclairage.TEINTES[b] if la else Eclairage.TEINTES[b].darkened(0.42), true, -1, true)
+		if la: t.draw_circle(p, r + 2.0, Color("fff6dd"), false, 3.0, true)
+		signe(t, p, b, r * 0.42, Color(1, 1, 1, 0.92 if la else 0.45))
+	if a_moi.size() > 1: _mot(c + Vector2(-34, 66), Jeu.touche("gratter") + " : changer de verre", 16)
+
 var _t_perle := -9999
 func perle_prise() -> void: _t_perle = Time.get_ticks_msec()
 
@@ -279,6 +309,7 @@ func _dessine() -> void:
 	var t := tableau
 	_vie_et_pots(t)
 	if monde.couches: _pile_de_couches(t)
+	if monde.lumiere: _trois_verres(t)
 	var l := t.size.x
 	var n: int = Jeu.nombre("eclats", monde.nom)
 	if int(monde.infos["eclats"]) > 0 and Jeu.fait("nuit"): _compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")

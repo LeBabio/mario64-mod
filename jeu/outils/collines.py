@@ -13,7 +13,7 @@ import numpy as np
 
 from bati import maille, smax
 from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
-from pays import Pays, monte, points_plateaux, solide
+from pays import Pays, monte, points_plateaux, solide, poser_phare, tour_phare
 from sculpture import V, boite, boule, boudin, fondre, tour, unir
 
 D = 104.0
@@ -168,6 +168,7 @@ def collines(sol):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.8))
     W.mets("pays", "arche_pierre", 87.0, 15.0, 90, H(87, 15) - 0.3, 3.4, l=6.4, h=6.4)
+    tour_phare(W, "vert", -36, -64, 40)
     W.batir()
     W.terrain(mur=97)
     ob("sortie", 0, 95, vers="galerie")
@@ -228,6 +229,7 @@ def collines(sol):
     for k in range(4):
         ob("goutte", xl - 0.8, FALAISE[1], y=4.0 + 2.6 * k)
     W.bois(110, 14, 87, 8)
+    poser_phare(W, "vert", -36, -64, 40)
     W.ecrire(dict(titre="Les Collines", arrivee=[0, H(0, 86) + 0.4, 87.0], arrivees=dict(grandpays=[81.0, H(81, 15) + 0.4, 15.0, 270]), rayon=250, rayon_eclat=30, musique="collines", roche="e6b48a"),
              (lambda x, z: np.hypot(x, z) < 91, 90, 30000))
 

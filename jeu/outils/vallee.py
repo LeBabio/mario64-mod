@@ -13,7 +13,7 @@ import numpy as np
 import bati as B
 from bati import Piece, Toit, arche, maille, plan_rond, ry, smax
 from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
-from pays import Pays, monte, points_plateaux, solide
+from pays import Pays, monte, points_plateaux, solide, poser_phare, tour_phare
 from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, rot, tour, unir
 
 D, Y_EAU = 92.0, -0.6
@@ -219,6 +219,7 @@ def vallee(sol):
     CAGE, ac = (34.0, 41.0), -112
     yc = W.socle(*CAGE, 5.5)
     W.mets("vallee", "voliere", *CAGE, ac, yc, 7.0)
+    tour_phare(W, "bleu", -62, 32, 90)
     W.batir()
     W.terrain(mur=86)
     ob = W.ob
@@ -283,6 +284,7 @@ def vallee(sol):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.6))
     W.bois(96, 36, 76, 5)
+    poser_phare(W, "bleu", -62, 32, 90)
     y0 = W.H(0, 76)
     W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0]),
              (lambda x, z: np.hypot(x, z) < 80, 80, 26000))
