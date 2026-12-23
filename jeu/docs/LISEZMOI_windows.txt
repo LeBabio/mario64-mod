@@ -35,7 +35,7 @@ LA PEINTURE
 - Chaque couleur donne aussi un point de vie de plus.
 
 LES PERLES (nouveau)
-- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 142, et chacune est unique.
+- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 158, et chacune est unique.
 - On ne voit pas une perle tant que sa couleur manque : reviens dans les anciens lieux !
 - Le carnet (F1), page "Perles", compte ce qui reste, lieu par lieu.
 
@@ -73,7 +73,14 @@ LA LOUPE ET LES TABLEAUX CACHES
   frappe les dos dores, des livres sortent des rayons quelques secondes. Son cadeau : la carte des secrets.
 - Pour y aller tout de suite : F2, Lieux, puis le nom du tableau.
 
-LE LIVRE ANIME (nouveau)
+SEPIA, LA VILLE AUX TROIS COUCHES (nouveau)
+- A la fin du Livre anime, un chevalet attend dans la Galerie.
+- La ville est peinte trois fois au meme endroit : le blanc, la peinture, l'esquisse. F (croix vers le haut) gratte et passe a la couche suivante.
+  En l'air, E (ou Y) le fait aussi. Les murs, les ponts et l'eau ne sont pas les memes : ce qui bloque dans une couche passe dans une autre.
+- L'horloge de la grande tour doit etre a la meme heure dans les trois couches.
+- Pour y aller tout de suite : F2, Histoire, "Sepia...".
+
+LE LIVRE ANIME
 - Apres le Reve, un grand livre attend sur un pupitre, au milieu de la Galerie : saute sur ses pages.
 - Un coup de pinceau sur la languette doree, et la page suivante se couche : son decor en carton se dresse.
 - Les tirettes rouges font bouger quelque chose quelques secondes. Le tic-tac dit combien de temps il reste.

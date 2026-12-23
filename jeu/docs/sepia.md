@@ -1,6 +1,6 @@
 # Sépia, la ville aux trois couches (chapitre 5, seconde moitié)
 
-*(Plan de travail, avant de sculpter. Il parle de l'histoire, sans dire la fin.)*
+*(Fait et jouable. Il parle de l'histoire, sans dire la fin.)*
 
 ## L'idée
 Garance a peint Sépia à l'âge d'Ocre. Puis elle l'a trouvée de travers, et un soir elle a tout repeint en blanc, avec les gens dedans.
@@ -35,10 +35,10 @@ On entre en bas et on finit en haut ; la rue tourne, passe sous des arches, sur 
 | 0 | **La porte basse** | Blanc : la porte est murée. Peinture : elle est ouverte, mais le pont est levé. Esquisse : le pont n'est qu'une planche, mais la porte n'est pas percée. Il faut passer la planche, puis gratter devant la porte. | facile |
 | 1 | **Le tilleul de la place** | Esquisse : colorier en vert un arbre à peine tracé. Peinture : il a poussé. Blanc : ses branches sont prises dans la peinture dure, on les monte comme un escalier. | moyen |
 | 2 | **Sous le lavoir** | Peinture : plonger sous la grille du canal, retenir son chemin dans le noir, remonter dans une cour sans porte. Blanc : on y serait emmuré. | moyen |
-| 3 | **La roue du moulin** | Se faire monter par une aube (peinture), gratter en haut : dans l'esquisse la roue est arrêtée et sert d'échelle vers la grue. | moyen |
+| 3 | **La roue du moulin** | Se faire monter par une aube (peinture), gratter en haut : le grenier n'est ouvert que dans l'esquisse. | moyen |
 | 4 | **Le ravin** | Quatre sauts : chaque appui n'existe que dans une couche. Il faut gratter en l'air, deux fois sur le dernier. | difficile |
 | 5 | **Les quatre portraits** | Quatre habitants cherchent leur visage : leur esquisse est quelque part dans la ville, dans la couche du dessous. | exploration |
-| 6 | **Les perles** | Les douze perles du lieu. | exploration |
+| 6 | **Les perles** | Les perles du lieu (16 en tout, réparties dans les trois couches). | exploration |
 
 **La fin du chapitre** : l'horloge de la tour n'a pas les mêmes aiguilles dans les trois couches. Mises à la même heure, elles ouvrent la chambre de Garance.
 
@@ -47,7 +47,7 @@ Muscade la boulangère, Bistre l'horloger, Cannelle qui tient le lavoir, et Nois
 pour eux, c'est toujours le même soir. Dans le blanc, à leur place, il n'y a qu'une forme sous la peinture.
 
 ## Après Sépia : le couteau dans les anciens lieux
-Des **croûtes de blanc** dans cinq anciens lieux (bourg, Vallée, Collines, Mine, Fête). Dessous : une perle, un croquis, un raccourci.
+*(Idée, pas faite : les grosses gouttes sèches jouent déjà ce rôle.)* Des **croûtes de blanc** dans cinq anciens lieux (bourg, Vallée, Collines, Mine, Fête). Dessous : une perle, un croquis, un raccourci.
 
 ## Comment c'est construit
 - `outils/sepia.py` : un seul terrain (`Pays`), et des bâtis avec la clé `couches` (par exemple `[2]` ou `[1, 2]`). Sans clé, le bâti est dans les trois.

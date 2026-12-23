@@ -2168,6 +2168,12 @@ func demo(partie: String) -> void:
 		"o4": await demo_pinceaux()
 		"o5": await demo_duel()
 		"o6": await demo_ombre()
+		"s1": await demo_s1()
+		"s2": await demo_s2()
+		"s3": await demo_s3()
+		"s4": await demo_s4()
+		"s5": await demo_s5()
+		"s6": await demo_s6()
 		"1":                                          # la veille, puis la Nuit Blanche
 			Jeu.partie = Jeu.VIDE.duplicate(true)
 			monde.charger("jardin")
