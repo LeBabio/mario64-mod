@@ -43,6 +43,7 @@ func _ready() -> void:
 	for f in REPLI:
 		_sons[f] = _variantes(f)
 		if _sons[f].is_empty(): _sons[f] = _sons[REPLI[f]]
+	for f in {"m_livre": "m_reve", "a_livre": "a_dedans"}: if not _sons.has(f): _sons[f] = _sons[{"m_livre": "m_reve", "a_livre": "a_dedans"}[f]]      # (en attendant sa musique)
 	for i in 12:
 		var v := AudioStreamPlayer.new()
 		add_child(v)

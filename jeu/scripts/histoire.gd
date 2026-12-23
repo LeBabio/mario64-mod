@@ -23,6 +23,11 @@ func croquis(i: int) -> void:                         # un croquis perdu : on le
 	var c: Array = ObjetsB.CROQUIS[i]
 	monde.ui.montre_croquis(i)
 	if Jeu.fait("plume"): await dit([["plume", c[1]]])
+	if ObjetsB.croquis_trouves() % 4 == 0:                # quatre croquis : un cran de plus à chaque pot
+		monde.heros.remplir_pots()
+		Jeu.compte_change.emit()
+		Jeu.son("eclat", 1.2)
+		Jeu.message.emit("%d croquis : tes pots de peinture grandissent !" % ObjetsB.croquis_trouves(), 3.5)
 
 # ------------------------------------------------------------------ parler à quelqu'un
 func parler(qui: String) -> void:
