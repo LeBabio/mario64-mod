@@ -60,6 +60,22 @@ couleur_rayon={
 "type": "float",
 "value": 0.0
 }
+oubli0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+oubli1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+oubli2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+oubli3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 peinture0={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

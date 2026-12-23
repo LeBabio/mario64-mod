@@ -7,6 +7,10 @@ global uniform vec4 pal_apres;      //                            après la vagu
 global uniform vec4 pal_plus;       // violet avant, violet après, blanc (la Nuit Blanche), libre
 global uniform vec3 couleur_centre;
 global uniform float couleur_rayon;
+global uniform vec4 oubli0;         // les coins oubliés : ils restent au crayon (scripts/oublis.gd)
+global uniform vec4 oubli1;
+global uniform vec4 oubli2;
+global uniform vec4 oubli3;
 global uniform vec4 peinture0;
 global uniform vec4 peinture1;
 global uniform vec4 peinture2;
@@ -71,7 +75,8 @@ vec2 couleur_ici(vec3 c, vec3 pm) {
 		s *= 1.0 - blanc.w * smoothstep(-0.8, 0.8, e);
 		bord += 0.7 * blanc.w * smoothstep(-2.2, -0.4, e) * (1.0 - smoothstep(-0.4, 0.8, e));
 	}
-	return vec2(clamp(s, 0.0, 1.0), bord);
+	float o = 1.0 - max(max(goutte(oubli0, pm, n * 0.35), goutte(oubli1, pm, n * 0.35)), max(goutte(oubli2, pm, n * 0.35), goutte(oubli3, pm, n * 0.35)));
+	return vec2(clamp(s, 0.0, 1.0) * o, bord * o);
 }
 // une image étirée, sans marches d'escalier : quatre lectures qui en valent seize (B-spline)
 void lisse_poids(vec2 uv, vec2 ts, out vec4 o, out vec2 g) {

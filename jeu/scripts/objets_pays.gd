@@ -5,7 +5,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	match o["genre"]:
 		"vue": return Vue.new(monde, o)
 		"cerfvolant": return CerfVolant.new(monde, o)
-		"taillecrayon": return TailleCrayon.new(monde)
+		"taillecrayon": return TailleCrayon.new(monde, o.get("avale", ""))
 		"punaise": return Punaise.new(monde)
 		"panorama": return Panorama.new(o)
 	return null
@@ -179,7 +179,10 @@ class TailleCrayon extends CharacterBody3D:
 	var _penche := 0.0
 	var _tasse := 1.0
 	var _dit := false
-	func _init(w) -> void: monde = w
+	var avale := ""                                       # celui qui a avalé un pinceau de la collection : il est plus gros, et ça dépasse
+	func _init(w, a := "") -> void:
+		monde = w
+		avale = a if not Pinceaux.a(a) else ""
 	func _ready() -> void:
 		for g in ["frappable", "ennemis", "taillecrayons"]: add_to_group(g)
 		collision_layer = 0
@@ -196,6 +199,12 @@ class TailleCrayon extends CharacterBody3D:
 		corps = Formes.noeud(self)
 		peau = Corps.new("taillecrayon", true)
 		corps.add_child(peau)
+		if avale != "":
+			peau.scale = Vector3.ONE * 1.4
+			var q := Corps.new(Pinceaux.modele(avale), true)
+			corps.add_child(q)
+			q.scale = Vector3.ONE * 1.25
+			q.transform = Transform3D(Basis.from_euler(Vector3(-0.35, 0, 0.42)).scaled(Vector3.ONE * 1.25), Vector3(0.10, 0.92, -0.10))
 		etoiles = Formes.noeud(self, Vector3(0, 1.35, 0))
 		var jaune := Formes.matiere(Color("ffd34d"), 0.5)
 		jaune.set_shader_parameter("vivant", 1.0)
@@ -330,6 +339,12 @@ class TailleCrayon extends CharacterBody3D:
 		Jeu.son("copeaux", randf_range(0.95, 1.1))
 		for q in [["f7b733", 14], ["f6d9a6", 18], ["f2553d", 6]]: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color(q[0]), q[1], 6.0, 0.15)
 		if gagne: Objets.jeter_gouttes(monde, global_position + Vector3.UP * 0.8, 4)
+		if avale != "" and gagne:                              # il recrache ce qu'il avait avalé
+			var x := ObjetsO.Trouvaille.new(monde, avale)
+			var v: Vector3 = monde.heros.global_position - global_position
+			x.saute = Vector3(v.x, 0, v.z).limit_length(1.0) * -1.5 + Vector3.UP * 9.0
+			x.position = global_position + Vector3.UP * 1.1
+			monde.lieu.add_child(x)
 		queue_free()
 
 # ---------------------------------------------------------------- la punaise : la pointe en l'air, on ne lui saute pas dessus. Un coup la retourne : elle tourne sur sa pointe, et fait rebondir

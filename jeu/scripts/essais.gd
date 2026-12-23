@@ -18,13 +18,13 @@ func _ready() -> void:
 		await captures(args.slice(args.find("--captures") + 1))
 		get_tree().quit()
 		return
-	for x in ["--collisions", "--chutes", "--sauts"]:
+	for x in ["--collisions", "--chutes", "--sauts", "--places"]:
 		if args.has(x):
 			var n: String = args[args.find(x) + 1]
 			await lieu(n, "tout" if n != "livre" else "livre7"); sans_ennemis()      # (le livre : toutes les pages dépliées)
 			if n == "livre": for k in 5: Jeu.faire("case_livre_%d" % k)
 			if n == "livre": monde.charger(n); await images(10); sans_ennemis()
-			var audit = load("res://scripts/audit.gd").new()
+			var audit = load("res://scripts/%s.gd" % ("places" if x == "--places" else "audit")).new()
 			add_child(audit)
 			if x == "--chutes": await audit.chutes(monde, n, self)
 			elif x == "--sauts": await audit.sauts(monde, n, self, Array(args.slice(args.find(x) + 2)))
@@ -960,6 +960,111 @@ func g_maisons() -> void:
 	verifie("à une porte fermée, quelqu'un répond", monde.ui.dialogues == nd + 1); await scene_finie()
 
 # peindre : la traînée, ce que chaque couleur fait, la palette, le bocal, la boutique, les maisons
+# les coins oubliés, les grosses gouttes sèches, et les pinceaux à trouver
+func _colorie(c: Node3D) -> void:                     # comme un joueur : il court vers l'endroit gris le plus proche, et revient au milieu s'il se cogne
+	await pose(c.global_position + Vector3.UP * 0.3, 0.0)
+	h.couleur = "ocre"
+	Input.action_press("peindre")
+	await images(12)
+	var rates := {}
+	for i in 60:
+		if c.fini: break
+		var but := Vector3.INF
+		for p in c.pts:
+			if rates.get(p, 0) < 2 and monde.trace.ici(p) != "ocre" and (but == Vector3.INF or p.distance_to(h.global_position) < but.distance_to(h.global_position)): but = p
+		if but == Vector3.INF: break
+		await cours(but, 45, 0.5)
+		if monde.trace.ici(but) != "ocre":
+			rates[but] = rates.get(but, 0) + 1
+			await cours(c.global_position, 60, 0.6)
+	Input.action_release("peindre")
+	va(Vector3.ZERO)
+func g_oublis() -> void:
+	var moitie: String = OS.get_environment("OUBLIS")
+	var lieux: Array = Oublis.COINS.keys()
+	if moitie == "1": lieux = lieux.slice(0, 4)
+	if moitie == "2": lieux = lieux.slice(4)
+	for n in lieux:
+		await lieu(n, "tout+e"); sans_ennemis()
+		for g in ["ennemis", "gommes", "taillecrayons"]: for x in get_tree().get_nodes_in_group(g): x.queue_free()
+		Jeu.faire("couleur_juste"); Jeu.triche["intouchable"] = true
+		var cs := get_tree().get_nodes_in_group("coins")
+		verifie("%s : %d coins oubliés" % [n, Oublis.COINS[n].size()], cs.size() == Oublis.COINS[n].size())
+		var avant := int(Jeu.partie["bocal"])
+		for c in cs:
+			await _colorie(c)
+			verifie("%s, coin %d : colorié en courant" % [n, c.i], c.fini and Jeu.partie["coins"][n].has(c.i), "%d points, %.0f %%, vers %s" % [c.pts.size(), c.part * 100, c.global_position.snapped(Vector3.ONE)])
+		await images(20)
+		verifie("%s : %d perles quand il n'y en a plus" % [n, Oublis.PAR_LIEU], int(Jeu.partie["bocal"]) >= avant + Oublis.PAR_LIEU, int(Jeu.partie["bocal"]) - avant)
+		# les grosses gouttes sèches
+		for x in get_tree().get_nodes_in_group("seches"):
+			var bas: Dictionary = h._rayon(x.global_position + Vector3.UP * 1.0, x.global_position + Vector3.DOWN * 1.5)
+			verifie("%s, goutte sèche %d : posée par terre" % [n, x.i], not bas.is_empty() and absf(bas.position.y - x.global_position.y) < 0.35, "" if bas.is_empty() else snappedf(bas.position.y - x.global_position.y, 0.01))
+			Jeu.partie["etapes"].erase("don_couteau")
+			await pose(x.global_position + Vector3(0, 0.3, 1.75), PI)
+			await tape("coup"); await images(20)
+			verifie("%s, goutte sèche %d : sans couteau, rien" % [n, x.i], not x._ouverte)
+			Jeu.faire("don_couteau")
+			var b0 := int(Jeu.partie["bocal"])
+			await pose(x.global_position + Vector3(0, 0.3, 1.75), PI)
+			await tape("coup"); await images(50)
+			var libres := get_tree().get_nodes_in_group("perles_libres")
+			verifie("%s, goutte sèche %d (%s) : ouverte, %d perles" % [n, x.i, x.genre, x.n], x._ouverte and libres.size() + int(Jeu.partie["bocal"]) - b0 == x.n, libres.size())
+			if x.genre == "souffle":                             # l'air le porte jusqu'aux perles
+				await pose(x.global_position + Vector3(0, 0.4, 0), PI)
+				for i in 400:
+					await images(1)
+					if get_tree().get_nodes_in_group("perles_libres").is_empty(): break
+				verifie("%s, goutte sèche %d : le souffle monte aux perles" % [n, x.i], int(Jeu.partie["bocal"]) == b0 + x.n, snappedf(h.global_position.y - x.global_position.y, 0.1))
+			else:
+				for i in 6:
+					var l := get_tree().get_nodes_in_group("perles_libres")
+					if l.is_empty(): break
+					await images(30)
+					if is_instance_valid(l[0]): await cours(l[0].global_position, 90, 0.4)
+				verifie("%s, goutte sèche %d : les perles se ramassent" % [n, x.i], int(Jeu.partie["bocal"]) >= b0 + x.n and get_tree().get_nodes_in_group("perles_libres").is_empty(), int(Jeu.partie["bocal"]) - b0)
+		monde.charger(n); await images(8)
+		verifie("%s : tout reste fait" % n, get_tree().get_nodes_in_group("coins").is_empty() and get_tree().get_nodes_in_group("seches").all(func(x): return x._ouverte))
+	Jeu.triche["intouchable"] = false
+
+func g_pinceaux() -> void:
+	# le taille-crayon gourmand
+	await lieu("grandpays", "tout"); sans_ennemis()
+	var gros: Array = get_tree().get_nodes_in_group("taillecrayons").filter(func(x): return x.avale != "")
+	verifie("un taille-crayon a avalé le crayon", gros.size() == 1)
+	if gros.size():
+		var g: Node3D = gros[0]
+		await pose(g.global_position + Vector3(0, 0.3, 5.0), PI)
+		g._va("coince"); g.eclate(true); await images(70)
+		var l := get_tree().get_nodes_in_group("trouvailles")
+		verifie("il le recrache", l.size() == 1 and l[0].saute == Vector3.ZERO)
+		if l.size(): await cours(l[0].global_position, 200, 0.4); await images(10)
+		verifie("le crayon est à Ocre, et dans sa main", Pinceaux.a("crayon") and h.modele._pinceau == "crayon")
+	# la plume, sous le bord de la quatrième page
+	await lieu("livre", "livre5"); sans_ennemis(); await images(60)
+	var c := chemin("plume")
+	await pose(c[0] + Vector3.UP * 0.3, 0.0)
+	var bon := true
+	for k in range(1, c.size()): bon = bon and await saute_vers(c[k])
+	verifie("la plume : trois morceaux de papier", bon, h.global_position.snapped(Vector3.ONE * 0.1))
+	await images(90)
+	verifie("la plume est à Ocre", Pinceaux.a("plume"))
+	# l'éventail, depuis la tête de l'ours
+	await lieu("reve", "tout"); sans_ennemis()
+	c = chemin("eventail")
+	await pose(c[0] + Vector3.UP * 0.6, 0.0)
+	bon = true
+	for k in range(1, c.size()): bon = bon and await saute_vers(c[k])
+	verifie("l'éventail : quatre nuages depuis l'ours", bon, h.global_position.snapped(Vector3.ONE * 0.1))
+	await images(30)
+	verifie("l'éventail est à Ocre", Pinceaux.a("eventail"))
+	# chacun a sa largeur et son trait
+	await lieu("bourg", "tout")
+	for p in Pinceaux.TOUS:
+		Jeu.partie["achats"]["pinceau:" + p] = 1; Jeu.partie["porte"]["pinceau"] = p
+		h.modele.habille(); await images(2)
+		verifie("%s : dans la main, %d cm de large" % [Pinceaux.TOUS[p]["nom"], roundi(190 * Pinceaux.large())], h.modele._pinceau == p and h.modele.pinceau.visible)
+
 func g_peinture() -> void:
 	await lieu("bourg", "bleu"); await images(10)
 	await pose(Vector3(0, 0.4, 32)); sans_ennemis()

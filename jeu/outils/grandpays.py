@@ -647,7 +647,7 @@ def grandpays(sol):
     for (x, z) in ((-30, -30), (16, -40), (50, -48), (-12, -62)):
         ob("punaise", x, z, 0.2)
     for (x, z) in ((-58, 72), (-78, 68), (-70, 46), (-94, 74)):
-        ob("taillecrayon", x, z, 0.1)
+        ob("taillecrayon", x, z, 0.1, **(dict(avale="crayon") if (x, z) == (-70, 46) else {}))      # (le gourmand : scripts/pinceaux.gd)
     for (a, r, y) in ((120, 24.3, 9), (0, 24.3, 9), (270, 15.3, 18), (140, 15.3, 18)):
         x, z = au_pied(a, r)
         ob("tache", x, z, y=ym + y + 0.2)

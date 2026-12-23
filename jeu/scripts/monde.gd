@@ -209,6 +209,10 @@ func charger(n: String, par := "") -> void:
 			i_e += 1
 		_poser(o)
 		if o["genre"] == "eclat": _poser({"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [n, int(o["id"])]})
+	for k in Oublis.COINS.get(n, []).size():
+		if Jeu.fait("nuit") and not Jeu.partie["coins"].get(n, []).has(k): lieu.add_child(ObjetsO.Coin.new(self, k, Oublis.COINS[n][k]))
+	for k in Oublis.SECHES.get(n, []).size():
+		if Jeu.fait("nuit"): lieu.add_child(ObjetsO.Seche.new(self, k, Oublis.SECHES[n][k]))
 	var ca: Array = infos.get("carte", [])
 	trace.ouvrir(n, Rect2(ca[0], ca[1], ca[2] - ca[0], ca[3] - ca[1]) if ca.size() == 4 else _cadre())
 	trace.remettre()

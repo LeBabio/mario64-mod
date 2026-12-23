@@ -31,7 +31,7 @@ def semer(lieu, objets):
             o["condition"], o["nom"] = "perles", "Les perles " + NOMS[SERIE[lieu]]
     P = lambda o: np.array(o["pos"], float)
     prises = [P(o) for o in objets if o["genre"] == "perle"]
-    libres = [o for o in objets if o["genre"] == "goutte" and "sauf" not in o and "si" not in o]
+    libres = [o for o in objets if o["genre"] == "goutte" and "sauf" not in o and "si" not in o and "fixe" not in o]          # (fixe : une goutte ajoutée après coup, qui ne doit pas changer les perles)
     if libres:
         moyen = np.median([P(o)[1] for o in libres])
     suite = [c for k in range(9) for c, n in AUTRES.get(lieu, {}).items() if k < n]

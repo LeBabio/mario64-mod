@@ -6,7 +6,7 @@ signal compte_change
 
 const REGLAGES := "user://reglages.json"
 var partie_n := 1                  # la partie ouverte (il y en a trois)
-const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "version": 2}
+const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "version": 2}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]              # les couleurs du monde (une valeur chacune dans les shaders)
 const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la palette : trois primaires, et entre deux, leur mélange
 const RECETTES := {"vert": ["jaune", "bleu"], "violet": ["bleu", "rouge"], "orange": ["rouge", "jaune"]}
@@ -39,7 +39,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	vite = args.has("--essais")
-	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule") or args.has("--collisions") or args.has("--chutes") or args.has("--sauts") or args.has("--rayon")
+	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule") or args.has("--collisions") or args.has("--chutes") or args.has("--sauts") or args.has("--rayon") or args.has("--places")
 	_commandes()
 	if not essais: charger(); regler_image()
 	for f in SONS + MUSIQUES + AMBIANCES: _sons[f] = _variantes(f)
@@ -263,7 +263,9 @@ func _g(nom: String, v) -> void:
 
 # --- la peinture : trois pots, et tout le reste vient en mélangeant
 const POTS := ["jaune", "bleu", "rouge"]
-const MELANGES := {"jaune": {"jaune": 1.0}, "bleu": {"bleu": 1.0}, "rouge": {"rouge": 1.0}, "vert": {"jaune": 0.55, "bleu": 0.55}, "violet": {"bleu": 0.55, "rouge": 0.55}, "orange": {"jaune": 0.55, "rouge": 0.55}}
+const MELANGES := {"jaune": {"jaune": 1.0}, "bleu": {"bleu": 1.0}, "rouge": {"rouge": 1.0}, "vert": {"jaune": 0.55, "bleu": 0.55}, "violet": {"bleu": 0.55, "rouge": 0.55}, "orange": {"jaune": 0.55, "rouge": 0.55},
+	"ocre": {"jaune": 0.35, "bleu": 0.35, "rouge": 0.35}}      # l'ocre, c'est la « couleur juste » : un peu des trois, et chaque chose retrouve la sienne
+func du_pinceau() -> Array: return couleurs_a_soi() + (["ocre"] if fait("couleur_juste") and fait("nuit") else [])
 func couleurs_a_soi() -> Array:                 # ce qu'Ocre sait peindre : rien au début
 	if not fait("nuit"): return []
 	return ROUE.filter(func(k): return partie["pigments"].has(k))

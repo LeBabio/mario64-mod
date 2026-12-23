@@ -1,0 +1,55 @@
+class_name Oublis
+# Ce qui attend ceux qui reviennent, lieu par lieu (l'objet : objets_oublis.gd).
+# COINS : [centre, rayon, ce que Garance avait écrit au dos]. Un coin reste au crayon tant qu'on ne l'a pas colorié avec la « couleur juste ».
+# SECHES : [pied, couleur, "perles" ou "souffle", combien de perles, hauteur du souffle]. Une grosse goutte sèche s'ouvre au couteau à palette.
+# (Les places viennent de : godot -- --places <lieu>)
+
+const COINS := {
+	"jardin": [[Vector3(25, 0, -9), 4.4, "Ici, j'ai renversé mon thé. La tache avait la forme d'un chat. Je l'ai laissée."],
+		[Vector3(-24.2, 0, -21.8), 4.4, "Le premier arbre que j'ai réussi. J'avais oublié ses racines, alors j'ai mis de l'herbe par-dessus."],
+		[Vector3(9, -0.2, 30), 4.4, "Un coin pour ne rien faire. C'est le plus difficile à peindre."]],
+	"bourg": [[Vector3(-9, 0, 41), 4.2, "À l'entrée d'un bourg, il faut une couleur qui dise bonjour. J'en ai essayé onze."],
+		[Vector3(-35.6, 1.7, -24.2), 4.4, "Derrière les maisons, personne ne regarde. J'ai peint quand même."],
+		[Vector3(28, 3.2, -27.5), 4.2, "D'ici, on voit tous les toits. J'y montais pour compter les cheminées."]],
+	"vallee": [[Vector3(36, 1.4, -22), 4.6, "Un lac ne sait peindre qu'à l'envers. Je lui ai laissé ce coin-là à l'endroit."],
+		[Vector3(-50, 1.1, 22), 4.6, "Le vent passait par là, le jour où j'ai fait la vallée. Je lui ai laissé la place."],
+		[Vector3(14, 6.3, -56), 4.2, "Trop de vert. Pas assez de vert. Trop de vert. J'ai fini par fermer les yeux."]],
+	"collines": [[Vector3(-66.5, 3, 28.8), 4.6, "Ici poussera quelque chose. Je ne sais pas encore quoi."],
+		[Vector3(36.4, 3.6, 48.4), 4.6, "Une colline, c'est une ligne qui respire."],
+		[Vector3(-44, 3.4, -37), 4.6, "J'aimais bien me perdre, avant. Alors j'ai peint de quoi."]],
+	"mine": [[Vector3(46, 0.1, 10), 4.2, "J'ai eu peur du noir, alors j'y ai mis des cristaux."],
+		[Vector3(-12, 4, -50), 4.2, "Le wagonnet ne devait servir qu'une fois. Ils en ont fait trois tours, puis cent."],
+		[Vector3(28.1, 0, 50.1), 4.0, "On ne voit jamais le fond d'une mine. C'est bien pratique, quand on peint mal les fonds."]],
+	"fete": [[Vector3(38.4, 0.1, 32.6), 4.6, "J'avais mangé trop de barbe à papa pour peindre ce coin. Ça se voit."],
+		[Vector3(-40, 0, 14), 4.6, "Le bruit, ça ne se peint pas. J'ai mis plus de rouge."],
+		[Vector3(6, 1, -52), 4.4, "Une fête est finie quand on a rangé les chaises. Je n'ai jamais peint les chaises."]],
+	"coulisses": [[Vector3(31.7, 0, 10.1), 4.2, "Personne ne viendra jusqu'ici. C'est pour ça que c'est mon coin préféré."],
+		[Vector3(-32, 0, 2), 4.0, "Un clou, une corde, un seau. Un décor, ça tient à ça."],
+		[Vector3(-18.2, 0, -18.3), 4.2, "J'ai effacé ce coin quatre fois. La première était la bonne."]],
+	"grandpays": [[Vector3(90, 3.5, 46), 5.0, "Au bord de la table, les couleurs tombent. Il suffit de les ramasser."],
+		[Vector3(-57.5, 3.5, -46.9), 5.0, "Ma règle est trop courte pour ce pays. Tant mieux."],
+		[Vector3(52.2, 3.6, -70.9), 5.0, "Ici, j'ai posé ma tête sur la table et j'ai dormi. Ça a laissé un pli."],
+		[Vector3(-24.4, 3.1, 81.4), 5.0, "Un crayon neuf, c'est un peu triste. Il n'a encore rien vu."]],
+}
+const SECHES := {
+	"jardin": [[Vector3(-9, 0.36, 31), "violet", "perles", 2]],
+	"bourg": [[Vector3(15.1, 0.1, -15.1), "violet", "souffle", 2, 11.0], [Vector3(-31, 0.2, -0.2), "vert", "perles", 2]],
+	"vallee": [[Vector3(33.5, 1.5, 34.9), "vert", "perles", 2], [Vector3(-36, 1.2, -22), "violet", "souffle", 3, 13.0]],
+	"collines": [[Vector3(10, 1.24, 40), "orange", "souffle", 3, 13.0], [Vector3(-10, 3.4, -26), "vert", "perles", 2]],
+	"mine": [[Vector3(-19, 0, 8), "violet", "perles", 2], [Vector3(0, 0.1, 62), "orange", "perles", 2]],
+	"fete": [[Vector3(36, -0.2, -2), "orange", "souffle", 3, 14.0], [Vector3(-16, 0.24, 44), "violet", "perles", 2]],
+	"coulisses": [[Vector3(-14, 0, 28.6), "vert", "perles", 2], [Vector3(25.5, 0, -5), "violet", "souffle", 2, 9.0]],
+	"grandpays": [[Vector3(18, 1.1, 50), "orange", "souffle", 3, 14.0], [Vector3(-21.7, 4.8, -44.6), "violet", "perles", 2], [Vector3(5, 1.4, -56), "vert", "perles", 2]],
+}
+const PAR_LIEU := 2                                       # les perles offertes quand un lieu n'a plus de coin oublié
+
+static func coins_faits(n: String) -> int: return Jeu.partie["coins"].get(n, []).size()
+static func seches_faites(n: String) -> int: return Jeu.partie["seches"].get(n, []).size()
+static func seches_en_tout() -> Array:
+	var r := [0, 0]
+	for n in SECHES: r[0] += seches_faites(n); r[1] += SECHES[n].size()
+	return r
+static func coins_en_tout() -> Array:                    # [retrouvés, en tout]
+	var r := [0, 0]
+	for n in COINS: r[0] += coins_faits(n); r[1] += COINS[n].size()
+	return r

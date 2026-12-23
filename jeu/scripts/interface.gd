@@ -263,6 +263,15 @@ func _dessine() -> void:
 		perles[0] += x[0]; perles[1] += x[1]
 	if Jeu.fait("vu_perle") or int(Jeu.partie["bocal"]) > 0: _compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "perle")
 	if perles[1] > 0 and (perles[0] < perles[1] or Time.get_ticks_msec() - _t_perle < 5000): _mot(Vector2(l - 34, 152), "ici : %d / %d" % perles, 19, false, true)
+	if Engine.get_physics_frames() - _t_coin < 16 and is_instance_valid(_coin) and Jeu.fait("couleur_juste"):      # un coin oublié : combien il en reste à colorier
+		var c := Vector2(l * 0.5, 66)
+		var p: float = clampf(_coin.part / _coin.ASSEZ, 0.0, 1.0)
+		t.draw_circle(c, 34, ENCRE, true, -1, true)
+		t.draw_circle(c, 29, Color("e9e1d2"), true, -1, true)
+		for i in 48:
+			if i / 48.0 < p: t.draw_arc(c, 23, -PI / 2 + TAU * i / 48.0, -PI / 2 + TAU * (i + 1.15) / 48.0, 3, Color.from_hsv(i / 48.0, 0.62, 1.0), 11.0, true)
+		t.draw_circle(c, 15, PAPIER, true, -1, true)
+		_mot(c + Vector2(0, 58), "coin oublié" if monde.heros.couleur == "ocre" else "il faut la couleur juste", 19, true)
 	if is_instance_valid(_invite) and Engine.get_physics_frames() - _t_invite < 8 and not boite.visible:
 		var p3: Vector3 = _invite.global_position + Vector3.UP * 2.45
 		if not monde.cam.oeil.is_position_behind(p3):
@@ -272,6 +281,35 @@ func _dessine() -> void:
 	elif Engine.get_physics_frames() - _t_mur < 8 and not boite.visible and not monde.occupe:
 		var p3 := _mur + Vector3.UP * 1.3
 		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche("peindre") + " : " + _mur_texte, 22, true)
+
+var _coin
+var _t_coin := -1000
+func coin(x) -> void: _coin = x; _t_coin = Engine.get_physics_frames()
+func souvenir(mot: String, sous: String) -> void:      # ce que Garance avait écrit là, sur un bout de papier
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Papeterie.Page.new(Vector2(34, 18), false))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	p.add_child(v)
+	var a := _etiquette(v, 19, Papeterie.pale(), 0)
+	a.text = sous
+	var b := _etiquette(v, 25, ENCRE, 0)
+	b.text = "« %s »" % mot
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size.x = 620
+	for x in [a, b]: x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(p)
+	p.size = p.get_combined_minimum_size()
+	p.position = Vector2((tableau.size.x - p.size.x) * 0.5, tableau.size.y - p.size.y - 46)
+	p.pivot_offset = p.size / 2
+	p.rotation = -0.012
+	p.modulate.a = 0.0
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.5)
+	tw.tween_interval(0.1 if Jeu.vite else 5.5)
+	tw.tween_property(p, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(p.queue_free)
 
 var _mur := Vector3.ZERO
 var _t_mur := -1000

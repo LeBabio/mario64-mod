@@ -156,7 +156,7 @@ func remplir_pots() -> void:
 	for p in Jeu.POTS: Jeu.partie["pots"][p] = Jeu.pot_plein()
 
 func changer_couleur(sens := 1) -> void:
-	var c: Array = Jeu.couleurs_a_soi()
+	var c: Array = Jeu.du_pinceau()
 	if c.is_empty(): return
 	couleur = c[posmod(c.find(couleur) + sens, c.size())]
 	Jeu.son("menu", 1.2)
@@ -164,7 +164,7 @@ func changer_couleur(sens := 1) -> void:
 
 # peindre : une traînée sous les pas, ou toute une maison si on est devant un mur
 func _peindre(_dt: float) -> void:
-	var miennes: Array = Jeu.couleurs_a_soi()
+	var miennes: Array = Jeu.du_pinceau()
 	if not miennes.has(couleur): couleur = miennes[0] if not miennes.is_empty() else ""
 	_revient(_dt)
 	if couleur == "":                                         # sans couleur, le pinceau tape mais ne peint pas
@@ -232,7 +232,9 @@ static func _autre(m: String, k: String) -> String:
 var _attend_relache := false
 var _tenait := false
 
-func couleur_vive() -> Color: return Color("b9b2a4") if couleur == "" else Histoire.TEINTES[couleur]
+func couleur_vive() -> Color:
+	if couleur == "ocre": return Color.from_hsv(fmod(Time.get_ticks_msec() * 0.00022, 1.0), 0.62, 1.0)      # la couleur juste : toutes à la fois
+	return Color("b9b2a4") if couleur == "" else Histoire.TEINTES[couleur]
 
 func depense(x: float) -> bool:
 	if not Jeu.peut_payer(couleur, x):
@@ -243,7 +245,7 @@ func depense(x: float) -> bool:
 	return true
 func _manque() -> String:
 	var l: Array = Jeu.MELANGES[couleur].keys().filter(func(p): return float(Jeu.partie["pots"][p]) < Jeu.MELANGES[couleur][p] * COUT_MAISON)
-	return "Plus assez de %s. %s" % [" ni de ".join(l), {"jaune": "Cherche près des lumières.", "bleu": "Cherche près de l'eau.", "rouge": "Cherche près du feu."}.get(l[0] if not l.is_empty() else "", "")]
+	return "Plus assez de %s. %s" % [" ni de ".join(l), {} if l.size() > 2 else {"jaune": "Cherche près des lumières.", "bleu": "Cherche près de l'eau.", "rouge": "Cherche près du feu."}.get(l[0] if not l.is_empty() else "", "")]
 var _t_sec := 0.0
 
 # le fond d'un pot revient toujours tout seul, doucement : on n'est jamais bloqué

@@ -1157,6 +1157,34 @@ func _le_couteau() -> void:                          # la petite le donne : Ocre
 	monde.ui.nouveau("Nouvel outil", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 	await dit([["plume", "Alors une goutte violette, tu peux en refaire du bleu et du rouge ? Et une verte, du jaune et du bleu ? C'est de la magie !"]])
 
+func couleur_juste(c) -> void:                       # le premier coin oublié : un peu des trois pots, et chaque chose retrouve sa couleur
+	if Jeu.fait("couleur_juste") or scene: return
+	Jeu.faire("couleur_juste")
+	_debut()
+	h.cap = atan2(c.global_position.x - h.global_position.x, c.global_position.z - h.global_position.z)
+	var a: Vector3 = (h.global_position - c.global_position); a.y = 0
+	a = a.normalized() if a.length() > 0.5 else Vector3.BACK
+	vol(vue(c.global_position + a * 9.5 + Vector3.UP * 6.0, c.global_position), vue(c.global_position + a.rotated(Vector3.UP, 0.5) * 8.0 + Vector3.UP * 4.5, c.global_position), 8.0)
+	await attend(0.8)
+	await dit([["plume", "Tiens... Ce coin-là est resté au crayon. Tu as pourtant toutes les couleurs, maintenant."], ["plume", "On dirait que tout le monde l'a oublié. Même le jaune. Même le bleu. Même le rouge."],
+		["plume", "Et si on mettait les trois ? Un tout petit peu de chaque... Pas pour faire une couleur. Pour laisser chaque chose se rappeler la sienne."]])
+	h.couleur = "ocre"
+	h.remplir_pots()
+	Jeu.son("cadeau")
+	h.modele.tenue = 2.4
+	Formes.particules(monde.lieu, h.global_position + Vector3.UP * 1.9, Color("ffd84a"), 22, 5.0)
+	_fin()
+	monde.cam.derriere()
+	monde.ui.nouveau("Nouvelle couleur", "La couleur juste", "%s : peindre    -    au milieu de la palette" % Jeu.touche("peindre"), "Elle prend un peu des trois pots et rend à chaque chose sa vraie couleur. Colorie les coins restés au crayon.")
+
+func premiere_seche(x) -> void:
+	if scene or Jeu.vite and Jeu.essais: return
+	await attend(1.6)
+	while monde.occupe or scene: await get_tree().process_frame
+	var r: Array = Jeu.RECETTES[x.k]
+	var quoi := {"rouge": "la moitié rouge a brûlé", "bleu": "la moitié bleue est redevenue de l'eau", "jaune": "la moitié jaune est partie en lumière"}
+	Jeu.message.emit("Tu as vu ? %s, et %s ! Il doit y avoir d'autres grosses gouttes, là où tu es déjà passé." % [quoi[r[0]].capitalize().left(1) + quoi[r[0]].substr(1), quoi[r[1]]], 5.5)
+
 func _lilas() -> void:
 	if not Jeu.fait("lilas"):
 		Jeu.faire("lilas")

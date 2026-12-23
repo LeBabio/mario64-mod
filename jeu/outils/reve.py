@@ -409,6 +409,15 @@ def reve():
     pose("grande_toile", F[0], F[1], F[2] - 17.0)
     ob("eclat", F[0], F[2] - 2.0, y=F[1] + 1.4, id=4, nom="Le grand blanc", condition="cauchemar")
     lum(F[0], F[1] + 8.0, F[2] - 4.0, "fff4e0", 26.0, 7.0)
+    # --- depuis la tête de l'ours, quatre nuages vers l'éventail
+    Q = [(22.4, 7.4, 2.6), (28.2, 10.6, -5.2), (21.6, 13.8, -12.4), (26.6, 17.0, -20.4)]
+    for k, p in enumerate(Q):
+        nu(*p, (1.9, 1.8, 1.9, 2.8)[k], "ffe9c9" if k == 3 else None)
+    ob("goutte", Q[0][0], Q[0][2], y=Q[0][1] + 1.0, fixe=1)
+    ob("goutte", Q[2][0], Q[2][2], y=Q[2][1] + 1.0, fixe=1)
+    ob("trouvaille", Q[3][0], Q[3][2], y=Q[3][1] + 1.1, pinceau="eventail")
+    lum(Q[3][0], Q[3][1] + 2.5, Q[3][2], "ffe6a0", 10.0, 4.0)
+    W.chemins["eventail"] = [[U[0] + 0.5, U[1] + 8.6, U[2] - 1.2]] + [list(p) for p in Q]
     # --- des bancs de nuages, des bateaux de papier, des taches qui dorment mal
     g = np.random.default_rng(4)
     for k in range(20):

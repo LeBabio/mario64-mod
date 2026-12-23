@@ -753,6 +753,11 @@ def livre():
         ob(4, "goutte", 9.4 * math.cos(math.radians(a)), 16 + 9.4 * math.sin(math.radians(a)), 0.7)
     ob(4, "perle", 12.6, 28.9, 0.9, id=5)
     ob(4, "languette", 0, 30.2, id=5)
+    for i, (u, w, y) in enumerate(((18.6, 20.4, -1.7), (24.6, 25.0, -0.8), (28.4, 31.6, 0.3))):       # sous le bord de la page, trois morceaux déchirés : la plume, entre deux pages
+        pose(4, "lambeau", u, w, y, r=(1.9, 1.7, 2.1)[i], graine=20 + i, mobile=dict(type="onde", amp=0.22, duree=4.6 + i, phase=0.27 * i))
+    W.chemins["plume"] = [pt(4, 13.2, 17.4, 0.0), pt(4, 18.6, 20.4, -1.7), pt(4, 24.6, 25.0, -0.8), pt(4, 28.4, 31.6, 0.3)]
+    ob(4, "goutte", 18.6, 20.4, -0.7)
+    ob(4, "trouvaille", 28.4, 31.6, 0.3 + 1.1, pinceau="plume")
     W.chemins["roue"] = [pt(4, 0, 2.6, 0.1), pt(4, 0, 16, 0), pt(4, 0, 29.6, 0.1)]
     # --- 5. le dragon
     D = [(-9.0, 7.0), (-4.6, 8.4), (-0.2, 9.0), (4.2, 9.8), (8.2, 12.0), (9.4, 16.2), (6.8, 20.0), (2.4, 21.6), (-2.2, 21.4), (-6.6, 20.4), (-7.6, 24.8), (-4.0, 28.4)]

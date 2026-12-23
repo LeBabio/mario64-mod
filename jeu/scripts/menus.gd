@@ -427,10 +427,11 @@ func _c_perles() -> void:                             # ce qui reste à trouver,
 		if q[0].begins_with("maison"):
 			for x in l: maisons[x[0]] = [maisons.get(x[0], [0, 0])[0] + x[1][0], maisons.get(x[0], [0, 0])[1] + x[1][1]]
 			continue
-		if Jeu.fait("ici_" + q[0]): _ligne_perles(g, q[1], l, true)
+		if Jeu.fait("ici_" + q[0]): _ligne_perles(g, q[1], l, true, q[0])
 	if Jeu.fait("ici_bourg"): _ligne_perles(g, "Dans les maisons du bourg", maisons.keys().map(func(k): return [k, maisons[k]]), Jeu.fait("ici_bourg"))
-	texte("Une perle grise : il te manque encore sa couleur. Et il y en a d'autres, là où tu n'es pas encore allé.", 18, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-func _ligne_perles(g: Control, nom: String, l: Array, vu: bool) -> void:
+	var coins := Oublis.coins_en_tout()
+	texte("Au bout de la ligne : les coins oubliés, à colorier avec la couleur juste. %d sur %d dans le monde.%s" % (coins + ["  Gouttes sèches ouvertes : %d sur %d." % Oublis.seches_en_tout() if Jeu.fait("don_couteau") else ""]) if Jeu.a_couleur("violet") else "Une perle grise : il te manque encore sa couleur. Et il y en a d'autres, là où tu n'es pas encore allé.", 18, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+func _ligne_perles(g: Control, nom: String, l: Array, vu: bool, cle := "") -> void:
 	var b := HBoxContainer.new()
 	b.custom_minimum_size = Vector2(500, 32)
 	b.add_theme_constant_override("separation", 6)
@@ -450,6 +451,16 @@ func _ligne_perles(g: Control, nom: String, l: Array, vu: bool) -> void:
 		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.add_child(p)
 		texte("%d/%d" % x[1] if a else "?", 19, Papeterie.vert() if a and x[1][0] == x[1][1] else ENCRE, b).custom_minimum_size.x = 38
+	for x in [["tache2", Oublis.coins_faits(cle), Oublis.COINS.get(cle, []).size()]]:      # les coins oubliés (après le violet)
+		if x[2] == 0 or not Jeu.a_couleur("violet"): continue
+		var t := TextureRect.new()
+		t.texture = Papeterie.im(x[0] if x[1] == x[2] else x[0] + "_crayon")
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.custom_minimum_size = Vector2(27, 27)
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t.modulate = Color("6cb554") if x[1] == x[2] else ENCRE
+		b.add_child(t)
+		texte("%d/%d" % [x[1], x[2]], 19, Papeterie.vert() if x[1] == x[2] else ENCRE, b).custom_minimum_size.x = 38
 
 # ------------------------------------------------------------------ l'étal de Mimosa, et les affaires d'Ocre : des cartes dessinées, et lui qui essaie
 var cabine: Cabine
@@ -542,7 +553,7 @@ func _carte_etal(ou: Control, k: String, boutique: bool, _porte: Dictionary) -> 
 	p.texture = Papeterie.im("i_" + ("p_" + k.get_slice(":", 1) if k.begins_with("pinceau:") else k.replace(":", "_")))
 	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	p.custom_minimum_size.y = 96 if boutique else 80
+	p.custom_minimum_size.y = 96 if boutique else 70
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if e["cache"]: p.modulate = Color(0.10, 0.06, 0.14, 0.30)
 	v.add_child(p)
