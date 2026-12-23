@@ -135,7 +135,7 @@ def iles():
         ob("decor", x, y - 0.05, z, nom="buisson", taille=t)
     dans = lambda x, z: np.min([np.hypot(x - a, z - b) - r for (a, b, h, r) in ILES], axis=0) < -0.45
     plein = lambda x, z: (np.full(np.shape(x), 9.0),) * 3
-    infos = dict(titre="Les Îles du Ciel", arrivee=[0.0, 0.4, 0.8], angle=180, fond=-24, rayon=190, rayon_eclat=26, musique="iles", retour="jardin", maillages=[], eaux=[], objets=O, eclats=2,
+    infos = dict(titre="Les Îles du Ciel", arrivee=[0.0, 0.4, 0.8], angle=180, fond=-24, rayon=190, rayon_eclat=26, musique="iles", retour="jardin", carte=[-52, -66, 34, 20], maillages=[], eaux=[], objets=O, eclats=2,
                  chemins=dict(appel=appel, promene=[p for q in promene for p in q], iles=[[x, y, z] for (x, z, y, r) in ILES]))
     infos["herbes"] = BG.herbes(N, sans, hauteur, plein, dans, 62, 60000)
     infos |= dict(batis=N.batis, taille=N.n)

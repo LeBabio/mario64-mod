@@ -31,8 +31,8 @@ const MATIERES := {
 	"blanc": ["bourg", "gris", Vector3(4, 17, 48), Vector3(0, 5, 0)], "verre": ["bourg", "tout", Vector3(3, 3.4, 20), Vector3(8, 2.6, 19)]}
 
 func _vue(n: String) -> void:                          # « bourg » ou « bourg/x,y,z/x,y,z » pour chercher une place
-	var q := n.split("/"); n = q[0]
-	await e.lieu(n, ETATS.get(n, "tout"))
+	var q := n.split("/"); n = q[0].get_slice("!", 0)       # (« bourg!tout+3/… » : dans un autre état)
+	await e.lieu(n, q[0].get_slice("!", 1) if "!" in q[0] else ETATS.get(n, "tout"))
 	monde.ui.visible = false; monde.heros.visible = false; monde.plume.visible = false
 	var v: Array = VUES[n]
 	if q.size() == 3: v = [_v(Array(q[1].split_floats(","))), _v(Array(q[2].split_floats(",")))]

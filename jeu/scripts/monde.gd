@@ -241,6 +241,9 @@ func charger(n: String, par := "") -> void:
 			i_e += 1
 		_poser(o)
 		if o["genre"] == "eclat": _poser({"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [n, int(o["id"])]})
+	pale = Jeu.pale(n); vif = false
+	Jeu._g("pale", pale)
+	if Jeu.fait("rendu_lieu_" + n): arc(false)
 	for k in Oublis.COINS.get(n, []).size():
 		if Jeu.fait("nuit") and not Jeu.partie["coins"].get(n, []).has(k): _oubli(ObjetsO.Coin.new(self, k, Oublis.COINS[n][k]), "A", k)
 	for k in Oublis.SECHES.get(n, []).size():
@@ -622,6 +625,7 @@ func aller(vers: String, par := "") -> void:
 	heros.controle = true
 	await ui.rideau(0.0, 0.8)
 	Jeu.message.emit(infos["titre"], 2.5)
+	if pale > 0.2 and not Jeu.fait("vu_pale") and not Jeu.essais: histoire.explique_pale()
 
 func recommencer() -> void:
 	if occupe: return
@@ -746,11 +750,55 @@ func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	if nouveau: await Reveils.scene(self, "eclat:%s:%d" % [nom, id])
 	if nouveau and Jeu.nombre("eclats", nom) == total:
 		Jeu.message.emit("%s : tous les éclats sont retrouvés !" % infos["titre"], 4.0)
+	if nouveau: rendu()
 	if nouveau and Jeu.fait("galerie") and GrandPortrait.ETAPES.any(func(x): return int(x["n"]) == Jeu.total_eclats()):
 		await get_tree().create_timer(0.1 if Jeu.vite else 1.5).timeout
 		Jeu.message.emit("Au bourg, quelque chose a bougé sur le grand portrait...", 4.5)
 
-func _physics_process(_dt: float) -> void:
+# --- un lieu arrive délavé, et retrouve ses couleurs éclat par éclat (Jeu.pale). Quand il ne lui manque plus rien, un arc-en-ciel s'y installe
+var pale := 0.0
+var vif := false                                      # une scène veut toutes les couleurs (la fête de la fin)
+func arc(neuf: bool) -> void:
+	var a: Array = Oublis.ARCS.get(nom, [Vector3(0, -8, -0.52 * float(infos.get("rayon", 200))), 0.5 * float(infos.get("rayon", 200))])
+	var m := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(2, 2)
+	m.mesh = q
+	var s := ShaderMaterial.new()
+	s.shader = preload("res://shaders/arc.gdshader")
+	m.material_override = s
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = a[0]; m.scale = Vector3.ONE * a[1]
+	m.add_to_group("arcs")
+	lieu.add_child(m)
+	if neuf: m.create_tween().tween_method(func(k): s.set_shader_parameter("force", k), 0.0, 1.0, 0.1 if Jeu.vite else 4.0).set_trans(Tween.TRANS_SINE)
+	else: s.set_shader_parameter("force", 1.0)
+func rendu() -> void:                                 # après un éclat ou un coin : ce lieu a-t-il retrouvé toutes ses couleurs ?
+	if not Jeu.a_repeindre(nom) or Jeu.fait("rendu_lieu_" + nom) or Jeu.part_couleurs(nom) < 1.0: return
+	var n := nom
+	Jeu.faire("rendu_lieu_" + n)
+	await get_tree().create_timer(0.1 if Jeu.vite else 3.0).timeout
+	if nom != n: return
+	arc(true)
+	Jeu.son("pigment", 1.1)
+	for k in 18: Formes.particules(lieu, heros.global_position + Vector3(cos(k * 0.35), 0.4 + 0.15 * (k % 3), sin(k * 0.35)) * 3.0, Objets.Goutte.TEINTES[Jeu.ROUE[k % 6]], 8, 6.0, 0.10, 1.2)
+	Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 3
+	Jeu.faire("vu_perle")
+	ui.perle_prise()
+	ui.lieu(infos["titre"], "Toutes ses couleurs sont revenues !  Trois perles pour toi.")
+	Jeu.sauver()
+	Jeu.compte_change.emit()
+	if Oublis.rendus() >= Oublis.BLOUSE_A and not Jeu.partie["achats"].has("blouse:arc"):
+		Jeu.partie["achats"]["blouse:arc"] = 1
+		Jeu.partie["porte"]["blouse"] = "arc"
+		heros.modele.habille()
+		ui.nouveau("Une tenue pour les affaires d'Ocre", "La blouse arc-en-ciel", "Pour l'enlever : le carnet, page Affaires", "Cinq lieux ont retrouvé toutes leurs couleurs. Il en restait un peu pour toi.")
+
+func _physics_process(dt: float) -> void:
+	var but := 0.0 if vif else Jeu.pale(nom)
+	if pale != but:
+		pale = but if Jeu.vite else move_toward(pale, but, dt * 0.12)
+		Jeu._g("pale", pale)
 	# personne devant soi : on demande conseil à Plume
 	if heros.controle and not occupe and not histoire.scene and heros.etat == Heros.E.SOL and not ui.invite_active() and Input.is_action_just_pressed("parler"):
 		histoire.conseil()

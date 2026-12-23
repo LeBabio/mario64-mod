@@ -142,6 +142,7 @@ class Coin extends Node3D:
 		Jeu.compte_change.emit()
 		if faits == tous:
 			await get_tree().create_timer(0.1 if Jeu.vite else 5.0).timeout
+			monde.rendu()
 			Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + Oublis.PAR_LIEU
 			Jeu.faire("vu_perle")
 			Jeu.son("vermillon")

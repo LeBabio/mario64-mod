@@ -417,6 +417,7 @@ static func eclats_de(n: String) -> Array:             # [[numéro, nom]] : lus 
 		_noms[n] = l.map(func(i): return [i, d[i]])
 	return _noms[n]
 
+func _reste_coins(n: String) -> int: return Oublis.COINS.get(n, []).size() - Oublis.coins_faits(n)
 func _c_eclats() -> void:
 	texte("%d éclats sur %d" % [Jeu.total_eclats(), Histoire.TOTAL], 24, ROUGE)
 	if Jeu.fait("galerie"): texte(GrandPortrait.dit_carnet(), 17, Color("5a4a48"))
@@ -431,6 +432,16 @@ func _c_eclats() -> void:
 		var l := eclats_de(q[0])
 		texte("%s   %d / %d" % [q[1], Jeu.nombre("eclats", q[0]), l.size()] if vu else "Un lieu inconnu", 21, ROUGE if vu else Color("a89c92"), b)
 		if not vu: continue
+		if Jeu.a_repeindre(q[0]):                        # la part de ses couleurs que ce lieu a retrouvée
+			var h := HBoxContainer.new()
+			h.add_theme_constant_override("separation", 10)
+			b.add_child(h)
+			var ba := Papeterie.Barre.new()
+			ba.part = Jeu.part_couleurs(q[0]); ba.avant = ba.part
+			ba.custom_minimum_size = Vector2(200, 13)
+			ba.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(ba)
+			texte("Toutes ses couleurs !" if ba.part >= 1.0 else "%d %% de ses couleurs%s" % [roundi(ba.part * 100.0 - 0.49), "  (il reste %s à peindre)" % ("un coin" if _reste_coins(q[0]) == 1 else "%d coins" % _reste_coins(q[0])) if Jeu.a_couleur("violet") and Jeu.nombre("eclats", q[0]) >= l.size() else ""], 16, Papeterie.vert() if ba.part >= 1.0 else Color("5a4a48"), h)
 		var s := []
 		for e in l: s.append(e[1] if Jeu.a("eclats", q[0], e[0]) else "? ? ?")
 		var t := texte(", ".join(s), 17, ENCRE, b)

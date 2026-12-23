@@ -432,6 +432,22 @@ func dire(s: String, duree: float) -> void:
 
 func eclat(titre_: String, nouveau: bool, n: int, total: int) -> void:
 	lieu(titre_, "Éclat de couleur  %d / %d" % [n, total] if nouveau else "Déjà trouvé")
+	if nouveau and Jeu.a_repeindre(monde.nom): _couleurs_rendues()
+func _couleurs_rendues() -> void:                      # sous le nom de l'éclat : la part de ses couleurs que ce lieu a retrouvée
+	var b := Papeterie.Barre.new()
+	b.part = Jeu.part_couleurs(monde.nom)
+	b.avant = b.part - 1.0 / (Oublis.ECLATS[monde.nom] + Oublis.COINS.get(monde.nom, []).size())
+	b.size = Vector2(300, 18)
+	b.position = Vector2((tableau.size.x - 300) * 0.5, bandeau2.position.y + 50)
+	b.modulate.a = 0.0
+	add_child(b)
+	var tw := b.create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_property(b, "modulate:a", 1.0, 0.25)
+	tw.tween_method(func(k): b.monte = k; b.queue_redraw(), 0.0, 1.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.5)
+	tw.tween_property(b, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(b.queue_free)
 func lieu(titre_: String, sous := "") -> void:               # deux lignes, en grand : un éclat, ou l'endroit où l'on arrive
 	bandeau.text = titre_
 	bandeau2.text = sous
@@ -704,12 +720,12 @@ const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plu
 	["brosse", "Des poils plus longs", 8, 1, "Tous tes pinceaux peignent une fois et demie plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
 	["grelot", "Le grelot à perles", 6, 1, "Il tinte près d'une perle : plus c'est vite, plus c'est près"],
 	["beret:2f5fb8", "Béret de minuit", 3, 1, "Bleu comme juste avant les étoiles"], ["beret:4f8f3a", "Béret des bois", 3, 1, "On dirait un petit buisson"], ["beret:3a3540", "Béret d'encre", 3, 1, "Les taches le regardent avec respect"],
-	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Elle a déjà joué trois pièces"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Elle sent encore la barbe à papa"],
+	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Elle a déjà joué trois pièces"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Elle sent encore la barbe à papa"], ["blouse:arc", "Blouse arc-en-ciel", 0, 1, "Cinq lieux ont retrouvé toutes leurs couleurs"],
 	["pinceau:plate", "La brosse plate", 6, 1, ""], ["pinceau:craie", "La grosse craie", 4, 1, ""], ["pinceau:crayon", "Le crayon de couleur", 0, 1, ""], ["pinceau:plume", "La plume", 0, 1, ""],
 	["pinceau:eventail", "L'éventail", 0, 1, ""], ["pinceau:fusain", "Le bâton de Fusain", 0, 1, ""], ["pinceau:or", "Le pinceau de Garance", 0, 1, ""], ["pinceau:stylo", "Le stylo en relief", 0, 1, ""],
 	["chapeau:papier", "Chapeau de papier", 0, 1, "Huit cocottes, huit plis"]]
 const RAYONS := [["Utile", ["palette", "pot", "brosse", "aimant", "grelot"]], ["Pinceaux", ["pinceau:", "pinceau:plate", "pinceau:craie", "pinceau:crayon", "pinceau:plume", "pinceau:eventail", "pinceau:fusain", "pinceau:or", "pinceau:stylo"]],
-	["Tenues", ["beret:2f5fb8", "beret:4f8f3a", "beret:3a3540", "chapeau:papier", "blouse:7a4fb0", "blouse:e08a2c"]]]
+	["Tenues", ["beret:2f5fb8", "beret:4f8f3a", "beret:3a3540", "chapeau:papier", "blouse:7a4fb0", "blouse:e08a2c", "blouse:arc"]]]
 func ouvrir_boutique() -> void: menus.ouvre(_etaler)
 func _etaler() -> void: menus.etal(true)
 

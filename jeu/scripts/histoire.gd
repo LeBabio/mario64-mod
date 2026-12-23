@@ -235,6 +235,13 @@ func vol(a: Transform3D, b: Transform3D, d: float) -> void:
 	_vol = create_tween()
 	_vol.tween_method(func(k: float): monde.cam.fixe = a.interpolate_with(b, k), 0.0, 1.0, 0.05 if Jeu.vite else d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
+func explique_pale() -> void:                            # la première fois qu'on remarque qu'un lieu est délavé
+	Jeu.faire("vu_pale")
+	await attend(1.6)
+	if scene or monde.occupe: return
+	await dit([["plume", "Tu as vu ? On a rapporté presque toutes les couleurs, et pourtant, ici, tout est pâle. On dirait une aquarelle qui a pris la pluie."],
+		["plume", "Les éclats, c'est la vraie peinture. Trouve-les tous, et cet endroit ne déteindra plus jamais. Le carnet compte ce qu'il manque."]])
+
 func ouverture() -> void:
 	_debut()
 	Jeu.musique("jardin")

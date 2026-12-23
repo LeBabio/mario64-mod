@@ -345,6 +345,18 @@ func onde(centre: Vector3, apres: Array = palette(), duree := 5.0) -> void:
 
 # les coins repeints par les éclats
 func peinture(i: int, c: Vector3, r: float) -> void: _g("peinture%d" % i, Vector4(c.x, c.y, c.z, r))
+# les lieux qui arrivent délavés, et combien de leurs couleurs on leur a rendues : les éclats, et les coins peints à la main
+const SANS_PALE := ["sepia", "dernier", "dernier_nuit", "dernier_crayon", "dernier_page"]
+func a_repeindre(n: String) -> bool: return Oublis.ECLATS.has(n) and not SANS_PALE.has(n)
+func part_couleurs(n: String) -> float:
+	var tot: int = Oublis.ECLATS[n] + Oublis.COINS.get(n, []).size()
+	return float(mini(nombre("eclats", n), Oublis.ECLATS[n]) + Oublis.coins_faits(n)) / tot
+# la part de couleur qui manque loin des éclats trouvés. Rien au début (le monde est déjà au crayon) ; de plus en plus à mesure qu'on connaît les couleurs :
+# un éclat se voit donc toujours, jusqu'au bout du jeu
+const PALE := 0.5
+func pale(n: String) -> float:
+	if not fait("nuit") or not a_repeindre(n) or nombre("eclats", n) >= Oublis.ECLATS[n]: return 0.0
+	return PALE * clampf((partie["pigments"].size() - 1) / 4.0, 0.0, 1.0)
 func peindre(i: int, c: Vector3, r: float, duree := 2.6) -> void:
 	create_tween().tween_method(func(x): peinture(i, c, x), 0.1, r, duree).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 func sans_peinture() -> void:

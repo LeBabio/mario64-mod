@@ -72,6 +72,11 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 		etat("tout")
 		for x in q.get_slice("/", 1).split(","): Jeu.partie["etapes"][x] = 1
 		return
+	if "+" in q and not q.ends_with("+e"):               # « tout+3 » : avec les trois premiers éclats de chaque lieu
+		etat(q.get_slice("+", 0))
+		for n in Oublis.ECLATS: Jeu.partie["eclats"][n] = range(mini(int(q.get_slice("+", 1)), Oublis.ECLATS[n]))
+		if q.ends_with("+99"): for n in Oublis.ECLATS: Jeu.partie["etapes"]["rendu_lieu_" + n] = 1; Jeu.partie["coins"][n] = range(Oublis.COINS.get(n, []).size())      # (tout est rendu)
+		return
 	Jeu.partie = Jeu.VIDE.duplicate(true)
 	if q.ends_with("+e"):
 		q = q.trim_suffix("+e")
@@ -1064,13 +1069,54 @@ func g_portrait() -> void:
 	monde.charger("bourg"); await images(6)
 	verifie("en revenant, il est resté peint", is_equal_approx(get_tree().get_first_node_in_group("portrait").m.get_shader_parameter("fait"), 9.0))
 
+func _ouvre_carnet(i: int) -> void: monde.ui.menus._onglet = i; monde.ui.menus.ouvre(monde.ui.menus._carnet)
+func _rendu_carnet() -> void:
+	await lieu("bourg", "tout+4"); sans_ennemis()
+	for n in Oublis.ECLATS: Jeu.partie["etapes"]["ici_" + n] = 1
+	Jeu.partie["eclats"]["fete"] = range(7); Jeu.partie["coins"]["fete"] = range(3)
+	_ouvre_carnet(0); await images(30)
+func g_recolore() -> void:
+	var bons := true
+	for n in Oublis.ECLATS: if int(JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))["eclats"]) != Oublis.ECLATS[n]: bons = false
+	verifie("la liste des éclats par lieu est juste", bons and Oublis.ECLATS.values().reduce(func(x, y): return x + y) == Histoire.TOTAL)
+	verifie("quatre coins par lieu au plus", Oublis.COINS.values().all(func(l): return l.size() <= 4))
+	await lieu("vallee", "bleu"); verifie("avec deux couleurs, à peine délavé", monde.pale > 0.05 and monde.pale < 0.2, monde.pale)
+	await lieu("fete", "tout"); verifie("avec toutes les couleurs, un lieu neuf arrive délavé", is_equal_approx(monde.pale, Jeu.PALE), monde.pale)
+	verifie("rien n'est encore rendu", Jeu.part_couleurs("fete") == 0.0 and get_tree().get_nodes_in_group("arcs").is_empty())
+	await lieu("sepia", "sepia"); verifie("Sépia a ses propres couches", monde.pale == 0.0)
+	await lieu("galerie", "tout"); verifie("à l'intérieur, rien n'est délavé", monde.pale == 0.0)
+	await lieu("jardin", "veille"); verifie("ni la veille", monde.pale == 0.0)
+	await lieu("fete", "tout+6"); sans_ennemis()
+	verifie("six éclats sur sept, et trois coins : 60 %", is_equal_approx(Jeu.part_couleurs("fete"), 0.6) and monde.pale > 0.4, Jeu.part_couleurs("fete"))
+	var e: Node3D = get_tree().get_nodes_in_group("eclats").filter(func(x): return not Jeu.a("eclats", "fete", x.id))[0]
+	monde.eclat_pris(e, e.id, e.titre, e.rang); await attend(func(): return h.etat != Heros.E.FIGE, 600); await images(20)
+	verifie("le septième : plus rien de délavé", monde.pale == 0.0 and not Jeu.fait("rendu_lieu_fete"), monde.pale)
+	var b := int(Jeu.partie["bocal"])
+	for n in ["jardin", "bourg", "vallee", "mine"]: Jeu.partie["etapes"]["rendu_lieu_" + n] = 1
+	for i in 3:
+		await pose(Oublis.COINS["fete"][i][0] + Vector3.UP * 0.4)
+		for c in get_tree().get_nodes_in_group("coins"): if c.i == i and not c.fini: c.retrouve()
+		await images(30)
+	await attend(func(): return Jeu.fait("rendu_lieu_fete") and Jeu.partie["achats"].has("blouse:arc"), 400); await images(20)
+	verifie("les trois coins peints : le lieu est rendu", Jeu.part_couleurs("fete") == 1.0 and Jeu.fait("rendu_lieu_fete"))
+	verifie("un arc-en-ciel, et des perles", get_tree().get_nodes_in_group("arcs").size() == 1 and int(Jeu.partie["bocal"]) == b + 3 + Oublis.PAR_LIEU, int(Jeu.partie["bocal"]) - b)
+	verifie("le cinquième lieu : la blouse arc-en-ciel, sur le dos", Oublis.rendus() == 5 and Jeu.partie["porte"].get("blouse") == "arc")
+	await images(30)
+	monde.charger("fete"); await images(6); verifie("en revenant, l'arc-en-ciel est là", get_tree().get_nodes_in_group("arcs").size() == 1)
+	for n in ["reve", "livre", "reflet", "iles", "cuisine", "bibliotheque"]:            # les coins des lieux récents : on peut vraiment les peindre
+		await lieu(n, "livre7" if n == "livre" else "tout"); sans_ennemis()
+		for c in get_tree().get_nodes_in_group("coins"):
+			await pose(c.global_position + Vector3.UP * 0.4); await images(12)
+			verifie("%s, coin %d : du sol à peindre" % [n, c.i], c.pts.size() >= 55 and h.is_on_floor(), c.pts.size())
+	Jeu.partie["porte"]["blouse"] = ""
+
 func g_oublis() -> void:
 	var moitie: String = OS.get_environment("OUBLIS")
 	var lieux: Array = Oublis.COINS.keys()
 	if moitie == "1": lieux = lieux.slice(0, 4)
 	if moitie == "2": lieux = lieux.slice(4)
 	for n in lieux:
-		await lieu(n, "tout+e")
+		await lieu(n, "livre7" if n == "livre" else "tout+e")
 		for x in get_tree().get_nodes_in_group("seches"):         # rien ne doit être coincé dessous, et elle ne bouche aucune sortie
 			var gene := []
 			for o in monde.infos["objets"]:
@@ -3014,6 +3060,9 @@ func captures(args: Array) -> void:
 		"fusain_d": func(): await _fusain_vue(19, 21); await images(40),
 		"fusain_e": func(): await _fusain_vue(38, 40); await images(26),
 		"fusain_f": func(): await _fusain_vue(43, 43); monde.histoire.fusain_suivi(get_tree().get_nodes_in_group("rival")[-1]); await images(170),
+		"rendu_carnet": func(): await _rendu_carnet(),
+		"rendu_eclat": func(): await lieu("fete", "tout+4"); sans_ennemis(); await pose(Vector3(3, 1, 30)); monde.cam.derriere(); Jeu.partie["eclats"]["fete"] = range(5); monde.ui.eclat("Le tour de la grande roue", true, 5, 7); await images(110),
+		"blouse_arc": func(): await lieu("bourg", "tout+99"); sans_ennemis(); Jeu.partie["porte"]["blouse"] = "arc"; await pose(Vector3(2, 0.4, 20), 0.4); h.modele.habille(); monde.ui.visible = false; await images(30); _oeil(h.global_position + Vector3(1.2, 1.3, 3.0), h.global_position + Vector3(0, 0.7, 0)); await images(4),
 		"hud_bleu": func(): await lieu("bourg", "bleu"); sans_ennemis(); Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); Jeu.faire("fusain_vu"); await pose(Vector3(-14, 1, 14), PI); monde.cam.fixe = null; monde.cam.derriere(); h.vie -= 1; Jeu.compte_change.emit(); await images(60),
 		"hud_tout": func(): await lieu("vallee", "tout"); sans_ennemis(); Jeu.partie["bocal"] = 27; h.couleur = "orange"; monde.cam.fixe = null; monde.cam.derriere(); h.forces = 7; await images(60),
 		"hud_gris": func(): await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0, 1, 22), PI); monde.cam.fixe = null; monde.cam.derriere(); await images(60),

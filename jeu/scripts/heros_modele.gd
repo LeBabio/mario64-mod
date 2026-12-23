@@ -83,12 +83,32 @@ func habille(porte = null) -> void:                    # porte : ce qu'il a sur 
 		if c == "": continue
 		for i in 2:
 			var a := Color(TENUES[k][i])
-			var b := Color(c).darkened(0.20 * i)
+			var b := (Color.from_hsv(fmod(_arc, 1.0), 0.62, 0.95) if c == "arc" else Color(c)).darkened(0.20 * i)
 			de.append(Vector3(a.r, a.g, a.b)); en.append(Vector3(b.r, b.g, b.b))
 	var n := de.size()
 	de.resize(4); en.resize(4)
 	for m in peau.matieres:
 		m.set_shader_parameter("de", de); m.set_shader_parameter("en", en); m.set_shader_parameter("echanges", n)
+
+var _arc := 0.0                                        # la blouse arc-en-ciel : sa teinte tourne tout doucement
+var _arc_t := 0.0
+func _process(dt: float) -> void:
+	if rival or Jeu.partie["porte"].get("blouse", "") != "arc": return
+	_arc += dt * 0.09
+	_arc_t -= dt
+	if _arc_t > 0.0: return
+	_arc_t = 0.1
+	var a := Color(TENUES["blouse"][0])
+	for m in peau.matieres:
+		var en: PackedVector3Array = m.get_shader_parameter("en")
+		var de: PackedVector3Array = m.get_shader_parameter("de")
+		for i in de.size() - 1:
+			if not de[i].is_equal_approx(Vector3(a.r, a.g, a.b)): continue
+			for k in 2:
+				var b := Color.from_hsv(fmod(_arc, 1.0), 0.62, 0.95).darkened(0.20 * k)
+				en[i + k] = Vector3(b.r, b.g, b.b)
+			m.set_shader_parameter("en", en)
+			break
 
 var _pinceau := ""
 func prend(n: String) -> void:                         # un autre pinceau de la collection (scripts/pinceaux.gd)

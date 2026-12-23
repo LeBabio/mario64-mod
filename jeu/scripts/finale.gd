@@ -427,6 +427,7 @@ func la_fete() -> void:
 	Jeu.faire("chapitre6")
 	monde.charger("bourg", "galerie")
 	monde.heure("nuit")
+	monde.vif = true                                     # ce soir, tout est en couleurs
 	his.scene = true
 	h.controle = false
 	monde.ui.cinema(true)

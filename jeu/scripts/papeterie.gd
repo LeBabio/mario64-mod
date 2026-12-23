@@ -100,3 +100,18 @@ static func titre(l: Label) -> void:                   # un grand coup de pincea
 		l.add_theme_constant_override("outline_size", 9)
 		l.add_theme_color_override("font_outline_color", Color("7a1c12"))
 	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+# la barre des couleurs d'un lieu : six teintes qui se remplissent l'une après l'autre
+class Barre extends Control:
+	var part := 0.0
+	var avant := 0.0
+	var monte := 1.0
+	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var k := clampf(lerpf(avant, part, monte), 0.0, 1.0)
+		draw_rect(r, Color("f4ecdc"))
+		for i in 6:
+			var a := clampf(k * 6.0 - i, 0.0, 1.0)
+			if a > 0.0: draw_rect(Rect2(size.x * i / 6.0, 0, size.x / 6.0 * a, size.y), Objets.Goutte.TEINTES[Jeu.ROUE[i]])
+		draw_rect(r, Color("3a2c2e"), false, 2.5)

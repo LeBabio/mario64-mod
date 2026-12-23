@@ -7,6 +7,7 @@ global uniform vec4 pal_apres;      //                            après la vagu
 global uniform vec4 pal_plus;       // violet avant, violet après, blanc (la Nuit Blanche), libre
 global uniform vec3 couleur_centre;
 global uniform float couleur_rayon;
+global uniform float pale;           // un lieu qu'on n'a pas fini : ses couleurs sont là, mais délavées, sauf autour des éclats trouvés
 global uniform vec4 oubli0;         // les coins oubliés : ils restent au crayon (scripts/oublis.gd)
 global uniform vec4 oubli1;
 global uniform vec4 oubli2;
@@ -156,6 +157,7 @@ vec2 couleur_ici(vec3 c, vec3 pm) {
 	float s = mix(part(pal_avant, pal_plus.x, f, violet, gris), part(pal_apres, pal_plus.y, f, violet, gris), dedans);
 	float bord = smoothstep(couleur_rayon - 3.4, couleur_rayon - 0.6, d) * dedans;
 	n *= 0.8;
+	s *= 1.0 - pale * (1.0 - bord);                       // (le front d'une vague est toujours éclatant)
 	s = max(s, goutte(peinture0, pm, n)); s = max(s, goutte(peinture1, pm, n));
 	s = max(s, goutte(peinture2, pm, n)); s = max(s, goutte(peinture3, pm, n));
 	s = max(s, goutte(peinture4, pm, n)); s = max(s, goutte(peinture5, pm, n));
