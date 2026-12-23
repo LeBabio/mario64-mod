@@ -797,6 +797,90 @@ func g_quetes() -> void:
 	verifie("les choix sont gardés", Jeu.partie["choix"].has("basile") and Jeu.partie["choix"].has("azur"), Jeu.partie["choix"])
 var _lettres := []
 
+# les menus : chaque page s'ouvre, chaque bouton répond, « retour » ramène, l'atelier fait ce qu'il dit
+func g_menus() -> void:
+	await lieu("bourg", "tout"); sans_ennemis(); await images(10)
+	var m: Menus = monde.ui.menus
+	var appuie := func(debut: String) -> bool:
+		for b in m._boutons: if is_instance_valid(b) and b.text.begins_with(debut): b.pressed.emit(); return true
+		return false
+	monde.ui.ouvrir_menu()
+	verifie("la pause s'ouvre", m.ouvert() and get_tree().paused and m._boutons.size() == 8, m._boutons.size())
+	for p in ["Le carnet", "Réglages", "Commandes", "Atelier"]:
+		appuie.call(p)
+		var n: int = maxi(1, m._onglets)
+		var haut := 0.0
+		for i in n:
+			m._onglet = i; m.refait(); for k in 4: await get_tree().process_frame
+			haut = maxf(haut, monde.ui.menu.size.y)
+			if monde.ui.menu.size.x > 1270: print("   trop large : ", p, i, monde.ui.menu.size)
+		verifie("page « %s » : %d onglet(s), elle tient à l'écran" % [p, n], haut <= 716.0 and m._boutons.size() > 0, haut)
+		m.retour()
+		verifie("« retour » ramène à la pause", m.ouvert() and m._boutons.size() == 8)
+	m.retour(); await get_tree().create_timer(0.2, true).timeout
+	verifie("la pause se ferme", not m.ouvert() and not get_tree().paused and h.controle)
+	# les réglages
+	m.pause(); appuie.call("Réglages")
+	var v0: float = Jeu.reglages["sensibilite"]
+	appuie.call("Vitesse de la caméra")
+	verifie("un réglage change", Jeu.reglages["sensibilite"] > v0)
+	Jeu.reglages["sensibilite"] = v0; m.ferme(); await images(10)
+	# l'atelier
+	for i in Menus.MOMENTS.size():
+		m.moment(i); await images(30)
+		await scene_finie()
+		verifie("moment « %s »" % Menus.MOMENTS[i][0], monde.nom == Menus.MOMENTS[i][1] and Jeu.total_eclats() >= Menus.MOMENTS[i][4] and h.controle, [monde.nom, Jeu.total_eclats(), Jeu.partie["pigments"].size(), monde.histoire.objectif()])
+	await lieu("bourg", "tout"); await images(5)
+	Jeu.triche["vol"] = true
+	await pose(Vector3(0, 0.5, 9)); Input.action_press("saut"); await images(60); Input.action_release("saut")
+	verifie("vol libre : on monte", h.global_position.y > 8.0, h.global_position)
+	va(Vector3(0, 0, -1)); await images(150); va(Vector3.ZERO)
+	verifie("vol libre : on traverse les murs", h.global_position.z < -15.0, h.global_position)
+	Jeu.triche["vol"] = false
+	Jeu.triche["intouchable"] = true; var vie0: int = h.vie
+	await pose(Vector3(0, 0.5, 9)); h.blesser(Vector3(0, 0, 8)); await images(5)
+	verifie("intouchable", h.vie == vie0)
+	Jeu.triche["intouchable"] = false
+	Jeu.triche["paix"] = true; monde.charger("bourg"); await images(5)
+	verifie("sans ennemis", get_tree().get_nodes_in_group("ennemis").is_empty())
+	Jeu.triche["paix"] = false
+	for g in ["eclats", "croquis", "trouvailles", "pantins", "peignables", "vermillons"]:
+		var p0: Vector3 = h.global_position
+		m.suivant(g); await images(3)
+		if h.global_position.distance_to(p0) < 0.5 and g != "croquis": verifie("aller voir : %s" % g, false)
+	verifie("aller voir la suite", true)
+	# l'écran titre
+	m.au_titre(); await get_tree().process_frame
+	verifie("retour à l'écran titre", monde.ui._titre_ouvert and not h.visible)
+	appuie.call("Continuer"); await get_tree().create_timer(0.3).timeout
+	verifie("continuer", not monde.ui._titre_ouvert and h.visible and h.controle)
+
+# les trois parties, sur le disque (à lancer avec son propre dossier : XDG_DATA_HOME=... ESSAI_DISQUE=1)
+func g_parties() -> void:
+	if OS.get_environment("ESSAI_DISQUE") == "": verifie("(essai du disque : pas lancé ici)", true); return
+	Jeu.essais = false
+	var f := FileAccess.open("user://partie.json", FileAccess.WRITE)      # une ancienne sauvegarde
+	f.store_string(JSON.stringify({"partie": {"etapes": {"accueil": 1, "nuit": 1, "plume": 1, "bourg": 1}, "pigments": ["jaune"], "eclats": {"bourg": [1, 2]}, "lieu": "bourg"}, "reglages": {"musique": 0.3}}))
+	f.close()
+	Jeu.charger()
+	verifie("l'ancienne sauvegarde devient la partie 1", Jeu.partie_n == 1 and Jeu.total_eclats() == 2 and Jeu.pigment("jaune") and is_equal_approx(Jeu.reglages["musique"], 0.3))
+	monde.charger("bourg"); await images(5)
+	h.couleur = "jaune"; monde.trace.peindre(Vector3(0, 0, 9), "jaune", 1.0) if monde.trace.has_method("peindre") else null
+	monde.trace._a_ecrire = true; monde.trace.ecrire()
+	verifie("la peinture est écrite", FileAccess.file_exists("user://peinture_bourg.dat"))
+	Jeu.sauver()
+	Jeu.ouvrir(2)
+	verifie("la partie 2 est neuve", Jeu.total_eclats() == 0 and not Jeu.fait("accueil"))
+	Jeu.partie["etapes"]["accueil"] = 1; Jeu.noter("eclats", "jardin", 3)
+	monde.charger("jardin"); await images(3); monde.trace._a_ecrire = true
+	Jeu.ouvrir(1)
+	verifie("la partie 1 n'a pas bougé", Jeu.total_eclats() == 2 and Jeu.fiche(2)["eclats"].has("jardin") and FileAccess.file_exists("user://peinture2_jardin.dat"))
+	Jeu.supprimer(2)
+	verifie("effacer la partie 2 laisse la 1", Jeu.fiche(2).is_empty() and Jeu.fiche(1)["pigments"].size() == 1 and FileAccess.file_exists("user://peinture_bourg.dat") and not FileAccess.file_exists("user://peinture2_jardin.dat"))
+	Jeu.supprimer(1)
+	verifie("effacer la partie 1", Jeu.fiche(1).is_empty() and not FileAccess.file_exists("user://peinture_bourg.dat"))
+	Jeu.essais = true
+
 # les maisons : on entre par la porte, on ressort devant ; un croquis perdu dans chacune
 func g_maisons() -> void:
 	await lieu("bourg", "jaune"); sans_ennemis(); await images(10)
@@ -2023,10 +2107,11 @@ func saute_fin(b: Vector3) -> void:
 
 # ------------------------------------------------------------------ captures
 func _photo(chemin: String) -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true           # (éteint pendant qu'on prépare la vue : sans carte graphique, chaque image coûte cher)
+	for i in 3: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(chemin)
+	RenderingServer.render_loop_enabled = false
 
 func _oeil(de: Vector3, vers_: Vector3) -> void:
 	monde.cam.fixe = Transform3D(Basis.looking_at(vers_ - de), de)
@@ -2141,10 +2226,35 @@ func _rang(etat: String) -> void:                  # tous les habitants, sur deu
 	await images(150)
 	_oeil(Vector3(0.5, 2.0, 28.6), Vector3(0.3, 1.15, 22.0)); await images(3)
 
+func _menu_vue(l: String, q: String, f: Callable) -> void:
+	await lieu(l, "tout" if q == "neuf" else q)
+	if q == "neuf": Jeu.partie = Jeu.VIDE.duplicate(true); monde.charger(l); Jeu.couleurs(); await images(5)
+	Jeu.partie["etapes"]["vue_titre"] = 1
+	Jeu.partie["temps"] = 4980.0
+	h.placer(Vector3(0.6, 0.4, 30), PI); monde.cam.derriere(); await images(20)
+	f.call()
+	for i in 12: await get_tree().process_frame
+func _page_menu(i: int) -> void: monde.ui.menus._onglet = i; monde.ui.menus.refait()
+
 func captures(args: Array) -> void:
 	var dossier: String = args[0]
 	var vues := {
-		"titre": func(): await lieu("bourg", "gris"); monde.ui.titre(); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(20),
+"titre": func(): await _menu_vue("bourg", "tout", func(): monde.ui.titre()),
+		"titre0": func(): await _menu_vue("jardin", "neuf", func(): monde.ui.titre()),
+		"titre1": func(): await _menu_vue("bourg", "bleu", func(): monde.ui.titre()),
+		"carnet0": func(): await _menu_vue("bourg", "tout", func(): Menus.donne_eclats(23); monde.ui.menus.ouvre(monde.ui.menus._carnet)),
+		"carnet1": func(): await _menu_vue("bourg", "tout", func(): Jeu.partie["croquis"] = [0, 2, 3, 6, 7, 9]; monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(1)),
+		"carnet2": func(): await _menu_vue("bourg", "bleu", func(): monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(2)),
+		"carnet3": func(): await _menu_vue("bourg", "tout", func():
+			for k in ["vu_basile", "vu_azur", "q_azur", "vu_olive", "t_basile_0", "t_basile_1", "t_olive_0"]: Jeu.partie["etapes"][k] = 1
+			monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(3)),
+		"reglages": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._reglages)),
+		"commandes": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._commandes)),
+		"atelier0": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier)),
+		"atelier1": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(1)),
+		"atelier2": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(2)),
+		"atelier3": func(): await _menu_vue("bourg", "tout", func(): Jeu.triche["infos"] = true; monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(3)),
+		"atelier4": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(4)),
 		"bourg_gris": func(): await lieu("bourg", "gris"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"bourg_jaune": func(): await lieu("bourg", "jaune"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
@@ -2252,6 +2362,7 @@ func captures(args: Array) -> void:
 		"plume": func(): await lieu("jardin", "gris"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(90); _pres(Vector3(0.9, 1.7, 2.6), 1.3); await images(3),
 	}
 	var noms: Array = args.slice(1) if args.size() > 1 else vues.keys()
+	RenderingServer.render_loop_enabled = false
 	for n in noms:
 		monde.cam.fixe = null
 		va(Vector3.ZERO)
@@ -2267,7 +2378,8 @@ func captures(args: Array) -> void:
 		get_tree().paused = true
 		await _photo("%s/%s.png" % [dossier, n])
 		get_tree().paused = false
-		if n == "titre": monde.ui._fermer_titre(); await images(20)
-		if n in ["pause", "boutique"]: monde.ui.fermer_menu()
+		if n.begins_with("titre"): monde.ui._fermer_titre(); await images(20)
+		elif monde.ui.menu.visible: monde.ui.fermer_menu(); await images(20)
+		Jeu.triche["infos"] = false
 		if n == "dialogue": monde.ui.boite.visible = false; h.controle = true
 	print("captures finies")

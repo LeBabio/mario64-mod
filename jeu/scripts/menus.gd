@@ -1,0 +1,594 @@
+class_name Menus
+extends Node
+# Tous les menus : l'écran titre, les trois parties, la pause, le carnet, les réglages, les commandes, et l'atelier (les outils du développeur).
+# Une page est une fonction qui remplit le panneau ; « retour » revient à la page d'avant.
+
+const ENCRE := Color("20182c")
+const ROUGE := Color("a82c1e")
+const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["livre", "Le Livre (en chantier)"], ["maison_boulangerie", "Chez Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
+	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
+# les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
+const GESTES := [
+	["Double saut", "Espace, puis Espace en retombant", "A, puis A en retombant", "Le deuxième saut monte plus haut.", ""],
+	["Attaque au sol", "Maj en l'air", "LB ou LT en l'air", "Appuie sur les boutons, casse les caisses, fait vibrer l'eau de papier.", ""],
+	["Saut arrière", "Maj à l'arrêt, puis Espace", "LB à l'arrêt, puis A", "Tout droit, très haut.", ""],
+	["Plongeon", "clic gauche en courant", "X en courant", "Pour les toiles, et pour les ennemis.", ""],
+	["Saut mural", "Espace contre un mur", "A contre un mur", "De mur en mur, on monte.", ""],
+	["Saut en longueur", "Maj en courant, puis Espace", "LB en courant, puis A", "Le grand saut par-dessus les trous.", "jaune"],
+	["Triple saut", "trois sauts de suite en courant", "trois sauts de suite en courant", "Le troisième touche presque les toits.", "bleu"],
+	["Nager", "Espace : remonter   Maj : plonger", "A : remonter   LB : plonger", "L'eau peinte est de la vraie eau.", "bleu"],
+	["Rebondir, grimper", "peindre en vert un bourgeon, un lierre", "peindre en vert un bourgeon, un lierre", "Ce qui est vert pousse.", "vert"],
+	["Planer", "Espace tenu en l'air", "A tenu en l'air", "Plume t'emporte, surtout au-dessus d'un air chaud.", "rouge"],
+	["Brûler le papier", "peindre en rouge un brasero, un mur de papier", "peindre en rouge un brasero, un mur de papier", "Le rouge est chaud.", "rouge"],
+	["L'étincelle", "l'orange en main, clic droit", "l'orange en main, RT", "Elle vole, et allume de loin.", "orange"],
+	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
+]
+# les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
+const MOMENTS := [
+	["Tout début : la veille", "jardin", [], [], 0],
+	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
+	["Le bourg, sans aucune couleur", "bourg", ["bourg"], [], 0],
+	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
+	["La Galerie est ouverte", "galerie", ["safran_vu", "galerie", "mimosa", "boutique"], [], 4],
+	["Le bleu est revenu", "bourg", ["chapitre1"], ["bleu"], 8],
+	["Chapitre 2 : les Collines", "collines", ["collines"], [], 8],
+	["Le vert est revenu", "bourg", ["roi_vu", "roi", "chapitre2"], ["vert"], 14],
+	["Chapitre 3 : la Mine", "mine", ["mine"], [], 14],
+	["Le rouge est revenu, le Blanc aussi", "bourg", ["soufflets", "blanc_bourg"], ["rouge"], 19],
+	["La Fête Foraine", "fete", ["bourg_sauve", "fete"], [], 20],
+	["Chapitre 4 : les Coulisses", "coulisses", ["chapitre3", "coulisses"], [], 24],
+	["Le violet, et le Rêve", "reve", ["ombre_vue"], ["violet"], 28],
+	["Après le chapitre 4", "bourg", ["reve", "chapitre4"], [], 34],
+]
+
+var ui
+var monde
+var _pile := []                     # les pages ouvertes : [fonction, bouton choisi]
+var _onglet := 0
+var _onglets := 0
+var _page: Callable
+var _choix := 0
+var _boutons: Array[Button] = []
+var _desc: Label
+var _racine: Control                # la boîte où l'on pose les boutons
+var _titre: Control
+var _angle := 0.0
+var _bas := false                   # (le clic qui ferme ne doit pas compter deux fois)
+
+func ouvert() -> bool: return ui.menu.visible
+
+# ------------------------------------------------------------------ les pages
+func ouvre(f: Callable, choix := 0) -> void:
+	if ouvert() and _page.is_valid(): _pile.append([_page, _choix, _onglet])
+	_onglet = 0
+	_va(f, choix)
+
+func _va(f: Callable, choix := 0) -> void:
+	_page = f
+	_choix = choix
+	ui.menu.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _titre: _titre.visible = false
+	refait()
+
+func refait() -> void:                                 # la même page, à jour
+	for c in ui.menu_boutons.get_children():
+		ui.menu_boutons.remove_child(c)
+		c.queue_free()
+	_boutons = []
+	_onglets = 0
+	_racine = ui.menu_boutons
+	_desc = null
+	_page.call()
+	if not _boutons.is_empty(): _boutons[clampi(_choix, 0, _boutons.size() - 1)].grab_focus()
+	ui.menu.reset_size()
+	for i in 2:                                         # (les textes qui passent à la ligne ne connaissent leur hauteur qu'à l'image suivante)
+		await get_tree().process_frame
+		ui.menu.reset_size()
+
+func retour() -> void:
+	Jeu.son("menu", 0.8)
+	if _pile.is_empty(): ferme(); return
+	var p: Array = _pile.pop_back()
+	_onglet = p[2]
+	_va(p[0], p[1])
+
+func ferme() -> void:
+	_pile = []
+	_page = Callable()
+	ui.menu.visible = false
+	Jeu.sauver()
+	if ui._titre_ouvert:                               # retour à l'écran titre
+		get_tree().paused = false
+		_ecran()
+		return
+	get_tree().paused = false
+	if not Jeu.manette: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	monde.heros.controle = false                       # (le bouton qui ferme ne doit pas faire sauter)
+	await get_tree().create_timer(0.12).timeout
+	if not monde.occupe and not ui._titre_ouvert and not monde.histoire.scene: monde.heros.controle = true
+
+func entree(e: InputEvent) -> bool:                    # vrai : on s'en est servi
+	if not ouvert(): return false
+	if e.is_action_pressed("pause") and _pile.is_empty() and not ui._titre_ouvert: Jeu.son("menu", 0.8); ferme(); return true
+	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("pause"): retour(); return true
+	if _onglets > 1:
+		var s := 0
+		if e is InputEventJoypadButton and e.pressed: s = {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}.get(e.button_index, 0)
+		if e is InputEventKey and e.pressed: s = {KEY_PAGEUP: -1, KEY_PAGEDOWN: 1, KEY_Q: -1, KEY_E: 1}.get(e.physical_keycode, 0)
+		if s != 0: _onglet = posmod(_onglet + s, _onglets); _choix = 0; Jeu.son("menu"); refait(); return true
+	return false
+
+# ------------------------------------------------------------------ les briques
+func titre(s: String, sous := "") -> void:
+	var t: Label = ui._etiquette(ui.menu_boutons, 32, ROUGE, 0)
+	t.text = s
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if sous != "": texte(sous, 24)
+
+func texte(s: String, taille := 21, c := ENCRE, ou: Node = null, droite := false) -> Label:
+	var l: Label = ui._etiquette(ou if ou else _racine, taille, c, 0)
+	l.add_theme_font_override("font", preload("res://assets/polices/patrick-hand-latin-400-normal.woff2"))
+	l.text = s
+	if ou == null: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if droite: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return l
+
+func bouton(s: String, f: Callable, desc := "", large := 520.0, taille := 23) -> Button:
+	var b: Button = ui._bouton(s, f, _racine)
+	b.custom_minimum_size = Vector2(large, 44 if taille > 20 else 34)
+	b.add_theme_font_size_override("font_size", taille)
+	var i := _boutons.size()
+	b.focus_entered.connect(func(): _choix = i; if _desc and is_instance_valid(_desc): _desc.text = desc)
+	b.mouse_entered.connect(func(): b.grab_focus())
+	_boutons.append(b)
+	return b
+
+func reglage(nom: String, valeur: String, change: Callable, desc := "") -> void:      # gauche et droite changent la valeur, le bouton passe à la suivante
+	var f := func(s: int): change.call(s); Jeu.son("menu"); refait()
+	var b := bouton("%s   ‹  %s  ›" % [nom, valeur], func(): f.call(1), desc, 620)
+	b.gui_input.connect(func(e: InputEvent):
+		for q in [["ui_left", -1], ["ui_right", 1]]:
+			if e.is_action_pressed(q[0]): b.accept_event(); f.call(q[1]); return)
+
+func description() -> void:                            # une ligne, en bas, qui explique le bouton choisi
+	_desc = texte("", 21, Color("5a4a48"), ui.menu_boutons)
+	_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_desc.custom_minimum_size.y = 30
+
+func onglets(noms: Array) -> void:
+	_onglets = noms.size()
+	var l := HBoxContainer.new()
+	l.alignment = BoxContainer.ALIGNMENT_CENTER
+	l.add_theme_constant_override("separation", 6)
+	ui.menu_boutons.add_child(l)
+	for i in noms.size():
+		var b: Button = ui._bouton(noms[i], func(): _onglet = i; _choix = 0; refait(), l)
+		b.custom_minimum_size = Vector2(130, 36)
+		b.add_theme_font_size_override("font_size", 19)
+		b.focus_mode = Control.FOCUS_NONE
+		if i == _onglet: b.add_theme_stylebox_override("normal", ui._style(ROUGE, ENCRE, 3, 6)); b.add_theme_color_override("font_color", Color("fff3df"))
+	texte(("LB / RB" if Jeu.manette else "Page haut / Page bas, ou la souris") + " : changer de page", 17, Color("7a6a64"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func grille(colonnes: int, h := 12, v := 6) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = colonnes
+	g.add_theme_constant_override("h_separation", h)
+	g.add_theme_constant_override("v_separation", v)
+	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ui.menu_boutons.add_child(g)
+	return g
+
+func confirme(question: String, oui: String, f: Callable, note := "") -> void:
+	ouvre(func():
+		titre(question, note)
+		bouton("Non, on ne touche à rien", retour)
+		bouton(oui, f))
+
+# ------------------------------------------------------------------ l'écran titre
+func ouvre_titre() -> void:
+	ui._titre_ouvert = true
+	monde.heros.controle = false
+	monde.heros.visible = false
+	monde.plume.visible = false
+	ui.tableau.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_ecran()
+
+func _ecran() -> void:
+	if _titre: _titre.queue_free()
+	_boutons = []
+	_titre = Control.new()
+	_titre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_titre)
+	ui.move_child(_titre, ui.menu.get_index())
+	var ombre := TextureRect.new()                       # un voile d'encre à gauche, pour lire
+	var d := GradientTexture2D.new()
+	d.gradient = Gradient.new()
+	d.gradient.set_color(0, Color(0.10, 0.07, 0.16, 0.72)); d.gradient.set_color(1, Color(0.10, 0.07, 0.16, 0.0))
+	ombre.texture = d
+	ombre.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	ombre.offset_right = 760
+	ombre.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_titre.add_child(ombre)
+	# le titre : le mot « Couleurs » n'a que les couleurs déjà retrouvées
+	var l0: Label = ui._etiquette(_titre, 44, Color("fff3df"), 14)
+	l0.text = "Le Monde sans"
+	l0.position = Vector2(76, 38)
+	var x := 70.0
+	var k := [0, 1, 2, 3, 4, 0, 1, 3]
+	var neuf: bool = not Jeu.fait("nuit")
+	for i in 8:
+		var l: Label = ui._etiquette(_titre, 104, Color("cfc8ba"), 24)
+		l.text = "Couleurs"[i]
+		if neuf or Jeu.partie["pigments"].has(Jeu.PIGMENTS[k[i]]): l.add_theme_color_override("font_color", Histoire.TEINTES[Jeu.PIGMENTS[k[i]]].lightened(0.12))
+		l.position = Vector2(x, 86 + 9.0 * sin(i * 1.9))
+		l.rotation = 0.05 * sin(i * 2.7)
+		x += l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 104).x + 1.0
+	var v := VBoxContainer.new()
+	v.position = Vector2(84, 268)
+	v.add_theme_constant_override("separation", 9)
+	_titre.add_child(v)
+	_racine = v
+	var p: Dictionary = Jeu.partie
+	if Jeu.fait("accueil"):
+		var b := bouton("Continuer", continuer, "", 400, 26)
+		b.tooltip_text = resume(p)
+		texte(resume(p), 21, Color("fff3df"), v)
+	bouton("Nouvelle partie", _nouvelle, "", 400, 26)
+	if range(1, 4).any(func(i): return not Jeu.fiche(i).is_empty()): bouton("Mes parties", func(): ouvre(_parties), "", 400, 26)
+	bouton("Réglages", func(): ouvre(_reglages), "", 400, 26)
+	bouton("Commandes", func(): ouvre(_commandes), "", 400, 26)
+	bouton("Atelier (développeur)", func(): ouvre(_atelier), "", 400, 26)
+	bouton("Quitter", func(): Jeu.sauver(); get_tree().quit(), "", 400, 26)
+	_boutons[0].grab_focus()
+
+func _process(dt: float) -> void:                      # derrière le titre, la caméra tourne doucement autour du lieu
+	if not ui._titre_ouvert or Jeu.essais and not Jeu.fait("vue_titre"): return
+	_angle += 0.05 * dt
+	var i: Dictionary = monde.infos
+	var large: bool = monde.nom in ["bourg", "jardin"]
+	var c := Vector3(0, 4.0, 0) if large else Vector3(i["arrivee"][0], i["arrivee"][1] + 2.0, i["arrivee"][2])
+	var r: float = {"bourg": 34.0, "jardin": 26.0}.get(monde.nom, 9.0)
+	var o := c + Vector3(sin(_angle) * r, 13.0 if large else 3.0, cos(_angle) * r)
+	var t: Dictionary = monde.heros.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c, o, 1))
+	if not t.is_empty() and not large: o = c.lerp(t.position, 0.9)
+	monde.cam.fixe = Transform3D(Basis.looking_at(c - o).rotated(Vector3.UP, 0.22), o)
+
+func resume(p: Dictionary) -> String:
+	var n := 0
+	for q in p["eclats"]: n += p["eclats"][q].size()
+	var t := int(p.get("temps", 0.0)) / 60
+	var lieu: String = p["lieu"]
+	for q in LIEUX: if q[0] == lieu: lieu = q[1]
+	return "%s   -   %d éclat%s   -   %s" % [lieu, n, "s" if n > 1 else "", "%d h %02d" % [t / 60, t % 60] if t >= 60 else "%d min" % t]
+
+func continuer() -> void:
+	ui.menu.visible = false
+	_pile = []
+	_page = Callable()
+	get_tree().paused = false
+	ui._titre_ouvert = false
+	if _titre: _titre.queue_free(); _titre = null
+	ui.tableau.visible = true
+	monde.heros.visible = true
+	monde.cam.fixe = null
+	Jeu.son("miroir")
+	if not Jeu.manette: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	monde.plume.visible = Jeu.fait("plume")
+	await get_tree().create_timer(0.15).timeout
+	if Jeu.essais: monde.heros.controle = true; return
+	if Jeu.fait("nuit") and not Jeu.fait("plume"):          # (partie quittée en pleine scène)
+		Jeu.faire("plume")
+		monde.plume.visible = true
+	if not Jeu.fait("accueil"): await monde.histoire.ouverture()
+	elif monde.nom == "bourg" and not Jeu.fait("bourg") and Jeu.fait("nuit"): await monde.histoire.arrivee_bourg()
+	monde.heros.controle = true
+
+func _charge(i: int) -> void:                          # changer de partie
+	Jeu.ouvrir(i)
+	monde.charger(Jeu.partie["lieu"])
+	Jeu.couleurs()
+	monde.heros.remplir()
+	monde.heros.modele.habille()
+	continuer()
+
+func _nouvelle() -> void:
+	for i in [1, 2, 3]:
+		if Jeu.fiche(i).is_empty(): Jeu.partie_n = i; Jeu.effacer(); _charge(i); return
+	ouvre(func():
+		titre("Les trois parties sont prises", "Laquelle recommencer à zéro ?")
+		bouton("Aucune : retour", retour)
+		for i in [1, 2, 3]: bouton("Partie %d   -   %s" % [i, resume(Jeu.fiche(i))], func(): confirme("Effacer la partie %d ?" % i, "Oui, tout recommencer", func(): Jeu.partie_n = i; Jeu.effacer(); _charge(i)), "", 760, 21))
+
+func _parties() -> void:
+	titre("Mes parties")
+	for i in [1, 2, 3]:
+		var f: Dictionary = Jeu.fiche(i)
+		if f.is_empty(): bouton("Partie %d   -   vide" % i, func(): Jeu.partie_n = i; Jeu.effacer(); _charge(i), "Commencer une partie ici", 760, 21)
+		else: bouton("Partie %d   -   %s" % [i, resume(f)], func(): _charge(i), "Reprendre cette partie", 760, 21)
+	for i in [1, 2, 3]:
+		if not Jeu.fiche(i).is_empty(): bouton("Effacer la partie %d" % i, func(): confirme("Effacer la partie %d ?" % i, "Oui, l'effacer pour toujours", func():
+			Jeu.supprimer(i)
+			if Jeu.partie_n == i: monde.charger("jardin"); Jeu.couleurs()
+			retour()), "Elle ne pourra pas revenir", 420, 18)
+	bouton("Retour", retour, "", 420, 21)
+	description()
+
+# ------------------------------------------------------------------ la pause
+func pause() -> void:
+	_pile = []
+	_onglet = 0
+	_va(_pause)
+
+func _pause() -> void:
+	titre("Pause  -  %s" % monde.infos["titre"], monde.histoire.objectif())
+	bouton("Reprendre", ferme)
+	bouton("Le carnet", func(): ouvre(_carnet), "Les éclats, les croquis, les gestes appris, et ce qu'on t'a demandé")
+	bouton("Réglages", func(): ouvre(_reglages), "La caméra, l'image, le son")
+	bouton("Commandes", func(): ouvre(_commandes), "Toutes les touches")
+	var ici: bool = monde.nom in ["jardin", "bourg"]
+	bouton("Recommencer ce lieu" if ici else "Retourner au bourg", func(): ferme(); monde.aller(monde.nom if ici else "bourg"), "Rien de ce que tu as trouvé ne se perd")
+	bouton("Atelier (développeur)", func(): ouvre(_atelier), "Se déplacer partout, tout débloquer, voir les collisions")
+	bouton("Écran titre", au_titre, "La partie est enregistrée")
+	bouton("Quitter le jeu", func(): Jeu.sauver(); get_tree().quit(), "La partie est enregistrée")
+	description()
+
+func au_titre() -> void:
+	Jeu.sauver()
+	_pile = []
+	_page = Callable()
+	ui.menu.visible = false
+	get_tree().paused = false
+	ouvre_titre()
+
+# ------------------------------------------------------------------ le carnet
+func _carnet() -> void:
+	titre("Le carnet d'Ocre")
+	onglets(["Éclats", "Croquis", "Gestes", "Promesses"])
+	match _onglet:
+		0: _c_eclats()
+		1: _c_croquis()
+		2: _c_gestes()
+		3: _c_promesses()
+	bouton("Retour", retour, "", 300, 21)
+
+static var _noms := {}
+static func eclats_de(n: String) -> Array:             # [[numéro, nom]] : lus une fois dans le fichier du lieu
+	if not _noms.has(n):
+		var d := {}
+		for o in JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))["objets"]: if o["genre"] == "eclat": d[int(o["id"])] = o.get("nom", "?")
+		var l := d.keys()
+		l.sort()
+		_noms[n] = l.map(func(i): return [i, d[i]])
+	return _noms[n]
+
+func _c_eclats() -> void:
+	texte("%d éclats sur %d" % [Jeu.total_eclats(), Histoire.TOTAL], 24, ROUGE)
+	var g := grille(2, 34, 5)
+	for q in LIEUX:
+		if q[0] in ["clocher", "galerie", "livre"] or q[0].begins_with("maison"): continue
+		var vu: bool = Jeu.fait("ici_" + q[0]) or Jeu.nombre("eclats", q[0]) > 0
+		var b := VBoxContainer.new()
+		b.add_theme_constant_override("separation", 0)
+		b.custom_minimum_size.x = 500
+		g.add_child(b)
+		var l := eclats_de(q[0])
+		texte("%s   %d / %d" % [q[1], Jeu.nombre("eclats", q[0]), l.size()] if vu else "Un lieu inconnu", 21, ROUGE if vu else Color("a89c92"), b)
+		if not vu: continue
+		var s := []
+		for e in l: s.append(e[1] if Jeu.a("eclats", q[0], e[0]) else "? ? ?")
+		var t := texte(", ".join(s), 17, ENCRE, b)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = 500
+
+func _c_croquis() -> void:
+	texte("Les croquis perdus de Garance : %d sur %d.  Tous les quatre, les pots grandissent." % [ObjetsB.croquis_trouves(), ObjetsB.CROQUIS.size()], 21)
+	var g := grille(6, 14, 6)
+	for i in ObjetsB.CROQUIS.size():
+		var b := VBoxContainer.new()
+		b.add_theme_constant_override("separation", 0)
+		g.add_child(b)
+		var p := TextureRect.new()
+		p.texture = load("res://assets/croquis/c_%d.png" % i)
+		p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		p.custom_minimum_size = Vector2(150, 168)
+		var a: bool = ObjetsB.a_croquis(i)
+		if not a: p.modulate = Color(0.25, 0.2, 0.3, 0.16)
+		b.add_child(p)
+		var t := texte(ObjetsB.CROQUIS[i][0] if a else "? ? ?", 16, ENCRE, b)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size = Vector2(150, 40)
+
+static func a_geste(g: Array) -> bool: return g[4] == "" or Jeu.couleurs_a_soi().has(g[4])
+func _c_gestes() -> void:
+	var g := grille(3, 24, 3)
+	for q in GESTES:
+		var a := a_geste(q)
+		texte(q[0] if a else "? ? ?", 20, ROUGE if a else Color("a89c92"), g)
+		texte((q[2] if Jeu.manette else q[1]) if a else "Il manque %s" % ("l'orange" if q[4] == "orange" else "le " + q[4]), 18, ENCRE if a else Color("a89c92"), g)
+		texte(q[3] if a else "", 18, Color("5a4a48"), g)
+
+func _c_promesses() -> void:
+	var n := 0
+	var g := grille(1, 0, 10)
+	for q in Habitants.QUETES:
+		if not Jeu.fait("vu_" + q): continue
+		n += 1
+		var fini: bool = Jeu.fait("q_" + q)
+		var d: Dictionary = Habitants.QUETES[q]
+		texte("%s  -  %s : %d / %d%s" % [Histoire.NOMS[q], d["quoi"], Habitants.trouves(q), d["nb"], "   (promesse tenue)" if fini else ("   (à lui rapporter)" if Habitants.trouves(q) >= int(d["nb"]) else "")], 21, Color("4f7f3a") if fini else ROUGE, g)
+		if not fini:
+			var t := texte(d["debut"][1], 18, ENCRE, g)
+			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			t.custom_minimum_size.x = 900
+	if Jeu.partie["etapes"].has("ici_bourg") and not Jeu.fait("miel") and Jeu.pigment("jaune") and Jeu.fait("nuit"): n += 1; texte("Miel  -  les amis cachés : %d / 5" % monde.histoire.enfants(), 21, ROUGE, g)
+	if n == 0: texte("Personne ne t'a encore rien demandé. Quand leur couleur revient, les habitants se réveillent, et ils ont tous perdu quelque chose.", 21)
+
+# ------------------------------------------------------------------ les réglages
+const FINESSES := [0.5, 0.65, 0.8, 1.0]
+const CADENCES := [30, 60, 120, 0]
+func _reglages() -> void:
+	var r: Dictionary = Jeu.reglages
+	var pc := func(x) -> String: return "%d %%" % roundi(float(x) * 100)
+	var tourne := func(cle: String, l: Array, s: int): var i := 0; for k in l.size(): if is_equal_approx(float(l[k]), float(r.get(cle, l[-1]))): i = k
+	titre("Réglages")
+	reglage("Vitesse de la caméra", pc.call(r["sensibilite"]), func(s): r["sensibilite"] = clampf(r["sensibilite"] + 0.1 * s, 0.3, 2.5), "Au stick droit et à la souris")
+	reglage("Caméra qui suit", ["non", "un peu", "normal", "beaucoup"][clampi(roundi(float(r["suivi"]) * 2.0), 0, 3)], func(s): r["suivi"] = posmod(roundi(float(r["suivi"]) * 2.0) + s, 4) / 2.0, "Elle se replace derrière Ocre quand tu ne touches pas au stick droit")
+	reglage("Caméra haut / bas", "inversée" if r["inverse_y"] else "normale", func(_s): r["inverse_y"] = not r["inverse_y"])
+	reglage("Musique", pc.call(r["musique"]), func(s): r["musique"] = clampf(r["musique"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
+	reglage("Bruitages", pc.call(r["sons"]), func(s): r["sons"] = clampf(r["sons"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
+	reglage("Plein écran", "oui" if r["plein"] else "non", func(_s): r["plein"] = not r["plein"]; Jeu.regler_image())
+	reglage("Dessin", "complet" if r["dessin"] > 0.5 else "léger", func(_s): r["dessin"] = 0.0 if r["dessin"] > 0.5 else 1.0; monde.dessin(), "Léger : sans ombres ni petite herbe, si le jeu rame")
+	reglage("Finesse de l'image", pc.call(r["finesse"]), func(s): r["finesse"] = FINESSES[posmod(_rang(FINESSES, r["finesse"]) + s, 4)]; Jeu.regler_image(), "Plus bas : plus rapide, un peu plus flou")
+	reglage("Images par seconde", "sans limite" if int(r["cadence"]) == 0 else str(int(r["cadence"])), func(s): r["cadence"] = CADENCES[posmod(_rang(CADENCES, r["cadence"]) + s, 4)]; Jeu.regler_image())
+	bouton("Retour", retour, "", 300)
+	description()
+
+func _rang(l: Array, x) -> int:
+	for i in l.size(): if is_equal_approx(float(l[i]), float(x)): return i
+	return l.size() - 1
+
+func _commandes() -> void:
+	titre("Commandes")
+	var g := grille(3, 40, 4)
+	for t in ["", "Manette", "Clavier et souris"]: texte(t, 21, ROUGE, g)
+	for q in [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder", "stick droit", "souris"], ["Sauter", "A", "Espace"], ["Coup de pinceau (en courant : plongeon)", "X ou B", "clic gauche ou J"],
+			["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
+			["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]:
+		texte(q[0], 20, ENCRE, g); texte(q[1], 20, Color("5a4a48"), g); texte(q[2], 20, Color("5a4a48"), g)
+	bouton("Retour", retour, "", 300)
+
+# ------------------------------------------------------------------ l'atelier : tout ce qu'il faut pour essayer le jeu
+func _petit(g: Control, s: String, f: Callable, desc := "", large := 330.0) -> void:
+	_racine = g
+	bouton(s, f, desc, large, 18)
+	_racine = ui.menu_boutons
+
+func _atelier() -> void:
+	titre("Atelier du développeur")
+	onglets(["Lieux", "Histoire", "Donner", "Pouvoirs", "Aller voir"])
+	var t: Dictionary = Jeu.triche
+	var oui := func(k: String) -> String: return "oui" if t[k] else "non"
+	var bascule := func(k: String): t[k] = not t[k]; refait()
+	var g := grille(3, 10, 6)
+	match _onglet:
+		0:
+			for q in LIEUX: _petit(g, q[1], func(): _pars(q[0]), "Y aller tout de suite, avec la partie en cours")
+		1:
+			for i in MOMENTS.size(): _petit(g, MOMENTS[i][0], func(): moment(i), "Remplace la partie en cours par ce moment de l'histoire", 350)
+		2:
+			for k in Jeu.PIGMENTS:
+				_petit(g, "%s le %s" % ["Rendre" if Jeu.partie["pigments"].has(k) else "Donner", k], func():
+					if not Jeu.fait("nuit"): for e in MOMENTS[1][2]: Jeu.partie["etapes"][e] = 1
+					if Jeu.partie["pigments"].has(k): Jeu.partie["pigments"].erase(k)
+					else: Jeu.partie["pigments"].append(k)
+					_rafraichis(), "La couleur revient ou repart, avec ses pouvoirs")
+			_petit(g, "Vie et pots pleins", func(): monde.heros.remplir(); monde.heros.remplir_pots(); Jeu.compte_change.emit())
+			_petit(g, "100 gouttes dans le bocal", func(): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 100; Jeu.compte_change.emit(); Jeu.son("goutte"))
+			_petit(g, "Tous les éclats de ce lieu", func():
+				if FileAccess.file_exists("res://assets/niveaux/%s.json" % monde.nom): for e in eclats_de(monde.nom): Jeu.noter("eclats", monde.nom, e[0])
+				_rafraichis())
+			_petit(g, "5 éclats de plus", func(): donne_eclats(Jeu.total_eclats() + 5); _rafraichis(), "Pour lever les voiles de la Galerie")
+			_petit(g, "Tous les croquis", func(): for i in ObjetsB.CROQUIS.size(): if not ObjetsB.a_croquis(i): Jeu.partie["croquis"].append(i))
+			_petit(g, "Enlever les éclats de ce lieu", func(): Jeu.partie["eclats"].erase(monde.nom); _rafraichis(), "Pour les reprendre")
+			_petit(g, "Finir les quêtes trouvées", func(): for q in Habitants.QUETES: for i in int(Habitants.QUETES[q]["nb"]): Jeu.faire("t_%s_%d" % [q, i]), "Il ne reste qu'à parler à chacun")
+		3:
+			_petit(g, "Voler partout : %s" % oui.call("vol"), func(): bascule.call("vol"), "Stick : avancer, A : monter, LB : descendre. Rien ne t'arrête.   (F3)")
+			_petit(g, "Rien ne fait mal : %s" % oui.call("intouchable"), func(): bascule.call("intouchable"))
+			_petit(g, "Peinture sans fin : %s" % oui.call("peinture"), func(): bascule.call("peinture"))
+			_petit(g, "Sauter en l'air : %s" % oui.call("sauts"), func(): bascule.call("sauts"), "Autant de fois qu'on veut")
+			_petit(g, "Vitesse du jeu : %d %%" % roundi(Engine.time_scale * 100), func(): Engine.time_scale = {0.25: 0.5, 0.5: 1.0, 1.0: 2.0, 2.0: 0.25}.get(Engine.time_scale, 1.0); refait(), "25, 50, 100 ou 200 %")
+			_petit(g, "Infos à l'écran : %s" % oui.call("infos"), func(): bascule.call("infos"), "La position, la vitesse, l'état, les images par seconde.   (F5)")
+			_petit(g, "Voir les collisions : %s" % oui.call("collisions"), func():
+				bascule.call("collisions")
+				get_tree().debug_collisions_hint = t["collisions"]
+				_rafraichis(), "Recharge le lieu et dessine ce qui est solide")
+			_petit(g, "Ennemis : %s" % ("partis" if t["paix"] else "là"), func(): bascule.call("paix"); _rafraichis())
+			_petit(g, "Recharger ce lieu", _rafraichis, "Tout revient à sa place")
+		4:
+			texte("Chaque appui emmène à la suivante   (F4 : le prochain éclat)", 19, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ui.menu_boutons.move_child(ui.menu_boutons.get_child(-1), g.get_index())
+			for q in [["Éclat suivant", "eclats"], ["Croquis suivant", "croquis"], ["Objet perdu suivant", "trouvailles"], ["Habitant suivant", "pantins"], ["Chose à peindre suivante", "peignables"], ["Goutte vermillon suivante", "vermillons"], ["Ennemi suivant", "ennemis"]]:
+				_petit(g, q[0], func(): ferme(); suivant(q[1]))
+			_petit(g, "Le début du lieu", func(): ferme(); monde.heros.placer(Vector3(monde.infos["arrivee"][0], monde.infos["arrivee"][1] + 0.3, monde.infos["arrivee"][2]), 0.0))
+	bouton("Retour", retour, "", 300, 21)
+	description()
+
+func _rafraichis() -> void:                           # le lieu se recharge sans bouger Ocre
+	var p: Vector3 = monde.heros.global_position
+	var c: float = monde.heros.cap
+	monde.charger(monde.nom)
+	Jeu.couleurs()
+	monde.heros.placer(p + Vector3.UP * 0.1, c)
+	if ui._titre_ouvert: monde.heros.visible = false; monde.plume.visible = false
+	Jeu.compte_change.emit()
+	Jeu.son("miroir", 1.3)
+	if ouvert(): refait()
+
+func _pars(n: String) -> void:
+	if not Jeu.fait("accueil"): moment(1, n); return
+	Jeu.partie["etapes"]["ici_" + n] = 1
+	monde.charger(n)
+	Jeu.couleurs()
+	continuer()
+
+static func donne_eclats(n: int) -> void:             # des éclats, dans l'ordre des lieux, jusqu'à n
+	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve"]:
+		for e in eclats_de(q):
+			if Jeu.total_eclats() >= n: return
+			if e[1] in ["Les huit gouttes vermillon", "Les huit gouttes du livre"]: continue
+			if not Jeu.a("eclats", q, e[0]):
+				if not Jeu.partie["eclats"].has(q): Jeu.partie["eclats"][q] = []
+				Jeu.partie["eclats"][q].append(e[0])
+
+func moment(i: int, ou := "") -> void:                # un moment de l'histoire : tout ce qui vient avant est fait
+	var temps = Jeu.partie.get("temps", 0.0)
+	Jeu.effacer()
+	Jeu.partie["temps"] = temps
+	for k in i + 1:
+		for e in MOMENTS[k][2]: Jeu.partie["etapes"][e] = 1
+		for c in MOMENTS[k][3]: if not Jeu.partie["pigments"].has(c): Jeu.partie["pigments"].append(c)
+	if i >= 5: for m in 3: Jeu.noter("miroirs", "vallee", m)
+	donne_eclats(MOMENTS[i][4])
+	monde.heros.remplir()
+	monde.heros.remplir_pots()
+	monde.charger(ou if ou != "" else MOMENTS[i][1])
+	Jeu.couleurs()
+	Jeu.sauver()
+	continuer()
+
+var _suivants := {}
+func suivant(groupe: String) -> void:
+	var l := get_tree().get_nodes_in_group(groupe).filter(func(x): return is_instance_valid(x) and x is Node3D and x.is_inside_tree() and x.is_visible_in_tree())
+	if l.is_empty(): Jeu.message.emit("Il n'y en a plus ici", 1.5); return
+	var i: int = _suivants.get(groupe, -1) + 1
+	_suivants[groupe] = i
+	var x: Node3D = l[i % l.size()]
+	var d := Vector3(0, 0.6, 2.2)
+	if monde.heros.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(x.global_position, x.global_position + d, 1)): d = Vector3(0, 0.8, 0.0) if groupe != "pantins" else Vector3(0, 2.4, 0)
+	monde.heros.placer(x.global_position + d, PI)
+	monde.cam.derriere()
+	Jeu.message.emit("%s   (%d / %d)" % [str(x.get("titre") if x.get("titre") else (x.get("qui") if x.get("qui") else groupe)), i % l.size() + 1, l.size()], 2.0)
+
+func raccourci(e: InputEvent) -> bool:                # F1 : le carnet ; F2 : l'atelier ; F3 : voler ; F4 : le prochain éclat ; F5 : les infos
+	if e.is_action_pressed("aide") and not ui._titre_ouvert:
+		if ouvert(): ferme()
+		elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible: _pile = []; _onglet = 0; _va(_carnet)
+		return true
+	if not (e is InputEventKey and e.pressed) or ui._titre_ouvert: return false
+	match e.physical_keycode:
+		KEY_F2:
+			if ouvert(): ferme()
+			elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible: _pile = []; _onglet = 0; _va(_atelier)
+		KEY_F3: Jeu.triche["vol"] = not Jeu.triche["vol"]; Jeu.message.emit("Vol libre : %s" % ("oui" if Jeu.triche["vol"] else "non"), 1.2)
+		KEY_F4: if not ouvert(): suivant("eclats")
+		KEY_F5: Jeu.triche["infos"] = not Jeu.triche["infos"]
+		_: return false
+	return true

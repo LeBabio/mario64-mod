@@ -58,7 +58,7 @@ class Goutte extends Node3D:
 			for k in TEINTES:
 				mats[k] = Formes.matiere(TEINTES[k], 0.24)
 				mats[k].set_shader_parameter("vivant", 1.0)
-		if rare: teinte = "vermillon"
+		if rare: teinte = "vermillon"; add_to_group("vermillons")
 		else: add_to_group("gouttes")
 		m = Formes.pose(self, forme, mats[teinte], Vector3.ZERO, Vector3.ONE * (1.45 if rare else 1.0))
 		m.visibility_range_end = 75.0
@@ -195,6 +195,7 @@ class Tache extends CharacterBody3D:
 	func _ready() -> void:
 		add_to_group("frappable")
 		add_to_group("taches")
+		add_to_group("ennemis")
 		collision_layer = 0
 		collision_mask = 1
 		floor_max_angle = deg_to_rad(50)
@@ -330,6 +331,7 @@ class Gomme extends CharacterBody3D:
 	func _ready() -> void:
 		add_to_group("frappable")
 		add_to_group("gommes")
+		add_to_group("ennemis")
 		collision_layer = 0
 		collision_mask = 1
 		floor_max_angle = deg_to_rad(50)

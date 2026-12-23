@@ -269,6 +269,7 @@ func _physics_process(dt: float) -> void:
 	_mur_t = maxf(0.0, _mur_t - dt)
 	_raide = maxf(0.0, _raide - dt)
 	_passe = maxf(0.0, _passe - dt)
+	if Jeu.triche["vol"] and controle: _vole_libre(dt); return
 	collision_mask = 17 if etat == E.OMBRE or _passe > 0.0 else 25
 	var dir := _voulu()
 	if cam and cam.premiere and controle and etat == E.SOL and (v < 0.6 or _appui("coup")): cap = wrapf(cam.lacet + PI, -PI, PI)      # il se tourne vers ce qu'on regarde
@@ -306,6 +307,15 @@ func _physics_process(dt: float) -> void:
 	if niveau and global_position.y < niveau.fond: _tombe_dans_le_vide()
 	rotation.y = cap
 	modele.anime(self, dt)
+
+func _vole_libre(dt: float) -> void:                      # (l'atelier : rien ne l'arrête)
+	var d := _voulu() * (22.0 if _tenu("coup") else 11.0)
+	d.y = 9.0 * (float(_tenu("saut")) - float(_tenu("bas")))
+	if d.length() > 0.5 and Vector2(d.x, d.z).length() > 0.5: cap = lerp_angle(cap, atan2(d.x, d.z), 1.0 - exp(-10.0 * dt))
+	global_position += d * dt
+	velocity = d; v = 0.0; vy = 0.0; vh = Vector3.ZERO
+	haut_max = global_position.y
+	_va(E.AIR); figure = "tombe"
 
 func _avance(vel: Vector3) -> void:
 	velocity = vel
@@ -515,6 +525,7 @@ func _air(dt: float, dir: Vector3) -> void:
 		_saute(SAUT_1 + v * BONUS_COURSE, vh, "saut", true)
 		Jeu.son("saut")
 		return
+	if _tampon > 0.0 and Jeu.triche["sauts"] and t > 0.12: _saute(SAUT_1, vh, "double", true); Jeu.son("saut2"); return
 	var long := figure == "long"
 	# contrôle : on pousse la vitesse vers la direction voulue
 	var maxi := maxf(V_MAX, vh.length())
@@ -863,7 +874,7 @@ func rebond() -> void:                                    # sur la tête d'un en
 	rang = 0
 
 func blesser(depuis: Vector3, force := 1) -> bool:
-	if invincible > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
+	if Jeu.triche["intouchable"] or invincible > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
 	vie = maxi(0, vie - force)
 	Jeu.compte_change.emit()
 	Jeu.son("mal")
@@ -889,6 +900,7 @@ func _blesse(dt: float) -> void:
 
 func _tombe_dans_le_vide() -> void:
 	if niveau.occupe: return
+	if Jeu.triche["intouchable"]: placer(_sur + Vector3.UP * 0.6, cap); return
 	vie = maxi(0, vie - 1)
 	Jeu.compte_change.emit()
 	Jeu.son("mal", 0.8)

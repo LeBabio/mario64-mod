@@ -146,6 +146,7 @@ func charger(n: String, par := "") -> void:
 	_depuis = nom if nom != n or par == "" else _depuis
 	nom = n
 	infos = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
+	if Jeu.fait("nuit"): Jeu.partie["etapes"]["ici_" + n] = 1
 	fond = infos["fond"]
 	eaux = infos["eaux"]
 	papier = []
@@ -304,6 +305,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 
 func _poser(o: Dictionary) -> Node3D:
 	if o["genre"] in ["tache", "gomme"] and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
+	if Jeu.triche["paix"] and o["genre"] in ["tache", "gomme"]: return null
 	if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): return null
 	var x: Node3D = Objets.creer(o, self)
 	if x:

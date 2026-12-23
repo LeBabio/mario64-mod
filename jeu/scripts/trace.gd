@@ -9,6 +9,7 @@ const TEINTES := {"ocre": Color(0.5, 0.5, 0.5), "jaune": Color("ffc928"), "bleu"
 const MURS := {"jaune": Color("ffd766"), "bleu": Color("86c4f2"), "vert": Color("a4da8c"), "rouge": Color("f78c78"), "violet": Color("c3a4f0"), "orange": Color("f9b178")}
 
 static var _gardees := {}             # la peinture des lieux déjà visités ; elle est aussi écrite sur le disque, avec la partie
+static var courante: Trace
 var _nom := ""
 var _a_ecrire := false
 var _t_ecrire := 0.0
@@ -24,6 +25,7 @@ var _touches := {}
 var _attente := 0.0
 
 func ouvrir(nom: String, c: Rect2) -> void:
+	courante = self
 	ecrire()
 	_nom = nom
 	cadre = c
@@ -44,7 +46,8 @@ func ouvrir(nom: String, c: Rect2) -> void:
 	Jeu._g("carte_cadre", Vector4(c.position.x, c.position.y, c.end.x, c.end.y))
 
 # --- sur le disque : l'image, les hauteurs et la grille, bien serrées
-static func _fichier(nom: String) -> String: return "user://peinture_%s.dat" % nom
+static func _fichier(nom: String) -> String:
+	return "user://peinture_%s.dat" % nom if Jeu.partie_n == 1 else "user://peinture%d_%s.dat" % [Jeu.partie_n, nom]      # (la partie 1 garde les anciens noms)
 func ecrire() -> void:
 	if not _a_ecrire or Jeu.essais or _nom == "": return
 	_a_ecrire = false
@@ -59,9 +62,16 @@ func _lire(nom: String) -> void:
 	for i in 3: l.append(f.get_buffer(f.get_32()))
 	if l[0].size() == T * T * 4 and l[1].size() == T * T and l[2].size() == G * G * 2:
 		_gardees[nom] = [Image.create_from_data(T, T, false, Image.FORMAT_RGBA8, l[0]), Image.create_from_data(T, T, false, Image.FORMAT_R8, l[1]), l[2]]
-static func oublier() -> void:                         # une nouvelle partie : toute la peinture s'en va
+static func oublier(i: int) -> void:                   # une partie effacée : toute sa peinture s'en va
+	if Jeu.essais: _gardees = {}; return
+	if i == Jeu.partie_n:
+		_gardees = {}
+		if is_instance_valid(courante): courante._a_ecrire = false
+	var debut := "peinture_" if i == 1 else "peinture%d_" % i
+	for n in DirAccess.get_files_at("user://"): if n.begins_with(debut) and n.ends_with(".dat"): DirAccess.remove_absolute("user://" + n)
+static func fermer() -> void:                          # on change de partie : on range la peinture de celle-ci
+	if is_instance_valid(courante): courante.ecrire(); courante._nom = ""
 	_gardees = {}
-	for n in DirAccess.get_files_at("user://"): if n.begins_with("peinture_"): DirAccess.remove_absolute("user://" + n)
 func _notification(q: int) -> void:
 	if q == NOTIFICATION_WM_CLOSE_REQUEST or q == NOTIFICATION_EXIT_TREE: ecrire()
 

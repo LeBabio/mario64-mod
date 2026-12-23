@@ -31,6 +31,8 @@ var _verbe := "parler"
 var _t_invite := 0
 var _bat := 0.0
 var _titre_ouvert := false
+var menus: Menus
+var infos: Label                  # (l'atelier : la position, l'état, la cadence)
 
 func _style(fond: Color, bord := ENCRE, ep := 4, marge := 22) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -53,6 +55,10 @@ func _etiquette(parent: Node, taille: int, c := PAPIER, contour := 10) -> Label:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	menus = Menus.new()
+	menus.ui = self
+	menus.monde = monde
+	add_child(menus)
 	for i in 2:                                   # les bandes des scènes
 		var b := ColorRect.new()
 		b.color = ENCRE
@@ -87,6 +93,8 @@ func _ready() -> void:
 	bandeau2.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bandeau2.offset_top = -128
 	bandeau2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	infos = _etiquette(self, 18, Color("d8ffd0"), 8)
+	infos.position = Vector2(20, 560)
 	# les dialogues
 	boite = PanelContainer.new()
 	boite.add_theme_stylebox_override("panel", _style(PAPIER))
@@ -448,6 +456,11 @@ func _process(dt: float) -> void:
 		var p: Vector3 = monde.cam.oeil.global_position
 		eau.visible = monde.eau_a(p) > p.y
 	tableau.queue_redraw()
+	infos.visible = Jeu.triche["infos"]
+	if infos.visible:
+		var h = monde.heros
+		infos.text = "%s   %.1f  %.1f  %.1f\nvitesse %.1f   haut %.1f   %s %s   cap %d°\n%d images/s   %d objets dessinés" % [monde.nom, h.global_position.x, h.global_position.y, h.global_position.z, Vector2(h.velocity.x, h.velocity.z).length(), h.velocity.y,
+			Heros.E.keys()[h.etat], h.figure, roundi(rad_to_deg(h.cap)), Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 	if boite.visible:
 		if Jeu.vite and Jeu.passe_dialogues: _lettres = 9999.0
 		_lettres += dt * 48.0
@@ -462,11 +475,8 @@ func _process(dt: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	if e.is_echo(): return
-	if _titre_ouvert:
-		if (e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton) and e.is_pressed():
-			get_viewport().set_input_as_handled()
-			_fermer_titre()
-		return
+	if menus.raccourci(e) or menus.entree(e): get_viewport().set_input_as_handled(); return
+	if _titre_ouvert: return
 	if feuille.visible and (e.is_action_pressed("saut") or e.is_action_pressed("parler") or e.is_action_pressed("coup")): _passe = true
 	if boite.visible and not _choisit:
 		if e.is_action_pressed("saut") or e.is_action_pressed("parler") or e.is_action_pressed("coup"):
@@ -475,8 +485,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("pause") and not monde.occupe and not monde.histoire.scene:
 		get_viewport().set_input_as_handled()
-		if menu.visible: fermer_menu()
-		else: ouvrir_menu()
+		ouvrir_menu()
 	elif e is InputEventMouseButton and e.pressed and not menu.visible and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -497,69 +506,20 @@ func _bouton(s: String, f: Callable, ou: Node = null) -> Button:
 	(ou if ou else menu_boutons).add_child(b)
 	return b
 
-func ouvrir_menu() -> void:
-	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	menu.visible = true
-	_remplir(0)
+func ouvrir_menu() -> void: menus.pause()
 
-func fermer_menu() -> void:
-	menu.visible = false
-	get_tree().paused = false
-	Jeu.sauver()
-	if not Jeu.manette: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	monde.heros.controle = false                    # (le bouton qui ferme ne doit pas faire sauter)
-	await get_tree().create_timer(0.12).timeout
-	if not monde.occupe: monde.heros.controle = true
-
-func _remplir(ou: int) -> void:
-	for c in menu_boutons.get_children():
-		menu_boutons.remove_child(c)
-		c.queue_free()
-	var r: Dictionary = Jeu.reglages
-	var t := _etiquette(menu_boutons, 32, Color("a82c1e"), 0)
-	t.text = "Pause  -  %s" % monde.infos["titre"]
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var o := _etiquette(menu_boutons, 26, ENCRE, 0)
-	o.add_theme_font_override("font", preload("res://assets/polices/patrick-hand-latin-400-normal.woff2"))
-	o.text = monde.histoire.objectif()
-	o.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var b := [
-		_bouton("Reprendre", fermer_menu),
-		_bouton("Vitesse de la caméra : %d %%" % roundi(r["sensibilite"] * 100), func(): r["sensibilite"] = 0.5 if r["sensibilite"] >= 2.0 else r["sensibilite"] + 0.25; _remplir(1)),
-		_bouton("Caméra haut / bas : %s" % ("inversée" if r["inverse_y"] else "normale"), func(): r["inverse_y"] = not r["inverse_y"]; _remplir(2)),
-		_bouton("Musique : %d %%" % roundi(r["musique"] * 100), func(): r["musique"] = 0.0 if r["musique"] > 0.95 else minf(1.0, r["musique"] + 0.1); Jeu.regler_musique(); _remplir(3)),
-		_bouton("Plein écran : %s" % ("oui" if get_window().mode == Window.MODE_FULLSCREEN else "non"), func():
-			get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
-			_remplir(4)),
-		_bouton("Dessin : %s" % ("complet" if r["dessin"] > 0.5 else "léger (si le jeu rame)"), func(): r["dessin"] = 0.0 if r["dessin"] > 0.5 else 1.0; monde.dessin(); _remplir(5)),
-		_bouton("Recommencer ce lieu" if monde.nom in ["jardin", "bourg"] else "Retourner au bourg", func(): fermer_menu(); monde.aller(monde.nom if monde.nom in ["jardin", "bourg"] else "bourg")),
-		_bouton("Effacer la partie", func(): _confirmer()),
-		_bouton("Quitter le jeu", func(): Jeu.sauver(); get_tree().quit()),
-	]
-	b[ou].grab_focus()
-	var a := _etiquette(menu_boutons, 17, Color("5a4a48"), 0)
-	a.text = _aide()
-	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+func fermer_menu() -> void: await menus.ferme()
 
 # --- la boutique de Mimosa : ce que contient le bocal sert ici, et à rien d'autre
 const ETAL := [["palette", "Un point de vie de plus", 40, 2], ["pot", "Des pots plus grands", 45, 2], ["brosse", "Une brosse large : la traînée double", 50, 1],
 	["beret:2f5fb8", "Béret de minuit", 15, 1], ["beret:4f8f3a", "Béret des bois", 15, 1], ["beret:3a3540", "Béret d'encre", 15, 1],
 	["blouse:7a4fb0", "Blouse de théâtre", 25, 1], ["blouse:e08a2c", "Blouse de carnaval", 25, 1]]
-func ouvrir_boutique() -> void:
-	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	menu.visible = true
-	_etaler(0)
+func ouvrir_boutique() -> void: menus.ouvre(_etaler)
 
-func _etaler(ou: int) -> void:
-	for c in menu_boutons.get_children():
-		menu_boutons.remove_child(c)
-		c.queue_free()
+func _etaler() -> void:
 	var t := _etiquette(menu_boutons, 32, Color("a82c1e"), 0)
 	t.text = "Chez Mimosa  -  ton bocal : %d gouttes" % int(Jeu.partie["bocal"])
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var b := []
 	for i in ETAL.size():
 		var x: Array = ETAL[i]
 		var n := int(Jeu.partie["achats"].get(x[0], 0))
@@ -567,9 +527,8 @@ func _etaler(ou: int) -> void:
 		var suite := "%d gouttes" % prix
 		var tenue: PackedStringArray = x[0].split(":")
 		if n >= x[3]: suite = "à toi" if tenue.size() == 1 else ("porté" if Jeu.partie["porte"].get(tenue[0], "") == tenue[1] else "mettre")
-		b.append(_bouton("%s   -   %s" % [x[1], suite], func(): acheter(i); _etaler(i)))
-	b.append(_bouton("Au revoir, Mimosa !", fermer_menu))
-	b[ou].grab_focus()
+		menus.bouton("%s   -   %s" % [x[1], suite], func(): acheter(i); menus.refait())
+	menus.bouton("Au revoir, Mimosa !", fermer_menu)
 
 func acheter(i: int) -> bool:
 	var x: Array = ETAL[i]
@@ -591,53 +550,6 @@ func acheter(i: int) -> bool:
 	Jeu.sauver()
 	return true
 
-func _confirmer() -> void:
-	for c in menu_boutons.get_children():
-		menu_boutons.remove_child(c)
-		c.queue_free()
-	var t := _etiquette(menu_boutons, 28, Color("a82c1e"), 0)
-	t.text = "Recommencer toute l'histoire ?"
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bouton("Non, garder ma partie", func(): _remplir(6)).grab_focus()
-	_bouton("Oui, tout effacer", func(): Jeu.effacer(); get_tree().paused = false; get_tree().reload_current_scene())
-
-func _aide() -> String:
-	if Jeu.manette:
-		return "A : saut     X ou B : pinceau (plongeon en courant)     LB ou LT : s'accroupir, attaque au sol en l'air\nRT : peindre     croix : changer de couleur     A tenu en l'air : planer (avec le rouge)\nstick droit : caméra     RB : caméra derrière     clic du stick droit : voir par ses yeux     Y : parler"
-	return "ZQSD ou flèches : courir     Espace : saut     clic gauche ou J : pinceau (plongeon en courant)\nMaj : s'accroupir, attaque au sol en l'air     clic droit ou K : peindre     C : changer de couleur\nsouris : caméra     R : caméra derrière     V : voir par ses yeux     E : parler     Espace tenu en l'air : planer (avec le rouge)"
-
-# --- l'écran titre
-func titre() -> void:
-	_titre_ouvert = true
-	monde.heros.controle = false
-	ecran_titre = Control.new()
-	ecran_titre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ecran_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(ecran_titre)
-	for d in [["Le Monde sans Couleurs", 82, PRESET_HAUT, 90, Color("ffe28a"), 22], ["chapitres 1 à 4", 28, PRESET_HAUT, 200, PAPIER, 10],
-			["Appuie sur une touche", 34, PRESET_BAS, -170, PAPIER, 12], [_aide(), 19, PRESET_BAS, -100, PAPIER, 8]]:
-		var l := _etiquette(ecran_titre, d[1], d[4], d[5])
-		l.text = d[0]
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.set_anchors_and_offsets_preset(d[2])
-		l.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		l.offset_top = d[3]
-
-const PRESET_HAUT := Control.PRESET_CENTER_TOP
-const PRESET_BAS := Control.PRESET_CENTER_BOTTOM
-
-func _fermer_titre() -> void:
-	_titre_ouvert = false
-	ecran_titre.queue_free()
-	Jeu.son("miroir")
-	if not Jeu.manette: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	await get_tree().create_timer(0.15).timeout
-	if Jeu.essais:
-		monde.heros.controle = true
-		return
-	if Jeu.fait("nuit") and not Jeu.fait("plume"):          # (partie quittée en pleine scène)
-		Jeu.faire("plume")
-		monde.plume.visible = true
-	if not Jeu.fait("accueil"): await monde.histoire.ouverture()
-	elif monde.nom == "bourg" and not Jeu.fait("bourg") and Jeu.fait("nuit"): await monde.histoire.arrivee_bourg()
-	monde.heros.controle = true
+# --- l'écran titre (voir menus.gd)
+func titre() -> void: menus.ouvre_titre()
+func _fermer_titre() -> void: menus.continuer()

@@ -326,7 +326,7 @@ def jardin(peindre):
     CH = dict(ombres=chemins_ombres, tour=[[round(TOUR[0] + 4.5 * math.sin(math.radians(a)), 3), y, round(TOUR[1] + 4.5 * math.cos(math.radians(a)), 3), q] for (a, y, q) in CHEMIN_TOUR] + [[TOUR[0], 15.0, TOUR[1], 1]],
               ilots=[[x, y, z] for (x, z, y, _) in ILOTS], colonnes=[[x, y, z] for (x, z, y) in COLONNES], terrasses=[[16.3 + 2.6 * k, y, 8.5] for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0))])
     infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0]), chemins=CH, musique="jardin", maillages=[],
-                 eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=7)
+                 eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=len({o["id"] for o in O if o["genre"] == "eclat"}))
     infos["herbes"] = BG.herbes(N, sans, haut, masques, lambda x, z: np.hypot(x, z) < rebord(np.arctan2(z, x)) - 0.7, 47, 13000)
     infos |= dict(batis=N.batis, taille=N.n)
     open(os.path.join(SORTIE, "jardin.bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))

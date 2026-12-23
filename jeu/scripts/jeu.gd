@@ -4,11 +4,13 @@ extends Node
 signal message(texte: String, duree: float)
 signal compte_change
 
-const FICHIER := "user://partie.json"
-const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}}
+const REGLAGES := "user://reglages.json"
+var partie_n := 1                  # la partie ouverte (il y en a trois)
+const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]
 var partie := VIDE.duplicate(true)
-var reglages := {"dessin": 1.0, "sensibilite": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9}
+var reglages := {"dessin": 1.0, "sensibilite": 1.0, "suivi": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9, "plein": false, "finesse": 1.0, "cadence": 60}
+var triche := {"vol": false, "intouchable": false, "peinture": false, "sauts": false, "infos": false, "collisions": false, "paix": false}      # (l'atelier du développeur ; jamais enregistré)
 var manette := false
 var passe_dialogues := true
 var reponse := 0                   # (pour les essais : ce qu'on répond aux questions)
@@ -36,7 +38,7 @@ func _ready() -> void:
 	vite = args.has("--essais")
 	essais = args.has("--essais") or args.has("--captures") or args.has("--demo") or args.has("--mesure") or args.has("--pellicule") or args.has("--collisions") or args.has("--chutes") or args.has("--sauts") or args.has("--rayon")
 	_commandes()
-	if not essais: charger()
+	if not essais: charger(); regler_image()
 	for f in SONS + MUSIQUES + AMBIANCES: _sons[f] = _variantes(f)
 	for f in REPLI:
 		_sons[f] = _variantes(f)
@@ -111,20 +113,56 @@ func touche(action: String) -> String:
 	return (m if manette else c).get(action, action)
 
 # --- sauvegarde
+func _fichier(i: int) -> String: return "user://partie_%d.json" % i
+func _lit(f: String) -> Dictionary:
+	if not FileAccess.file_exists(f): return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(f))
+	return d if d is Dictionary else {}
 func charger() -> void:
-	if not FileAccess.file_exists(FICHIER): return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(FICHIER))
-	if d is Dictionary:
-		if d.get("partie", {}).has("etapes"): partie.merge(d["partie"], true)      # (les parties du prototype repartent de zéro)
-		reglages.merge(d.get("reglages", {}), true)
+	var v := _lit("user://partie.json")                     # (l'ancienne sauvegarde unique devient la partie 1)
+	if v.has("reglages"):
+		if fiche(1).is_empty() and v.get("partie", {}).has("etapes"): _ecrit(_fichier(1), v["partie"])
+		reglages.merge(v["reglages"], true)
+		DirAccess.rename_absolute("user://partie.json", "user://partie_ancienne.json")
+	var r := _lit(REGLAGES)
+	reglages.merge(r.get("reglages", {}), true)
+	partie_n = clampi(int(r.get("partie", 1)), 1, 3)
+	ouvrir(partie_n)
+func fiche(i: int) -> Dictionary:                        # une partie, telle qu'elle est écrite (vide si elle n'a pas commencé)
+	var d := _lit(_fichier(i))
+	if not d.get("etapes", {}).has("accueil"): return {}
+	return VIDE.duplicate(true).merged(d, true)
+func ouvrir(i: int) -> void:
+	Trace.fermer()
+	partie_n = i
+	partie = VIDE.duplicate(true)
+	partie.merge(fiche(i), true)
+func supprimer(i: int) -> void:
+	Trace.oublier(i)
+	if FileAccess.file_exists(_fichier(i)): DirAccess.remove_absolute(_fichier(i))
+	if i == partie_n: Trace.fermer(); partie = VIDE.duplicate(true)
+func _ecrit(f: String, d: Dictionary) -> void:
+	var h := FileAccess.open(f, FileAccess.WRITE)
+	if h: h.store_string(JSON.stringify(d))
+func _process(dt: float) -> void:
+	if fait("accueil") and not get_tree().paused: partie["temps"] = float(partie.get("temps", 0.0)) + minf(dt, 0.1)
+func regler_image() -> void:
+	if essais: return
+	var w := get_window()
+	var plein := w.mode == Window.MODE_FULLSCREEN
+	if plein != reglages["plein"]: w.mode = Window.MODE_FULLSCREEN if reglages["plein"] else Window.MODE_WINDOWED
+	w.scaling_3d_scale = float(reglages["finesse"])
+	Engine.max_fps = int(reglages["cadence"])
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if int(reglages["cadence"]) == 0 else DisplayServer.VSYNC_ENABLED)
 
 func sauver() -> void:
 	if essais: return
-	var f := FileAccess.open(FICHIER, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"partie": partie, "reglages": reglages}))
+	if fait("accueil"): _ecrit(_fichier(partie_n), partie)
+	_ecrit(REGLAGES, {"reglages": reglages, "partie": partie_n})
 
 func effacer() -> void:
-	Trace.oublier()
+	Trace.oublier(partie_n)
+	Trace.fermer()
 	partie = VIDE.duplicate(true)
 	sauver()
 
@@ -186,6 +224,7 @@ func ambiance(nom: String) -> void:
 
 func regler_musique() -> void:
 	_musique.volume_db = linear_to_db(maxf(0.001, 0.55 * reglages["musique"]))
+	_fond.volume_db = linear_to_db(maxf(0.001, reglages["sons"]))
 
 func couper_musique(duree := 1.5) -> void:
 	var tw := create_tween()
@@ -217,9 +256,10 @@ func couleurs_a_soi() -> Array:                 # ce qu'Ocre sait peindre : rien
 	if l.has("jaune") and l.has("rouge"): l.append("orange")
 	return l
 func pots_a_soi() -> Array: return POTS.filter(func(k): return fait("nuit") and partie["pigments"].has(k))
-func pot_plein() -> float: return 40.0 + 15.0 * (int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)))
-func peut_payer(k: String, x: float) -> bool: return MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
+func pot_plein() -> float: return 40.0 + 15.0 * (int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)) + partie["croquis"].size() / 4)      # (la boutique, les habitants, et un cran tous les quatre croquis)
+func peut_payer(k: String, x: float) -> bool: return triche["peinture"] or MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
 func payer(k: String, x: float) -> void:
+	if triche["peinture"]: return
 	for p in MELANGES[k]: partie["pots"][p] = maxf(0.0, float(partie["pots"][p]) - MELANGES[k][p] * x)
 func verser(p: String, x: float) -> bool:       # faux : le pot est déjà plein
 	var avant := float(partie["pots"][p])
