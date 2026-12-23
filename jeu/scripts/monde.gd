@@ -16,6 +16,7 @@ var _depuis := ""
 var plume: Plume
 var histoire: Histoire
 var trace: Trace
+var couches: Couches                 # à Sépia seulement : les trois couches de peinture
 var env: Environment
 var mat_ciel: ShaderMaterial
 var facades := {}                   # les maisons qu'on peut repeindre : numéro -> matières
@@ -160,6 +161,11 @@ func charger(n: String, par := "") -> void:
 	facades = {}
 	plis = []
 	lavis = {}
+	couches = null
+	if infos.has("couches"):
+		couches = Couches.new()
+		couches.monde = self
+		lieu.add_child(couches)
 	# le décor, un maillage par texture
 	var maille := ArrayMesh.new()
 	for g in infos["maillages"]:
@@ -220,6 +226,7 @@ func charger(n: String, par := "") -> void:
 	Jeu.couleurs()
 	histoire.poser_blanc()
 	colorer_gouttes()
+	if couches: couches.regle()
 	heure("jour")
 	Jeu.musique(air())
 	Jeu.ambiance(fond_sonore())
@@ -295,7 +302,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		_i_lod += 1
 		var mi := MeshInstance3D.new()
 		mi.mesh = am
-		var mat := matiere_bati(s["tex"])
+		var mat := matiere_bati(s["tex"]) if couches == null or not d.has("couches") else Couches.matiere(s["tex"], Couches.bits(d["couches"]))
 		if infos.has("roche") and s["tex"].begins_with("sol"):
 			mat.set_shader_parameter("falaise", true)
 			mat.set_shader_parameter("teinte_roche", Color(infos["roche"]))
@@ -327,6 +334,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		if d.has("rebond"):                                # (une gomme, au bout d'un crayon)
 			c.set_meta("rebond", float(d["rebond"]))
 			c.set_meta("droit", true)
+	if couches: couches.ajoute_mur(d, n, corps, octets.slice(int(d["collision"]["debut"]), int(d["collision"]["debut"]) + int(d["collision"]["sommets"]) * 12).to_vector3_array() if d.has("collision") else PackedVector3Array())
 	if d.has("page"): plis.append({"d": d, "pli": pli, "corps": corps})
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
@@ -340,6 +348,7 @@ func _poser(o: Dictionary) -> Node3D:
 		x.position = Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 		x.rotation.y = deg_to_rad(o.get("angle", 0))
 		lieu.add_child(x)
+		if couches and o.has("couches"): couches.ajoute(x, o["couches"])
 	return x
 
 func poser_genre(g: String) -> void:                  # des objets qui n'arrivent qu'en cours de route
@@ -512,6 +521,11 @@ func _jour() -> Array:
 		"coulisses":                                      # derrière la toile : la pénombre, et la scène quand les projecteurs sont allumés
 			var k := 0.10 * histoire.projecteurs() / 3.0
 			return [Color(1.0, 0.92, 0.84), 0.26 + k, Color(0.90, 0.82, 1.0), 0.72 + k, Color(0.20, 0.14, 0.30), 0.0]
+		"sepia":
+			match Couches.ici_static:
+				1: return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]
+				3: return [Color(0.94, 0.96, 1.0), 0.34, Color(0.88, 0.91, 1.0), 0.64, Color(0.95, 0.95, 0.96), 0.0]
+			return [Color(1.0, 0.78, 0.50), 0.44, Color(0.96, 0.82, 0.84), 0.58, Color(0.97, 0.76, 0.52), 0.0]
 		"reve": return [Color(0.88, 0.84, 1.0), 0.32, Color(0.74, 0.68, 1.0), 0.72, Color(0.42, 0.34, 0.72), 1.0]
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
@@ -529,7 +543,7 @@ func heure(q: String) -> void:
 	env.background_mode = Environment.BG_COLOR if infos.get("poupee", false) else Environment.BG_SKY      # (une maison ouverte : dessinée sur une page)
 	env.background_color = Color("efe4cb") if Jeu.pigment("jaune") else Color("e9e7e2")
 	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
-	env.fog_depth_end = 420.0
+	env.fog_depth_end = 420.0 if couches == null else 210.0
 	_lumiere([Color(0.62, 0.72, 1.0), 0.24, Color(0.46, 0.52, 0.92), 0.52, Color(0.10, 0.12, 0.28), 1.0] if q == "nuit" else _jour())
 
 func jour_doux(d: float) -> void:

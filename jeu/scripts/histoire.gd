@@ -1287,6 +1287,9 @@ func cocotte(i: int) -> void:
 		monde.heros.modele.habille()
 		await cadeau("chapeau")
 
+# --- Sépia
+func gratte(_c: int) -> void: pass
+
 func premier_coup_de_couteau() -> void:
 	if Jeu.fait("couteau_blanc"): return
 	Jeu.faire("couteau_blanc")

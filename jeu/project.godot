@@ -36,6 +36,14 @@ textures/default_filters/anisotropic_filtering_level=3
 theme/custom_font="res://assets/polices/grandstander-latin-600-normal.woff2"
 
 [shader_globals]
+couche={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+couche_ou={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
 blanc={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

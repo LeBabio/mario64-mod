@@ -6,6 +6,7 @@ extends AnimatableBody3D
 #   glisse   : quand l'étape « cle » est faite, glisse jusqu'à « vers » en « duree » secondes, et y reste
 #   battant  : une porte sur ses gonds ; quand « cle » est faite, elle tourne de « angle » degrés en « duree » secondes
 #   leve     : dort sous le sol (« bas » mètres plus bas) jusqu'à ce que « cle » soit vraie, puis se lève (voir reveils.gd)
+#   cercle   : un godet de roue : il tourne autour de « axe » ([x, y]), à « r » mètres, et reste à plat
 #   arc      : aller et retour autour de son axe, de « angle » degrés, en « duree » secondes, avec une pause aux deux bouts
 #   pendule  : se balance de « angle » degrés, en « duree » secondes
 #   onde     : monte et descend de « amp » mètres, en « duree » secondes (l'écharpe du dragon)
@@ -79,6 +80,9 @@ func bouge(dt: float) -> void:
 			if not _debout: return
 			_k = move_toward(_k, 1.0, dt / float(m.get("duree", 2.2)))
 			position = _p0 - Vector3.UP * float(m["bas"]) * (1.0 - ease(_k, -2.0))
+		"cercle":
+			var a := deg_to_rad(float(m["angle"])) + float(m["vit"]) * t
+			position = Vector3(float(m["axe"][0]) + float(m["r"]) * cos(a), float(m["axe"][1]) + float(m["r"]) * sin(a), _p0.z)
 		"arc":
 			rotation.y = _r0 + deg_to_rad(float(m["angle"])) * smoothstep(0.07, 0.93, 0.5 - 0.5 * cos(TAU * t / float(m["duree"])))
 		"onde": position = _p0 + Vector3.UP * float(m["amp"]) * sin(TAU * t / float(m["duree"]))

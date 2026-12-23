@@ -82,6 +82,9 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 		Jeu.partie["pigments"] = Jeu.ROUE.duplicate()
 		for x in ["vu_perle", "galerie", "chapitre1", "chapitre3", "ombre_vue", "reve", "chapitre4", "don_couteau", "lutrin", "livre", "couteau_blanc"] + (["gratter"] if np > 6 else []) + range(1, mini(np, 6) + 1).map(func(i): return "page_livre_%d" % i): Jeu.partie["etapes"][x] = 1
 	if q == "tout": Jeu.partie["pigments"] = Jeu.ROUE.duplicate(); Jeu.partie["etapes"]["vu_perle"] = 1
+	if q.begins_with("sepia"):                           # « sepia » : on y est déjà passé ; « sepia/tilleul,horloge » : avec ces étapes
+		etat("livre7")
+		for x in ["sepia", "don_couches"] + Array(q.get_slice("/", 1).split(",")) if "/" in q else ["sepia", "don_couches"]: Jeu.partie["etapes"][x] = 1
 func lieu(n: String, q := "gris", par := "") -> void:
 	etat(q)
 	h.remplir_pots()
@@ -3075,10 +3078,12 @@ func captures(args: Array) -> void:
 		va(Vector3.ZERO)
 		monde.ui.visible = true; h.visible = true
 		await images(10)
-		if n.begins_with("v:"):                       # vue libre -> v:nom:lieu:état:x,y,z:x,y,z
+		if n.begins_with("v:"):                       # vue libre -> v:nom:lieu:état:x,y,z:x,y,z[:couche]
 			var a: PackedStringArray = n.split(":")
 			var p := Array(a[4].split_floats(",")); var q := Array(a[5].split_floats(","))
-			await lieu(a[2], a[3]); _oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
+			await lieu(a[2], a[3])
+			if a.size() > 6: monde.couches.met(int(a[6]))
+			_oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
 			n = a[1]
 			if n.begins_with("p_"): monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(3)      # (sans rien devant)
 		elif n.begins_with("m:"):                     # vu du ciel, tout droit, pour peindre_cartes.py -> m:lieu

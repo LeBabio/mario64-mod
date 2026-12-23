@@ -61,18 +61,18 @@ func _commandes() -> void:
 	var t := {
 		"avant": [KEY_W, KEY_UP], "arriere": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT],
 		"saut": [KEY_SPACE], "coup": [KEY_J], "bas": [KEY_SHIFT, KEY_CTRL], "parler": [KEY_E, KEY_ENTER], "peindre": [KEY_K], "couleur": [KEY_C], "couleur_avant": [KEY_TAB, KEY_X],
-		"recentrer": [KEY_R], "vue": [KEY_V], "pause": [KEY_ESCAPE], "aide": [KEY_F1],
+		"recentrer": [KEY_R], "vue": [KEY_V], "gratter": [KEY_F], "pause": [KEY_ESCAPE], "aide": [KEY_F1],
 	}
 	var b := {
 		"saut": [JOY_BUTTON_A], "coup": [JOY_BUTTON_X, JOY_BUTTON_B], "parler": [JOY_BUTTON_Y],
 		"couleur": [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_STICK], "couleur_avant": [JOY_BUTTON_DPAD_LEFT], "bas": [JOY_BUTTON_LEFT_SHOULDER], "recentrer": [JOY_BUTTON_RIGHT_SHOULDER], "vue": [JOY_BUTTON_RIGHT_STICK],
-		"pause": [JOY_BUTTON_START], "aide": [JOY_BUTTON_BACK], "carte": [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP],
+		"pause": [JOY_BUTTON_START], "aide": [JOY_BUTTON_BACK], "carte": [JOY_BUTTON_DPAD_DOWN], "gratter": [JOY_BUTTON_DPAD_UP],
 	}
 	var axes := {
 		"avant": [JOY_AXIS_LEFT_Y, -1.0], "arriere": [JOY_AXIS_LEFT_Y, 1.0], "gauche": [JOY_AXIS_LEFT_X, -1.0], "droite": [JOY_AXIS_LEFT_X, 1.0],
 		"cam_haut": [JOY_AXIS_RIGHT_Y, -1.0], "cam_bas": [JOY_AXIS_RIGHT_Y, 1.0], "cam_gauche": [JOY_AXIS_RIGHT_X, -1.0], "cam_droite": [JOY_AXIS_RIGHT_X, 1.0],
 	}
-	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "vue", "pause", "aide", "carte", "peindre", "couleur", "couleur_avant",
+	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "vue", "pause", "aide", "carte", "peindre", "couleur", "couleur_avant", "gratter",
 			"cam_haut", "cam_bas", "cam_gauche", "cam_droite"]:
 		InputMap.add_action(a, 0.2)
 		for k in t.get(a, []):
@@ -115,8 +115,8 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey or e is InputEventMouseButton: manette = false
 
 func touche(action: String) -> String:
-	var m := {"saut": "A", "coup": "X", "bas": "LB", "parler": "Y", "recentrer": "RB", "vue": "clic du stick droit", "pause": "Start", "peindre": "RT", "couleur": "croix", "carte": "croix bas"}
-	var c := {"saut": "Espace", "coup": "Clic gauche", "bas": "Maj", "parler": "E", "recentrer": "R", "vue": "V", "pause": "Échap", "peindre": "Clic droit", "couleur": "C", "carte": "M"}
+	var m := {"saut": "A", "coup": "X", "bas": "LB", "parler": "Y", "recentrer": "RB", "vue": "clic du stick droit", "pause": "Start", "peindre": "RT", "couleur": "croix", "carte": "croix bas", "gratter": "croix haut"}
+	var c := {"saut": "Espace", "coup": "Clic gauche", "bas": "Maj", "parler": "E", "recentrer": "R", "vue": "V", "pause": "Échap", "peindre": "Clic droit", "couleur": "C", "carte": "M", "gratter": "F"}
 	return (m if manette else c).get(action, action)
 
 # --- sauvegarde

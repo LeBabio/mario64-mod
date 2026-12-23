@@ -218,8 +218,9 @@ def monte(h, r, n, y0, pas, q, fin, a0, ecart=0.55):
     return tuple(L)
 
 
-def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuille="6fae45", feuillu=True, champignon="e8a05a"):
-    """Un arbre géant. plateaux : (angle, hauteur, rayon) de gros champignons plats qui poussent sur le tronc."""
+def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuille="6fae45", feuillu=True, champignon="e8a05a", evite=()):
+    """Un arbre géant. plateaux : (angle, hauteur, rayon) de gros champignons plats qui poussent sur le tronc.
+    evite : des plateaux qu'on ne construit pas, mais auxquels on laisse la place (le même arbre, dans une autre couche)."""
     R = lambda y: r * (0.72 + 0.28 * np.cos(np.clip(y / h, 0, 1) * 2.2)) + r * 1.1 * np.exp(-np.maximum(y, -1) / (r * 0.8))
     cx = lambda y: 0.35 * r * np.sin(y / h * 4.0)
     def tronc(p):
@@ -235,7 +236,7 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
         def gene(a):                                       # une branche ne passe pas devant quelqu'un qui saute sur un champignon
             for u in np.linspace(0.15, 1.0, 12):
                 q = V(L * u * math.sin(a), y + L * 0.55 * u, L * u * math.cos(a))
-                for (b_, yb, k) in plateaux:
+                for (b_, yb, k) in plateaux or evite:
                     d = float(R(yb)) + k * SAILLIE
                     c = V(math.sin(math.radians(b_)) * d, yb, math.cos(math.radians(b_)) * d)
                     if math.hypot(q[0] - c[0], q[2] - c[2]) < k + 1.0 and -1.2 < q[1] - yb < 4.2: return True
@@ -243,10 +244,12 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
         a = next((a + e for e in (0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1.0, -1.0) if not gene(a + e)), None)
         if a is None: continue
         br.append(chemin([(0, y, 0), (L * 0.45 * math.sin(a), y + L * 0.22, L * 0.45 * math.cos(a)), (L * math.sin(a), y + L * 0.55, L * math.cos(a))], [r * 0.42, r * 0.26, r * 0.12]))
-    f = fondre(0.35, tronc, *br)
     e = couronne + 1.0
     A = solide("bois", ecorce, tronc, (-r * 2.8, -1.4, -r * 2.8), (r * 2.8, h + 0.2, r * 2.8), 0.18, 3600, 0.34)
-    P, S = [A[0], P_("bois", ecorce, unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.18, 2200)], [A[1], maille(unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.24, 1300)]
+    P, S = [A[0]], [A[1]]
+    if br:
+        P.append(P_("bois", ecorce, unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.18, 2200))
+        S.append(maille(unir(*br), (-e, h * 0.72, -e), (e, h + couronne, e), 0.24, 1300))
     for (a, y, q) in plateaux:
         d = float(R(y)) + q * SAILLIE
         c = V(math.sin(math.radians(a)) * d + float(cx(y)), y, math.cos(math.radians(a)) * d)

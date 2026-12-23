@@ -249,6 +249,27 @@ func _roue(t: Control, c: Vector2, choisie: String, vive: Color) -> void:
 	t.draw_line(c + Vector2(12, -12), c + Vector2(2, -2), Color("c98a52"), 4.5, true)
 	if Jeu.couleurs_a_soi().size() > 1: _mot(c + Vector2(48, 50), Jeu.touche("couleur"), 16)
 
+# Sépia : les trois couches, empilées ; celle où l'on est ressort
+var _t_couche := -9999
+func couche(_c: int) -> void: _t_couche = Time.get_ticks_msec()
+func _pile_de_couches(t: Control) -> void:
+	var ici: int = monde.couches.ici
+	var e := maxf(0.0, 1.0 - (Time.get_ticks_msec() - _t_couche) / 420.0)
+	var c := Vector2(196, 206)
+	var a_soi: bool = Jeu.fait("don_couches")
+	for i in 3:                                          # de l'esquisse (en bas) au blanc (en haut)
+		var q := i + 1
+		var la := q == ici
+		var o := c + Vector2((14.0 + 12.0 * e) if la else 0.0, 26.0 - 26.0 * i)
+		var p := PackedVector2Array([o + Vector2(-34, 0), o + Vector2(0, -17), o + Vector2(34, 0), o + Vector2(0, 17)])
+		var g := PackedVector2Array(Array(p).map(func(x): return o + (x - o) * Vector2(1.17, 1.26)))
+		t.draw_colored_polygon(g, ENCRE)
+		t.draw_colored_polygon(p, [Color("e9d9b6"), Color("d8934f"), Color("fbfaf4")][i].darkened(0.0 if la else 0.28))
+		if i == 0:
+			for k in 3: t.draw_line(o + Vector2(-18 + 9 * k, -4 + 4.5 * k), o + Vector2(-2 + 9 * k, -12 + 4.5 * k), Color(ENCRE, 0.55), 1.8, true)
+		if la: _mot(o + Vector2(44, 6), Couches.NOMS[q].to_lower(), 18)
+	if a_soi: _mot(c + Vector2(-34, 66), Jeu.touche("gratter") + " : gratter", 16)
+
 var _t_perle := -9999
 func perle_prise() -> void: _t_perle = Time.get_ticks_msec()
 
@@ -257,6 +278,7 @@ func _dessine() -> void:
 	if monde == null or _titre_ouvert or menu.visible or monde.histoire == null or monde.histoire.scene: return
 	var t := tableau
 	_vie_et_pots(t)
+	if monde.couches: _pile_de_couches(t)
 	var l := t.size.x
 	var n: int = Jeu.nombre("eclats", monde.nom)
 	if int(monde.infos["eclats"]) > 0 and Jeu.fait("nuit"): _compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")

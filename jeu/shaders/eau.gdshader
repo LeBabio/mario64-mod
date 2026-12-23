@@ -7,6 +7,7 @@ uniform vec4 choc = vec4(0.0, 0.0, 1.0, 0.0);   // où la feuille vient de plier
 varying vec3 pm;
 void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
+	if (couche.y > 0.5 && abs(couche_de(pm) - 2.0) > 0.5) discard;      // (à Sépia, il n'y a d'eau que dans la peinture)
 	vec2 q = pm.xz * vec2(0.55, 0.9);
 	float s = force >= 0.0 ? force : couleur_ici(vec3(0.05, 0.36, 0.72), pm).x;
 	float tps = TIME * s;

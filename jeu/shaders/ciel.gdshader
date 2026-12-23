@@ -2,6 +2,7 @@ shader_type sky;
 global uniform vec4 pal_avant;
 global uniform vec4 pal_apres;
 global uniform vec4 pal_plus;       // w : où en est la vague
+global uniform vec4 couche;
 uniform float nuit = 0.0;
 uniform float reve = 0.0;        // la nuit du rêve : mauve, rose à l'horizon, pleine d'étoiles
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -14,6 +15,22 @@ float nues(vec2 p) {
 	float s = 0.0, a = 0.5;
 	for (int i = 0; i < 4; i++) { s += a * bruit(p); p = p * 2.03 + 17.0; a *= 0.5; }
 	return s;
+}
+// Sépia : du papier et des nuages au crayon ; un soir qui ne finit pas ; et du blanc
+vec3 ciel_couche(float q, float y, float n, float au_soleil) {
+	float m = smoothstep(0.50, 0.60, n) * smoothstep(0.02, 0.22, abs(y));
+	if (q < 1.5) {
+		float trait = (1.0 - smoothstep(0.0, 0.012, abs(n - 0.55))) * smoothstep(0.05, 0.25, abs(y));
+		return mix(vec3(0.93, 0.875, 0.76), vec3(0.45, 0.38, 0.33), trait * 0.6);
+	}
+	if (q < 2.5) {
+		vec3 c = mix(vec3(1.0, 0.80, 0.48), vec3(0.93, 0.56, 0.34), smoothstep(-0.02, 0.28, y));
+		c = mix(c, vec3(0.55, 0.36, 0.44), smoothstep(0.22, 0.85, y));
+		c = mix(c, vec3(0.90, 0.62, 0.40), smoothstep(0.0, -0.4, y));
+		c += vec3(1.0, 0.70, 0.30) * (0.7 * smoothstep(0.9975, 0.9985, au_soleil) + 0.40 * pow(au_soleil, 12.0));
+		return mix(c, mix(vec3(1.0, 0.86, 0.66), vec3(0.80, 0.50, 0.46), smoothstep(0.52, 0.72, n)), m * 0.85);
+	}
+	return mix(vec3(0.985, 0.98, 0.965), vec3(0.90, 0.915, 0.945), 0.55 * m + 0.35 * smoothstep(0.1, 0.9, y));
 }
 void sky() {
 	vec4 pal = mix(pal_avant, pal_apres, pal_plus.w);
@@ -50,4 +67,5 @@ void sky() {
 	nu = mix(nu, re, reve);
 	nu += step(0.9965 - 0.004 * reve, h2(e)) * (1.0 - m) * smoothstep(0.05, 0.3, y);
 	COLOR = mix(c, nu, nuit);
+	if (couche.y > 0.5) COLOR = mix(ciel_couche(couche.x, y, n, au_soleil), ciel_couche(couche.y, y, n, au_soleil), clamp(couche.w, 0.0, 1.0));
 }

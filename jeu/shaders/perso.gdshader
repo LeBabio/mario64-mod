@@ -41,6 +41,7 @@ void fragment() {
 	vec2 s = vivant > 0.5 ? vec2(1.0, 0.0) : vivant < -0.5 ? vec2(0.0) : couleur_ici(c, pm);
 	crayon = 1.0 - s.x;
 	vec3 a = mix(au_crayon(c, 0.0), c, s.x);
+	if (abs(vivant) < 0.5) a = couche_teinte(a, pm);
 	ALBEDO = mix(a, vec3(1.0), clignote);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	float haut = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.6 + 0.5, 0.0, 1.0);

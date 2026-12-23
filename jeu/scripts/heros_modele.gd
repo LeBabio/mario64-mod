@@ -35,6 +35,8 @@ var _corps_y := 0.8
 # le pinceau
 const JAMBE := 0.62         # ses jambes sont courtes : le bassin descend d'autant moins
 var tenue := 0.0            # combien de temps il le garde encore en main
+var _gratte := 0.0                        # le coup de couteau à palette (Sépia) : le temps qui reste
+var couteau: Node3D
 var _sorti := 0.0           # 0 : dans le dos ; 1 : en main
 var _w := [0.0, 0.0]        # la force avec laquelle chaque main tient le manche
 var _balai := 0.0
@@ -146,6 +148,24 @@ func _mine(h) -> void:
 	if geste == "dort": peau.clin = -0.07; peau.mine("ouvert", 0.0)
 
 # --- la cinématique inverse : la main c va en « cible », le coude pointe vers « coude » (repère du squelette)
+func gratte() -> void:
+	_gratte = GRATTE
+	tenue = 0.0
+const GRATTE := 0.36
+func _pose_couteau(dt: float) -> void:                   # il ne sort que le temps du geste
+	_gratte = maxf(0.0, _gratte - dt)
+	if _gratte <= 0.0:
+		if couteau: couteau.visible = false
+		return
+	if couteau == null:
+		couteau = Formes.noeud(self)
+		Formes.pose(couteau, Formes.gelule(0.035, 0.24), Formes.matiere(Color("a5502f")), Vector3(0, 0.02, 0))
+		Formes.pose(couteau, Formes.cylindre(0.014, 0.014, 0.12, 6), Formes.matiere(Color("d9c08a")), Vector3(0, 0.18, 0))
+		Formes.pose(couteau, Formes.boule(0.5), Formes.matiere(Color("dfe6ee"), 0.25), Vector3(0, 0.37, 0), Vector3(0.13, 0.36, 0.02))
+	couteau.visible = true
+	var q := smoothstep(0.0, 0.75, 1.0 - _gratte / GRATTE)
+	couteau.transform = _tige(_main_ou(1), Vector3(lerpf(-0.7, 0.7, q), 0.15, 0.9), 0.0)
+
 func _tend(c: int, cible: Vector3, coude: Vector3, w: float) -> void:
 	if w < 0.01: return
 	var sk := peau.sk
@@ -393,6 +413,10 @@ func anime(h, dt: float) -> void:
 		var sens := 1.0 if h.coup_n == 0 else -1.0
 		tor.y = lerpf(-0.95, 0.85, q_coup) * sens; tor.x = 0.22; bas.y = lerpf(-0.35, 0.35, q_coup) * sens; bx[0] = 0.5; bz[0] = 1.0; vif_bras = 48.0
 		if vitesse < 2.0: cx = [-0.55, 0.40]; gx = [0.55, 0.35]; bas_y = -0.33
+	if _gratte > 0.0:                                     # un grand trait de couteau, de droite à gauche
+		var q := smoothstep(0.0, 0.75, 1.0 - _gratte / GRATTE)
+		mode = ""
+		tor.y = lerpf(-0.7, 0.75, q); tor.x = 0.16; bx[1] = lerpf(-1.9, -1.2, q); bz[1] = lerpf(-1.1, 0.35, q); ax[1] = -0.35; bx[0] = 0.4; bz[0] = 0.8; vif_bras = 46.0
 	match geste:
 		"dort": tour_x = -1.45; bx = [0.1, 0.1]; bz = [0.5, -0.5]; ax = [-0.2, -0.9]; cx = [-0.1, -0.5]; gx = [0.1, 0.9]; tet = Vector3(0.1, 0.4, 0); tor = Vector3(0.03 * sin(tps * 1.6), 0, 0)
 		"salue": bx[1] = -2.9; bz[1] = -0.25 + sin(tps * 12.0) * 0.35; ax[1] = -0.3; tor.z = 0.06; tet.z = 0.10
@@ -444,6 +468,7 @@ func anime(h, dt: float) -> void:
 	corps.decale = Vector3(0, _corps_y - 0.8 + saute_y, 0)
 	_souple(h, vel, acc, dt)
 	_tient(h, mode, q_coup, dt)
+	_pose_couteau(dt)
 	_mine(h)
 	peau.vit(dt)
 	# écrasement et étirement

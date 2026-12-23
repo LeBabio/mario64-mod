@@ -24,12 +24,33 @@ global uniform sampler2D carte_teinte : filter_linear, repeat_disable;
 global uniform sampler2D carte_haut : filter_nearest, repeat_disable;
 global uniform vec4 carte_cadre;
 global uniform vec4 blanc;          // ce que le Blanc a repris : direction (x, z), à partir d'où, force
+global uniform vec4 couche;         // Sépia : la couche d'avant, celle d'après (1 l'esquisse, 2 la peinture, 3 le blanc ; 0 : ailleurs), le rayon du cercle, l'avancée
+global uniform vec3 couche_ou;
 
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bruit(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+// Sépia, la ville aux trois couches : laquelle voit-on ici ? (scripts/couches.gd)
+float couche_de(vec3 pm) {
+	if (couche.y < 0.5) return 0.0;
+	return distance(pm, couche_ou) + (bruit(pm.xz * 1.1 + pm.y * 0.9) - 0.5) * 1.8 < couche.z ? couche.y : couche.x;
+}
+float couche_bord(vec3 pm) {          // le bord du cercle : la peinture qui se soulève
+	if (couche.y < 0.5 || couche.w >= 1.0) return 0.0;
+	return 1.0 - smoothstep(0.05, 0.55, abs(distance(pm, couche_ou) + (bruit(pm.xz * 1.1 + pm.y * 0.9) - 0.5) * 1.8 - couche.z));
+}
+// le blanc recouvre tout, avec les traces du rouleau ; la peinture est couleur de pain d'épices
+vec3 couche_teinte(vec3 a, vec3 pm) {
+	float q = couche_de(pm);
+	if (q < 1.5) return a;
+	float l = dot(a, vec3(0.3, 0.55, 0.15));
+	if (q < 2.5) return mix(a, mix(vec3(0.20, 0.10, 0.07), vec3(1.0, 0.82, 0.55), smoothstep(0.02, 0.95, l)), 0.34);
+	vec3 w = mix(vec3(0.80, 0.81, 0.86), vec3(0.985, 0.975, 0.95), smoothstep(0.05, 0.60, l));
+	w *= 0.955 + 0.06 * bruit(vec2((pm.x + pm.z) * 6.0, pm.y * 0.7 + (pm.x - pm.z) * 0.5));
+	return mix(w, a, 0.05);
 }
 float bande(float h, float a, float b) { return smoothstep(a - 0.018, a + 0.018, h) * (1.0 - smoothstep(b - 0.018, b + 0.018, h)); }
 
@@ -58,6 +79,7 @@ float part(vec4 pal, float pv, vec4 f, float violet, float gris) {
 }
 // rend (saturation, lueur du front de la vague)
 vec2 couleur_ici(vec3 c, vec3 pm) {
+	if (couche.y > 0.5) return vec2(step(1.5, couche_de(pm)), couche_bord(pm) * 0.8);
 	vec4 f; float violet, gris;
 	familles(c, f, violet, gris);
 	float n = bruit(pm.xz * 0.45 + pm.y * 0.3) * 4.0 + bruit(pm.xz * 1.7 + pm.yy) * 1.3 - 2.6;

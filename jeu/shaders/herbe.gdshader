@@ -24,6 +24,7 @@ void fragment() {
 	c = mix(c, neuf, 0.85);
 	crayon = 1.0 - s.x;
 	ALBEDO = mix(mix(vec3(0.62, 0.57, 0.49), vec3(0.86, 0.80, 0.69), pied), c, s.x);
+	ALBEDO = couche_teinte(ALBEDO, pm);
 	EMISSION = s.y * vec3(0.8, 0.72, 0.55);
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);

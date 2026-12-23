@@ -103,6 +103,7 @@ var _monte := -1.0
 var _depart := Vector3.ZERO
 var _sur := Vector3.ZERO               # dernier endroit sûr
 var _t_sur := 0.0
+var _sur_couche := 0                   # (à Sépia : dans quelle couche)
 var _pas := 0.0
 var cognes := []                       # (essais) où il s'est cogné la tête
 var haut_max := 0.0                    # (essais) point le plus haut du dernier saut
@@ -133,6 +134,7 @@ func placer(p: Vector3, angle: float) -> void:
 	v = 0.0; vy = 0.0; vh = Vector3.ZERO
 	velocity = Vector3.ZERO
 	_sur = p
+	_sur_couche = Couches.ici_static
 	_va(E.AIR)
 	figure = ""; rang = 0; plane = false
 	reset_physics_interpolation()
@@ -366,6 +368,7 @@ func _physics_process(dt: float) -> void:
 	_t_sur += dt
 	if etat == E.SOL and is_on_floor() and _t_sur > 0.4 and v < V_MAX * 1.1 and _sol_large():
 		_sur = global_position
+		_sur_couche = Couches.ici_static
 		_t_sur = 0.0
 	if niveau and global_position.y < niveau.fond:
 		if niveau.infos.has("plouf"):                       # (la mer d'encre, sous le livre)
@@ -1035,6 +1038,7 @@ func _blesse(dt: float) -> void:
 
 func _tombe_dans_le_vide() -> void:
 	if niveau.occupe: return
+	if niveau.couches and _sur_couche > 0: niveau.couches.met(_sur_couche)
 	if Jeu.triche["intouchable"]: placer(_sur + Vector3.UP * 0.6, cap); return
 	vie = maxi(0, vie - 1)
 	Jeu.compte_change.emit()
@@ -1049,6 +1053,11 @@ func _tombe_dans_le_vide() -> void:
 func figer() -> void:                                     # la petite danse de l'éclat
 	vh = Vector3.ZERO; v = 0.0; vy = minf(vy, 0.0)
 	_va(E.FIGE)
+func lache() -> void:                                     # (le mur auquel il se tenait vient de disparaître)
+	lierre = null
+	figure = "tombe"; rang = 0; vy = 0.0; _monte = -1.0
+	_va(E.AIR)
+
 func liberer() -> void:
 	figure = "tombe"; rang = 0; t_sol = 9.0
 	_va(E.SOL if is_on_floor() else E.AIR)
