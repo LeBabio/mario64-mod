@@ -20,6 +20,8 @@ const FICHES := {
 	"cerise": {"outil": "panier", "geste": "panier", "taille": [0.92, 0.96], "tour": {"bourg": [[8.2, 4.4, 4.0], [8.4, -3.8, 4.0], [5.2, -7.4, 3.0], [8.4, -3.8, 0.0]]}},
 	"sienne": {"outil": "carte", "geste": "lettre", "taille": [0.96, 1.02], "tour": {"grandpays": [[3.4, 89.4, 9.0], [6.6, 88.4, 4.0]]}},
 	"prune": {"outil": "accordeon", "geste": "accordeon", "taille": [1.0, 1.0]},
+	"aube": {"taille": [0.86, 0.86], "vite": 3.0},                  # (le Reflet : objets_reflet.gd)
+	"brune": {"taille": [0.86, 0.86], "vite": 3.0},
 	# Sépia : ils cherchent leur visage (« cherche » : sans esquisse retrouvée, pas de visage)
 	"muscade": {"outil": "pelle", "geste": "enfourne", "taille": [1.08, 0.98], "cherche": true},
 	"bistre": {"outil": "cle", "geste": "regle", "taille": [0.96, 1.08], "cherche": true},

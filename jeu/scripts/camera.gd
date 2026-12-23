@@ -44,6 +44,21 @@ func _ready() -> void:
 	_poil.material_override.set_shader_parameter("vivant", 1.0)
 	_main.visible = false
 
+# le Reflet : l'eau traversée, le monde est à l'envers ; elle se remet à l'endroit
+var _tour := 0.0
+func retourne() -> void:
+	if Jeu.vite or premiere or fixe != null: return
+	_tour = 1.0
+	if float(Jeu.reglages.get("retournement", 1.0)) < 0.5: _tour = 0.0; secoue(0.15)
+func _a_l_envers(dt: float) -> void:
+	if cible and cible.niveau and cible.niveau.reflet and fixe == null: global_transform.origin.y = maxf(global_transform.origin.y, 0.35)
+	if _tour <= 0.0:
+		if oeil.rotation != Vector3.ZERO: oeil.rotation = Vector3.ZERO
+		return
+	_tour = maxf(0.0, _tour - dt / 0.55)
+	var k := smoothstep(0.0, 1.0, _tour)
+	oeil.basis = Basis(Vector3.RIGHT, -1.5 * tangage * k) * Basis(Vector3.BACK, PI * k)
+
 func secoue(f: float) -> void: _secousse = maxf(_secousse, f)
 
 func derriere() -> void:
@@ -144,6 +159,7 @@ func _process(dt: float) -> void:
 		var k := smoothstep(0.0, 1.0, 1.0 - _bascule)
 		var b := global_transform
 		global_transform = _avant_.interpolate_with(b, k)
+	_a_l_envers(dt)
 
 func _bouge(dt: float) -> void:
 	if fixe != null:

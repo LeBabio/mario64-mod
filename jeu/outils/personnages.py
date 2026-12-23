@@ -539,6 +539,23 @@ def pantins():
         yield "salopette", "4fa3e0", devant(gonfler(p.habit, 0.012), 0.105, 0.30, 0.60), J
         yield "boutons", "ffcb3d", symetrique(oeuf((0.075, 0.555, 0.186), (0.024, 0.024, 0.016))), J
 
+    def jumelle(s, cheveux, astre, ruban):
+        """Aube et Brune : la même, dans un miroir (s : de quel côté est le chignon). L'une porte un soleil, l'autre un croissant de lune."""
+        def f(p):
+            yield "cheveux", cheveux, fondre(0.03, calotte(0.94), chemin([(s * -0.02, 1.27, 0.14), (s * -0.15, 1.225, 0.235), (s * -0.235, 1.10, 0.205)], [0.055, 0.060, 0.020]),
+                                             chemin([(s * -0.255, 1.02, 0.02), (s * -0.285, 0.88, 0.03), (s * -0.245, 0.78, 0.07)], [0.066, 0.056, 0.018]), chemin([(s * 0.255, 1.02, 0.02), (s * 0.275, 0.92, 0.03), (s * 0.24, 0.85, 0.06)], [0.060, 0.046, 0.016])), T
+            yield "chignon", cheveux, fondre(0.02, boule((s * 0.185, 1.335, -0.06), 0.118), boule((s * 0.235, 1.375, -0.04), 0.070)), T
+            yield "ruban", ruban, anneau((s * 0.150, 1.275, -0.055), 0.078, 0.022, rot(0, 0, s * -32)), T
+            o = V(s * 0.165, 1.205, 0.232)
+            if s > 0:
+                yield "astre", astre, unir(oeuf(o, (0.050, 0.050, 0.024)), *[oeuf(o + 0.072 * V(np.sin(a), np.cos(a), 0), (0.016, 0.016, 0.012)) for a in np.arange(8) * np.pi / 4]), T
+            else:
+                yield "astre", astre, ronger(oeuf(o, (0.066, 0.066, 0.026)), oeuf(o + V(0.034, 0.020, 0.0), (0.056, 0.056, 0.06))), T
+            yield "col", "fffaf0", garder(gonfler(p.habit, 0.016), lambda q: 0.665 - q[:, 1] + 0.05 * np.abs(np.sin(np.arctan2(q[:, 0], q[:, 2]) * 5))), C
+            yield "ceinture", ruban, garder(gonfler(p.habit, 0.016), lambda q: np.abs(q[:, 1] - 0.455) - 0.030), J
+            yield "noeud", ruban, unir(oeuf((-0.062, 0.462, -0.232), (0.058, 0.040, 0.024), rot(0, 0, 16)), oeuf((0.062, 0.462, -0.232), (0.058, 0.040, 0.024), rot(0, 0, -16)), boule((0, 0.455, -0.232), 0.028)), J
+        return f
+
     lunettes = lambda co: ("lunettes", co, unir(symetrique(anneau((0.105, 1.018, 0.305), 0.066, 0.0095, rot(90, 16, 0))), boudin((-0.042, 1.024, 0.318), (0.042, 1.024, 0.318), 0.009), symetrique(boudin((0.168, 1.026, 0.285), (0.262, 1.05, 0.07), 0.009))), T)
 
     def facteur(p):
@@ -654,6 +671,8 @@ def pantins():
         yield "col", "fff3df", garder(gonfler(p.habit, 0.020), lambda q: 0.635 + 0.10 * np.abs(q[:, 0]) - q[:, 1]), C
         yield "taches", "fff6ea", garder(gonfler(p.habit, 0.006), lambda q: np.min([np.linalg.norm((q - V(x, y, z)) / V(1, 0.75, 1), axis=1) for (x, y, z) in ((0.12, 0.33, 0.22), (-0.09, 0.42, 0.20), (0.03, 0.24, 0.25), (-0.17, 0.27, 0.19))], 0) - 0.042), J
 
+    pantin("aube", "ffc46b", dict(large=0.94, robe=True, manches=True, pieds="e2664a"), jumelle(1, "f59a5a", "ffe27a", "ff8fa8"))
+    pantin("brune", "7a78dc", dict(large=0.94, robe=True, manches=True, pieds="4a3a86"), jumelle(-1, "3f3a78", "f2ecff", "b79cf5"))
     pantin("muscade", "c8764a", dict(large=1.08, robe=True, manches=True, pieds="6b4128"), fourniere)
     pantin("bistre", "e6d2a8", dict(large=1.04, manches=True, bas="8a6a4a", pieds="4a3426"), horloger)
     pantin("cannelle", "e0a45c", dict(large=1.0, robe=True, pieds="7a5230"), lavandiere)

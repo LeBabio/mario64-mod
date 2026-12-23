@@ -182,7 +182,7 @@ def aiguille(h=8.0, r=1.5, c="d6bd94", mousse="8fc24e", graine=0):
     return [A[0], M[0]], [A[1], M[1]]
 
 
-def ilot(r=3.0, graine=0, h=None):
+def ilot(r=3.0, graine=0, h=None, herbe="8fc24e", roche="deb280"):
     """Une île qui flotte : l'herbe dessus (y = 0), la roche en pointe dessous."""
     g = np.random.default_rng(graine)
     a, b = g.uniform(0, 6, 2)
@@ -194,8 +194,8 @@ def ilot(r=3.0, graine=0, h=None):
     roc = lambda p: tour([(-h, 0.1), (-h * 0.72, r * 0.26), (-h * 0.42, r * 0.58), (-h * 0.2, r * 0.84), (-0.45, r * 0.95)])(ec(p)) + 0.05 * r * np.sin(p[:, 0] * 2.1 + p[:, 1]) * np.sin(p[:, 2] * 2.3 - p[:, 1] * 1.4)
     e = r * 1.2 + 0.2
     pas = max(0.12, r * 0.05)
-    A = solide("uni", "8fc24e", dessus, (-e, -1.1, -e), (e, 0.2, e), pas, 1000)
-    R = solide("roche", "deb280", roc, (-e, -h - 0.4, -e), (e, -0.3, e), pas * 1.4, 1300)
+    A = solide("uni", herbe, dessus, (-e, -1.1, -e), (e, 0.2, e), pas, 1000)
+    R = solide("roche", roche, roc, (-e, -h - 0.4, -e), (e, -0.3, e), pas * 1.4, 1300)
     return [A[0], R[0]], [A[1], R[1]]
 
 

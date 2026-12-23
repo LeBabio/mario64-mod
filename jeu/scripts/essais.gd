@@ -3124,7 +3124,7 @@ func captures(args: Array) -> void:
 			var a: PackedStringArray = n.split(":")
 			var p := Array(a[4].split_floats(",")); var q := Array(a[5].split_floats(","))
 			await lieu(a[2], a[3])
-			if a.size() > 6: monde.couches.met(int(a[6]))
+			if a.size() > 6: (monde.couches if monde.couches else monde.reflet).met(int(a[6]))
 			_oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
 			n = a[1]
 			if n.begins_with("p_"): monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(3)      # (sans rien devant)

@@ -83,6 +83,9 @@ SONS = {
     "chauffe": ("electric stove plate heating up, soft rising hum with tiny metal ticks", 1.0, 1, -25, 0.6),
     "bouilloire": ("cute old kettle starting to whistle, steam puffing, cheerful rising whistle", 2.2, 1, -20, 0.6),
     "trappe": ("small wooden trapdoor opening, hinge creak and a soft wooden thump", 0.9, 1, -18, 0.6),
+    "toc": ("one dull knock on a thick wooden board from underneath, short", 0.5, 2, -19, 0.7),
+    "traverse": ("diving through a magical water mirror, soft splash that turns inside out, glassy shimmer rising, short", 1.3, 3, -17, 0.5),
+    "rond": ("one bright glass bowl chime, single soft note, magical ring passed through", 0.9, 1, -19, 0.6),
     "cloche": ("one single deep warm church tower bell strike, old bronze bell, long soft ring, close", 3.0, 2, -16, 0.6),
     "manivelle": ("turning a big old iron crank one notch, heavy ratchet click with gears engaging, wooden mechanism", 0.8, 2, -18, 0.6),
     "livre": ("one heavy old leather book sliding out of a wooden shelf, short smooth leather and wood slide with a soft thump", 0.6, 3, -18, 0.6),
@@ -114,6 +117,7 @@ AMBIANCES = {
     "a_grandpays": "wide open countryside on a hill, soft steady breeze, distant sea far away, a few larks high in the sky, calm ambience",
     "a_cuisine": "cozy big old kitchen at night, slow deep purring of a sleeping cat, wall clock far away, faint simmering pot, warm calm ambience",
     "a_biblio": "huge quiet old library tower, deep soft room tone, slow old clock ticking far away, occasional distant page turning, warm calm ambience",
+    "a_reflet": "wide perfectly still lake at dawn, tiny water lapping on sand, very distant loons, soft reeds moving, calm quiet ambience",
     "a_sepia": "quiet evening in an old hillside town, distant water wheel turning slowly, soft canal water lapping, faint swallows far away, warm still air, a bakery oven crackling somewhere, calm ambience",
     "a_livre": "sitting inside a giant open book on a desk, thick dark liquid lapping very slowly far below, paper edges fluttering softly, quiet cozy room tone, calm ambience",
     "a_dedans": "quiet museum hall interior, soft room tone, faint wooden creaks",
@@ -122,6 +126,7 @@ AMBIANCES = {
 # les musiques : une minute chacune, le début et la fin fondus l'un dans l'autre
 MUSIQUES = {
     "m_grandpays": "instrumental, wide open world exploration theme, warm acoustic guitar and mandolin, hopeful flute and clarinet melody, light strings, gentle hand drums and shaker, feeling of leaving the village for a big adventure on foot, sunny, cozy storybook adventure game, 100 bpm, steady loop",
+    "m_reflet": "instrumental, a still mirror lake between dawn and dusk, harp and glass marimba playing a simple melody answered upside down by a soft flute, warm strings pad, wonder, stillness and a little mischief, cozy storybook adventure game exploration music, 88 bpm, steady loop, no vocals",
     "m_sepia": "instrumental, nostalgic old european town at sunset, music box and clarinet, warm accordion pads, plucked mandolin, slow swaying waltz, tender and a little melancholic, like an old photograph, cozy adventure game exploration music, no vocals",
     "m_dernier": "instrumental, vast empty white space, solo felt piano with long pauses, distant glass harmonica and soft strings slowly appearing, fragile and hopeful, gentle glass percussion, wonder and quiet courage, storybook adventure game, 84 bpm, no vocals",
     "m_fin": "instrumental, joyful heartfelt finale of a storybook adventure, accordion, clarinet and mandolin village band, warm strings, hand claps, glockenspiel, starts tender then opens into a big happy celebration waltz, no vocals",

@@ -344,7 +344,8 @@ func _physics_process(dt: float) -> void:
 	var dir := _voulu()
 	if cam and cam.premiere and controle and etat == E.SOL and (v < 0.6 or _appui("coup")): cap = wrapf(cam.lacet + PI, -PI, PI)      # il se tourne vers ce qu'on regarde
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
-	if eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE]:       # (en train de sauter hors de l'eau : on le laisse partir)
+	if etat == E.AIR and figure == "long" and vy < 0.0 and eau > -INF and global_position.y < eau + 0.05 and _ricochets < 3 and Jeu.geste("ricochet"): _ricoche(eau)
+	elif eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE]:       # (en train de sauter hors de l'eau : on le laisse partir)
 		if vy < -6.0:
 			Jeu.son("plouf")
 			Formes.particules(get_parent(), Vector3(global_position.x, eau, global_position.z), Color(0.75, 0.92, 0.95), 18, 6.0)
@@ -371,6 +372,7 @@ func _physics_process(dt: float) -> void:
 	_peindre(dt)
 	_reserve(dt)
 	haut_max = maxf(haut_max, global_position.y)
+	if etat != E.AIR: _ricochets = 0
 	# l'endroit sûr, où l'on revient après une chute dans le vide
 	_t_sur += dt
 	if etat == E.SOL and is_on_floor() and _t_sur > 0.4 and v < V_MAX * 1.1 and _sol_large():
@@ -384,6 +386,15 @@ func _physics_process(dt: float) -> void:
 		_tombe_dans_le_vide()
 	rotation.y = cap
 	modele.anime(self, dt)
+
+# le ricochet, appris au Reflet : un saut en longueur rebondit trois fois sur l'eau
+var _ricochets := 0
+func _ricoche(eau: float) -> void:
+	_ricochets += 1
+	global_position.y = eau + 0.05
+	_saute(8.6 - 0.9 * _ricochets, vh * 0.96, "long", false)
+	Jeu.son("plouf", 1.5 + 0.15 * _ricochets, 0.6)
+	Formes.particules(niveau.lieu, Vector3(global_position.x, eau + 0.1, global_position.z), Color("dff4ff"), 18, 5.0, 0.10)
 
 func _vole_libre(dt: float) -> void:                      # (l'atelier : rien ne l'arrête)
 	var d := _voulu() * (22.0 if _tenu("coup") else 11.0)

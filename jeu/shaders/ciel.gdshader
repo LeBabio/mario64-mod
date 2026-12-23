@@ -4,6 +4,7 @@ global uniform vec4 pal_apres;
 global uniform vec4 pal_plus;       // w : où en est la vague
 global uniform vec4 couche;
 uniform float nuit = 0.0;
+uniform float lac = 0.0;          // le Reflet : 1 le matin, 2 le soir
 uniform float reve = 0.0;        // la nuit du rêve : mauve, rose à l'horizon, pleine d'étoiles
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bruit(vec2 p) {
@@ -55,6 +56,26 @@ vec3 ciel_enfant(vec3 d) {
 	c = mix(c, vec3(0.42, 0.24, 0.16), smoothstep(0.075, 0.05, oeil) + smoothstep(0.045, 0.02, rire));
 	return c;
 }
+// le lac : un matin de pêche et de turquoise ; un soir d'orange, de mauve et de premières étoiles
+vec3 ciel_lac(vec3 d, float y, float n, float m, float au_soleil, float ombre) {
+	if (lac < 1.5) {
+		vec3 c = mix(vec3(1.0, 0.83, 0.70), vec3(1.0, 0.93, 0.80), smoothstep(-0.02, 0.10, y));
+		c = mix(c, vec3(0.66, 0.89, 0.90), smoothstep(0.06, 0.34, y));
+		c = mix(c, vec3(0.38, 0.72, 0.90), smoothstep(0.30, 0.95, y));
+		c += vec3(1.0, 0.85, 0.55) * (0.9 * smoothstep(0.9990, 0.9994, au_soleil) + 0.32 * pow(au_soleil, 18.0));
+		return mix(c, mix(vec3(1.0, 0.95, 0.90), vec3(0.99, 0.74, 0.70), ombre), m * 0.90);
+	}
+	vec3 c = mix(vec3(1.0, 0.62, 0.42), vec3(0.93, 0.45, 0.55), smoothstep(-0.02, 0.14, y));
+	c = mix(c, vec3(0.50, 0.32, 0.66), smoothstep(0.10, 0.36, y));
+	c = mix(c, vec3(0.14, 0.14, 0.40), smoothstep(0.30, 0.90, y));
+	c = mix(c, mix(vec3(0.98, 0.62, 0.58), vec3(0.40, 0.30, 0.62), smoothstep(0.05, 0.45, y)), m * 0.75);
+	vec2 e = floor(d.xz / (abs(y) + 0.3) * 80.0);
+	c += step(0.9935, h2(e)) * (1.0 - m) * smoothstep(0.16, 0.42, y) * (0.5 + 0.5 * h2(e + 3.0));
+	vec3 lu = normalize(vec3(-0.45, 0.52, -0.72));         // un croissant de lune, au nord
+	float l = distance(d, lu), l2 = distance(d, normalize(lu + vec3(0.040, 0.022, 0.0)));
+	c = mix(c, vec3(1.0, 0.95, 0.80), smoothstep(0.066, 0.062, l) * smoothstep(0.056, 0.061, l2));
+	return c + vec3(1.0, 0.90, 0.65) * 0.16 * pow(max(0.0, dot(d, lu)), 60.0);
+}
 void sky() {
 	vec4 pal = mix(pal_avant, pal_apres, pal_plus.w);
 	vec3 d = EYEDIR;
@@ -74,11 +95,12 @@ void sky() {
 	float n = nues(p * vec2(0.8, 1.7) + TIME * 0.012);
 	float m = smoothstep(y < 0.0 ? 0.36 : 0.50, y < 0.0 ? 0.50 : 0.60, n) * smoothstep(0.02, 0.22, abs(y));
 	float ombre = smoothstep(0.56, 0.74, n);
+	if (lac > 0.5) c = mix(papier, ciel_lac(d, y, n, m, au_soleil, ombre), max(pal.x, pal.y));
 	vec3 nuage = mix(vec3(1.0, 0.97, 0.92), mix(vec3(0.88, 0.82, 0.74), vec3(0.78, 0.80, 0.93), pal.y), ombre);
 	// au crayon : seulement le contour des nuages
 	float trait = (1.0 - smoothstep(0.0, 0.012, abs(n - 0.55))) * smoothstep(0.05, 0.25, abs(y));
 	float vif = max(pal.x, pal.y);
-	c = mix(c, nuage, m * mix(0.35, 0.92, vif));
+	if (lac < 0.5) c = mix(c, nuage, m * mix(0.35, 0.92, vif));
 	c = mix(c, vec3(0.45, 0.40, 0.38), trait * 0.55 * (1.0 - vif));
 	vec3 nu = mix(vec3(0.10, 0.12, 0.30), vec3(0.03, 0.04, 0.16), smoothstep(-0.1, 0.6, y));
 	nu = mix(nu, vec3(0.16, 0.18, 0.36), m * 0.7);

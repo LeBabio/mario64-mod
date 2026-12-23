@@ -42,6 +42,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsO.creer(o, monde)
 	if x == null: x = Eclairage.creer(o, monde)
 	if x == null: x = Finale.creer(o, monde)
+	if x == null: x = ObjetsR.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
@@ -57,6 +58,7 @@ class Goutte extends Node3D:
 	var teinte := "gris"               # celle qu'on voit
 	var repousse := false              # dans un coin repeint par un éclat, ou près de sa source, elle revient
 	var m: MeshInstance3D
+	var dort := false                  # (elle est de l'autre côté du Reflet)
 	var saute := Vector3.ZERO          # lancée par un ennemi ou une caisse
 	var vole := false
 	var age := 0.0
@@ -104,6 +106,7 @@ class Goutte extends Node3D:
 				saute = saute.bounce(h.normal) * 0.5
 			if global_position.y < monde.fond: queue_free()
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
+		if dort: return
 		if absf(d.y) < 1.25 and Vector2(d.x, d.z).length() < 0.85 and (not vole or saute.y < 2.0):
 			Jeu.son("goutte", 1.0 + 0.02 * (monde.gouttes % 5))
 			monde.goutte(teinte, global_position)
@@ -167,6 +170,7 @@ class Perle extends Node3D:
 	var couleur := "jaune"
 	var m: Node3D
 	var r: MeshInstance3D
+	var dort := false
 	var age := randf() * 6.0
 	var _pas := 0.0
 	func _init(w, o: Dictionary) -> void:
@@ -212,6 +216,7 @@ class Perle extends Node3D:
 		r.rotation = Vector3(0.5 + 0.35 * sin(age * 0.9), age * 1.7, 0.3)
 	func _physics_process(dt: float) -> void:
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
+		if dort: return
 		if absf(d.y) < 1.3 and Vector2(d.x, d.z).length() < 1.0:
 			Formes.particules(get_parent(), global_position, Goutte.TEINTES[couleur], 16, 5.0, 0.09, 0.7)
 			Formes.particules(get_parent(), global_position, Color("fff3c8"), 8, 3.5, 0.06, 0.7)
@@ -231,6 +236,7 @@ class Eclat extends Node3D:
 	var condition: String
 	var rang := 0
 	var actif := true
+	var dort := false
 	var m: Node3D
 	var mat: ShaderMaterial
 	var age := 0.0
@@ -280,6 +286,7 @@ class Eclat extends Node3D:
 		if not actif:
 			if monde.condition(condition) and not monde.occupe and not monde.histoire.scene: apparait()
 			return
+		if dort: return
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
 		if absf(d.y) < 1.4 and Vector2(d.x, d.z).length() < 1.15 and not monde.occupe and monde.heros.etat != Heros.E.FIGE:
 			if Jeu.a("eclats", monde.nom, id):                    # déjà trouvé : il rend la forme, sans interrompre le jeu

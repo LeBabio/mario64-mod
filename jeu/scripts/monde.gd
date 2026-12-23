@@ -17,6 +17,7 @@ var plume: Plume
 var histoire: Histoire
 var trace: Trace
 var couches: Couches                 # à Sépia seulement : les trois couches de peinture
+var reflet: Reflet                   # le lac aux deux mondes : ce qui est du matin, ce qui est du soir
 var lumiere: Eclairage               # à la fin du jeu : la lanterne et ses verres (dans les lieux où il y a des vitraux)
 var finale: Finale
 var env: Environment
@@ -174,6 +175,12 @@ func charger(n: String, par := "") -> void:
 	else:                                             # un lieu tout en blanc (3) ou tout au crayon (1) : le dernier tableau
 		var asp := float(infos.get("aspect", 0))
 		RenderingServer.global_shader_parameter_set("couche", Vector4(asp, asp, 9999.0, 1.0) if asp > 0.0 else Vector4.ZERO)
+	reflet = null
+	mat_ciel.set_shader_parameter("lac", 0.0)
+	if infos.has("reflet"):
+		reflet = Reflet.new()
+		reflet.monde = self
+		lieu.add_child(reflet)
 	lumiere = null
 	if Eclairage.utile(infos):
 		lumiere = Eclairage.new()
@@ -242,6 +249,7 @@ func charger(n: String, par := "") -> void:
 	colorer_gouttes()
 	if couches: couches.regle()
 	heure("jour")
+	if reflet: reflet.regle()
 	Jeu.musique(air())
 	Jeu.ambiance(fond_sonore())
 	_carte_sol = null
@@ -316,7 +324,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		_i_lod += 1
 		var mi := MeshInstance3D.new()
 		mi.mesh = am
-		var mat := matiere_bati(s["tex"]) if couches == null or not d.has("couches") else Couches.matiere(s["tex"], Couches.bits(d["couches"]))
+		var mat := Reflet.matiere(s["tex"]) if reflet else matiere_bati(s["tex"]) if couches == null or not d.has("couches") else Couches.matiere(s["tex"], Couches.bits(d["couches"]))
 		if infos.has("roche") and s["tex"].begins_with("sol"):
 			mat.set_shader_parameter("falaise", true)
 			mat.set_shader_parameter("teinte_roche", Color(infos["roche"]))
@@ -348,7 +356,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		if d.has("rebond"):                                # (une gomme, au bout d'un crayon)
 			c.set_meta("rebond", float(d["rebond"]))
 			c.set_meta("droit", true)
-	if couches: couches.ajoute_mur(d, n, corps, octets.slice(int(d["collision"]["debut"]), int(d["collision"]["debut"]) + int(d["collision"]["sommets"]) * 12).to_vector3_array() if d.has("collision") else PackedVector3Array())
+	if couches or reflet: (couches if couches else reflet).ajoute_mur(d, n, corps, octets.slice(int(d["collision"]["debut"]), int(d["collision"]["debut"]) + int(d["collision"]["sommets"]) * 12).to_vector3_array() if d.has("collision") else PackedVector3Array())
 	if d.has("page"): plis.append({"d": d, "pli": pli, "corps": corps})
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
@@ -362,6 +370,7 @@ func _poser(o: Dictionary) -> Node3D:
 		x.position = Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 		x.rotation.y = deg_to_rad(o.get("angle", 0))
 		lieu.add_child(x)
+		if reflet and not x.has_method("chez_elle") and not x.has_method("calque_fait"): reflet.ajoute(x, o.get("cote"))
 		if couches and (o.has("couches") or o.has("quand")): couches.ajoute(x, o.get("couches", [1, 2, 3]), o.get("quand", ""))
 	return x
 
@@ -479,6 +488,7 @@ func _herbes(octets: PackedByteArray) -> void:
 		mi.visibility_range_end = 78.0
 		mi.add_to_group("herbes")
 		mi.visible = Jeu.reglages["dessin"] > 0.5
+		if reflet: mi.layers = 6
 		lieu.add_child(mi)
 
 static func _brins(n: int, haut: float, larg: float, fleur: float) -> ArrayMesh:
@@ -532,6 +542,7 @@ func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambianc
 
 func _jour() -> Array:
 	match infos.get("ambiance", ""):
+		"reflet": return Reflet.lum(maxi(0, Reflet.ici_static))
 		"coulisses":                                      # derrière la toile : la pénombre, et la scène quand les projecteurs sont allumés
 			var k := 0.10 * histoire.projecteurs() / 3.0
 			return [Color(1.0, 0.92, 0.84), 0.26 + k, Color(0.90, 0.82, 1.0), 0.72 + k, Color(0.20, 0.14, 0.30), 0.0]

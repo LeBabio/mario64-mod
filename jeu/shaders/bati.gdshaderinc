@@ -36,6 +36,9 @@ void fragment() {
 #ifdef PAR_COUCHE
 	if ((presence & (1 << (int(couche_de(pm) + 0.5) - 1))) == 0) discard;
 #endif
+#ifdef PAR_REFLET
+	if ((CAMERA_VISIBLE_LAYERS & 1u) == 0u && pm.y < 0.0) discard;        // vu dans le miroir : rien ne dépasse sous l'eau
+#endif
 	vec4 m = matiere(UV, pm, nm);
 	if (sol) {                       // de près, le trait reste net même si l'image est étirée
 		float pres = 1.0 - smoothstep(20.0, 32.0, length(VERTEX));
@@ -99,6 +102,9 @@ void fragment() {
 		peint *= mix(vec3(1.0), v, bl);
 	}
 	trace_ici(peint, pm, normalize(nm), s);
+#ifdef PAR_REFLET
+	if (sol && (CAMERA_VISIBLE_LAYERS & 4u) != 0u) peint = mix(peint, vec3(dot(peint, vec3(0.32, 0.46, 0.22))) * vec3(0.86, 0.78, 1.28), 0.62);      // le soir, l'herbe est bleue
+#endif
 	float trait = 1.0 - m.a;
 	peint *= 1.0 - (sol ? 0.20 : 0.30) * trait;
 	vec3 papier = au_crayon(peint, trait) * (0.96 + 0.07 * bruit(pm.xz * 14.0 + pm.y * 11.0));
