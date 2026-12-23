@@ -139,7 +139,8 @@ func _draw() -> void:
 	var h: Heros = monde.heros
 	var l := [["Tu es : " + ou_je_suis(), Color("ffe28a")], ["Au milieu : " + regarde(), Color("d8ffd0")],
 		["%d images/s   %d dessins   vitesse %.1f   %s   F6 : photo" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), Vector2(h.velocity.x, h.velocity.z).length(), Heros.E.keys()[h.etat]], Color("c8c0d8")]]
-	for i in l.size(): _mot(Vector2(22, size.y - 92 + i * 28), l[i][0], 20 if i < 2 else 16, l[i][1])
+	if not Jeu.entendus.is_empty(): l.insert(2, ["Derniers sons : " + ", ".join(Jeu.entendus.map(func(x): return "%s %s" % [codes()["sons"].get(x, "?"), x])), Color("bfe4ff")])
+	for i in l.size(): _mot(Vector2(22, size.y - 36 - (l.size() - 1 - i) * 28), l[i][0], 20 if i < l.size() - 1 else 16, l[i][1])
 
 # F6 : une photo avec les codes, et une ligne dans le carnet des signalements
 func signale() -> String:

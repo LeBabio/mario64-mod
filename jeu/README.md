@@ -1,4 +1,4 @@
-# Le Monde sans Couleurs (nom provisoire) — chapitres 1 à 4, et le début du 5
+# Le Monde sans Couleurs (nom provisoire) — les six chapitres, jusqu'à la fin
 
 Un jeu de plateforme 3D indépendant, né des idées du mod *Château Secret*, et qui s'en éloigne : ses règles sont dans `docs/regles.md`, son déroulé dans `docs/scenario.md`. Il ne contient **rien** de Nintendo :
 ni personnage, ni image, ni son, ni code. Il tourne seul, sans ROM et sans sm64coopdx (moteur : Godot 4.8).
@@ -34,13 +34,19 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 
 **Fusain, le rival**, a sa propre histoire, en trois rencontres : une course sur les toits du bourg, un duel de pinceaux au-dessus du gouffre de la Mine, une poursuite d'ombres dans les Coulisses.
 
-96 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, et 2 dans chacun des trois tableaux cachés. Chaque éclat repeint son coin ; chaque
+**Le Reflet**, tableau caché au fond du lac de la Vallée : le même lac, le matin d'un côté de la toile, le soir de l'autre, et l'eau entre les deux. En marchant, elle porte ; si on saute et qu'on retombe dedans, on
+passe de l'autre côté et on ressort aussi haut qu'on est tombé. Récompense : le ricochet sur tous les lacs. Conception : `docs/reflet.md`.
+
+103 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, 7 au Reflet, et 2 dans chacun des trois petits tableaux cachés. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 
 **La peinture** est l'outil d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse ; vert : on rebondit et on grimpe ; rouge : on brûle le papier, on s'envole ; violet : on se couche dans son ombre et on marche sur les ombres), on repeint les
-maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (179, uniques, invisibles tant que leur
+maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (199, uniques, invisibles tant que leur
 couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes : `docs/regles.md`.
+
+**Le manuel complet** (`docs/manuel.pdf`) : chaque lieu avec ses cartes, ses secrets, ses listes à cocher, et toutes les textures, figures, objets, sons et écrans, numérotés. Chaque chose a un code court
+(`VAL-E3`, `BOU-B7`, `T-103`), le même dans le jeu avec **F5** ; **F6** range une photo avec les codes. Il se refabrique avec `outils/manuel.sh <godot>`.
 
 ## Commandes
 | | Manette | Clavier (AZERTY) |

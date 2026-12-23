@@ -33,6 +33,9 @@ const GESTES := [
 	["Changer de verre", "F (en l'air : E)", "croix vers le haut (en l'air : Y)", "La lanterne éclaire en rouge, en vert ou en bleu. Une chose colorée ne tient que dans la lumière de sa couleur.", "fait:lanterne:une vieille lanterne, à la toute fin du voyage"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
+const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder", "stick droit", "souris"], ["Sauter", "A", "Espace"], ["Coup de pinceau (en courant : plongeon)", "X ou B", "clic gauche ou J"],
+	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
+	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
@@ -527,7 +530,7 @@ func etal(boutique: bool) -> void:
 	texte(str(int(Jeu.partie["bocal"])), 27, ENCRE, b)
 	var cles: Array = ui.RAYONS[_onglet][1] if boutique else ui.RAYONS[1][1] + ui.RAYONS[2][1].filter(func(k): return Jeu.partie["achats"].has(k))
 	var c := GridContainer.new()
-	c.columns = 4 if boutique else 6
+	c.columns = (5 if cles.size() > 8 else 4) if boutique else 6      # (deux rangées au plus : une troisième sortirait de l'écran)
 	c.add_theme_constant_override("h_separation", 12)
 	c.add_theme_constant_override("v_separation", 12)
 	d.add_child(c)
@@ -752,9 +755,7 @@ func _commandes() -> void:
 	titre("Commandes")
 	var g := grille(3, 40, 4)
 	for t in ["", "Manette", "Clavier et souris"]: texte(t, 21, ROUGE, g)
-	for q in [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder", "stick droit", "souris"], ["Sauter", "A", "Espace"], ["Coup de pinceau (en courant : plongeon)", "X ou B", "clic gauche ou J"],
-			["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
-			["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]:
+	for q in COMMANDES:
 		texte(q[0], 20, ENCRE, g); texte(q[1], 20, Color("5a4a48"), g); texte(q[2], 20, Color("5a4a48"), g)
 	bouton("Retour", retour, "", 300)
 

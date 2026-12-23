@@ -210,7 +210,9 @@ func _variantes(f: String) -> Array:
 	if l.is_empty() and ResourceLoader.exists("res://assets/sons/%s.wav" % f): l.append(load("res://assets/sons/%s.wav" % f))
 	return l
 
+var entendus := []                                  # les derniers sons (F5 donne leur code)
 func son(nom: String, hauteur := 1.0, volume := 1.0) -> void:
+	if triche["infos"] and not entendus.has(nom): entendus.push_front(nom); entendus.resize(mini(entendus.size(), 3))
 	for v in _voix:
 		if not v.playing:
 			v.stream = _sons[nom].pick_random()

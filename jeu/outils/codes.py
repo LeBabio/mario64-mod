@@ -3,6 +3,7 @@
 
   VAL-E3    Vallée, éclat 3          VAL-B12   Vallée, bâtiment ou décor 12
   T-103     une texture              F-102     une figure (personnage, ennemi, pinceau...)     J-21   une sorte d'objet de jeu
+  SON-312   un son                   X-4       un écran, un menu
 
 Les codes des choses sont écrits dans les fichiers des lieux (clé « code »). Le registre (outils/codes.json) garde les numéros d'une version à l'autre :
 une chose déplacée garde le sien, une chose retirée ne rend pas le sien. À relancer après avoir refait un lieu :   python3 outils/codes.py
@@ -127,7 +128,7 @@ TEXTURES = [
     (600, "Croquis de Garance", [("croquis/c_%d.png" % i, "croquis %d" % (i + 1)) for i in range(12)]),
     (700, "Matières calculées (pas d'image : c'est un programme qui les dessine)",
      [("@eau", "l'eau"), ("@papier", "l'eau en papier (avant le bleu)"), ("@herbe", "l'herbe"), ("@ciel", "le ciel"), ("@verre", "les vitres et les lampes"), ("@miroir", "l'eau du Reflet"), ("@vitrail", "le verre coloré"), ("@encre_mer", "la mer d'encre du Livre"),
-      ("@voile", "les voiles et rideaux"), ("@ombre", "les ombres où l'on marche"), ("@filet", "les filets"), ("@charbon", "la trace de Fusain"), ("@mots", "les mots cachés"), ("@seche", "les grosses gouttes sèches"), ("@encre", "le trait de crayon autour des formes"),
+      ("@voile", "les voiles et rideaux"), ("@ombre", "les ombres où l'on marche"), ("@filet", "la couleur qui coule dans une rigole"), ("@charbon", "la trace de Fusain"), ("@mots", "les mots cachés"), ("@seche", "les grosses gouttes sèches"), ("@encre", "le trait de crayon autour des formes"),
       ("@visage", "les visages"), ("@perso", "la peau et les habits des personnages"), ("@blanc", "le Blanc : ce qui n'est pas encore repeint")]),
 ]
 FIGURES = [
@@ -143,6 +144,31 @@ FIGURES = [
     (500, "Étal de Mimosa", [("etal_" + n, t) for n, t in (("palette", "une vie de plus"), ("pot", "un pot plus grand"), ("brosse", "la brosse"), ("aimant", "l'aimant"), ("grelot", "le grelot"), ("beret", "un béret"), ("chapeau", "le chapeau de papier"), ("blouse", "une blouse"), ("perle", "une perle"))]),
     (600, "Nature et petites choses", [("arbre_a", "arbre rond"), ("arbre_b", "arbre haut"), ("buisson", "buisson"), ("rocher", "rocher"), ("porte", "porte"), ("pot", "pot de peinture"), ("engrenage", "engrenage")]),
 ]
+
+
+L_ = (("jardin", "le Jardin"), ("bourg", "le Bourg"), ("vallee", "la Vallée"), ("reflet", "le Reflet"), ("grandpays", "le Grand Pays"), ("collines", "les Collines"), ("mine", "la Mine"), ("fete", "la Fête"), ("coulisses", "les Coulisses"),
+      ("reve", "le Rêve"), ("livre", "le Livre"), ("sepia", "Sépia"), ("iles", "les Îles du Ciel"), ("cuisine", "la Cuisine géante"), ("biblio", "la Bibliothèque géante"))
+SONS = [
+    (100, "Musiques", [("m_" + n, t) for n, t in L_] + [("m_nuit", "la Nuit Blanche"), ("m_gris", "un lieu sans couleur"), ("m_dernier", "le dernier tableau"), ("m_page", "la première page"), ("m_fin", "la fin")]),
+    (200, "Fonds sonores", [("a_" + n, t) for n, t in L_] + [("a_blanc", "un lieu sans couleur"), ("a_dedans", "dans une maison")]),
+    (300, "Ocre", [("saut", "saut"), ("saut2", "deuxième saut"), ("saut3", "triple saut"), ("mur", "saut mural"), ("elan", "plongeon"), ("chute", "retombée"), ("pilon", "attaque au sol"), ("pas", "pas sur la terre"), ("pas_herbe", "pas dans l'herbe"),
+                   ("pas_pierre", "pas sur la pierre"), ("pas_bois", "pas sur le bois"), ("pas_papier", "pas sur le papier"), ("pinceau", "coup de pinceau"), ("peinture", "peindre le sol"), ("mal", "prendre un coup"), ("plouf", "tomber dans l'eau"), ("nage", "nager"),
+                   ("plane", "planer avec Plume"), ("avion", "l'avion de papier"), ("ombre", "se coucher dans son ombre"), ("traverse", "traverser l'eau du Reflet"), ("gratte", "gratter au couteau")]),
+    (400, "Ce qu'on ramasse, ce qui se passe", [("goutte", "goutte"), ("vermillon", "perle"), ("eclat", "éclat"), ("pigment", "un pigment revient"), ("cadeau", "un cadeau"), ("grelot", "le grelot à perles"), ("loupe", "la loupe a trouvé"), ("revele", "un dessin caché apparaît"),
+                                                ("murmure", "un mot caché"), ("carte", "ouvrir la carte"), ("vue", "un point de vue"), ("toile", "plonger dans un tableau"), ("rond", "un anneau du Reflet"), ("feuille", "rebondir sur un bourgeon"), ("pousse", "une plante pousse"),
+                                                ("feu", "un braséro s'allume"), ("papier", "le papier brûle"), ("remous", "les couleurs se mélangent"), ("source", "une source coule"), ("miroir", "un miroir, un lieu qui change"), ("vent", "le grand vent blanc")]),
+    (500, "Les créatures et les gens", [("splotch", "une tache éclate"), ("gomme", "la gomme tombe à plat"), ("boing", "rebondir sur la gomme"), ("frotte", "la gomme efface"), ("taille", "le taille-crayon charge"), ("taille_vu", "le taille-crayon t'a vu"), ("coince", "il se coince"),
+                                        ("copeaux", "il éclate en copeaux"), ("toupie", "la punaise tourne"), ("mouton", "un mouton"), ("parle", "un habitant parle")]),
+    (600, "Les objets et les machines", [("porte", "une porte"), ("trappe", "la trappe"), ("toc", "se cogner la tête"), ("engrenage", "un engrenage"), ("carillon", "le carillon du bourg"), ("cloche", "la cloche du Reflet"), ("tic", "une horloge"), ("manivelle", "une manivelle"),
+                                         ("soufflet", "un soufflet de la forge"), ("ballon", "un ballon éclate"), ("fusee", "une fusée"), ("roue", "la roue des couleurs"), ("projecteur", "un projecteur"), ("levier", "un levier"), ("voile", "un voile glisse"),
+                                         ("nuage", "un nuage arrive"), ("ping", "le grille-pain"), ("gresille", "se brûler"), ("chauffe", "une plaque chauffe"), ("bouilloire", "la bouilloire"), ("livre", "un livre sort"), ("pages", "la page qui claque"),
+                                         ("depliage", "un décor se déplie"), ("grande_page", "une page se tourne"), ("verre", "changer de verre"), ("vitrail", "un vitrail tient"), ("lampe", "une lampe"), ("phare", "un phare")]),
+    (700, "Les menus", [("menu", "un bouton")]),
+]
+ECRANS = [("titre0", "l'écran titre, au début"), ("titre1", "l'écran titre, avec deux couleurs"), ("pause", "la pause"), ("hud_gris", "l'écran de jeu, sans couleur"), ("hud_bleu", "l'écran de jeu, avec le jaune et le bleu"), ("hud_tout", "l'écran de jeu, avec tout"),
+          ("dialogue", "un dialogue"), ("cadeau", "un cadeau reçu"), ("yeux_loupe", "la vue par ses yeux, avec la loupe"), ("carnet0", "le carnet : les éclats"), ("carnet1", "le carnet : les croquis"), ("carnet2", "le carnet : les gestes"),
+          ("carnet3", "le carnet : les promesses"), ("carte1", "le carnet : la carte"), ("carnet_perles", "le carnet : les perles"), ("affaires", "le carnet : les affaires"), ("boutique", "la boutique : utile"), ("boutique1", "la boutique : les pinceaux"), ("boutique2", "la boutique : les tenues"),
+          ("reglages", "les réglages"), ("commandes", "les commandes"), ("atelier0", "l'atelier (F2) : les lieux"), ("atelier1", "l'atelier (F2) : l'histoire"), ("atelier2", "l'atelier (F2) : donner"), ("atelier3", "l'atelier (F2) : pouvoirs"), ("atelier4", "l'atelier (F2) : aller voir")]
 
 
 def image_texture(f):
@@ -176,16 +202,18 @@ def pour_le_jeu():
             tex[f[1:]] = c
     fig = {f: [c, t] for (f, c), t in zip(numeros(FIGURES, "F").items(), [t for _, _, l in FIGURES for _, t in l])}
     noms_d = {b["nom"] for n in LIEUX for b in lire(n).get("batis", [])}
-    json.dump(dict(lieux=LIEUX, cadres={n: cadre(lire(n)) for n in LIEUX}, textures=tex, figures=fig, sortes={g: [c, SORTES[g][0]] for g, c in sortes().items()}, decors={n: nom_decor(n, DECORS) for n in sorted(noms_d)}),
+    json.dump(dict(lieux=LIEUX, cadres={n: cadre(lire(n)) for n in LIEUX}, textures=tex, figures=fig, sortes={g: [c, SORTES[g][0]] for g, c in sortes().items()}, sons=numeros(SONS, "SON"), decors={n: nom_decor(n, DECORS) for n in sorted(noms_d)}),
               open(os.path.join(JEU, "assets", "codes.json"), "w"), ensure_ascii=False, indent=0, separators=(",", ":"))
 
 
 def cadre(d):
-    """La carte du manuel : un carré [ouest, nord, côté], découpé en 8 x 8 cases (A à H, 1 à 8). Le même calcul que Carte.carre dans le jeu."""
-    c = d.get("carte")
-    if not c:
-        p = [o["pos"] for o in d["objets"]] + [b["pos"] for b in d["batis"]]
-        c = [min(q[0] for q in p) - 9, min(q[2] for q in p) - 9, max(q[0] for q in p) + 9, max(q[2] for q in p) + 9]
+    """La carte du manuel : un carré [ouest, nord, côté], découpé en 8 x 8 cases (A à H, 1 à 8). La carte du jeu, agrandie pour que rien de ce qui a un code ne soit dehors."""
+    p = [o["pos"] for o in d["objets"] + d["batis"] if "code" in o or "carte" not in d]
+    c = list(d.get("carte") or [1e9, 1e9, -1e9, -1e9])
+    m = 9 if "carte" not in d else 3
+    for i, s in ((0, -1), (1, -1), (2, 1), (3, 1)):
+        k = [q[(i % 2) * 2] for q in p]
+        c[i] = min([c[i]] + [x - m for x in k]) if s < 0 else max([c[i]] + [x + m for x in k])
     l = max(c[2] - c[0], c[3] - c[1])
     return [round((c[0] + c[2] - l) / 2, 2), round((c[1] + c[3] - l) / 2, 2), round(l, 2)]
 

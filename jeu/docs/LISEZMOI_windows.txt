@@ -23,7 +23,8 @@ POUR ESSAYER LE JEU VITE : L'ATELIER
   - Donner : couleurs, perles, eclats, croquis.
   - Pouvoirs : voler, ne rien craindre, peinture sans fin, sauts en l'air, vitesse du jeu, collisions visibles.
   - Aller voir : le prochain eclat, croquis, habitant, objet perdu...
-  Raccourcis : F3 voler, F4 prochain eclat, F5 infos a l'ecran.
+  Raccourcis : F3 voler, F4 prochain eclat, F5 les codes du manuel,
+  F6 une photo avec les codes (rangee dans Images\Le Monde sans Couleurs).
   Conseil : garde ta vraie partie dans un emplacement, et essaie l'atelier dans un autre (il y en a trois).
 
 LA PEINTURE
@@ -35,7 +36,7 @@ LA PEINTURE
 - Chaque couleur donne aussi un point de vie de plus.
 
 LES PERLES (nouveau)
-- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 179, et chacune est unique.
+- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 199, et chacune est unique.
 - On ne voit pas une perle tant que sa couleur manque : reviens dans les anciens lieux !
 - Le carnet (F1), page "Perles", compte ce qui reste, lieu par lieu.
 
@@ -71,6 +72,9 @@ LA LOUPE ET LES TABLEAUX CACHES
 - Le deuxieme : chez Mimosa, une trappe dans le plancher (il faut la loupe). La Cuisine geante, et un point de vie.
 - Le troisieme : chez Safran, un livre brille. Frappe-le, puis regarde au fond de la niche. La Bibliotheque geante :
   frappe les dos dores, des livres sortent des rayons quelques secondes. Son cadeau : la carte des secrets.
+- Le quatrieme : dans la Vallee, tout au fond du lac, sous la pointe du clocher a l'envers (il faut nager, et la loupe). Le Reflet :
+  en marchant, l'eau porte ; saute et retombe dedans, et tu passes de l'autre cote. Saut juste avant l'eau : tu repasses.
+  Son cadeau : en saut en longueur, on rebondit sur tous les lacs.
 - Pour y aller tout de suite : F2, Lieux, puis le nom du tableau.
 
 LE DERNIER TABLEAU (nouveau)
@@ -100,6 +104,11 @@ LA PUNAISE : ne lui saute pas dessus, elle pique. Un coup de pinceau la retourne
 
 LES HABITANTS : sans leur couleur, ce sont des dessins plats. Quand elle revient, approche-toi : ils se reveillent.
 Plusieurs ont perdu quelque chose, et tiennent leurs promesses.
+
+LE MANUEL (manuel.pdf)
+- Tout le jeu, lieu par lieu, avec les cartes et les secrets. Chaque chose a un code : appuie sur F5 dans le jeu pour les voir.
+- Pour signaler un probleme, le code suffit : "BOU-B7 : le toit est trop plat".
+- La fin du jeu est dans une partie a part, apres une page "Attention".
 
 SI TU ES PERDU
 - Y (ou E) sans personne devant toi : Plume, l'oiseau de papier, te dit quoi faire.

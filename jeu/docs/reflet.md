@@ -24,11 +24,13 @@ Seul **midi** appartient aux deux : quand la cloche du matin et la cloche du soi
 ## Le plan (nord en haut, -z)
 
 ```
-                         la tour de midi (0, -112)
-                 l'escalier des deux mondes
-   le cratère (-32, -46)          l'île du plongeoir (28, -44)   les ronds dans l'eau (est)
+                 la tour de midi (0, -58)
+        l'escalier des deux mondes (-11, -46)
+                                      l'île haute et son plongeoir (29, -13)
+   le cratère (-33, 5)
+                         les ronds dans l'eau (à l'est)
                          le ponton
-                     la rive (0, 0), la maison des jumelles
+                 la rive (0, 57), les deux maisons
 ```
 
 ## Les sept éclats
@@ -41,7 +43,7 @@ Seul **midi** appartient aux deux : quand la cloche du matin et la cloche du soi
 | 3 | Les ronds dans l'eau | Huit anneaux, à passer de ricochet en ricochet, sans jamais se poser. |
 | 4 | La chambre du milieu | Un cratère fermé le matin, ouvert le soir, avec un bassin au milieu. L'éclat du matin flotte trop haut pour qui saute du bassin : il faut plonger des corniches du soir. |
 | 5 | Les deux cloches | La moitié de l'escalier de la tour est au matin, l'autre au soir. Sonner une cloche, plonger du haut de la tour, sonner l'autre avant qu'elle se taise : il est midi. |
-| 6 | Les perles | Les douze perles des deux côtés. |
+| 6 | Les perles | Les douze perles orange, des deux côtés (il y a aussi quatre violettes et quatre bleues). |
 
 **Récompense de midi : le ricochet.** Dans tous les lacs du jeu, un saut en longueur rebondit trois fois sur l'eau.
 

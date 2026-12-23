@@ -2957,9 +2957,9 @@ func captures(args: Array) -> void:
 		"fusain_d": func(): await _fusain_vue(19, 21); await images(40),
 		"fusain_e": func(): await _fusain_vue(38, 40); await images(26),
 		"fusain_f": func(): await _fusain_vue(43, 43); monde.histoire.fusain_suivi(get_tree().get_nodes_in_group("rival")[-1]); await images(170),
-		"hud_bleu": func(): await lieu("vallee", "bleu"); sans_ennemis(); Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); await pose(Vector3(monde.heros.global_position)); monde.cam.fixe = null; monde.cam.derriere(); h.blesser(h.global_position + Vector3(1, 0, 0)); await images(60),
+		"hud_bleu": func(): await lieu("bourg", "bleu"); sans_ennemis(); Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); Jeu.faire("fusain_vu"); await pose(Vector3(-14, 1, 14), PI); monde.cam.fixe = null; monde.cam.derriere(); h.vie -= 1; Jeu.compte_change.emit(); await images(60),
 		"hud_tout": func(): await lieu("vallee", "tout"); sans_ennemis(); Jeu.partie["bocal"] = 27; h.couleur = "orange"; monde.cam.fixe = null; monde.cam.derriere(); h.forces = 7; await images(60),
-		"hud_gris": func(): await lieu("jardin", "gris"); sans_ennemis(); monde.cam.fixe = null; monde.cam.derriere(); await images(60),
+		"hud_gris": func(): await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0, 1, 22), PI); monde.cam.fixe = null; monde.cam.derriere(); await images(60),
 		"carnet3": func(): await _menu_vue("bourg", "tout", func():
 			for k in ["vu_basile", "vu_azur", "q_azur", "vu_olive", "t_basile_0", "t_basile_1", "t_olive_0"]: Jeu.partie["etapes"][k] = 1
 			monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(3)),
@@ -5377,6 +5377,62 @@ func g_reflet_g() -> void:                                # l'entrée : tout au 
 	monde.aller("vallee"); await images(80); await scene_finie()
 	verifie("on ressort au bord du lac, au sec", monde.nom == "vallee" and h.etat == Heros.E.SOL and h.global_position.y > 0.0, h.global_position)
 
+# ------------------------------------------------------------------ la petite vidéo du Reflet
+func _reflet_film(cote: int) -> void:
+	await _reflet(cote); await pret_a_filmer(); sans_ennemis()
+func demo_r1() -> void:                                  # l'entrée : au fond du lac, une toile blanche
+	await lieu("vallee", "bleu"); await pret_a_filmer(); sans_ennemis(); Jeu.faire("don_loupe"); Jeu.faire("vu_reflet"); monde.charger("vallee"); await images(5); sans_ennemis()
+	var c: ObjetsK.Cache = get_tree().get_nodes_in_group("caches")[0]
+	_place(c.global_position + Vector3(3.0, 9.0, 13.0), PI, 0.2, -0.3); h.etat = Heros.E.NAGE
+	dit_en_haut("Tout au fond du lac de la Vallée, une toile. Il faut savoir nager, et la loupe de Safran.")
+	for k in 420:
+		var d: Vector3 = c.centre() - Vector3.UP * 0.75 - h.global_position
+		va((d * Vector3(1, 0, 1)).limit_length(1.0))
+		if d.y > 0.2: Input.action_press("saut"); Input.action_release("bas")
+		else: Input.action_release("saut"); Input.action_press("bas") if d.y < -0.4 else Input.action_release("bas")
+		await images(1)
+		if monde.nom == "reflet" or monde.occupe: break
+	Input.action_release("saut"); Input.action_release("bas"); va(Vector3.ZERO)
+	for k in 300: await images(1); if monde.nom == "reflet": break
+	await images(150)
+func demo_r2() -> void:                                  # l'eau porte ; on saute, et on passe
+	await _reflet_film(0); _place(Vector3(12, 0.1, 36), PI, 0.0, -0.22)
+	dit_en_haut("En marchant, l'eau porte. Et ce qu'on y voit, c'est l'autre monde : le soir."); await cours(Vector3(12, 0, 20), 200, 0.7); va(Vector3.ZERO); await images(40)
+	dit_en_haut("Un saut, et on passe de l'autre côté de la toile."); await tape("saut", 20); await images(150)
+	dit_en_haut("On ressort aussi haut qu'on est tombé."); await tape("saut", 20); await images(140)
+func demo_r3() -> void:                                  # le plongeoir et l'île haute
+	await _reflet_film(0); _place(Vector3(28, 12.95, 10.5), PI, 0.25, -0.2)
+	dit_en_haut("Le soir, une île flotte à dix mètres. Alors on plonge de plus haut encore."); await images(80)
+	await cours(Vector3(28, 12.9, 4.4), 200, 0.4); await plonge(Vector3(28, 0, -4.5), chemin("ile")[0] + Vector3(0, 0, 2.0), 60)
+	await cours(eclat(1), 120, 0.6); va(Vector3.ZERO); await images(170)
+func demo_r4() -> void:                                  # les ronds
+	await _reflet_film(0)
+	var x: ObjetsR.Ronds = null
+	for y in monde.lieu.get_children(): if y is ObjetsR.Ronds: x = y
+	_place(Vector3(47.0, 1.3, -11.0), PI, 0.0, -0.3); dit_en_haut("Saut, juste avant l'eau : on ricoche, sans perdre de hauteur."); await images(30)
+	await saute_ronds(chemin("ronds"), x); await images(60)
+func demo_r5() -> void:                                  # les deux cloches : midi
+	await _reflet_film(1); _place(Vector3(0, 21.4, -54.4), PI, 0.5, -0.12); dit_en_haut("Une cloche le soir, une cloche le matin. Il faut les faire sonner ensemble."); await images(30)
+	await cours(Vector3(0, 21, -56.8), 100, 0.3); await tape("saut", 20)
+	for k in 60: vers(Vector3(0, 21, -58)); await images(1); if monde.reflet.sonnent[1] > 0.0: break
+	va(Vector3.ZERO); await au_sol(); await cours(Vector3(0, 21.2, -54.4), 120, 0.3); await plonge(Vector3(0, 0, -48.0), Vector3(0, 21.2, -54.2), 60)
+	if h.global_position.y < 21.0: await pose(Vector3(0, 21.4, -54.4))
+	await cours(Vector3(0, 21, -54.4), 60, 0.3); await cours(Vector3(0, 21, -56.8), 100, 0.3); await tape("saut", 20)
+	for k in 60: vers(Vector3(0, 21, -58)); await images(1); if Jeu.fait("midi"): break
+	va(Vector3.ZERO); monde.ui.auto = 1.6; await images(30); await fin_scene(); await images(60)
+func demo_r6() -> void:                                  # le ricochet, dans la Vallée
+	await lieu("vallee", "tout+e"); await pret_a_filmer(); sans_ennemis(); Jeu.faire("don_ricochet"); _place(Vector3(-15, 1.0, 34.0), PI, 0.35, -0.16)
+	dit_en_haut("Le cadeau : sur tous les lacs, un saut en longueur rebondit."); await images(20); await cours(Vector3(-15, 1, 27.0), 100, 1.0)
+	h.v = 10.0; h.vh = Vector3(0, 0, -10.0); h.vy = 9.4; h.etat = Heros.E.AIR; h.figure = "long"; va(Vector3(0, 0, -1))
+	for k in 260: await images(1); if h.etat == Heros.E.NAGE: break
+	va(Vector3.ZERO); await images(50)
+func demo_r7() -> void:                                  # F5 : les codes du manuel
+	await lieu("bourg", "tout"); await pret_a_filmer(); _place(Vector3(2, 1.0, 18), PI, 0.0, -0.1); await images(40)
+	dit_en_haut("F5 : chaque chose montre son code, le même que dans le manuel."); Jeu.triche["infos"] = true
+	await cours(Vector3(4, 1, 9), 200, 0.5); va(Vector3.ZERO); await images(40)
+	for k in 90: monde.cam.lacet += 0.012; await images(1)
+	await images(40); Jeu.triche["infos"] = false
+
 # ------------------------------------------------------------------ F5 et F6 : les codes du manuel
 func g_reperes() -> void:
 	var c := Reperes.codes()
@@ -5395,7 +5451,7 @@ func g_reperes() -> void:
 		if not c["cadres"].has(n): sans.append("cadre " + n)
 	verifie("chaque chose a son code, une seule fois", sans.is_empty(), sans.slice(0, 6))
 	verifie("les lieux du menu ont tous un préfixe", Menus.LIEUX.all(func(l): return c["lieux"].has(l[0])))
-	verifie("les cases de la carte vont de A1 à H8", Reperes.case_de("jardin", Vector3(-49, 0, -49)) == "A1" and Reperes.case_de("jardin", Vector3(49, 0, 49)) == "H8" and Reperes.case_de("jardin", Vector3(80, 0, 0)) == "hors carte")
+	verifie("les cases de la carte vont de A1 à H8", Reperes.case_de("jardin", Vector3(c["cadres"]["jardin"][0] + 1, 0, c["cadres"]["jardin"][1] + 1)) == "A1" and Reperes.case_de("jardin", Vector3(c["cadres"]["jardin"][0], 0, c["cadres"]["jardin"][1]) + Vector3(1, 0, 1) * (c["cadres"]["jardin"][2] - 1)) == "H8" and Reperes.case_de("jardin", Vector3(180, 0, 0)) == "hors carte")
 	await lieu("bourg", "tout")
 	await pose(Vector3(0, 1, 12))
 	var r: Reperes = monde.ui.reperes

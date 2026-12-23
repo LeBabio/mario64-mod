@@ -14,11 +14,11 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 | **La vie** | cinq pastilles d'ocre, **plus une par couleur connue** (la boutique et des voisins en donnent d'autres). Un choc en retire une, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
 | **La réserve** | les soins en trop font trois petites pastilles. Elles soignent toutes seules, un peu après un choc. |
 | **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. Grise : un peu de soin. Primaire : elle remplit son pot. Mélangée : elle soigne ; avec le couteau, elle remplit aussi ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
-| **Les perles** | l'argent. Il y en a 179 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
+| **Les perles** | l'argent. Il y en a 199 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
 
 Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu). Les générateurs l'appellent : après avoir refait un lieu, les numéros ne changent que si l'on change l'ordre des perles.
 
-En plus de ces 179, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, et 2 par lieu dont tous les coins oubliés sont coloriés (16). Elles vont droit dans la bourse.
+En plus de ces 199, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, et 2 par lieu dont tous les coins oubliés sont coloriés (16). Elles vont droit dans la bourse.
 
 ## Peindre
 **On ne peint qu'avec une couleur connue.** Avant le jaune, le pinceau ne peint pas.
@@ -98,6 +98,8 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
   - *La Cuisine géante* (la cave de Mimosa, par la trappe ; loupe) → un point de vie. Plaques qui chauffent, grille-pain, vapeur, plateau pendu.
   - *La Bibliothèque géante* (chez Safran, derrière le livre qui brille ; loupe) → la carte des secrets : toutes les cartes montrent ce qui reste. On frappe un dos doré, et des livres
     sortent des rayons pour quelques secondes ; un livre rangé à l'envers cache un éclat ; une fois en haut, l'escalier du bas reste sorti.
+  - *Le Reflet* (au fond du lac de la Vallée, sous la pointe du clocher à l'envers ; nager, loupe) → le **ricochet** : en saut en longueur, Ocre rebondit jusqu'à trois fois sur les lacs. Le même lac,
+    le matin d'un côté de la toile, le soir de l'autre : en marchant, l'eau porte ; si on saute et qu'on y retombe, on passe de l'autre côté, et on ressort aussi haut qu'on est tombé (`docs/reflet.md`).
 - Au bourg, repeindre les sept maisons de la place donne un éclat.
 - Un lieu n'est pas obligé de suivre un modèle (nombre d'éclats, gouttes rouges...) : il a les défis qui vont avec son idée.
 - Les niveaux du mod sont des **idées**, pas des plans à recopier.

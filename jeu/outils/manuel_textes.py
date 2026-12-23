@@ -160,7 +160,7 @@ ECLATS = dict(
         ("Repeindre les sept maisons de la place, chacune de la couleur qu'on veut.", "une couleur"),
         ("Plonger au fond du lac, au milieu.", "bleu (nager)"),
         ("Se faire monter par une aube de la roue du moulin, puis sauter sur le balcon.", "bleu (la roue tourne)"),
-        ("Ramasser les perles vertes du bourg.", "vert"),
+        ("Ramasser les 8 perles vertes du bourg.", "vert"),
         ("Rebondir sur un store, monter sur le toit d'une maison de la place : l'éclat flotte au-dessus du faîte.", "store, saut arrière ou triple saut"),
         ("Trouver les cinq petits pantins cachés de Miel, puis lui parler.", "jaune"),
         ("Peindre le bourgeon derrière la Galerie, rebondir sur le toit, monter au sommet du dôme.", "vert"),
@@ -170,7 +170,7 @@ ECLATS = dict(
     vallee=[
         ("Au fond du lac, un clocher à l'envers : plonger, entrer par en bas, remonter dedans.", "bleu (nager)"),
         ("Monter les pierres autour du clocher de l'île, jusqu'aux cloches.", ""),
-        ("Ramasser les 12 perles vertes de la Vallée.", "vert"),
+        ("Ramasser les 8 perles vertes de la Vallée.", "vert"),
         ("Sauter d'aiguille en aiguille, à l'est, de plus en plus haut.", "saut en longueur conseillé"),
         ("Peindre la treille, grimper en haut du rocher, au nord-ouest.", "vert"),
         ("Allumer le braséro au bord du lac, planer jusqu'à la colonne au milieu des eaux.", "rouge (planer)"),
@@ -183,12 +183,12 @@ ECLATS = dict(
         ("Passer les huit anneaux de ricochet en ricochet (Saut juste avant l'eau), sans se poser.", "ricochet sur place"),
         ("Un cratère, ouvert le soir : sauter du haut des corniches du soir dans son bassin pour monter assez haut le matin.", ""),
         ("Monter la tour par les deux mondes, sonner une cloche, plonger, sonner l'autre avant qu'elle se taise.", ""),
-        ("Ramasser les 20 perles orange, des deux côtés de l'eau.", "orange"),
+        ("Ramasser les 12 perles orange, des deux côtés de l'eau.", "orange"),
     ],
     grandpays=[
         ("La forêt des crayons : de crayon en crayon, les gommes renvoient haut, jusqu'au plus grand.", ""),
         ("Monter la montagne pliée par ses terrasses et ses escaliers, jusqu'au sommet.", ""),
-        ("Ramasser les 16 perles orange du pays.", "orange"),
+        ("Ramasser les 8 perles orange du pays.", "orange"),
         ("Plonger au fond du lac plié, à l'est.", "bleu (nager)"),
         ("Derrière le Grand Cadre, peindre le lierre et grimper jusqu'au bord du haut.", "vert"),
         ("Brûler le bouchon de papier de l'encrier renversé, et entrer dedans.", "rouge"),
@@ -198,7 +198,7 @@ ECLATS = dict(
     collines=[
         ("Trouver le chemin jusqu'au centre du labyrinthe de haies.", ""),
         ("Monter le grand chêne de champignon en champignon, onze en tout.", ""),
-        ("Ramasser les 12 perles orange des Collines.", "orange"),
+        ("Ramasser les 8 perles orange des Collines.", "orange"),
         ("Peindre la grande treille de la falaise, à l'est, et grimper sur le plateau.", "vert"),
         ("Peindre les bourgeons et rebondir d'île en île, quatre îles volantes.", "vert"),
         ("Sur la pierre haute, au nord : il faut le plus grand rebond d'un bourgeon.", "vert"),
@@ -207,7 +207,7 @@ ECLATS = dict(
     mine=[
         ("Plonger au fond du lac souterrain, à l'ouest.", "bleu (nager)"),
         ("Prendre une nacelle au-dessus du gouffre et sauter sur le pilier du milieu.", ""),
-        ("Ramasser les 12 perles violettes de la Mine.", "violet"),
+        ("Ramasser les 8 perles violettes de la Mine.", "violet"),
         ("Allumer le braséro du puits et planer jusqu'à la corniche, tout en haut.", "rouge (planer)"),
         ("Brûler le mur de papier de la galerie, au nord-ouest.", "rouge"),
         ("Monter sur le grand fourneau de la forge, jusqu'à son chapeau.", ""),
@@ -215,7 +215,7 @@ ECLATS = dict(
     ],
     fete=[
         ("Prendre une nacelle de la grande roue, puis sauter tout en haut.", ""),
-        ("Ramasser les 12 perles violettes de la Fête.", "violet"),
+        ("Ramasser les 8 perles violettes de la Fête.", "violet"),
         ("Le défi de Vermeil : éclater les dix ballons du stand avant la fin du temps.", ""),
         ("Monter dans le petit train : l'éclat est au point le plus haut de la voie, à prendre en sautant.", ""),
         ("Planer du braséro du sud-est vers les montgolfières, de ballon en ballon, jusqu'à la dernière île.", "rouge (planer)"),
@@ -228,7 +228,7 @@ ECLATS = dict(
         ("Du bout de la passerelle, marcher d'ombre en ombre jusqu'au lustre.", "violet"),
         ("Sous la scène : descendre par la trappe grillagée, passer la grille, monter d'ombre en ombre sur le socle.", "violet"),
         ("Lire les quatre mots cachés, le violet en main.", "violet"),
-        ("Ramasser les 12 perles violettes des Coulisses.", "violet"),
+        ("Ramasser les 8 perles violettes des Coulisses.", "violet"),
         ("Du braséro du magasin, planer jusqu'à la nacelle suspendue.", "rouge (planer)"),
         ("Suivre Fusain dans la poursuite d'ombres, jusqu'à la loge.", "violet, duel gagné"),
     ],
@@ -256,7 +256,7 @@ ECLATS = dict(
         ("Se faire monter par une aube de la roue (peinture), gratter en haut : le grenier n'est ouvert que dans l'esquisse.", "couteau"),
         ("Quatre sauts au-dessus du ravin, chaque appui dans une autre couche : gratter en plein saut.", "couteau"),
         ("Retrouver les quatre portraits dans l'esquisse, pour les quatre habitants.", "couteau"),
-        ("Ramasser les 16 perles jaunes, dans les trois couches.", "couteau"),
+        ("Ramasser les 12 perles jaunes, dans les trois couches.", "couteau"),
     ],
     iles=[
         ("Écraser le bouton, suivre les nuages, puis le puits d'air jusqu'au sommet.", ""),
@@ -267,7 +267,7 @@ ECLATS = dict(
         ("Traverser les trois plaques éteintes, écraser le bouton de la bouilloire, monter dans la vapeur sur la hotte.", ""),
     ],
     bibliotheque=[
-        ("Au 3e rayon, un livre rangé à l'envers : le frapper, l'éclat est derrière.", ""),
+        ("Au 4e rayon, à l'ouest, un livre rangé à l'envers : le frapper, l'éclat est derrière.", ""),
         ("Tout en haut : la page qui claque, la planche, le lustre, puis le dernier rayon.", ""),
     ],
     dernier=[
@@ -296,7 +296,7 @@ LIEUX = dict(
     bourg=dict(chap="Chapitre 1", quoi="Le cœur du jeu : un bourg en forme de palette de peintre, avec un lac à la place du trou du pouce. Seize maisons, un clocher, la Galerie, un théâtre, un moulin. Il change à chaque chapitre.",
                entree="Depuis la toile du Jardin. On y revient toujours : la Galerie est ici.",
                faire=["Rallumer la Lanterne du clocher : le jaune revient.", "Parler à Safran : il ouvre la Galerie et prête la loupe.", "La boutique de Mimosa, au marché de l'est.", "Avec le jaune et le bleu, la porte du nord s'ouvre sur le Grand Pays.", "Chapitre 3 : le Blanc revient, cinq murs de papier à brûler."],
-               secrets=["Seize portes : sept s'ouvrent, neuf ont quelqu'un derrière qui répond.", "Miel joue à cache-cache : cinq petits pantins (BOU-H, « petit pantin caché »).", "Les quêtes des habitants : lettres, lanternes, bouteilles, moineaux, semis, notes. Voir la partie 1.", "Après la troisième rencontre, Fusain s'installe près de la place."]),
+               secrets=["Seize portes de maison : six s'ouvrent, et derrière les dix autres, quelqu'un ou quelque chose répond.", "Miel joue à cache-cache : cinq petits pantins (BOU-H, « petit pantin caché »).", "Les quêtes des habitants : lettres, lanternes, bouteilles, moineaux, semis, notes. Voir la partie 1.", "Après la troisième rencontre, Fusain s'installe près de la place."]),
     clocher=dict(chap="Chapitre 1", quoi="L'intérieur du clocher : une horloge géante, avec des roues qui tournent et des contrepoids qui montent et descendent.", entree="La porte au pied du clocher, au nord-est du bourg.",
                  faire=["Monter de palier en palier : roue, contrepoids, deuxième roue, beffroi.", "Toucher la Lanterne : le pigment jaune.", "Fin du jeu : on revient y prendre la flamme."], secrets=["Un croquis et une lettre de Basile sont dans le beffroi et sur les paliers."]),
     galerie=dict(chap="Chapitre 1", quoi="La salle ronde des tableaux, sous un dôme. Chaque tableau mène à un lieu.", entree="La porte de la Galerie, au nord de la place, une fois que Safran l'a ouverte.",
@@ -335,7 +335,7 @@ LIEUX = dict(
                faire=["Traverser la ville de couche en couche, jusqu'à la tour qui penche.", "Mettre les trois cadrans à la même heure avec les deux manivelles.", "Monter dans la chambre de Garance."], secrets=["Dans le blanc, une bosse montre qu'un habitant est dessous.", "Le moulin a une porte murée « après avoir peint le mur »."]),
     iles=dict(chap="Tableau caché", quoi="Un chapelet d'îles dans le ciel, avec des nuages qu'on appelle et un puits d'air.", entree="Derrière le dernier îlot du Jardin, avec la loupe.", faire=["Au sommet : l'avion de papier."], secrets=["L'éclat du dernier pli est hors de vue : il faut voler."]),
     cuisine=dict(chap="Tableau caché", quoi="La cuisine de l'atelier, avec Ocre haut comme une cuillère.", entree="Au fond de la cave de Mimosa, avec la loupe.", faire=["En haut du gâteau : le petit bonhomme en biscuit, un point de vie de plus."], secrets=["Une petite porte de souris, une souris, et un chat qui dort.", "Une cuillère oubliée au fond de l'évier."]),
-    bibliotheque=dict(chap="Tableau caché", quoi="Une tour de livres de six étages, sous un dôme de verre.", entree="Chez Safran, derrière le rayon qui glisse, avec la loupe.", faire=["Au 5e étage : la carte des secrets. Toutes les cartes montrent ce qui reste."], secrets=["Le registre des emprunts dit où est le livre jamais rendu."]),
+    bibliotheque=dict(chap="Tableau caché", quoi="Une tour de livres de six étages, sous un dôme de verre.", entree="Chez Safran, derrière le rayon qui glisse, avec la loupe.", faire=["Sur le lustre, au milieu : la carte des secrets. Toutes les cartes montrent ce qui reste."], secrets=["Le registre des emprunts dit où est le livre jamais rendu."]),
     dernier=dict(chap="Chapitre 6", quoi="Un escalier de places et de colonnes, parfait et vide, tout en blanc.", entree="Le dernier tableau, au Jardin, quand les trois phares sont allumés.", faire=["Changer de verre en plein saut pour que les pierres de verre tiennent.", "Au bout : la toile de la nuit."], secrets=["Des phrases écrites dans la marge."]),
     dernier_nuit=dict(chap="Chapitre 6", quoi="Des maisons dans le noir, et des lampes à allumer.", entree="La toile du temple, au bout du Grand Essai.", faire=["Une lampe garde la couleur qu'on lui donne : avec le verre en main, deux lumières font une couleur mêlée."], secrets=[]),
     dernier_crayon=dict(chap="Chapitre 6", quoi="Tous les lieux du voyage, au trait, empilés les uns sur les autres.", entree="La toile au bout de la nuit.", faire=["Monter, avec tout ce qu'on a appris."], secrets=["Chaque éclat pris dessine un courant d'air, pour ne pas tout remonter."]),
@@ -378,5 +378,27 @@ CHOIX = [
 LIMITES = [
     "Le jeu n'a jamais été lancé sur un vrai Windows par moi : je vérifie le fichier .exe avec la version Linux de Godot.",
     "Je n'ai pas de manette : les sauts sont joués par des essais automatiques. La difficulté est à juger par toi.",
+    "Je ne sais pas combien d'images par seconde fait ton ordinateur : F5 l'affiche en bas à gauche. Si c'est moins de 60, dis-le-moi avec le code du lieu.",
+    "Les cartes sont de vraies photos du jeu, prises du ciel, avec toutes les couleurs. Au début d'une partie, le même lieu est au crayon.",
+    "Les plafonds sont coupés sur les cartes des lieux fermés. Pour les lieux en hauteur, il y a aussi une vue de côté.",
+    "Certaines choses n'ont pas de photo toute seule (un courant d'air, un passage) : la vignette les montre à leur place dans le lieu.",
     "Pas encore faits : la Fontaine (le puits du bourg), l'éponge, le pochoir, le compas, les réparations du bourg payées en peinture, les croûtes de blanc dans les anciens lieux.",
+]
+
+# les habitants qui n'ont pas de recherche
+GENS = dict(
+    garance="La veille : elle demande les trois pots de couleur. Ensuite, elle a disparu.", mimosa="Tient la boutique au marché, à l'est de la place : elle ne prend que des perles. Elle explique ce qu'elles sont.",
+    safran="Ouvre la Galerie quand le jaune est revenu, et prête sa loupe.", indigo="Pêche au bord du lac. Il parle du poisson du puits (un lieu à venir).", pistache="Jardinier. Il se réveille avec le vert.", carmin="Forgeronne. Au chapitre 3, elle prépare la montgolfière.",
+    lilas="Tailleur. Il se réveille avec le violet.", miel="Joue à cache-cache : trouver ses cinq petits pantins, puis lui parler.", vermeil="À la Fête : son stand de ballons, dix à éclater à temps.",
+    petite="On la suit dans le Rêve. À la fin, elle donne le couteau à palette.", fusain="Après la poursuite, il s'installe près de la place.", aube="Du côté du matin. Elle n'a vu sa sœur que dans l'eau.", brune="Du côté du soir. La même chose, à l'envers.",
+    muscade="Son visage est resté dans l'esquisse : retrouver son portrait.", cannelle="Son visage est resté dans l'esquisse : retrouver son portrait. Elle parle de la cour sans porte.", noisette="Son visage est resté dans l'esquisse. Elle parle du petit arbre de la place.",
+    bistre="Son visage est resté dans l'esquisse. Il explique les trois cadrans de l'horloge.",
+)
+HISTOIRE_FIN = [
+    "Le dernier tableau est au Jardin, sur son grand chevalet : une toile toute blanche, sauf un coin déchiré. Ce coin, c'est Plume.",
+    "Safran prête la vieille lanterne. Trois phares, trois verres : leurs rayons se croisent sur la toile, et le blanc s'ouvre. Il n'était pas vide : toutes les couleurs étaient encore dedans.",
+    "Derrière, les essais de Garance, l'un sous l'autre : un escalier parfait et vide, la nuit, puis tous les lieux du voyage au crayon, comme elle les avait imaginés d'abord.",
+    "Tout au fond, la première page : un dessin d'enfant. Une maison, un soleil, et un blanc en forme de bonhomme. Ocre y entre juste. Il est son tout premier dessin, de travers, un bras plus long que l'autre. C'est pour ça qu'elle n'a pas pu l'effacer.",
+    "Garance est là, devant une toile blanche où elle n'ose plus rien mettre. Ocre y fait une tache. Puis on peint la grande toile en marchant dessus, comme on veut.",
+    "Au retour, c'est la fête au bourg. Après la fin : le tableau fini à la Galerie, Garance à l'atelier, et le stylo en relief, qui dessine des planches en l'air. On peut tout finir.",
 ]

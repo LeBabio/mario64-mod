@@ -12,6 +12,86 @@ const COUPE := {"mine": 9.0, "coulisses": 12.0, "clocher": 20.0, "galerie": 3.4,
 # les lieux en hauteur : une coupe, vue du sud. [z de la coupe, bas, haut]
 const PROFILS := {"clocher": [0.0], "bibliotheque": [2.0], "cuisine": [999.0], "dernier_crayon": [999.0], "iles": [999.0], "reve": [999.0]}
 
+# la photo d'ouverture de chaque lieu : [d'où, vers où]
+const VUES := {
+	"jardin": [Vector3(20, 12, 44), Vector3(-4, 4, -10)], "bourg": [Vector3(4, 17, 48), Vector3(0, 5, 0)], "clocher": [Vector3(8, 20, 3), Vector3(-6, 15, -3)], "galerie": [Vector3(0, 4.2, 10), Vector3(0, 2.6, -8)],
+	"maison_boulangerie": [Vector3(2.6, 2.6, 4.4), Vector3(-1.6, 1.0, -4)], "maison_cave": [Vector3(1.5, 2.4, 4.4), Vector3(-1.2, 1.7, -3)], "maison_pecheur": [Vector3(2.4, 2.6, 4.4), Vector3(-1, 1, -4)],
+	"maison_tailleur": [Vector3(-2.4, 2.6, 4.4), Vector3(1, 1.0, -4)], "maison_biblio": [Vector3(2.2, 2.6, 4.4), Vector3(-0.4, 1.4, -4)], "maison_enfants": [Vector3(2.4, 2.6, 4.4), Vector3(-1, 1, -4)], "maison_envers": [Vector3(2.4, 2.2, 4.4), Vector3(-1, 1.6, -4)],
+	"vallee": [Vector3(6, 22, 76), Vector3(0, 5, -10)], "reflet": [Vector3(6, 20, 74), Vector3(-2, 6, -10)], "grandpays": [Vector3(20, 34, 124), Vector3(0, 8, 0)], "collines": [Vector3(10, 26, 92), Vector3(0, 8, -10)],
+	"mine": [Vector3(5, 10, 23), Vector3(-4, 1.5, -14)], "fete": [Vector3(8, 20, 70), Vector3(0, 9, -10)], "coulisses": [Vector3(4, 13, 42), Vector3(-2, 5, -10)], "reve": [Vector3(6, 24, 74), Vector3(0, 14, -20)],
+	"livre": [Vector3(-17, 14, 34), Vector3(4, 3, -4)], "sepia": [Vector3(10, 26, 78), Vector3(0, 12, -10)], "iles": [Vector3(-26, 34, 40), Vector3(-2, 22, -2)], "cuisine": [Vector3(5, 11, 13), Vector3(-3, 8.5, -14)],
+	"bibliotheque": [Vector3(6, 13, 11), Vector3(-6, 9, -12)], "dernier": [Vector3(10, 16, 66), Vector3(-2, 6, 0)], "dernier_nuit": [Vector3(4, 13, 52), Vector3(-2, 3, -6)], "dernier_crayon": [Vector3(40, 40, 60), Vector3(0, 24, 0)],
+	"dernier_page": [Vector3(0, 9, 34), Vector3(0, 4, -10)]}
+# un exemple de chaque matière calculée : lieu, état, d'où, vers où
+const MATIERES := {
+	"eau": ["bourg", "tout", Vector3(-18, 5, 34), Vector3(-28, 0, 26)], "papier": ["bourg", "jaune", Vector3(-18, 5, 34), Vector3(-28, 0, 26)], "herbe": ["jardin", "tout", Vector3(6, 1.6, 22), Vector3(-2, 0.2, 14)],
+	"ciel": ["jardin", "tout", Vector3(0, 12, 20), Vector3(0, 22, -20)], "miroir": ["reflet", "tout", Vector3(4, 5, 50), Vector3(-2, 0, 10)], "vitrail": ["dernier", "", Vector3(3.5, 3.0, 51), Vector3(0, 0.4, 44)],
+	"encre_mer": ["livre", "livre7", Vector3(0, 16, 60), Vector3(24, -4, 20)], "voile": ["coulisses", "tout", Vector3(5, 5, 8), Vector3(0, 3.0, -3.6)], "ombre": ["coulisses", "tout+e", Vector3(29.5, 16.5, -9.5), Vector3(25.8, 13.0, -14.6)],
+	"filet": ["collines", "tout+e", Vector3(0, 0, 0), Vector3(0, 0, 0)], "mots": ["coulisses", "tout+e", Vector3(3.6, 2.0, 37.2), Vector3(3.8, 1.6, 41.2)], "seche": ["jardin", "tout", Vector3(-5.5, 2.4, 35.5), Vector3(-9, 1.0, 31)],
+	"blanc": ["bourg", "gris", Vector3(4, 17, 48), Vector3(0, 5, 0)], "verre": ["bourg", "tout", Vector3(3, 3.4, 20), Vector3(8, 2.6, 19)]}
+
+func _vue(n: String) -> void:                          # « bourg » ou « bourg/x,y,z/x,y,z » pour chercher une place
+	var q := n.split("/"); n = q[0]
+	await e.lieu(n, ETATS.get(n, "tout"))
+	monde.ui.visible = false; monde.heros.visible = false; monde.plume.visible = false
+	var v: Array = VUES[n]
+	if q.size() == 3: v = [_v(Array(q[1].split_floats(","))), _v(Array(q[2].split_floats(",")))]
+	e._oeil(v[0], v[1])
+	await e.images(30)
+	await e._photo("%s/vue_%s.png" % [dossier, n])
+
+func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+func _matiere(n: String) -> void:
+	var m: Array = MATIERES[n]
+	await e.lieu(m[0], ETATS[m[0]] if m[1] == "" else m[1])
+	monde.ui.visible = false; monde.heros.visible = false; monde.plume.visible = false
+	if n in ["mots", "ombre"]: monde.heros.couleur = "violet"
+	var a: Vector3 = m[2]; var b: Vector3 = m[3]
+	if n == "filet":
+		for o in monde.infos["objets"]: if o["genre"] == "fontaine_verte": b = _v(o["pos"]) + Vector3(0, 1.4, 0); a = b + Vector3(4.5, 3, 7)
+	e._oeil(a, b)
+	await e.images(40)
+	await e._photo("%s/t_%s.png" % [dossier, n])
+
+# une chose à sa place, dans le lieu : pour ce qui ne se voit pas tout seul (un courant d'air, une ombre...). « vallee/courant,geyser », « livre/=plateau » pour un décor
+const SITU := {"duel": 16.0, "encre": 30.0, "ronds_eau": 34.0, "constellation": 40.0, "cauchemar": 16.0, "courant": 16.0, "geyser": 12.0, "pages": 30.0, "nenuphars": 14.0, "guirlande": 14.0, "monte": 14.0, "souffle": 14.0, "passage": 14.0, "store": 7.0, "mot": 4.5, "fontaine_verte": 15.0, "defi": 9.0,
+	"poursuite": 9.0, "cintre": 10.0, "projecteur": 9.0, "gardelivres": 9.0, "cerfvolant": 9.0, "draps": 9.0, "moineaux": 4.0, "croquis": 3.4, "curieux": 5.0, "ombre": 7.0, "=guirlande": 14.0, "=rails": 12.0, "=velours": 14.0, "=suspendu": 9.0, "=cerf": 7.0, "=clocher7": 8.0, "papier": 11.0, "papillons": 2.6}
+func _situ(q_: String) -> void:                         # « mine/papier!bleu » : à un autre moment de la partie
+	var q := q_.get_slice("!", 0)
+	var n := q.get_slice("/", 0)
+	await e.lieu(n, q_.get_slice("!", 1) if "!" in q_ else ETATS.get(n, "tout+e"))
+	monde.ui.visible = false; monde.heros.visible = false; monde.plume.visible = false
+	for g in q.get_slice("/", 1).split(","):
+		if g == "mot": monde.heros.couleur = "violet"
+		var p := Vector3.INF
+		var cap := 0.0
+		for o in monde.infos["objets"]: if o["genre"] == g and p == Vector3.INF: p = _v(o["pos"]); cap = deg_to_rad(o.get("angle", 0))
+		for x in monde.lieu.get_children():
+			if x.has_meta("decor") and "=" + x.get_meta("decor") == g and p == Vector3.INF: p = _boite(x).get_center() - Vector3.UP * 0.8
+		if p == Vector3.INF: print("rien à voir : ", g); continue
+		p += Vector3.UP * 0.8
+		var d: float = SITU.get(g, 6.0)
+		var mieux := -9.0
+		var de := p + Vector3(0, d * 0.4, d)
+		for h in [0.35, 0.7]:
+			for i in 16:                               # d'où la voit-on le mieux ? plutôt de face
+				var a := cap + TAU * i / 16.0 + 0.35
+				var dir := Vector3(sin(a) * cos(h), sin(h), cos(a) * cos(h))
+				var r: Dictionary = monde.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + dir * 0.9, p + dir * d, 1))
+				var libre: float = 1.0 if r.is_empty() else p.distance_to(r["position"]) / d
+				if libre + 0.22 * cos(a - cap) - h * 0.1 > mieux: mieux = libre + 0.22 * cos(a - cap) - h * 0.1; de = p + dir * d * libre * 0.94
+		e._oeil(de, p)
+		await e.images(40)
+		await e._photo("%s/%s.png" % [dossier, "o_" + g if g[0] != "=" else "d_%s_%s" % [n, g.substr(1)]])
+
+func _donnees() -> void:                               # ce que le jeu sait et que le manuel recopie
+	var coins := {}
+	for n in Oublis.COINS: coins[n] = Oublis.COINS[n].map(func(c): return [c[0].x, c[0].y, c[0].z, c[2]])
+	var seches := {}
+	for n in Oublis.SECHES: seches[n] = Oublis.SECHES[n].map(func(c): return [c[0].x, c[0].y, c[0].z, c[1], c[2], c[3]])
+	FileAccess.open(dossier + "/donnees.json", FileAccess.WRITE).store_string(JSON.stringify({"fiches": Habitants.FICHES, "quetes": Habitants.QUETES, "lettres": Habitants.LETTRES, "noms": Histoire.NOMS, "coins": coins, "seches": seches,
+		"pinceaux": Pinceaux.TOUS, "dons": ObjetsK.DONS, "croquis": ObjetsB.CROQUIS, "gestes": Menus.GESTES, "commandes": Menus.COMMANDES, "moments": Menus.MOMENTS, "etal": monde.ui.ETAL, "rayons": monde.ui.RAYONS, "titres": Menus.LIEUX, "total": Histoire.TOTAL}, " "))
+
 func fait(args: Array) -> void:
 	dossier = args[0]
 	for a in args.slice(1):
@@ -21,6 +101,10 @@ func fait(args: Array) -> void:
 			"formes": await _formes(x[1])
 			"objets": await _objets(x[1])
 			"figures": await _figures(x[1])
+			"vue": await _vue(x[1])
+			"matiere": await _matiere(x[1])
+			"donnees": _donnees()
+			"situ": await _situ(x[1])
 	print("catalogue fini")
 
 func _prepare(n: String) -> void:
@@ -73,7 +157,7 @@ func _carte(n: String) -> void:
 		monde.env.background_mode = Environment.BG_COLOR; monde.env.background_color = PAPIER
 		await e.images(8)
 		await e._photo("%s/profil_%s.png" % [dossier, n])
-		print("PROFIL %s %.2f %.2f %.2f" % [n, m.x - l / 2.0, y + l / 2.0, l])      # ouest, haut, côté
+		FileAccess.open("%s/profil_%s.json" % [dossier, n], FileAccess.WRITE).store_string("[%.2f, %.2f, %.2f]" % [m.x - l / 2.0, y + l / 2.0, l])      # ouest, haut, côté
 		monde.env.background_mode = Environment.BG_SKY
 
 # une chose toute seule, bien cadrée, de trois quarts
