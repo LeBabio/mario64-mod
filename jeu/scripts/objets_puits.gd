@@ -389,7 +389,7 @@ class Benitier extends Coquille:
 		if not bouge and t - dt < OUVERT:
 			Jeu.son("coquille", 0.8, clampf(1.4 - plat / 14.0, 0.0, 1.0))
 			if plat < 2.1 and d.y > -0.6 and d.y < 2.6 and h.etat != Heros.E.FIGE:       # clac ! il recrache Ocre
-				h.blesser(global_position - to_global(Vector3(0, 0, 1)) + global_position)
+				h.blesser(global_position - to_global(Vector3(0, 0, 1)) + global_position, 2)
 				var v := to_global(Vector3(0, 0, 1)) - global_position
 				h.vh = v * 9.0; h.vy = 7.0
 				ObjetsU.bulles(monde, global_position + Vector3.UP * 1.4, 26, 6.0)
@@ -601,7 +601,7 @@ class Encre extends Node3D:
 		var k := smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(DUREE - 0.9, DUREE, t))
 		for i in b.size(): b[i].scale = Vector3.ONE * maxf(0.01, k * (0.8 + 0.3 * sin(t * 3.0 + i * 1.7))); b[i].position += b[i].position.normalized() * dt * 0.10
 		var h: Heros = monde.heros
-		if k > 0.5 and (h.global_position + Vector3.UP * 0.75).distance_to(global_position) < 1.15 and not monde.occupe and not monde.histoire.scene: h.blesser(global_position)
+		if k > 0.5 and (h.global_position + Vector3.UP * 0.75).distance_to(global_position) < 1.15 and not monde.occupe and not monde.histoire.scene: h.blesser(global_position, 2)
 
 # ---------------------------------------------------------------- la sépiole : sous l'eau, elle recule en lâchant son encre ; à sec, elle fait la crêpe
 class Sepiole extends Node3D:

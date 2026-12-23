@@ -791,7 +791,7 @@ class Defi extends Node3D:
 	func _ready() -> void: add_to_group("defi")
 	func commence() -> void:
 		_vide()
-		reste = DUREE
+		reste = DUREE * Jeu.large()
 		for i in monde.infos["chemins"]["ballons"].size():
 			var p: Array = monde.infos["chemins"]["ballons"][i]
 			var b := Ballonnet.new(self, i)

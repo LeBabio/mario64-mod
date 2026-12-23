@@ -23,7 +23,7 @@ const ETAPES := [
 		["safran", "Olive... Regarde bien ses mains. Garance les a refaites trois fois."],
 		["safran", "Olive lui a dit : « Laisse donc, ma petite. Des vieilles mains, ça tremble. » Alors Garance a gardé celles qui tremblent."],
 		["safran", "C'est la première fois que je l'ai vue effacer quelque chose. Je n'y ai pas fait attention."]]},
-	{"n": 46, "qui": ["miel", "sienne"], "nom": "Miel ne tient pas en place", "donne": {"vie": 1}, "dit": [
+	{"n": 46, "qui": ["miel", "sienne"], "nom": "Miel ne tient pas en place", "donne": {"perles": 5}, "dit": [
 		["safran", "Miel n'a jamais voulu poser. Garance l'a peint en courant derrière lui !"],
 		["safran", "Il a une oreille un peu à côté, tu vois ? Moi, c'est mon préféré. Elle, elle disait qu'il était raté."],
 		["plume", "Et Miel, il a dit quoi ?"],

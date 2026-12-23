@@ -193,7 +193,7 @@ func bouton(s: String, f: Callable, desc := "", large := 520.0, taille := 23) ->
 
 func reglage(nom: String, valeur: String, change: Callable, desc := "") -> void:      # gauche et droite changent la valeur, le bouton passe à la suivante
 	var f := func(s: int): change.call(s); Jeu.son("menu"); refait()
-	var b := bouton("%s   ‹  %s  ›" % [nom, valeur], func(): f.call(1), desc, 620)
+	var b := bouton("%s   ‹  %s  ›" % [nom, valeur], func(): f.call(1), desc, 620, 22)
 	b.gui_input.connect(func(e: InputEvent):
 		for q in [["ui_left", -1], ["ui_right", 1]]:
 			if e.is_action_pressed(q[0]): b.accept_event(); f.call(q[1]); return)
@@ -345,17 +345,24 @@ func _charge(i: int) -> void:                          # changer de partie
 
 func _nouvelle() -> void:
 	for i in [1, 2, 3]:
-		if Jeu.fiche(i).is_empty(): Jeu.partie_n = i; Jeu.effacer(); _charge(i); return
+		if Jeu.fiche(i).is_empty(): _choisit(i); return
 	ouvre(func():
 		titre("Les trois parties sont prises", "Laquelle recommencer à zéro ?")
 		bouton("Aucune : retour", retour)
-		for i in [1, 2, 3]: bouton("Partie %d   -   %s" % [i, resume(Jeu.fiche(i))], func(): confirme("Effacer la partie %d ?" % i, "Oui, tout recommencer", func(): Jeu.partie_n = i; Jeu.effacer(); _charge(i)), "", 760, 21))
+		for i in [1, 2, 3]: bouton("Partie %d   -   %s" % [i, resume(Jeu.fiche(i))], func(): confirme("Effacer la partie %d ?" % i, "Oui, tout recommencer", func(): _choisit(i)), "", 760, 21))
 
+func _choisit(i: int) -> void:                         # la difficulté d'une nouvelle partie
+	ouvre(func():
+		titre("Comment veux-tu jouer ?", "Tu pourras changer quand tu veux, dans les réglages.")
+		for k in 3: bouton(Jeu.NIVEAUX[k][0], func(): Jeu.partie_n = i; Jeu.effacer(); Jeu.partie["niveau"] = k; _charge(i), Jeu.NIVEAUX[k][1], 460, 26)
+		bouton("Retour", retour, "", 300, 21)
+		description()
+		_boutons[1].grab_focus())
 func _parties() -> void:
 	titre("Mes parties")
 	for i in [1, 2, 3]:
 		var f: Dictionary = Jeu.fiche(i)
-		if f.is_empty(): bouton("Partie %d   -   vide" % i, func(): Jeu.partie_n = i; Jeu.effacer(); _charge(i), "Commencer une partie ici", 760, 21)
+		if f.is_empty(): bouton("Partie %d   -   vide" % i, func(): _choisit(i), "Commencer une partie ici", 760, 21)
 		else: bouton("Partie %d   -   %s" % [i, resume(f)], func(): _charge(i), "Reprendre cette partie", 760, 21)
 	for i in [1, 2, 3]:
 		if not Jeu.fiche(i).is_empty(): bouton("Effacer la partie %d" % i, func(): confirme("Effacer la partie %d ?" % i, "Oui, l'effacer pour toujours", func():
@@ -752,6 +759,7 @@ func _reglages() -> void:
 	var pc := func(x) -> String: return "%d %%" % roundi(float(x) * 100)
 	var tourne := func(cle: String, l: Array, s: int): var i := 0; for k in l.size(): if is_equal_approx(float(l[k]), float(r.get(cle, l[-1]))): i = k
 	titre("Réglages")
+	if Jeu.fait("accueil"): reglage("Difficulté de cette partie", Jeu.NIVEAUX[Jeu.niveau()][0], func(s): Jeu.partie["niveau"] = posmod(Jeu.niveau() + s, 3); monde.heros.vie = mini(monde.heros.vie, monde.heros.vie_pleine()); Jeu.compte_change.emit(), Jeu.NIVEAUX[Jeu.niveau()][1])
 	reglage("Vitesse de la caméra", pc.call(r["sensibilite"]), func(s): r["sensibilite"] = clampf(r["sensibilite"] + 0.1 * s, 0.3, 2.5), "Au stick droit et à la souris")
 	reglage("Caméra qui suit", ["non", "un peu", "normal", "beaucoup"][clampi(roundi(float(r["suivi"]) * 2.0), 0, 3)], func(s): r["suivi"] = posmod(roundi(float(r["suivi"]) * 2.0) + s, 4) / 2.0, "Elle se replace derrière Ocre quand tu ne touches pas au stick droit")
 	reglage("Caméra haut / bas", "inversée" if r["inverse_y"] else "normale", func(_s): r["inverse_y"] = not r["inverse_y"])

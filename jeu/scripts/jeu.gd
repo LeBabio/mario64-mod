@@ -6,7 +6,7 @@ signal compte_change
 
 const REGLAGES := "user://reglages.json"
 var partie_n := 1                  # la partie ouverte (il y en a trois)
-const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "version": 2}
+const VIDE := {"niveau": 1, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "version": 2}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]              # les couleurs du monde (une valeur chacune dans les shaders)
 const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la palette : trois primaires, et entre deux, leur mélange
 const RECETTES := {"vert": ["jaune", "bleu"], "violet": ["bleu", "rouge"], "orange": ["rouge", "jaune"]}
@@ -14,6 +14,13 @@ var partie := VIDE.duplicate(true)
 var reglages := {"dessin": 1.0, "sensibilite": 1.0, "suivi": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9, "plein": false, "finesse": 1.0, "cadence": 60, "retournement": 1.0}
 var triche := {"vol": false, "intouchable": false, "peinture": false, "sauts": false, "infos": false, "collisions": false, "paix": false}      # (l'atelier du développeur ; jamais enregistré)
 var manette := false
+# --- la difficulté, propre à chaque partie, et qu'on change quand on veut (Réglages)
+const NIVEAUX := [["Au crayon", "Tout se gomme : tomber ne fait pas mal, Ocre se soigne tout seul, on a plus de temps."],
+	["À la peinture", "L'aventure comme elle est prévue."],
+	["À l'encre", "Rien ne s'efface : deux fois moins de vie, des ennemis plus vifs, moins de temps."]]
+func niveau() -> int: return clampi(int(partie.get("niveau", 1)), 0, 2)
+func allure() -> float: return [0.82, 1.0, 1.16][niveau()]              # la vitesse des ennemis
+func large() -> float: return [1.5, 1.0, 0.85][niveau()]                # le temps des épreuves
 var passe_dialogues := true
 var reponse := 0                   # (pour les essais : ce qu'on répond aux questions)
 var vite := false              # essais : les scènes et les dialogues passent tout seuls

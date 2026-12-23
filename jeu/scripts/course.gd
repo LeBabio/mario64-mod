@@ -141,7 +141,7 @@ class Planche extends StaticBody3D:
 		corps.scale = Vector3(0.05, 1, 0.05)
 		create_tween().tween_property(corps, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		Formes.particules(niveau.lieu, global_position, CHARBON, 8, 2.5, 0.09)
-	func compte(s: float) -> void: if reste < 0.0: reste = s
+	func compte(s: float) -> void: if reste < 0.0: reste = s * Jeu.large()
 	func _physics_process(dt: float) -> void:
 		age += dt
 		if reste < 0.0 or Course.suspendu(niveau): return

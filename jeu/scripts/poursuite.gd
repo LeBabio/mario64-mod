@@ -123,7 +123,7 @@ func _montre(debout: bool) -> void:
 func vite() -> float:
 	if peur > 0.0: return 13.0
 	if devance: return 11.5                                      # Ocre l'a doublé : il n'aime pas ça
-	return clampf(10.6 - 0.32 * global_position.distance_to(niveau.heros.global_position), 4.6, 9.2) - 0.5 * mini(ratees, 4)
+	return clampf(10.6 - 0.32 * global_position.distance_to(niveau.heros.global_position), 4.6, 9.2) * minf(1.05, Jeu.allure()) - 0.5 * mini(ratees, 4)
 
 func joue(dt: float) -> void:
 	var h: Heros = niveau.heros

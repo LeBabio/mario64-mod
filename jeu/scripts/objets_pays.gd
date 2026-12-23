@@ -284,7 +284,7 @@ class TailleCrayon extends CharacterBody3D:
 					Jeu.son("boing", 1.2, 0.6)
 		av = Vector3(sin(cap), 0, cos(cap))
 		vy = maxf(vy - 28.0 * dt, -25.0)
-		velocity = av * vit + Vector3(0, vy, 0)
+		velocity = av * vit * Jeu.allure() + Vector3(0, vy, 0)
 		move_and_slide()
 		if is_on_floor(): vy = maxf(vy, -1.0) if vy < 0 else vy
 		if mode == "fonce" and t > 0.10:
@@ -410,7 +410,7 @@ class Punaise extends CharacterBody3D:
 					var r := depart - global_position
 					cap = atan2(r.x, r.z) if Vector2(r.x, r.z).length() > 4.0 else randf() * TAU
 				if _vide(av * 0.7): vit = 0.0; cap += (0.0 if vu else 2.8) * dt
-				velocity = av * vit
+				velocity = av * vit * Jeu.allure()
 			"toupie":
 				hum = -0.6
 				vit = elan.length()

@@ -150,7 +150,7 @@ func prepare() -> void:
 	niveau.cam.dessus = CENTRE
 	Jeu.message.emit(["Première manche", "Deuxième manche", "La dernière !"][mini(manche, 2)], 1.6)
 func vite() -> float:                                   # quand il mène de loin, il fait le malin et il traîne ; après chaque duel perdu, il ralentit un peu
-	return (VITE[mini(manche, 2)] - 0.4 * mini(ratees, 4)) * clampf(1.0 - 0.012 * (combien[1] - combien[0]), 0.5, 1.06)
+	return (VITE[mini(manche, 2)] - 0.4 * mini(ratees, 4)) * clampf(1.0 - 0.012 * (combien[1] - combien[0]), 0.5, 1.06) * Jeu.allure()
 
 func joue(dt: float) -> void:
 	var h: Heros = niveau.heros

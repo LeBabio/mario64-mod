@@ -139,9 +139,12 @@ func placer(p: Vector3, angle: float) -> void:
 	figure = ""; rang = 0; plane = false
 	reset_physics_interpolation()
 
-func vie_pleine() -> int: return 5 + Jeu.couleurs_a_soi().size() + int(Jeu.partie["achats"].get("palette", 0)) + int(Jeu.partie["cadeaux"].get("vie", 0))
+func vie_pleine() -> int:
+	var n := 5 + Jeu.couleurs_a_soi().size() + int(Jeu.partie["achats"].get("palette", 0)) + int(Jeu.partie["cadeaux"].get("vie", 0))
+	return n if Jeu.niveau() < 2 else 3 + (n - 5) / 2        # (à l'encre : 3 au début, 10 à la fin)
 func remplir() -> void: vie = vie_pleine()
 func soigne(n: int) -> void:                              # n quarts de point ; ce qui dépasse reste en réserve
+	if Jeu.niveau() == 2 and n > 1: n = ceili(n / 2.0)
 	forces = mini(RESERVE + 3, forces + n)
 	while vie < vie_pleine() and forces >= 4:
 		forces -= 4
@@ -154,6 +157,9 @@ func _reserve(dt: float) -> void:                         # à l'abri un instant
 	if vie > 0 and vie < vie_pleine() and forces >= 4 and _calme > 2.5:
 		_calme = 1.6
 		soigne(0)
+	elif Jeu.niveau() == 0 and vie > 0 and vie < vie_pleine() and _calme > 5.0:      # au crayon : il se soigne tout seul
+		_calme = 2.5
+		soigne(4)
 func remplir_pots() -> void:
 	for p in Jeu.POTS: Jeu.partie["pots"][p] = Jeu.pot_plein()
 
@@ -1063,6 +1069,7 @@ func rebond() -> void:                                    # sur la tête d'un en
 
 func blesser(depuis: Vector3, force := 1) -> bool:
 	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
+	force = [1, force, force + int(force > 1)][Jeu.niveau()]          # (les gros coups, à partir des Coulisses, valent deux)
 	vie = maxi(0, vie - force)
 	_calme = 0.0
 	Jeu.compte_change.emit()
@@ -1091,7 +1098,7 @@ func _tombe_dans_le_vide() -> void:
 	if niveau.occupe: return
 	if niveau.couches and _sur_couche > 0: niveau.couches.met(_sur_couche)
 	if Jeu.triche["intouchable"]: placer(_sur + Vector3.UP * 0.6, cap); return
-	vie = maxi(0, vie - 1)
+	if Jeu.niveau() > 0: vie = maxi(0, vie - 1)
 	Jeu.compte_change.emit()
 	Jeu.son("mal", 0.8)
 	if vie <= 0:

@@ -170,7 +170,7 @@ class Nuage extends ObjetsC.Porteur:
 		tw.tween_property(corps, "scale", Vector3.ONE * 0.02, 0.25)
 		tw.tween_callback(func(): if reste < 0.0 and o.has("appel"): visible = false)
 	func viens(d: float, retard: float) -> void:
-		reste = d + retard
+		reste = d * Jeu.large() + retard
 		attend = maxf(retard, 0.02)
 		if not visible: corps.scale = Vector3.ONE * 0.02
 	func _physics_process(dt: float) -> void:

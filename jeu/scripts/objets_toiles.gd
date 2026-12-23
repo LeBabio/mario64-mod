@@ -159,7 +159,7 @@ class Vapeur extends Reveils.Geyser:
 	func viens(d: float, _retard: float) -> void:
 		if fini: return
 		attend = 1.3
-		reste = d
+		reste = d * Jeu.large()
 		Jeu.son("bouilloire")
 	func _physics_process(dt: float) -> void:
 		if not fini and reste > 0.0:

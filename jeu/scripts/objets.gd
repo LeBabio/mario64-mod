@@ -383,7 +383,7 @@ class Tache extends CharacterBody3D:
 			if mode == "rode": cap += 2.5 * dt
 		poussee = poussee.move_toward(Vector3.ZERO, 20.0 * dt)
 		vy = maxf(vy - 26.0 * dt, -25.0)
-		velocity = av * vit + poussee + Vector3(0, vy, 0)
+		velocity = av * vit * Jeu.allure() + poussee + Vector3(0, vy, 0)
 		move_and_slide()
 		if is_on_floor(): vy = maxf(vy, -1.0) if vy < 0 else vy
 		rotation.y = cap
@@ -601,7 +601,7 @@ class Gomme extends CharacterBody3D:
 			if mode == "flane": cap += 2.5 * dt
 		if vit > 0.0 and is_on_wall() and mode == "flane": cap += 3.0 * dt
 		vy = maxf(vy - 30.0 * dt, -25.0)
-		velocity = av * vit + (vh if mode == "saute" else Vector3.ZERO) + Vector3(0, vy, 0)
+		velocity = av * vit * Jeu.allure() + (vh if mode == "saute" else Vector3.ZERO) + Vector3(0, vy, 0)
 		move_and_slide()
 		if is_on_floor() and vy < 0.0: vy = -1.0
 		if global_position.y < monde.fond or monde.eau_a(global_position) > global_position.y + 0.5:

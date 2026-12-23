@@ -194,7 +194,7 @@ class Tirette extends Node3D:
 	func frappe(_genre: String, _h) -> void:
 		if reste > 0.0 or monde.histoire.scene: return
 		for x in liees():
-			reste = float(x.m["duree"])
+			reste = float(x.m["duree"]) * Jeu.large()
 			x.tire = reste
 		Jeu.son("pages", 1.3); Jeu.son("levier", 1.2, 0.7)
 		monde.histoire.tirette(int(o["id"]))

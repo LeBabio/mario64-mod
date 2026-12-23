@@ -487,7 +487,7 @@ class Constellation extends Node3D:
 		if d.length() < 2.0:
 			if n > 0: traits[n - 1].visible = true
 			n += 1
-			reste = float(o.get("duree", 7.0))
+			reste = float(o.get("duree", 7.0)) * Jeu.large()
 			Jeu.son("vermillon", 0.9 + 0.09 * n)
 			Formes.particules(monde.lieu, pts[n - 1], Color("ffe48a"), 16, 5.0)
 			if n == 1: Jeu.message.emit("Relie les étoiles, avant qu'elles ne s'éteignent !", 2.5)
@@ -577,7 +577,7 @@ class Cauchemar extends Node3D:
 					Jeu.message.emit("COURS !", 1.6)
 			"chasse":
 				if t < 0.7: return
-				var but := float(o.get("vitesse", 7.6)) / 2.0                       # en dalles par seconde (une dalle : 2 m)
+				var but := float(o.get("vitesse", 7.6)) / 2.0 * minf(1.06, Jeu.allure())                       # en dalles par seconde (une dalle : 2 m)
 				if ou >= 0 and ou - s > 9.0: but *= 1.5                             # elle ne se laisse pas distancer
 				s += but * dt
 				_place()
@@ -589,7 +589,7 @@ class Cauchemar extends Node3D:
 						Formes.particules(monde.lieu, b.global_position, Color("fbf6ec"), 8, 4.0, 0.16)
 						b.create_tween().tween_property(b, "scale", Vector3.ONE * 0.01, 0.35)
 				if loin < 2.4 and h.etat != Heros.E.FIGE:
-					h.blesser(gomme.global_position)
+					h.blesser(gomme.global_position, 2)
 					_rattrape()
 				elif ou >= pts.size() - 2 and h.is_on_floor():
 					mode = "fini"

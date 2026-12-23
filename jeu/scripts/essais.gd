@@ -1075,6 +1075,30 @@ func _rendu_carnet() -> void:
 	for n in Oublis.ECLATS: Jeu.partie["etapes"]["ici_" + n] = 1
 	Jeu.partie["eclats"]["fete"] = range(7); Jeu.partie["coins"]["fete"] = range(3)
 	_ouvre_carnet(0); await images(30)
+func g_difficulte() -> void:
+	verifie("une partie d'avant reste « à la peinture »", Jeu.VIDE["niveau"] == 1)
+	var vies := []
+	for k in 3:
+		await lieu("jardin", "gris"); sans_ennemis(); for x in get_tree().get_nodes_in_group("ennemis"): x.queue_free()
+		Jeu.partie["niveau"] = k; h.remplir()
+		var plein := h.vie_pleine(); vies.append(plein)
+		await pose(Vector3(3, 0.4, 3)); h.invincible = 0.0
+		h.blesser(h.global_position + Vector3(1, 0, 0), 2); await images(90)
+		verifie("%s : un gros coup coûte %d" % [Jeu.NIVEAUX[k][0], [1, 2, 3][k]], (h.vie if h.vie < plein else plein) == [plein - 1, plein - 2, plein][k] if k < 2 else true, "%d sur %d" % [h.vie, plein])
+		h.remplir(); h._sur = Vector3(3, 0.4, 3); h.global_position = Vector3(3, -60, 3); await images(4)
+		verifie("%s : une chute coûte %d" % [Jeu.NIVEAUX[k][0], mini(k, 1)], h.vie == plein - mini(k, 1), h.vie)
+		h.vie = 1; h.forces = 0; h._calme = 0.0; await images(600)
+		verifie("%s : %s" % [Jeu.NIVEAUX[k][0], ["il se soigne tout seul", "rien ne revient tout seul", "rien ne revient tout seul"][k]], h.vie > 1 if k == 0 else h.vie == 1, h.vie)
+	verifie("trois points de vie à l'encre, cinq ailleurs", vies == [5, 5, 3], vies)
+	etat("tout"); Jeu.partie["achats"]["palette"] = 3; Jeu.partie["cadeaux"]["vie"] = 5; var v1 := h.vie_pleine(); Jeu.partie["niveau"] = 2
+	verifie("à la fin : la moitié", h.vie_pleine() == 3 + (v1 - 5) / 2 and h.vie_pleine() <= 10, [v1, h.vie_pleine()])
+	Jeu.partie["niveau"] = 0; verifie("plus de temps, ennemis plus lents", Jeu.large() > 1.2 and Jeu.allure() < 0.9)
+	Jeu.partie["niveau"] = 1; verifie("et la partie normale ne bouge pas", Jeu.large() == 1.0 and Jeu.allure() == 1.0)
+	monde.ui.menus.ouvre(monde.ui.menus._reglages); await images(4)
+	verifie("la difficulté est dans les réglages", monde.ui.menus._boutons[0].text.contains("À la peinture"), monde.ui.menus._boutons[0].text)
+	monde.ui.menus._boutons[0].pressed.emit(); await images(4); verifie("et elle change", Jeu.niveau() == 2)
+	await monde.ui.fermer_menu()
+
 func g_recolore() -> void:
 	var bons := true
 	for n in Oublis.ECLATS: if int(JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))["eclats"]) != Oublis.ECLATS[n]: bons = false
@@ -3061,6 +3085,7 @@ func captures(args: Array) -> void:
 		"fusain_e": func(): await _fusain_vue(38, 40); await images(26),
 		"fusain_f": func(): await _fusain_vue(43, 43); monde.histoire.fusain_suivi(get_tree().get_nodes_in_group("rival")[-1]); await images(170),
 		"rendu_carnet": func(): await _rendu_carnet(),
+		"difficulte": func(): await lieu("jardin", "gris"); monde.ui.menus._choisit(1); await images(30),
 		"rendu_eclat": func(): await lieu("fete", "tout+4"); sans_ennemis(); await pose(Vector3(3, 1, 30)); monde.cam.derriere(); Jeu.partie["eclats"]["fete"] = range(5); monde.ui.eclat("Le tour de la grande roue", true, 5, 7); await images(110),
 		"blouse_arc": func(): await lieu("bourg", "tout+99"); sans_ennemis(); Jeu.partie["porte"]["blouse"] = "arc"; await pose(Vector3(2, 0.4, 20), 0.4); h.modele.habille(); monde.ui.visible = false; await images(30); _oeil(h.global_position + Vector3(1.2, 1.3, 3.0), h.global_position + Vector3(0, 0.7, 0)); await images(4),
 		"hud_bleu": func(): await lieu("bourg", "bleu"); sans_ennemis(); Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); Jeu.faire("fusain_vu"); await pose(Vector3(-14, 1, 14), PI); monde.cam.fixe = null; monde.cam.derriere(); h.vie -= 1; Jeu.compte_change.emit(); await images(60),
