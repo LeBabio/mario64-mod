@@ -279,8 +279,10 @@ func dire(s: String, duree: float) -> void:
 	_t_msg = duree
 
 func eclat(titre_: String, nouveau: bool, n: int, total: int) -> void:
+	lieu(titre_, "Éclat de couleur  %d / %d" % [n, total] if nouveau else "Déjà trouvé")
+func lieu(titre_: String, sous := "") -> void:               # deux lignes, en grand : un éclat, ou l'endroit où l'on arrive
 	bandeau.text = titre_
-	bandeau2.text = "Éclat de couleur  %d / %d" % [n, total] if nouveau else "Déjà trouvé"
+	bandeau2.text = sous
 	for b in [bandeau, bandeau2]:
 		b.modulate.a = 0.0
 		var tw := create_tween()

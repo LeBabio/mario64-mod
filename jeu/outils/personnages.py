@@ -350,6 +350,22 @@ def pantins():
         yield "corsage", "f4a3c0", garder(gonfler(p.habit, 0.010), lambda q: np.maximum(np.abs(q[:, 1] - 0.50) - 0.030, -9)), J
         yield "ourlet", "f4a3c0", garder(gonfler(p.habit, 0.012), lambda q: np.abs(q[:, 1] - 0.170) - 0.022), J
 
+    def cartographe(p):
+        """Un grand chapeau de marche, des lunettes rondes, une tresse, et des cartes roulées plein le dos."""
+        yield "cheveux", "4a2c20", fondre(0.03, calotte(0.94, 1.01), chemin([(0.20, 1.02, -0.10), (0.30, 0.90, -0.02), (0.29, 0.74, 0.08), (0.25, 0.60, 0.14)], [0.080, 0.072, 0.062, 0.024])), T
+        yield "attache", "ffcb3d", oeuf((0.272, 0.665, 0.112), (0.052, 0.028, 0.052)), T
+        yield "chapeau", "8a6a45", onduler(fondre(0.03, oeuf((0, 1.205, -0.02), (0.405, 0.026, 0.395), rot(-7, 0, -4)), oeuf((0, 1.275, -0.03), (0.245, 0.165, 0.235), rot(-7, 0, -4))), 0.006, 9, 2), T
+        yield "bandeau", "f2553d", garder(gonfler(oeuf((0, 1.275, -0.03), (0.245, 0.165, 0.235), rot(-7, 0, -4)), 0.010), lambda q: np.abs(q[:, 1] - 1.245 - 0.10 * q[:, 2]) - 0.024), T
+        yield "plume", "7cc94a", unir(chemin([(0.20, 1.25, 0.06), (0.27, 1.38, 0.02), (0.28, 1.52, -0.06)], [0.010, 0.012, 0.008]), oeuf((0.275, 1.43, -0.01), (0.018, 0.105, 0.046), rot(18, 0, -8))), T
+        yield lunettes("e0a93c")
+        rouleau = lambda x, a, h: boudin((x, 0.36, -0.235), (x + 0.10 * np.sin(np.radians(a)), 0.36 + h, -0.235 - 0.02), 0.052)
+        yield "cartes", "fff3df", unir(rouleau(-0.10, -14, 0.56), rouleau(0.02, 4, 0.66), rouleau(0.12, 22, 0.50)), C
+        yield "carquois", "a9643a", fondre(0.02, oeuf((0.005, 0.42, -0.225), (0.195, 0.150, 0.088))), C
+        yield "boucle", "ffcb3d", oeuf((0.005, 0.44, -0.318), (0.036, 0.036, 0.016)), C
+        yield "sangle", "7a4426", garder(gonfler(p.habit, 0.014), lambda q: np.abs(q[:, 1] - 0.50 + 0.62 * q[:, 0]) - 0.024), J
+        yield "echarpe", "3f9aa0", fondre(0.02, anneau((0, 0.735, 0.0), 0.135, 0.044, rot(6, 0, 0)), chemin([(-0.07, 0.72, 0.145), (-0.10, 0.62, 0.20), (-0.105, 0.52, 0.225)], [0.040, 0.042, 0.028])), C
+
+    pantin("sienne", "d9824a", dict(large=0.96, manches=True, bas="6a7a4a", pieds="5a3a26"), cartographe)
     pantin("basile", "f7c23c", dict(large=0.98, manches=True, bas="3f6fc0", pieds="4a3a2c"), facteur)
     pantin("ambre", "ffab2e", dict(large=0.94, robe=True, manches=True, pieds="7a4426"), allumeuse)
     pantin("azur", "fffaf0", dict(large=1.0, manches=True, bas="2c6fb5", pieds="3a3a5a"), marin)
@@ -404,6 +420,10 @@ def outils():
           ("soufflet", "4a3a5a", garder(boite((0, 0, 0), (0.14, 0.150, 0.075), 0.02), lambda q: np.maximum(np.abs(q[:, 1]) - 0.142, np.abs(q[:, 2]) - 0.066) - 0.008 * np.cos(q[:, 0] * 160)), 0.009, 1200),
           ("touches", "fffaf0", unir(*[boite((0.243, y, 0.03), (0.010, 0.012, 0.045), 0.005) for y in np.linspace(-0.12, 0.12, 7)]), 0.008, 300))
     objet("lettre", ("papier", "fffaf0", boite((0, 0.10, 0), (0.115, 0.080, 0.010), 0.005), 0.009, 300), ("cachet", "f2553d", oeuf((0, 0.095, 0.012), (0.022, 0.022, 0.009)), 0.007, 120))
+    feuille = lambda q: np.maximum(np.maximum(np.abs(q[:, 0]) - 0.215, np.abs(q[:, 1] - 0.13) - 0.145), np.abs(q[:, 2] - 0.02 * np.cos(q[:, 0] * 9)) - 0.007)
+    objet("carte", ("papier", "fff3df", unir(feuille, symetrique(boudin((0.222, -0.03, 0.006), (0.222, 0.29, 0.006), 0.026))), 0.009, 700),
+          ("route", "e2492f", garder(gonfler(feuille, 0.004), lambda q: np.maximum(np.abs(q[:, 1] - 0.13 - 0.06 * np.sin(q[:, 0] * 20)) - 0.008, np.abs(q[:, 0]) - 0.16)), 0.007, 400, dict(trait=0)),
+          ("bois", "a9743f", symetrique(unir(boule((0.222, 0.305, 0.006), 0.020), boule((0.222, -0.045, 0.006), 0.020))), 0.008, 200))
     objet("ciseaux", ("lames", "dfe4f0", unir(boudin((-0.02, 0.08, 0), (0.035, 0.30, 0), 0.014, 0.008), boudin((0.02, 0.08, 0), (-0.035, 0.30, 0), 0.014, 0.008)), 0.008, 260, dict(matiere="metal")),
           ("anneaux", "f2553d", symetrique(anneau((0.045, 0.03, 0), 0.036, 0.012, rot(90, 0, 0))), 0.008, 300))
 
@@ -440,6 +460,35 @@ def gomme():
         p.piece("bras", "ff9fb0", fondre(0.03, boudin((s * 0.45, 0.46, 0.04), (s * 0.60, 0.36, 0.08), 0.062, 0.062), boule((s * 0.62, 0.345, 0.09), 0.088)), ["bras" + c], 0.016, 420, zone=z)
         p.piece("pied", "ff8398", garder(oeuf((s * 0.235, 0.070, 0.075), (0.150, 0.088, 0.200)), lambda q: 0.004 - q[:, 1]), ["pied" + c], 0.016, 420, zone=z)
     frimousse(p, "visage", "ff9fb0", use, (0, 0.80), 0.70, 0.42, H, 26, 20, 0.010)
+    p.ecrire()
+
+
+def taillecrayon():
+    """Un petit taille-crayon : le trou lui fait une grande bouche ronde, la lame une casquette, et un copeau une houppette."""
+    p = Perso("taillecrayon", {"corps": (None, (0, 0.06, 0), (0, 0.4, 0)), "haut": ("corps", (0, 0.42, 0), (0, 0.8, 0)), "lame": ("haut", (0, 0.86, -0.22), (0, 0.90, 0.2)), "copeau": ("lame", (0, 0.92, -0.04), (0.06, 1.2, -0.1)),
+                               "piedG": ("corps", (0.20, 0.12, 0.02), (0.21, 0.03, 0.16)), "piedD": ("corps", (-0.20, 0.12, 0.02), (-0.21, 0.03, 0.16))}, haut=1.25)
+    z = ((-1.0, -.2, -1.0), (1.0, 1.7, 1.0))
+    H = ["corps", "haut"]
+    # le corps : un savon de métal, pincé sur les côtés pour les doigts
+    pince = lambda q: np.hypot((np.abs(q[:, 0]) - 0.62) / 0.24, (q[:, 1] - 0.46) / 0.30) * 0.24 - 0.24
+    b = ronger(boite((0, 0.47, 0), (0.440, 0.375, 0.330), 0.150), pince, 0.05)
+    trou = lambda q: np.maximum(np.hypot(q[:, 0], (q[:, 1] - 0.335)) - (0.095 + 0.30 * np.clip(q[:, 2] - 0.10, 0, 0.3)), 0.02 - q[:, 2])
+    c = ronger(b, trou, 0.02)
+    p.piece("corps", "f7b733", c, H, 0.017, 3000, 0.12, zone=z)
+    p.piece("bouche", "7a3f22", garder(boule((0, 0.335, 0.10), 0.185), lambda q: q[:, 2] - 0.16), H, 0.016, 500, 0.12, zone=z, trait=0)
+    p.piece("levres", "fff3df", anneau((0, 0.335, 0.325), 0.180, 0.030, rot(90, 0, 0)), H, 0.013, 700, 0.12, zone=z)
+    p.piece("stries", "e09a1e", symetrique(garder(gonfler(c, 0.008), lambda q: np.maximum(np.maximum(np.abs(np.mod(q[:, 1] - 0.02, 0.085) - 0.0425) - 0.017, np.abs(q[:, 1] - 0.46) - 0.19), np.maximum(0.28 - q[:, 0], np.abs(q[:, 2]) - 0.20)))), H, 0.014, 1000, 0.12, zone=z, trait=0)
+    # la lame : une casquette d'acier, et sa vis
+    lame = boite((0, 0.885, 0.045), (0.285, 0.022, 0.330), 0.018, rot(7, 0, 0))
+    p.piece("lame", "cfd8e6", lame, ["lame"], 0.014, 500, 0.05, matiere="metal", zone=z)
+    p.piece("vis", "f2553d", fondre(0.01, oeuf((0, 0.925, 0.03), (0.072, 0.034, 0.072)), boite((0, 0.952, 0.03), (0.050, 0.010, 0.013), 0.005)), ["lame"], 0.010, 420, 0.05, zone=z)
+    # le copeau : un ruban de bois en tire-bouchon
+    pts = [(0.03 + 0.075 * np.cos(a) * (1 - a / 30), 0.93 + 0.030 * a, -0.12 + 0.075 * np.sin(a) * (1 - a / 30)) for a in np.linspace(0, 9.4, 17)]
+    p.piece("copeau", "f6d9a6", chemin(pts, list(np.linspace(0.030, 0.016, 17))), ["copeau"], 0.013, 900, 0.05, zone=z)
+    p.piece("ourlet", "f2553d", chemin([(x * 1.0 + 0.012, y + 0.022, zz) for (x, y, zz) in pts], list(np.linspace(0.016, 0.008, 17))), ["copeau"], 0.010, 700, 0.05, zone=z, trait=0)
+    for (c_, s) in (("G", 1), ("D", -1)):
+        p.piece("pied", "e2712c", garder(oeuf((s * 0.215, 0.070, 0.060), (0.140, 0.095, 0.180)), lambda q: 0.004 - q[:, 1]), ["pied" + c_], 0.016, 420, zone=z)
+    frimousse(p, "visage", "f7b733", b, (0, 0.665), 0.72, 0.30, H, 26, 18, 0.010)
     p.ecrire()
 
 
@@ -555,7 +604,7 @@ def decor():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, plume=plume, decor=decor)
+TOUS = dict(ocre=ocre, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, plume=plume, decor=decor)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

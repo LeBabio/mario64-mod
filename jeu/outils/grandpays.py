@@ -64,6 +64,7 @@ def relief(x, z):
     b = r - (124 + 2.5 * np.sin(3 * a + 1.0) + 1.4 * np.sin(7 * a))
     nord = lisse(-0.55, -0.92, z / np.maximum(r, 1))
     haut = (15 - 11.5 * nord) + 2.2 * np.sin(a * 9) + 1.0 * np.sin(a * 21)
+    haut = haut * np.where(z > 0, lisse(24, 62, np.abs(x)), 1.0)          # devant le bourg, le talus s'efface : c'est son mur qu'on voit
     y = y + haut * lisse(0, 13, b) * lisse(3, 26, cote(x, z)) * lisse(2.6, 9.0, rue)
     d = eau(x, z)
     return y * lisse(-0.6, 4.6, d) - 4.6 * lisse(0.8, -5.0, d) - 2.4 * lisse(-6, -22, cote(x, z))
@@ -220,17 +221,36 @@ def bateau(l=7.0, c=("fffaf0", "f4ead8", "e8dcc6")):
     return P + [Piece(k.tex, k.couleur, k.v, -k.n, k.t[:, [0, 2, 1]]) for k in P[:-1]] + [pont[0]], [S, pont[1]]
 
 
-def froisse(r=2.0, graine=0, c="fbf4e6"):
-    """Un brouillon froissé en boule : une pierre de papier, toute en facettes."""
+def boule_facettes(n):
+    """Une boule de triangles (un icosaèdre redécoupé n fois)."""
+    q = (1 + math.sqrt(5)) / 2
+    v = np.array([(-1, q, 0), (1, q, 0), (-1, -q, 0), (1, -q, 0), (0, -1, q), (0, 1, q), (0, -1, -q), (0, 1, -q), (q, 0, -1), (q, 0, 1), (-q, 0, -1), (-q, 0, 1)], float)
+    t = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    T = np.array([[v[i] for i in f] for f in t])
+    for _ in range(n):
+        a, b, c = T[:, 0], T[:, 1], T[:, 2]
+        d, e, f = (a + b) / 2, (b + c) / 2, (c + a) / 2
+        T = np.concatenate([np.stack(k, 1) for k in ((a, d, f), (d, b, e), (f, e, c), (d, e, f))])
+    return T / np.linalg.norm(T, axis=2, keepdims=True)
+
+
+def froisse(r=2.0, graine=0):
+    """Un brouillon froissé en boule : une pierre de papier, toute en facettes, avec un bout de dessin raté qui dépasse."""
     g = np.random.default_rng(graine)
-    n = g.normal(size=(46, 3))
-    n /= np.linalg.norm(n, axis=1, keepdims=True)
-    k = r * g.uniform(0.80, 1.0, 46)
-    n[0], k[0] = V(0, 1, 0), r * 0.74                       # le dessus est à peu près plat : on peut s'y poser
-    f = lambda p: np.max(p @ n.T - k, axis=1) + 0.05 * r * np.sin(p[:, 0] * 5 / r + graine) * np.sin(p[:, 2] * 6 / r) * np.sin(p[:, 1] * 5 / r)
-    e = r * 1.12
-    A = solide("uni", c, f, (-e, -e, -e), (e, e, e), max(0.09, r * 0.075), 1300, r * 0.13)
-    return [A[0]], [A[1]]
+    T = boule_facettes(2 if r < 2.2 else 3)
+    v, inv = np.unique(np.round(T.reshape(-1, 3), 5), axis=0, return_inverse=True)
+    v = v / np.linalg.norm(v, axis=1, keepdims=True)
+    d = g.normal(size=(26, 3))
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    k = g.uniform(0.80, 0.98, 26)
+    gros = np.min(np.where(v @ d.T > 0.15, k / np.maximum(v @ d.T, 0.15), 9.0), axis=1)          # de grands pans
+    p = v * (np.minimum(gros, 1.08) * (1 + g.uniform(-0.055, 0.055, len(v))))[:, None]             # puis des petits plis
+    p = p + g.normal(0, 0.022, p.shape)
+    haut = 0.74 + 0.012 * g.normal(size=len(v))
+    p[:, 1] = np.where(p[:, 1] > haut, haut, p[:, 1])                                              # le dessus est à peu près plat : on peut s'y poser
+    T = (p * r)[inv.reshape(-1)].reshape(-1, 3, 3)
+    P, C = facettes(T, ("fff7e8", "f3e6cf", "e6d5b8", "faeed9", "ddcaa9"), graine, None)
+    return P, [C]
 
 
 # ------------------------------------------------------------------------------------------------ les outils de l'atelier, en grand
@@ -483,6 +503,8 @@ def grandpays(sol):
     for (mod, f, x, z, a, k) in (("bati", "maison", -14, 143.5, 15, dict(a=3.0, b=2.6, h=3.4, ht=3.2, mur="f6e2b8", tuile="d9694a", volet="4f8f86", fleur="e8566c", graine=3)),
                                  ("bati", "maison", 12, 144.0, -20, dict(a=2.8, b=2.5, h=3.4, ht=3.2, mur="f3c9a0", tuile="5474b8", volet="8a5233", fleur="f2b63c", graine=5)), ("bourg", "clocher", 27, 149.0, 180, {})):
         W.plan.append((mod, f, k, x, z, a, 4.6, {}))
+    for (x, n, k) in ((-17.4, 2, 1), (-13.8, 4, 2), (-10.2, 5, 3)):                                    # des livres contre le mur : l'escalier du chemin de ronde
+        met("pile", x, 130.2, 4 - 3 * k, H(x, 130.2) - 0.1, 2.4, n=n, graine=k + 4)
     # ---- le carrefour : le poteau, Sienne et sa table
     met("poteau", -4.6, 84.2, 0, None, 1.0)
     met("table_cartes", 4.6, 91.6, 205, None, 2.2)
@@ -566,7 +588,7 @@ def grandpays(sol):
         y = H(x, z) if y is None else y
         ob("vue", x, z, y=y, id=i, titre=titre)
         vues.append([round(x, 2), round(y, 2), round(z, 2), cx, cz, r, titre])
-    W.sans.append((BUTTE[0], BUTTE[1], 1.6))
+    W.sans.append((BUTTE[0], BUTTE[1], 7.0))
     # ---- les cerfs-volants
     for k, (x, z, h) in enumerate(((16, 112, 13), (38, 96, 17), (25, 92, 12), (-16, 106, 15), (44, 108, 14), (-24, 98, 11))):
         ob("cerfvolant", x, z, h=h, teinte=COULEURS[(k * 3) % 8], phase=k * 1.3)
@@ -591,7 +613,7 @@ def grandpays(sol):
     s, c = math.sin(math.radians(330)), math.cos(math.radians(330))
     ob("eclat", ENCRIER[0] - 2.0 * s, ENCRIER[1] - 2.0 * c, y=ye + 1.6, id=5, nom="Dans l'encrier")
     ob("lumiere", ENCRIER[0], ENCRIER[1], y=ye + 6.0, couleur="9ab0ff", portee=13.0, force=5.0)
-    ob("papier", ENCRIER[0] + 10.1 * s, ENCRIER[1] + 10.1 * c, y=ye - 0.5, id=0, l=6.0, h=6.4, angle=330)
+    ob("papier", ENCRIER[0] + 10.1 * s, ENCRIER[1] + 10.1 * c, y=ye - 0.25, id=0, l=6.3, h=6.3, angle=330, rond=True)
     ob("eclat", -3.4, 91.0, 1.4, id=6, nom="La carte de Sienne", condition="q_sienne")
     xa, za = -127.0, 44.0
     W.plan.append(("pays", "aiguille", dict(h=14.0, r=2.3, graine=5, c="d9c29a"), xa, za, 0, -7.0, {}))
@@ -613,7 +635,7 @@ def grandpays(sol):
     ob("courant", 0, 0, y=0.0, cle=E % 7, v=13.0, pts=[[xa + 1.6, 8.6, za - 0.6], [-120, 13, 42], [-110, 15, 40], [xb, H(xb, zb) + 2.4, zb]], vue=[-92.0, 16.0, 30.0, -116.0, 9.0, 42.0], dit="Un petit vent ramène de l'aiguille à la falaise")
     # ---- les gouttes vermillon
     xn, zn = au_pied(150, 24.3)
-    for (x, z, y) in ((-10.6, 133.0, H(-10.6, 133) - 0.3 + 5.35 + 0.9), (X_PONT, ZP, 0.1), (-99.5, 67.5, None), (xn, zn, ym + 5.3 + 1.0), (xp, zp, 1.5 + 1.0), (92.0, -100.5, None), (-121.0, -60.0, 1.3), (-34, -92, None)):
+    for (x, z, y) in ((-20.0, 133.4, H(-24, 134) - 0.3 + 5.35 + 1.0), (X_PONT, ZP, 0.1), (-99.5, 67.5, None), (xn, zn, ym + 5.3 + 1.0), (xp, zp, 1.5 + 1.0), (92.0, -100.5, None), (-121.0, -60.0, 1.3), (-34, -92, None)):
         ob("vermillon", x, z, 0.0 if y is not None else 1.0, y)
     # ---- ceux qui rôdent
     for (x, z) in ((-14, 70), (18, 50), (40, 72), (-30, -30), (16, -40), (-60, -36), (50, -48), (62, -56), (70, -62), (-86, -46), (-12, -62), (10, -70)):

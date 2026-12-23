@@ -18,6 +18,7 @@ const FICHES := {
 	"azur": {"outil": "balai", "geste": "balaie", "taille": [0.92, 0.88], "tour": {"bourg": [[-15.0, 16.4, 5.0], [-14.2, 19.6, 5.0]]}},
 	"olive": {"geste": "miettes", "taille": [0.98, 0.86], "tour": {"bourg": [[-3.4, -11.6, 9.0], [3.4, -11.6, 9.0]]}},
 	"cerise": {"outil": "panier", "geste": "panier", "taille": [0.92, 0.96], "tour": {"bourg": [[8.2, 4.4, 4.0], [8.4, -3.8, 4.0], [5.2, -7.4, 3.0], [8.4, -3.8, 0.0]]}},
+	"sienne": {"outil": "carte", "geste": "lettre", "taille": [0.96, 1.02], "tour": {"grandpays": [[3.4, 89.4, 9.0], [6.6, 88.4, 4.0]]}},
 	"prune": {"outil": "accordeon", "geste": "accordeon", "taille": [1.0, 1.0]},
 }
 
@@ -39,6 +40,11 @@ const DIT := {
 	"cerise": [
 		["chapitre3", ["J'ai envoyé des fleurs à la Fête. Elles sont revenues avec une peluche. On progresse !"]],
 		["", ["Rouge devant, jaune derrière. Jamais l'inverse. Ne me demande pas pourquoi, c'est comme ça depuis toujours."]]],
+	"sienne": [
+		["pigment:vert&pigment:rouge", ["Tu as fait les Collines ET la Mine ? À pied ? Moi, je les ai faites au crayon. C'est plus rapide, et on ne se salit pas."]],
+		["pigment:vert", ["Les Collines sentent le vert jusqu'ici. Il reste la Mine, à l'est : sous la montagne pliée. Moi, je ne descends pas non plus sous terre."]],
+		["pigment:rouge", ["Il fait plus chaud depuis que tu es remonté de la Mine. Il reste les Collines, au bout de la forêt des crayons."]],
+		["", ["La forêt des crayons à l'ouest, la montagne pliée à l'est. Tu commences par où tu veux : ma carte ne juge pas."]]],
 	"prune": [
 		["", ["On m'avait dessinée sans les oreilles. Garance les a ajoutées après, pour que je m'entende jouer. C'est gentil, non ?"]]],
 }
@@ -74,6 +80,14 @@ const QUETES := {
 		"reste": ["%d sur six ! Cherche la terre retournée, près des murs et au bord des chemins."],
 		"fin": [["Six ! Regarde-moi ça ! On dirait que le bourg a mis un chapeau.", "Prends ce grand pot, je n'en ai plus besoin : maintenant, tout pousse par terre."]],
 		"donne": {"pot": 1}},
+	"sienne": {"nb": 6, "quoi": "points de vue", "couleur": "jaune",
+		"debut": ["Ne bouge plus ! ...Bon. Tu as bougé. Tant pis, je te dessinerai de dos.", "Je suis Sienne. Je fais la carte de ce pays. Enfin, du carrefour. Parce que pour voir plus loin, il faut monter.", "Et moi, monter... J'ai le vertige. Une cartographe qui a le vertige, oui. Tu peux rire.",
+			"J'ai planté six petits cadres sur les hauteurs, avec un fanion rouge. Regarde dedans, raconte-moi, et je dessine. Tiens, prends la carte."],
+		"reste": ["%d sur six ! Ma main dessine toute seule quand tu racontes. Les fanions qui restent sont rouges sur la carte."],
+		"choix": ["Il reste un trou, tout au nord, derrière le Grand Cadre. Là, il n'y a rien. Du papier. Je ne sais pas quoi mettre.", "Dessine ce que tu imagines", "Laisse du blanc"],
+		"fin": [["Ce que j'imagine ? Mais... et si je me trompe ?", "...Une maison. Avec de la lumière à la fenêtre. Voilà. Tu iras voir si j'avais raison.", "Et tu sais quoi ? Pendant que je dessinais, je suis montée sur ma chaise. Je n'ai même pas eu peur !"],
+			["Du blanc. Oui. Ça veut dire : « Personne n'y est encore allé. » C'est plutôt joli, au fond.", "Garance, elle, le blanc la réveillait la nuit. Moi, il me donne envie de partir.", "Et tu sais quoi ? J'ai dessiné le sommet de la montagne debout sur ma chaise. Je n'ai même pas eu peur !"]],
+		"donne": {"gouttes": 30}},
 	"prune": {"nb": 5, "quoi": "notes", "couleur": "violet",
 		"debut": ["Écoute. Ding, dong, ding... et là, un trou. Il me manque cinq notes. Le Blanc les a prises, et on ne peut pas les voir.", "Mais tu as du violet, toi. Tu vois ce qu'on cache. Prends-le en main, et ouvre les yeux autant que les oreilles."],
 		"reste": ["%d sur cinq. Le violet en main ! Sinon tu passeras devant sans rien voir."],
@@ -126,6 +140,7 @@ static func parler(qui: String, his) -> void:
 	elif not Jeu.fait("vu_" + qui):
 		Jeu.faire("vu_" + qui)
 		await dire.call(q["debut"])
+		if qui == "sienne": await his.cadeau("carte")
 	else: await dire.call([String(q["reste"][0]) % n])
 
 static func donner(d: Dictionary, monde) -> void:

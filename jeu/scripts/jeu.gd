@@ -25,10 +25,10 @@ var _fond: AudioStreamPlayer              # l'ambiance du lieu, en boucle
 # les sons : un .ogg (outils/bruitages.py), parfois en plusieurs variantes (nom_1, nom_2...), sinon le .wav de outils/composer_sons.py
 const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch", "mal", "plouf", "miroir", "toile", "menu",
 	"parle", "vent", "pigment", "porte", "tic", "feuille", "pousse", "feu"]
-const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles"]
-const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles"]
+const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles", "m_grandpays"]
+const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles", "a_grandpays"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
-const REPLI := {"pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
+const REPLI := {"taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
 	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment"}
 var _onde: Tween
@@ -64,13 +64,13 @@ func _commandes() -> void:
 	var b := {
 		"saut": [JOY_BUTTON_A], "coup": [JOY_BUTTON_X, JOY_BUTTON_B], "parler": [JOY_BUTTON_Y],
 		"couleur": [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_STICK], "couleur_avant": [JOY_BUTTON_DPAD_LEFT], "bas": [JOY_BUTTON_LEFT_SHOULDER], "recentrer": [JOY_BUTTON_RIGHT_SHOULDER], "vue": [JOY_BUTTON_RIGHT_STICK],
-		"pause": [JOY_BUTTON_START], "aide": [JOY_BUTTON_BACK],
+		"pause": [JOY_BUTTON_START], "aide": [JOY_BUTTON_BACK], "carte": [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_UP],
 	}
 	var axes := {
 		"avant": [JOY_AXIS_LEFT_Y, -1.0], "arriere": [JOY_AXIS_LEFT_Y, 1.0], "gauche": [JOY_AXIS_LEFT_X, -1.0], "droite": [JOY_AXIS_LEFT_X, 1.0],
 		"cam_haut": [JOY_AXIS_RIGHT_Y, -1.0], "cam_bas": [JOY_AXIS_RIGHT_Y, 1.0], "cam_gauche": [JOY_AXIS_RIGHT_X, -1.0], "cam_droite": [JOY_AXIS_RIGHT_X, 1.0],
 	}
-	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "vue", "pause", "aide", "peindre", "couleur", "couleur_avant",
+	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "vue", "pause", "aide", "carte", "peindre", "couleur", "couleur_avant",
 			"cam_haut", "cam_bas", "cam_gauche", "cam_droite"]:
 		InputMap.add_action(a, 0.2)
 		for k in t.get(a, []):
@@ -88,6 +88,9 @@ func _commandes() -> void:
 			e.axis_value = axes[a][1]
 			e.device = -1
 			InputMap.action_add_event(a, e)
+	var m := InputEventKey.new()                # la carte : la lettre M, où qu'elle soit sur le clavier
+	m.keycode = KEY_M
+	InputMap.action_add_event("carte", m)
 	var clic := InputEventMouseButton.new()
 	clic.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("coup", clic)
@@ -110,8 +113,8 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey or e is InputEventMouseButton: manette = false
 
 func touche(action: String) -> String:
-	var m := {"saut": "A", "coup": "X", "bas": "LB", "parler": "Y", "recentrer": "RB", "vue": "clic du stick droit", "pause": "Start", "peindre": "RT", "couleur": "croix"}
-	var c := {"saut": "Espace", "coup": "Clic gauche", "bas": "Maj", "parler": "E", "recentrer": "R", "vue": "V", "pause": "Échap", "peindre": "Clic droit", "couleur": "C"}
+	var m := {"saut": "A", "coup": "X", "bas": "LB", "parler": "Y", "recentrer": "RB", "vue": "clic du stick droit", "pause": "Start", "peindre": "RT", "couleur": "croix", "carte": "croix bas"}
+	var c := {"saut": "Espace", "coup": "Clic gauche", "bas": "Maj", "parler": "E", "recentrer": "R", "vue": "V", "pause": "Échap", "peindre": "Clic droit", "couleur": "C", "carte": "M"}
 	return (m if manette else c).get(action, action)
 
 # --- sauvegarde

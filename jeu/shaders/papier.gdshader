@@ -5,6 +5,7 @@ render_mode cull_disabled, specular_disabled;
 uniform vec2 taille = vec2(4.0);
 uniform vec2 point = vec2(0.5);
 uniform float brule = 0.0;
+uniform bool rond = false;             // un bouchon : on ne garde que le disque
 varying vec3 pm;
 void vertex() {
 	vec2 p = UV * taille;
@@ -13,6 +14,7 @@ void vertex() {
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
+	if (rond && length(UV - 0.5) > 0.5) discard;
 	vec2 p = UV * taille;
 	float pli = bruit(p * 0.8) + 0.5 * bruit(p * 2.1 + 4.0);
 	float arete = smoothstep(0.06, 0.0, abs(fract(pli * 3.0) - 0.5));

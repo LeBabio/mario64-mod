@@ -93,10 +93,15 @@ def etai(l=5.2, h=4.0):
 
 def wagonnet(plein="8fd6f0"):
     cuve = lambda p: np.maximum(boite((0, 0.95, 0), (0.75 + 0.0, 0.5, 1.05), 0.12)(p * V(1, 1, 1)), -boite((0, 1.25, 0), (0.62, 0.5, 0.92), 0.08)(p))
-    roues = unir(*[boudin((s * 0.62, 0.28, z), (s * 0.74, 0.28, z), 0.27) for s in (-1, 1) for z in (-0.6, 0.6)])
+    def roue(s, z):                                        # un disque, sa jante, son moyeu
+        def f(p):
+            r, x = np.hypot(p[:, 1] - 0.29, p[:, 2] - z), np.abs(p[:, 0] - s * 0.72)
+            return np.minimum(np.minimum(np.maximum(r - 0.27, x - 0.035), np.maximum(np.abs(r - 0.25) - 0.05, x - 0.075)), np.maximum(r - 0.08, x - 0.11)) - 0.012
+        return f
+    roues = unir(*[roue(s, z) for s in (-1, 1) for z in (-0.6, 0.6)])
     from pays import cristal
     C = [k.place((0.0, 0.95, 0.1), e=0.7) for k in cristal(1.5, plein, 3, 6)[0]]
-    return [P_("bois", "9a5f3c", cuve, (-1, 0.3, -1.3), (1, 1.6, 1.3), 0.06, 700), P_("uni", "5a6a86", roues, (-1, 0, -1), (1, 0.7, 1), 0.06, 400)] + C, [maille(boite((0, 0.8, 0), (0.75, 0.75, 1.05), 0.1), (-1, -0.1, -1.3), (1, 1.7, 1.3), 0.15, 140)]
+    return [P_("bois", "9a5f3c", cuve, (-1, 0.3, -1.3), (1, 1.6, 1.3), 0.06, 700), P_("uni", "5a6a86", roues, (-1, -0.1, -1.1), (1, 0.7, 1.1), 0.036, 1500)] + C, [maille(boite((0, 0.8, 0), (0.75, 0.75, 1.05), 0.1), (-1, -0.1, -1.3), (1, 1.7, 1.3), 0.15, 140)]
 
 
 def rails(pts):

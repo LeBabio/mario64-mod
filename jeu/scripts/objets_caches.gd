@@ -17,6 +17,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 const DONS := {
 	"avion": {"nom": "L'avion de papier", "touches": ["clic gauche en l'air, et garder", "X en l'air, et garder"], "quoi": "Plonge, puis garde le bouton : Plume se plie en avion et t'emporte très loin.",
 		"dit": [["plume", "Oh ! Un pliage de Garance ! Regarde : on rabat les ailes, on marque le pli..."], ["plume", "Je sais me plier en avion ! Plonge du bord de l'île, et garde le bouton. Je te porterai loin, très loin !"]]},
+	"carte": {"nom": "La carte de Sienne", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Elle est presque blanche. Chaque point de vue (un petit cadre, un fanion rouge) en dessine un morceau.", "dit": []},
 	"loupe": {"nom": "La loupe de Safran", "touches": ["V : regarder par ses yeux.  R : viser", "clic du stick droit : regarder.  RB : viser"], "quoi": "Ce qui est caché brille quand on le regarde. Vise longtemps ce qui n'est pas encore dessiné.", "dit": []},
 }
 

@@ -2248,6 +2248,10 @@ func captures(args: Array) -> void:
 		"carnet0": func(): await _menu_vue("bourg", "tout", func(): Menus.donne_eclats(23); monde.ui.menus.ouvre(monde.ui.menus._carnet)),
 		"carnet1": func(): await _menu_vue("bourg", "tout", func(): Jeu.partie["croquis"] = [0, 2, 3, 6, 7, 9]; monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(1)),
 		"carnet2": func(): await _menu_vue("bourg", "bleu", func(): monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(2)),
+		"carte1": func(): await _menu_vue("grandpays", "tout", func():
+			for i in [0, 1, 3]: Jeu.faire("t_sienne_%d" % i)
+			monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(4)),
+		"carte2": func(): await _menu_vue("bourg", "tout+e", func(): monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(4)),
 		"carnet3": func(): await _menu_vue("bourg", "tout", func():
 			for k in ["vu_basile", "vu_azur", "q_azur", "vu_olive", "t_basile_0", "t_basile_1", "t_olive_0"]: Jeu.partie["etapes"][k] = 1
 			monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(3)),
@@ -2353,6 +2357,13 @@ func captures(args: Array) -> void:
 		"ennemis": func():
 			await lieu("jardin", "tout"); var t = get_tree().get_nodes_in_group("taches")[1]; h.placer(t.global_position + Vector3(-5, 0.4, 1), PI / 2); await images(48)
 			_oeil(t.global_position + Vector3(-1.0, 1.3, 3.6), t.global_position + Vector3(-0.6, 0.6, 0)); await images(1),
+		"taillecrayon": func():
+			await lieu("grandpays", "tout"); h.placer(Vector3(-62, 12, 74), 0.0); await images(40)
+			var g: Node3D = get_tree().get_nodes_in_group("taillecrayons")[0]
+			for i in 200:
+				if g.mode == "vu" and g.t > 0.5: break
+				await images(1)
+			_oeil(g.global_position + Vector3(sin(g.cap - 0.5), 0.45, cos(g.cap - 0.5)) * 3.2, g.global_position + Vector3.UP * 0.6),
 		"gomme": func(): await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5); await images(80); var g: Node3D = get_tree().get_nodes_in_group("gommes")[0]; _oeil(g.global_position + Vector3(-1.2, 1.5, 3.6), g.global_position + Vector3(0.4, 0.6, 0)); await images(2),
 		"gomme2": func():
 			await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5)
@@ -2395,6 +2406,18 @@ func captures(args: Array) -> void:
 			await lieu(a[2], a[3]); _oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
 			n = a[1]
 			if n.begins_with("p_"): monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(3)      # (sans rien devant)
+		elif n.begins_with("m:"):                     # vu du ciel, tout droit, pour peindre_cartes.py -> m:lieu
+			var l: String = n.substr(2)
+			await lieu(l, "tout")
+			var c: Array = monde.infos["carte"]
+			monde.cam.fixe = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3((c[0] + c[2]) / 2, 150, (c[1] + c[3]) / 2))
+			var o: Camera3D = monde.cam.oeil
+			o.projection = Camera3D.PROJECTION_ORTHOGONAL; o.size = c[3] - c[1]; o.far = 400.0
+			monde.ui.visible = false; h.visible = false; monde.plume.visible = false
+			for x in monde.find_children("*", "WorldEnvironment", true, false): x.environment.fog_enabled = false
+			for g in ["gouttes", "eclats", "vermillons", "ennemis"]: for x in get_tree().get_nodes_in_group(g): x.visible = false
+			await images(12)
+			n = "m_" + l
 		elif n.begins_with("e:"):                     # la caméra d'un réveil -> e:lieu:éclat
 			var a: PackedStringArray = n.split(":")
 			await lieu(a[1], "tout+e")

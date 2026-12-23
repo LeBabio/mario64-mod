@@ -67,6 +67,12 @@ SONS = {
     "loupe": ("tiny magical glass sparkle, a magnifying glass finding something hidden, one delicate bright chime", 0.7, 2, -21, 0.5),
     "revele": ("invisible drawing being revealed, chalk strokes rushing by then a warm magical shimmer", 1.6, 1, -18, 0.5),
     "cadeau": ("receiving a precious gift, short warm joyful chime flourish with paper unfolding", 1.8, 1, -17, 0.5),
+    "taille": ("cute wooden toy pencil sharpener charging forward, fast little whirring and wood scraping, comical wind-up then dash", 1.4, 2, -18, 0.5),
+    "taille_vu": ("tiny toy creature noticing someone, short squeaky surprised wooden chirp, cute", 0.5, 2, -20, 0.5),
+    "coince": ("toy bumping head first into a big wooden pole, funny hollow wooden bonk with a small wobble", 0.8, 2, -16, 0.6),
+    "copeaux": ("wooden toy popping apart into a puff of thin pencil shavings, light crisp paper-like burst", 0.8, 2, -17, 0.6),
+    "carte": ("pencil sketching quickly on thick paper, several fast confident strokes", 1.6, 2, -19, 0.6),
+    "vue": ("discovering a beautiful landscape, one gentle warm harp and glass chime swell", 2.2, 1, -17, 0.5),
     "parle": ("one short cute mumbled syllable by a small wooden puppet, gibberish, friendly", 0.5, 6, -22, 0.4),
 }
 # ceux où il ne faut qu'une seule frappe : on garde la plus nette, au plus tant de secondes
@@ -83,11 +89,14 @@ AMBIANCES = {
     "a_coulisses": "backstage of a big empty old theater, deep quiet room tone, faint wood and rope creaks far away",
     "a_reve": "dreamy night sky ambience, very soft slow airy pad like wind through clouds, faint distant glass chimes",
     "a_iles": "high in the sky among clouds, soft steady airy wind, very distant birds and a faint fluttering kite, calm ambience",
+    "a_grandpays": "wide open countryside on a hill, soft steady breeze, distant sea far away, a few larks high in the sky, calm ambience",
     "a_dedans": "quiet museum hall interior, soft room tone, faint wooden creaks",
 }
 
 # les musiques : une minute chacune, le début et la fin fondus l'un dans l'autre
 MUSIQUES = {
+    "m_grandpays": "instrumental, wide open world exploration theme, warm acoustic guitar and mandolin, hopeful flute and clarinet melody, light strings, gentle hand drums and shaker, feeling of leaving the village for a big adventure on foot, sunny, cozy storybook adventure game, 100 bpm, steady loop",
+    "m_livre": "instrumental, playful storybook theme, toy piano and pizzicato strings, bassoon, paper-like light percussion, old fairy tale opening page by page, warm and slightly nostalgic, cozy storybook adventure game, 96 bpm, steady loop",
     "m_iles": "instrumental, light and airy, flute and kalimba melody, plucked ukulele, soft hand percussion, warm strings, feeling of flying a kite high above the clouds, happy and dreamy, cozy storybook adventure game, 104 bpm, steady loop",
     "m_coulisses": "instrumental, mysterious and playful backstage waltz, pizzicato strings, bass clarinet, celesta, soft brushes, curious tiptoe mood, cozy storybook adventure game, 92 bpm, steady loop",
     "m_reve": "instrumental, slow dreamy lullaby, music box and celesta melody, soft warm synth pads, gentle harp, floating among clouds at night, tender and slightly melancholic, cozy storybook adventure game, 72 bpm, steady loop",

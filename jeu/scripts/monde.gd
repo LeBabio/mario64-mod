@@ -309,9 +309,10 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 			c.set_meta("droit", true)
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
+const ENNEMIS := ["tache", "gomme", "taillecrayon"]
 func _poser(o: Dictionary) -> Node3D:
-	if o["genre"] in ["tache", "gomme"] and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
-	if Jeu.triche["paix"] and o["genre"] in ["tache", "gomme"]: return null
+	if o["genre"] in ENNEMIS and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
+	if Jeu.triche["paix"] and o["genre"] in ENNEMIS: return null
 	if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): return null
 	var x: Node3D = Objets.creer(o, self)
 	if x:

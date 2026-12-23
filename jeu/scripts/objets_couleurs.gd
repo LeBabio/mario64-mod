@@ -260,13 +260,20 @@ class Papier extends Peignable:
 		l = float(o["l"]); h = float(o["h"])
 		collision_layer = 1
 		var c := CollisionShape3D.new()
-		var b := BoxShape3D.new()
-		b.size = Vector3(l, h, 0.5)
-		c.shape = b
 		c.position.y = h / 2
+		if o.get("rond", false):                       # un bouchon de papier, dans un goulot
+			var r := CylinderShape3D.new()
+			r.radius = l / 2; r.height = 0.5
+			c.shape = r
+			c.rotation.x = PI / 2
+		else:
+			var b := BoxShape3D.new()
+			b.size = Vector3(l, h, 0.5)
+			c.shape = b
 		add_child(c)
 		mat = ShaderMaterial.new()
 		mat.shader = preload("res://shaders/papier.gdshader")
+		mat.set_shader_parameter("rond", o.get("rond", false))
 		mat.set_shader_parameter("taille", Vector2(l, h))
 		feuille = Formes.noeud(self)
 		var q := QuadMesh.new()

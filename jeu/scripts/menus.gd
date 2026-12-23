@@ -6,7 +6,7 @@ extends Node
 const ENCRE := Color("20182c")
 const ROUGE := Color("a82c1e")
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["livre", "Le Livre (en chantier)"], ["maison_boulangerie", "Chez Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre (en chantier)"], ["maison_boulangerie", "Chez Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
@@ -24,6 +24,7 @@ const GESTES := [
 	["L'étincelle", "l'orange en main, clic droit", "l'orange en main, RT", "Elle vole, et allume de loin.", "orange"],
 	["La loupe de Safran", "V, puis R pour viser", "clic du stick droit, puis RB", "Ce qui est caché brille. Vise longtemps ce qui n'est pas dessiné.", "don:loupe:Safran, le gardien, prête quelque chose"],
 	["L'avion de papier", "clic gauche en l'air, et garder", "X en l'air, et garder", "Plume te porte très loin, en descendant doucement.", "don:avion:un pliage perdu quelque part dans le ciel"],
+	["La carte de Sienne", "M", "croix, vers le bas", "Elle se dessine depuis les points de vue.", "don:carte:une cartographe la donne, au premier carrefour du nord"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
@@ -352,12 +353,13 @@ func au_titre() -> void:
 # ------------------------------------------------------------------ le carnet
 func _carnet() -> void:
 	titre("Le carnet d'Ocre")
-	onglets(["Éclats", "Croquis", "Gestes", "Promesses"])
+	onglets(["Éclats", "Croquis", "Gestes", "Promesses", "Carte"])
 	match _onglet:
 		0: _c_eclats()
 		1: _c_croquis()
 		2: _c_gestes()
 		3: _c_promesses()
+		4: _c_carte()
 	bouton("Retour", retour, "", 300, 21)
 
 static var _noms := {}
@@ -419,6 +421,40 @@ func _c_gestes() -> void:
 		texte(q[0] if a else "? ? ?", 20, ROUGE if a else Color("a89c92"), g)
 		texte((q[2] if Jeu.manette else q[1]) if a else q[4].get_slice(":", 2).capitalize().left(1) + q[4].get_slice(":", 2).substr(1) if q[4].begins_with("don:") else "Il manque %s" % ("l'orange" if q[4] == "orange" else "le " + q[4]), 18, ENCRE if a else Color("a89c92"), g)
 		texte(q[3] if a else "", 18, Color("5a4a48"), g)
+
+var _lieu_carte := ""
+func _c_carte() -> void:                               # la carte de Sienne : d'abord l'endroit où l'on est
+	if not Jeu.geste("carte") and not Jeu.essais:
+		texte("Tu n'as pas de carte. On dit qu'une cartographe est partie par la porte du nord du bourg, et qu'elle s'est arrêtée au premier carrefour.", 21)
+		return
+	var l := LIEUX.filter(func(q): return Carte.existe(q[0]) and (Jeu.fait("ici_" + q[0]) or q[0] == monde.nom)).map(func(q): return q[0])
+	if l.is_empty(): texte("Il n'y a pas encore de carte d'ici.", 21); return
+	if not l.has(_lieu_carte): _lieu_carte = monde.nom if l.has(monde.nom) else l[0]
+	var i := l.find(_lieu_carte)
+	var g := HBoxContainer.new()
+	g.alignment = BoxContainer.ALIGNMENT_CENTER
+	g.add_theme_constant_override("separation", 26)
+	ui.menu_boutons.add_child(g)
+	g.add_child(Carte.new(monde, _lieu_carte))
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 250
+	v.add_theme_constant_override("separation", 7)
+	g.add_child(v)
+	var inf := Carte.lire(_lieu_carte)
+	texte(inf["titre"], 25, ROUGE, v).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texte("Éclats : %d / %d" % [Jeu.nombre("eclats", _lieu_carte), int(inf["eclats"])], 20, ENCRE, v)
+	if inf.has("vues"):
+		texte("Points de vue : %d / %d" % [Habitants.trouves("sienne"), inf["vues"].size()], 20, ENCRE, v)
+		var t := texte("Fanion rouge : un point de vue à trouver.\nFanion vert : c'est dessiné.\nCristal blanc : un éclat t'attend par là.\nRond bleu : un chemin vers ailleurs.", 18, Color("5a4a48"), v)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = 250
+	if l.size() > 1:
+		_racine = v
+		var b := bouton("‹  Autre carte  ›", func(): _lieu_carte = l[(i + 1) % l.size()]; Jeu.son("menu"); refait(), "", 240, 20)
+		b.gui_input.connect(func(e: InputEvent):
+			for q in [["ui_left", -1], ["ui_right", 1]]:
+				if e.is_action_pressed(q[0]): b.accept_event(); _lieu_carte = l[posmod(i + q[1], l.size())]; Jeu.son("menu"); refait(); return)
+		_racine = ui.menu_boutons
 
 func _c_promesses() -> void:
 	var n := 0
@@ -586,6 +622,13 @@ func raccourci(e: InputEvent) -> bool:                # F1 : le carnet ; F2 : l'
 	if e.is_action_pressed("aide") and not ui._titre_ouvert:
 		if ouvert(): ferme()
 		elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible: _pile = []; _onglet = 0; _va(_carnet)
+		return true
+	if e.is_action_pressed("carte") and not ui._titre_ouvert and (not ouvert() or _page == Callable(self, "_carnet") and _onglet == 4):
+		if ouvert():
+			if e is InputEventJoypadButton: return false         # (dans le carnet, la croix sert à choisir)
+			ferme()
+		elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible and (Jeu.geste("carte") or Jeu.essais):
+			_pile = []; _onglet = 4; _lieu_carte = ""; Jeu.son("carte", 1.1, 0.7); _va(_carnet)
 		return true
 	if not (e is InputEventKey and e.pressed) or ui._titre_ouvert: return false
 	match e.physical_keycode:
