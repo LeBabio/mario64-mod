@@ -70,12 +70,14 @@ func _ready() -> void:
 
 # les tenues achetées au marché : on échange des teintes
 const TENUES := {"beret": ["f2553d", "c23c2a"], "blouse": ["2ba3ac", "1e858f"]}
-func habille() -> void:
+func habille(porte = null) -> void:                    # porte : ce qu'il a sur lui (sinon, ce que dit la partie)
 	if rival: return
-	_chapeau(Jeu.partie["porte"].get("chapeau", "") == "papier")
+	var p: Dictionary = Jeu.partie["porte"] if porte == null else porte
+	prend(p.get("pinceau", ""))
+	_chapeau(p.get("chapeau", "") == "papier")
 	var de := PackedVector3Array(); var en := PackedVector3Array()
 	for k in TENUES:
-		var c: String = Jeu.partie["porte"].get(k, "")
+		var c: String = p.get(k, "")
 		if c == "": continue
 		for i in 2:
 			var a := Color(TENUES[k][i])
@@ -85,6 +87,18 @@ func habille() -> void:
 	de.resize(4); en.resize(4)
 	for m in peau.matieres:
 		m.set_shader_parameter("de", de); m.set_shader_parameter("en", en); m.set_shader_parameter("echanges", n)
+
+var _pinceau := ""
+func prend(n: String) -> void:                         # un autre pinceau de la collection (scripts/pinceaux.gd)
+	if n == _pinceau or not Pinceaux.TOUS.has(n): return
+	_pinceau = n
+	var tr := pinceau.transform
+	var vu := pinceau.visible
+	pinceau.queue_free()
+	pinceau = Corps.new(Pinceaux.modele(n), true)
+	peau.sk.add_child(pinceau)
+	pinceau.transform = tr
+	pinceau.visible = vu
 
 # le chapeau de papier (huit cocottes attrapées dans le Livre animé) : il remplace le béret
 var chapeau: BoneAttachment3D

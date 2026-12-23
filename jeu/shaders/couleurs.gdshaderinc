@@ -82,6 +82,46 @@ void lisse_poids(vec2 uv, vec2 ts, out vec4 o, out vec2 g) {
 	g = w2 + w3;
 	o = vec4((p - 0.5 + w1 / (w0 + w1)) / ts, (p + 1.5 + w3 / g) / ts);
 }
+// chaque pinceau laisse son trait. code : le pinceau (1 à 7) * 32 + sa direction en seize ; a : la force de la peinture ici
+void trait_de(int code, vec2 p, float a, inout float f, inout vec3 c) {
+	int st = code / 32;
+	float an = float(code % 32) * 0.19634954;
+	vec2 d = vec2(cos(an), sin(an));
+	vec2 q = vec2(dot(p, d), d.x * p.y - d.y * p.x);           // le long du trait, en travers
+	float bord = smoothstep(0.85, 0.45, a);
+	if (st == 1) {                                             // la brosse plate : des poils
+		float b = bruit(vec2(q.x * 0.55, q.y * 15.0)) * 0.6 + bruit(vec2(q.x * 0.9 + 9.0, q.y * 34.0)) * 0.4;
+		f *= smoothstep(0.30, 0.42, b + 0.26 * (1.0 - bord));
+		c *= 0.62 + 0.76 * b;
+	} else if (st == 2) {                                      // la craie : des grains
+		float b = bruit(p * 19.0) * 0.55 + bruit(p * 43.0) * 0.45;
+		f *= smoothstep(0.36, 0.50, b + 0.20 * (1.0 - bord));
+		c = mix(c, vec3(1.0), 0.20);
+	} else if (st == 3) {                                      // le crayon : des hachures, et un lavis très pâle dessous
+		float w = dot(p, vec2(0.80, 0.60)) * 4.6 + 0.45 * bruit(p * 1.4);
+		float l = abs(fract(w) - 0.5) * 2.0;
+		float g = bruit(p * vec2(31.0, 31.0));
+		f *= max(0.26, smoothstep(0.30, 0.52, l + 0.24 * g) * (0.80 + 0.30 * g));
+	} else if (st == 4) {                                      // la plume : de l'encre légère, le bord sèche plus foncé
+		float w = bruit(p * 1.3) * 0.6 + bruit(p * 4.1) * 0.4;
+		float r = smoothstep(0.98, 0.60, a) * smoothstep(0.36, 0.50, a);
+		f *= mix(0.42 + 0.34 * w, 1.0, r);
+		c *= mix(1.10, 0.60, r);
+	} else if (st == 5) {                                      // l'éventail : des rayures fines
+		float l = abs(fract(q.y * 3.1 + 0.30 * bruit(vec2(q.x * 0.5, q.y * 2.0))) - 0.5) * 2.0;
+		f *= smoothstep(0.26, 0.46, l + 0.25 * bruit(vec2(q.x * 1.2, q.y * 24.0)));
+		c *= 0.88 + 0.26 * l;
+	} else if (st == 6) {                                      // le pinceau de Garance : de la poussière d'or
+		vec2 i = floor(p * 9.0);
+		float h = h2(i + 3.0);
+		float e = step(0.80, h) * smoothstep(0.42, 0.18, distance(fract(p * 9.0), vec2(0.5) + 0.22 * vec2(h2(i) - 0.5, h2(i + 7.0) - 0.5)));
+		c = mix(c, vec3(1.0, 0.88, 0.42) * (1.05 + 0.55 * sin(TIME * 2.6 + h * 90.0)), e);
+		c = mix(c, vec3(1.0, 0.82, 0.36), 0.30 * smoothstep(0.80, 0.50, a));
+	} else {                                                   // le stylo : des couches de fil
+		float l = abs(fract(q.x * 5.5) - 0.5) * 2.0;
+		c *= 0.80 + 0.34 * smoothstep(0.05, 0.60, l);
+	}
+}
 // la peinture d'Ocre. Une couleur grise dans la carte, c'est l'ocre : elle rend aux choses leur vraie couleur.
 void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 	if (carte_cadre.z <= carte_cadre.x || n.y < 0.25) return;
@@ -96,12 +136,15 @@ void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 	t = vec4(b.rgb / max(b.a, 0.02) * b.a + t.rgb * (1.0 - b.a), b.a);
 	float f = smoothstep(0.38, 0.46, t.a + 0.16 * (bruit(pm.xz * 2.6) - 0.5) + 0.07 * (bruit(pm.xz * 9.0) - 0.5));
 	if (f <= 0.0) return;
-	float y = texture(carte_haut, u).r * 100.0 - 30.0;
+	vec2 hs = texture(carte_haut, u).rg;
+	float y = hs.r * 100.0 - 30.0;
 	f *= 1.0 - smoothstep(0.9, 1.3, abs(pm.y - y));
 	float mx = max(t.r, max(t.g, t.b)), mn = min(t.r, min(t.g, t.b));
 	float k = smoothstep(0.12, 0.35, (mx - mn) / max(mx, 0.01));
 	float bord = f * (1.0 - smoothstep(0.50, 0.62, t.a));
 	vec3 coul = t.rgb * (0.90 + 0.22 * bruit(pm.xz * vec2(2.0, 7.0))) * (1.0 - 0.26 * bord);
+	int code = int(hs.g * 255.0 + 0.5);
+	if (code >= 32) trait_de(code, pm.xz, t.a, f, coul);
 	c = mix(c, mix(coul, coul * (0.45 + 1.1 * dot(c, vec3(0.35, 0.5, 0.15))), 0.35), f * k * 0.90);
 	s.x = max(s.x, f);
 	s.y += f * k * 0.16 * step(0.55, t.g) * step(t.b, 0.4);      // le jaune éclaire un peu

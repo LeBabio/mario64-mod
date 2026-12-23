@@ -11,6 +11,7 @@ var boite: PanelContainer
 var boite_texte: Label
 var boite_suite: Label
 var menu: PanelContainer
+var nuit: ColorRect
 var menu_boutons: VBoxContainer
 var ecran_titre: Control
 var voile: ColorRect
@@ -119,13 +120,18 @@ func _ready() -> void:
 	boite.visible = false
 	add_child(boite)
 	# la pause
+	nuit = ColorRect.new()                                # derrière la page : la nuit (violette, quand on a le violet)
+	nuit.set_anchors_preset(Control.PRESET_FULL_RECT)
+	nuit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nuit.visible = false
+	add_child(nuit)
 	menu = PanelContainer.new()
-	menu.add_theme_stylebox_override("panel", _style(PAPIER))
+	menu.visibility_changed.connect(func(): nuit.visible = menu.visible)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	menu.grow_vertical = Control.GROW_DIRECTION_BOTH
 	menu_boutons = VBoxContainer.new()
-	menu_boutons.add_theme_constant_override("separation", 8)
+	menu_boutons.add_theme_constant_override("separation", 7)
 	menu.add_child(menu_boutons)
 	menu.visible = false
 	add_child(menu)
@@ -571,8 +577,7 @@ func _bouton(s: String, f: Callable, ou: Node = null) -> Button:
 	b.text = s
 	b.custom_minimum_size = Vector2(520, 46)
 	b.add_theme_font_size_override("font_size", 23)
-	for e in [["normal", Color("ecd9b4"), ENCRE], ["hover", Color("f2c233"), ENCRE], ["focus", Color("f2c233"), Color("a82c1e")], ["pressed", Color("e0a92e"), ENCRE]]:
-		b.add_theme_stylebox_override(e[0], _style(e[1], e[2], 3, 6))
+	Papeterie.bouton(b, s.length() + (ou if ou else menu_boutons).get_child_count())
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(c, ENCRE)
 	b.pressed.connect(func(): Jeu.son("menu"); f.call())
 	(ou if ou else menu_boutons).add_child(b)
@@ -582,36 +587,27 @@ func ouvrir_menu() -> void: menus.pause()
 
 func fermer_menu() -> void: await menus.ferme()
 
-# --- la boutique de Mimosa : elle ne prend que les perles
+# --- la boutique de Mimosa : elle ne prend que les perles. [nom, titre, prix, combien, ce que ça fait]
 const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plus sur ta planchette"], ["pot", "Des pots plus grands", 4, 3, "Chaque pot garde plus de peinture"],
-	["brosse", "Une brosse large", 8, 1, "La traînée devient deux fois plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
+	["brosse", "Des poils plus longs", 8, 1, "Tous tes pinceaux peignent une fois et demie plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
 	["grelot", "Le grelot à perles", 6, 1, "Il tinte près d'une perle : plus c'est vite, plus c'est près"],
-	["beret:2f5fb8", "Béret de minuit", 3, 1, "Pour faire joli"], ["beret:4f8f3a", "Béret des bois", 3, 1, "Pour faire joli"], ["beret:3a3540", "Béret d'encre", 3, 1, "Pour faire joli"],
-	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Pour faire joli, mais en plus long"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Pour faire joli, mais en plus long"],
+	["beret:2f5fb8", "Béret de minuit", 3, 1, "Bleu comme juste avant les étoiles"], ["beret:4f8f3a", "Béret des bois", 3, 1, "On dirait un petit buisson"], ["beret:3a3540", "Béret d'encre", 3, 1, "Les taches le regardent avec respect"],
+	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Elle a déjà joué trois pièces"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Elle sent encore la barbe à papa"],
+	["pinceau:plate", "La brosse plate", 6, 1, ""], ["pinceau:craie", "La grosse craie", 4, 1, ""], ["pinceau:crayon", "Le crayon de couleur", 0, 1, ""], ["pinceau:plume", "La plume", 0, 1, ""],
+	["pinceau:eventail", "L'éventail", 0, 1, ""], ["pinceau:or", "Le pinceau de Garance", 0, 1, ""], ["pinceau:stylo", "Le stylo en relief", 0, 1, ""],
 	["chapeau:papier", "Chapeau de papier", 0, 1, "Huit cocottes, huit plis"]]
+const RAYONS := [["Utile", ["palette", "pot", "brosse", "aimant", "grelot"]], ["Pinceaux", ["pinceau:", "pinceau:plate", "pinceau:craie", "pinceau:crayon", "pinceau:plume", "pinceau:eventail", "pinceau:or", "pinceau:stylo"]],
+	["Tenues", ["beret:2f5fb8", "beret:4f8f3a", "beret:3a3540", "chapeau:papier", "blouse:7a4fb0", "blouse:e08a2c"]]]
 func ouvrir_boutique() -> void: menus.ouvre(_etaler)
-
-func _etaler() -> void:
-	var t := _etiquette(menu_boutons, 32, Color("a82c1e"), 0)
-	t.text = "Chez Mimosa  -  tu as %s" % ("%d perles" % int(Jeu.partie["bocal"]) if int(Jeu.partie["bocal"]) > 1 else ["aucune perle", "une perle"][int(Jeu.partie["bocal"])])
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var g: GridContainer = menus.grille(2, 14, 8)
-	for i in ETAL.size():
-		var x: Array = ETAL[i]
-		var n := int(Jeu.partie["achats"].get(x[0], 0))
-		var suite := "%d perles" % (x[2] * (n + 1))
-		var tenue: PackedStringArray = x[0].split(":")
-		if x[0] == "chapeau:papier" and n == 0: continue          # (celui-là ne s'achète pas)
-		if n >= x[3]: suite = "à toi" if tenue.size() == 1 else ("porté" if Jeu.partie["porte"].get(tenue[0], "") == tenue[1] else "mettre")
-		menus._petit(g, "%s  -  %s" % [x[1], suite], func(): acheter(i); menus.refait(), x[4], 440)
-		if n < x[3] and int(Jeu.partie["bocal"]) < x[2] * (n + 1): g.get_child(-1).modulate = Color(1, 1, 1, 0.6)
-	menus.bouton("Au revoir, Mimosa !", fermer_menu, "Les perles restent invisibles tant que tu ne connais pas leur couleur", 420)
-	menus.description()
+func _etaler() -> void: menus.etal(true)
 
 func acheter(i: int) -> bool:
 	var x: Array = ETAL[i]
 	var n := int(Jeu.partie["achats"].get(x[0], 0))
 	var tenue: PackedStringArray = x[0].split(":")
+	if x[2] == 0 and n < x[3]:                        # ça ne s'achète pas : ça se trouve
+		Jeu.son("menu", 0.5)
+		return false
 	if n >= x[3]:                                     # une tenue déjà à soi : on la met ou on l'enlève
 		if tenue.size() > 1: Jeu.partie["porte"][tenue[0]] = "" if Jeu.partie["porte"].get(tenue[0], "") == tenue[1] else tenue[1]
 	elif int(Jeu.partie["bocal"]) < x[2] * (n + 1):
@@ -624,6 +620,12 @@ func acheter(i: int) -> bool:
 		if x[0] == "palette": monde.heros.remplir()
 		if x[0] == "pot": monde.heros.remplir_pots()
 		Jeu.son("vermillon")
+	monde.heros.modele.habille()
+	Jeu.sauver()
+	return true
+
+func acheter_rien(k: String) -> bool:                 # le premier pinceau : on l'a toujours, on le reprend
+	Jeu.partie["porte"][k.get_slice(":", 0)] = ""
 	monde.heros.modele.habille()
 	Jeu.sauver()
 	return true

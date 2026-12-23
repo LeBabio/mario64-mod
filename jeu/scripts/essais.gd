@@ -2512,6 +2512,34 @@ func _menu_vue(l: String, q: String, f: Callable) -> void:
 	h.placer(Vector3(0.6, 0.4, 30), PI); monde.cam.derriere(); await images(20)
 	f.call()
 	for i in 12: await get_tree().process_frame
+func _boutique(q: String, page: int, carte: int) -> void:      # l'étal, sur un rayon, une carte choisie (page 6 : les affaires, dans le carnet)
+	await lieu("bourg", q); Jeu.partie["bocal"] = 9; Jeu.partie["achats"] = {"beret:2f5fb8": 1, "pinceau:plate": 1, "palette": 1}; Jeu.partie["porte"] = {"beret": "2f5fb8", "pinceau": "plate"}
+	h.couleur = "jaune"; h.modele.habille(); await images(4)
+	if page == 6: monde.ui.menus.ouvre(monde.ui.menus._carnet)
+	else: monde.ui.ouvrir_boutique()
+	_page_menu(page)
+	monde.ui.menus._boutons[carte].grab_focus()
+	for i in 34: await get_tree().process_frame
+func _traits(q: String) -> void:                       # les huit traits, côte à côte, vus d'en haut ; puis du bleu et du rouge par-dessus du jaune
+	await lieu("bourg", q)
+	var y: float = 0.0
+	var noms: Array = Pinceaux.TOUS.keys()
+	for i in 8:
+		for k in 26:
+			var p := Vector3(-7.0 + i * 2.0, 0, 38.0 - k * 0.42)
+			p.x += 0.45 * sin(k * 0.35)
+			var t := h.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 4, p + Vector3.DOWN * 4, 1))
+			if t.is_empty(): continue
+			monde.trace.poser(t.position, ["bleu", "rouge", "jaune", "vert"][i % 4], 0.80, Pinceaux.TOUS[noms[i]]["trait"], Vector3(0.45 * 0.35 * cos(k * 0.35), 0, -0.42))
+	for i in 3:
+		for k in 40:
+			var p := Vector3(-8.0 + k * 0.42, 0, 41.5 + (0.0 if i == 0 else 0.0))
+			if i > 0: p = Vector3(-4.0 + 5.0 * i + 0.0, 0, 39.5 + k * 0.12)
+			var t := h.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 4, p + Vector3.DOWN * 4, 1))
+			if not t.is_empty(): monde.trace.poser(t.position, ["jaune", "bleu", "rouge"][i], 1.0, 0, Vector3.RIGHT if i == 0 else Vector3.BACK)
+	monde.ui.tableau.visible = false
+	h.placer(Vector3(9.5, 0.4, 41), PI)
+	monde.cam.fixe = Transform3D(Basis.looking_at(Vector3(0, 0, 36.3) - Vector3(0, 10.5, 44.5)), Vector3(0, 10.5, 44.5)); await images(10)
 func _page_menu(i: int) -> void: monde.ui.menus._onglet = i; monde.ui.menus.refait()
 
 func captures(args: Array) -> void:
@@ -2600,7 +2628,12 @@ func captures(args: Array) -> void:
 			for q in [Vector3(6.5, 0, 3.5), Vector3(5.5, 0, 7), Vector3(1, 0, 8), Vector3(-1, 0, 10)]: await cours(q, 120, 0.6)
 			for i in 7: monde.trace.repeindre(i, monde.facades[i]["pos"], ["bleu", "jaune", "bleu"][i % 3])
 			va(Vector3.ZERO); Input.action_release("peindre"); await images(100); _oeil(Vector3(-5.5, 4.2, 14.5), Vector3(5, 0.8, 1)); await images(2),
-		"boutique": func(): await lieu("bourg", "jaune"); Jeu.partie["bocal"] = 33; monde.ui.acheter(5); monde.ui.ouvrir_boutique(); await get_tree().process_frame,
+		"traits": func(): await _traits("tout"),
+		"boutique": func(): await _boutique("jaune", 0, 1),
+		"boutique1": func(): await _boutique("bleu", 1, 2),
+		"boutique2": func(): await _boutique("tout", 2, 4),
+		"boutique3": func(): await _boutique("tout", 1, 5),
+		"affaires": func(): await _boutique("tout", 6, 3),
 		"ciel": func(): await lieu("bourg", "tout"); _oeil(Vector3(0, 88, 46), Vector3(0, 0, 2)); await images(10),
 		"place": func(): await lieu("bourg", "tout"); _oeil(Vector3(5, 2.6, 15.5), Vector3(-5, 3.6, -6)); await images(10),
 		"place2": func(): await lieu("bourg", "tout"); _oeil(Vector3(-9, 2.2, -7), Vector3(10, 3.4, 6)); await images(10),

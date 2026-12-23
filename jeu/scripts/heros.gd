@@ -219,9 +219,16 @@ func _peindre(_dt: float) -> void:
 	var pas := 0.42 if _trait == Vector3.INF else minf(1.0, _trait.distance_to(global_position))
 	if not depense(pas * COUT_METRE): peint = false; return
 	_trait = global_position
-	niveau.trace.poser(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 1.5 if Jeu.partie["achats"].has("brosse") else 0.95)
+	var obtenu: String = niveau.trace.poser(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 0.95 * Pinceaux.large(), Pinceaux.trait_(), avant())
+	if obtenu != couleur and not Jeu.fait("vu_melange_sol"):
+		Jeu.faire("vu_melange_sol")
+		Jeu.message.emit("%s sur %s : au sol aussi, ça fait %s !" % [_du(couleur), _du(_autre(obtenu, couleur)).to_lower(), _du(obtenu).to_lower()], 3.2)
 	if randf() < 0.5: Formes.particules(get_parent(), modele.pointe(), couleur_vive(), 4, 2.6, 0.07, 0.35)
 	Jeu.son("peinture", randf_range(0.9, 1.15), 0.5)
+static func _du(k: String) -> String: return "De l'orange" if k == "orange" else "Du " + k
+static func _autre(m: String, k: String) -> String:
+	for q in Jeu.RECETTES[m]: if q != k: return q
+	return k
 var _attend_relache := false
 var _tenait := false
 

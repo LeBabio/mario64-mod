@@ -4,7 +4,8 @@ extends Node
 # Une page est une fonction qui remplit le panneau ; « retour » revient à la page d'avant.
 
 const ENCRE := Color("20182c")
-const ROUGE := Color("a82c1e")
+static var ROUGE: Color:                                # (les petits titres : au crayon tant que le rouge manque)
+	get: return Papeterie.rouge()
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
 	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
@@ -84,6 +85,9 @@ func _va(f: Callable, choix := 0) -> void:
 	refait()
 
 func refait() -> void:                                 # la même page, à jour
+	ui.menu.add_theme_stylebox_override("panel", Papeterie.Page.new())
+	ui.nuit.color = Color(0.13, 0.07, 0.24, 0.58) if Papeterie.vraie("violet") else Color(0.14, 0.13, 0.15, 0.46)
+	if is_instance_valid(cabine) and cabine.get_parent(): cabine.get_parent().remove_child(cabine)      # (Ocre reste sur son estrade d'une page à l'autre)
 	for c in ui.menu_boutons.get_children():
 		ui.menu_boutons.remove_child(c)
 		c.queue_free()
@@ -92,6 +96,7 @@ func refait() -> void:                                 # la même page, à jour
 	_racine = ui.menu_boutons
 	_desc = null
 	_page.call()
+	_range_cabine()
 	if not _boutons.is_empty(): _boutons[clampi(_choix, 0, _boutons.size() - 1)].grab_focus()
 	ui.menu.reset_size()
 	for i in 2:                                         # (les textes qui passent à la ligne ne connaissent leur hauteur qu'à l'image suivante)
@@ -105,7 +110,12 @@ func retour() -> void:
 	_onglet = p[2]
 	_va(p[0], p[1])
 
+func _range_cabine() -> void:                          # plus personne ne la montre : on la démonte
+	if is_instance_valid(cabine) and cabine.get_parent() == null: cabine.queue_free(); cabine = null
+
 func ferme() -> void:
+	if is_instance_valid(cabine) and cabine.get_parent(): cabine.get_parent().remove_child(cabine)
+	_range_cabine()
 	_pile = []
 	_page = Callable()
 	ui.menu.visible = false
@@ -133,9 +143,10 @@ func entree(e: InputEvent) -> bool:                    # vrai : on s'en est serv
 
 # ------------------------------------------------------------------ les briques
 func titre(s: String, sous := "") -> void:
-	var t: Label = ui._etiquette(ui.menu_boutons, 32, ROUGE, 0)
+	var t: Label = ui._etiquette(ui.menu_boutons, 31, ENCRE, 0)
 	t.text = s
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Papeterie.titre(t)
 	if sous != "": texte(sous, 24)
 
 func texte(s: String, taille := 21, c := ENCRE, ou: Node = null, droite := false) -> Label:
@@ -150,6 +161,7 @@ func bouton(s: String, f: Callable, desc := "", large := 520.0, taille := 23) ->
 	var b: Button = ui._bouton(s, f, _racine)
 	b.custom_minimum_size = Vector2(large, 44 if taille > 20 else 34)
 	b.add_theme_font_size_override("font_size", taille)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var i := _boutons.size()
 	b.focus_entered.connect(func(): _choix = i; if _desc and is_instance_valid(_desc): _desc.text = desc)
 	b.mouse_entered.connect(func(): b.grab_focus())
@@ -174,13 +186,14 @@ func onglets(noms: Array) -> void:
 	l.alignment = BoxContainer.ALIGNMENT_CENTER
 	l.add_theme_constant_override("separation", 6)
 	ui.menu_boutons.add_child(l)
+	texte("LB  ‹ " if Jeu.manette else "Page haut  ‹ ", 17, Papeterie.pale(), l).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for i in noms.size():
 		var b: Button = ui._bouton(noms[i], func(): _onglet = i; _choix = 0; refait(), l)
 		b.custom_minimum_size = Vector2(130, 36)
 		b.add_theme_font_size_override("font_size", 19)
 		b.focus_mode = Control.FOCUS_NONE
-		if i == _onglet: b.add_theme_stylebox_override("normal", ui._style(ROUGE, ENCRE, 3, 6)); b.add_theme_color_override("font_color", Color("fff3df"))
-	texte(("LB / RB" if Jeu.manette else "Page haut / Page bas, ou la souris") + " : changer de page", 17, Color("7a6a64"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Papeterie.onglet(b, i == _onglet, i)
+	texte(" ›  RB" if Jeu.manette else " ›  Page bas", 17, Papeterie.pale(), l).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 func grille(colonnes: int, h := 12, v := 6) -> GridContainer:
 	var g := GridContainer.new()
@@ -360,7 +373,7 @@ func au_titre() -> void:
 # ------------------------------------------------------------------ le carnet
 func _carnet() -> void:
 	titre("Le carnet d'Ocre")
-	onglets(["Éclats", "Croquis", "Gestes", "Promesses", "Carte", "Perles"])
+	onglets(["Éclats", "Croquis", "Gestes", "Promesses", "Carte", "Perles", "Affaires"])
 	match _onglet:
 		0: _c_eclats()
 		1: _c_croquis()
@@ -368,6 +381,7 @@ func _carnet() -> void:
 		3: _c_promesses()
 		4: _c_carte()
 		5: _c_perles()
+		6: etal(false)
 	bouton("Retour", retour, "", 300, 21)
 
 static var _noms := {}
@@ -435,7 +449,159 @@ func _ligne_perles(g: Control, nom: String, l: Array, vu: bool) -> void:
 		p.custom_minimum_size = Vector2(23, 23)
 		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.add_child(p)
-		texte("%d/%d" % x[1] if a else "?", 19, Color("4f7f3a") if a and x[1][0] == x[1][1] else ENCRE, b).custom_minimum_size.x = 38
+		texte("%d/%d" % x[1] if a else "?", 19, Papeterie.vert() if a and x[1][0] == x[1][1] else ENCRE, b).custom_minimum_size.x = 38
+
+# ------------------------------------------------------------------ l'étal de Mimosa, et les affaires d'Ocre : des cartes dessinées, et lui qui essaie
+var cabine: Cabine
+var _fiche := []                                       # le nom, ce que ça fait, le prix
+var _content := false                                  # il vient d'acheter quelque chose
+func _objet_etal(k: String) -> Array:                  # [k, nom, prix, combien, ce que ça fait], avec les mots de la collection pour les pinceaux
+	var x: Array = ["pinceau:", "", 0, 0, ""]
+	for q in ui.ETAL: if q[0] == k: x = q.duplicate()
+	if k.begins_with("pinceau:"):
+		var p: Dictionary = Pinceaux.TOUS[k.get_slice(":", 1)]
+		x[1] = p["nom"]; x[4] = p["quoi"]
+	return x
+func etal(boutique: bool) -> void:
+	var porte: Dictionary = Jeu.partie["porte"]
+	if boutique:
+		titre("Chez Mimosa")
+		onglets(ui.RAYONS.map(func(q): return q[0]))
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 26)
+	ui.menu_boutons.add_child(h)
+	# à gauche : Ocre, et la fiche de ce qu'on regarde
+	var g := VBoxContainer.new()
+	g.custom_minimum_size.x = 268
+	g.add_theme_constant_override("separation", 2)
+	h.add_child(g)
+	if not is_instance_valid(cabine): cabine = Cabine.new(monde, Vector2i(268, 292))
+	g.add_child(cabine)
+	_fiche = [texte("", 23, ROUGE, g), texte("", 18, ENCRE, g), texte("", 18, Papeterie.pale(), g)]
+	for q in _fiche:
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		q.custom_minimum_size.x = 268
+	_fiche[1].custom_minimum_size.y = 46
+	_fiche[2].custom_minimum_size.y = 46
+	# à droite : la bourse et les cartes
+	var d := VBoxContainer.new()
+	d.add_theme_constant_override("separation", 8)
+	h.add_child(d)
+	var b := HBoxContainer.new()
+	b.alignment = BoxContainer.ALIGNMENT_END
+	b.add_theme_constant_override("separation", 7)
+	d.add_child(b)
+	var l := texte("Elle ne prend que les perles." if boutique else "Ce que tu as, et ce que tu portes.", 18, Papeterie.pale(), b)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_perle(b, 30)
+	texte(str(int(Jeu.partie["bocal"])), 27, ENCRE, b)
+	var cles: Array = ui.RAYONS[_onglet][1] if boutique else ui.RAYONS[1][1] + ui.RAYONS[2][1].filter(func(k): return Jeu.partie["achats"].has(k))
+	var c := GridContainer.new()
+	c.columns = 4 if boutique else 6
+	c.add_theme_constant_override("h_separation", 12)
+	c.add_theme_constant_override("v_separation", 12)
+	d.add_child(c)
+	if boutique: d.custom_minimum_size = Vector2(4 * 150 + 36, 2 * 186 + 60)
+	for k in cles: _carte_etal(c, k, boutique, porte)
+	if boutique: bouton("Au revoir, Mimosa !", ui.fermer_menu, "", 380, 22); _boutons[-1].focus_entered.connect(func(): _montre_etal("", boutique))
+
+func _perle(ou: Control, t: float) -> void:
+	var p := TextureRect.new()
+	p.texture = Papeterie.im("i_perle")
+	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	p.custom_minimum_size = Vector2(t, t)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ou.add_child(p)
+
+func _etat_etal(k: String) -> Dictionary:              # à soi ? porté ? à trouver ? son prix
+	var x := _objet_etal(k)
+	var n := int(Jeu.partie["achats"].get(k, 0))
+	var t := k.split(":")
+	var a: bool = n >= int(x[3])
+	return {"x": x, "n": n, "tenue": t.size() > 1, "a": a, "porte": t.size() > 1 and a and Jeu.partie["porte"].get(t[0], "") == t[1], "cache": not a and int(x[2]) == 0, "prix": int(x[2]) * (n + 1)}
+
+func _carte_etal(ou: Control, k: String, boutique: bool, _porte: Dictionary) -> void:
+	var e := _etat_etal(k)
+	var x: Array = e["x"]
+	var b := Button.new()
+	var i := _boutons.size()
+	b.custom_minimum_size = Vector2(150, 186) if boutique else Vector2(118, 150)
+	Papeterie.carte(b, e["a"], e["porte"])
+	b.set_meta("etal", k)
+	ou.add_child(b)
+	_boutons.append(b)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 9)
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var p := TextureRect.new()
+	p.texture = Papeterie.im("i_" + ("p_" + k.get_slice(":", 1) if k.begins_with("pinceau:") else k.replace(":", "_")))
+	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	p.custom_minimum_size.y = 96 if boutique else 80
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if e["cache"]: p.modulate = Color(0.10, 0.06, 0.14, 0.30)
+	v.add_child(p)
+	var l := texte("? ? ?" if e["cache"] else x[1], 17 if boutique else 15, ENCRE, v)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	l.add_theme_constant_override("line_spacing", -5)
+	var bas := HBoxContainer.new()
+	bas.alignment = BoxContainer.ALIGNMENT_CENTER
+	bas.add_theme_constant_override("separation", 5)
+	bas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(bas)
+	if e["cache"]: texte("à trouver", 16, Papeterie.pale(), bas)
+	elif e["porte"]: texte("en main" if k.begins_with("pinceau") else "porté", 17, Papeterie.vert(), bas)
+	elif e["a"]: texte("prendre" if k.begins_with("pinceau") else ("mettre" if e["tenue"] else "à toi"), 17, Papeterie.pale() if e["tenue"] else Papeterie.vert(), bas)
+	else:
+		_perle(bas, 21)
+		texte(str(e["prix"]) + ("   (%d / %d)" % [e["n"], int(x[3])] if int(x[3]) > 1 else ""), 20, ENCRE if int(Jeu.partie["bocal"]) >= e["prix"] else Color("a2958c"), bas)
+	b.focus_entered.connect(func(): _choix = i; _montre_etal(k, boutique))
+	b.mouse_entered.connect(func(): b.grab_focus())
+	b.pressed.connect(func():
+		var j: int = ui.ETAL.find_custom(func(q): return q[0] == k)
+		var avant: bool = e["a"]
+		var fait: bool = ui.acheter(j) if j >= 0 else ui.acheter_rien(k)
+		_content = fait and not avant
+		if fait: Jeu.son("menu"); refait()
+		else: _refuse(b))
+
+func _refuse(b: Button) -> void:                       # pas assez de perles : la carte fait non de la tête
+	b.pivot_offset = b.size / 2
+	var t := b.create_tween()
+	for a in [0.05, -0.05, 0.03, 0.0]: t.tween_property(b, "rotation", a, 0.06)
+
+func _montre_etal(k: String, boutique: bool) -> void:
+	var porte: Dictionary = Jeu.partie["porte"].duplicate()
+	if k == "":
+		_fiche[0].text = ""; _fiche[1].text = "Les perles restent invisibles tant que tu ne connais pas leur couleur."; _fiche[2].text = ""
+		cabine.montre(porte); return
+	var e := _etat_etal(k)
+	var x: Array = e["x"]
+	_fiche[0].text = "? ? ?" if e["cache"] else x[1]
+	_fiche[1].text = Pinceaux.TOUS[k.get_slice(":", 1)].get("indice", "") if e["cache"] and k.begins_with("pinceau:") else ("Il faudra le plier soi-même. Huit plis." if e["cache"] else x[4])
+	_fiche[2].text = ""
+	if e["cache"]: _fiche[2].text = "Celui-là ne s'achète pas."
+	elif not e["a"]:
+		var manque: int = e["prix"] - int(Jeu.partie["bocal"])
+		_fiche[2].text = "Il te manque %d perle%s." % [manque, "s" if manque > 1 else ""] if manque > 0 else "Il l'essaie... Tu le prends ?" if e["tenue"] else "Tu as de quoi le prendre."
+	elif e["porte"] and k != "pinceau:": _fiche[2].text = "Encore une fois pour le ranger."
+	var geste := ""
+	if e["tenue"] and not e["cache"]:
+		var t := k.split(":")
+		porte[t[0]] = t[1]
+		if t[0] == "chapeau" or t[0] == "beret" and porte.get("chapeau", "") != "": porte["chapeau"] = t[1] if t[0] == "chapeau" else ""
+		if t[0] == "pinceau": geste = "peint"
+	elif k == "brosse": geste = "peint"
+	if _content: geste = "content"; _content = false
+	cabine.montre(porte, geste)
 
 func _c_croquis() -> void:
 	texte("Les croquis perdus de Garance : %d sur %d.  Tous les quatre, les pots grandissent." % [ObjetsB.croquis_trouves(), ObjetsB.CROQUIS.size()], 21)
@@ -520,7 +686,7 @@ func _c_promesses() -> void:
 		n += 1
 		var fini: bool = Jeu.fait("q_" + q)
 		var d: Dictionary = Habitants.QUETES[q]
-		texte("%s  -  %s : %d / %d%s" % [Histoire.NOMS[q], d["quoi"], Habitants.trouves(q), d["nb"], "   (promesse tenue)" if fini else ("   (à lui rapporter)" if Habitants.trouves(q) >= int(d["nb"]) else "")], 21, Color("4f7f3a") if fini else ROUGE, g)
+		texte("%s  -  %s : %d / %d%s" % [Histoire.NOMS[q], d["quoi"], Habitants.trouves(q), d["nb"], "   (promesse tenue)" if fini else ("   (à lui rapporter)" if Habitants.trouves(q) >= int(d["nb"]) else "")], 21, Papeterie.vert() if fini else ROUGE, g)
 		if not fini:
 			var t := texte(d["debut"][1], 18, ENCRE, g)
 			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

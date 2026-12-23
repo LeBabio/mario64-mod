@@ -35,7 +35,7 @@ func ouvrir(nom: String, c: Rect2) -> void:
 		teinte = _gardees[nom][0]; haut = _gardees[nom][1]; grille = _gardees[nom][2]
 	else:
 		teinte = Image.create(T, T, false, Image.FORMAT_RGBA8)
-		haut = Image.create(T, T, false, Image.FORMAT_R8)
+		haut = Image.create(T, T, false, Image.FORMAT_RG8)       # rouge : la hauteur ; vert : le pinceau et sa direction (voir _code)
 		grille = PackedByteArray()
 		grille.resize(G * G * 2)                      # (couleur, hauteur)
 		_gardees[nom] = [teinte, haut, grille]
@@ -60,8 +60,10 @@ func _lire(nom: String) -> void:
 	if f == null: return
 	var l := []
 	for i in 3: l.append(f.get_buffer(f.get_32()))
-	if l[0].size() == T * T * 4 and l[1].size() == T * T and l[2].size() == G * G * 2:
-		_gardees[nom] = [Image.create_from_data(T, T, false, Image.FORMAT_RGBA8, l[0]), Image.create_from_data(T, T, false, Image.FORMAT_R8, l[1]), l[2]]
+	if l[0].size() == T * T * 4 and l[1].size() in [T * T, T * T * 2] and l[2].size() == G * G * 2:
+		var h := Image.create_from_data(T, T, false, Image.FORMAT_R8 if l[1].size() == T * T else Image.FORMAT_RG8, l[1])
+		h.convert(Image.FORMAT_RG8)                       # (les peintures d'avant la collection n'ont que la hauteur)
+		_gardees[nom] = [Image.create_from_data(T, T, false, Image.FORMAT_RGBA8, l[0]), h, l[2]]
 static func oublier(i: int) -> void:                   # une partie effacée : toute sa peinture s'en va
 	if Jeu.essais: _gardees = {}; return
 	if i == Jeu.partie_n:
@@ -92,25 +94,80 @@ func _touche(k: String, r: int, sorte: int) -> Image:
 
 static func _h(y: float) -> float: return clampf((y + 30.0) / 100.0, 0.0, 1.0)
 
-func poser(p: Vector3, k: String, rayon: float) -> void:
-	if cadre.size.x <= 0.0: return
+# le numéro du trait (0 à 7) et sa direction, en seize, dans un seul octet
+static func _code(style: int, sens: Vector3) -> float:
+	var a := posmod(roundi(atan2(sens.z, sens.x) / PI * 16.0), 16)
+	return (style * 32 + a) / 255.0
+
+# le mélange, à même le sol : du bleu posé sur du jaune donne du vert, si Ocre sait déjà le faire
+static func melange(dessous: String, k: String) -> String:
+	if dessous == "" or dessous == k: return k
+	for m in Jeu.RECETTES:
+		if not Jeu.a_couleur(m): continue
+		if dessous == m and Jeu.RECETTES[m].has(k): return m                       # (il y en a déjà dedans)
+		if Jeu.RECETTES[m].has(k) and Jeu.RECETTES[m].has(dessous): return m
+	return k
+
+# poser(où, quelle couleur, le rayon, quel trait, vers où il va) ; rend la couleur obtenue
+func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGHT) -> String:
+	if cadre.size.x <= 0.0: return k
 	var u := (Vector2(p.x, p.z) - cadre.position) / cadre.size
-	if u.x < 0.01 or u.y < 0.01 or u.x > 0.99 or u.y > 0.99: return
+	if u.x < 0.01 or u.y < 0.01 or u.x > 0.99 or u.y > 0.99: return k
 	var r := maxi(2, roundi(rayon / cadre.size.x * T))
 	var o := Vector2i(u * T) - Vector2i(r, r)
-	var b := _touche(k, r, randi() % 4)
-	teinte.blend_rect(b, Rect2i(0, 0, r * 2 + 1, r * 2 + 1), o)
-	haut.fill_rect(Rect2i(o - Vector2i(3, 3), Vector2i(r * 2 + 7, r * 2 + 7)), Color(_h(p.y), 0, 0))
+	var sorte := randi() % 4
 	var g := Vector2i(u * G)
 	var q := maxi(1, roundi(rayon * 0.85 / cadre.size.x * G))
+	# ce qu'il y a déjà dessous : chaque couleur y donne son mélange
+	var trouve := {}
+	if Jeu.POTS.has(k):
+		for y in range(-q, q + 1):
+			for x in range(-q, q + 1):
+				var c := g + Vector2i(x, y)
+				if c.x < 0 or c.y < 0 or c.x >= G or c.y >= G: continue
+				var i: int = (c.y * G + c.x) * 2
+				if grille[i] > 0 and absf(grille[i + 1] / 255.0 - _h(p.y)) < 0.014:
+					var d: String = COULEURS[grille[i] - 1]
+					if not trouve.has(d) and melange(d, k) != k: trouve[d] = melange(d, k)
+	if trouve.is_empty(): teinte.blend_rect(_touche(k, r, sorte), Rect2i(0, 0, r * 2 + 1, r * 2 + 1), o)
+	else: _touche_melee(k, r, sorte, o)
+	haut.fill_rect(Rect2i(o - Vector2i(3, 3), Vector2i(r * 2 + 7, r * 2 + 7)), Color(_h(p.y), _code(style, sens), 0))
 	var id := COULEURS.find(k) + 1
+	var obtenu := k
 	for y in range(-q, q + 1):
 		for x in range(-q, q + 1):
 			var c := g + Vector2i(x, y)
 			if x * x + y * y <= q * q and c.x >= 0 and c.y >= 0 and c.x < G and c.y < G:
-				grille[(c.y * G + c.x) * 2] = id
-				grille[(c.y * G + c.x) * 2 + 1] = roundi(_h(p.y) * 255.0)
+				var i: int = (c.y * G + c.x) * 2
+				var ici_ := id
+				if not trouve.is_empty() and grille[i] > 0:
+					var d: String = COULEURS[grille[i] - 1]
+					if trouve.has(d): ici_ = COULEURS.find(trouve[d]) + 1; obtenu = trouve[d]
+				grille[i] = ici_
+				grille[i + 1] = roundi(_h(p.y) * 255.0)
 	sale = true
+	return obtenu
+
+# la même touche, point par point : là où la couleur du dessous se mélange, c'est le mélange qui se pose
+func _touche_melee(k: String, r: int, sorte: int, o: Vector2i) -> void:
+	var b := _touche(k, r, sorte)
+	var donne := []                                       # pour chaque couleur du dessous, ce qui se pose
+	for d in COULEURS: donne.append([TEINTES[d], TEINTES[melange(d, k)]])
+	for y in r * 2 + 1:
+		for x in r * 2 + 1:
+			var a := b.get_pixel(x, y).a
+			var c := o + Vector2i(x, y)
+			if a <= 0.01 or c.x < 0 or c.y < 0 or c.x >= T or c.y >= T: continue
+			var t := teinte.get_pixelv(c)
+			var n: Color = TEINTES[k]
+			if t.a > 0.20:
+				var pres := INF
+				for d in donne:                             # la couleur connue la plus proche de ce point
+					var e: Color = d[0]
+					var f := absf(t.r - e.r) + absf(t.g - e.g) + absf(t.b - e.b)
+					if f < pres: pres = f; n = d[1]
+			var s := a if t.a > 0.01 else 1.0
+			teinte.set_pixelv(c, Color(lerpf(t.r, n.r, s), lerpf(t.g, n.g, s), lerpf(t.b, n.b, s), maxf(t.a, a)))
 
 # un coup de gomme : la peinture s'en va
 var _ronds := {}

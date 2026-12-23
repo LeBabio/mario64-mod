@@ -117,6 +117,177 @@ def pinceau():
     p.ecrire()
 
 
+# ------------------------------------------------------------------------------------------------ les autres pinceaux
+def collection():
+    """Tout ce qu'Ocre peut tenir : même longueur que le premier pinceau (la main et la pointe sont aux mêmes endroits)."""
+    z = ((-.3, -.8, -.3), (.3, 1.2, .3))
+    O = ["os"]
+    neuf = lambda n: Perso(n, {"os": (None, (0, 0, 0), (0, 1, 0))})
+    manche = lambda r=1.0: chemin([(0, -0.60, 0), (0, -0.42, 0), (0, 0.0, 0), (0, 0.36, 0)], [0.024 * r, 0.036 * r, 0.040 * r, 0.032 * r])
+    # la brosse plate : un manche large et plat, une virole à deux rainures, des poils coupés droit
+    p = neuf("pinceau_plate")
+    p.piece("manche", "7fb8c9", fondre(0.05, boite((0, -0.10, 0), (0.030, 0.46, 0.016), 0.014), boite((0, 0.30, 0), (0.082, 0.05, 0.020), 0.018), oeuf((0, -0.52, 0), (0.048, 0.075, 0.022))), O, 0.009, 700, zone=z)
+    p.piece("filet", "fff3df", boite((0, -0.36, 0), (0.036, 0.018, 0.022), 0.008), O, 0.007, 200, zone=z)
+    v = boite((0, 0.44, 0), (0.108, 0.085, 0.034), 0.014)
+    for y in (0.40, 0.48): v = unir(v, boite((0, y, 0), (0.114, 0.012, 0.040), 0.010))
+    p.piece("virole", "dfe4f0", v, O, 0.007, 700, matiere="metal", zone=z)
+    dents = lambda q: q[:, 1] - 0.835 - 0.020 * np.sin(q[:, 0] * 95) * np.cos(q[:, 0] * 31)
+    raies = lambda q: np.maximum(np.abs(((q[:, 0] / 0.040) % 1) - 0.5) * 0.040 - 0.0035, 0.026 - np.abs(q[:, 2]))
+    p.piece("poils", "ffffff", ronger(garder(boite((0, 0.68, 0), (0.106, 0.19, 0.034), 0.016), dents), raies, 0.006), O, 0.007, 1300, matiere="poils", zone=z)
+    p.ecrire()
+    # l'éventail : des poils longs qui s'ouvrent comme une queue de paon
+    p = neuf("pinceau_eventail")
+    p.piece("manche", "8a4a7a", manche(), O, 0.009, 420, zone=z)
+    p.piece("bague", "ffcf4a", unir(boudin((0, -0.52, 0), (0, -0.47, 0), 0.037, 0.039), boudin((0, -0.40, 0), (0, -0.38, 0), 0.042, 0.042)), O, 0.008, 300, zone=z)
+    p.piece("virole", "f0c86a", fondre(0.02, tour([(0.33, 0.040), (0.37, 0.046), (0.42, 0.050)]), boite((0, 0.47, 0), (0.060, 0.035, 0.022), 0.014)), O, 0.007, 460, matiere="metal", zone=z)
+    m = []
+    for i in range(9):
+        a = np.radians(-44 + 11 * i)
+        l = 0.40 - 0.03 * abs(i - 4) / 4
+        m.append(chemin([(0.045 * np.sin(a), 0.48, 0), (0.5 * l * np.sin(a) * 0.86, 0.48 + 0.5 * l * np.cos(a), 0), (l * np.sin(a), 0.48 + l * np.cos(a), 0)], [0.016, 0.026, 0.007]))
+    p.piece("poils", "ffffff", fondre(0.012, *m), O, 0.007, 1500, matiere="poils", zone=z)
+    p.ecrire()
+    # la craie : un gros bâton usé, dans son papier
+    p = neuf("pinceau_craie")
+    p.piece("papier", "4f7fc0", boudin((0, -0.60, 0), (0, 0.36, 0), 0.050, 0.056), O, 0.010, 500, zone=z)
+    p.piece("bande", "fff3df", unir(*[boudin((0, y, 0), (0, y + 0.022, 0), 0.054 + 0.003 * k, 0.054 + 0.003 * k) for k, y in enumerate((-0.52, -0.46, 0.26, 0.32))]), O, 0.007, 700, zone=z)
+    dechire = lambda q: q[:, 1] - 0.40 - 0.022 * np.sin(np.arctan2(q[:, 2], q[:, 0]) * 5) - 0.010 * np.sin(np.arctan2(q[:, 2], q[:, 0]) * 11)
+    p.piece("dechire", "dfe8f5", garder(boudin((0, 0.30, 0), (0, 0.46, 0), 0.060, 0.062), dechire), O, 0.007, 500, zone=z)
+    p.piece("craie", "ffffff", onduler(garder(boudin((0, 0.30, 0), (0, 0.86, 0), 0.054, 0.058), lambda q: q[:, 1] - 0.83 - 0.45 * q[:, 0]), 0.004, 60, 3), O, 0.008, 900, matiere="poils", zone=z)
+    p.ecrire()
+    # le crayon de couleur : six côtés, une gomme au bout, une mine qui prend la couleur
+    p = neuf("pinceau_crayon")
+    hexa = lambda r: lambda q: np.max(np.stack([np.abs(q[:, 0] * np.cos(a) + q[:, 2] * np.sin(a)) for a in (0, np.pi / 3, 2 * np.pi / 3)]), 0) - r
+    entre = lambda a, b: lambda q: np.maximum(a - q[:, 1], q[:, 1] - b)
+    cone = lambda q: np.hypot(q[:, 0], q[:, 2]) - 0.066 * np.clip((0.865 - q[:, 1]) / 0.335, 0, 1.2)
+    p.piece("bois", "f2b632", garder(garder(hexa(0.052), entre(-0.46, 0.56)), cone), O, 0.0065, 1200, zone=z)
+    p.piece("rayure", "20466e", garder(garder(hexa(0.0535), entre(-0.42, -0.36)), cone), O, 0.0065, 300, zone=z)
+    p.piece("taille", "f3d6a4", garder(garder(garder(hexa(0.050), cone), entre(0.50, 0.90)), lambda q: q[:, 1] - 0.745), O, 0.006, 700, zone=z)
+    p.piece("bague", "dfe4f0", unir(boudin((0, -0.53, 0), (0, -0.455, 0), 0.056, 0.056), anneau((0, -0.515, 0), 0.056, 0.006), anneau((0, -0.475, 0), 0.056, 0.006)), O, 0.006, 500, matiere="metal", zone=z)
+    p.piece("gomme", "ff8fa8", boudin((0, -0.585, 0), (0, -0.53, 0), 0.046, 0.054), O, 0.008, 260, zone=z)
+    p.piece("mine", "ffffff", garder(garder(lambda q: cone(q) - 0.002, entre(0.735, 0.92)), hexa(0.05)), O, 0.0045, 320, matiere="poils", zone=z)
+    p.ecrire()
+    # la plume : une grande plume d'oiseau, un bec de métal trempé dans la couleur
+    p = neuf("pinceau_plume")
+    p.piece("tige", "f6ecd2", chemin([(0.02, -0.66, 0), (0.005, -0.3, 0), (0, 0.1, 0), (0, 0.52, 0)], [0.006, 0.013, 0.019, 0.022]), O, 0.007, 420, zone=z)
+    def barbes(q):
+        y = q[:, 1]
+        l = np.interp(y, [-0.72, -0.60, -0.40, -0.10, 0.16, 0.28], [0.004, 0.075, 0.118, 0.108, 0.070, 0.004])
+        bord = l * np.where(q[:, 0] > 0, 1.0, 0.72) * (1 - 0.16 * np.maximum(0, np.sin((y + 0.55 * np.abs(q[:, 0])) * 44)) ** 6)
+        return np.maximum(np.maximum(np.abs(q[:, 0] - 0.012) - bord, np.abs(q[:, 2] - 0.9 * q[:, 0] ** 2) - 0.0085), np.maximum(-0.70 - y, y - 0.27)) * 0.8
+    p.piece("barbes", "5fc4c0", barbes, O, 0.0055, 1700, zone=z)
+    p.piece("pointe", "2f7f9a", garder(gonfler(barbes, 0.0016), lambda q: q[:, 1] + 0.50 + 0.8 * np.abs(q[:, 0])), O, 0.0055, 600, zone=z)
+    p.piece("bague", "f0c86a", tour([(0.46, 0.024), (0.48, 0.032), (0.55, 0.036), (0.58, 0.030)]), O, 0.006, 360, matiere="metal", zone=z)
+    bec = lambda k=0.0: lambda q: np.maximum(np.abs(q[:, 0]) - np.interp(q[:, 1], [0.56, 0.66, 0.74, 0.87], [0.026, 0.046, 0.038, 0.004]) - k, np.abs(q[:, 2] + 2.2 * q[:, 0] ** 2) - 0.0105 - k)
+    fendu = lambda q: np.maximum(np.maximum(np.abs(q[:, 0]) - 0.003, 0.69 - q[:, 1]), -1.0)
+    p.piece("bec", "e8ecf5", garder(ronger(bec(), unir(fendu, boule((0, 0.685, 0), 0.012)), 0.002), lambda q: np.maximum(0.55 - q[:, 1], q[:, 1] - 0.88)), O, 0.0045, 700, matiere="metal", zone=z)
+    p.piece("encre", "ffffff", garder(bec(0.0035), lambda q: np.maximum(0.735 - 0.02 * np.sin(q[:, 0] * 70) - q[:, 1], q[:, 1] - 0.885)), O, 0.0045, 320, matiere="poils", zone=z)
+    p.ecrire()
+    # le pinceau de Garance : un manche d'or où s'enroule un ruban
+    p = neuf("pinceau_or")
+    p.piece("manche", "ffcf4a", manche(1.05), O, 0.009, 460, matiere="metal", zone=z)
+    t = np.linspace(-0.44, 0.26, 40)
+    p.piece("ruban", "c8344a", chemin([(0.041 * np.cos(q * 26), q, 0.041 * np.sin(q * 26)) for q in t], [0.0085] * len(t)), O, 0.006, 1300, zone=z)
+    p.piece("boule", "35c4b5", boule((0, -0.60, 0), 0.044), O, 0.008, 260, matiere="metal", zone=z)
+    p.piece("virole", "fff0c0", tour([(0.33, 0.042), (0.37, 0.050), (0.42, 0.066), (0.52, 0.084), (0.545, 0.080)], plis=9, creux=0.004), O, 0.007, 520, matiere="metal", zone=z)
+    p.piece("poils", "ffffff", tour([(0.51, 0.074), (0.57, 0.108), (0.65, 0.124), (0.73, 0.100), (0.81, 0.052), (0.885, 0.008)], plis=5, creux=0.009), O, 0.008, 900, matiere="poils", zone=z)
+    p.ecrire()
+    # le stylo : une petite machine ronde, une bobine, une buse qui rougeoie
+    p = neuf("pinceau_stylo")
+    p.piece("corps", "f4f6fb", tour([(-0.52, 0.030), (-0.48, 0.050), (-0.10, 0.058), (0.20, 0.066), (0.44, 0.070), (0.54, 0.058)]), O, 0.009, 900, zone=z)
+    p.piece("bout", "4a4f8a", tour([(-0.60, 0.020), (-0.57, 0.040), (-0.48, 0.053), (-0.44, 0.053)]), O, 0.008, 300, zone=z)
+    p.piece("prise", "4a4f8a", garder(tour([(0.10, 0.068), (0.20, 0.073), (0.40, 0.077), (0.42, 0.072)]), lambda q: 0.004 - np.abs(((q[:, 1] / 0.050) % 1) - 0.5) * 0.05 + 0.009), O, 0.0065, 900, zone=z)
+    p.piece("bouton", "ff6a5a", oeuf((0, 0.02, 0.058), (0.020, 0.038, 0.016)), O, 0.006, 200, zone=z)
+    bob = (0.0, -0.20, -0.085)
+    p.piece("bobine", "4a4f8a", unir(boudin((-0.045, *bob[1:]), (-0.036, *bob[1:]), 0.066), boudin((0.036, *bob[1:]), (0.045, *bob[1:]), 0.066)), O, 0.007, 600, zone=z)
+    p.piece("fil", "ffffff", unir(boudin((-0.030, *bob[1:]), (0.030, *bob[1:]), 0.046), *[anneau((x, *bob[1:]), 0.050, 0.010, rot(0, 0, 90)) for x in (-0.022, 0.0, 0.022)]), O, 0.0065, 800, matiere="poils", zone=z)
+    p.piece("anneau", "9ff0ff", anneau((0, 0.545, 0), 0.056, 0.012), O, 0.007, 300, matiere="lampe", trait=0, zone=z)
+    p.piece("buse", "cfd6e6", tour([(0.55, 0.050), (0.60, 0.044), (0.70, 0.030), (0.77, 0.014)]), O, 0.006, 420, matiere="metal", zone=z)
+    p.piece("goutte", "ffffff", fondre(0.02, boule((0, 0.80, 0), 0.026), boudin((0, 0.76, 0), (0, 0.80, 0), 0.012), oeuf((0, 0.845, 0), (0.012, 0.03, 0.012))), O, 0.0055, 260, matiere="poils", zone=z)
+    p.ecrire()
+
+
+# ------------------------------------------------------------------------------------------------ ce que vend Mimosa (pour les dessins des menus)
+def etal():
+    O = ["os"]
+    neuf = lambda n: Perso("etal_" + n, {"os": (None, (0, 0, 0), (0, 1, 0))}, haut=1)
+    z = ((-.8, -.8, -.8), (.8, .8, .8))
+    pi = np.pi
+    # la planchette et ses pastilles : une de plus
+    p = neuf("palette")
+    pl = garder(ronger(fondre(0.12, oeuf((-0.10, 0.02, 0), (0.44, 0.36, 0.5)), oeuf((0.18, -0.10, 0), (0.34, 0.28, 0.5))), unir(oeuf((0.30, -0.16, 0), (0.070, 0.058, 1.0)), oeuf((0.56, 0.10, 0), (0.13, 0.12, 1.0))), 0.03), lambda q: np.abs(q[:, 2]) - 0.030)
+    p.piece("bois", "e2a868", gonfler(pl, 0.012), O, 0.014, 1800, zone=z)
+    for (x, y, c) in ((-0.36, 0.02, "f2b61c"), (-0.22, 0.23, "4c9f3f"), (0.03, 0.27, "2f7fd1"), (-0.30, -0.19, "e2492f")):
+        p.piece("pastille", c, fondre(0.02, oeuf((x, y, 0.045), (0.082, 0.074, 0.032)), oeuf((x + 0.03, y - 0.05, 0.043), (0.04, 0.035, 0.022))), O, 0.008, 320, zone=z)
+    p.piece("neuve", "ff8a3a", fondre(0.02, oeuf((-0.03, -0.02, 0.055), (0.125, 0.115, 0.048)), oeuf((0.05, -0.10, 0.048), (0.05, 0.045, 0.026))), O, 0.008, 500, zone=z)
+    p.piece("plus", "fff3df", unir(boite((-0.03, -0.02, 0.10), (0.060, 0.017, 0.012), 0.008), boite((-0.03, -0.02, 0.10), (0.017, 0.060, 0.012), 0.008)), O, 0.006, 260, zone=z)
+    p.ecrire()
+    # un grand pot de verre, à moitié plein
+    p = neuf("pot")
+    p.piece("verre", "dff1f4", fondre(0.02, tour([(-0.44, 0.24), (-0.41, 0.30), (-0.30, 0.325), (0.10, 0.325), (0.22, 0.28), (0.26, 0.25)])), O, 0.014, 1200, zone=z)
+    p.piece("peinture", "2f7fd1", garder(tour([(-0.40, 0.29), (-0.30, 0.337), (0.03, 0.337), (0.031, 0.30)]), lambda q: q[:, 1] - 0.0 - 0.018 * np.sin(q[:, 0] * 13)), O, 0.013, 900, zone=z)
+    p.piece("couvercle", "f2b61c", unir(tour([(0.26, 0.28), (0.28, 0.295), (0.40, 0.295), (0.43, 0.27)], plis=22, creux=0.008), anneau((0, 0.285, 0), 0.292, 0.018)), O, 0.010, 1200, zone=z)
+    p.piece("etiquette", "fff3df", garder(garder(tour([(-0.40, 0.29), (-0.30, 0.345), (0.03, 0.345)]), lambda q: np.maximum(np.abs(q[:, 0]) - 0.17, np.abs(q[:, 1] + 0.17) - 0.10)), lambda q: -q[:, 2]), O, 0.010, 400, zone=z)
+    p.piece("goutte", "2f7fd1", fondre(0.02, oeuf((0, -0.185, 0.345), (0.045, 0.045, 0.012)), chemin([(0, -0.17, 0.345), (0, -0.10, 0.345)], [0.030, 0.004])), O, 0.006, 260, zone=z, trait=0.3)
+    p.ecrire()
+    # des poils plus longs : une grosse touffe et sa virole
+    p = neuf("brosse")
+    R = rot(0, 0, -38)
+    tourne = lambda f: lambda q: f(q @ R)
+    p.piece("manche", "f0ab5a", tourne(boudin((0, -0.62, 0), (0, -0.20, 0), 0.055, 0.065)), O, 0.010, 420, zone=z)
+    p.piece("virole", "dfe4f0", tourne(unir(tour([(-0.24, 0.075), (-0.18, 0.11), (-0.02, 0.155), (0.02, 0.150)]), anneau((0, -0.06, 0), 0.145, 0.016))), O, 0.010, 900, matiere="metal", zone=z)
+    p.piece("poils", "ffffff", tourne(tour([(-0.02, 0.14), (0.10, 0.235), (0.24, 0.265), (0.38, 0.215), (0.52, 0.11), (0.64, 0.012)], plis=9, creux=0.013)), O, 0.012, 1500, matiere="poils", zone=z)
+    p.ecrire()
+    # le foulard aimanté : il attire les gouttes
+    p = neuf("aimant")
+    f = fondre(0.04, anneau((0, 0.12, 0.0), 0.27, 0.105, rot(24, 0, 6), (1.06, 0.95, 1.02)), oeuf((0.02, -0.02, 0.27), (0.10, 0.09, 0.08)))
+    p.piece("foulard", "ffc73a", onduler(f, 0.012, 13, 3), O, 0.014, 1700, zone=z)
+    for (x, s_) in ((-0.10, -1), (0.13, 1)):
+        p.piece("pan", "ffc73a", garder(chemin([(0.02, -0.04, 0.29), (x, -0.24, 0.34), (x + 0.06 * s_, -0.50, 0.33)], [0.045, 0.105, 0.13]), lambda q: np.abs(q[:, 2] - 0.32 - 0.03 * np.sin(q[:, 0] * 18)) - 0.028), O, 0.011, 600, zone=z)
+        p.piece("bout", "e2492f", garder(chemin([(0.02, -0.04, 0.29), (x, -0.24, 0.34), (x + 0.06 * s_, -0.50, 0.33)], [0.050, 0.110, 0.135]), lambda q: np.maximum(np.abs(q[:, 2] - 0.32 - 0.03 * np.sin(q[:, 0] * 18)) - 0.034, q[:, 1] + 0.47)), O, 0.010, 400, zone=z)
+    for (x, y, c) in ((-0.50, 0.36, "2f7fd1"), (0.50, 0.42, "e2492f"), (0.47, -0.10, "4c9f3f")):
+        p.piece("goutte", c, fondre(0.02, boule((x, y, 0.15), 0.072), chemin([(x, y + 0.03, 0.15), (x, y + 0.15, 0.15)], [0.052, 0.006])), O, 0.008, 420, zone=z)
+    p.ecrire()
+    # le grelot
+    p = neuf("grelot")
+    bo = ronger(boule((0, -0.08, 0), 0.34), unir(boite((0, -0.30, 0), (0.030, 0.22, 0.6), 0.02), boite((0, -0.30, 0), (0.6, 0.22, 0.030), 0.02), boule((0, -0.16, 0.34), 0.062), boule((0, -0.16, -0.34), 0.062)), 0.015)
+    p.piece("grelot", "f2b61c", bo, O, 0.012, 2200, matiere="metal", zone=z)
+    p.piece("ceinture", "ffdf7a", anneau((0, -0.06, 0), 0.342, 0.028), O, 0.010, 900, matiere="metal", zone=z)
+    p.piece("bille", "8a4a2a", boule((0.02, -0.20, 0.02), 0.13), O, 0.012, 300, zone=z)
+    p.piece("anneau", "ffdf7a", anneau((0, 0.34, 0), 0.085, 0.028, rot(90, 0, 0)), O, 0.009, 500, matiere="metal", zone=z)
+    p.piece("ruban", "e2492f", fondre(0.02, symetrique(oeuf((0.17, 0.33, 0.03), (0.15, 0.085, 0.04), rot(0, 0, 20))), boule((0, 0.31, 0.06), 0.06)), O, 0.010, 700, zone=z)
+    p.ecrire()
+    # le béret, la blouse, le chapeau de papier
+    p = neuf("beret")
+    b = fondre(0.09, oeuf((0, 0.06, 0), (0.56, 0.15, 0.52), rot(12, 0, 9)), oeuf((-0.16, 0.13, -0.04), (0.36, 0.17, 0.35), rot(12, 0, 9)))
+    p.piece("beret", "ffffff", onduler(b, 0.010, 8, 2), O, 0.016, 1800, zone=z, matiere="teinte")
+    p.piece("bord", "c9c4d0", anneau((0.03, -0.075, 0.02), 0.39, 0.045, rot(12, 0, 9)), O, 0.012, 900, zone=z, matiere="teinte")
+    p.piece("pompon", "ffd34d", onduler(boule((-0.12, 0.31, -0.02), 0.092), 0.012, 42, 5), O, 0.010, 520, zone=z)
+    p.ecrire()
+    p = neuf("blouse")
+    k = 2.05
+    bl = tour([((y - 0.45) * k, r * k) for (y, r) in ((0.245, 0.215), (0.265, 0.226), (0.30, 0.220), (0.40, 0.186), (0.50, 0.160), (0.59, 0.138), (0.645, 0.098), (0.66, 0.07))], plis=7, creux=0.020, zplat=0.94)
+    p.piece("blouse", "ffffff", bl, O, 0.016, 1900, zone=z, matiere="teinte")
+    p.piece("ourlet", "c9c4d0", garder(gonfler(bl, 0.012), lambda q: np.abs(q[:, 1] + 0.375) - 0.035), O, 0.014, 900, zone=z, matiere="teinte")
+    p.piece("poche", "c9c4d0", garder(gonfler(bl, 0.026), lambda q: np.maximum(np.maximum(np.hypot(q[:, 0], np.minimum(q[:, 1] + 0.17, 0)) - 0.165, q[:, 1] + 0.07), -q[:, 2])), O, 0.012, 600, zone=z, matiere="teinte")
+    for s_ in (1, -1):
+        p.piece("manche", "ffffff", boudin((s_ * 0.22, 0.27, 0), (s_ * 0.44, 0.02, 0), 0.115, 0.125), O, 0.014, 600, zone=z, matiere="teinte")
+        p.piece("revers", "fff3df", anneau((s_ * 0.452, 0.005, 0), 0.095, 0.045, rot(0, 0, s_ * 42)), O, 0.012, 500, zone=z)
+    for (x, y, r, c) in ((0.24, 0.05, 0.065, "ffcb3d"), (-0.25, -0.24, 0.075, "f2553d")):
+        p.piece("tache", c, garder(garder(gonfler(bl, 0.008), lambda q, x=x, y=y, r=r: np.hypot(q[:, 0] - x, q[:, 1] - y) - r), lambda q: -q[:, 2]), O, 0.009, 260, zone=z, trait=0)
+    p.ecrire()
+    p = neuf("chapeau")
+    c = lambda q: np.maximum(np.maximum(np.abs(q[:, 0]) * 0.70 + q[:, 1] * 0.72 - 0.30, np.abs(q[:, 2]) - 0.16 * np.clip((0.42 - q[:, 1]) / 0.6, 0.02, 1.2)), -0.18 - q[:, 1])
+    p.piece("papier", "f8f1df", c, O, 0.012, 1200, zone=z)
+    r = lambda q: np.maximum(np.maximum(np.abs(q[:, 0]) * 0.55 + np.abs(q[:, 1] + 0.16) * 0.35 - 0.36, np.abs(q[:, 1] + 0.16 - 0.06 * np.abs(q[:, 0])) - 0.105), np.abs(q[:, 2]) - 0.21 * np.clip(1 - (np.abs(q[:, 0]) / 0.75) ** 2, 0.02, 1))
+    p.piece("rebord", "ece2c8", r, O, 0.011, 1000, zone=z)
+    p.ecrire()
+    # une perle dans sa coquille, et un coeur (un point de vie)
+    p = neuf("perle")
+    p.piece("perle", "f4effa", boule((0, 0, 0), 0.42), O, 0.016, 900, matiere="metal", zone=z)
+    p.ecrire()
+
+
 # ------------------------------------------------------------------------------------------------ Fusain, le rival
 def fusain():
     """Un grand dessin au charbon : les os d'Ocre, une mèche en fumée, un long manteau effiloché, une écharpe en volutes. Tout en gris."""
@@ -699,7 +870,7 @@ def decor():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor)
+TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)
