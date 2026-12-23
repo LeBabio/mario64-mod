@@ -6,7 +6,7 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 1. **Trouver.** Une **primaire** (jaune, bleu, rouge) ne se fabrique pas : elle se trouve, c'est un pigment. Elle donne un **pot**.
 2. **Mélanger.** Entre deux primaires connues, la palette montre un « ? ». Le mélange se fait **une première fois soi-même**, à un endroit du monde. Ensuite, le pinceau le refait tout seul.
 3. **Séparer.** À la fin du Rêve, la petite Garance donne le **couteau à palette** : une goutte mélangée remplit aussi les deux pots d'où elle vient.
-4. **Éclairer.** À faire (fin du jeu) : la lanterne et ses trois verres, rouge, vert et bleu.
+4. **Éclairer.** À la fin du jeu, une lanterne et trois verres : rouge, vert, bleu. Voir « La lumière », plus bas.
 
 ## La vie, les gouttes, les perles
 | | |
@@ -14,11 +14,11 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 | **La vie** | cinq pastilles d'ocre, **plus une par couleur connue** (la boutique et des voisins en donnent d'autres). Un choc en retire une, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
 | **La réserve** | les soins en trop font trois petites pastilles. Elles soignent toutes seules, un peu après un choc. |
 | **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. Grise : un peu de soin. Primaire : elle remplit son pot. Mélangée : elle soigne ; avec le couteau, elle remplit aussi ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
-| **Les perles** | l'argent. Il y en a 158 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
+| **Les perles** | l'argent. Il y en a 179 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
 
 Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu). Les générateurs l'appellent : après avoir refait un lieu, les numéros ne changent que si l'on change l'ordre des perles.
 
-En plus de ces 158, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, et 2 par lieu dont tous les coins oubliés sont coloriés (16). Elles vont droit dans la bourse.
+En plus de ces 179, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, et 2 par lieu dont tous les coins oubliés sont coloriés (16). Elles vont droit dans la bourse.
 
 ## Peindre
 **On ne peint qu'avec une couleur connue.** Avant le jaune, le pinceau ne peint pas.
@@ -44,6 +44,12 @@ rendent le pinceau de Garance. Places et phrases : `scripts/oublis.gd`.
 ## Le couteau à palette, dans les anciens lieux
 Des **grosses gouttes sèches** (16) tiennent deux couleurs mal mélangées, avec quelque chose pris dedans. Sans le couteau, « toc ». Avec, elles se fendent en deux : la moitié rouge brûle, la bleue
 redevient de l'eau, la jaune part en lumière (et remplissent leur pot). Dedans : des perles, ou un **souffle** qui reste pour toujours et porte Ocre très haut. À Sépia, le couteau sert à avancer : F (croix vers le haut) change la couche de peinture où l'on marche, dans l'ordre blanc, peinture, esquisse, blanc.
+
+## La lumière
+La peinture mélangée s'assombrit ; la lumière mélangée s'éclaircit. La lanterne (`scripts/lumiere.gd`) porte **un seul verre à la fois** : F, ou croix vers le haut (en l'air : E ou Y), comme à Sépia.
+- **Une chose colorée ne tient que dans la lumière de sa couleur.** Un vitrail rouge est solide sous le verre rouge ; sous le vert, il n'en reste que le plomb, et on passe au travers. Cela vaut pour les pierres comme pour les murs.
+- **Les couleurs mêlées** (jaune, rose, turquoise, blanc) demandent deux ou trois lumières à la fois : on donne un coup de pinceau à une lampe pour qu'elle garde le verre du moment, puis on ajoute le sien.
+- Trois **phares** (Fête, Collines, Vallée) reçoivent chacun leur verre et envoient un rayon vers le Jardin.
 
 ## Les pinceaux
 Chacun a son modèle, son trait au sol et parfois une zone plus large (`scripts/pinceaux.gd`). On en change au carnet, page Affaires.

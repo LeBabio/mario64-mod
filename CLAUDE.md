@@ -61,7 +61,7 @@ La Vallée du Miroir (niveau 66, `voyage_vallee.lua`, derrière la porte du nord
 
 ## Le jeu indépendant (`jeu/`)
 
-Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Les chapitres 1 à 5 et le Grand Pays sont jouables (le chapitre 5 : le Livre animé, puis Sépia).
+Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Les six chapitres et le Grand Pays sont jouables, jusqu'à la fin et après.
 - L'histoire, les personnages et les cinq pigments : `jeu/docs/histoire.md`. S'y tenir ; ne pas révéler la fin (Ocre) dans les messages sans prévenir.
 - Les personnages et objets sont sculptés par `jeu/outils/personnages.py` ; les scènes et dialogues sont dans `jeu/scripts/histoire.gd`.
 - **Rien de Nintendo** : ni nom, ni personnage, ni image, ni son, ni code. `exporter_niveaux.py` refuse les textures du jeu d'origine.
@@ -79,4 +79,5 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
 - Personnages **mignons et enfantins** (demande du joueur). Après un changement de `personnages.py` : `lods.gd -- persos`.
 - Vocabulaire : éclat de couleur, goutte, perle (l'argent, unique), tache, gomme, pantin.
 - Après un changement : `jeu/outils/essais.sh <godot>`. Godot se télécharge depuis le miroir SourceForge `godot-engine.mirror`.
-- Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : les souvenirs de Garance (chapitre 5 : le Livre animé et Sépia, la ville aux trois couches, faits), puis le dernier tableau. Sépia : `outils/sepia.py`, `scripts/couches.gd`, `scripts/objets_sepia.gd`, plan dans `jeu/docs/sepia.md`.
+- Bourg-Palette est le cœur du jeu, avec la Galerie dedans. La suite : les souvenirs de Garance (chapitre 5 : le Livre animé et Sépia, la ville aux trois couches, faits), puis le dernier tableau (chapitre 6, fait). Sépia : `outils/sepia.py`, `scripts/couches.gd`, `scripts/objets_sepia.gd`, plan dans `jeu/docs/sepia.md`.
+- Chapitre 6 : `outils/dernier.py` (Grand Essai, nuit, crayon), `outils/page.py` (la première page), `scripts/lumiere.gd` (lanterne, verres, lampes, phares), `scripts/finale.gd` (scènes, objectifs, fête, après la fin), `scripts/grande_toile.gd` (la toile qu'on peint), `scripts/generique.gd`, `outils/peindre_monde.py` (l'image de la grande toile). Conception : `jeu/docs/dernier_tableau.md`. **96 éclats** (`Histoire.TOTAL`), **179 perles** : à tenir à jour avec le README et `docs/regles.md`.

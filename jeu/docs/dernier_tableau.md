@@ -39,12 +39,12 @@ Garance a essayé et effacé. Chaque essai est un tableau dans le tableau, de mo
 
 | Zone | Ce qu'on voit | Ce qu'on apprend | Éclats |
 |---|---|---|---|
-| **1. Le grand essai** | un escalier de places et de colonnes, blanc sur blanc, parfait et vide | changer de verre en plein saut | 0, 1 |
-| **2. L'essai de la nuit** | tout est noir ; des ronds de lumière, des lampes | les lampes, et les mélanges : jaune, turquoise, rose | 2, 3, 4 |
-| **3. L'essai au crayon** | les lieux du voyage, au trait, empilés : le clocher, le chêne, la montgolfière, la tour qui penche | tout ce qu'on sait faire ensemble | 5, 6 |
+| **1. Le grand essai** | un escalier de places et de colonnes, blanc sur blanc, parfait et vide | changer de verre en plein saut | 3 |
+| **2. L'essai de la nuit** | tout est noir ; des ronds de lumière, des lampes | les lampes, et les mélanges : jaune, turquoise, rose | 3 |
+| **3. L'essai au crayon** | les lieux du voyage, au trait, empilés : le clocher, le chêne, la montgolfière, la tour qui penche | tout ce qu'on sait faire ensemble | 3 |
 | **4. La première page** | un dessin d'enfant, au crayon de cire : une maison, un soleil, une fleur plus haute que la maison | rien : on marche | |
 
-Sept éclats, comme les autres grands lieux, et des perles. Pas de gardien : **il n'y a rien à vaincre**. Les gommes, elles, sont nombreuses dans la zone 1 (ce sont ses doutes), plus rares ensuite, et absentes à la fin.
+Neuf éclats (trois par zone, numérotés 0 à 2 dans chacune), et 21 perles. Pas de gardien : **il n'y a rien à vaincre**. Les gommes, elles, sont nombreuses dans la zone 1 (ce sont ses doutes), plus rares ensuite, et absentes à la fin.
 
 ## La fin
 - Sur la première page, au milieu, il y a un blanc en forme de bonhomme, avec un bras plus long que l'autre. Ocre a la même forme.

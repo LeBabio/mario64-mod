@@ -270,6 +270,10 @@ def dernier():
     pose("piedestal", -39.0, 7.4, 31.6, 40, h=1.5)
     pose("colonne", -42.6, 7.4, 29.4, h=2.2)
     ob("eclat", -39.0, 31.6, y=10.2, id=2, nom="La place oubliée")
+    # --- ce qu'elle écrivait dans la marge
+    ecrit(W, -3.4, 0, 55.4, 24, "« Vingt-deuxième essai. Les colonnes sont droites. Les ombres sont justes. »", "« Et pourtant, ça ne vit pas. »")
+    ecrit(W, X - 2.4, Y, -29.6, 14, "« J'ai enlevé les arbres : trop ronds. J'ai enlevé les gens : ils bougeaient. »", "« Maintenant, il ne reste plus rien à rater. »")
+    ecrit(W, -36.6, 7.4, 34.2, 40, "« Ici, j'ai oublié de finir. »", "« C'est bête, c'est le seul coin que j'aime bien. »")
     # --- des gommes : ce sont ses doutes
     for (x, y, z) in ((3.0, 2.0, 26.0), (P2[0] + 3.5, 8.0, 3.0), (X + 2.0, Y, -24.5), (X - 2.5, Y, -48.0), (P5[0] + 1.5, 17.0, -58.6), (P6[0] - 4.0, P6[1], P6[2] + 7.5), (-36.0, 7.4, 29.0)):
         ob("gomme", x, z, y=y + 0.8)
@@ -289,7 +293,7 @@ def dernier():
     for (x, y, z, a) in ((-34, 14, 2, 70), (62, 16, 34, 215), (66, 22, -40, 300), (-40, 30, -40, 40), (40, 34, -92, 330), (-30, -8, 62, 120)):
         pose("cadre_vide", x, y, z, a, l=7.0, h=9.0)
     W.batir()
-    W.ecrire(dict(titre="Le Grand Essai", arrivee=[0, 0.4, 62.5], arrivees=dict(dernier_nuit=[P6[0], P6[1] + 0.4, P6[2] + 3.0, 0]), rayon=330, rayon_eclat=24, musique="dernier", ambiance="blanc", aspect=3, lumiere=1,
+    W.ecrire(dict(titre="Le Grand Essai", arrivee=[0, 0.4, 60.6], arrivees=dict(dernier_nuit=[P6[0], P6[1] + 0.4, P6[2] + 3.0, 0]), rayon=330, rayon_eclat=24, musique="dernier", ambiance="blanc", aspect=3, lumiere=1,
                   fond=-22, sans_vent=1, retour="jardin",
                   vues=dict(arrivee=[[-22.0, 26.0, 82.0], [16.0, 8.0, 0.0], [5.0, 3.4, 70.5], [0.0, 2.2, 40.0]])))
 
@@ -342,6 +346,8 @@ def dernier_nuit():
     maison(-7.0, 0, 5.8, 135, 0)
     maison(7.0, 0, 5.8, 225, 1)
     lampe(0, 0, 0.5, 11.0)
+    ecrit(W, 3.2, 0, -4.6, -18, "« J'ai vingt ans. Si je ne sais pas peindre le jour, je peindrai la nuit. »", "« Dans le noir, on voit moins les erreurs. »")
+    ecrit(W, -33.4, 3.0, -2.8, 40, "« J'ai laissé les fenêtres allumées. »", "« Comme ça, on peut croire qu'il y a quelqu'un. »")
     # --- à l'ouest, le jaune : rouge et vert
     lampe(-8.8, 0, -3.0, 17.0)
     ch["jaune"] = [W.verre(-13.8, 0.7, 0, J), W.verre(-18.4, 1.5, 0, J), W.verre(-23.0, 2.3, 0, J), [-28.5, 3.0, 0]]
@@ -413,7 +419,7 @@ def dernier_nuit():
         emp("pays", "ilot", x, y, z, g.uniform(0, 360), r=4.4, graine=k % 3)
         maison(x, y, z, math.degrees(t) + 180 + g.uniform(-40, 40), k % 4)
     W.batir()
-    W.ecrire(dict(titre="L'Essai de la nuit", arrivee=[0, 0.4, 6.6], arrivees=dict(dernier_crayon=[0, 6.4, -61.6, 0]), rayon=330, rayon_eclat=24, musique="dernier", ambiance="noir", lumiere=2,
+    W.ecrire(dict(titre="L'Essai de la nuit", arrivee=[0, 0.4, 4.4], arrivees=dict(dernier_crayon=[0, 6.4, -61.6, 0]), rayon=330, rayon_eclat=24, musique="dernier", ambiance="noir", lumiere=2,
                   fond=-20, sans_vent=1, retour="dernier",
                   vues=dict(arrivee=[[20.0, 16.0, 24.0], [0.0, 2.0, -20.0], [4.4, 3.2, 12.0], [-1.0, 2.0, -10.0]])))
 
@@ -528,7 +534,7 @@ def dernier_crayon():
         emp("pays", "ilot", x, y, z, g.uniform(0, 360), r=4.4, graine=k % 3)
         maison(x, y, z, math.degrees(t) + 180 + g.uniform(-40, 40), k % 4)
     W.batir()
-    W.ecrire(dict(titre="L'Essai au crayon", arrivee=[0, 0.4, 39.4], arrivees=dict(dernier_page=[BO[0], 50.4, BO[2] - 3.2, 0]), rayon=330, rayon_eclat=26, musique="dernier", ambiance="crayon", aspect=1, lumiere=1,
+    W.ecrire(dict(titre="L'Essai au crayon", arrivee=[0, 0.4, 37.6], arrivees=dict(dernier_page=[BO[0], 50.4, BO[2] - 3.2, 0]), rayon=330, rayon_eclat=26, musique="dernier", ambiance="crayon", aspect=1, lumiere=1,
                   fond=-18, retour="dernier_nuit", vues=dict(arrivee=[[44.0, 34.0, 40.0], [4.0, 26.0, -14.0], [5.0, 3.6, 45.0], [0.0, 6.0, 10.0]])))
 
 

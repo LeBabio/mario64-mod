@@ -30,6 +30,7 @@ const GESTES := [
 	["Séparer les couleurs", "en ramassant une goutte mélangée", "en ramassant une goutte mélangée", "Une goutte verte remplit aussi le jaune et le bleu.", "don:couteau:quelqu'un, dans un rêve, sait défaire les mélanges"],
 	["Gratter le blanc", "clic gauche, devant une croûte de blanc", "X, devant une croûte de blanc", "Le couteau à palette enlève ce qui a été repeint en blanc. Dessous, rien n'est perdu.", "couteau_blanc:un livre d'enfant, à la Galerie, cache un nom sous le blanc"],
 	["Changer de couche", "F, à Sépia (ou E en l'air)", "croix vers le haut, à Sépia (ou Y en l'air)", "Un coup de couteau, et le décor change : le blanc, la peinture, l'esquisse. Les sauts restent les mêmes.", "don:couches:une ville a été peinte trois fois au même endroit"],
+	["Changer de verre", "F (en l'air : E)", "croix vers le haut (en l'air : Y)", "La lanterne éclaire en rouge, en vert ou en bleu. Une chose colorée ne tient que dans la lumière de sa couleur.", "fait:lanterne:une vieille lanterne, à la toute fin du voyage"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
@@ -651,6 +652,7 @@ func _c_croquis() -> void:
 
 static func a_geste(g: Array) -> bool:
 	if g[4].begins_with("don:"): return Jeu.geste(g[4].get_slice(":", 1))
+	if g[4].begins_with("fait:"): return Jeu.fait(g[4].get_slice(":", 1))
 	if g[4].begins_with("couteau_blanc:"): return Jeu.fait("couteau_blanc")
 	return g[4] == "" or Jeu.couleurs_a_soi().has(g[4])
 func _c_gestes() -> void:

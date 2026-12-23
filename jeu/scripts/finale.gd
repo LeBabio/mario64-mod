@@ -431,19 +431,22 @@ func la_fete() -> void:
 	h.controle = false
 	monde.ui.cinema(true)
 	Jeu.musique("fin")
-	var c := Vector3(0, 0.3, 0)
-	var gens := get_tree().get_nodes_in_group("pantins")
+	var gens := {}                                       # tout le monde est là, en couleurs, même ceux des autres tableaux
+	for x in get_tree().get_nodes_in_group("pantins"): if x is Objets.Pantin and monde.lieu.is_ancestor_of(x) and x.qui != "": gens[x.qui] = x
+	for q in ["pistache", "carmin", "vermeil", "sienne"] + ["muscade", "bistre", "cannelle", "noisette"].filter(func(k): return Jeu.fait("rendu_" + k)):
+		if gens.has(q): continue
+		gens[q] = Objets.Pantin.new(monde, {"qui": q})
+		monde.lieu.add_child(gens[q])
 	var n := 0
-	var places := {}
-	for x in gens:                                       # tout le monde autour de la fontaine
-		if not (x is Objets.Pantin) or x.qui == "": continue
-		places[x] = [x.global_position, x.rotation.y, x.tour_]
-		var a := TAU * n / 13.0 + 0.25
-		var p := Vector3(sin(a), 0, cos(a)) * 7.4
+	for q in RONDE.filter(func(k): return gens.has(k)):
+		var x: Objets.Pantin = gens[q]
+		var a: float = lerpf(0.75, TAU - 0.75, n / maxf(1.0, RONDE.filter(func(k): return gens.has(k)).size() - 1.0))      # (devant, on laisse la place de regarder)
+		var p := Vector3(sin(a), 0, cos(a)) * (7.0 + 0.9 * (n % 2))
 		x.tour_ = []
 		x.global_position = _au_sol(p)
-		x.rotation.y = atan2(-p.x, -p.z)
-		x.tourne = c if x.tourne == null else x.tourne
+		x.rotation.y = lerp_angle(atan2(-p.x, -p.z), 0.0, 0.35)
+		x.tourne = x.rotation.y
+		x.eveille()
 		n += 1
 	var g := GrandeToile.Assise.new()
 	g.monde = monde; g.o = {}
@@ -457,7 +460,16 @@ func la_fete() -> void:
 	await monde.ui.blanc(0.0, 1.4)
 	_fusees(40)
 	await his.attend(4.0)
-	await his.dit([DITS[0], DITS[1], DITS[2]] + ([["fusain", "Je ne suis pas venu pour la fête. Je passais. ...C'est quoi, ces gâteaux ?"]] if Jeu.fait("fusain3") else []))
+	for k in 3:
+		_pres_de(gens[DITS[k][0]], 1.0 if k != 1 else -1.0)
+		await his.dit([DITS[k]])
+	if Jeu.fait("fusain3"):
+		for r in get_tree().get_nodes_in_group("rival"):
+			if not monde.lieu.is_ancestor_of(r): continue
+			var p: Vector3 = r.global_position
+			var u := Vector3(-p.x, 0, -p.z).normalized()
+			his.vol(his.vue(p + u * 4.0 + Vector3(0.8, 1.3, 0.8), p + Vector3.UP * 0.9), his.vue(p + u * 3.0 + Vector3(0.4, 1.0, 0.6), p + Vector3.UP * 0.9), 6.0)
+		await his.dit([["fusain", "Je ne suis pas venu pour la fête. Je passais. ...C'est quoi, ces gâteaux ?"]])
 	var q := h.global_position
 	his.vol(his.vue(q + Vector3(-2.6, 1.6, -3.0), q + Vector3(0.9, 1.1, 0)), his.vue(q + Vector3(-1.4, 1.5, -2.8), q + Vector3(0.9, 1.2, 0)), 8.0)
 	g.saute()
@@ -475,6 +487,14 @@ func la_fete() -> void:
 	await monde.ui.rideau(0.0, 1.0)
 	await his.dit([["plume", "Tu sais ce que j'aime, dans une histoire finie ? C'est qu'on peut continuer à se promener dedans."], ["plume", "Garance est rentrée à l'Atelier, au Jardin. Elle a dit qu'elle avait quelque chose pour toi."]])
 
+const RONDE := ["miel", "lilas", "mimosa", "vermeil", "azur", "carmin", "ambre", "muscade", "cerise", "sienne", "safran", "bistre", "olive", "pistache", "cannelle", "indigo", "basile", "noisette", "prune"]
+
+func _pres_de(x: Node3D, cote: float) -> void:            # de près, le ciel et les fusées derrière
+	var p := x.global_position
+	var f := x.global_basis.z.normalized()
+	var d := x.global_basis.x.normalized() * cote
+	his.vol(his.vue(p + f * 3.3 + d * 1.1 + Vector3.UP * 1.0, p + Vector3.UP * 1.15), his.vue(p + f * 2.7 + d * 0.7 + Vector3.UP * 0.95, p + Vector3.UP * 1.15), 6.0)
+
 func _au_sol(p: Vector3) -> Vector3:
 	var r: Dictionary = monde.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 6.0, p + Vector3.DOWN * 6.0, 1))
 	return r.position if not r.is_empty() else p
@@ -486,6 +506,8 @@ func _fusees(n: int) -> void:                             # elles partent toutes
 		if monde.nom != "bourg" or not his.scene: return
 		Formes.fusee(monde.lieu, Vector3(g.randf_range(-30, 30), g.randf_range(20, 36), g.randf_range(-44, -14)), [Color("ff6a4a"), Color("ffd24a"), Color("5ab0ff"), Color("8ae06a"), Color("ff8ac0"), Color("b98af0")][i % 6])
 		Jeu.son("fusee", g.randf_range(0.85, 1.15), 0.7)
+		var gens: Array = get_tree().get_nodes_in_group("pantins").filter(func(x): return x is Objets.Pantin and not x.fige)      # et on saute de joie
+		for k in 3: if not gens.is_empty(): gens[g.randi() % gens.size()]._joie = 1.7
 		await his.attend(g.randf_range(0.4, 1.5))
 
 # ---------------------------------------------------------------- 7. après

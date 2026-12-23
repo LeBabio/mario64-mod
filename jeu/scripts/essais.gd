@@ -4720,9 +4720,15 @@ func g_finale() -> void:                                  # la première page, l
 	Jeu.reponse = 1
 	await _barbouille(1.2); await images(30)
 	verifie("à moitié peinte, le reste vient tout seul", g.mode == "fini", g.part())
+	var debout := 0; var plats := 99
 	for i in 1500:
 		await images(1)
+		if Jeu.fait("chapitre6") and monde.nom == "bourg" and monde.histoire.scene:
+			var tous: Array = get_tree().get_nodes_in_group("pantins").filter(func(x): return x is Objets.Pantin and monde.lieu.is_ancestor_of(x) and Vector2(x.global_position.x, x.global_position.z).length() < 9.0)
+			if tous.size() > debout: debout = tous.size()
+			if tous.size() == debout: plats = mini(plats, tous.filter(func(x): return x.fige).size())
 		if Jeu.fait("chapitre6") and not monde.histoire.scene and h.controle: break
+	verifie("à la fête, tout le monde est là, en couleurs", debout >= 14 and plats == 0, [debout, plats])
 	await scene_finie()
 	verifie("signé à deux", int(Jeu.partie["choix"].get("signature", -1)) == 1, Jeu.partie["choix"].get("signature"))
 	verifie("la fête, les noms, et on se promène au bourg", monde.nom == "bourg" and Jeu.fait("chapitre6") and h.controle and not monde.histoire.scene, monde.nom)
@@ -4761,7 +4767,7 @@ func demo_f3() -> void:                                   # on peint, le reste v
 	Jeu.reponse = 1; await _barbouille(1.2); await images(500)
 func demo_f4() -> void:                                   # la fête, les noms
 	Jeu.partie["choix"]["signature"] = 1
-	await _fin_film("bourg", ",dernier_page,place_vue,garance_vue,tache,toile_finie,fusain,fusain2,fusain3"); monde.finale.la_fete(); await images(2400)
+	await _fin_film("bourg", ",dernier_page,place_vue,garance_vue,tache,toile_finie,porte_nord,fusain1,fusain2,fusain3,eveil_mimosa,eveil_safran,eveil_miel,rendu_muscade,rendu_bistre,rendu_cannelle,rendu_noisette,bourg_sauve"); monde.finale.la_fete(); await images(2400)
 
 func g_sepia3() -> void:                                   # gratter partout : jamais coincé, jamais dans un mur, jamais sous le monde
 	await lieu("sepia", "sepia/tilleul,horloge,vu_bosse,couche_1,couche_2,couche_3"); await images(20); await scene_finie(); sans_ennemis()

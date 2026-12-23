@@ -29,14 +29,17 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 13. **Sépia** (fin du chapitre 5) : la ville que Garance a peinte, puis recouverte. Trois couches de peinture au même endroit (le blanc, la peinture, l'esquisse), et le couteau à palette passe de l'une à
     l'autre, même en plein saut. Un pont-levis, un canal, un moulin, un ravin, quatre habitants sans visage, et une horloge à remettre à l'heure dans les trois couches.
 
+14. **Le dernier tableau** (chapitre 6) : une vieille **lanterne** et trois verres, rouge, vert et bleu. Une chose colorée ne tient que dans la lumière de sa couleur. Trois phares à rallumer (Fête, Collines, Vallée),
+    puis le grand tableau de Garance s'ouvre, au Jardin : le Grand Essai tout blanc, l'essai de la nuit et ses lampes, l'essai au crayon qui empile tout le voyage, et la première page. Ensuite, on peut continuer à se promener.
+
 **Fusain, le rival**, a sa propre histoire, en trois rencontres : une course sur les toits du bourg, un duel de pinceaux au-dessus du gouffre de la Mine, une poursuite d'ombres dans les Coulisses.
 
-87 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, et 2 dans chacun des trois tableaux cachés. Chaque éclat repeint son coin ; chaque
+96 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, et 2 dans chacun des trois tableaux cachés. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 
 **La peinture** est l'outil d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse ; vert : on rebondit et on grimpe ; rouge : on brûle le papier, on s'envole ; violet : on se couche dans son ombre et on marche sur les ombres), on repeint les
-maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (158, uniques, invisibles tant que leur
+maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (179, uniques, invisibles tant que leur
 couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes : `docs/regles.md`.
 
 ## Commandes
@@ -49,6 +52,7 @@ couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes :
 | Changer de couleur | croix gauche/droite ou L3 | C ou Tab |
 | S'accroupir ; en l'air : attaque au sol | LB ou LT | Maj |
 | Parler, ouvrir une porte ; sans personne devant soi : demander conseil à Plume | Y | E |
+| Changer de couche (Sépia), changer de verre (la lanterne) | croix vers le haut ; en l'air : Y | F ; en l'air : E |
 | Caméra derrière | RB | R |
 | Pause | Start | Échap |
 
@@ -62,7 +66,8 @@ python3 outils/bourg.py [--sol]        # Bourg-Palette (--sol : repeint aussi le
 python3 outils/jardin.py [--sol]       # le Jardin de l'Atelier
 python3 outils/interieurs.py           # la Galerie et le clocher
 python3 outils/textures_bati.py        # les matières des bâtiments
-python3 outils/vallee.py               # la Vallée du Miroir ; de même collines.py, mine.py, fete.py, coulisses.py, reve.py (briques communes : pays.py)
+python3 outils/vallee.py               # la Vallée du Miroir ; de même collines.py, mine.py, fete.py, coulisses.py, reve.py (briques communes : pays.py) ; dernier.py et page.py pour le dernier tableau
+python3 outils/peindre_monde.py <découpes># la grande toile de la fin, composée avec des découpes du jeu (vues s:… de essais.gd)
 godot --headless --path . -s outils/lods.gd   # après tout changement : les versions allégées, vues de loin
 python3 outils/personnages.py [nom]    # les personnages et le décor sculptés (demande scikit-image, scipy, fast_simplification)
 python3 outils/repeindre.py [--tout]   # les textures du mod, repeintes à la gouache

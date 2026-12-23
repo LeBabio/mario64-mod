@@ -35,7 +35,7 @@ LA PEINTURE
 - Chaque couleur donne aussi un point de vie de plus.
 
 LES PERLES (nouveau)
-- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 158, et chacune est unique.
+- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 179, et chacune est unique.
 - On ne voit pas une perle tant que sa couleur manque : reviens dans les anciens lieux !
 - Le carnet (F1), page "Perles", compte ce qui reste, lieu par lieu.
 
@@ -73,7 +73,16 @@ LA LOUPE ET LES TABLEAUX CACHES
   frappe les dos dores, des livres sortent des rayons quelques secondes. Son cadeau : la carte des secrets.
 - Pour y aller tout de suite : F2, Lieux, puis le nom du tableau.
 
-SEPIA, LA VILLE AUX TROIS COUCHES (nouveau)
+LE DERNIER TABLEAU (nouveau)
+- Apres Sepia, retourne au Jardin, puis va voir Safran, devant la Galerie : il a une vieille lanterne. On l'allume en haut du clocher.
+- Trois phares a rallumer : a la Fete, aux Collines, dans la Vallee. Chacun donne un verre.
+- Trois verres : rouge, vert, bleu. F (croix vers le haut) en change ; en l'air, E (ou Y) le fait aussi.
+- Un vitrail rouge ne tient que dans la lumiere rouge. Sinon, on passe au travers : c'est vrai pour les ponts, et pour les murs.
+- Jaune, rose, turquoise : il faut deux lumieres a la fois. Un coup de pinceau sur une lampe, et elle garde le verre du moment.
+- Pour y aller tout de suite : F2, Histoire, "La lanterne et les trois phares" ou "Dans le dernier tableau".
+- ATTENTION : "La toute fin du jeu" et "Apres la fin" racontent la fin de l'histoire.
+
+SEPIA, LA VILLE AUX TROIS COUCHES
 - A la fin du Livre anime, un chevalet attend dans la Galerie.
 - La ville est peinte trois fois au meme endroit : le blanc, la peinture, l'esquisse. F (croix vers le haut) gratte et passe a la couche suivante.
   En l'air, E (ou Y) le fait aussi. Les murs, les ponts et l'eau ne sont pas les memes : ce qui bloque dans une couche passe dans une autre.
