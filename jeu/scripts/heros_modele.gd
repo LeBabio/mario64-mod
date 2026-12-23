@@ -72,6 +72,7 @@ func _ready() -> void:
 const TENUES := {"beret": ["f2553d", "c23c2a"], "blouse": ["2ba3ac", "1e858f"]}
 func habille() -> void:
 	if rival: return
+	_chapeau(Jeu.partie["porte"].get("chapeau", "") == "papier")
 	var de := PackedVector3Array(); var en := PackedVector3Array()
 	for k in TENUES:
 		var c: String = Jeu.partie["porte"].get(k, "")
@@ -84,6 +85,30 @@ func habille() -> void:
 	de.resize(4); en.resize(4)
 	for m in peau.matieres:
 		m.set_shader_parameter("de", de); m.set_shader_parameter("en", en); m.set_shader_parameter("echanges", n)
+
+# le chapeau de papier (huit cocottes attrapées dans le Livre animé) : il remplace le béret
+var chapeau: BoneAttachment3D
+func _chapeau(oui: bool) -> void:
+	os["beret"].sk.set_bone_pose_scale(os["beret"].i, Vector3.ONE * (0.01 if oui else 1.0))
+	if chapeau == null:
+		if not oui: return
+		chapeau = BoneAttachment3D.new()
+		chapeau.bone_idx = os["tete"].i
+		peau.sk.add_child(chapeau)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var haut := Vector3(0.03, 0.52, 0)
+		var tour: Array[Vector3] = []
+		for i in 12: tour.append(Vector3(cos(TAU * i / 12) * 0.40, 0.0, sin(TAU * i / 12) * 0.27))
+		for i in 12:
+			var a := tour[i]; var b := tour[(i + 1) % 12]
+			var a2 := a * 1.14 + Vector3.UP * (0.15 - 0.05 * absf(cos(TAU * i / 12))); var b2 := b * 1.14 + Vector3.UP * (0.15 - 0.05 * absf(cos(TAU * (i + 1) / 12)))
+			for q in [[a, b, haut], [a, a2, b2], [a, b2, b]]:
+				for k in [q, [q[0], q[2], q[1]]]:
+					var n: Vector3 = (k[2] - k[0]).cross(k[1] - k[0]).normalized()
+					for v in k: st.set_normal(n); st.add_vertex(v + n * 0.006)
+		Formes.pose(chapeau, st.commit(), Formes.matiere(Color("f6eeda")), Vector3(0, 0.36, -0.02), Vector3.ONE, Vector3(-0.10, 0, 0.06))
+	chapeau.visible = oui
 
 func _mine(h) -> void:
 	var s := 0.7; var b := 0.0; var hu := 0.0; var r := _regard

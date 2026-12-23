@@ -328,7 +328,11 @@ func _physics_process(dt: float) -> void:
 	if etat == E.SOL and is_on_floor() and _t_sur > 0.4 and v < V_MAX * 1.1 and _sol_large():
 		_sur = global_position
 		_t_sur = 0.0
-	if niveau and global_position.y < niveau.fond: _tombe_dans_le_vide()
+	if niveau and global_position.y < niveau.fond:
+		if niveau.infos.has("plouf"):                       # (la mer d'encre, sous le livre)
+			Jeu.son("plouf", 0.7)
+			Formes.particules(niveau.lieu, global_position + Vector3.UP * 1.4, Color("4a4a78"), 26, 8.0, 0.16)
+		_tombe_dans_le_vide()
 	rotation.y = cap
 	modele.anime(self, dt)
 

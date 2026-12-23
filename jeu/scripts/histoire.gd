@@ -4,7 +4,7 @@ extends Node
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
 	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
-const TOTAL := 72                   # les éclats de tout le jeu
+const TOTAL := 79                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -59,6 +59,8 @@ func parler(qui: String) -> void:
 				else "Un voile est tombé, cette nuit ! Tu es passé là-bas, pas vrai ? Maintenant, tu peux y aller d'un saut."], ["safran", "Et repasse dans les tableaux que tu connais déjà. Avec une couleur de plus, on n'y marche plus de la même façon."]])
 			elif Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): await dit([["safran", "J'ai fermé les volets de la Galerie. Il ne prendra pas les tableaux. Va, petit, brûle-moi ce papier !"]])
 			elif Jeu.fait("chapitre4"): await dit([["safran", "Elle se cache dans SES tableaux ? Alors elle est chez moi, en somme. Et je ne lui ai même pas fait payer l'entrée."]])
+			elif Jeu.fait("gratter"): await dit([["safran", "Sépia... Mais oui ! Mon grand-père en parlait. Une ville couleur de pain d'épices, avec des rues en pente."], ["safran", "Et puis un matin, plus rien. Je croyais qu'il l'avait inventée."]])
+			elif Jeu.fait("chapitre4"): await dit([["safran", "Un pupitre est arrivé dans ma Galerie, cette nuit. Avec un livre dessus. Je n'ai rien entendu !"], ["safran", "C'est l'écriture de Garance, mais toute petite, toute penchée. Il est resté ouvert. Je crois qu'il attend quelqu'un."]])
 			elif Jeu.pigment("violet"): await dit([["safran", "On passe derrière, c'est ça ? Trente ans que je garde ces tableaux, et je n'ai jamais pensé à regarder au dos."]])
 			elif Jeu.fait("chapitre3") and Jeu.total_eclats() >= 24: await dit([["safran", "Le voile violet est tombé tout seul, cette nuit. Le tableau est vide... On dirait qu'on voit l'envers."]])
 			elif Jeu.fait("chapitre3"): await dit([["safran", "Le dernier voile, le violet... On dirait que quelqu'un le tient, de l'autre côté. À vingt-quatre éclats, tu tireras plus fort que lui."]])
@@ -156,7 +158,11 @@ func objectif() -> String:
 		return "Allumer les trois projecteurs de la grande scène (%d / 3)" % projecteurs() if not Jeu.fait("ombre_vue") else "Fabriquer du violet : un voile bleu, un voile rouge, l'un devant l'autre"
 	if not Jeu.fait("reve"): return "Trouver la loge de Garance, dans les Coulisses"
 	if not Jeu.fait("chapitre4"): return "Dans le rêve de Garance : monter jusqu'au grand blanc"
-	return "Chapitre 4 terminé. Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), TOTAL]
+	if not Jeu.fait("livre"): return "À la Galerie, sauter dans le grand livre ouvert"
+	if not Jeu.fait("gratter"):
+		var k: int = range(1, 7).filter(func(i): return Jeu.fait("page_livre_%d" % i)).size()
+		return "Tourner les pages du livre de Garance (%d / 6)" % k if k < 6 else "Lire le nom de la ville, en haut de la tour blanche"
+	return "La ville s'appelait Sépia (à suivre). Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), TOTAL]
 
 func _objectif_pays() -> String:                         # l'acte 2 : deux couleurs à trouver, dans l'ordre qu'on veut
 	if not Jeu.fait("porte_nord"): return "Rentrer à Bourg-Palette"
@@ -295,6 +301,8 @@ func nuit() -> void:
 func _scene_de(n: String) -> String:                     # la scène qui attend à l'arrivée dans ce lieu, s'il y en a une
 	if not Jeu.fait("nuit"): return ""
 	if n in ["bourg", "grandpays", "collines", "mine", "fete", "coulisses", "reve"] and not Jeu.fait(n): return "arrivee_" + n
+	if n == "livre" and not Jeu.fait("livre"): return "arrivee_livre"
+	if n == "galerie" and Jeu.fait("chapitre4") and not Jeu.fait("lutrin"): return "le_lutrin"
 	if n != "bourg" or Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): return ""
 	if deux_couleurs() and not Jeu.fait("blanc_bourg"): return "retour_du_blanc"
 	return "porte_du_nord" if Jeu.fait("chapitre1") and not Jeu.fait("porte_nord") else ""
@@ -910,6 +918,7 @@ func _conseil_violet() -> String:
 		return "C'est joli, chez elle, quand elle n'a pas peur."
 	if not Jeu.fait("reve"): return "Sa loge est dans les Coulisses, à l'ouest. Je suis sûr qu'elle y dort !"
 	if not Jeu.fait("chapitre4"): return "Retournons dans son rêve. L'oreiller est encore tiède."
+	if not Jeu.fait("gratter"): return _conseil_livre()
 	return "Avec du violet, il y a des choses à trouver au jardin, dans la Vallée et à la mine. Les ombres aussi ont leurs chemins !"
 
 func arrivee_coulisses() -> void:
@@ -1006,6 +1015,105 @@ func arrivee_reve() -> void:
 	_fin()
 	monde.cam.derriere()
 static func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
+
+# ------------------------------------------------------------------ chapitre 5 : le Livre animé
+func _conseil_livre() -> String:
+	if monde.nom != "livre": return "Le grand livre, à la Galerie ! Garance l'a écrit quand elle était petite. Saute sur les pages, comme dans une toile." if not Jeu.fait("livre") else "Le livre est toujours ouvert, à la Galerie. On n'a pas lu la fin !"
+	var k: int = range(1, 7).filter(func(i): return Jeu.fait("page_livre_%d" % i)).size()
+	return ["La languette dorée, au bout de la couverture. Un coup dessus, et la page se couche.",
+		"Traverse la forêt : chaque haie a une porte, jamais au même endroit. Et il y a un étage, si tu grimpes sur les cubes, à droite.",
+		"Saute de bateau en bateau, quand les vagues les rapprochent. La tirette rouge est sur l'autre rive.",
+		"Peins chaque dessin de sa couleur, et il se lève. La légende est au début de la page. Ce qui est effacé, on le devine ! Et la languette est tout en haut.",
+		"La languette est de l'autre côté de la roue. Il y a une porte dans chaque saison.",
+		"La languette est en haut du plateau de carton, à gauche. Le dragon ondule : son écharpe est un escalier !",
+		"Tout en haut de la tour, il y a une enseigne sous le blanc. Et la tirette, sur le toit d'une maison, fait sortir deux marches."][k]
+
+func le_lutrin() -> void:                                # le livre attendait, au milieu de la Galerie
+	_debut()
+	Jeu.faire("lutrin")
+	vol(vue(Vector3(4.6, 3.6, 6.4), Vector3(0, 1.6, 0)), vue(Vector3(2.2, 3.0, 3.6), Vector3(0, 1.4, 0)), 6.0)
+	await attend(1.6)
+	await dit([["plume", "Ce pupitre n'était pas là, la dernière fois !"], ["plume", "Un livre. « Il était une fois une ville », par... Garance, sept ans et demi."],
+		["plume", "La ville dont elle a perdu le nom ! C'est peut-être écrit dedans. Saute sur les pages !"]])
+	_fin()
+	monde.cam.derriere()
+func lutrin() -> void:
+	await dit([["plume", "« Il était une fois une ville », par Garance, sept ans et demi. Les lettres penchent, on dirait qu'elles courent."], ["plume", "On y entre comme dans une toile : saute dessus !"]] if not Jeu.fait("gratter")
+		else [["plume", "Elle a ajouté un mot, à la dernière page. Sépia. L'encre est encore fraîche."]])
+
+func arrivee_livre() -> void:
+	_debut()
+	Jeu.faire("livre")
+	var r: Array = monde.infos["vues"]["arrivee"]
+	vol(vue(_v(r[0]), _v(r[1])), vue(_v(r[2]), _v(r[3])), 9.0)
+	await attend(2.0)
+	await dit([["plume", "On est dans le livre ! Et le livre est posé... sur de l'encre. Partout. Ne tombe pas, ça ne part pas au lavage."],
+		["plume", "La page est debout, elle attend qu'on la tourne. Tu vois la languette dorée, au bout ? Donne-lui un bon coup !"]])
+	_fin()
+	monde.cam.derriere()
+
+const PAGES := [[],
+	[["plume", "« Il était une fois une forêt si épaisse que personne n'en voyait le bout. »"], ["plume", "Tout s'est déplié d'un coup ! C'est du carton, mais ça tient debout. Il y a même un étage."]],
+	[["plume", "« Derrière la forêt, il y avait la mer. Et dans la mer, une baleine qui boudait. »"], ["plume", "Les bateaux suivent les vagues. Et sur l'autre rive, je vois une tirette rouge. Dans ces livres-là, quand on tire, quelque chose bouge toujours !"]],
+	[["plume", "« Sur l'autre rive, il n'y avait rien. Alors quelqu'un dessina une ville. Mais elle n'avait qu'un crayon. »"], ["plume", "Cinq dessins, cinq numéros... Un coloriage ! La légende est à moitié effacée. Celles qui manquent, on les devinera."]],
+	[["plume", "« La ville grandit. Un printemps, un été, un automne, un hiver. »"], ["plume", "Ça tourne ! Et au-dessus, ça tourne dans l'autre sens. J'ai la tête en papier mâché."]],
+	[["plume", "« Un dragon vint. On lui offrit une écharpe, et il resta. »"], ["plume", "J'aime bien cette histoire. D'habitude, les dragons, on les chasse."]],
+	[["plume", "« Et la ville s'appelait... »"], ["plume", "...Rien. La page est arrachée. Et tout est blanc. On dirait qu'elle a tout recouvert, maison par maison."], ["plume", "En haut de la tour, il y a une enseigne. Le nom est peut-être encore dessous !"]]]
+func page_lue(k: int) -> void: await dit(PAGES[k])
+
+func tirette(i: int) -> void:
+	if i == 2:
+		Jeu.message.emit("La baleine ouvre la gueule !", 2.5)
+		if not Jeu.fait("baleine_vue"):
+			Jeu.faire("baleine_vue")
+			_debut()
+			vol(vue(Vector3(15.5, 5.5, -45.0), Vector3(8.4, 0.6, -57.0)), vue(Vector3(14.0, 4.4, -47.0), Vector3(8.4, 0.4, -57.0)), 2.6)
+			await attend(2.4)
+			_fin()
+			monde.cam.derriere()
+	else: Jeu.message.emit("Deux marches sortent de la tour. Vite !", 2.5)
+
+func cocottes() -> int: return range(8).filter(func(i): return Jeu.fait("cocotte_livre_%d" % i)).size()
+func cocotte(i: int) -> void:
+	Jeu.faire("cocotte_livre_%d" % i)
+	var n := cocottes()
+	Jeu.message.emit("Une cocotte en papier !   %d / 8" % n, 2.4)
+	if n == 1: await dit([["plume", "Attrapée ! Elle s'est repliée toute seule, regarde. Il y en a sûrement d'autres dans le livre."], ["plume", "Elles filent quand on court. Mais accroupi, elles ne t'entendent pas venir."]])
+	elif n == 8:
+		await attend(0.6)
+		await dit([["plume", "Huit ! Il y avait quelque chose d'écrit dessous. « Plier ici. Puis là. Puis mettre sur sa tête. »"]])
+		Jeu.partie["achats"]["chapeau:papier"] = 1
+		Jeu.partie["porte"]["chapeau"] = "papier"
+		monde.heros.modele.habille()
+		await cadeau("chapeau")
+
+func premier_coup_de_couteau() -> void:
+	if Jeu.fait("couteau_blanc"): return
+	Jeu.faire("couteau_blanc")
+	await dit([["plume", "Le blanc s'écaille ! Le couteau ne sépare pas seulement les couleurs. Il sait gratter, aussi."], ["plume", "Continue ! Une lettre par coup !"]])
+
+func enseigne(q: Node3D) -> void:                        # la dernière lettre : la ville retrouve son nom, et sa teinte
+	_debut()
+	await attend(0.5)
+	var c: Vector3 = q.centre()
+	plan(c + Vector3(0.6, 0.5, 4.4), c + Vector3(0, 0.1, 0))
+	Jeu.couper_musique(1.0)
+	await attend(1.0)
+	await dit([["plume", "S... É... P... I... A."], ["plume", "Sépia. La ville s'appelait Sépia !"], ["voix", "...Sépia. Les rues sentaient le pain et la pierre chaude. J'avais oublié."]])
+	Jeu.faire("gratter")
+	vol(vue(c + Vector3(14, 8, 24), c + Vector3(0, -6, 2)), vue(c + Vector3(20, 6, 30), c + Vector3(-1, -9, 0)), 7.0)
+	Jeu.son("eclat", 0.6)
+	for m in monde.lavis.values():
+		m.set_shader_parameter("lavis_ou", c)
+		create_tween().tween_method(func(r: float): m.set_shader_parameter("lavis", r), 0.1, 70.0, 0.05 if Jeu.vite else 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await attend(5.2)
+	await dit([["plume", "Tout est encore là. Le blanc n'efface pas : il recouvre !"], ["voix", "Je l'ai peinte quand j'avais ton âge, Ocre. Et puis je l'ai trouvée de travers. Alors, un soir..."], ["plume", "Alors elle a tout repeint en blanc. Une ville entière, avec les gens dedans."]])
+	for x in get_tree().get_nodes_in_group("livre_pages"): x.pose_objets("gratter")
+	await monde.ui.cartes(["La ville s'appelait Sépia.", "Elle attend toujours, sous le blanc."], true)
+	Jeu.musique(monde.air())
+	_fin()
+	monde.cam.derriere()
+	Jeu.message.emit("Une toile est apparue au pied de la tour", 3.0)
 
 func petite(q: Node3D) -> void:
 	_debut()

@@ -587,7 +587,8 @@ const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plu
 	["brosse", "Une brosse large", 8, 1, "La traînée devient deux fois plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
 	["grelot", "Le grelot à perles", 6, 1, "Il tinte près d'une perle : plus c'est vite, plus c'est près"],
 	["beret:2f5fb8", "Béret de minuit", 3, 1, "Pour faire joli"], ["beret:4f8f3a", "Béret des bois", 3, 1, "Pour faire joli"], ["beret:3a3540", "Béret d'encre", 3, 1, "Pour faire joli"],
-	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Pour faire joli, mais en plus long"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Pour faire joli, mais en plus long"]]
+	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Pour faire joli, mais en plus long"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Pour faire joli, mais en plus long"],
+	["chapeau:papier", "Chapeau de papier", 0, 1, "Huit cocottes, huit plis"]]
 func ouvrir_boutique() -> void: menus.ouvre(_etaler)
 
 func _etaler() -> void:
@@ -600,6 +601,7 @@ func _etaler() -> void:
 		var n := int(Jeu.partie["achats"].get(x[0], 0))
 		var suite := "%d perles" % (x[2] * (n + 1))
 		var tenue: PackedStringArray = x[0].split(":")
+		if x[0] == "chapeau:papier" and n == 0: continue          # (celui-là ne s'achète pas)
 		if n >= x[3]: suite = "à toi" if tenue.size() == 1 else ("porté" if Jeu.partie["porte"].get(tenue[0], "") == tenue[1] else "mettre")
 		menus._petit(g, "%s  -  %s" % [x[1], suite], func(): acheter(i); menus.refait(), x[4], 440)
 		if n < x[3] and int(Jeu.partie["bocal"]) < x[2] * (n + 1): g.get_child(-1).modulate = Color(1, 1, 1, 0.6)

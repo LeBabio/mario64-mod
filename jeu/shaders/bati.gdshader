@@ -16,6 +16,8 @@ uniform vec4 mur_avant = vec4(0.0);
 uniform float vive_avant = 0.0;
 uniform vec3 impact = vec3(0.0);
 uniform float etendue = 0.0;
+uniform float lavis = 0.0;            // la ville retrouve sa teinte de sépia, en rond autour de « lavis_ou »
+uniform vec3 lavis_ou = vec3(0.0);
 varying vec3 pm;
 varying vec3 nm;
 varying float crayon;
@@ -69,6 +71,14 @@ void fragment() {
 		vc = mix(vc, k.rgb, k.a);
 	}
 	vec3 peint = m.rgb * vc;
+	if (lavis > 0.0) {
+		float d = distance(pm, lavis_ou) + bruit(pm.xz * 0.9 + pm.y * 1.1) * 3.0;
+		float k = smoothstep(lavis, lavis - 1.6, d);
+		float gris = dot(peint, vec3(0.30, 0.55, 0.15));
+		vec3 se = mix(vec3(0.25, 0.13, 0.08), vec3(0.86, 0.64, 0.40), smoothstep(0.15, 1.05, gris + 0.16 * (bruit(pm.xz * 0.6 + pm.y * 0.8) - 0.5)));
+		se = mix(se, vec3(0.62, 0.36, 0.20), 0.45 * smoothstep(0.55, 0.75, bruit(floor(pm.xz * 0.45) * 3.7 + 1.3)));
+		peint = mix(peint, se, k);
+	}
 	if (sol) peint *= 0.93 + 0.14 * bruit(pm.xz * 5.0) * bruit(pm.zx * 11.0 + 3.0) * 2.0;
 	float g = bruit(pm.xz * 0.09 + pm.y * 0.05) * 0.6 + bruit(pm.xz * 0.31 + pm.y * 0.3) * 0.4;
 	vec2 s = couleur_ici(peint, pm);

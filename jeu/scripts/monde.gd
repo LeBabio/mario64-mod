@@ -158,6 +158,8 @@ func charger(n: String, par := "") -> void:
 	var octets := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % n)
 	if infos.has("taille"): octets = octets.decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
 	facades = {}
+	plis = []
+	lavis = {}
 	# le décor, un maillage par texture
 	var maille := ArrayMesh.new()
 	for g in infos["maillages"]:
@@ -179,6 +181,7 @@ func charger(n: String, par := "") -> void:
 	if infos.has("batis"):
 		var lods := Corps.lire_lods("res://assets/niveaux/%s_lods.bin" % n)
 		for d in infos["batis"]: _bati(d, octets, lods)
+	for m in lavis.values(): m.set_shader_parameter("lavis", 200.0 if Jeu.fait("gratter") else 0.0)
 	_herbes(octets)
 	for w in eaux:
 		var m := MeshInstance3D.new()
@@ -263,13 +266,24 @@ static func matiere_bati(tex: String) -> Material:
 	return _matieres["b_" + tex]
 
 var _i_lod := 0
+var plis: Array[Dictionary] = []                      # les morceaux d'un livre animé : voir objets_livre.gd
+var lavis := {}                                       # les matières du décor qui changera de teinte d'un coup (la ville sans nom)
 func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
+	if d.has("si") and not vrai(d["si"]):
+		_i_lod += d["surfaces"].size()
+		return
 	var mob: bool = d.has("mobile")                   # un morceau qui bouge : tout est posé autour de son axe
 	var axe := Vector3(d["pos"][0], d["pos"][1], d["pos"][2]) if mob else Vector3.ZERO
 	var n: Node3D = Mobile.new(d["mobile"]) if mob else Node3D.new()
 	n.name = d["nom"]
 	n.position = axe
 	lieu.add_child(n, true)
+	var pli := n                                      # une page, ou un décor qui se dresse : tout pend à un nœud posé sur le pli
+	var pied := Vector3.ZERO
+	if d.has("page"):
+		pied = Vector3(d["pos"][0], -7.0 if d["nom"] in ["vague", "baleine", "machoire", "lambeau"] else 0.0, d["pos"][2])
+		pli = Formes.noeud(n, pied - axe)
+	var corps: CollisionObject3D = n if mob else null
 	var perso := {}
 	for s in d["surfaces"]:
 		var am := ArrayMesh.new()
@@ -284,12 +298,15 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		if d.has("facade") and mat is ShaderMaterial:      # chaque maison se repeint : il lui faut ses propres matières
 			if not perso.has(s["tex"]): perso[s["tex"]] = mat.duplicate()
 			mat = perso[s["tex"]]
+		if d.get("page", 0) == 6 and mat is ShaderMaterial:
+			if not lavis.has(s["tex"]): lavis[s["tex"]] = mat.duplicate()
+			mat = lavis[s["tex"]]
 		mi.material_override = mat
 		if s["detail"] or s["tex"] in ["verre", "eau"] or s["tex"].begins_with("sol"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if s["detail"]:
 			mi.visibility_range_end = 95.0
-		mi.position = -axe
-		n.add_child(mi)
+		mi.position = -(pied if d.has("page") else axe)
+		pli.add_child(mi)
 	if d.has("collision") and mob:
 		var cs := CollisionShape3D.new()
 		cs.shape = _forme(octets, d["collision"])
@@ -297,6 +314,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		n.add_child(cs)
 	elif d.has("collision"):
 		var c := _solide(_forme(octets, d["collision"]))
+		corps = c
 		if d.has("fin"): c.collision_layer = 16      # (un poteau : Ocre s'y cogne, la caméra l'ignore)
 		var gros := ""; var nt := 0
 		for s in d["surfaces"]: if not s["detail"] and int(s["nt"]) > nt: nt = int(s["nt"]); gros = s["tex"]
@@ -305,6 +323,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		if d.has("rebond"):                                # (une gomme, au bout d'un crayon)
 			c.set_meta("rebond", float(d["rebond"]))
 			c.set_meta("droit", true)
+	if d.has("page"): plis.append({"d": d, "pli": pli, "corps": corps})
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
 const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise"]
@@ -637,6 +656,7 @@ func condition(c: String) -> bool:                    # quand un éclat caché a
 		"miroirs": return Jeu.nombre("miroirs", nom) >= 3
 		"projecteurs": return Jeu.fait("ombre_vue")
 		"mots": return histoire.mots() >= 4
+		"coloriage": return range(5).all(func(i): return Jeu.fait("case_livre_%d" % i))
 	return Jeu.fait(c)
 
 func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:

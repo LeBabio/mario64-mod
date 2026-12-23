@@ -28,7 +28,7 @@ var _fond: AudioStreamPlayer              # l'ambiance du lieu, en boucle
 const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch", "mal", "plouf", "miroir", "toile", "menu",
 	"parle", "vent", "pigment", "porte", "tic", "feuille", "pousse", "feu"]
 const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles", "m_grandpays", "m_cuisine", "m_biblio", "m_livre"]
-const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles", "a_grandpays", "a_cuisine", "a_biblio"]
+const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles", "a_grandpays", "a_cuisine", "a_biblio", "a_livre"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
 const REPLI := {"taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
@@ -46,7 +46,7 @@ func _ready() -> void:
 	for f in REPLI:
 		_sons[f] = _variantes(f)
 		if _sons[f].is_empty(): _sons[f] = _sons[REPLI[f]]
-	for f in {"m_livre": "m_reve", "a_livre": "a_dedans"}: if not _sons.has(f): _sons[f] = _sons[{"m_livre": "m_reve", "a_livre": "a_dedans"}[f]]      # (en attendant sa musique)
+	if _sons["a_livre"].is_empty(): _sons["a_livre"] = _sons["a_dedans"]
 	for i in 12:
 		var v := AudioStreamPlayer.new()
 		add_child(v)

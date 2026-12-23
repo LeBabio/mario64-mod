@@ -6,7 +6,7 @@ extends Node
 const ENCRE := Color("20182c")
 const ROUGE := Color("a82c1e")
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre (en chantier)"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
@@ -46,6 +46,9 @@ const MOMENTS := [
 	["Chapitre 4 : les Coulisses", "coulisses", ["brasero_fete_0", "brasero_fete_1", "brasero_fete_2", "chapitre3", "coulisses"], ["orange"], 24],
 	["Le violet, et le Rêve", "reve", ["ombre_vue"], ["violet"], 28],
 	["Après le chapitre 4", "bourg", ["reve", "petite", "chapitre4", "don_couteau"], [], 34],
+	["Chapitre 5 : le livre de la Galerie", "galerie", [], [], 34],
+	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
+	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
 ]
 
 var ui
@@ -380,7 +383,7 @@ func _c_eclats() -> void:
 	texte("%d éclats sur %d" % [Jeu.total_eclats(), Histoire.TOTAL], 24, ROUGE)
 	var g := grille(2, 34, 5)
 	for q in LIEUX:
-		if q[0] in ["clocher", "galerie", "livre"] or q[0].begins_with("maison"): continue
+		if q[0] in ["clocher", "galerie"] or q[0].begins_with("maison"): continue
 		var vu: bool = Jeu.fait("ici_" + q[0]) or Jeu.nombre("eclats", q[0]) > 0
 		var b := VBoxContainer.new()
 		b.add_theme_constant_override("separation", 0)
@@ -404,7 +407,7 @@ func _c_perles() -> void:                             # ce qui reste à trouver,
 	var g := grille(2, 40, 6)
 	var maisons := {}
 	for q in LIEUX:
-		if q[0] == "livre" or infos_de(q[0])["objets"].is_empty(): continue
+		if infos_de(q[0])["objets"].is_empty(): continue
 		var l: Array = Jeu.ROUE.map(func(k): return [k, monde.perles_de(infos_de(q[0]), q[0], k)]).filter(func(x): return x[1][1] > 0)
 		if q[0].begins_with("maison"):
 			for x in l: maisons[x[0]] = [maisons.get(x[0], [0, 0])[0] + x[1][0], maisons.get(x[0], [0, 0])[1] + x[1][1]]

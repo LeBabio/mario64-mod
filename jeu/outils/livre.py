@@ -98,7 +98,7 @@ def feuille(k):
     P = []
     for (m, tex) in ((haut, "sol_livre"), (~haut, "uni")):
         i, q = np.unique(t[m], return_inverse=True)
-        P.append(Piece(tex, "ffffff" if tex != "uni" else ("8c2f2b" if k == 0 else CARTON), v[i], n[i], q.reshape(-1, 3), uv_page(k, v[i][:, 0], -v[i][:, 2])))
+        P.append(Piece(tex, ("ffffff" if k in (0, 6) else "efe3c8") if tex != "uni" else ("8c2f2b" if k == 0 else CARTON), v[i], n[i], q.reshape(-1, 3), uv_page(k, v[i][:, 0], -v[i][:, 2])))
     return P, [(v, n, t)]
 
 
@@ -663,6 +663,8 @@ def livre():
 
     def ob(k, genre, u, w, y=0.0, a=0, **kw):
         x, z = F[k].mon(u, w)
+        if genre == "cocotte":
+            kw["id"] = sum(o["genre"] == "cocotte" for o in W.O)
         if k:
             kw["si"] = "page_livre_%d" % k + ("&" + kw["si"] if "si" in kw else "")
         W.ob(genre, x, z, y=y, angle=(F[k].a + 180 + a) % 360, **kw)
@@ -783,7 +785,7 @@ def livre():
         pts.append(pt(6, T[0] + x, T[1] - z, y))
     haut = (T[0] + axe_tour(14.0), T[1], 14.0)
     W.chemins["tour"] = pts + [pt(6, *haut)]
-    ob(6, "couteau", haut[0] - 0.9, haut[1], 14.0)
+    ob(6, "enseigne", haut[0] - 0.2, haut[1] + 1.05, 14.0, texte="SÉPIA", cle="gratter")
     for (l, gr, u, w, a) in ((8.4, 1, -8.8, 11.0, 0), (8.4, 2, 8.8, 11.0, 0), (8.0, 3, -9.0, 17.2, 0), (8.0, 4, 9.0, 18.2, 0), (7.6, 5, -9.2, 23.4, 0)):
         pose(6, "rue_blanche", u, w, a=a, l=l, graine=gr)
     pose(6, "maison_blanche", -7.6, 14.0, l=4.4, p=3.4, h=2.3, graine=1)
@@ -798,7 +800,7 @@ def livre():
     ob(6, "eclat", -3.0, 47.5, 2.0 + 1.5, id=5, nom="La page arrachée")
     W.chemins["lambeaux"] = [pt(6, u, w, y) for (u, w, y) in ((-4.0, 35.0, -0.6), (-9.5, 41.0, 0.8), (-3.0, 47.5, 2.0))]
     ob(6, "eclat", 5.6, 8.0, 1.35, id=6, nom="Les perles", condition="perles")
-    ob(6, "sortie", 0.0, 13.2, si="couteau", vers="galerie", a=180)
+    ob(6, "sortie", 0.0, 13.2, si="gratter", vers="galerie", a=180)
     ob(6, "cocotte", 5.0, 24.0, 0.2)
     ob(6, "cocotte", -4.6, 25.4, 0.2)
     gouttes(6, [(0, 3), (0, 9.4), (-3.4, 13), (-4.4, 19)], 7)

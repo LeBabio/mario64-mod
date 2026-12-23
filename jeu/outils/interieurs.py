@@ -45,14 +45,16 @@ def sol_dur(r, y=0.0):
     return k.v, k.n, k.t
 
 
-def ecrire(nom, P, S, infos, mobiles=(), fins=()):
-    """mobiles : (nom, (pièces, collisions), position, mouvement) ; fins : des collisions que la caméra ignore."""
+def ecrire(nom, P, S, infos, mobiles=(), fins=(), plus=()):
+    """mobiles : (nom, (pièces, collisions), position, mouvement) ; fins : des collisions que la caméra ignore ; plus : (nom, (pièces, collisions), position, clés)."""
     N = Niveau()
     lots = np.array_split(np.arange(len(P)), max(1, len(P) // 40))
     for i, l in enumerate(lots):                             # (par paquets : la caméra n'en dessine qu'une partie)
         N.bati("%s%d" % (nom, i), [P[j] for j in l], S if i == 0 else [], (0, 0, 0), 0)
     for (n, (p, d), pos, m) in mobiles:
         N.bati(n, p, d, pos, 0, mobile=m)
+    for (n, (p, d), pos, cles) in plus:
+        N.bati(n, p, d, pos, 0, **cles)
     if fins:
         N.bati("fins", [], list(fins), (0, 0, 0), 0, fin=1)
     infos |= dict(interieur=True, fond=-20, angle=180, maillages=[], herbes=[], eaux=[], eclats=0, batis=N.batis, taille=N.n)
@@ -69,6 +71,44 @@ R_G = 11.0
 
 # un voile s'envole quand on a trouvé le lieu à pied (l'étape du même nom), ou avec assez d'éclats
 OUVRE = dict(vert=("collines", "collines|chapitre1", 8), rouge=("mine", "mine|chapitre1", 14), violet=("coulisses", "chapitre3", 24))
+
+
+def lutrin():
+    """Le livre de Garance, grand ouvert sur son pupitre (y = 1.35 au milieu), et une petite ville de papier qui en dépasse."""
+    pied = tour([(-0.05, 1.05), (0.10, 1.02), (0.22, 0.72), (0.34, 0.34), (0.75, 0.22), (1.00, 0.30), (1.16, 0.62)])
+    P = [P_("bois", "8a5a3a", pied, (-1.3, -0.1, -1.3), (1.3, 1.25, 1.3), 0.06, 1200), P_("uni", "e0a838", unir(anneau((0, 0.24, 0), 0.72, 0.06), anneau((0, 0.76, 0), 0.24, 0.05)), (-1, 0, -1), (1, 1, 1), 0.05, 500)]
+    f_p = pied
+    haut = lambda x: 0.07 + 0.23 * (1 - np.exp(-np.abs(x) / 0.13)) * (1 - 0.42 * (np.abs(x) / 1.35) ** 2)
+    pupitre = boite((0, -0.10, 0.02), (1.62, 0.07, 1.12), 0.05)
+    rebord = boite((0, 0.02, 1.13), (1.45, 0.15, 0.06), 0.05)
+    couv = boite((0, 0.02, 0), (1.50, 0.045, 1.05), 0.04)
+    pages = lambda p: smax(np.maximum(np.abs(p[:, 0]) - 1.38, np.abs(p[:, 2]) - 0.95), np.maximum(p[:, 1] - haut(p[:, 0]), 0.05 - p[:, 1]), 0.02)
+    lig = lambda p: np.maximum(np.maximum(np.abs(p[:, 1] - haut(p[:, 0])) - 0.012, np.abs((p[:, 2] + 0.02) % 0.16 - 0.08) - 0.018), np.maximum(np.maximum(np.abs(np.abs(p[:, 0]) - 0.75) - 0.42 - 0.06 * np.sin(np.floor(p[:, 2] / 0.16) * 2.3), p[:, 2] - 0.72), -0.05 - p[:, 2]))
+    L = [P_("bois", "a56f45", unir(pupitre, rebord), (-1.8, -0.3, -1.3), (1.8, 0.3, 1.3), 0.06, 900), P_("uni", "a8362c", couv, (-1.7, -0.1, -1.2), (1.7, 0.15, 1.2), 0.05, 600),
+         P_("uni", "f8efd8", pages, (-1.5, 0, -1.05), (1.5, 0.4, 1.05), 0.035, 2600), P_("uni", "8a7d9a", lig, (-1.4, 0.05, -0.2), (1.4, 0.36, 0.85), 0.018, 2600)]
+    for (x, z, h, c, k) in ((-1.0, -0.62, 0.62, "6fa552", 0), (-0.72, -0.74, 0.78, "4a8658", 0), (-0.42, -0.60, 0.52, "9cc46a", 0), (0.30, -0.66, 0.60, "f4e9d2", 1), (0.62, -0.72, 0.98, "fbf4e2", 1), (0.98, -0.62, 0.66, "f4e9d2", 1)):
+        y = float(haut(np.array([x]))[0]) - 0.03
+        if k:                                                # une maison blanche, ou une tour
+            f = lambda p, x=x, y=y, h=h, z=z: np.maximum(np.maximum(np.abs(p[:, 0] - x) - 0.15 + 0.6 * np.clip(p[:, 1] - y - h * 0.72, 0, 1), y + 0 - p[:, 1]), np.maximum(p[:, 1] - y - h, np.abs(p[:, 2] - z) - 0.03))
+            L.append(P_("uni", "5a4f6a", lambda p, x=x, y=y, h=h, z=z: np.maximum(np.maximum(np.abs(np.abs(p[:, 0] - x) - 0.06) - 0.028, np.abs((p[:, 1] - y) % 0.22 - 0.11) - 0.04), np.maximum(np.abs(p[:, 2] - z) - 0.042, np.maximum(p[:, 1] - y - h * 0.62, y + 0.06 - p[:, 1]))), (x - 0.2, y, z - 0.06), (x + 0.2, y + h, z + 0.06), 0.018, 300))
+        else:                                                # un arbre
+            f = lambda p, x=x, y=y, h=h, z=z: np.maximum(np.minimum(np.hypot(p[:, 0] - x, p[:, 1] - y - h * 0.68) - h * 0.32, np.maximum(np.abs(p[:, 0] - x) - 0.035, np.abs(p[:, 1] - y - h * 0.25) - h * 0.3)), np.abs(p[:, 2] - z) - 0.03)
+        L.append(P_("uni", c, f, (x - 0.4, y - 0.05, z - 0.08), (x + 0.4, y + h + 0.1, z + 0.08), 0.026, 420))
+    ruban = lambda p: np.maximum(np.abs(p[:, 0] - 0.06) - 0.06, np.maximum(np.abs(p[:, 1] - np.where(p[:, 2] > 0.98, 0.10 - 0.8 * np.clip(p[:, 2] - 0.98, 0, 1), haut(p[:, 0]))) - 0.02, np.maximum(-0.2 - p[:, 2], p[:, 2] - 1.42)))
+    L.append(P_("uni", "e0a838", ruban, (-0.1, -0.4, -0.3), (0.2, 0.4, 1.5), 0.022, 700))
+    R = rot(18, 0, 0)
+    P += [k.place((0, 1.30, 0), R) for k in L]
+    bloc = maille(lambda p: np.minimum(pupitre(p), smax(np.maximum(np.abs(p[:, 0]) - 1.46, np.abs(p[:, 2]) - 1.0), np.maximum(p[:, 1] - 0.24, -0.1 - p[:, 1]), 0.05)), (-1.9, -0.4, -1.4), (1.9, 0.5, 1.4), 0.12, 400)
+    S = [maille(f_p, (-1.4, -0.2, -1.4), (1.4, 1.3, 1.4), 0.16, 260), (bloc[0] @ R.T + V(0, 1.30, 0), bloc[1] @ R.T, bloc[2])]
+    # une pile de gros livres, pour faire la marche
+    for (j, (x, z, c, a, l)) in enumerate(((1.95, 1.25, "3f9a94", 14, 0.62), (1.95, 1.25, "e08a3c", -8, 0.55), (-2.0, 0.9, "35507f", -20, 0.60))):
+        y = 0.17 + 0.33 * (j % 2 if j < 2 else 0)
+        A = P_("uni", c, unir(boite((0, 0.13, 0), (l, 0.03, l * 0.74), 0.02), boite((0, -0.13, 0), (l, 0.03, l * 0.74), 0.02), boite((-l, 0, 0), (0.05, 0.15, l * 0.74), 0.04)), (-l - 0.2, -0.25, -l), (l + 0.2, 0.25, l), 0.04, 500)
+        B_ = P_("uni", "f3e6ca", boite((0.02, 0, 0), (l - 0.06, 0.12, l * 0.68), 0.02), (-l, -0.2, -l), (l, 0.2, l), 0.06, 160)
+        P += [A.place((x, y, z), ry(a)), B_.place((x, y, z), ry(a))]
+        d = maille(boite((0, 0, 0), (l + 0.02, 0.165, l * 0.74), 0.03), (-l - 0.2, -0.3, -l), (l + 0.2, 0.3, l), 0.12, 80)
+        S.append((d[0] @ ry(a).T + V(x, y, z), d[1] @ ry(a).T, d[2]))
+    return P, S
 
 
 def galerie():
@@ -160,12 +200,13 @@ def galerie():
         P.append(so.place((x, 0, z)))
         dur.append((ds[0] + V(x, 0, z), ds[1], ds[2]))
         O.append(dict(genre="goutte", pos=[round(x, 3), 1.75, round(z, 3)]))
-    O += [dict(genre="porte", pos=[0.0, 0.0, R - 0.12], angle=180, vers="bourg", taille=1.15), dict(genre="pantin", pos=[0.0, 0.0, -7.2], angle=0, qui="lilas")]
-    ar = {}
+    O += [dict(genre="porte", pos=[0.0, 0.0, R - 0.12], angle=180, vers="bourg", taille=1.15), dict(genre="pantin", pos=[0.0, 0.0, -7.2], angle=0, qui="lilas"),
+          dict(genre="lutrin", pos=[0.0, 0.0, 0.0], angle=0, si="chapitre4", vers="livre")]
+    ar = dict(livre=[0.0, 0.3, 4.6, 180])
     for (qui, a) in TABLEAUX:
         x, z = pol(a, 7.0)
         ar[OUVRE[qui][0] if qui in OUVRE else qui] = [round(x, 3), 0.3, round(z, 3), (a + 180) % 360]
-    ecrire("galerie", P, dur, dict(titre="La Galerie", arrivee=[0.0, 0.3, 8.6, 180], arrivees=ar, musique="bourg", objets=O, carte=[-12, -12, 12, 12]))
+    ecrire("galerie", P, dur, dict(titre="La Galerie", arrivee=[0.0, 0.3, 8.6, 180], arrivees=ar, musique="bourg", objets=O, carte=[-12, -12, 12, 12]), plus=[("lutrin", lutrin(), (0, 0, 0), dict(si="chapitre4"))])
 
 
 # ------------------------------------------------------------------------------------------------ le clocher

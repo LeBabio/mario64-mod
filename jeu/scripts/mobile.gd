@@ -8,6 +8,9 @@ extends AnimatableBody3D
 #   leve     : dort sous le sol (« bas » mètres plus bas) jusqu'à ce que « cle » soit vraie, puis se lève (voir reveils.gd)
 #   arc      : aller et retour autour de son axe, de « angle » degrés, en « duree » secondes, avec une pause aux deux bouts
 #   pendule  : se balance de « angle » degrés, en « duree » secondes
+#   onde     : monte et descend de « amp » mètres, en « duree » secondes (l'écharpe du dragon)
+#   tirette  : rentré de « vers » ; il sort quand on tire la languette « id », pour « duree » secondes
+#   charniere : se lève de « angle » degrés autour de x, comme une tirette ; reste ouvert tant qu'Ocre est dans « garde » ([place, rayon])
 
 var m: Dictionary
 var t := 0.0
@@ -26,6 +29,7 @@ func _ready() -> void:
 	collision_mask = 0
 	_p0 = position
 	_r0 = rotation.y
+	if m["type"] in ["tirette", "charniere"]: add_to_group("tirettes")
 	if m["type"] == "leve":
 		add_to_group("reveils")
 		_k = 1.0 if monde().vrai(m["cle"]) else 0.0
@@ -33,6 +37,13 @@ func _ready() -> void:
 		_dort()
 	bouge(0.0)
 	reset_physics_interpolation()
+
+var tire := 0.0                          # combien de temps il reste sorti
+func ouvert() -> bool:
+	if tire > 0.0: return true
+	if _k < 0.4 or not m.has("garde"): return false
+	var g: Array = m["garde"][0]
+	return monde().heros.global_position.distance_to(Vector3(g[0], g[1], g[2])) < float(m["garde"][1])
 
 var _debout := false
 func monde() -> Node: return get_tree().get_first_node_in_group("heros").niveau
@@ -70,6 +81,16 @@ func bouge(dt: float) -> void:
 			position = _p0 - Vector3.UP * float(m["bas"]) * (1.0 - ease(_k, -2.0))
 		"arc":
 			rotation.y = _r0 + deg_to_rad(float(m["angle"])) * smoothstep(0.07, 0.93, 0.5 - 0.5 * cos(TAU * t / float(m["duree"])))
+		"onde": position = _p0 + Vector3.UP * float(m["amp"]) * sin(TAU * t / float(m["duree"]))
+		"tirette":
+			tire = maxf(0.0, tire - dt)
+			_k = move_toward(_k, 1.0 if tire > 0.0 else 0.0, dt / 0.8)
+			var g: Array = m["vers"]
+			position = _p0 + Vector3(g[0], g[1], g[2]) * (1.0 - smoothstep(0.0, 1.0, _k))
+		"charniere":
+			tire = maxf(0.0, tire - dt)
+			_k = move_toward(_k, 1.0 if ouvert() else 0.0, dt / 1.3)
+			rotation.x = deg_to_rad(lerpf(float(m["vers"]), float(m["angle"]), smoothstep(0.0, 1.0, _k)))
 		"pendule":
 			rotation.z = deg_to_rad(float(m["angle"])) * sin(TAU * t / float(m["duree"]))
 

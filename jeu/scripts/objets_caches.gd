@@ -21,6 +21,7 @@ const DONS := {
 		"dit": [["plume", "Un bonhomme en pain d'épices, avec un béret ! Garance l'a fait à ton image."], ["plume", "Mange-le. Si, si, il est là pour ça ! ...Alors ? Tu te sens plus costaud ?"]]},
 	"secrets": {"nom": "La carte des secrets", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Tes cartes montrent maintenant ce qui reste à trouver : éclats, croquis, toiles cachées et cadeaux.",
 		"dit": [["plume", "Une page arrachée... C'est l'écriture de Garance ! « Pour ne pas oublier où j'ai tout caché. »"], ["plume", "Je la glisse dans tes cartes. Maintenant, on sait où chercher !"]]},
+	"chapeau": {"nom": "Le chapeau de papier", "touches": ["tout le temps", "tout le temps"], "quoi": "Plié dans la dernière page d'un cahier. Mimosa peut te le garder, si tu préfères ton béret.", "dit": []},
 	"couteau": {"nom": "Le couteau à palette", "touches": ["tout seul", "tout seul"], "quoi": "Ocre sait séparer les couleurs. Une goutte verte, orange ou violette remplit aussi les deux pots d'où elle vient.", "dit": []},
 	"carte": {"nom": "La carte de Sienne", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Elle est presque blanche. Chaque point de vue (un petit cadre, un fanion rouge) en dessine un morceau.", "dit": []},
 	"loupe": {"nom": "La loupe de Safran", "touches": ["V : regarder par ses yeux.  R : viser", "clic du stick droit : regarder.  RB : viser"], "quoi": "Ce qui est caché brille quand on le regarde. Vise longtemps ce qui n'est pas encore dessiné.", "dit": []},
