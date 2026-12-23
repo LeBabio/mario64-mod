@@ -449,7 +449,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 			Jeu.son("saut2")
 		else:
 			rang = rang + 1 if t_sol < ENCHAINE and rang > 0 else 1
-			if rang == 3 and (v < 4.4 or not Jeu.geste("triple")): rang = 1
+			if rang == 2 and not Jeu.geste("double") or rang == 3 and (v < 4.4 or not Jeu.geste("triple")): rang = 1
 			if rang > 3: rang = 1
 			_saute([SAUT_1, SAUT_2, SAUT_3][rang - 1] + v * BONUS_COURSE, avant() * v, ["saut", "double", "triple"][rang - 1], true)
 			Jeu.son(["saut", "saut2", "saut3"][rang - 1])

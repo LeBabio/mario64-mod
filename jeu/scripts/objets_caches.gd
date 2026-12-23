@@ -21,6 +21,7 @@ const DONS := {
 		"dit": [["plume", "Trois bonds sur l'eau, comme un galet plat ! Ça marche dans tous les lacs, tu crois ?"], ["plume", "La Vallée ! La cascade des Collines ! La mer des îles ! Oh, il faut qu'on essaie."]]},
 	"souffle": {"nom": "Le grand souffle", "touches": ["clic gauche, sous l'eau", "X, sous l'eau"], "quoi": "Ocre part comme une torpille : plus fort que les courants, et de quoi ouvrir les grosses huîtres des autres lacs.",
 		"dit": [["plume", "Tu as les joues toutes rondes ! On dirait que tu vas t'envoler."], ["plume", "Il y a de grosses huîtres bien fermées dans les lacs du monde. Avec un souffle pareil, elles n'ont qu'à bien se tenir !"]]},
+	"triple": {"nom": "Le triple saut", "touches": ["trois sauts de suite, en courant", "trois sauts de suite, en courant"], "quoi": "Un, deux... trois ! Le troisième touche presque les toits.", "dit": []},
 	"biscuit": {"nom": "Le petit bonhomme en biscuit", "touches": ["tout le temps", "tout le temps"], "quoi": "Un point de vie de plus, pour toujours.", "vie": 1,
 		"dit": [["plume", "Un bonhomme en pain d'épices, avec un béret ! Garance l'a fait à ton image."], ["plume", "Mange-le. Si, si, il est là pour ça ! ...Alors ? Tu te sens plus costaud ?"]]},
 	"secrets": {"nom": "La carte des secrets", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Tes cartes montrent maintenant ce qui reste à trouver : éclats, croquis, toiles cachées et cadeaux.",

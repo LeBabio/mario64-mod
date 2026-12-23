@@ -12,13 +12,13 @@ const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"]
 	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
-	["Double saut", "Espace, puis Espace en retombant", "A, puis A en retombant", "Le deuxième saut monte plus haut.", ""],
+	["Double saut", "Espace, puis Espace en retombant", "A, puis A en retombant", "Le deuxième saut monte plus haut.", "bleu"],
 	["Attaque au sol", "Maj en l'air", "LB ou LT en l'air", "Appuie sur les boutons, casse les caisses, fait vibrer l'eau de papier.", ""],
 	["Saut arrière", "Maj à l'arrêt, puis Espace", "LB à l'arrêt, puis A", "Tout droit, très haut.", ""],
 	["Plongeon", "clic gauche en courant", "X en courant", "Pour les toiles, et pour les ennemis.", ""],
 	["Saut mural", "Espace contre un mur", "A contre un mur", "De mur en mur, on monte.", ""],
 	["Saut en longueur", "Maj en courant, puis Espace", "LB en courant, puis A", "Le grand saut par-dessus les trous.", "jaune"],
-	["Triple saut", "trois sauts de suite en courant", "trois sauts de suite en courant", "Le troisième touche presque les toits.", "bleu"],
+	["Triple saut", "trois sauts de suite en courant", "trois sauts de suite en courant", "Le troisième touche presque les toits.", "don:triple:un garnement tout noir, sur les toits du bourg, saute mieux que toi"],
 	["Nager", "Espace : remonter   Maj : plonger", "A : remonter   LB : plonger", "L'eau peinte est de la vraie eau.", "bleu"],
 	["Rebondir, grimper", "peindre en vert un bourgeon, un lierre", "peindre en vert un bourgeon, un lierre", "Ce qui est vert pousse.", "vert"],
 	["Planer", "Espace tenu en l'air", "A tenu en l'air", "Plume t'emporte, surtout au-dessus d'un air chaud.", "rouge"],
@@ -51,7 +51,7 @@ const MOMENTS := [
 	["Le vert est revenu", "grandpays", ["roi_vu", "roi"], ["vert"], 14],
 	["La Mine", "mine", ["mine"], [], 14],
 	["Le rouge est revenu, le Blanc aussi", "bourg", ["soufflets", "chapitre2", "blanc_bourg"], ["rouge"], 19],
-	["Fusain, le duel au-dessus du gouffre", "mine", ["fusain1"], [], 19],
+	["Fusain, le duel au-dessus du gouffre", "mine", ["fusain1", "don_triple"], [], 19],
 	["La Fête Foraine", "fete", ["bourg_sauve", "fete"], [], 20],
 	["Chapitre 4 : les Coulisses", "coulisses", ["brasero_fete_0", "brasero_fete_1", "brasero_fete_2", "chapitre3", "coulisses"], ["orange"], 24],
 	["Le violet, et le Rêve", "reve", ["ombre_vue"], ["violet"], 28],

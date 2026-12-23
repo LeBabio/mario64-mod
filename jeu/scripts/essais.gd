@@ -92,7 +92,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 		var np := int(q.substr(5))
 		Jeu.partie["pigments"] = Jeu.ROUE.duplicate()
 		for x in ["vu_perle", "galerie", "chapitre1", "chapitre3", "ombre_vue", "reve", "chapitre4", "don_couteau", "lutrin", "livre", "couteau_blanc"] + (["gratter"] if np > 6 else []) + range(1, mini(np, 6) + 1).map(func(i): return "page_livre_%d" % i): Jeu.partie["etapes"][x] = 1
-	if q == "tout": Jeu.partie["pigments"] = Jeu.ROUE.duplicate(); Jeu.partie["etapes"]["vu_perle"] = 1
+	if q == "tout": Jeu.partie["pigments"] = Jeu.ROUE.duplicate(); Jeu.partie["etapes"]["vu_perle"] = 1; Jeu.partie["etapes"]["don_triple"] = 1
 	if q.begins_with("sepia"):                           # « sepia » : on y est déjà passé ; « sepia/tilleul,horloge » : avec ces étapes
 		etat("livre7")
 		for x in ["sepia", "don_couches"] + Array(q.get_slice("/", 1).split(",")) if "/" in q else ["sepia", "don_couches"]: Jeu.partie["etapes"][x] = 1
@@ -210,6 +210,12 @@ func g_gestes() -> void:
 		await images(3)
 	verifie("double saut", hauteurs[1] > 2.8 and hauteurs[1] < 3.8, "%.2f m" % hauteurs[1])
 	verifie("triple saut", hauteurs[2] > 4.4 and hauteurs[2] < 5.6, "%.2f m" % hauteurs[2])
+	# sans le bleu ni la leçon de Fusain, le deuxième saut n'est pas plus haut que le premier
+	Jeu.partie["pigments"].erase("bleu"); Jeu.partie["etapes"].erase("don_triple")
+	await pose(Vector3(0, 0.3, 14), PI); va(PAS); await images(45); hauteurs.clear()
+	for i in 3: var y1 := h.global_position.y; await tape("saut", 30); await au_sol(); hauteurs.append(h.haut_max - y1); await images(3)
+	verifie("au début, les sauts ne s'enchaînent pas", hauteurs.max() < 2.7, hauteurs)
+	Jeu.partie["pigments"].append("bleu"); Jeu.partie["etapes"]["don_triple"] = 1
 	# saut arrière
 	await pose(d0)
 	Input.action_press("bas"); await images(12)
@@ -1273,6 +1279,7 @@ func g_vallee() -> void:
 			var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 			var sol := h._rayon(p, p + Vector3.DOWN * 12.0)
 			verifie("éclat %d de la vallée : un sol dessous" % o["id"], not sol.is_empty() or monde.eau_a(p) > -99.0, sol.get("position", "eau"))
+	Jeu.partie["pigments"].erase("bleu"); Jeu.partie["etapes"].erase("don_triple")          # (la première fois, on n'a que le jaune : pas de double saut)
 	var a := chemin("arbre")
 	await pose(Vector3(-24, monde.infos["arrivee"][1], 59)); await images(30)
 	await cours(a[0] + Vector3(2.6, 0, 1.0), 200, 0.6)
@@ -1282,6 +1289,7 @@ func g_vallee() -> void:
 	if await suit("les rochers du belvédère", b):
 		await saute_vers(Vector3(-57.5, 9.3, -2.0)); await images(10)
 		verifie("en haut du belvédère", h.global_position.y > 8.6, h.global_position)
+	Jeu.partie["pigments"].append("bleu")
 	var g := chemin("aiguilles")
 	await pose(g[0] + Vector3(0, 0.4, 0))
 	await suit("les aiguilles", g.slice(1)); await cours(eclat(3), 80, 0.3); va(Vector3.ZERO); await images(200)
@@ -3924,6 +3932,7 @@ func g_fusain() -> void:
 	verifie("une chute : on repart du toit", f.en_course() and h.global_position.y > 8.0 and f.atteint == 19, [h.global_position, f.atteint])
 	ok = await _suit_fusain(f, 19, Course.fin())
 	await images(20); await scene_finie()
+	verifie("Fusain montre le troisième saut", Jeu.geste("triple"))
 	verifie("jusqu'au bout", ok and Jeu.fait("fusain1"), [f.atteint if is_instance_valid(f) else -1, h.global_position])
 	await images(60); var e: Node3D
 	for x in get_tree().get_nodes_in_group("eclats"): if x.id == 8: e = x

@@ -191,7 +191,7 @@ def vallee(sol):
     W.mets("vallee", "belvedere", *BEL, 0, yb)
     # les rochers qui montent au belvédère
     L = []
-    for k, (x, z, y) in enumerate(((-46.2, 5.5, 2.9), (-49.5, 9.2, 4.7), (-54.0, 8.4, 6.6), (-56.6, 4.8, 8.4))):
+    for k, (x, z, y) in enumerate(((-46.2, 5.5, 2.9), (-49.5, 9.2, 4.7), (-54.0, 8.4, 6.6), (-56.6, 4.8, 8.4), (-57.4, 0.2, 9.0))):
         W.plan.append(("pays", "aiguille", dict(h=round(y + 0.0 - W.H(x, z), 2), r=1.35, graine=k), x, z, 0, W.H(x, z), {}))
         W.sans.append((x, z, 2))
         L.append([x, y, z])

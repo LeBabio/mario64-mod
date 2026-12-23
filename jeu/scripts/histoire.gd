@@ -380,7 +380,7 @@ func pigment(k: String, p: Vector3) -> void:
 	if k in Jeu.POTS: _gouttes_de.call_deferred(k)
 	else: monde.ui.gestes_de.call_deferred(k)
 	await dit([["plume", {"jaune": "Une couleur primaire ! Il y en a trois : le jaune, le bleu, le rouge. Personne ne peut les fabriquer, il faut les trouver. Ton pinceau ! Il a une couleur ! Garde « %s » appuyé en marchant, et tu peins le chemin. Le jaune, c'est de la lumière : les taches n'y voient plus rien, dessus. Et devant une maison, tu la repeins tout entière !" % Jeu.touche("peindre"),
-		"bleu": "Le bleu, une autre primaire ! Un deuxième pot ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite.",
+		"bleu": "Le bleu, une autre primaire ! Un deuxième pot ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite. Et tu rebondis comme une vague : saute, et saute encore juste en te posant, tu iras plus haut !",
 		"rouge": "Le rouge, la dernière primaire ! Ça brûle le papier et ça allume les braséros. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, et je t'emmène !"}.get(k, "Une nouvelle couleur sur ta palette !")]])
 	var futurs: Array = Jeu.RECETTES.keys().filter(Jeu.pressent)
 	if k != "jaune" and not futurs.is_empty(): await dit([["plume", "Oh ! Regarde ta palette : il y a un « ? » entre %s." % " et entre ".join(futurs.map(func(m): return "%s et %s" % [Jeu.bouche(Jeu.RECETTES[m][0]), Jeu.bouche(Jeu.RECETTES[m][1])]))],
@@ -470,7 +470,7 @@ func cadeau(k: String) -> void:                      # un cadeau : on le montre 
 	await attend(1.8)
 	h.liberer()
 	if d["dit"].size(): await dit(d["dit"])
-	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Un cadeau d'Outremer" if k == "souffle" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
+	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Nouveau geste" if k == "triple" else "Un cadeau d'Outremer" if k == "souffle" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 
 func _apres_jaune() -> void:
 	await monde.ui.rideau(1.0, 0.8)
@@ -623,6 +623,8 @@ func fusain_suivi(f: Course) -> void:                 # il ne s'y attendait pas
 	await dit([["fusain", "..."], ["fusain", "Tu cours de travers. Tu sautes de travers. Et tu es là quand même."], ["plume", "Il est fâché, ou il est content ?"],
 		["fusain", "Tiens. J'ai trouvé ça dans une gouttière. C'est plein de couleurs, moi, ça ne me sert à rien."]])
 	for e in get_tree().get_nodes_in_group("eclats"): if e.condition == "fusain1": e.global_position = c + Vector3(-0.7, 1.3, -0.75); e.reset_physics_interpolation()
+	await dit([["fusain", "Et tes sauts... Un, deux, et tu t'arrêtes. Il en manque un. C'est agaçant à regarder."], ["plume", "Un troisième ? Ça existe ?"], ["fusain", "En courant. Un. Deux. Et là, tu pousses. Ne me remercie pas."]])
+	await cadeau("triple")
 	await dit([["fusain", "On se reverra. Et ce jour-là, je n'attendrai pas."]])
 	f.disparait()
 	await attend(0.9)

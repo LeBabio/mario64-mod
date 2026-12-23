@@ -288,7 +288,7 @@ func faire(e: String) -> void:
 	sauver()
 	compte_change.emit()
 # les gestes qui s'apprennent en route : chaque couleur retrouvée en donne un
-const GESTES := {"long": "jaune", "triple": "bleu"}
+const GESTES := {"long": "jaune", "double": "bleu"}      # (le triple saut : c'est Fusain qui le montre, au bout de la course)
 func geste(g: String) -> bool: return partie["pigments"].has(GESTES[g]) if GESTES.has(g) else fait("don_" + g)      # (les autres : un cadeau trouvé quelque part)
 func pigment(k: String) -> bool: return partie["pigments"].has(k) or not fait("nuit")
 
