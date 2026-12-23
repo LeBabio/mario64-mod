@@ -3,7 +3,7 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": ""}
+	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas"}
 const TOTAL := 110                  # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
@@ -42,6 +42,7 @@ func parler(qui: String) -> void:
 			"cerise": "Cerise, la fleuriste. Même son panier est tout gris.", "prune": "Prune et son accordéon. Tu entends ? Non. Justement."}
 		await dit([["plume", p.get(qui, "Il ne bouge plus...")], ["plume", "%s n'est plus qu'un croquis. Il lui manque %s." % [n, MANQUE[COULEUR[qui]]]]])
 		return
+	if await Recits.parle(qui, self): return
 	if Habitants.QUETES.has(qui): await Habitants.parler(qui, self); return
 	if Habitants.FICHES.get(qui, {}).has("cherche"): await _sepien(qui); return
 	match qui:

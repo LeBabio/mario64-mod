@@ -211,7 +211,7 @@ def collines(sol):
     for (x, z) in ((14, 40), (-20, 44), (20, 2), (-24, -18), (40, 20)):
         ob("tache", x, z, 0.2)
     for (x, z) in ((30, -18), (-60, -14)):
-        ob("punaise", x, z, 0.2)
+        ob("punaise", x, z, 0.2, **(dict(sauf="colline") if x == 30 else {}))
     ob("gomme", -3, -30, 1.0)
     ob("gomme", LABY[0], LABY[1] + 9.2, 1.0)
     for (pts, nb) in (([(0, 88), (3, 76), (-3, 58), (2, 40), (2, 24)], 10), ([(-8, 42), (-16, 38), (-30, 26)], 4), ([(-10, -8), (-6, -26), (0, -42)], 5), ([(12, -6), (24, -12), (40, -20), (50, -24)], 6), ([(-20, -20), (-28, -28), (-40, -37)], 3)):
@@ -229,6 +229,8 @@ def collines(sol):
     for k in range(4):
         ob("goutte", xl - 0.8, FALAISE[1], y=4.0 + 2.6 * k)
     W.bois(110, 14, 87, 8)
+    a = math.radians(60)                                       # la colline que Garance avait tracée sous le verger (scripts/objets_recits.gd)
+    ob("colline", 18, -22, y=0.0, y0=round(H(18 + 11 * math.cos(a), -22 + 11 * math.sin(a)) + 0.05, 2), y1=30.62, depart=60, r_bas=12.2, r_haut=7.6, reperes=[55, 185, 250, 340])
     poser_phare(W, "vert", -36, -64, 40)
     W.ecrire(dict(titre="Les Collines", arrivee=[0, H(0, 86) + 0.4, 87.0], arrivees=dict(grandpays=[81.0, H(81, 15) + 0.4, 15.0, 270]), rayon=250, rayon_eclat=30, musique="collines", roche="e6b48a"),
              (lambda x, z: np.hypot(x, z) < 91, 90, 30000))

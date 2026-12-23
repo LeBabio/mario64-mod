@@ -633,11 +633,12 @@ func choix(qui: String, question: String, reponses: Array) -> int:      # une qu
 func _qui(q: String) -> Corps:
 	if q == "plume": return monde.plume.corps
 	for x in monde.lieu.get_children(): if (x is Objets.Pantin or x is ObjetsU.Outremer) and x.qui == q: return x.corps
+	for x in get_tree().get_nodes_in_group("parleurs"): if x.qui == q: return x.corps            # (les brouillons, le chien : scripts/objets_recits.gd)
 	return null
 
 func _page() -> void:
 	var p: Array = _pages.pop_front()
-	boite_nom.text = Histoire.NOMS.get(p[0], "")
+	boite_nom.text = Recits.nom_roi() if p[0] == "roi" else Histoire.NOMS.get(p[0], "")
 	boite_nom.visible = p[0] != ""
 	boite_texte.text = p[1]
 	boite_texte.visible_characters = 0
@@ -723,9 +724,10 @@ const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plu
 	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Elle a déjà joué trois pièces"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Elle sent encore la barbe à papa"], ["blouse:arc", "Blouse arc-en-ciel", 0, 1, "Cinq lieux ont retrouvé toutes leurs couleurs"],
 	["pinceau:plate", "La brosse plate", 6, 1, ""], ["pinceau:craie", "La grosse craie", 4, 1, ""], ["pinceau:crayon", "Le crayon de couleur", 0, 1, ""], ["pinceau:plume", "La plume", 0, 1, ""],
 	["pinceau:eventail", "L'éventail", 0, 1, ""], ["pinceau:fusain", "Le bâton de Fusain", 0, 1, ""], ["pinceau:or", "Le pinceau de Garance", 0, 1, ""], ["pinceau:stylo", "Le stylo en relief", 0, 1, ""],
-	["chapeau:papier", "Chapeau de papier", 0, 1, "Huit cocottes, huit plis"]]
+	["chapeau:chat", "Les oreilles de chat", 0, 1, "Celles que Pâté s'était faites pour s'entraîner"], ["chapeau:copeau", "Le copeau enroulé", 0, 1, "Il sent le crayon neuf"],
+	["chapeau:casquette", "La casquette du père d'Indigo", 0, 1, "Un tour parfait, et pas une bouée de manquée"], ["chapeau:papier", "Chapeau de papier", 0, 1, "Huit cocottes, huit plis"]]
 const RAYONS := [["Utile", ["palette", "pot", "brosse", "aimant", "grelot"]], ["Pinceaux", ["pinceau:", "pinceau:plate", "pinceau:craie", "pinceau:crayon", "pinceau:plume", "pinceau:eventail", "pinceau:fusain", "pinceau:or", "pinceau:stylo"]],
-	["Tenues", ["beret:2f5fb8", "beret:4f8f3a", "beret:3a3540", "chapeau:papier", "blouse:7a4fb0", "blouse:e08a2c", "blouse:arc"]]]
+	["Tenues", ["beret:2f5fb8", "beret:4f8f3a", "beret:3a3540", "chapeau:papier", "chapeau:chat", "chapeau:copeau", "chapeau:casquette", "blouse:7a4fb0", "blouse:e08a2c", "blouse:arc"]]]
 func ouvrir_boutique() -> void: menus.ouvre(_etaler)
 func _etaler() -> void: menus.etal(true)
 

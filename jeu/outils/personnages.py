@@ -1196,7 +1196,64 @@ def coquilles():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles)
+def recits():
+    """Ce qu'il faut aux histoires (scripts/objets_recits.gd) : le bateau d'Indigo, le panneau de Pique, et trois chapeaux gagnés."""
+    # --- le bateau : l'eau est à y = 0, l'avant vers +z
+    p = Perso("bateau", {"corps": (None, (0, 0, 0), (0, 1, 0)), "barre": ("corps", (0, 0.50, -1.78), (0, 0.8, -1.2)), "fanion": ("corps", (0, 1.35, 1.72), (0, 1.35, 1.3))}, haut=1.6)
+    z = ((-1.3, -.7, -2.7), (1.3, 1.9, 2.7))
+    bord = lambda q: q[:, 1] - 0.46 - 0.085 * (q[:, 2] / 1.4) ** 2 * np.where(q[:, 2] > 0, 1.0, 0.45)
+    ventre = fondre(0.10, oeuf((0, 0.62, 0), (0.92, 1.02, 2.15)), boudin((0, 0.42, 1.55), (0, 0.80, 2.18), 0.30, 0.10))
+    creux = oeuf((0, 0.72, -0.05), (0.79, 0.84, 1.93))
+    coque = garder(ronger(ventre, creux), bord)
+    p.piece("coque", "c98a4e", coque, ["corps"], 0.032, 4200, 0.03, zone=z)
+    p.piece("rang", "a86c38", unir(*[garder(garder(gonfler(ventre, 0.008), lambda q, y=y: np.abs(q[:, 1] - y - 0.06 * (q[:, 2] / 1.4) ** 2 * np.where(q[:, 2] > 0, 1.0, 0.45)) - 0.014), lambda q: -gonfler(creux, 0.05)(q)) for y in (-0.10, 0.08)]), ["corps"], 0.024, 1500, zone=z, trait=0)
+    p.piece("filet", "3f8fd6", garder(garder(gonfler(ventre, 0.014), lambda q: np.abs(bord(q) + 0.17) - 0.062), lambda q: -gonfler(creux, 0.03)(q)), ["corps"], 0.026, 1700, zone=z, trait=0)
+    lisse = garder(garder(gonfler(ventre, 0.055), lambda q: np.abs(bord(q)) - 0.040), lambda q: -gonfler(creux, -0.035)(q))
+    p.piece("lisse", "fff0d2", lisse, ["corps"], 0.026, 2200, zone=z)
+    p.piece("fond", "e0ab6a", garder(boite((0, 0.02, -0.05), (0.80, 0.045, 1.80), 0.02), gonfler(creux, 0.03)), ["corps"], 0.030, 700, zone=z)
+    p.piece("bancs", "b9774a", garder(unir(boite((0, 0.26, -1.05), (0.90, 0.045, 0.17), 0.03), boite((0, 0.26, 0.92), (0.90, 0.045, 0.16), 0.03)), gonfler(creux, 0.04)), ["corps"], 0.026, 700, zone=z)
+    p.piece("proue", "a86c38", unir(boudin((0, 0.62, 1.98), (0, 1.02, 2.20), 0.085, 0.060), boule((0, 1.06, 2.22), 0.105)), ["corps"], 0.024, 520, zone=z)
+    p.piece("anneau", "f0c04a", anneau((0, 0.80, 2.26), 0.095, 0.026, rot(90, 0, 0)), ["corps"], 0.016, 380, zone=z)
+    p.piece("mat", "a86c38", boudin((0, 0.10, 1.40), (0, 1.52, 1.72), 0.040, 0.028), ["corps"], 0.018, 320, zone=z)
+    fa = lambda q: np.maximum(np.maximum(np.abs(q[:, 0] - 0.03 * np.sin(q[:, 2] * 9)) - 0.012, np.abs(q[:, 1] - 1.36) - 0.17 * (q[:, 2] - 1.02) / 0.66), np.maximum(q[:, 2] - 1.68, 1.04 - q[:, 2]))
+    p.piece("fanion", "f2553d", fa, ["fanion"], 0.016, 420, zone=z)
+    p.piece("barre", "b9774a", unir(boudin((0, 0.66, -2.02), (0, 0.74, -1.20), 0.040, 0.030), boule((0, 0.745, -1.18), 0.052)), ["barre"], 0.018, 380, zone=z)
+    p.piece("safran", "a86c38", boite((0, 0.12, -2.06), (0.035, 0.52, 0.13), 0.03), ["barre"], 0.022, 320, zone=z)
+    p.ecrire()
+
+    # --- les chapeaux gagnés : aux coordonnées de la tête d'Ocre (docs/recits.md)
+    neuf = lambda n: Perso("chapeau_" + n, {"os": (None, (0, 0.7, 0), (0, 1.5, 0))})
+    p = neuf("chat")                                        # un serre-tête, et deux oreilles que Pâté s'était faites
+    p.piece("bandeau", "3a3440", chemin([(0.352 * np.cos(a), 1.035 + 0.318 * np.sin(a), 0.02) for a in np.linspace(0.05, np.pi - 0.05, 13)], [0.017] * 13), ["os"], 0.009, 520)
+    for s in (1, -1):
+        o = garder(oeuf((s * 0.205, 1.375, 0.005), (0.110, 0.180, 0.055), rot(0, 0, s * -20)), lambda q: 1.262 - q[:, 1])
+        p.piece("oreille", "4a4352", fondre(0.02, o, chemin([(s * 0.250, 1.47, 0.0), (s * 0.284, 1.555, -0.005)], [0.048, 0.014])), ["os"], 0.010, 460, 0.04)
+        p.piece("dedans", "ff9fb0", oeuf((s * 0.212, 1.392, 0.046), (0.058, 0.100, 0.020), rot(0, 0, s * -20)), ["os"], 0.009, 160, 0.04, trait=0)
+    p.ecrire()
+    p = neuf("copeau")                                      # le copeau du grand crayon : un éventail de bois en cône, au bord rouge et festonné
+
+    def eventail(q, ep, r0, r1):
+        x, y, z_ = q[:, 0] - 0.01, q[:, 1], q[:, 2] + 0.04
+        r, a = np.hypot(x, z_), np.arctan2(z_, x)
+        u = (a + np.pi + 0.9) % (2 * np.pi) / (2 * np.pi)                       # le tour, d'un bord de la feuille à l'autre : elle se recouvre
+        bord = 0.485 + 0.020 * np.cos(a * 13) + 0.055 * (u - 0.5)
+        h = 1.565 - 0.92 * np.maximum(r, 0.03) ** 1.08 + 0.085 * (u - 0.5) * np.clip(r / 0.3, 0, 1) + 0.012 * np.cos(a * 13) * np.clip(r / 0.4, 0, 1) - 0.12 * z_
+        return np.maximum(np.abs(y - h) * 0.70 - ep, np.maximum(r - bord * r1, bord * r0 - r))
+    p.piece("bois", "f6d9a4", lambda q: eventail(q, 0.017, -1.0, 0.93), ["os"], 0.010, 2600, 0.05)
+    p.piece("lisere", "e2503f", lambda q: eventail(q, 0.022, 0.89, 1.0), ["os"], 0.009, 1800, 0.05, trait=0)
+    p.ecrire()
+    p = neuf("casquette")                                   # la casquette du père d'Indigo
+    c = fondre(0.05, oeuf((0, 1.300, -0.045), (0.385, 0.098, 0.370), rot(-9, 0, 5)), oeuf((0, 1.225, -0.03), (0.325, 0.090, 0.315), rot(-9, 0, 5)))
+    p.piece("fond", "34548f", onduler(c, 0.005, 12, 3), ["os"], 0.012, 1500)
+    p.piece("bande", "223a68", garder(gonfler(oeuf((0, 1.19, -0.03), (0.345, 0.16, 0.335)), 0.004), lambda q: np.abs(q @ V(0.06, 0.985, -0.15) - 1.172) - 0.030), ["os"], 0.011, 900)
+    p.piece("visiere", "1e2a48", garder(garder(oeuf((0, 1.135, 0.300), (0.275, 0.050, 0.205), rot(14, 0, 0)), lambda q: 0.255 - q[:, 2]), lambda q: 1.105 - q[:, 1]), ["os"], 0.010, 700)
+    p.piece("cordon", "f3c24a", chemin([(0.300 * np.sin(a), 1.168 - 0.012 * np.cos(a), -0.02 + 0.335 * np.cos(a)) for a in np.linspace(-0.95, 0.95, 11)], [0.013] * 11), ["os"], 0.008, 380, trait=0)
+    p.piece("ancre", "f3c24a", unir(boudin((0, 1.255, 0.335), (0, 1.335, 0.312), 0.014, 0.014), anneau((0, 1.350, 0.305), 0.020, 0.009, rot(80, 0, 0)), chemin([(-0.048, 1.283, 0.325), (-0.030, 1.255, 0.335), (0, 1.245, 0.340), (0.030, 1.255, 0.335), (0.048, 1.283, 0.325)], [0.012] * 5),
+                                    boudin((-0.030, 1.322, 0.318), (0.030, 1.322, 0.318), 0.010, 0.010)), ["os"], 0.007, 420, trait=0)
+    p.ecrire()
+
+
+TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles, recits=recits)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

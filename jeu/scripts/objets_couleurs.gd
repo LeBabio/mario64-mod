@@ -420,15 +420,9 @@ class Roi extends CharacterBody3D:
 		depart = global_position
 		cap = rotation.y
 		corps = Formes.noeud(self)
-		peau = Corps.new("tache", true)
+		peau = Corps.new("roi", true)
 		corps.add_child(peau)
-		couronne = Formes.noeud(corps, Vector3(0, 0.80, 0))
-		var or_ := Formes.matiere(Color("f0b93a"), 0.1)
-		or_.set_shader_parameter("vivant", 1.0)
-		Formes.pose(couronne, Formes.cylindre(0.24, 0.27, 0.12, 14), or_)
-		for i in 5:
-			var a := TAU * i / 5
-			Formes.pose(couronne, Formes.cylindre(0.07, 0.0, 0.16, 6), or_, Vector3(cos(a) * 0.23, 0.12, sin(a) * 0.23))
+		couronne = ObjetsH.couronne(peau)
 		if Jeu.fait("roi"): _ami()
 		_taille()
 	func _taille() -> void: corps.scale = Vector3.ONE * (1.9 if mode == "ami" else 3.4 - 0.45 * coups)
@@ -520,6 +514,7 @@ class Roi extends CharacterBody3D:
 		move_and_slide()
 		rotation.y = cap
 		corps.scale = corps.scale.lerp(Vector3(e / sqrt(tasse), e * tasse * resp, e / sqrt(tasse)), 1.0 - exp(-14.0 * dt))
+		ObjetsH.anime_roi(peau, 0.0, t, 1.2 if mode == "bond" else 0.0, mode == "dort")
 		if global_position.y < monde.fond: global_position = depart
 		# le contact
 		if mode in ["vise", "bond", "pose", "ebloui"]:

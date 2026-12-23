@@ -11,8 +11,8 @@ const TOUS := [
 		["recette", "Ocre a retrouvé la recette, un morceau chez chacun. Elle a goûté. Elle a pleuré dans la pâte. Depuis, elle dit que c'est ça, le sel."]]},
 	{"k": "safran", "nom": "Safran", "corps": "pantin_safran", "vu": "safran_vu", "l": [
 		["", "Gardien de la Galerie. C'est le dernier à avoir vu Garance. Elle avait l'air triste, et il n'a rien dit."],
-		["portrait_1", "Depuis que le grand portrait se repeint, il se souvient de tout. Il raconte, et il ne dort plus très bien."],
-		["portrait_7", "Trente ans qu'il époussette ce tableau en cherchant sa place dessus. Elle était là depuis le début, avec un mot : « Sans lui, on ne verrait que la poussière. »"],
+		["portrait_0", "Depuis que le grand portrait se repeint, il se souvient de tout. Il raconte, et il ne dort plus très bien."],
+		["portrait_6", "Trente ans qu'il époussette ce tableau en cherchant sa place dessus. Elle était là depuis le début, avec un mot : « Sans lui, on ne verrait que la poussière. »"],
 		["garance_rentree", "Il lui a enfin parlé. Il avait préparé une phrase. Il en a dit une autre."]]},
 	{"k": "miel", "nom": "Miel", "corps": "pantin_miel", "vu": "eveil_miel", "taille": 1.3, "l": [
 		["", "Il compte tout : les marches, les pigeons, ses amis. Quand on compte, on n'a pas le temps d'avoir peur."],
@@ -83,7 +83,7 @@ const TOUS := [
 	{"k": "taches", "nom": "Les taches", "corps": "tache", "vu": "nuit", "l": [
 		["", "Des brouillons tombés de la corbeille. Elles ne sont pas méchantes : elles sont vexées."],
 		["pate_vu", "Chacune devait être quelque chose. Un chat, une montagne, un i. Et puis l'encre a coulé."],
-		["portrait_8", "Quand une tache éclate, elle laisse de la couleur derrière elle. C'est tout ce qu'elle voulait."]]},
+		["portrait_7", "Quand une tache éclate, elle laisse de la couleur derrière elle. C'est tout ce qu'elle voulait."]]},
 	{"k": "pate", "nom": "Pâté", "corps": "tache", "corps2": ["pate", "chat"], "vu": "pate_vu", "l": [
 		["", "Une petite tache du bourg. Elle devait être un chat. Garance a fait une oreille, et puis l'encre a coulé."],
 		["pate_vu", "Elle s'entraîne quand même : elle grimpe aux arbres. Personne ne lui a dit comment on redescend."],
@@ -106,7 +106,7 @@ const TOUS := [
 	{"k": "pique", "nom": "Pique", "corps": "punaise", "vu": "pique_vue", "l": [
 		["", "Elle gardait l'affiche de la Fête. Un coup de vent, et elle n'a plus rien tenu du tout."],
 		["pique", "L'affiche est revenue, un peu froissée. Pique la tient par le coin, très droite. Elle ne la lâchera plus."]]},
-	{"k": "cocottes", "nom": "Les cocottes", "corps": "cocotte", "vu": "livre1|cocotte_livre_0", "taille": 1.5, "l": [
+	{"k": "cocottes", "nom": "Les cocottes", "corps": "cocotte", "vu": "ici_livre", "taille": 1.5, "l": [
 		["", "Des pages du Livre animé qui se sont pliées toutes seules pour aller voir ailleurs. Huit plis chacune."],
 		["huitplis", "L'une d'elles se demandait ce qu'il y avait d'écrit à l'intérieur. Maintenant, elle sait."]]},
 	{"k": "sepioles", "nom": "Les sépioles", "corps": "sepiole", "vu": "vu_sepiole", "l": [
@@ -195,7 +195,7 @@ static func mimosa(his) -> bool:
 		_brioche(his)
 		return true
 	if not Jeu.fait("recette_vue"):
-		if not Jeu.fait("portrait_1") or not Jeu.pigment("vert") or not Jeu.fait("boutique"): return false
+		if not Jeu.fait("portrait_0") or not Jeu.pigment("vert") or not Jeu.fait("boutique"): return false
 		await his.dit([["mimosa", "Dis, Ocre. Mes brioches... Elles ont quel goût ?"], ["plume", "Elles sont délicieuses ! ...Enfin, je crois. Je suis en papier."],
 			["mimosa", "Justement. Moi non plus, je ne sais pas. Je les fais comme sur le dessin. Elles sont belles, et elles n'ont le goût de rien."],
 			["mimosa", "Personne n'ose me le dire. Mais je vois bien que Basile donne les siennes aux pigeons."],
@@ -253,7 +253,7 @@ static func croque(h) -> bool:                          # plus un seul point de 
 	Jeu.faire("brioche_mangee")
 	h.vie = mini(4, h.vie_pleine()); h.invincible = maxf(h.invincible, 2.5)
 	Jeu.son("eclat", 1.1); Jeu.son("vermillon", 0.8)
-	Formes.particules(h.monde.lieu, h.global_position + Vector3.UP, Color("ffd98a"), 34, 5.0, 0.13)
+	Formes.particules(h.niveau.lieu, h.global_position + Vector3.UP, Color("ffd98a"), 34, 5.0, 0.13)
 	Jeu.message.emit("La brioche de Mimosa ! Ocre se relève.", 3.2)
 	Jeu.compte_change.emit()
 	return true
@@ -595,3 +595,19 @@ static func sixieme_trouve(his) -> void:
 	Jeu.faire("sixieme")
 	Habitants.donner({"perles": 4}, his.monde)
 	his._fin()
+
+# ================================================================ qui a quelque chose à raconter ? (Histoire.parler passe d'abord par ici)
+static func parle(qui: String, his) -> bool:
+	match qui:
+		"mimosa": return await mimosa(his)
+		"olive", "safran": return await recette(qui, his)
+		"miel":
+			if await recette(qui, his): return true
+			return await sixieme(his)
+		"carmin": return await carmin(his)
+		"vermeil": return await vermeil(his)
+		"roi": return await roi(his)
+		"lilas": return await lilas(his)
+		"indigo": return await indigo(his)
+		"pistache": return await pistache(his)
+	return false

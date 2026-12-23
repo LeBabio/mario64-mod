@@ -38,7 +38,8 @@ GENRES = dict(
       "case enseigne encre rayon soufflet duel ronds_eau cloche_midi papillons coussin constellation pousse horloge manivelle chambre bosse portrait miroir fontaine_verte panorama guirlande")
 # arrivés après la première édition du manuel : leur numéro de sorte (J-...) vient après tous les autres, pour ne rien décaler
 NOUVEAUX = dict(H="outremer", N="oursin sepiole", S="dechiree grand_portrait", M="conque niveau_eau chaine bonde bouchon benitier huitre courant_eau")
-LETTRE = {g: l for d in (GENRES, NOUVEAUX) for l, s in d.items() for g in s.split()}
+PLUS = dict(H="pate mie copeau pique huitplis doute ombre_lilas cachette indigo_lac", M="colline ciel_fete")      # les histoires (scripts/recits.gd), arrivées encore après
+LETTRE = {g: l for d in (GENRES, NOUVEAUX, PLUS) for l, s in d.items() for g in s.split()}
 SANS = {"goutte", "lumiere", "arbre", "decor"}                 # trop nombreux : ils ont le code de leur sorte (J-..., F-...)
 
 
@@ -143,8 +144,8 @@ FIGURES = [
                        ("pinceau_or", "le pinceau de Garance"), ("pinceau_stylo", "le stylo en relief"), ("lanterne", "la lanterne")]),
     (400, "Outils des habitants", [("outil_" + n, t) for n, t in (("accordeon", "accordéon"), ("arrosoir", "arrosoir"), ("balai", "balai"), ("battoir", "battoir"), ("canne", "canne à pêche"), ("carte", "carte"), ("ciseaux", "ciseaux"), ("cle", "clé"), ("craie", "craie"), ("lettre", "lettre"),
                                                                     ("marteau", "marteau"), ("panier", "panier"), ("pelle", "pelle à pain"), ("perche", "perche"), ("plateau", "plateau"), ("plumeau", "plumeau"))]),
-    (500, "Étal de Mimosa", [("etal_" + n, t) for n, t in (("palette", "une vie de plus"), ("pot", "un pot plus grand"), ("brosse", "la brosse"), ("aimant", "l'aimant"), ("grelot", "le grelot"), ("beret", "un béret"), ("chapeau", "le chapeau de papier"), ("blouse", "une blouse"), ("perle", "une perle"))]),
-    (600, "Nature et petites choses", [("arbre_a", "arbre rond"), ("arbre_b", "arbre haut"), ("buisson", "buisson"), ("rocher", "rocher"), ("porte", "porte"), ("pot", "pot de peinture"), ("engrenage", "engrenage")] + [("conque", "la conque"), ("huitre", "l'huître"), ("benitier", "le grand bénitier"), ("rocher_b", "rocher à deux têtes"), ("rocher_c", "rocher plat, sans mousse"), ("buisson_b", "buisson à fleurs roses"), ("buisson_c", "buisson bas")]),
+    (500, "Étal de Mimosa", [("etal_" + n, t) for n, t in (("palette", "une vie de plus"), ("pot", "un pot plus grand"), ("brosse", "la brosse"), ("aimant", "l'aimant"), ("grelot", "le grelot"), ("beret", "un béret"), ("chapeau", "le chapeau de papier"), ("blouse", "une blouse"), ("perle", "une perle"))] + [("chapeau_chat", "les oreilles de chat"), ("chapeau_copeau", "le copeau enroulé"), ("chapeau_casquette", "la casquette du père d'Indigo")]),
+    (600, "Nature et petites choses", [("arbre_a", "arbre rond"), ("arbre_b", "arbre haut"), ("buisson", "buisson"), ("rocher", "rocher"), ("porte", "porte"), ("pot", "pot de peinture"), ("engrenage", "engrenage")] + [("conque", "la conque"), ("huitre", "l'huître"), ("benitier", "le grand bénitier"), ("rocher_b", "rocher à deux têtes"), ("rocher_c", "rocher plat, sans mousse"), ("buisson_b", "buisson à fleurs roses"), ("buisson_c", "buisson bas"), ("bateau", "le bateau d'Indigo")]),
 ]
 
 
@@ -160,7 +161,7 @@ SONS = [
                                                 ("murmure", "un mot caché"), ("carte", "ouvrir la carte"), ("vue", "un point de vue"), ("toile", "plonger dans un tableau"), ("rond", "un anneau du Reflet"), ("feuille", "rebondir sur un bourgeon"), ("pousse", "une plante pousse"),
                                                 ("feu", "un braséro s'allume"), ("papier", "le papier brûle"), ("remous", "les couleurs se mélangent"), ("source", "une source coule"), ("miroir", "un miroir, un lieu qui change"), ("vent", "le grand vent blanc")]),
     (500, "Les créatures et les gens", [("splotch", "une tache éclate"), ("gomme", "la gomme tombe à plat"), ("boing", "rebondir sur la gomme"), ("frotte", "la gomme efface"), ("taille", "le taille-crayon charge"), ("taille_vu", "le taille-crayon t'a vu"), ("coince", "il se coince"),
-                                        ("copeaux", "il éclate en copeaux"), ("toupie", "la punaise tourne"), ("mouton", "un mouton"), ("parle", "un habitant parle"), ("outremer", "Outremer chante"), ("outremer_dort", "Outremer dort"), ("outremer_a", "Outremer va éternuer"), ("atchoum", "Outremer éternue"), ("encre", "la sépiole lâche son encre")]),
+                                        ("copeaux", "il éclate en copeaux"), ("toupie", "la punaise tourne"), ("mouton", "un mouton"), ("parle", "un habitant parle"), ("outremer", "Outremer chante"), ("outremer_dort", "Outremer dort"), ("outremer_a", "Outremer va éternuer"), ("atchoum", "Outremer éternue"), ("encre", "la sépiole lâche son encre"), ("chien", "le Roi aboie"), ("miaou", "Pâté miaule"), ("ronron", "Pâté ronronne")]),
     (600, "Les objets et les machines", [("porte", "une porte"), ("trappe", "la trappe"), ("toc", "se cogner la tête"), ("engrenage", "un engrenage"), ("carillon", "le carillon du bourg"), ("cloche", "la cloche du Reflet"), ("tic", "une horloge"), ("manivelle", "une manivelle"),
                                          ("soufflet", "un soufflet de la forge"), ("ballon", "un ballon éclate"), ("fusee", "une fusée"), ("roue", "la roue des couleurs"), ("projecteur", "un projecteur"), ("levier", "un levier"), ("voile", "un voile glisse"),
                                          ("nuage", "un nuage arrive"), ("ping", "le grille-pain"), ("gresille", "se brûler"), ("chauffe", "une plaque chauffe"), ("bouilloire", "la bouilloire"), ("livre", "un livre sort"), ("pages", "la page qui claque"),

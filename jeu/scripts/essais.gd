@@ -3418,7 +3418,7 @@ func g_grandpays() -> void:
 	await monde.histoire.parler("sienne")
 	verifie("Sienne donne la carte", Jeu.geste("carte"))
 	monde.ui.menus.raccourci(_touche_carte()); await images(4)
-	verifie("la carte s'ouvre avec sa touche", monde.ui.menus.ouvert() and monde.ui.menus._onglet == 4)
+	verifie("la carte s'ouvre avec sa touche", monde.ui.menus.ouvert() and monde.ui.menus._onglet == 5)
 	monde.ui.menus.ferme(); await images(4)
 	var vs: Array = get_tree().get_nodes_in_group("vues")
 	verifie("six points de vue", vs.size() == 6, vs.size())

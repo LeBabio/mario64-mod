@@ -228,6 +228,8 @@ def fete(sol):
     W.bois(44, 24, 56, 21, raide=0.5)
     poser_phare(W, "rouge", 30, -39, 215)
     tour_phare(W, "rouge", 30, -39, 215)
+    ob("pique", -7.5, 46.6, angle=150, panneau=[1.7, -0.6], vent=[[x, H(x, z), z] for (x, z) in ((14, 30), (36, 32), (32, -14), (0, -12), (-28, 14), (-22, 34), (16, 22))])
+    ob("ciel_fete", 0, 0, y=0.0, si="bouquet")
     W.batir()
     W.terrain()
     W.ecrire(dict(titre="La Fête Foraine", arrivee=[0, H(0, 48) + 0.4, 48.5], rayon=170, rayon_eclat=26, musique="fete", roche="e8b890", fond=-9), (lambda x, z: np.hypot(x, z) < 56, 57, 16000))

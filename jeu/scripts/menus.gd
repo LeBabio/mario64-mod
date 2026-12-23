@@ -212,7 +212,7 @@ func onglets(noms: Array) -> void:
 	texte("LB  ‹ " if Jeu.manette else "Page haut  ‹ ", 17, Papeterie.pale(), l).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for i in noms.size():
 		var b: Button = ui._bouton(noms[i], func(): _onglet = i; _choix = 0; refait(), l)
-		b.custom_minimum_size = Vector2(130, 36)
+		b.custom_minimum_size = Vector2(130 if noms.size() < 8 else 116, 36)
 		b.add_theme_font_size_override("font_size", 19)
 		b.focus_mode = Control.FOCUS_NONE
 		Papeterie.onglet(b, i == _onglet, i)
@@ -403,15 +403,16 @@ func au_titre() -> void:
 # ------------------------------------------------------------------ le carnet
 func _carnet() -> void:
 	titre("Le carnet d'Ocre")
-	onglets(["Éclats", "Croquis", "Gestes", "Promesses", "Carte", "Perles", "Affaires"])
+	onglets(["Éclats", "Histoires", "Croquis", "Gestes", "Promesses", "Carte", "Perles", "Affaires"])
 	match _onglet:
 		0: _c_eclats()
-		1: _c_croquis()
-		2: _c_gestes()
-		3: _c_promesses()
-		4: _c_carte()
-		5: _c_perles()
-		6: etal(false)
+		1: _c_histoires()
+		2: _c_croquis()
+		3: _c_gestes()
+		4: _c_promesses()
+		5: _c_carte()
+		6: _c_perles()
+		7: etal(false)
 	bouton("Retour", retour, "", 300, 21)
 
 static var _noms := {}
@@ -515,6 +516,8 @@ func _objet_etal(k: String) -> Array:                  # [k, nom, prix, combien,
 		var p: Dictionary = Pinceaux.TOUS[k.get_slice(":", 1)]
 		x[1] = p["nom"]; x[4] = p["quoi"]
 	return x
+const INDICES := {"chapeau:papier": "Il faudra le plier soi-même. Huit plis.", "chapeau:chat": "Il y a une petite tache, dans un arbre du bourg...", "chapeau:copeau": "Un taille-crayon qui a honte, au Grand Pays...",
+	"chapeau:casquette": "Un pêcheur qui tiendrait enfin son poisson...", "blouse:arc": "Cinq lieux à repeindre tout entiers."}
 func etal(boutique: bool) -> void:
 	var porte: Dictionary = Jeu.partie["porte"]
 	if boutique:
@@ -639,7 +642,7 @@ func _montre_etal(k: String, boutique: bool) -> void:
 	var e := _etat_etal(k)
 	var x: Array = e["x"]
 	_fiche[0].text = "? ? ?" if e["cache"] else x[1]
-	_fiche[1].text = Pinceaux.TOUS[k.get_slice(":", 1)].get("indice", "") if e["cache"] and k.begins_with("pinceau:") else ("Il faudra le plier soi-même. Huit plis." if e["cache"] else x[4])
+	_fiche[1].text = Pinceaux.TOUS[k.get_slice(":", 1)].get("indice", "") if e["cache"] and k.begins_with("pinceau:") else (INDICES.get(k, "Il se mérite, celui-là.") if e["cache"] else x[4])
 	_fiche[2].text = ""
 	if e["cache"]: _fiche[2].text = "Celui-là ne s'achète pas."
 	elif not e["a"]:
@@ -655,6 +658,61 @@ func _montre_etal(k: String, boutique: bool) -> void:
 	elif k == "brosse": geste = "peint"
 	if _content: geste = "content"; _content = false
 	cabine.montre(porte, geste)
+
+# les histoires de chacun (scripts/recits.gd) : les noms à gauche, à droite celui qu'on lit
+var _figure: Cabine.Figurine
+var _lit := ""                                         # la dernière histoire lue
+func _c_histoires() -> void:
+	texte("Les histoires de chacun : %d finies sur %d.  Un point rouge : il y a du nouveau." % [Recits.finies(monde), Recits.TOUS.size()], 20)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 26)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	ui.menu_boutons.add_child(h)
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 5)
+	g.add_theme_constant_override("v_separation", 3)
+	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(g)
+	var d := VBoxContainer.new()
+	d.custom_minimum_size = Vector2(440, 470)
+	d.add_theme_constant_override("separation", 3)
+	h.add_child(d)
+	_figure = Cabine.Figurine.new()
+	_figure.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	d.add_child(_figure)
+	var nom := texte("", 25, ROUGE, d)
+	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var corps := texte("", 18, ENCRE, d)
+	corps.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	corps.custom_minimum_size.x = 440
+	corps.add_theme_constant_override("line_spacing", -2)
+	var neuves := Recits.neuves(monde)
+	var pilote: Button = null
+	for f in Recits.TOUS:
+		var vu := Recits.connue(f, monde)
+		_racine = g
+		var b := bouton("? ? ?" if not vu else Recits.nom(f), func(): pass, "", 168, 16)
+		_racine = ui.menu_boutons
+		b.custom_minimum_size.y = 30
+		b.clip_text = true
+		b.set_meta("recit", f["k"])
+		if not vu: b.modulate = Color(1, 1, 1, 0.5)
+		if neuves.has(f):
+			var p := texte("•", 30, Color("e2492f"), b)
+			p.position = Vector2(3, -13)
+			b.set_meta("point", p)
+		b.focus_entered.connect(func():
+			_lit = f["k"]
+			_figure.montre(Recits.corps(f), vu, f["k"] == "roi")
+			nom.text = Recits.nom(f) if vu else "? ? ?"
+			var l := Recits.lignes(f, monde)
+			corps.text = "\n".join(l) + ("\n...  la suite reste à vivre." if l.size() < Recits.total(f) else "") if vu else "Quelqu'un que tu n'as pas encore rencontré."
+			if vu: Recits.lue(f, monde)
+			if b.has_meta("point") and is_instance_valid(b.get_meta("point")): b.get_meta("point").queue_free(); b.remove_meta("point"))
+		if f["k"] == _lit: pilote = b
+	if pilote: _choix = _boutons.find(pilote)
+	elif not neuves.is_empty() and _choix == 0: _choix = Recits.TOUS.find(neuves[0])
 
 func _c_croquis() -> void:
 	texte("Les croquis perdus de Garance : %d sur %d.  Tous les quatre, les pots grandissent." % [ObjetsB.croquis_trouves(), ObjetsB.CROQUIS.size()], 21)
@@ -903,12 +961,12 @@ func raccourci(e: InputEvent) -> bool:                # F1 : le carnet ; F2 : l'
 		if ouvert(): ferme()
 		elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible: _pile = []; _onglet = 0; _va(_carnet)
 		return true
-	if e.is_action_pressed("carte") and not ui._titre_ouvert and (not ouvert() or _page == Callable(self, "_carnet") and _onglet == 4):
+	if e.is_action_pressed("carte") and not ui._titre_ouvert and (not ouvert() or _page == Callable(self, "_carnet") and _onglet == 5):
 		if ouvert():
 			if e is InputEventJoypadButton: return false         # (dans le carnet, la croix sert à choisir)
 			ferme()
 		elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible and (Jeu.geste("carte") or Jeu.essais):
-			_pile = []; _onglet = 4; _lieu_carte = ""; Jeu.son("carte", 1.1, 0.7); _va(_carnet)
+			_pile = []; _onglet = 5; _lieu_carte = ""; Jeu.son("carte", 1.1, 0.7); _va(_carnet)
 		return true
 	if not (e is InputEventKey and e.pressed) or ui._titre_ouvert: return false
 	match e.physical_keycode:

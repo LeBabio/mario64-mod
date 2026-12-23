@@ -813,7 +813,7 @@ def bourg(peindre):
     face = lambda x, z, x2=0.0, z2=0.0: round(math.degrees(math.atan2(x2 - x, z2 - z)), 1)
     for (qui, x, z, a) in (("mimosa", 26.6, 5.2, None), ("safran", 2.6, -18.6, 0), ("indigo", -16.6, 21.2, 290), ("pistache", -23.2, -18.6, None), ("carmin", 25.6, -23.6, None), ("lilas", 5.2, 19.6, 200), ("miel", -5.6, 12.6, 150),
                         ("basile", 2.6, 33.0, 180), ("ambre", -8.4, -8.4, 225), ("azur", -15.0, 16.4, 290), ("olive", -3.4, -11.6, 0), ("cerise", 8.2, 4.4, None), ("prune", -7.6, 7.2, 135)):
-        ob("pantin", x, z, angle=face(x, z) if a is None else a, qui=qui, **{"pistache": dict(sauf="pigment:vert"), "carmin": dict(sauf="bourg_sauve")}.get(qui, {}))      # (réveillés, ils partent travailler)
+        ob("pantin", x, z, angle=face(x, z) if a is None else a, qui=qui, **{"pistache": dict(sauf="pigment:vert"), "carmin": dict(sauf="bourg_sauve"), "indigo": dict(sauf="indigo_part")}.get(qui, {}))      # (réveillés, ils partent travailler)
         sans.append((x, z, 0.8))
     # ce qu'ils ont perdu (voir scripts/habitants.gd)
     ob("moineaux", 0.0, -13.6, nb=5)
@@ -951,7 +951,13 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     ob("eclat", 12.0, -5.0, 1.4, id=8, nom="Suis-moi si tu peux", condition="fusain1")      # (en haut du parcours de Fusain ; ici, si on l'a laissé là-haut)
     ob("grand_portrait", 10.4, -16.4, angle=318)                               # devant la Galerie, sur l'herbe : il se peint au fil des éclats
     ob("fusain", 12.0, -5.0, y=0.0, angle=200, si="porte_nord", sauf="fusain1")
-    ob("fusain_ami", 14.0, -5.8, y=0.0, angle=230, si="fusain3")
+    ob("fusain_ami", 14.0, -5.8, y=0.0, angle=230, si="fusain3", sauf="sixieme_vu&!sixieme")      # (parti se cacher : objets_recits.gd, Cachette)
+    # les histoires de chacun (scripts/recits.gd)
+    H = lambda x, z: round(float(hauteur(x, z)), 3)
+    ob("pate", -13.0, 27.0, 3.3, place=[-11.6, H(-11.6, 24.4), 24.4], tour=[[x, H(x, z), z] for (x, z) in ((-11.6, 24.4), (-6.5, 21.0), (-2.6, 27.6), (-6.0, 34.5), (-12.6, 31.4))])
+    ob("ombre_lilas", 9.0, -1.0, si="ombre_lilas_vue", pts=[[x, 0.0, z] for (x, z) in ((9, -1), (6.6, 4.6), (2, 8.6), (-4.2, 7.6), (-8.6, 3.4), (-9, -3), (-6.4, -7.6), (-0.6, -11), (5.4, -8))])
+    ob("cachette", PUITS[0] - 0.4, PUITS[1] + 2.7, angle=20, si="sixieme_vu", sauf="sixieme",
+       traces=[[x, H(x, z), z, a] for (x, z, a) in ((-2.4, 22.0, -50), (-3.6, 23.4, -35), (-4.4, 25.0, -15), (-4.7, 26.8, 5), (-5.0, 28.4, -25), (-6.0, 29.7, -55), (-7.2, 30.4, -75), (-8.2, 30.7, -95))])
     ob("perle", x, z, y=h + 7.3)                                              # sur un toit de la place
     ob("perle", 0, 0, y=5.5)                                                  # au sommet de la fontaine
     ob("perle", -26.0, 23.2, y=1.2)                                           # au bout du ponton

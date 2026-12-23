@@ -430,6 +430,7 @@ def reve():
     for (x, y, z) in ((-46.0, 3.0, 29.0), (T[0] + 7.4, T[1], T[2] + 3.2), (T[0] - 7.0, T[1], T[2] - 3.0), (U[0] + 6.0, U[1], U[2] + 3.0), (F[0] + 6, F[1], F[2] + 1), (10.0, 0.0, 36.0)):
         ob("tache", x, z, y=y + 0.2)
     ob("gomme", T[0] - 5.5, T[2] + 5.6, y=T[1] + 0.8)
+    ob("doute", -42.6, 36.6, y=3.0, angle=150, si="cauchemar")
     W.batir()
     W.ecrire(dict(titre="Le Rêve", arrivee=[X, MATELAS + 0.35, Z - 1.0], rayon=320, rayon_eclat=26, musique="reve", ambiance="reve", fond=-22, pesanteur=0.6,
                   vues=dict(arrivee=[[30.0, 34.0, 52.0], [2.0, 34.0, -40.0], [6.5, 9.5, 58.5], [0.0, 9.0, 20.0]],

@@ -668,6 +668,8 @@ def grandpays(sol):
     for a in (180, 210, 270, 300):
         x, z = au_pied(a, 24.4)
         ob("goutte", x, z, y=ym + 9.6)
+    ob("mie", -14.6, 46.4, angle=60, page=[-20.0, H(-20, 50), 50.0], page_angle=0)               # la page effacée, au bord du chemin (scripts/objets_recits.gd)
+    ob("copeau", 55.4, 41.2, angle=30, crayon=[52.0, H(52, 42) - 0.15, 42.0])
     W.rond(-88.5, -50, 5.0, 8)
     W.rond(LAC[0], LAC[1], 5.5, 7, y=-3.2)
     W.rond(*BUTTE, 3.4, 6)

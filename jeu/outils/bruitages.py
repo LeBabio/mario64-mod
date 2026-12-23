@@ -18,6 +18,9 @@ SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets"
 JEU = ", for a cozy hand-painted 3D cartoon adventure game, clean, dry, no music, no voice"
 # nom : (phrase, durée en secondes, variantes, volume visé en dB, fidélité à la phrase)
 SONS = {
+    "chien": ("small cute cartoon puppy barking happily twice, high pitched, friendly", 0.9, 2, -17, 0.6),
+    "miaou": ("tiny shy kitten meowing once, very cute and small", 0.8, 2, -18, 0.6),
+    "ronron": ("small cat purring softly, happy and warm", 2.2, 1, -20, 0.6),
     "grelot": ("tiny silver jingle bell tinkling twice, very soft and far", 0.8, 1, -26, 0.6),
     "source": ("small spring of water starting to flow out of a stone fountain, happy gurgle then a steady trickle", 2.2, 1, -18, 0.6),
     "remous": ("paint swirling faster and faster in a big stone basin, liquid whirlpool rising, magical shimmer at the end", 3.6, 1, -16, 0.5),

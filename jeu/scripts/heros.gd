@@ -1090,7 +1090,7 @@ func _blesse(dt: float) -> void:
 	vh = vh.move_toward(Vector3.ZERO, 5.5 * dt)
 	_avance(vh + Vector3(0, vy, 0))
 	if t > 0.25 and is_on_floor() or t > 1.5:
-		if vie <= 0: niveau.recommencer()
+		if vie <= 0 and not Recits.croque(self): niveau.recommencer()
 		v = 0.0; t_sol = 9.0; vy = 0.0; figure = "tombe"
 		_va(E.SOL if is_on_floor() else E.AIR)
 
@@ -1101,7 +1101,7 @@ func _tombe_dans_le_vide() -> void:
 	if Jeu.niveau() > 0: vie = maxi(0, vie - 1)
 	Jeu.compte_change.emit()
 	Jeu.son("mal", 0.8)
-	if vie <= 0:
+	if vie <= 0 and not Recits.croque(self):
 		niveau.recommencer()
 		return
 	placer(_sur + Vector3.UP * 0.6, cap)

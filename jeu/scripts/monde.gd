@@ -139,7 +139,9 @@ static func matiere_unie(c: Color, vent := 0.0) -> ShaderMaterial:
 func vrai(c: String) -> bool:                       # une condition écrite dans un fichier de niveau : « a&b », ou « a|b&c » (a, ou bien b et c)
 	if "|" in c: return Array(c.split("|")).any(vrai)
 	for x in c.split("&"):
-		if x.begins_with("pigment:"):
+		if x.begins_with("!"):                           # « !x » : pas encore x
+			if vrai(x.substr(1)): return false
+		elif x.begins_with("pigment:"):
 			if not (Jeu.fait("nuit") and Jeu.pigment(x.substr(8))): return false
 		elif x.begins_with("eclat:"):                    # un éclat précis : « eclat:jardin:3 »
 			if not Jeu.a("eclats", x.get_slice(":", 1), int(x.get_slice(":", 2))): return false
@@ -279,6 +281,7 @@ func charger(n: String, par := "") -> void:
 	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else "bourg"
 	Jeu.sauver()
 	Jeu.compte_change.emit()
+	ObjetsH.chien(self)
 
 func _cadre() -> Rect2:                               # le lieu vu du ciel, en carré
 	var b := AABB()
@@ -794,11 +797,14 @@ func rendu() -> void:                                 # après un éclat ou un c
 		heros.modele.habille()
 		ui.nouveau("Une tenue pour les affaires d'Ocre", "La blouse arc-en-ciel", "Pour l'enlever : le carnet, page Affaires", "Cinq lieux ont retrouvé toutes leurs couleurs. Il en restait un peu pour toi.")
 
+var _guette := 2.0
 func _physics_process(dt: float) -> void:
 	var but := 0.0 if vif else Jeu.pale(nom)
 	if pale != but:
 		pale = but if Jeu.vite else move_toward(pale, but, dt * 0.12)
 		Jeu._g("pale", pale)
+	_guette -= dt
+	if _guette <= 0.0: _guette = 2.0; Recits.guette(self)
 	# personne devant soi : on demande conseil à Plume
 	if heros.controle and not occupe and not histoire.scene and heros.etat == Heros.E.SOL and not ui.invite_active() and Input.is_action_just_pressed("parler"):
 		histoire.conseil()

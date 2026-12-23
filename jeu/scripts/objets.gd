@@ -47,6 +47,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = Eclairage.creer(o, monde)
 	if x == null: x = Finale.creer(o, monde)
 	if x == null: x = ObjetsR.creer(o, monde)
+	if x == null: x = ObjetsH.creer(o, monde)
 	if x == null: x = ObjetsU.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
@@ -514,6 +515,7 @@ class Gomme extends CharacterBody3D:
 		var d := h.global_position - global_position
 		var plat := Vector3(d.x, 0, d.z)
 		if plat.length() > 60.0: return
+		if plat.length() < 9.0 and not Jeu.fait("vu_gomme"): Jeu.faire("vu_gomme")
 		var vers := atan2(plat.x, plat.z)
 		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.occupe and not monde.histoire.scene
 		var vit := 0.0

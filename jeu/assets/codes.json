@@ -584,6 +584,18 @@
 "F-509",
 "une perle"
 ],
+"chapeau_chat":[
+"F-510",
+"les oreilles de chat"
+],
+"chapeau_copeau":[
+"F-511",
+"le copeau enroulé"
+],
+"chapeau_casquette":[
+"F-512",
+"la casquette du père d'Indigo"
+],
 "arbre_a":[
 "F-601",
 "arbre rond"
@@ -639,6 +651,10 @@
 "buisson_c":[
 "F-614",
 "buisson bas"
+],
+"bateau":[
+"F-615",
+"le bateau d'Indigo"
 ]
 },
 "sortes":{
@@ -1268,6 +1284,9 @@
 "outremer_a":"SON-514",
 "atchoum":"SON-515",
 "encre":"SON-516",
+"chien":"SON-517",
+"miaou":"SON-518",
+"ronron":"SON-519",
 "porte":"SON-601",
 "trappe":"SON-602",
 "toc":"SON-603",

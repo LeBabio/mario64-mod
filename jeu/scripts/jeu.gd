@@ -6,7 +6,7 @@ signal compte_change
 
 const REGLAGES := "user://reglages.json"
 var partie_n := 1                  # la partie ouverte (il y en a trois)
-const VIDE := {"niveau": 1, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "version": 2}
+const VIDE := {"niveau": 1, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "version": 2, "recits": {}}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]              # les couleurs du monde (une valeur chacune dans les shaders)
 const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la palette : trois primaires, et entre deux, leur mélange
 const RECETTES := {"vert": ["jaune", "bleu"], "violet": ["bleu", "rouge"], "orange": ["rouge", "jaune"]}
@@ -39,7 +39,7 @@ const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
 const REPLI := {"eau_monte": "plouf", "eau_descend": "plouf", "conque": "miroir", "conque_felee": "miroir", "coquille": "pilon", "chaine": "porte", "encre": "splotch", "outremer": "miroir", "outremer_dort": "vent", "outremer_a": "elan", "atchoum": "plouf", "souffle": "elan", "bonde": "porte", "toc": "pilon", "traverse": "plouf", "rond": "miroir", "verre": "goutte", "vitrail": "miroir", "lampe": "miroir", "phare": "projecteur", "cloche": "miroir", "manivelle": "porte", "taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
-	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "depliage": "livre", "grande_page": "pages", "gratte": "copeaux", "toupie": "boing", "grelot": "tic", "source": "plouf", "remous": "nage", "roue": "engrenage", "voile": "feuille"}
+	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "depliage": "livre", "grande_page": "pages", "gratte": "copeaux", "toupie": "boing", "grelot": "tic", "source": "plouf", "remous": "nage", "roue": "engrenage", "voile": "feuille", "chien": "parle", "miaou": "parle", "ronron": "tic"}
 var _onde: Tween
 
 func _ready() -> void:

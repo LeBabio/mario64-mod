@@ -88,3 +88,60 @@ class Mannequin extends Node3D:
 		cap = lerp_angle(cap, -0.55 if peint else 0.35 * sin(_age * 0.7), 1.0 - exp(-4.0 * dt))
 		modele.rotation.y = cap
 		modele.anime(self, dt)
+
+# une figurine sur son socle : celui dont on lit l'histoire, dans le carnet
+class Figurine extends SubViewportContainer:
+	var _vue := SubViewport.new()
+	var _socle := Node3D.new()
+	var corps: Corps
+	var _age := 0.0
+	var _saute := 0.0
+	func _init(taille := Vector2i(230, 250)) -> void:
+		stretch = true
+		custom_minimum_size = taille
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		_vue.own_world_3d = true
+		_vue.transparent_bg = true
+		_vue.msaa_3d = Viewport.MSAA_4X
+		_vue.size = taille
+		add_child(_vue)
+		var o := Camera3D.new()
+		o.fov = 30.0
+		o.position = Vector3(0.0, 1.15, 3.7)
+		o.basis = Basis.looking_at(Vector3(0, 0.60, 0) - o.position)
+		_vue.add_child(o)
+		var l := DirectionalLight3D.new()
+		l.rotation = Vector3(-0.85, -0.55, 0)
+		l.light_color = Color(1, 0.96, 0.88); l.light_energy = 0.60
+		_vue.add_child(l)
+		var we := WorldEnvironment.new()
+		we.environment = Environment.new()
+		we.environment.background_mode = Environment.BG_CLEAR_COLOR
+		we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		we.environment.ambient_light_color = Color(0.86, 0.88, 1.0); we.environment.ambient_light_energy = 0.62
+		_vue.add_child(we)
+		_vue.add_child(_socle)
+		var c := CylinderMesh.new()
+		c.top_radius = 0.72; c.bottom_radius = 0.76; c.height = 0.10; c.radial_segments = 40
+		var m: ShaderMaterial = Formes.matiere(Color("f0d6a8")).duplicate()
+		m.set_shader_parameter("vivant", 1.0)
+		Formes.pose(_socle, c, m, Vector3(0, -0.05, 0))
+	func montre(modele: String, connu: bool, couronne := false) -> void:
+		if corps: corps.queue_free()
+		corps = Corps.new(modele, true)
+		_socle.add_child(corps)
+		if couronne: ObjetsH.couronne(corps)
+		var b := AABB()                                   # à la taille du socle, qu'il soit moineau ou baleine
+		for x in corps.find_children("*", "MeshInstance3D", true, false): b = x.get_aabb() if b.size == Vector3.ZERO else b.merge(x.get_aabb())
+		var e := minf(1.28 / maxf(0.2, b.end.y - minf(0.0, b.position.y)), 1.25 / maxf(0.2, b.size.x))
+		corps.scale = Vector3.ONE * e
+		corps.position.y = -b.position.y * e if b.position.y < -0.05 or b.position.y > 0.1 else 0.0
+		corps.regle("vivant", 1.0)
+		modulate = Color.WHITE if connu else Color(0.10, 0.06, 0.14, 0.35)
+		_saute = 1.0 if connu else 0.0
+	func _process(dt: float) -> void:
+		_age += dt
+		_saute = maxf(0.0, _saute - dt * 2.4)
+		_socle.rotation.y = 0.40 * sin(_age * 0.7)
+		if corps: corps.vit(dt); _socle.position.y = 0.16 * absf(sin(_saute * PI))

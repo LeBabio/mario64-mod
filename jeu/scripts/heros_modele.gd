@@ -76,7 +76,7 @@ func habille(porte = null) -> void:                    # porte : ce qu'il a sur 
 	if rival: return
 	var p: Dictionary = Jeu.partie["porte"] if porte == null else porte
 	prend(p.get("pinceau", ""))
-	_chapeau(p.get("chapeau", "") == "papier")
+	_chapeau(p.get("chapeau", ""))
 	var de := PackedVector3Array(); var en := PackedVector3Array()
 	for k in TENUES:
 		var c: String = p.get(k, "")
@@ -122,15 +122,23 @@ func prend(n: String) -> void:                         # un autre pinceau de la 
 	pinceau.transform = tr
 	pinceau.visible = vu
 
-# le chapeau de papier (huit cocottes attrapées dans le Livre animé) : il remplace le béret
+# un chapeau remplace le béret : celui de papier (huit cocottes attrapées dans le Livre animé) est plié ici, les autres sont sculptés
 var chapeau: BoneAttachment3D
-func _chapeau(oui: bool) -> void:
-	os["beret"].sk.set_bone_pose_scale(os["beret"].i, Vector3.ONE * (0.01 if oui else 1.0))
-	if chapeau == null:
-		if not oui: return
+var _couvre := ""
+func _chapeau(n: String) -> void:
+	os["beret"].sk.set_bone_pose_scale(os["beret"].i, Vector3.ONE * (0.01 if n != "" else 1.0))
+	if n != "" and n != _couvre:
+		if chapeau: chapeau.queue_free()
+		_couvre = n
 		chapeau = BoneAttachment3D.new()
 		chapeau.bone_idx = os["tete"].i
 		peau.sk.add_child(chapeau)
+		if n != "papier":
+			var c := Corps.new("chapeau_" + n, true)
+			c.position = -peau.sk.get_bone_global_rest(os["tete"].i).origin
+			chapeau.add_child(c)
+			chapeau.visible = true
+			return
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var haut := Vector3(0.03, 0.52, 0)
@@ -141,10 +149,10 @@ func _chapeau(oui: bool) -> void:
 			var a2 := a * 1.14 + Vector3.UP * (0.15 - 0.05 * absf(cos(TAU * i / 12))); var b2 := b * 1.14 + Vector3.UP * (0.15 - 0.05 * absf(cos(TAU * (i + 1) / 12)))
 			for q in [[a, b, haut], [a, a2, b2], [a, b2, b]]:
 				for k in [q, [q[0], q[2], q[1]]]:
-					var n: Vector3 = (k[2] - k[0]).cross(k[1] - k[0]).normalized()
-					for v in k: st.set_normal(n); st.add_vertex(v + n * 0.006)
+					var no: Vector3 = (k[2] - k[0]).cross(k[1] - k[0]).normalized()
+					for v in k: st.set_normal(no); st.add_vertex(v + no * 0.006)
 		Formes.pose(chapeau, st.commit(), Formes.matiere(Color("f6eeda")), Vector3(0, 0.36, -0.02), Vector3.ONE, Vector3(-0.10, 0, 0.06))
-	chapeau.visible = oui
+	if chapeau: chapeau.visible = n != ""
 
 func _mine(h) -> void:
 	var s := 0.7; var b := 0.0; var hu := 0.0; var r := _regard

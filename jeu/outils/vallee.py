@@ -287,6 +287,7 @@ def vallee(sol):
         W.sans.append((x, z, 0.6))
     W.bois(96, 36, 76, 5)
     poser_phare(W, "bleu", -62, 32, 90)
+    ob("indigo_lac", -24.9, 24.9, angle=135, si="indigo_part", bateau=[-21.4, 21.4, 135])      # Indigo a amené son bateau (scripts/objets_recits.gd)
     y0 = W.H(0, 76)
     W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(puits=[-11.0, -3.6, 16.0, 205], reflet=[0.0, 0.9, 40.0, 180])),
              (lambda x, z: np.hypot(x, z) < 80, 80, 26000))
