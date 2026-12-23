@@ -2000,7 +2000,7 @@ func demo(partie: String) -> void:
 			for q in [Vector3(-6, 0, 8.0), Vector3(0, 0, 10.2), Vector3(6.5, 0, 7.8), Vector3(10, 0, 1.5), Vector3(8, 0, -6), Vector3(1, 0, -10)]: await cours(q, 120, 1.2)
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
-		"c1", "c2", "c3", "c4", "c5", "c6": await call("demo_" + partie)
+		"c1", "c2", "c3", "c4", "c5", "c6", "l1", "l2", "l3", "l4", "l5": await call("demo_" + partie)
 		"vert": await demo_vert()
 		"rouge": await demo_rouge()
 		"reve1", "reve2", "reve3": await demo_reve(partie)
