@@ -41,6 +41,9 @@ const SECHES := {
 	"coulisses": [[Vector3(-14, 0, 28.6), "vert", "perles", 2], [Vector3(25.5, 0, -5), "violet", "souffle", 2, 9.0]],
 	"grandpays": [[Vector3(23.5, 1.1, 60.1), "orange", "souffle", 3, 14.0], [Vector3(-21.7, 4.8, -44.6), "violet", "perles", 2], [Vector3(5, 1.4, -56), "vert", "perles", 2]],
 }
+# HUITRES : une grosse huître par lac. Elle ne s'ouvre qu'au grand souffle d'Outremer (l'objet : ObjetsU.GrosseHuitre), et garde trois perles.
+const HUITRES := {"jardin": Vector3(-22.3, -6.17, 22.3), "bourg": Vector3(-29, -4.2, 21.6), "vallee": Vector3(12, -5.6, 15), "mine": Vector3(-46.5, -6.4, 12.2), "grandpays": Vector3(50, -4.6, 9.5)}
+static func huitres() -> int: return HUITRES.keys().filter(func(n): return Jeu.fait("huitre_" + n)).size()
 const PAR_LIEU := 2                                       # les perles offertes quand un lieu n'a plus de coin oublié
 
 static func coins_faits(n: String) -> int: return Jeu.partie["coins"].get(n, []).size()

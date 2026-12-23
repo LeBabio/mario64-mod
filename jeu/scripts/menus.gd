@@ -450,7 +450,7 @@ func _c_perles() -> void:                             # ce qui reste à trouver,
 		if Jeu.fait("ici_" + q[0]): _ligne_perles(g, q[1], l, true, q[0])
 	if Jeu.fait("ici_bourg"): _ligne_perles(g, "Dans les maisons du bourg", maisons.keys().map(func(k): return [k, maisons[k]]), Jeu.fait("ici_bourg"))
 	var coins := Oublis.coins_en_tout()
-	texte("Au bout de la ligne : les coins oubliés, à colorier avec la couleur juste. %d sur %d dans le monde.%s" % (coins + ["  Gouttes sèches ouvertes : %d sur %d." % Oublis.seches_en_tout() if Jeu.fait("don_couteau") else ""]) if Jeu.a_couleur("violet") else "Une perle grise : il te manque encore sa couleur. Et il y en a d'autres, là où tu n'es pas encore allé.", 18, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texte("Au bout de la ligne : les coins oubliés, à colorier avec la couleur juste. %d sur %d dans le monde.%s" % (coins + [("  Gouttes sèches ouvertes : %d sur %d." % Oublis.seches_en_tout() if Jeu.fait("don_couteau") else "") + ("  Grosses huîtres : %d sur %d." % [Oublis.huitres(), Oublis.HUITRES.size()] if Jeu.fait("don_souffle") else "")]) if Jeu.a_couleur("violet") else "Une perle grise : il te manque encore sa couleur. Et il y en a d'autres, là où tu n'es pas encore allé.", 18, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 func _ligne_perles(g: Control, nom: String, l: Array, vu: bool, cle := "") -> void:
 	var b := HBoxContainer.new()
 	b.custom_minimum_size = Vector2(500, 32)

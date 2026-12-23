@@ -249,9 +249,10 @@ class Perso:
         v, n, t = mailler(f, pas, faces, z)
         self.brut(nom, couleur, v, n, t, os_, flou, matiere, trait)
 
-    def brut(self, nom, couleur, v, n, t, os_, flou=0.035, matiere="uni", trait=1.0, uv=None):
+    def brut(self, nom, couleur, v, n, t, os_, flou=0.035, matiere="uni", trait=1.0, uv=None, fonce=None):
+        # fonce : (couleur, part de cette couleur à chaque point) pour un dégradé
         i, w = poids(v, self.os, self.noms, os_, flou)
-        self.pieces.append(dict(nom=nom, couleur=couleur, matiere=matiere, trait=trait, v=v, n=n, t=t, i=i, w=w,
+        self.pieces.append(dict(nom=nom, couleur=couleur, matiere=matiere, trait=trait, v=v, n=n, t=t, i=i, w=w, fonce=fonce,
                                 uv=np.zeros((len(v), 2)) if uv is None else uv))
 
     def ecrire(self):
@@ -268,6 +269,10 @@ class Perso:
             gr = [p for p in self.pieces if p["matiere"] == mat]
             dec = np.cumsum([0] + [len(p["v"]) for p in gr])
             col = [np.tile([int(p["couleur"][k:k + 2], 16) for k in (0, 2, 4)] + [int(255 * min(1, p["trait"]))], (len(p["v"]), 1)) for p in gr]
+            for c, p in zip(col, gr):
+                if p.get("fonce"):
+                    f, k = p["fonce"]
+                    c[:, :3] = c[:, :3] * (1 - k[:, None]) + np.array([int(f[q:q + 2], 16) for q in (0, 2, 4)]) * k[:, None]
             C = lambda k: np.concatenate([p[k] for p in gr])
             pieces.append(dict(matiere=mat, v=ajoute(C("v"), "<f4"), n=ajoute(C("n"), "<f4"), uv=ajoute(C("uv"), "<f4"), col=ajoute(np.concatenate(col), "u1"),
                                os=ajoute(C("i"), "<i4"), poids=ajoute(C("w"), "<f4"), t=ajoute(np.concatenate([p["t"] + dec[k] for k, p in enumerate(gr)]), "<i4")))

@@ -51,14 +51,19 @@ func _ready() -> void:
 	if _sons["m_reflet"].is_empty(): _sons["m_reflet"] = _sons["m_vallee"]
 	if _sons["m_puits"].is_empty(): _sons["m_puits"] = _sons["m_reflet"]
 	if _sons["m_sepia"].is_empty(): _sons["m_sepia"] = _sons["m_livre"]
+	_bus_du_monde()
 	for i in 12:
 		var v := AudioStreamPlayer.new()
 		add_child(v)
 		_voix.append(v)
 	_musique = AudioStreamPlayer.new()
+	_musique.bus = MONDE
 	add_child(_musique)
 	_fond = AudioStreamPlayer.new()
+	_fond.bus = MONDE
 	add_child(_fond)
+	_sous = AudioStreamPlayer.new()
+	add_child(_sous)
 
 # --- commandes : positions physiques des touches (WASD d'un clavier anglais = ZQSD d'un clavier français)
 func _commandes() -> void:
@@ -217,10 +222,34 @@ func son(nom: String, hauteur := 1.0, volume := 1.0) -> void:
 	for v in _voix:
 		if not v.playing:
 			v.stream = _sons[nom].pick_random()
+			v.bus = &"Master" if nom in HORS_DU_MONDE else MONDE
 			v.pitch_scale = hauteur
 			v.volume_db = linear_to_db(maxf(0.001, volume * reglages["sons"]))
 			v.play()
 			return
+
+# sous l'eau : tout ce qui vient du monde est étouffé (les menus et les voix restent clairs)
+const MONDE := &"Monde"
+const HORS_DU_MONDE := ["menu", "parle", "souffle", "conque", "conque_felee", "goutte", "eclat", "pigment"]
+var _filtre: AudioEffectLowPassFilter
+var _sous: AudioStreamPlayer
+func _bus_du_monde() -> void:
+	AudioServer.add_bus()
+	var i := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(i, MONDE)
+	_filtre = AudioEffectLowPassFilter.new()
+	_filtre.cutoff_hz = 20000.0
+	AudioServer.add_bus_effect(i, _filtre)
+	AudioServer.set_bus_effect_enabled(i, 0, false)
+func etouffe(k: float) -> void:
+	if _filtre == null: return
+	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index(MONDE), 0, k > 0.0)
+	_filtre.cutoff_hz = 20000.0 * pow(SousEau.COUPE / 20000.0, k)
+	_sous.volume_db = linear_to_db(maxf(0.001, 0.8 * k * reglages["sons"]))
+	if k > 0.0 and not _sous.playing and not _sons["a_sous"].is_empty():
+		_sous.stream = _boucle(_sons["a_sous"][0])
+		_sous.play()
+	elif k <= 0.0 and _sous.playing: _sous.stop()
 
 func musique(nom: String) -> void:
 	_musique.stream = _boucle(_sons["m_" + nom][0])

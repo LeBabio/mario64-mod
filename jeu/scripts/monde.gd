@@ -22,6 +22,7 @@ var reflet: Reflet                   # le lac aux deux mondes : ce qui est du ma
 var lumiere: Eclairage               # à la fin du jeu : la lanterne et ses verres (dans les lieux où il y a des vitraux)
 var finale: Finale
 var env: Environment
+var sous: SousEau                          # ce qu'on voit et entend sous l'eau
 var mat_ciel: ShaderMaterial
 var facades := {}                   # les maisons qu'on peut repeindre : numéro -> matières
 var papier := []                    # les eaux qui ne sont que du papier (sans le bleu)
@@ -104,6 +105,8 @@ func _ready() -> void:
 	trace = Trace.new()
 	trace.monde = self
 	add_child(trace)
+	sous = SousEau.new(self)
+	add_child(sous)
 	charger(Jeu.partie["lieu"] if not Jeu.essais else "jardin")
 	if Jeu.essais:
 		var t: Node = load("res://scripts/essais.gd").new()
@@ -150,6 +153,7 @@ func trouve(g: String) -> Node3D:
 	return null
 
 func charger(n: String, par := "") -> void:
+	sous.change_de_lieu()
 	if lieu:
 		remove_child(lieu)
 		lieu.queue_free()
@@ -241,6 +245,10 @@ func charger(n: String, par := "") -> void:
 		if Jeu.fait("nuit") and not Jeu.partie["coins"].get(n, []).has(k): _oubli(ObjetsO.Coin.new(self, k, Oublis.COINS[n][k]), "A", k)
 	for k in Oublis.SECHES.get(n, []).size():
 		if Jeu.fait("nuit"): _oubli(ObjetsO.Seche.new(self, k, Oublis.SECHES[n][k]), "G", k)
+	if Oublis.HUITRES.has(n) and Jeu.fait("nuit"):
+		var hu := ObjetsU.creer({"genre": "grosse_huitre"}, self)
+		hu.position = Oublis.HUITRES[n]
+		_oubli(hu, "Q", 0)
 	Eclairage.lointains(self)
 	var ca: Array = infos.get("carte", [])
 	trace.ouvrir(n, Rect2(ca[0], ca[1], ca[2] - ca[0], ca[3] - ca[1]) if ca.size() == 4 else _cadre())

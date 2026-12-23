@@ -20,15 +20,15 @@ func portee() -> float: return 600.0 if monde.cam.jumelles else PORTEE
 
 func _cherche() -> void:
 	_liste = []
-	for g in ["eclats", "croquis", "trouvailles", "caches", "perles", "dons", "pinceaux_perdus", "coins", "seches"]:
+	for g in ["eclats", "croquis", "trouvailles", "caches", "perles", "dons", "pinceaux_perdus", "coins", "seches", "grosses_huitres"]:
 		for x in get_tree().get_nodes_in_group(g):
 			if not x.is_inside_tree() or not monde.lieu.is_ancestor_of(x) or not x.visible: continue
 			if g == "eclats" and Jeu.a("eclats", monde.nom, x.id): continue
-			if g == "coins" and (not x.actif or x.fini) or g == "seches" and x._ouverte: continue
+			if g == "coins" and (not x.actif or x.fini) or g in ["seches", "grosses_huitres"] and x._ouverte: continue
 			_liste.append([x, g])
 
 static func couleur(g: String) -> Color:
-	return {"eclats": Color("ffd84a"), "croquis": Color("fffaf0"), "trouvailles": Color("a8e08a"), "caches": Color("d3a8ff"), "perles": Color("ff9ad2"), "dons": Color("ffd84a"), "pinceaux_perdus": Color("ff9d5a"), "coins": Color("fffaf0"), "seches": Color("8fd0ff")}[g]
+	return {"eclats": Color("ffd84a"), "croquis": Color("fffaf0"), "trouvailles": Color("a8e08a"), "caches": Color("d3a8ff"), "perles": Color("ff9ad2"), "dons": Color("ffd84a"), "pinceaux_perdus": Color("ff9d5a"), "coins": Color("fffaf0"), "seches": Color("8fd0ff"), "grosses_huitres": Color("ffc6d8")}[g]
 static func nom_de(x: Node3D, g: String) -> String:
 	match g:
 		"eclats": return "Un éclat : %s" % x.titre
@@ -39,6 +39,7 @@ static func nom_de(x: Node3D, g: String) -> String:
 		"pinceaux_perdus": return "Un pinceau que tu n'as pas"
 		"coins": return "Un coin oublié"
 		"seches": return "Une grosse goutte sèche"
+		"grosses_huitres": return "Une grosse huître, bien fermée"
 	return "Une perle %s" % {"jaune": "jaune", "bleu": "bleue", "rouge": "rouge", "vert": "verte", "orange": "orange", "violet": "violette"}[x.couleur]
 static func milieu(x: Node3D) -> Vector3: return x.centre() if x.has_method("centre") else x.global_position
 

@@ -110,8 +110,10 @@ void fragment() {
 	vec3 papier = au_crayon(peint, trait) * (0.96 + 0.07 * bruit(pm.xz * 14.0 + pm.y * 11.0));
 	crayon = 1.0 - s.x;
 	vec3 feu_;
-	ALBEDO = eclaire(mix(papier, peint, s.x), pm, feu_);
-	EMISSION = feu_ + (s.y + front * 1.2) * vec3(0.80, 0.72, 0.55) + peint * lueur * s.x;
+	vec3 a = eclaire(mix(papier, peint, s.x), pm, feu_);
+	vec3 dans = sous_l_eau(a, pm, normalize(nm));
+	ALBEDO = a;
+	EMISSION = dans + feu_ + (s.y + front * 1.2) * vec3(0.80, 0.72, 0.55) + peint * lueur * s.x;
 	ROUGHNESS = 1.0;
 }
 void light() {

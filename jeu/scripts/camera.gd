@@ -226,9 +226,10 @@ func _bouge(dt: float) -> void:
 	var dist := distance
 	_danse = move_toward(_danse, 1.0 if cible.etat == Heros.E.FIGE else 0.0, dt * 1.6)
 	dist = lerpf(dist, 4.6, smoothstep(0.0, 1.0, _danse))
-	var base := Basis.from_euler(Vector3(tangage, lacet, 0))
+	var tang := _avec_l_eau(dt)
+	var base := Basis.from_euler(Vector3(tang, lacet, 0))
 	var recul := base * Vector3(0, 0, 1)
-	var libre := _libre(lacet, dist, tangage)              # ne pas passer dans les murs
+	var libre := _libre(lacet, dist, tang)              # ne pas passer dans les murs
 	_recul = libre if libre < _recul else lerpf(_recul, libre, 1.0 - exp(-5.0 * dt))
 	_secousse = maxf(0.0, _secousse - dt * 1.3)
 	var sec := Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.5
@@ -238,6 +239,18 @@ func _bouge(dt: float) -> void:
 	var pr := clampf((1.9 - _recul) / 0.9, 0.0, 0.85)
 	cible.modele.peau.pres(pr); cible.modele.pinceau.pres(pr)
 	oeil.fov = lerpf(oeil.fov, 62.0 + (6.0 if cible.figure == "long" and cible.etat == Heros.E.AIR else 0.0), 1.0 - exp(-6.0 * dt))
+
+# il nage : elle reste du même côté de la surface que lui (dessous s'il plonge, dessus s'il flotte), jamais à cheval
+var _eau := 0.0
+func _avec_l_eau(dt: float) -> float:
+	var vise := 0.0
+	var e: float = cible.niveau.eau_a(cible.global_position) if cible.etat == Heros.E.NAGE else -INF
+	if e > -INF:
+		var dessous := _pivot.y < e - 0.45
+		var lim := -asin(clampf((e + (-0.45 if dessous else 0.35) - _pivot.y) / maxf(_recul, 1.0), -0.95, 0.95))
+		vise = (maxf(tangage, lim) if dessous else minf(tangage, lim)) - tangage
+	_eau = lerpf(_eau, vise, 1.0 - exp(-7.0 * dt)) if absf(_eau - vise) > 0.001 else vise
+	return clampf(tangage + _eau, -1.35, 0.95)
 
 # un tronc, un mur dans le dos : elle se range toute seule là où il y a de la place. D'abord en montant (les commandes
 # ne changent pas de sens), puis sur le côté ; en plein saut, tout doucement.

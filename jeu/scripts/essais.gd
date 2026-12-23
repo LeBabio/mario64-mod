@@ -5777,3 +5777,56 @@ func g_puits_g() -> void:                                 # le vieux puits du bo
 	verifie("on plonge dedans", monde.nom == "puits", [monde.nom, h.global_position])
 	monde.aller("bourg", "puits"); for k in 300: await images(1); if monde.nom == "bourg" and not monde.occupe: break
 	await images(30); verifie("au retour, on est à côté du puits", Vector2(h.global_position.x + 8, h.global_position.z - 28).length() < 5.0 and h.is_on_floor(), h.global_position)
+
+func g_puits_h() -> void:                                 # Outremer dans le lac de la Vallée, et les grosses huîtres des cinq lacs
+	await lieu("vallee", "tout"); verifie("sans le grand souffle, il n'est pas au lac", get_tree().get_first_node_in_group("outremer") == null)
+	Jeu.faire("don_souffle"); Jeu.faire("puits"); Jeu.faire("outremer"); Jeu.faire("vu_puits")
+	monde.charger("vallee", "puits"); await images(40); await scene_finie()
+	verifie("on sort du puits dans le lac", h.etat == Heros.E.NAGE and monde.eau_a(h.global_position) > -5.0, [h.etat, h.global_position])
+	var x = get_tree().get_first_node_in_group("outremer")
+	verifie("Outremer fait la planche", x is ObjetsU.Planche)
+	var cote: Vector3 = x.to_global(Vector3(5.4, 0, 0)); cote.y = -1.6
+	await pose_nage(cote); await images(20); await saute_vers(x.global_position + Vector3.UP * 3.6, 30); await images(30)
+	verifie("de l'eau, on monte sur son ventre", x.a_bord(), [x.to_local(h.global_position), h.etat])
+	await pose(x.global_position + Vector3.UP * 5.0); await images(80); verifie("on y tient", x.a_bord(), x.to_local(h.global_position))
+	var n: int = monde.ui.dialogues; await tape("parler"); await images(4); await scene_finie(); verifie("il parle", monde.ui.dialogues > n)
+	if monde.nom != "vallee": await lieu_garde("vallee"); x = get_tree().get_first_node_in_group("outremer")
+	await pose(x.global_position + Vector3.UP * 5.0); await images(80); await tape("saut", 12); await tape("bas"); var haut := 0.0
+	for k in 120: await images(1); haut = maxf(haut, h.global_position.y)
+	verifie("son ventre nous renvoie en l'air", haut > 7.5, haut)
+	var b0 := int(Jeu.partie["bocal"])
+	for l in Oublis.HUITRES:
+		if monde.nom != l: await lieu_garde(l)
+		var g = get_tree().get_first_node_in_group("grosses_huitres")
+		var p: Vector3 = g.global_position + Vector3(1.5, 0.9, 1.5)
+		await pose_nage(p); h.rotation.y = 0.0; await images(4)
+		verifie("%s : l'huître est sous l'eau" % l, h.etat == Heros.E.NAGE, [h.global_position, h.etat])
+		for k in 160:
+			var d: Vector3 = g.coeur() - h.global_position - Vector3.UP * 0.7
+			vers(g.global_position, 1.0)
+			if d.y > 0.4: Input.action_press("saut"); Input.action_release("bas")
+			elif d.y < -0.4: Input.action_press("bas"); Input.action_release("saut")
+			if k % 10 == 5: Input.action_press("coup")
+			else: Input.action_release("coup")
+			await images(1)
+			if g._ouverte: break
+		for a in ["saut", "bas", "coup"]: Input.action_release(a)
+		va(Vector3.ZERO); await images(60)
+		verifie("%s : le grand souffle l'ouvre" % l, g._ouverte and Jeu.fait("huitre_" + l), h.global_position - g.global_position)
+	verifie("quinze perles en tout", int(Jeu.partie["bocal"]) == b0 + 15, int(Jeu.partie["bocal"]) - b0)
+
+func g_sous() -> void:                                    # quand l'œil passe sous l'eau, tout change ; et tout revient quand il en sort
+	var bus := AudioServer.get_bus_index("Monde")
+	for l in [["vallee", Vector3(-14, -4.6, 12)], ["bourg", Vector3(-31, -3.8, 26)], ["puits", Vector3(4, -6.0, 0)]]:
+		await lieu(l[0], "tout"); await pose(Vector3(monde.infos["arrivee"][0], monde.infos["arrivee"][1] + 0.2, monde.infos["arrivee"][2])); await images(30)
+		var f0 := [monde.env.fog_depth_begin, monde.env.fog_depth_end, monde.env.fog_density, monde.env.fog_sky_affect, monde.env.fog_light_color]
+		verifie("%s : dehors, rien" % l[0], monde.sous.k == 0.0 and not AudioServer.is_bus_effect_enabled(bus, 0) and not monde.sous._rais.visible, monde.sous.k)
+		await pose_nage(l[1]); monde.cam.tangage = 0.0; await images(40)
+		verifie("%s : dessous, la brume est là" % l[0], monde.sous.k == 1.0 and monde.env.fog_depth_begin < 5.0 and monde.env.fog_sky_affect > 0.9, [monde.sous.k, monde.cam.oeil.global_position, monde.eau_a(h.global_position)])
+		verifie("%s : le son est étouffé" % l[0], AudioServer.is_bus_effect_enabled(bus, 0) and Jeu._filtre.cutoff_hz < 900.0, Jeu._filtre.cutoff_hz)
+		await pose(Vector3(monde.infos["arrivee"][0], monde.infos["arrivee"][1] + 0.2, monde.infos["arrivee"][2])); await images(60)
+		var f1 := [monde.env.fog_depth_begin, monde.env.fog_depth_end, monde.env.fog_density, monde.env.fog_sky_affect, monde.env.fog_light_color]
+		verifie("%s : dehors, tout revient" % l[0], monde.sous.k == 0.0 and range(5).all(func(i): return f0[i].is_equal_approx(f1[i]) if i == 4 else is_equal_approx(f0[i], f1[i])) and not AudioServer.is_bus_effect_enabled(bus, 0), [f0, f1])
+	await lieu("vallee", "tout"); await pose_nage(Vector3(-14, -4.6, 12)); await images(30)
+	await lieu_garde("bourg"); await images(20)
+	verifie("changer de lieu depuis le fond : on repart de l'air libre", monde.sous.k == 0.0 and monde.env.fog_depth_end > 300.0, [monde.sous.k, monde.env.fog_depth_end])

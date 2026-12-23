@@ -29,5 +29,11 @@ void fragment() {
 	papier *= 1.0 - 0.6 * rond * (1.0 - choc.z) * step(0.1, choc.w) - 0.22 * step(0.1, choc.w) * (1.0 - choc.z) * smoothstep(0.0, -2.5, dc);
 	ALBEDO = mix(papier, bleu, s);
 	ALPHA = mix(1.0, 0.70 + 0.22 * ligne + 0.2 * fr, s);
+	if (onde.y > 0.0 && s > 0.5) {            // vue de dessous : un plafond de lumière, clair juste au-dessus de soi
+		float v = smoothstep(0.10, 0.80, abs(normalize(CAMERA_POSITION_WORLD - pm).y));
+		vec3 c = mix(vec3(0.10, 0.44, 0.62), vec3(0.58, 0.90, 0.95), v);
+		ALBEDO = mix(ALBEDO, mix(c, vec3(0.93, 1.0, 0.98), ligne * 0.85), onde.y);
+		ALPHA = mix(ALPHA, 0.80, onde.y);
+	}
 	ROUGHNESS = 1.0;
 }

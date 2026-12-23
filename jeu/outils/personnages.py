@@ -1023,9 +1023,9 @@ def coquilles():
     p.ecrire()
 
     # --- l'huître et le grand bénitier : deux valves aux côtes nettes, une charnière derrière
-    def valve(p, nom, coul, creme, s, y, l, prof, haut, cotes, relief, vague, os_, ep=0.05, trait=0.8):
+    def valve(p, nom, coul, creme, s, y, l, prof, haut, cotes, relief, vague, os_, ep=0.05, trait=0.8, creux=None):
         """Une demi-coquille : un bol en éventail (les côtes partent de la charnière), une lèvre en vagues, une face dehors et une dedans."""
-        R, A = np.linspace(0, 1, 15) ** 0.8, np.linspace(0, 2 * np.pi, 97)[:-1]
+        R, A = np.linspace(0, 1, 22 if creux else 15) ** 0.8, np.linspace(0, 2 * np.pi, 145 if creux else 97)[:-1]
         r, a = np.meshgrid(R, A, indexing="ij")
         x, z = l * r * np.sin(a), prof * r * np.cos(a)
         ev = np.arctan2(x, z + prof * 1.12)                               # l'éventail
@@ -1048,10 +1048,14 @@ def coquilles():
             g = np.cross(V_[tr[:, 1]] - V_[tr[:, 0]], V_[tr[:, 2]] - V_[tr[:, 0]])
             m = N_[tr].mean(1)
             tr = np.where(((g * m).sum(1) > 0)[:, None], tr[:, ::-1] if SENS > 0 else tr, tr if SENS > 0 else tr[:, ::-1])
-            p.brut(nom, c, V_, N_, tr, [os_], trait=trait if k > 0 else 0)
+            f = None
+            if creux and k > 0:                                            # le fond des côtes, plus foncé, et des anneaux de croissance
+                o = np.clip(0.5 - 0.75 * onde, 0, 1) * np.clip(r * 2.4 - 0.2, 0, 1)
+                f = (creux, np.clip(o + 0.55 * np.clip(np.cos(r * 2 * np.pi * 3.0) * 2.2 - 1.2, 0, 1) * np.clip(r * 2 - 0.4, 0, 1), 0, 1).ravel())
+            p.brut(nom, c, V_, N_, tr, [os_], trait=trait if k > 0 else 0, fonce=f)
     p = Perso("huitre", {"bas": (None, (0, 0.12, 0), (0, 0.12, 0.4)), "haut": ("bas", (0, 0.20, -0.56), (0, 0.30, 0.4))}, haut=0.6)
-    valve(p, "bas", "7583b4", "fff0f4", -1, 0.22, 0.62, 0.58, 0.20, 15, 0.16, 0.035, "bas")
-    valve(p, "haut", "8f9fd0", "fff0f4", 1, 0.23, 0.62, 0.58, 0.24, 15, 0.16, 0.035, "haut")
+    valve(p, "bas", "b58cc4", "fff0f4", -1, 0.22, 0.62, 0.58, 0.20, 13, 0.20, 0.045, "bas", creux="8c66a4")
+    valve(p, "haut", "ecc3e4", "fff0f4", 1, 0.23, 0.62, 0.58, 0.24, 13, 0.20, 0.045, "haut", creux="bd8fcc")
     p.piece("nacre", "ffdfe8", garder(oeuf((0, 0.15, 0.02), (0.47, 0.09, 0.42)), lambda q: q[:, 1] - 0.20), ["bas"], 0.022, 400, trait=0)
     p.ecrire()
     p = Perso("benitier", {"bas": (None, (0, 0.12, 0), (0, 0.12, 0.4)), "haut": ("bas", (0, 0.40, -0.56), (0, 0.5, 0.4))}, haut=0.9)

@@ -5,8 +5,8 @@ extends Control
 # F6 : la même image rangée dans Images/Le Monde sans Couleurs, avec une ligne dans signalements.txt.
 
 const LETTRES := "ABCDEFGH"
-const COULEURS := {"E": Color("ffd86a"), "P": Color("ff9ad0"), "C": Color("fff6e4"), "O": Color("a8e08a"), "A": Color("bfe4ff"), "G": Color("bfe4ff"), "H": Color("ffb870"), "N": Color("ff8a78"), "I": Color("d8ffd0"), "S": Color("8fc8ff"), "M": Color("d3a8ff")}
-const NOMS := {"A": "coin oublié, à colorier", "G": "grosse goutte sèche"}
+const COULEURS := {"E": Color("ffd86a"), "P": Color("ff9ad0"), "C": Color("fff6e4"), "O": Color("a8e08a"), "A": Color("bfe4ff"), "G": Color("bfe4ff"), "Q": Color("ffc6d8"), "H": Color("ffb870"), "N": Color("ff8a78"), "I": Color("d8ffd0"), "S": Color("8fc8ff"), "M": Color("d3a8ff")}
+const NOMS := {"A": "coin oublié, à colorier", "G": "grosse goutte sèche", "Q": "grosse huître"}
 static var _codes := {}
 static var _faces := {}                    # maillage -> TriangleMesh (pour viser juste)
 var monde

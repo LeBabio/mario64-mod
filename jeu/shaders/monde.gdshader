@@ -35,8 +35,10 @@ void fragment() {
 	vec3 papier = au_crayon(peint, trait);
 	papier *= 0.96 + 0.07 * bruit(pm.xz * 14.0 + pm.y * 11.0);
 	crayon = 1.0 - s.x;
-	ALBEDO = couche_teinte(mix(papier, peint, s.x), pm);
-	EMISSION = s.y * mix(vec3(1.0, 0.86, 0.5), vec3(1.0), 0.4) * 0.8;
+	vec3 a = couche_teinte(mix(papier, peint, s.x), pm);
+	vec3 dans = sous_l_eau(a, pm, normalize(nm));
+	ALBEDO = a;
+	EMISSION = dans + s.y * mix(vec3(1.0, 0.86, 0.5), vec3(1.0), 0.4) * 0.8;
 	ROUGHNESS = 1.0;
 }
 void light() {

@@ -244,6 +244,7 @@ def vallee(sol):
     ob("croquis", -31.0, -9.0, 1.0, id=11)                                            # une petite grève, à l'ouest du lac
     ob("cache", 0.0, -5.0, y=W.H(0.0, -5.0) - 0.1, vers="reflet", titre="Le Reflet", angle=0)                    # tout au fond du lac, sous la pointe du clocher à l'envers
     ob("trouvaille", 28.0, 14.0, 1.1, quete="basile", id=3)
+    ob("outremer", -18.5, 0.0, y=Y_EAU, angle=20, couche=1, si="don_souffle")            # le poisson du puits, qui a enfin la place de se coucher
     ob("eclat", 0, 0, y=-6.2, id=0, nom="Le clocher à l'envers")
     ob("eclat", 0, 0, y=22.4, id=1, nom="Le clocher à l'endroit")
     ob("eclat", 4.5, 4.5, y=2.0, id=2, nom="Les perles", condition="perles")
@@ -287,7 +288,7 @@ def vallee(sol):
     W.bois(96, 36, 76, 5)
     poser_phare(W, "bleu", -62, 32, 90)
     y0 = W.H(0, 76)
-    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(reflet=[0.0, 0.9, 40.0, 180])),
+    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(puits=[-11.0, -3.6, 16.0, 205], reflet=[0.0, 0.9, 40.0, 180])),
              (lambda x, z: np.hypot(x, z) < 80, 80, 26000))
 
 

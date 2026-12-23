@@ -16,7 +16,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"courant_eau": x = CourantEau.new()
 		"sepiole": x = Sepiole.new()
 		"oursin": x = Oursin.new()
-		"outremer": x = Outremer.new()
+		"outremer": x = Planche.new() if o.get("couche") else Outremer.new()
 		"dechiree": x = Dechiree.new()
 	if x == null: return null
 	x.monde = monde
@@ -851,3 +851,82 @@ class Outremer extends ObjetsC.Porteur:
 		corps.mine("bouche", 1.0 if _atchoum >= 0.0 else 0.0) if corps.parle <= 0.0 else null
 		var v := to_local(h.global_position) - Vector3(0, 11.0, 3.0)
 		corps.mine("regard", Vector2(clampf(v.x * 0.14, -1, 1), clampf(v.y * 0.14, -1, 1)))
+
+# au lac de la Vallée, il a enfin la place de se coucher : il fait la planche, le ventre au soleil. On y monte, et ça rebondit
+class Planche extends Outremer:
+	const SORT := 2.3                        # ce qui dépasse de l'eau
+	const MILIEU := 7.4                      # du bout de la queue au milieu du corps
+	var _cap := 0.0
+	var _rire := 0.0
+	var _poids := 0.0
+	func bati() -> void:
+		add_to_group("outremer")
+		add_to_group("frappable")
+		_cap = rotation.y
+		porteur = Formes.noeud(self)
+		porteur.rotation.x = -PI / 2
+		porteur.position = Vector3(0, 0, MILIEU)
+		corps = Corps.new("outremer", true)
+		corps.scale = Vector3.ONE * E
+		porteur.add_child(corps)
+		corps.regle("doux", 0.35)
+		for x in corps.find_children("*", "MeshInstance3D", true, false): x.custom_aabb = AABB(Vector3(-1.6, -0.6, -1.3), Vector3(3.2, 3.6, 2.6))
+		var t := SphereShape3D.new()
+		t.radius = 3.10
+		forme(t, Vector3(0, 0, MILIEU - TETE + 3.10))
+		var c := CapsuleShape3D.new()
+		c.radius = 3.65; c.height = 9.6
+		forme(c, Vector3(0, 0, MILIEU - 7.9))
+		get_child(get_child_count() - 1).rotation.x = PI / 2
+		position.y = _but()
+	func eveille() -> bool: return true
+	func nez() -> Vector3: return to_global(Vector3(0, 0.6, MILIEU - TETE - 0.2))
+	func centre() -> Vector3: return to_global(Vector3(0, 2.6, MILIEU - 11.0))
+	func coeur() -> Vector3: return to_global(Vector3(0, 3.6, 0))
+	func invite_en() -> Vector3: return to_global(Vector3(0, 4.6, MILIEU - 11.0))
+	func _but() -> float: return monde.eaux[0][4] + SORT - 3.65
+	func a_bord() -> bool:
+		var d := to_local(monde.heros.global_position)
+		return absf(d.x) < 3.2 and absf(d.z) < 6.4 and d.y > 1.6 and d.y < 4.6 and monde.heros.is_on_floor()
+	func _physics_process(dt: float) -> void:
+		age += dt
+		var h: Heros = monde.heros
+		var bord := a_bord()
+		_poids = lerpf(_poids, 0.22 if bord else 0.0, 1.0 - exp(-3.0 * dt))
+		_vy += ((_but() + 0.12 * sin(age * 0.8) - _poids - position.y) * 9.0 - _vy * 4.0) * dt
+		position.y += _vy * dt
+		rotation.y = _cap + 0.10 * sin(age * 0.17)
+		tient(h, bord)
+		_anime(dt, h, bord)
+		if monde.occupe or monde.histoire.scene or h.etat not in [Heros.E.SOL, Heros.E.NAGE]: return
+		if not bord and h.global_position.distance_to(centre()) > 7.5: return
+		if not bord and (centre() - h.global_position).normalized().dot(h.avant()) < 0.0: return
+		monde.ui.invite(self)
+		if h.controle and Input.is_action_just_pressed("parler"): Puits.parle(monde, self)
+	func frappe(genre: String, h) -> void:                     # sur le ventre : ça chatouille
+		if genre != "pilon" or _rire > 0.0: return
+		var d := to_local(h.global_position)
+		if absf(d.x) > 3.4 or absf(d.z) > 6.8 or d.y < 1.6: return
+		_rire = 1.4
+		_vy = -4.5
+		Jeu.son("outremer_a", 1.25, 0.8); Jeu.son("boing", 0.7, 0.7)
+		for q in 2: ObjetsU.bulles(monde, h.global_position + Vector3((q * 2 - 1) * 3.4, -1.6, 0), 14, 5.0, 0.12)
+		h.vh = Vector3.ZERO
+		h.rang = 0
+		h._saute(19.0, Vector3.ZERO, "haut", false)
+	func _anime(dt: float, h: Heros, bord: bool) -> void:
+		_rire = maxf(0.0, _rire - dt)
+		corps.vit(dt)
+		var oe := corps.os
+		var k := 1.0 - exp(-5.0 * dt)
+		var bat := 0.22 * sin(age * 0.9) + (0.5 * sin(age * 22.0) if _rire > 0.0 else 0.0)
+		oe["aileG"].vers(Vector3(0, 0, 0.25 + bat), k); oe["aileD"].vers(Vector3(0, 0, -0.25 - bat), k)
+		oe["queue"].vers(Vector3(0.10 * sin(age * 0.8), 0.22 * sin(age * 0.6), 0), k)
+		oe["bout"].vers(Vector3(0.22 * sin(age * 0.8 - 0.8), 0.30 * sin(age * 0.6 - 0.8), 0), k)
+		var g := 1.0 + 0.014 * sin(age * 1.1) + (0.03 * sin(age * 26.0) if _rire > 0.0 else 0.0)
+		corps.scale = Vector3(g, 2.0 - g, g) * E
+		corps.mine("ouvert", 0.0 if _rire > 0.0 or fmod(age, 19.0) > 14.0 else 1.0)              # (de temps en temps, il somnole)
+		corps.mine("sourire", 1.2 if _rire > 0.0 or bord else 0.8)
+		if corps.parle <= 0.0: corps.mine("bouche", 0.9 if _rire > 0.0 else 0.0)
+		var v := corps.to_local(h.global_position) * E - Vector3(0, 11.0, 0)
+		corps.mine("regard", Vector2(clampf(v.x * 0.12, -1, 1), clampf(v.y * 0.10, -1, 1)))

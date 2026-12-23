@@ -26,6 +26,7 @@ global uniform vec4 carte_cadre;
 global uniform vec4 blanc;          // ce que le Blanc a repris : direction (x, z), à partir d'où, force
 global uniform vec4 couche;         // Sépia : la couche d'avant, celle d'après (1 l'esquisse, 2 la peinture, 3 le blanc ; 0 : ailleurs), le rayon du cercle, l'avancée
 global uniform vec3 couche_ou;
+global uniform vec4 onde;           // sous l'eau (scripts/sous_eau.gd) : la hauteur de la surface, si l'œil est dessous (0 à 1), s'il y a du soleil, combien l'eau teinte ce qu'on voit
 global uniform vec4 feux;           // la lumière (scripts/lumiere.gd) : x : 0 rien, 0,5 un lieu en couleurs, 1 sur du blanc, 2 la nuit
 global uniform vec4 feu0;           // la lanterne, puis les lampes : le foyer ; sa portée + 100 x sa couleur (rouge 1, vert 2, bleu 4)
 global uniform vec4 feu1;
@@ -72,6 +73,19 @@ vec3 couche_teinte(vec3 a, vec3 pm) {
 	vec3 w = mix(vec3(0.80, 0.81, 0.86), vec3(0.985, 0.975, 0.95), smoothstep(0.05, 0.60, l));
 	w *= 0.955 + 0.06 * bruit(vec2((pm.x + pm.z) * 6.0, pm.y * 0.7 + (pm.x - pm.z) * 0.5));
 	return mix(w, a, 0.05);
+}
+// l'œil est sous l'eau : tout bleuit, et la lumière danse sur ce qui regarde vers le haut (les mêmes lignes que la surface)
+vec3 sous_l_eau(inout vec3 a, vec3 pm, vec3 n) {
+	if (onde.y <= 0.0 || pm.y > onde.x) return vec3(0.0);
+	float prof = onde.x - pm.y;
+	a *= mix(vec3(1.0), mix(vec3(0.50, 0.73, 0.84), vec3(0.32, 0.56, 0.88), smoothstep(0.0, 22.0, prof)), onde.y * onde.w);
+	float t = TIME * 0.55;
+	vec2 q = (pm.xz + vec2(0.42, -0.30) * prof) * 0.50;
+	q += 0.35 * vec2(bruit(q * 0.8 + t * 0.3), bruit(q.yx * 0.8 - t * 0.25));
+	float k = bruit(q + vec2(t * 0.35, t * 0.12)) + bruit(q * 2.1 - vec2(t * 0.28, 0.0)) * 0.6;
+	float e = abs(fract(k * 1.6) - 0.5);
+	float l = (1.0 - smoothstep(0.015, 0.055, e)) + 0.22 * (1.0 - smoothstep(0.0, 0.26, e));
+	return vec3(0.55, 0.86, 0.90) * l * (0.06 + 0.94 * smoothstep(-0.1, 0.8, n.y)) * exp(-prof * 0.06) * 0.95 * onde.y * onde.z;
 }
 // la lumière des trois verres : elle s'additionne. Rouge et vert font du jaune, et les trois ensemble du blanc
 void un_feu(vec4 f, vec3 pm, inout vec3 l, inout float bord) {

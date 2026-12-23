@@ -188,7 +188,7 @@ static func parle(monde, x) -> void:
 	Jeu.son("outremer", randf_range(0.95, 1.05), 0.7)
 	var l := []
 	if monde.nom != "puits":
-		l = [["C'est grand, ici ! Tu as vu, je sais me tourner. À gauche. À droite. Et encore à gauche."], ["Un poisson plus petit que toi m'a dit bonjour. Tout le monde est plus petit que moi. Ça ne m'avait jamais gêné, dans le puits : il n'y avait personne."]]
+		l = [["Tu as vu ? Je fais la planche. Avant, je faisais le poteau."], ["C'est grand, ici ! Tu as vu, je sais me tourner. À gauche. À droite. Et encore à gauche."], ["Un poisson plus petit que toi m'a dit bonjour. Tout le monde est plus petit que moi. Ça ne m'avait jamais gêné, dans le puits : il n'y avait personne."]]
 		var q := l[his.suite("outremer_lac", l.size())] as Array
 		await his.dit(q.map(func(s): return ["outremer", s]))
 		if monde.nom == "vallee" and await monde.ui.choix("outremer", "Je rentre au puits, de temps en temps. Je t'emmène ?", ["Oui, au puits !", "Non, je reste ici"]) == 0: monde.aller("puits", "vallee")
