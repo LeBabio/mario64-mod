@@ -33,11 +33,13 @@ static func creer(o: Dictionary, monde) -> Node3D:
 
 # ---------------------------------------------------------------- les gouttes de peinture
 class Goutte extends Node3D:
+	const TEINTES := {"gris": Color("b3aca2"), "jaune": Color("f4b81f"), "bleu": Color("3f97e8"), "rouge": Color("f0603c"), "vermillon": Color("e23a2a")}
 	static var forme: ArrayMesh
-	static var jaune: ShaderMaterial
-	static var rouge: ShaderMaterial
+	static var mats := {}
 	var monde
 	var rare: bool
+	var teinte := "gris"               # gris : des forces ; une couleur : de quoi remplir son pot (voir Monde.teinter_gouttes)
+	var repousse := false              # dans un coin repeint par un éclat, elle revient
 	var m: MeshInstance3D
 	var saute := Vector3.ZERO          # lancée par un ennemi ou une caisse
 	var vole := false
@@ -52,13 +54,19 @@ class Goutte extends Node3D:
 				var a := PI * i / 12.0
 				p.append(Vector2(0.2 * sin(a) * (1.0 - 0.45 * i / 12.0), -0.2 * cos(a) + 0.16 * pow(i / 12.0, 3)))
 			forme = Formes.tour(p, 14)
-			jaune = Formes.matiere(Color("f4b81f"), 0.22)
-			rouge = Formes.matiere(Color("e23a2a"), 0.3)
-			for q in [jaune, rouge]: q.set_shader_parameter("vivant", 1.0)
-		m = Formes.pose(self, forme, rouge if rare else jaune, Vector3.ZERO, Vector3.ONE * (1.45 if rare else 1.0))
+			for k in TEINTES:
+				mats[k] = Formes.matiere(TEINTES[k], 0.24)
+				mats[k].set_shader_parameter("vivant", 1.0)
+		if rare: teinte = "vermillon"
+		else: add_to_group("gouttes")
+		m = Formes.pose(self, forme, mats[teinte], Vector3.ZERO, Vector3.ONE * (1.45 if rare else 1.0))
 		m.visibility_range_end = 75.0
 		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		age = randf() * 6.0
+	func teinter(k: String) -> void:
+		if k == teinte or rare: return
+		teinte = k
+		m.material_override = mats[k]
 	func _process(dt: float) -> void:
 		age += dt
 		m.position.y = sin(age * 2.4) * 0.07
@@ -81,9 +89,18 @@ class Goutte extends Node3D:
 			if rare: monde.vermillon()
 			else:
 				Jeu.son("goutte", 1.0 + 0.02 * (monde.gouttes % 5))
-				monde.goutte()
-			Formes.particules(get_parent(), global_position, Color("e23a2a") if rare else Color("f4b81f"), 7, 3.5, 0.07, 0.4)
-			queue_free()
+				monde.goutte(teinte)
+			Formes.particules(get_parent(), global_position, TEINTES[teinte], 7, 3.5, 0.07, 0.4)
+			if repousse and not vole: _dort()
+			else: queue_free()
+	func _dort() -> void:                      # la zone est vivante : une autre pousse à la même place
+		set_physics_process(false)
+		visible = false
+		await get_tree().create_timer(30.0).timeout
+		visible = true
+		m.scale = Vector3.ONE * 0.05
+		create_tween().tween_property(m, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		set_physics_process(true)
 
 static func jeter_gouttes(monde, p: Vector3, n: int) -> void:
 	for i in n:

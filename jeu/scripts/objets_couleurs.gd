@@ -46,13 +46,48 @@ class Peignable extends StaticBody3D:
 	func consigne() -> String: return "peindre"
 	func refus() -> String: return "Il faudrait du %s" % couleur
 	func devant(h) -> bool:                    # Ocre est-il devant, tourné vers elle ?
-		if not Jeu.fait("nuit"): return false
+		if h.couleur == "": return false
 		var d: Vector3 = global_position - h.global_position
 		var p := Vector3(d.x, 0, d.z)
 		return absf(d.y) < 2.0 and p.length() < portee and (p.length() < 0.7 or p.normalized().dot(h.avant()) > 0.3)
 	func peint_en(_c: String, _p: Vector3) -> void:
 		Jeu.faire(cle())
 		_eveille(false)
+	func touche(p: Vector3) -> bool: return p.distance_to(global_position + Vector3.UP * 0.8) < 1.5      # (une étincelle)
+
+# ---------------------------------------------------------------- l'étincelle (jaune + rouge) : elle vole, et allume de loin ce qui attend du feu ou de la lumière
+class Etincelle extends Node3D:
+	var monde
+	var vitesse := Vector3.ZERO
+	var age := 0.0
+	var m: MeshInstance3D
+	func _init(w) -> void: monde = w
+	func _ready() -> void:
+		var mat := Formes.matiere(Color("ff9a3a"), 1.0, false)
+		mat.set_shader_parameter("vivant", 1.0)
+		m = Formes.pose(self, Formes.boule(0.2, 10), mat)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.7, 0.35)
+		l.light_energy = 2.2
+		l.omni_range = 7.0
+		add_child(l)
+	func _physics_process(dt: float) -> void:
+		age += dt
+		vitesse.y -= 8.0 * dt
+		var a := global_position
+		var b := a + vitesse * dt
+		m.scale = Vector3.ONE * (1.0 + 0.2 * sin(age * 40.0))
+		if fmod(age, 0.05) < dt: Formes.particules(monde.lieu, a, Color("ffb24a"), 2, 1.5, 0.08, 0.4)
+		for o in get_tree().get_nodes_in_group("peignables"):
+			if o.couleur in ["rouge", "jaune"] and o.touche(b): o.peint_en(o.couleur, b); _eclate(); return
+		for t in get_tree().get_nodes_in_group("frappable"):
+			if t is Objets.Tache and t.global_position.distance_to(b) < 0.9: t.frappe("etincelle", monde.heros); _eclate(); return
+		if age > 2.2 or not monde.heros._rayon(a, b).is_empty(): _eclate(); return
+		global_position = b
+	func _eclate() -> void:
+		Formes.particules(monde.lieu, global_position, Color("ff9a3a"), 22, 6.0, 0.12)
+		Jeu.son("feu", 1.3, 0.6)
+		queue_free()
 
 # ---------------------------------------------------------------- la treille : peinte en vert, le lierre pousse et on l'escalade
 class Lierre extends Peignable:

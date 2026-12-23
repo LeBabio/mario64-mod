@@ -60,15 +60,13 @@ var t_sol := 9.0
 var derape := 0.0
 var coup := 0.0                        # temps restant du coup de pinceau
 var coup_n := 0
-# la peinture : à la fois la vie, et ce avec quoi on peint. Un puits de la palette = 8.
-const PUITS := 8.0
-const COUT_METRE := 0.75               # peindre un mètre de sol
+# la vie : six points. La peinture est à part, dans trois pots (voir Jeu.POTS)
+const COUT_METRE := 0.6                # peindre un mètre de sol
 const COUT_MAISON := 6.0
-var peinture := 48.0
-var vie: int:
-	get: return ceili(peinture / PUITS - 0.001)
-	set(x): peinture = x * PUITS
-var couleur := "ocre"                  # la couleur active
+const COUT_ETINCELLE := 7.0
+var vie := 6
+var forces := 0                        # quatre gouttes font un point de vie
+var couleur := ""                      # la couleur active ("" : aucune, le pinceau est gris)
 var peint := false                     # il est en train de peindre
 var _trait := Vector3.INF
 var _glisse_bleu := 0.0
@@ -84,6 +82,7 @@ var niveau: Node3D
 var pesanteur := 1.0                   # plus légère dans le rêve
 var cam: Node3D
 var modele: Node3D
+var cache := false                     # la caméra est trop près, ou dans ses yeux
 var controle := true                   # faux : dialogue, menu
 var entrees_test = null                # essais automatiques : {"dir": Vector3}
 
@@ -133,19 +132,27 @@ func placer(p: Vector3, angle: float) -> void:
 	figure = ""; rang = 0; plane = false
 	reset_physics_interpolation()
 
-func puits() -> int: return 6 + int(Jeu.partie["achats"].get("palette", 0))
-func palette_pleine() -> float: return puits() * PUITS
-func remplir() -> void: peinture = palette_pleine()
+func vie_pleine() -> int: return 6 + int(Jeu.partie["achats"].get("palette", 0))
+func remplir() -> void: vie = vie_pleine(); forces = 0
+func remplir_pots() -> void:
+	for p in Jeu.POTS: Jeu.partie["pots"][p] = Jeu.pot_plein()
 
 func changer_couleur(sens := 1) -> void:
 	var c: Array = Jeu.couleurs_a_soi()
+	if c.is_empty(): return
 	couleur = c[posmod(c.find(couleur) + sens, c.size())]
 	Jeu.son("menu", 1.2)
 	Jeu.compte_change.emit()
 
 # peindre : une traînée sous les pas, ou toute une maison si on est devant un mur
 func _peindre(_dt: float) -> void:
-	if not Jeu.couleurs_a_soi().has(couleur): couleur = "ocre"
+	var miennes: Array = Jeu.couleurs_a_soi()
+	if not miennes.has(couleur): couleur = miennes[0] if not miennes.is_empty() else ""
+	_revient(_dt)
+	if couleur == "":                                         # sans couleur, le pinceau tape mais ne peint pas
+		peint = false
+		if _appui("peindre"): coup = 0.32; Jeu.son("pinceau", 1.2, 0.6); Jeu.message.emit("Ton pinceau est tout gris : il n'a encore aucune couleur.", 2.2)
+		return
 	if _appui("couleur"): changer_couleur()
 	elif _appui("couleur_avant"): changer_couleur(-1)
 	peint = false
@@ -159,10 +166,13 @@ func _peindre(_dt: float) -> void:
 	if chose: niveau.ui.invite_mur(chose.global_position + Vector3.UP * 1.4, chose.consigne())
 	var appui := _tenu("peindre") and not _tenait
 	_tenait = _tenu("peindre")
+	if couleur == "orange" and not chose and mur.is_empty():      # l'orange ne se pose pas : il part en étincelle
+		if appui and depense(COUT_ETINCELLE): _lance_etincelle()
+		return
 	if appui:
 		_trait = Vector3.INF
 		if chose:
-			if couleur != chose.couleur: Jeu.message.emit(chose.refus(), 2.0); Jeu.son("menu", 0.5)
+			if couleur != chose.couleur and not (couleur == "orange" and chose.couleur in ["rouge", "jaune"]): Jeu.message.emit(chose.refus(), 2.0); Jeu.son("menu", 0.5)
 			elif depense(COUT_MAISON):
 				coup = 0.32
 				Jeu.son("pinceau", 0.8)
@@ -196,17 +206,33 @@ func _peindre(_dt: float) -> void:
 var _attend_relache := false
 var _tenait := false
 
-func couleur_vive() -> Color: return Color("d98f35") if couleur == "ocre" else Histoire.TEINTES[couleur]
+func couleur_vive() -> Color: return Color("b9b2a4") if couleur == "" else Histoire.TEINTES[couleur]
 
-# on ne peint pas avec le dernier puits : c'est lui qui tient debout
 func depense(x: float) -> bool:
-	if peinture - x < PUITS:
-		if _t_sec <= 0.0: Jeu.message.emit("Plus assez de peinture : ramasse des gouttes", 1.8); Jeu.son("menu", 0.5)
+	if not Jeu.peut_payer(couleur, x):
+		if _t_sec <= 0.0: Jeu.message.emit(_manque(), 2.0); Jeu.son("menu", 0.5)
 		_t_sec = 1.5
 		return false
-	peinture -= x
+	Jeu.payer(couleur, x)
 	return true
+func _manque() -> String:
+	var l: Array = Jeu.MELANGES[couleur].keys().filter(func(p): return float(Jeu.partie["pots"][p]) < Jeu.MELANGES[couleur][p] * COUT_MAISON)
+	return "Plus assez de %s. %s" % [" ni de ".join(l), {"jaune": "Cherche près des lumières.", "bleu": "Cherche près de l'eau.", "rouge": "Cherche près du feu."}.get(l[0] if not l.is_empty() else "", "")]
 var _t_sec := 0.0
+
+# le fond d'un pot revient toujours tout seul, doucement : on n'est jamais bloqué
+func _revient(dt: float) -> void:
+	for p in Jeu.pots_a_soi():
+		if float(Jeu.partie["pots"][p]) < 10.0 and not _tenu("peindre"): Jeu.partie["pots"][p] = float(Jeu.partie["pots"][p]) + 0.8 * dt
+
+func _lance_etincelle() -> void:
+	coup = 0.32
+	Jeu.son("pinceau", 1.1)
+	Jeu.son("feu", 1.5, 0.5)
+	var e := ObjetsC.Etincelle.new(niveau)
+	e.position = global_position + Vector3.UP * 0.95 + avant() * 0.7
+	e.vitesse = avant() * (15.0 + v * 0.5) + Vector3.UP * 4.2
+	niveau.lieu.add_child(e)
 
 func maison_devant() -> Dictionary:
 	var h := _rayon(global_position + Vector3.UP * 0.9, global_position + Vector3.UP * 0.9 + avant() * 1.7)
@@ -245,6 +271,7 @@ func _physics_process(dt: float) -> void:
 	_passe = maxf(0.0, _passe - dt)
 	collision_mask = 17 if etat == E.OMBRE or _passe > 0.0 else 25
 	var dir := _voulu()
+	if cam and cam.premiere and controle and etat == E.SOL and (v < 0.6 or _appui("coup")): cap = wrapf(cam.lacet + PI, -PI, PI)      # il se tourne vers ce qu'on regarde
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
 	if eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE]:       # (en train de sauter hors de l'eau : on le laisse partir)
 		if vy < -6.0:
@@ -464,7 +491,7 @@ func _ombre(dt: float, dir: Vector3) -> void:
 	_fait += v * dt
 	if _fait > 0.6:
 		_fait = 0.0
-		if peinture - 0.6 * COUT_OMBRE > PUITS: peinture -= 0.6 * COUT_OMBRE
+		Jeu.payer("violet", 0.6 * COUT_OMBRE)                  # (l'ombre ne s'arrête jamais faute de peinture)
 		if niveau: niveau.trace.poser(global_position, "violet", 0.75)
 		Jeu.son("peinture", 0.7, 0.35)
 	_avance(avant() * v + Vector3(0, -3.0, 0))
@@ -616,9 +643,12 @@ func _grimpe(dt: float, dir: Vector3) -> void:
 		_va(E.AIR)
 
 # propulsé vers le haut : tapis de feuilles, fleurs à ressort
-func rebondir(force: float) -> void:
+func rebondir(force: float, sur := "feuille") -> void:
 	rang = 0
-	_saute(force, vh if etat == E.AIR else avant() * v, "vert", false)
+	_saute(force, vh if etat == E.AIR else avant() * v, "vert" if sur == "feuille" else "haut", false)
+	if sur != "feuille":
+		Formes.particules(get_parent(), global_position, Color("efe4cc"), 8, 3.5, 0.10)
+		return
 	Jeu.son("feuille", randf_range(0.95, 1.1))
 	Formes.particules(get_parent(), global_position, Histoire.TEINTES["vert"], 14, 6.0, 0.11)
 
@@ -632,7 +662,7 @@ func _toile() -> bool:
 		var c := get_slide_collision(i).get_collider()
 		if c == null or not c.has_meta("rebond"): continue
 		var dehors: Vector3 = c.global_basis.z                 # un peu vers la rue, pour passer la gouttière
-		rebondir(float(c.get_meta("rebond")) * (1.12 if _tenu("saut") else 1.0))
+		rebondir(float(c.get_meta("rebond")) * (1.12 if _tenu("saut") else 1.0), "toile")
 		vh = vh - dehors * vh.dot(dehors) + dehors * maxf(2.6, vh.dot(dehors))
 		Jeu.son("boing", 1.0, 0.7)
 		return true
@@ -643,6 +673,10 @@ func _atterrit() -> void:
 		rebondir(REBOND_VERT_HAUT if _tenu("saut") else REBOND_VERT)
 		return
 	if _toile(): return
+	if niveau and vy < -6.0 and not _tenu("bas") and niveau.sur_papier(global_position):      # l'eau sans bleu : une feuille tendue, elle renvoie
+		niveau.choc_papier(global_position, -vy)
+		rebondir(clampf(-vy * (0.82 if _tenu("saut") else 0.5), 4.0, 12.5), "papier")
+		return
 	var dure := vy < -17.0
 	v = maxf(0.0, vh.dot(avant()))
 	if figure in ["arriere", "cote", "triple", "long", "haut"]: rang = 0
@@ -712,6 +746,11 @@ func _pilon(dt: float) -> void:
 			if niveau and niveau.trace.ici(global_position) == "vert":
 				vh = Vector3.ZERO
 				rebondir(REBOND_VERT_PILON)
+				return
+			if niveau and niveau.sur_papier(global_position):
+				vh = Vector3.ZERO
+				niveau.choc_papier(global_position, 30.0)
+				rebondir(14.0, "papier")
 				return
 			_va(E.PILON_SOL)
 
@@ -825,10 +864,10 @@ func rebond() -> void:                                    # sur la tête d'un en
 
 func blesser(depuis: Vector3, force := 1) -> bool:
 	if invincible > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
-	peinture = maxf(0.0, peinture - force * PUITS)
+	vie = maxi(0, vie - force)
 	Jeu.compte_change.emit()
 	Jeu.son("mal")
-	if niveau and peinture > 0.0: Objets.jeter_gouttes(niveau, global_position + Vector3.UP * 1.0, 2 * force)
+	if niveau and vie > 0: Objets.jeter_gouttes(niveau, global_position + Vector3.UP * 1.0, 2 * force)
 	if cam: cam.secoue(0.3)
 	var d := global_position - depuis
 	d.y = 0
@@ -850,7 +889,7 @@ func _blesse(dt: float) -> void:
 
 func _tombe_dans_le_vide() -> void:
 	if niveau.occupe: return
-	peinture = maxf(0.0, peinture - PUITS)
+	vie = maxi(0, vie - 1)
 	Jeu.compte_change.emit()
 	Jeu.son("mal", 0.8)
 	if vie <= 0:

@@ -8,7 +8,7 @@ const TOTAL := 57                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
-const TEINTES := {"jaune": Color("f4b81f"), "bleu": Color("2f7fd0"), "vert": Color("5fa53c"), "rouge": Color("e2492f"), "violet": Color("8a63d2")}
+const TEINTES := {"jaune": Color("f4b81f"), "bleu": Color("2f7fd0"), "vert": Color("5fa53c"), "rouge": Color("e2492f"), "violet": Color("8a63d2"), "orange": Color("f08a2c")}
 
 var monde
 var h: Heros
@@ -59,7 +59,7 @@ func parler(qui: String) -> void:
 				h.remplir()
 				Objets.jeter_gouttes(monde, h.global_position + Vector3.UP * 1.6, 5)
 			else:
-				await dit([["mimosa", "Tout ce que ta palette ne peut plus porter va dans ton bocal. Et ce qu'il y a dans ton bocal, moi, ça m'intéresse !" if not Jeu.fait("boutique") else "Alors, qu'est-ce qui te ferait plaisir ?"]])
+				await dit([["mimosa", "Les gouttes dont tu n'as pas besoin vont dans ton bocal. Et ce qu'il y a dans ton bocal, moi, ça m'intéresse !" if not Jeu.fait("boutique") else "Alors, qu'est-ce qui te ferait plaisir ?"]])
 				Jeu.faire("boutique")
 				if not Jeu.vite: monde.ui.ouvrir_boutique()
 		"miel": await _miel()
@@ -282,8 +282,8 @@ func arrivee_bourg() -> void:
 	await attend(1.6)
 	await dit([["plume", "Bourg-Palette... D'habitude, on entend le marché depuis la porte."], ["plume", "Regarde, là-bas, le clocher ! La Lanterne, tout en haut, c'est la première couleur que Garance a posée : le jaune."],
 		["plume", "Si on la rallume, il y aura de la lumière. Et avec de la lumière, on y verra plus clair ! Enfin, tu m'as compris."],
-		["plume", "Et ton pinceau, il lui reste de l'ocre ! Garde « %s » appuyé en marchant, et tu peindras le chemin. Devant une maison, tu la repeindras tout entière !" % Jeu.touche("peindre")],
-		["plume", "Mais fais attention : la peinture de ta palette, c'est aussi ce qui te tient debout. Les gouttes la remplissent."]])
+		["plume", "Ton pinceau aussi est tout gris. Il tape encore, c'est déjà ça. Mais pour peindre, il lui faudra une vraie couleur."],
+		["plume", "Et ramasse les gouttes grises ! Elles n'ont plus de couleur, mais elles donnent des forces."]])
 	_fin()
 	monde.cam.derriere()
 
@@ -298,6 +298,7 @@ func pigment(k: String, p: Vector3) -> void:
 	Jeu.son("pigment")
 	monde.ui.banniere("Le pigment %s" % k, TEINTES[k])
 	Jeu.partie["pigments"].append(k)
+	h.remplir_pots()
 	Jeu.sauver()
 	Jeu.onde(p)
 	for i in 3: Formes.particules(monde.lieu, p, TEINTES[k], 30, 6.0 + 2.0 * i)
@@ -305,14 +306,21 @@ func pigment(k: String, p: Vector3) -> void:
 	h.liberer()
 	await call("_apres_" + k)
 	h.couleur = k
-	await dit([["plume", {"jaune": "Et il y a du jaune sur ta palette ! C'est de la lumière : les taches n'y voient plus rien, dessus. Essaie d'en peindre un cercle autour de toi !",
-		"bleu": "Et tu as du bleu sur ta palette ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite.",
-		"vert": "Et du vert sur ta palette ! Ça pousse : peins un tapis de feuilles, saute dessus, et il te renvoie en l'air. Une attaque au sol, et c'est encore plus haut. Et sur une treille nue... du lierre !",
-		"rouge": "Et du rouge sur ta palette ! Ça brûle le papier et ça allume les braséros. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, et je t'emmène !",
-		"violet": "Et du violet sur ta palette ! C'est la couleur des ombres. Tant que tu l'as en main, les ombres te portent... et les mots cachés se montrent. Et regarde ton ombre à toi : reste accroupi, et tu te couches dedans ! Plus rien ne t'arrête, ni rideau, ni barreau."}.get(k, "Une nouvelle couleur sur ta palette !")]])
+	monde.teinter_gouttes()
+	if k in Jeu.POTS: _gouttes_de.call_deferred(k)
+	await dit([["plume", {"jaune": "Ton pinceau ! Il a une couleur ! Garde « %s » appuyé en marchant, et tu peins le chemin. Le jaune, c'est de la lumière : les taches n'y voient plus rien, dessus. Et devant une maison, tu la repeins tout entière !" % Jeu.touche("peindre"),
+		"bleu": "Un deuxième pot ! Du bleu ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite.",
+		"vert": "Du vert ! Un peu de jaune, un peu de bleu, et hop : il se mélange sur ton pinceau. Ça pousse : peins un tapis de feuilles, saute dessus, et il te renvoie en l'air. Une attaque au sol, et c'est encore plus haut. Et sur une treille nue... du lierre !",
+		"rouge": "Un troisième pot, le rouge ! Ça brûle le papier et ça allume les braséros. Et avec du jaune, il fait de l'orange : une étincelle qui allume de loin. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, et je t'emmène !",
+		"violet": "Du violet ! Du bleu et du rouge, bien mélangés. C'est la couleur des ombres. Tant que tu l'as en main, les ombres te portent... et les mots cachés se montrent. Et regarde ton ombre à toi : reste accroupi, et tu te couches dedans ! Plus rien ne t'arrête, ni rideau, ni barreau."}.get(k, "Une nouvelle couleur sur ta palette !")]])
 	_fin()
 	monde.cam.derriere()
 	Jeu.musique(monde.air())
+
+func _gouttes_de(k: String) -> void:                 # après la scène, un mot sur les gouttes
+	while scene: await get_tree().process_frame
+	await attend(3.0)
+	Jeu.message.emit("Les gouttes proches %s sont maintenant %s : elles remplissent ce pot." % {"jaune": ["d'une lumière", "jaunes"], "bleu": ["de l'eau", "bleues"], "rouge": ["du feu", "rouges"]}[k], 4.5)
 
 func _apres_jaune() -> void:
 	await monde.ui.rideau(1.0, 0.8)
@@ -385,6 +393,7 @@ func roi_defi(r: Node3D) -> void:
 	_fin()
 	if Jeu.couleurs_a_soi().has("jaune"): h.couleur = "jaune"
 	h.remplir()
+	h.remplir_pots()
 	r.commence()
 
 func roi_battu(r: Node3D) -> void:
@@ -521,6 +530,7 @@ func retour_du_blanc() -> void:
 	_fin()
 	h.couleur = "rouge"
 	h.remplir()
+	h.remplir_pots()
 	monde.cam.derriere()
 
 func papier_brule() -> void:

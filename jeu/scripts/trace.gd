@@ -4,11 +4,14 @@ extends Node
 
 const T := 1024                       # l'image, vue du ciel
 const G := 384                        # la grille que le jeu consulte (qu'y a-t-il sous mes pieds ?)
-const COULEURS := ["ocre", "jaune", "bleu", "vert", "rouge", "violet"]
-const TEINTES := {"ocre": Color(0.5, 0.5, 0.5), "jaune": Color("ffc928"), "bleu": Color("3fa0ea"), "vert": Color("5fbf4a"), "rouge": Color("ec4a34"), "violet": Color("9a6ae0")}
-const MURS := {"jaune": Color("ffd766"), "bleu": Color("86c4f2"), "vert": Color("a4da8c"), "rouge": Color("f78c78"), "violet": Color("c3a4f0")}
+const COULEURS := ["ocre", "jaune", "bleu", "vert", "rouge", "violet", "orange"]
+const TEINTES := {"ocre": Color(0.5, 0.5, 0.5), "jaune": Color("ffc928"), "bleu": Color("3fa0ea"), "vert": Color("5fbf4a"), "rouge": Color("ec4a34"), "violet": Color("9a6ae0"), "orange": Color("f58a2a")}
+const MURS := {"jaune": Color("ffd766"), "bleu": Color("86c4f2"), "vert": Color("a4da8c"), "rouge": Color("f78c78"), "violet": Color("c3a4f0"), "orange": Color("f9b178")}
 
-static var _gardees := {}             # un lieu quitté garde sa peinture tant que le jeu est ouvert
+static var _gardees := {}             # la peinture des lieux déjà visités ; elle est aussi écrite sur le disque, avec la partie
+var _nom := ""
+var _a_ecrire := false
+var _t_ecrire := 0.0
 var monde
 var cadre := Rect2()
 var teinte: Image
@@ -21,8 +24,11 @@ var _touches := {}
 var _attente := 0.0
 
 func ouvrir(nom: String, c: Rect2) -> void:
+	ecrire()
+	_nom = nom
 	cadre = c
 	_touches = {}
+	if not _gardees.has(nom) and not Jeu.essais: _lire(nom)
 	if _gardees.has(nom) and not Jeu.essais:
 		teinte = _gardees[nom][0]; haut = _gardees[nom][1]; grille = _gardees[nom][2]
 	else:
@@ -36,6 +42,28 @@ func ouvrir(nom: String, c: Rect2) -> void:
 	RenderingServer.global_shader_parameter_set("carte_teinte", t_teinte)
 	RenderingServer.global_shader_parameter_set("carte_haut", t_haut)
 	Jeu._g("carte_cadre", Vector4(c.position.x, c.position.y, c.end.x, c.end.y))
+
+# --- sur le disque : l'image, les hauteurs et la grille, bien serrées
+static func _fichier(nom: String) -> String: return "user://peinture_%s.dat" % nom
+func ecrire() -> void:
+	if not _a_ecrire or Jeu.essais or _nom == "": return
+	_a_ecrire = false
+	var f := FileAccess.open_compressed(_fichier(_nom), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if f == null: return
+	for o in [teinte.get_data(), haut.get_data(), grille]: f.store_32(o.size()); f.store_buffer(o)
+func _lire(nom: String) -> void:
+	if not FileAccess.file_exists(_fichier(nom)): return
+	var f := FileAccess.open_compressed(_fichier(nom), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null: return
+	var l := []
+	for i in 3: l.append(f.get_buffer(f.get_32()))
+	if l[0].size() == T * T * 4 and l[1].size() == T * T and l[2].size() == G * G * 2:
+		_gardees[nom] = [Image.create_from_data(T, T, false, Image.FORMAT_RGBA8, l[0]), Image.create_from_data(T, T, false, Image.FORMAT_R8, l[1]), l[2]]
+static func oublier() -> void:                         # une nouvelle partie : toute la peinture s'en va
+	_gardees = {}
+	for n in DirAccess.get_files_at("user://"): if n.begins_with("peinture_"): DirAccess.remove_absolute("user://" + n)
+func _notification(q: int) -> void:
+	if q == NOTIFICATION_WM_CLOSE_REQUEST or q == NOTIFICATION_EXIT_TREE: ecrire()
 
 # un coup de brosse rond, aux bords irréguliers (dessiné une fois par couleur et par taille)
 func _touche(k: String, r: int, sorte: int) -> Image:
@@ -106,6 +134,9 @@ func ici(p: Vector3) -> String:
 
 func _process(dt: float) -> void:
 	_attente -= dt
+	if sale: _a_ecrire = true
+	_t_ecrire += dt
+	if _t_ecrire > 25.0: _t_ecrire = 0.0; ecrire()
 	if sale and _attente <= 0.0:                       # (l'image part vers la carte graphique 15 fois par seconde, pas plus)
 		sale = false
 		_attente = 0.066

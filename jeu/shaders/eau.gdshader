@@ -3,6 +3,7 @@ render_mode cull_disabled, specular_disabled;
 #include "couleurs.gdshaderinc"
 // Sans le bleu, l'eau n'est que du papier : des vagues dessinées, sur lesquelles on marche.
 uniform float force = -1.0;
+uniform vec4 choc = vec4(0.0, 0.0, 1.0, 0.0);   // où la feuille vient de plier : x, z, avancée, force
 varying vec3 pm;
 void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -22,6 +23,9 @@ void fragment() {
 	float arc = 1.0 - smoothstep(0.012, 0.035, abs(length(f * vec2(1.0, 1.25)) - 0.40)) * 1.0;
 	arc *= step(0.0, f.y) * step(0.35, h2(floor(v)));
 	vec3 papier = vec3(0.80, 0.755, 0.66) * (0.95 + 0.07 * bruit(pm.xz * 9.0)) * (1.0 - 0.45 * arc);
+	float dc = length(pm.xz - choc.xy) - choc.z * (3.0 + choc.w * 0.16);
+	float rond = (1.0 - smoothstep(0.03, 0.10, abs(dc))) + 0.6 * (1.0 - smoothstep(0.03, 0.08, abs(dc + 0.7)));
+	papier *= 1.0 - 0.6 * rond * (1.0 - choc.z) * step(0.1, choc.w) - 0.22 * step(0.1, choc.w) * (1.0 - choc.z) * smoothstep(0.0, -2.5, dc);
 	ALBEDO = mix(papier, bleu, s);
 	ALPHA = mix(1.0, 0.70 + 0.22 * ligne + 0.2 * fr, s);
 	ROUGHNESS = 1.0;

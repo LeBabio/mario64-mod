@@ -188,6 +188,7 @@ func charger(n: String, par := "") -> void:
 		m.material_override = me
 		m.position = Vector3((w[0] + w[2]) / 2, w[4], (w[1] + w[3]) / 2)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.set_meta("nappe", true)
 		lieu.add_child(m)
 		if not Jeu.pigment("bleu"):                   # du papier : on marche dessus
 			var b := BoxShape3D.new()
@@ -208,6 +209,8 @@ func charger(n: String, par := "") -> void:
 	Jeu.rayon_max = float(infos.get("rayon", 200.0))
 	Jeu.couleurs()
 	histoire.poser_blanc()
+	for g in get_tree().get_nodes_in_group("gouttes"): if lieu.is_ancestor_of(g): g.repousse = protege(g.global_position)
+	teinter_gouttes()
 	heure("jour")
 	Jeu.musique(air())
 	Jeu.ambiance(fond_sonore())
@@ -300,6 +303,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
 func _poser(o: Dictionary) -> Node3D:
+	if o["genre"] in ["tache", "gomme"] and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
 	if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): return null
 	var x: Node3D = Objets.creer(o, self)
 	if x:
@@ -342,6 +346,7 @@ func fond_sonore() -> String:
 # ce qu'il y a sous les pieds d'Ocre : la matière du bâtiment, ou la couleur du sol peint
 var _carte_sol: Image
 func pas_sous(p: Vector3) -> String:
+	if sur_papier(p): return "pas_papier"
 	var r := heros._rayon(p + Vector3.UP * 0.4, p - Vector3.UP * 0.6)
 	if r.is_empty(): return "pas"
 	var m: String = r["collider"].get_meta("matiere", "") if r["collider"] else ""
@@ -375,6 +380,20 @@ func _solide(f: Shape3D, p := Vector3.ZERO) -> StaticBody3D:
 	corps.add_child(cs)
 	lieu.add_child(corps)
 	return corps
+
+# l'eau sans bleu n'est qu'une feuille de papier tendue : on marche dessus, elle plie et elle renvoie
+func sur_papier(p: Vector3) -> bool:
+	if papier.is_empty(): return false
+	for w in eaux: if p.x > w[0] and p.x < w[2] and p.z > w[1] and p.z < w[3] and absf(p.y - w[4]) < 0.35: return true
+	return false
+func choc_papier(p: Vector3, force: float) -> void:
+	Jeu.son("pas_papier", 0.6, 1.0)
+	Jeu.son("boing", 0.75, 0.45)
+	for x in lieu.get_children():
+		if not x.has_meta("nappe"): continue
+		x.material_override.set_shader_parameter("choc", Vector4(p.x, p.z, 0.0, force))
+		var mt: ShaderMaterial = x.material_override
+		x.create_tween().tween_method(func(k): mt.set_shader_parameter("choc", Vector4(p.x, p.z, k, force)), 0.0, 1.0, 0.9)
 
 func eaux_vraies() -> void:
 	for x in papier: x.queue_free()
@@ -511,13 +530,54 @@ func recommencer() -> void:
 	heros.remplir()
 	aller(nom)
 
-# une goutte remplit la palette ; quand elle est pleine, le reste va dans le bocal
-func goutte() -> void:
+# une goutte grise redonne des forces (quatre font un point de vie), une goutte de couleur remplit son pot ; le surplus va dans le bocal
+func goutte(k := "gris") -> void:
 	gouttes += 1
-	if heros.peinture < heros.palette_pleine() - 0.5: heros.peinture = minf(heros.palette_pleine(), heros.peinture + 2.0)
-	else:
-		Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 1
+	var trop := true
+	if k != "gris": trop = not Jeu.verser(k, 4.0)
+	elif heros.vie < heros.vie_pleine():
+		trop = false
+		heros.forces += 1
+		if heros.forces >= 4: heros.forces = 0; heros.vie += 1; Jeu.son("vermillon", 0.9, 0.6)
+	if trop: Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 1
 	Jeu.compte_change.emit()
+
+# près d'une lumière, de l'eau ou du feu, les gouttes prennent la couleur de l'endroit... si cette couleur est revenue
+func teinter_gouttes() -> void:
+	var l := get_tree().get_nodes_in_group("gouttes").filter(func(g): return g.is_inside_tree() and not g.is_queued_for_deletion() and lieu.is_ancestor_of(g) and not g.vole)
+	for g in l: g.teinter("gris")
+	var part := ceili(l.size() * 0.28)
+	for k in Jeu.pots_a_soi():
+		var s := sources(k)
+		var d := []
+		for i in l.size():
+			if l[i].teinte != "gris": continue
+			var p: Vector3 = l[i].global_position
+			var q: float = 1000.0 + ((i * 7 + k.length()) % 11)                  # (rien de tel ici : quelques gouttes, réparties)
+			for x in s: q = minf(q, (p.distance_to(x) if x is Vector3 else _vers_eau(p, x)))
+			d.append([q, i])
+		d.sort()
+		for i in mini(part, d.size()):
+			if d[i][0] > 9.0 and i >= ceili(part * 0.6): break
+			l[d[i][1]].teinter(k)
+
+func _vers_eau(p: Vector3, w: Array) -> float:
+	return Vector3(maxf(0.0, maxf(w[0] - p.x, p.x - w[2])), minf(0.0, w[4] - p.y + 1.5), maxf(0.0, maxf(w[1] - p.z, p.z - w[3]))).length()
+
+func sources(k: String) -> Array:
+	if k == "bleu": return Array(eaux)
+	var l := []
+	for o in infos["objets"]:
+		var feu: bool = o["genre"] in ["brasero", "soufflet"] or o["genre"] == "lumiere" and Color(o.get("couleur", "ffd08a")).h < 0.095
+		var lampe: bool = o["genre"] in ["lumiere", "projecteur", "lampion"] or o["genre"] == "decor" and o.get("nom", "") == "lanterne"
+		if feu if k == "rouge" else (lampe and not feu): l.append(Vector3(o["pos"][0], o["pos"][1], o["pos"][2]))
+	return l
+
+# un coin que les éclats ont repeint est vivant : les gouttes y repoussent, les ennemis n'y reviennent plus
+func protege(p: Vector3) -> bool:
+	for o in infos["objets"]:
+		if o["genre"] == "eclat" and Jeu.a("eclats", nom, int(o["id"])) and Vector3(o["pos"][0], o["pos"][1], o["pos"][2]).distance_to(p) < _rayon_eclat(): return true
+	return false
 
 func vermillon() -> void:
 	vermillons += 1
@@ -540,6 +600,7 @@ func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	Jeu.noter("eclats", nom, id)
 	heros.figer()
 	heros.remplir()
+	for p in Jeu.pots_a_soi(): Jeu.verser(p, 14.0)
 	Jeu.son("eclat")
 	cam.lacet = heros.cap                               # la caméra passe devant lui
 	cam.tangage = -0.12

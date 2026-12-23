@@ -14,6 +14,14 @@ var _recul := 7.2
 var _secousse := 0.0
 var _recentre := 0.0
 var _danse := 0.0
+var premiere := false          # la vue à la première personne
+var zoom := 0.0
+var _main: Node3D              # le pinceau qu'on voit alors dans sa main
+var _poil: MeshInstance3D
+var _pas := 0.0
+var _avance_ := Vector3.ZERO   # la caméra regarde un peu là où l'on va
+
+const SUIVI := 1.9             # à quelle vitesse elle revient dans le dos
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -22,6 +30,16 @@ func _ready() -> void:
 	oeil.far = 900.0
 	add_child(oeil)
 	oeil.make_current()
+	_main = Formes.noeud(oeil, Vector3(0.40, -0.36, -0.75))
+	var bois := Formes.matiere(Color("c98a52"), 0.0, false); var fer := Formes.matiere(Color("d9b45a"), 0.0, false)
+	Formes.pose(_main, Formes.cylindre(0.030, 0.022, 0.55, 12), bois, Vector3(0, -0.10, 0))
+	Formes.pose(_main, Formes.cylindre(0.045, 0.034, 0.10, 14), fer, Vector3(0, 0.20, 0))
+	_poil = Formes.pose(_main, Formes.tour([Vector2(0.0, 0.0), Vector2(0.045, 0.0), Vector2(0.075, 0.09), Vector2(0.05, 0.18), Vector2(0.0, 0.27)], 16), Formes.matiere(Color.WHITE, 0.15, false).duplicate(), Vector3(0, 0.24, 0))
+	for x in _main.get_children():
+		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if x.material_override is ShaderMaterial and x != _poil: x.material_override.set_shader_parameter("vivant", 1.0)
+	_poil.material_override.set_shader_parameter("vivant", 1.0)
+	_main.visible = false
 
 func secoue(f: float) -> void: _secousse = maxf(_secousse, f)
 
@@ -30,6 +48,40 @@ func derriere() -> void:
 	tangage = -0.32
 	_pivot = cible.global_position + Vector3.UP * 1.45
 	_recul = distance
+	_avance_ = Vector3.ZERO
+
+func changer_vue(oui: bool) -> void:
+	if oui == premiere: return
+	premiere = oui
+	_main.visible = oui
+	if oui:
+		lacet = wrapf(cible.cap + PI, -PI, PI)
+		tangage = -0.05
+	else:
+		derriere()
+		cible.cache = false
+
+# par ses yeux
+func _yeux(dt: float) -> void:
+	var haut := 0.35 if cible.etat == Heros.E.OMBRE else (0.85 if cible.etat == Heros.E.BAS else 1.30)
+	var p := cible.get_global_transform_interpolated().origin
+	_pivot.x = p.x; _pivot.z = p.z
+	_pivot.y = lerpf(_pivot.y, p.y + haut, 1.0 - exp(-22.0 * dt)) if absf(_pivot.y - p.y - haut) < 1.5 else p.y + haut
+	cible.cache = true
+	zoom = move_toward(zoom, 1.0 if Input.is_action_pressed("recentrer") and cible.controle else 0.0, dt * 4.0)
+	var vit := Vector2(cible.velocity.x, cible.velocity.z).length()
+	_pas += vit * dt * 1.9
+	var pas := clampf(vit / 6.0, 0.0, 1.0) * float(cible.is_on_floor())
+	_secousse = maxf(0.0, _secousse - dt * 1.3)
+	global_transform = Transform3D(Basis.from_euler(Vector3(tangage, lacet, 0)), _pivot + Vector3.UP * sin(_pas * 2.0) * 0.035 * pas)
+	oeil.position = Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.2
+	oeil.fov = lerpf(72.0, 22.0, smoothstep(0.0, 1.0, zoom))
+	var tape := clampf(cible.coup / 0.32, 0.0, 1.0)
+	var brosse := sin(Time.get_ticks_msec() * 0.016) * 0.5 if cible.peint else 0.0
+	_main.visible = zoom < 0.3
+	_main.position = Vector3(0.40 + sin(_pas) * 0.02 * pas - 0.35 * sin(tape * PI) + brosse * 0.12, -0.36 + absf(cos(_pas)) * 0.02 * pas - (0.10 if cible.peint else 0.0), -0.75)
+	_main.rotation = Vector3(-0.35 - 0.9 * sin(tape * PI) - (0.9 if cible.peint else 0.0), 0.0, 0.42 + brosse)
+	_poil.material_override.set_shader_parameter("teinte", cible.couleur_vive())
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -38,22 +90,32 @@ func _unhandled_input(e: InputEvent) -> void:
 		tangage -= e.relative.y * s * (-1.0 if Jeu.reglages["inverse_y"] else 1.0)
 		_repos = 0.0
 	if e is InputEventMouseButton and e.pressed:
+		if premiere: return
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: distance = maxf(4.0, distance - 0.7)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: distance = minf(12.0, distance + 0.7)
 
 func _process(dt: float) -> void:
 	if fixe != null:
+		if premiere: changer_vue(false)
+		cible.cache = false
 		global_transform = fixe
 		oeil.transform = Transform3D.IDENTITY
 		return
 	if cible == null: return
 	_repos += dt
+	if cible.controle and Input.is_action_just_pressed("vue"): changer_vue(not premiere)
+	if premiere and cible.etat == Heros.E.FIGE: changer_vue(false)
 	var s := Input.get_vector("cam_gauche", "cam_droite", "cam_haut", "cam_bas", 0.18)
 	if s.length() > 0.01:
 		s = s * s.length()
 		lacet -= s.x * 3.3 * dt * Jeu.reglages["sensibilite"]
 		tangage -= s.y * 2.3 * dt * Jeu.reglages["sensibilite"] * (-1.0 if Jeu.reglages["inverse_y"] else 1.0)
 		_repos = 0.0
+	if premiere:
+		tangage = clampf(tangage, -1.45, 1.45)
+		lacet = wrapf(lacet, -PI, PI)
+		_yeux(dt)
+		return
 	if Input.is_action_just_pressed("recentrer") and cible.controle: _recentre = 0.35
 	var p := cible.get_global_transform_interpolated().origin
 	var der := cible.cap + PI
@@ -61,17 +123,28 @@ func _process(dt: float) -> void:
 		_recentre -= dt
 		lacet = lerp_angle(lacet, der, 1.0 - exp(-14.0 * dt))
 		tangage = lerpf(tangage, -0.32, 1.0 - exp(-14.0 * dt))
-	elif _repos > 1.1:
+	elif cible.etat == Heros.E.GRIMPE and _repos > 0.5: lacet = lerp_angle(lacet, der, 1.0 - exp(-2.2 * dt))
+	elif _repos > 0.7:
 		var vit := Vector2(cible.velocity.x, cible.velocity.z).length()
-		if vit > 2.5:
+		var doux: float = smoothstep(0.7, 1.6, _repos) * float(Jeu.reglages.get("suivi", 1.0))      # (elle ne reprend pas la main d'un coup)
+		if vit > 2.0:
 			# sur le côté, elle suit ; de face (le héros court vers nous), elle ne bouge pas
 			var e := angle_difference(lacet, der)
-			lacet += sin(e) * 1.15 * clampf(vit / Heros.V_MAX, 0.0, 1.2) * dt
-			tangage = lerpf(tangage, -0.32, 1.0 - exp(-0.8 * dt))
+			lacet += sin(e) * SUIVI * clampf(vit / Heros.V_MAX, 0.0, 1.2) * doux * dt
+			# un mur dans le dos ? elle glisse du côté où il y a de la place, au lieu de venir coller au héros
+			if _recul < distance * 0.72:
+				var g := _libre(lacet - 0.55, 1.0) + 0.5 * _libre(lacet - 1.1, 1.0)
+				var d := _libre(lacet + 0.55, 1.0) + 0.5 * _libre(lacet + 1.1, 1.0)
+				if maxf(g, d) > _recul * 1.5 + 0.8: lacet += (1.7 if d > g else -1.7) * (1.0 - _recul / distance) * doux * dt
+			# une longue chute : elle regarde vers le bas
+			var vise := -0.62 if cible.vy < -13.0 and cible.etat == Heros.E.AIR else -0.32
+			tangage = lerpf(tangage, vise, 1.0 - exp(-(2.2 if vise < -0.5 else 0.9) * doux * dt))
 	tangage = clampf(tangage, -1.35, 0.75)
 	lacet = wrapf(lacet, -PI, PI)
 	# le pivot suit vite sur le côté, plus lentement en hauteur : les petits sauts ne secouent pas l'image
-	var but := p + Vector3.UP * 1.45
+	var va := Vector3(cible.velocity.x, 0, cible.velocity.z) * 0.11
+	_avance_ = _avance_.lerp(va if cible.etat != Heros.E.FIGE else Vector3.ZERO, 1.0 - exp(-2.2 * dt))
+	var but := p + Vector3.UP * 1.45 + _avance_
 	var kh := 1.0 - exp(-16.0 * dt)
 	_pivot.x = lerpf(_pivot.x, but.x, kh)
 	_pivot.z = lerpf(_pivot.z, but.z, kh)
@@ -83,20 +156,25 @@ func _process(dt: float) -> void:
 	dist = lerpf(dist, 4.6, smoothstep(0.0, 1.0, _danse))
 	var base := Basis.from_euler(Vector3(tangage, lacet, 0))
 	var recul := base * Vector3(0, 0, 1)
-	# ne pas passer dans les murs
-	var q := PhysicsShapeQueryParameters3D.new()
-	var f := SphereShape3D.new()
-	f.radius = 0.22
-	q.shape = f
-	q.transform = Transform3D(Basis.IDENTITY, _pivot)
-	q.motion = recul * dist
-	q.collision_mask = 9
-	var libre := dist * get_world_3d().direct_space_state.cast_motion(q)[0]
+	var libre := _libre(lacet, dist, tangage)              # ne pas passer dans les murs
 	_recul = libre if libre < _recul else lerpf(_recul, libre, 1.0 - exp(-5.0 * dt))
 	_secousse = maxf(0.0, _secousse - dt * 1.3)
 	var sec := Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.5
 	global_transform = Transform3D(base, _pivot + recul * maxf(0.6, _recul))
 	oeil.position = sec
+	cible.cache = _recul < 0.95
 	oeil.fov = lerpf(oeil.fov, 62.0 + (6.0 if cible.figure == "long" and cible.etat == Heros.E.AIR else 0.0), 1.0 - exp(-6.0 * dt))
+
+# la place libre derrière le héros, dans une direction
+func _libre(angle: float, d: float, tang := -0.25) -> float:
+	if d <= 1.0: d = distance
+	var q := PhysicsShapeQueryParameters3D.new()
+	var f := SphereShape3D.new()
+	f.radius = 0.22
+	q.shape = f
+	q.transform = Transform3D(Basis.IDENTITY, _pivot)
+	q.motion = Basis.from_euler(Vector3(tang, angle, 0)) * Vector3(0, 0, 1) * d
+	q.collision_mask = 9
+	return d * get_world_3d().direct_space_state.cast_motion(q)[0]
 
 func derriere_doux() -> void: _recentre = 0.6

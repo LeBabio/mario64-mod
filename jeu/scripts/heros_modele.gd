@@ -387,7 +387,7 @@ func anime(h, dt: float) -> void:
 	elif h.etat == E.PILON_SOL: cible = 0.76 if h.t < 0.12 else 1.0
 	_ecrase = lerpf(_ecrase, cible, 1.0 - exp(-26.0 * dt))
 	peau.scale = Vector3(1.0 / sqrt(_ecrase), _ecrase, 1.0 / sqrt(_ecrase))
-	visible = h.etat != E.OMBRE and (h.invincible <= 0.0 or h.etat == E.BLESSE or fmod(h.invincible, 0.16) > 0.07)
+	visible = not h.cache and h.etat != E.OMBRE and (h.invincible <= 0.0 or h.etat == E.BLESSE or fmod(h.invincible, 0.16) > 0.07)
 
 # --- quand il ne fait rien : il s'occupe, puis il s'assoit
 var _pose := ""

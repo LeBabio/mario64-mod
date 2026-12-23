@@ -3,7 +3,6 @@ extends CanvasLayer
 
 const ENCRE := Color("20182c")
 const PAPIER := Color("f7ecd6")
-const PALETTE := [Color("d8402b"), Color("f08a2c"), Color("f2c233"), Color("6eb23a"), Color("1f8a8c"), Color("7a62c9")]
 
 var monde
 var tableau: Control            # dessiné à la main
@@ -146,27 +145,57 @@ func _ready() -> void:
 		e.device = -1
 		InputMap.action_add_event(a[0], e)
 
-# --- la palette et les compteurs
+# --- la vie (des points d'ocre sur une planchette), les pots de peinture et le pinceau
+func _boite(p: Vector2, d: Vector2, c: Color, r := 8) -> void:
+	var b := StyleBoxFlat.new()
+	b.bg_color = c
+	b.set_corner_radius_all(r)
+	tableau.draw_style_box(b, Rect2(p, d))
+
+func _vie_et_pots(t: Control) -> void:
+	var h: Heros = monde.heros
+	var np := h.vie_pleine()
+	var k := 1.0 + 0.10 * _bat
+	_boite(Vector2(20, 18), Vector2(28 + np * 33, 50), ENCRE, 25)
+	_boite(Vector2(25, 23), Vector2(18 + np * 33, 40), Color("d9a56c"), 20)
+	for i in np:
+		var p := Vector2(51 + i * 33, 43)
+		t.draw_circle(p, 13.5 * (k if i == h.vie - 1 else 1.0), ENCRE, true, -1, true)
+		t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), Color("f7ecd6"), true, -1, true)
+		if i < h.vie:
+			t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), Color("e2762e") if h.vie > 1 or Time.get_ticks_msec() % 600 < 380 else Color("e23a2a"), true, -1, true)
+			t.draw_circle(p + Vector2(-3, -4), 3, Color(1, 1, 1, 0.65), true, -1, true)
+		elif i == h.vie and h.forces > 0:                # les quarts déjà ramassés
+			var q := PackedVector2Array([p])
+			for j in 13: q.append(p + Vector2(0, -10.5).rotated(TAU * h.forces / 4.0 * j / 12.0))
+			t.draw_colored_polygon(q, Color("eba468"))
+	var miens: Array = Jeu.pots_a_soi()
+	var sert: Dictionary = Jeu.MELANGES.get(h.couleur, {})
+	var x := 26.0
+	for pot in miens:
+		var plein: float = clampf(float(Jeu.partie["pots"][pot]) / Jeu.pot_plein(), 0.0, 1.0)
+		var o := Vector2(x, 78.0 - (3.0 if sert.has(pot) else 0.0))
+		var c: Color = Histoire.TEINTES[pot]
+		if sert.has(pot): _boite(o - Vector2(4, 4), Vector2(44, 56), PAPIER, 13)
+		_boite(o, Vector2(36, 48), ENCRE, 10)
+		_boite(o + Vector2(4, 8), Vector2(28, 36), Color("eef3ee"), 6)
+		if plein > 0.02: _boite(o + Vector2(4, 8 + 36.0 * (1.0 - plein)), Vector2(28, 36.0 * plein), c, mini(6, int(18.0 * plein)))
+		_boite(o + Vector2(3, -3), Vector2(30, 9), ENCRE, 4)
+		_boite(o + Vector2(6, -1), Vector2(24, 5), c.darkened(0.12), 2)
+		t.draw_line(o + Vector2(10, 14), o + Vector2(10, 32), Color(1, 1, 1, 0.55), 3.0, true)
+		x += 46.0
+	# le pinceau, trempé dans la couleur choisie
+	var q := Vector2(x + 16, 112)
+	t.draw_line(q + Vector2(28, -28), q, ENCRE, 12, true)
+	t.draw_line(q + Vector2(27, -27), q + Vector2(3, -3), Color("c98a52"), 6, true)
+	for e in [[15.0, ENCRE], [11.0, h.couleur_vive()]]: t.draw_colored_polygon(PackedVector2Array(range(20).map(func(i): return q + Vector2(cos(TAU * i / 20), sin(TAU * i / 20)) * e[0] * (1.45 if i == 7 or i == 8 else 1.0))), e[1])
+	if Jeu.couleurs_a_soi().size() > 1: _mot(q + Vector2(24, 14), Jeu.touche("couleur"), 16)
+
+# --- les compteurs
 func _dessine() -> void:
 	if monde == null or _titre_ouvert or monde.histoire == null or monde.histoire.scene: return
 	var t := tableau
-	var c := Vector2(92, 78)
-	var k := 1.0 + 0.06 * _bat
-	t.draw_set_transform(c, -0.12, Vector2(k * 1.25, k))
-	t.draw_circle(Vector2.ZERO, 58, ENCRE, true, -1, true)
-	t.draw_circle(Vector2.ZERO, 53, Color("c98a52"), true, -1, true)
-	t.draw_circle(Vector2(-22, 24), 11, ENCRE, true, -1, true)
-	var np: int = monde.heros.puits()
-	for i in np:                                     # chaque puits se vide peu à peu
-		var a := -2.95 + i * 4.0 / (np - 1)
-		var p := Vector2(cos(a), sin(a)) * Vector2(36, 35)
-		var plein: float = clampf(monde.heros.peinture / Heros.PUITS - i, 0.0, 1.0)
-		var g := 1.0 if np < 8 else 0.88
-		t.draw_circle(p, 13 * g, ENCRE, true, -1, true)
-		t.draw_circle(p, 10 * g, Color("9c6a3c"), true, -1, true)
-		if plein > 0.0: t.draw_circle(p, 10 * g * sqrt(plein), PALETTE[i % 6], true, -1, true)
-		if plein > 0.6: t.draw_circle(p + Vector2(-3, -4), 3, Color(1, 1, 1, 0.7), true, -1, true)
-	t.draw_set_transform(Vector2.ZERO)
+	_vie_et_pots(t)
 	var l := t.size.x
 	var n: int = Jeu.nombre("eclats", monde.nom)
 	if int(monde.infos["eclats"]) > 0 and Jeu.fait("nuit"): _compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")
@@ -176,13 +205,6 @@ func _dessine() -> void:
 		t.draw_circle(q, 13, ENCRE, true, -1, true)
 		t.draw_circle(q, 9.5, Histoire.TEINTES[Jeu.PIGMENTS[i]] if Jeu.pigment(Jeu.PIGMENTS[i]) else Color("cfc4ae"), true, -1, true)
 	_compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "bocal")
-	# la couleur active, au bout du pinceau
-	var vive: Color = monde.heros.couleur_vive()
-	var q := Vector2(190, 122)
-	t.draw_line(q + Vector2(34, -34), q, ENCRE, 13, true)
-	t.draw_line(q + Vector2(33, -33), q + Vector2(3, -3), Color("c98a52"), 7, true)
-	for e in [[17.0, ENCRE], [12.5, vive]]: t.draw_colored_polygon(PackedVector2Array(range(20).map(func(i): return q + Vector2(cos(TAU * i / 20), sin(TAU * i / 20)) * e[0] * (1.45 if i == 7 or i == 8 else 1.0))), e[1])
-	if Jeu.couleurs_a_soi().size() > 1: _mot(q + Vector2(30, 14), Jeu.touche("couleur"), 17)
 	if monde.vermillons > 0: _compte(Vector2(l - 58, 162), "%d / 8" % monde.vermillons, "vermillon")
 	if is_instance_valid(_invite) and Time.get_ticks_msec() - _t_invite < 120 and not boite.visible:
 		var p3: Vector3 = _invite.global_position + Vector3.UP * 2.45
@@ -219,7 +241,7 @@ func _compte(p: Vector2, s: String, icone: String) -> void:
 		for i in 4:
 			t.draw_colored_polygon(PackedVector2Array([p + pts[i], p + pts[(i + 1) % 4], p + Vector2(0, -3)]), Color.from_hsv(fmod(h + i * 0.2, 1.0), 0.6, 1.0))
 	elif icone == "bocal":                             # les gouttes en trop, gardées dans un bocal
-		for e in [[Vector2(-19, -17), Vector2(38, 42), ENCRE], [Vector2(-15, -13), Vector2(30, 34), Color("dff0ee")], [Vector2(-15, 1), Vector2(30, 20), Color("f4b81f")], [Vector2(-14, -25), Vector2(28, 10), ENCRE], [Vector2(-11, -23), Vector2(22, 6), Color("c98a52")]]:
+		for e in [[Vector2(-19, -17), Vector2(38, 42), ENCRE], [Vector2(-15, -13), Vector2(30, 34), Color("dff0ee")], [Vector2(-15, 1), Vector2(30, 20), Color("cfc6b4")], [Vector2(-14, -25), Vector2(28, 10), ENCRE], [Vector2(-11, -23), Vector2(22, 6), Color("c98a52")]]:
 			var b := StyleBoxFlat.new()
 			b.bg_color = e[2]; b.set_corner_radius_all(9 if e[1].y > 15 else 3)
 			t.draw_style_box(b, Rect2(p + e[0], e[1]))
@@ -483,7 +505,7 @@ func _remplir(ou: int) -> void:
 	a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 # --- la boutique de Mimosa : ce que contient le bocal sert ici, et à rien d'autre
-const ETAL := [["palette", "Un puits de plus sur la palette", 40, 2], ["brosse", "Une brosse large : la traînée double", 50, 1],
+const ETAL := [["palette", "Un point de vie de plus", 40, 2], ["pot", "Des pots plus grands", 45, 2], ["brosse", "Une brosse large : la traînée double", 50, 1],
 	["beret:2f5fb8", "Béret de minuit", 15, 1], ["beret:4f8f3a", "Béret des bois", 15, 1], ["beret:3a3540", "Béret d'encre", 15, 1],
 	["blouse:7a4fb0", "Blouse de théâtre", 25, 1], ["blouse:e08a2c", "Blouse de carnaval", 25, 1]]
 func ouvrir_boutique() -> void:
@@ -525,6 +547,7 @@ func acheter(i: int) -> bool:
 		Jeu.partie["achats"][x[0]] = n + 1
 		if tenue.size() > 1: Jeu.partie["porte"][tenue[0]] = tenue[1]
 		if x[0] == "palette": monde.heros.remplir()
+		if x[0] == "pot": monde.heros.remplir_pots()
 		Jeu.son("vermillon")
 	monde.heros.modele.habille()
 	Jeu.sauver()
@@ -542,8 +565,8 @@ func _confirmer() -> void:
 
 func _aide() -> String:
 	if Jeu.manette:
-		return "A : saut     X ou B : pinceau (plongeon en courant)     LB ou LT : s'accroupir, attaque au sol en l'air\nRT : peindre     croix : changer de couleur     A tenu en l'air : planer (avec le rouge)\nstick droit : caméra     RB : caméra derrière     Y : parler"
-	return "ZQSD ou flèches : courir     Espace : saut     clic gauche ou J : pinceau (plongeon en courant)\nMaj : s'accroupir, attaque au sol en l'air     clic droit ou K : peindre     C : changer de couleur\nsouris : caméra     R : caméra derrière     E : parler     Espace tenu en l'air : planer (avec le rouge)"
+		return "A : saut     X ou B : pinceau (plongeon en courant)     LB ou LT : s'accroupir, attaque au sol en l'air\nRT : peindre     croix : changer de couleur     A tenu en l'air : planer (avec le rouge)\nstick droit : caméra     RB : caméra derrière     clic du stick droit : voir par ses yeux     Y : parler"
+	return "ZQSD ou flèches : courir     Espace : saut     clic gauche ou J : pinceau (plongeon en courant)\nMaj : s'accroupir, attaque au sol en l'air     clic droit ou K : peindre     C : changer de couleur\nsouris : caméra     R : caméra derrière     V : voir par ses yeux     E : parler     Espace tenu en l'air : planer (avec le rouge)"
 
 # --- l'écran titre
 func titre() -> void:

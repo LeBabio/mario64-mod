@@ -5,7 +5,7 @@ signal message(texte: String, duree: float)
 signal compte_change
 
 const FICHIER := "user://partie.json"
-const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": []}
+const VIDE := {"eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]
 var partie := VIDE.duplicate(true)
 var reglages := {"dessin": 1.0, "sensibilite": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9}
@@ -54,18 +54,18 @@ func _commandes() -> void:
 	var t := {
 		"avant": [KEY_W, KEY_UP], "arriere": [KEY_S, KEY_DOWN], "gauche": [KEY_A, KEY_LEFT], "droite": [KEY_D, KEY_RIGHT],
 		"saut": [KEY_SPACE], "coup": [KEY_J], "bas": [KEY_SHIFT, KEY_CTRL], "parler": [KEY_E, KEY_ENTER], "peindre": [KEY_K], "couleur": [KEY_C], "couleur_avant": [KEY_TAB, KEY_X],
-		"recentrer": [KEY_R], "pause": [KEY_ESCAPE], "aide": [KEY_F1],
+		"recentrer": [KEY_R], "vue": [KEY_V], "pause": [KEY_ESCAPE], "aide": [KEY_F1],
 	}
 	var b := {
 		"saut": [JOY_BUTTON_A], "coup": [JOY_BUTTON_X, JOY_BUTTON_B], "parler": [JOY_BUTTON_Y],
-		"couleur": [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_STICK], "couleur_avant": [JOY_BUTTON_DPAD_LEFT], "bas": [JOY_BUTTON_LEFT_SHOULDER], "recentrer": [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_STICK],
+		"couleur": [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_STICK], "couleur_avant": [JOY_BUTTON_DPAD_LEFT], "bas": [JOY_BUTTON_LEFT_SHOULDER], "recentrer": [JOY_BUTTON_RIGHT_SHOULDER], "vue": [JOY_BUTTON_RIGHT_STICK],
 		"pause": [JOY_BUTTON_START], "aide": [JOY_BUTTON_BACK],
 	}
 	var axes := {
 		"avant": [JOY_AXIS_LEFT_Y, -1.0], "arriere": [JOY_AXIS_LEFT_Y, 1.0], "gauche": [JOY_AXIS_LEFT_X, -1.0], "droite": [JOY_AXIS_LEFT_X, 1.0],
 		"cam_haut": [JOY_AXIS_RIGHT_Y, -1.0], "cam_bas": [JOY_AXIS_RIGHT_Y, 1.0], "cam_gauche": [JOY_AXIS_RIGHT_X, -1.0], "cam_droite": [JOY_AXIS_RIGHT_X, 1.0],
 	}
-	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "pause", "aide", "peindre", "couleur", "couleur_avant",
+	for a in ["avant", "arriere", "gauche", "droite", "saut", "coup", "bas", "parler", "recentrer", "vue", "pause", "aide", "peindre", "couleur", "couleur_avant",
 			"cam_haut", "cam_bas", "cam_gauche", "cam_droite"]:
 		InputMap.add_action(a, 0.2)
 		for k in t.get(a, []):
@@ -105,8 +105,8 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey or e is InputEventMouseButton: manette = false
 
 func touche(action: String) -> String:
-	var m := {"saut": "A", "coup": "X", "bas": "LB", "parler": "Y", "recentrer": "RB", "pause": "Start", "peindre": "RT", "couleur": "croix"}
-	var c := {"saut": "Espace", "coup": "Clic gauche", "bas": "Maj", "parler": "E", "recentrer": "R", "pause": "Échap", "peindre": "Clic droit", "couleur": "C"}
+	var m := {"saut": "A", "coup": "X", "bas": "LB", "parler": "Y", "recentrer": "RB", "vue": "clic du stick droit", "pause": "Start", "peindre": "RT", "couleur": "croix"}
+	var c := {"saut": "Espace", "coup": "Clic gauche", "bas": "Maj", "parler": "E", "recentrer": "R", "vue": "V", "pause": "Échap", "peindre": "Clic droit", "couleur": "C"}
 	return (m if manette else c).get(action, action)
 
 # --- sauvegarde
@@ -123,6 +123,7 @@ func sauver() -> void:
 	if f: f.store_string(JSON.stringify({"partie": partie, "reglages": reglages}))
 
 func effacer() -> void:
+	Trace.oublier()
 	partie = VIDE.duplicate(true)
 	sauver()
 
@@ -206,8 +207,23 @@ var _pal := [1.0, 1.0, 1.0, 1.0, 1.0]
 func _g(nom: String, v) -> void:
 	RenderingServer.global_shader_parameter_set(nom, v)
 
-func couleurs_a_soi() -> Array:                 # ce qu'Ocre a sur sa palette
-	return ["ocre"] + (PIGMENTS.filter(func(k): return partie["pigments"].has(k)) if fait("nuit") else [])
+# --- la peinture : trois pots, et tout le reste vient en mélangeant
+const POTS := ["jaune", "bleu", "rouge"]
+const MELANGES := {"jaune": {"jaune": 1.0}, "bleu": {"bleu": 1.0}, "rouge": {"rouge": 1.0}, "vert": {"jaune": 0.55, "bleu": 0.55}, "violet": {"bleu": 0.55, "rouge": 0.55}, "orange": {"jaune": 0.55, "rouge": 0.55}}
+func couleurs_a_soi() -> Array:                 # ce qu'Ocre sait peindre : rien au début
+	if not fait("nuit"): return []
+	var l: Array = PIGMENTS.filter(func(k): return partie["pigments"].has(k))
+	if l.has("jaune") and l.has("rouge"): l.append("orange")
+	return l
+func pots_a_soi() -> Array: return POTS.filter(func(k): return fait("nuit") and partie["pigments"].has(k))
+func pot_plein() -> float: return 40.0 + 15.0 * int(partie["achats"].get("pot", 0))
+func peut_payer(k: String, x: float) -> bool: return MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
+func payer(k: String, x: float) -> void:
+	for p in MELANGES[k]: partie["pots"][p] = maxf(0.0, float(partie["pots"][p]) - MELANGES[k][p] * x)
+func verser(p: String, x: float) -> bool:       # faux : le pot est déjà plein
+	var avant := float(partie["pots"][p])
+	partie["pots"][p] = minf(pot_plein(), avant + x)
+	return avant < pot_plein() - 0.5
 
 func palette() -> Array:
 	return PIGMENTS.map(func(k): return 1.0 if pigment(k) else 0.0)

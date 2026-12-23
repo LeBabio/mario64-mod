@@ -72,6 +72,7 @@ func etat(q: String) -> void:
 	if q == "tout": Jeu.partie["pigments"] = Jeu.PIGMENTS.duplicate()
 func lieu(n: String, q := "gris", par := "") -> void:
 	etat(q)
+	h.remplir_pots()
 	monde.charger(n, par)
 	await images(6)
 
@@ -97,7 +98,7 @@ func pose(p: Vector3, angle := PI) -> void:
 	va(Vector3.ZERO)
 	for a in ["saut", "bas", "coup", "parler", "peindre", "couleur", "couleur_avant"]: Input.action_release(a)
 	h.placer(p, angle)
-	h.remplir()
+	h.remplir(); h.remplir_pots()
 	h.invincible = 0.0
 	h.liberer()
 	await images(25)
@@ -489,7 +490,7 @@ func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Val
 	await toile_vers("vallee")
 	verifie("arrivée debout dans la vallée", h.etat == Heros.E.SOL and h.global_position.y > 4.0, h.global_position)
 	sans_ennemis()
-	await pose(Vector3(20, 1.0, 20)); await images(30)
+	await pose(Vector3(0, 1.0, 22)); await images(30)
 	verifie("le lac est en papier", h.etat == Heros.E.SOL, [h.global_position, h.etat])
 	for x in monde.lieu.get_children().filter(func(q): return q is Objets.Miroir):
 		await pose(x.global_position + Vector3.UP * 0.4)
@@ -729,20 +730,25 @@ func g_maisons() -> void:
 func g_peinture() -> void:
 	await lieu("bourg", "bleu"); await images(10)
 	await pose(Vector3(0, 0.4, 32)); sans_ennemis()
-	verifie("la palette est pleine", h.peinture == 48.0 and h.vie == 6, h.peinture)
-	h.couleur = "ocre"
+	var pot := func(k): return float(Jeu.partie["pots"][k])
+	verifie("la vie et les pots sont pleins", h.vie == 6 and pot.call("jaune") == 40.0 and pot.call("bleu") == 40.0, [h.vie, Jeu.partie["pots"]])
+	h.couleur = "jaune"
 	var a := h.global_position
 	Input.action_press("peindre"); va(PAS); await images(60)
 	var d := h.global_position.distance_to(a)
-	verifie("peindre en courant vide un peu la palette", h.peinture < 47.0 and absf((48.0 - h.peinture) - d * Heros.COUT_METRE) < 1.6, [d, h.peinture])
-	verifie("l'ocre est au sol", monde.trace.ici(h.global_position - h.avant() * 0.6) == "ocre", monde.trace.ici(h.global_position))
+	verifie("peindre en courant vide un peu le pot, pas la vie", h.vie == 6 and absf((40.0 - pot.call("jaune")) - d * Heros.COUT_METRE) < 1.6 and pot.call("jaune") < 39.0, [d, Jeu.partie["pots"]])
+	verifie("le jaune est au sol", monde.trace.ici(h.global_position - h.avant() * 0.6) == "jaune", monde.trace.ici(h.global_position))
 	verifie("à côté, rien", monde.trace.ici(h.global_position + Vector3(6, 0, 0)) == "")
-	h.peinture = 9.0; await images(60)
-	verifie("le dernier puits ne se vide pas en peignant", h.peinture >= 8.0, h.peinture)
+	Jeu.partie["pots"]["jaune"] = 0.2; await images(40)
+	verifie("pot vide : on ne peint plus, on n'a pas mal", pot.call("jaune") < 1.0 and h.vie == 6 and not h.peint, Jeu.partie["pots"])
+	Input.action_release("peindre"); va(Vector3.ZERO); await images(240)
+	verifie("le fond du pot revient tout seul", pot.call("jaune") > 2.5 and pot.call("jaune") <= 10.5, pot.call("jaune"))
+	h.remplir_pots()
 	Input.action_release("peindre")
-	await pose(Vector3(0, 0.4, 32)); h.couleur = "ocre"
-	await tape("couleur"); verifie("changer de couleur", h.couleur == "jaune", h.couleur)
-	await tape("couleur"); verifie("puis le bleu", h.couleur == "bleu", h.couleur)
+	await pose(Vector3(0, 0.4, 32)); h.couleur = "jaune"
+	await tape("couleur"); verifie("changer de couleur", h.couleur == "bleu", h.couleur)
+	await tape("couleur"); verifie("et revenir", h.couleur == "jaune", h.couleur)
+	h.couleur = "bleu"
 	Input.action_press("peindre"); va(PAS); await images(95)
 	verifie("sur le bleu, on court plus vite", h.v > Heros.V_MAX * 1.2, h.v)
 	Input.action_release("peindre"); va(Vector3.ZERO)
@@ -752,26 +758,33 @@ func g_peinture() -> void:
 		for y in range(-6, 7): monde.trace.poser(Vector3(x, h.global_position.y, 32 + y), "jaune", 1.0)
 	var t := Objets.Tache.new(monde); t.position = h.global_position + Vector3(4, 0.4, 0); monde.lieu.add_child(t)
 	t.mode = "court"; await images(200)
-	verifie("une tache sur le jaune ne fait plus de mal", h.peinture == 48.0 and is_instance_valid(t), h.peinture)
+	verifie("une tache sur le jaune ne fait plus de mal", h.vie == 6 and is_instance_valid(t), h.vie)
 	if is_instance_valid(t): t.queue_free()
 	# les coups et les gouttes
 	await pose(Vector3(0, 0.4, 32)); h.blesser(h.global_position + Vector3(1, 0, 0))
-	verifie("un coup coûte un puits", h.peinture == 40.0, h.peinture)
+	verifie("un coup coûte un point de vie, pas de peinture", h.vie == 5 and pot.call("jaune") > 39.0, [h.vie, Jeu.partie["pots"]])
 	await images(10)
 	var n := 0
-	for x in monde.lieu.get_children(): if x is Objets.Goutte and x.vole: n += 1
-	verifie("la moitié jaillit en gouttes", n == 2, n)
-	h.peinture = 47.0; Jeu.partie["bocal"] = 0; monde.goutte()
-	verifie("une goutte remplit la palette", h.peinture == 48.0 and Jeu.partie["bocal"] == 0)
+	for x in monde.lieu.get_children(): if x is Objets.Goutte and x.vole: n += 1; x.queue_free()
+	verifie("des gouttes jaillissent", n == 2, n)
+	Jeu.partie["bocal"] = 0; h.forces = 0
+	for i in 4: monde.goutte()
+	verifie("quatre gouttes grises rendent un point de vie", h.vie == 6 and h.forces == 0 and Jeu.partie["bocal"] == 0, [h.vie, h.forces])
 	monde.goutte()
-	verifie("les gouttes en trop vont au bocal", h.peinture == 48.0 and Jeu.partie["bocal"] == 1)
+	verifie("les gouttes en trop vont au bocal", h.vie == 6 and Jeu.partie["bocal"] == 1)
+	Jeu.partie["pots"]["bleu"] = 10.0; monde.goutte("bleu")
+	verifie("une goutte bleue remplit le pot bleu", pot.call("bleu") == 14.0 and Jeu.partie["bocal"] == 1, Jeu.partie["pots"])
+	h.remplir_pots()
+	var tons := {}
+	for g in get_tree().get_nodes_in_group("gouttes"): tons[g.teinte] = tons.get(g.teinte, 0) + 1
+	verifie("des gouttes grises, jaunes et bleues, pas de rouges", tons.get("gris", 0) > 10 and tons.get("jaune", 0) > 5 and tons.get("bleu", 0) > 5 and not tons.has("rouge"), tons)
 	# la boutique
 	verifie("trop cher : rien ne se passe", not monde.ui.acheter(0) and Jeu.partie["bocal"] == 1)
 	Jeu.partie["bocal"] = 100
-	verifie("un puits de plus", monde.ui.acheter(0) and h.puits() == 7 and h.peinture == 56.0 and Jeu.partie["bocal"] == 60, [h.puits(), Jeu.partie["bocal"]])
-	monde.ui.acheter(2)
+	verifie("un point de vie de plus", monde.ui.acheter(0) and h.vie_pleine() == 7 and h.vie == 7 and Jeu.partie["bocal"] == 60, [h.vie, Jeu.partie["bocal"]])
+	monde.ui.acheter(3)
 	verifie("un béret neuf, porté", Jeu.partie["porte"].get("beret") == "2f5fb8" and Jeu.partie["bocal"] == 45)
-	monde.ui.acheter(2)
+	monde.ui.acheter(3)
 	verifie("et enlevé, sans repayer", Jeu.partie["porte"].get("beret") == "" and Jeu.partie["bocal"] == 45)
 	monde.ui.ouvrir_boutique(); await get_tree().process_frame
 	verifie("la boutique s'ouvre", monde.ui.menu.visible and get_tree().paused)
@@ -783,15 +796,16 @@ func g_peinture() -> void:
 		var ok_ := false
 		for cote in [0.0, 1.0, -1.0, 1.6, -1.6]:
 			await pose(devant_maison(i, 3.7, cote) + Vector3.UP * 0.4, atan2(p.x, p.z))
-			h.couleur = ["bleu", "jaune", "ocre"][i % 3]
+			h.couleur = ["bleu", "jaune", "bleu"][i % 3]
 			await tape("peindre", 4); await images(4)
 			if monde.trace.couleur_maison(i) != "": ok_ = true; break
-		verifie("maison %d repeinte" % i, ok_ and absf(h.peinture - (56.0 - Heros.COUT_MAISON)) < 0.1, h.peinture)
+		verifie("maison %d repeinte" % i, ok_, Jeu.partie["pots"])
 	await images(60)
 	var e: Node3D
 	for x in get_tree().get_nodes_in_group("eclats"): if x.id == 0: e = x
 	verifie("les sept façades font apparaître l'éclat", e != null and e.actif)
 	monde.charger("bourg"); await images(5)
+	h.remplir_pots()
 	verifie("les maisons gardent leur couleur", monde.trace.couleur_maison(0) == "bleu" and monde.facades[0]["mats"][0].get_shader_parameter("vive_avant") == 1.0)
 
 # les pierres et les aiguilles de la vallée : un vrai parcours repris du mod, avec nos sauts
@@ -870,7 +884,7 @@ func g_collines() -> void:                      # le chapitre 2 : le Roi, le ch�
 	for k in 3:
 		for i in 900:                               # il tourne autour en peignant, jusqu'à ce que le Roi retombe dans le jaune
 			if r.mode == "ebloui": break
-			h.couleur = "jaune"; h.remplir(); Input.action_press("peindre")
+			h.couleur = "jaune"; h.remplir_pots(); Input.action_press("peindre")
 			var a := i * 0.035 + k
 			vers(Vector3(sin(a) * 6.5, 3, -60 + cos(a) * 6.5)); await images(1)
 		Input.action_release("peindre"); va(Vector3.ZERO)
@@ -1244,6 +1258,68 @@ func rampe_vers(p: Vector3, maxi := 200) -> bool:
 	va(Vector3.ZERO); Input.action_release("bas"); await images(20)
 	return r
 
+func g_eau() -> void:                       # la même eau : du papier d'abord, de la vraie ensuite
+	await lieu("vallee", "gris"); sans_ennemis()
+	await pose(Vector3(0, 1.0, 22)); await images(30)
+	var y := h.global_position.y
+	verifie("sans le bleu, on marche sur le lac", h.etat == Heros.E.SOL and h.global_position.y > monde.eaux[0][4] - 0.1, h.global_position)
+	await tape("saut", 12); var hauts := []; var haut := y; var monte := false
+	for i in 200:
+		await images(1)
+		if h.vy > 0.0 and not monte: monte = true; haut = y
+		if h.vy <= 0.0 and monte: monte = false; hauts.append(haut)
+		haut = maxf(haut, h.global_position.y - y)
+	verifie("la feuille renvoie, de moins en moins", hauts.size() >= 2 and hauts[1] > 0.2 and hauts[1] < hauts[0] and h.etat == Heros.E.SOL, hauts)
+	await tape("saut", 8); await tape("bas", 4); haut = 0.0
+	for i in 150: await images(1); haut = maxf(haut, h.global_position.y - y) if i > 40 else 0.0
+	verifie("une attaque au sol dessus : un grand rebond", haut > 2.6, haut)
+	await lieu("vallee", "bleu"); sans_ennemis()
+	await pose(Vector3(0, 1.0, 22)); await images(60)
+	verifie("avec le bleu, on nage", h.etat == Heros.E.NAGE, h.etat)
+	y = h.global_position.y
+	Input.action_press("bas"); await images(60); Input.action_release("bas")
+	verifie("on plonge", h.global_position.y < y - 2.0, h.global_position.y - y)
+	await images(240)
+	verifie("on remonte tout seul", h.global_position.y > y - 0.6, h.global_position.y - y)
+	# la peinture posée est écrite sur le disque et revient
+	Jeu.essais = false
+	monde.trace._nom = "essai_"; monde.trace.poser(Vector3(-20, 5, 60), "jaune", 1.0); monde.trace._process(1.0); monde.trace._a_ecrire = true; monde.trace.ecrire()
+	verifie("la peinture est écrite sur le disque", FileAccess.file_exists("user://peinture_essai_.dat"))
+	Trace._gardees = {}; monde.trace._lire("essai_")
+	verifie("et on la relit", Trace._gardees.has("essai_") and Trace._gardees["essai_"][2] == monde.trace.grille)
+	DirAccess.remove_absolute("user://peinture_essai_.dat")
+	Trace._gardees = {}; Jeu.essais = true
+
+func g_camera() -> void:                    # la caméra suit, évite les murs, et voit par ses yeux
+	await lieu("bourg", "bleu"); sans_ennemis()
+	var c = monde.cam
+	await pose(Vector3(0.6, 0.4, 50)); c.derriere(); await images(30)
+	c._repos = 9.0; var ecart0 := absf(angle_difference(c.lacet, PI / 2 + PI))
+	for i in 150: va(Vector3.RIGHT * 0.55); await images(1)
+	verifie("elle vient dans son dos quand il tourne", absf(angle_difference(c.lacet, h.cap + PI)) < 0.35 and ecart0 > 1.2, [c.lacet, h.cap + PI])
+	va(Vector3.ZERO); await images(30)
+	var a: float = c.lacet; c._repos = 0.0
+	for i in 30: va(Vector3.LEFT.rotated(Vector3.UP, a) * 0.6); c._repos = 0.0; await images(1)
+	verifie("elle ne bouge pas quand on la tient", absf(angle_difference(c.lacet, a)) < 0.05, c.lacet - a)
+	# dos à une maison : elle glisse sur le côté
+	var m: Vector3 = devant_maison(6, 1.2, 0.0)
+	var f: Vector3 = (devant_maison(6, 3.0, 0.0) - devant_maison(6, 1.0, 0.0)).normalized()
+	await pose(m + Vector3.UP * 0.4, atan2(f.x, f.z)); c.derriere(); await images(40); c._repos = 9.0
+	var serre: float = c._recul
+	for i in 130: va((f + f.cross(Vector3.UP) * 0.2) * 0.25); await images(1)
+	verifie("dos au mur, elle retrouve de la place", c._recul > serre + 1.0 and c._recul > 4.0, [serre, c._recul])
+	# par ses yeux
+	await pose(Vector3(0.6, 0.4, 50)); await images(10)
+	await tape("vue"); await images(5)
+	verifie("la vue par ses yeux", c.premiere and not h.modele.visible and c._main.visible and c.oeil.global_position.distance_to(h.global_position + Vector3.UP * 1.3) < 0.3, c.oeil.global_position - h.global_position)
+	c.lacet = 0.8; await images(5)
+	verifie("Ocre se tourne vers ce qu'on regarde", h.avant().dot(-c.oeil.global_basis.z.normalized()) > 0.95, h.avant())
+	Input.action_press("recentrer"); await images(40)
+	verifie("on peut regarder de loin", c.oeil.fov < 30.0, c.oeil.fov)
+	Input.action_release("recentrer"); await images(40)
+	await tape("vue"); await images(5)
+	verifie("et on revient derrière lui", not c.premiere and h.modele.visible and not c._main.visible)
+
 func g_violet() -> void:                        # le pouvoir : l'ombre d'Ocre, et les ombres qui portent
 	await lieu("coulisses", "tout"); Jeu.partie["etapes"]["coulisses"] = 1; monde.charger("coulisses"); await images(6); sans_ennemis()
 	var r := objet(ObjetsV.Rideau, 0)
@@ -1251,10 +1327,10 @@ func g_violet() -> void:                        # le pouvoir : l'ombre d'Ocre, e
 	await pose(r.global_position + f * 2.4 + Vector3.UP * 0.3, atan2(-f.x, -f.z))
 	h.couleur = "violet"; va(-f); await images(60); va(Vector3.ZERO)
 	verifie("debout, le rideau arrête", f.dot(h.global_position - r.global_position) > 0.3, h.global_position)
-	var p0 := h.peinture
+	var p0 := float(Jeu.partie["pots"]["bleu"])
 	verifie("il se couche dans son ombre", await rampe_vers(r.global_position - f * 2.5), h.etat)
 	verifie("il est passé dessous", f.dot(h.global_position - r.global_position) < -1.0 and h.etat == Heros.E.SOL, [h.global_position, h.etat])
-	verifie("l'ombre coûte un peu de peinture", h.peinture < p0 and h.peinture > p0 - 2.0, p0 - h.peinture)
+	verifie("l'ombre coûte un peu de peinture", float(Jeu.partie["pots"]["bleu"]) < p0 and float(Jeu.partie["pots"]["bleu"]) > p0 - 2.0, p0)
 	# il ne se relève pas sous un rideau ; sans violet, pas d'ombre
 	h.couleur = "bleu"; Input.action_press("bas"); await images(30); Input.action_release("bas")
 	verifie("sans violet, pas d'ombre", h.etat != Heros.E.OMBRE, h.etat); await images(10)
@@ -1262,13 +1338,13 @@ func g_violet() -> void:                        # le pouvoir : l'ombre d'Ocre, e
 	monde.charger("coulisses"); await images(6)
 	var t: Node3D
 	for x in get_tree().get_nodes_in_group("taches"): if x.global_position.y > -1.0: t = x; break
-	await pose(t.global_position + Vector3(1.6, 0.3, 0)); h.couleur = "violet"; p0 = h.peinture
+	await pose(t.global_position + Vector3(1.6, 0.3, 0)); h.couleur = "violet"; p0 = h.vie
 	Input.action_press("bas"); await images(150)
-	verifie("les taches ne voient pas l'ombre", h.etat == Heros.E.OMBRE and h.peinture > p0 - 2.0, [h.peinture, p0]); Input.action_release("bas"); await images(5)
+	verifie("les taches ne voient pas l'ombre", h.etat == Heros.E.OMBRE and h.vie == int(p0), [h.vie, p0]); Input.action_release("bas"); await images(5)
 	sans_ennemis()
 	# les plateformes d'ombre
 	var om := chemin("ombres")
-	h.couleur = "ocre"; await pose(om[1] + Vector3.UP * 0.6); h.couleur = "ocre"; await images(30)
+	h.couleur = "jaune"; await pose(om[1] + Vector3.UP * 0.6); h.couleur = "jaune"; await images(30)
 	verifie("sans violet, on passe au travers", h.global_position.y < om[1].y - 1.0, h.global_position)
 	h.couleur = "violet"; h.placer(om[1] + Vector3.UP * 0.6, 0.0); await images(30)
 	verifie("avec le violet, l'ombre porte", h.is_on_floor() and h.global_position.y > om[1].y - 0.3, h.global_position)
@@ -1323,8 +1399,8 @@ func _projecteur(i: int) -> void:
 	for k in 40:                                 # (il se tourne vers lui)
 		vers(p.global_position, 0.4); await images(1)
 		if h.avant().dot((p.global_position - h.global_position).normalized()) > 0.8: break
-	va(Vector3.ZERO); h.couleur = "jaune"; h.remplir(); await tape("peindre", 4); await images(20)
-	verifie("projecteur %d allumé" % i, Jeu.fait("projecteur_coulisses_%d" % i), [h.global_position, p.global_position, h.avant(), h.etat, h.peinture, h.controle, h.couleur, h.chose_devant(), Input.is_action_pressed("peindre")])
+	va(Vector3.ZERO); h.couleur = "jaune"; h.remplir_pots(); await tape("peindre", 4); await images(20)
+	verifie("projecteur %d allumé" % i, Jeu.fait("projecteur_coulisses_%d" % i), [h.global_position, p.global_position, h.avant(), h.etat, Jeu.partie["pots"], h.controle, h.couleur, h.chose_devant(), Input.is_action_pressed("peindre")])
 
 func g_coulisses2() -> void:                    # les éclats
 	await lieu("coulisses", "tout")
@@ -1645,11 +1721,11 @@ func demo(partie: String) -> void:
 		"peinture":                                   # le nouveau bourg, et tout ce qu'on fait avec un pinceau
 			etat("veille"); monde.charger("jardin"); _place(Vector3(0, 0.3, 14), PI, 0.35, -0.2); await images(24)
 			await cours(Vector3(2.5, 0, -14), 200, 0.8); va(Vector3.ZERO); await images(16)
-			etat("gris"); monde.charger("bourg"); sans_ennemis(); _place(Vector3(0.6, 0.4, 45), PI, 0.2, -0.25); h.couleur = "ocre"; await images(16)
+			etat("gris"); monde.charger("bourg"); sans_ennemis(); _place(Vector3(0.6, 0.4, 45), PI, 0.2, -0.25); h.couleur = "jaune"; await images(16)
 			Input.action_press("peindre")
 			for q in [Vector3(1.4, 0, 36), Vector3(3.6, 0, 29), Vector3(6.2, 0, 24.5)]: await cours(q, 140, 0.8)
 			va(Vector3.ZERO); Input.action_release("peindre"); await images(10)
-			await _demo_maison(0, "ocre")
+			await _demo_maison(0, "jaune")
 			etat("jaune"); monde.charger("bourg"); h.couleur = "jaune"; sans_ennemis()
 			await _demo_maison(6, "jaune")
 			etat("bleu"); monde.charger("bourg"); sans_ennemis(); _place(Vector3(-9.5, 0.4, 2), 0.5, -2.2, -0.3); h.couleur = "bleu"; await images(14)
@@ -1731,7 +1807,7 @@ func demo_vert() -> void:
 	h.couleur = "jaune"
 	for i in 420:
 		if r.mode == "ebloui": break
-		h.remplir(); Input.action_press("peindre")
+		h.remplir_pots(); Input.action_press("peindre")
 		vers(Vector3(sin(i * 0.035) * 6.5, 3, -60 + cos(i * 0.035) * 6.5)); await images(1)
 	Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 	etat("vert"); monde.charger("collines"); sans_ennemis(); await images(4)
@@ -1948,21 +2024,26 @@ func captures(args: Array) -> void:
 		"leger": func(): Jeu.reglages["dessin"] = 0.0; await lieu("bourg", "jaune"); monde.dessin(); h.placer(Vector3(0.6, 0.4, 56), PI); monde.cam.derriere(); await images(10),
 		"beau": func(): Jeu.reglages["dessin"] = 1.0; await lieu("bourg", "jaune"); monde.dessin(); h.placer(Vector3(0.6, 0.4, 56), PI); monde.cam.derriere(); await images(10),
 		"peindre": func():
-			await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0.8, 0.4, 32.5)); h.couleur = "ocre"; Input.action_press("peindre")
+			await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0.8, 0.4, 32.5)); h.couleur = "jaune"; Input.action_press("peindre")
 			for q in [Vector3(0.6, 0, 27), Vector3(3.5, 0, 24.5), Vector3(5.6, 0, 26.5), Vector3(4, 0, 29), Vector3(1.2, 0, 26), Vector3(-0.6, 0, 22.5)]: await cours(q, 120, 0.6)
 			va(Vector3.ZERO); Input.action_release("peindre")
-			monde.trace.repeindre(0, Vector3(8.7, 1, 17), "ocre"); await images(100); _oeil(Vector3(-1.8, 4.6, 33), Vector3(5.2, 1.2, 21)); await images(3),
+			monde.trace.repeindre(0, Vector3(8.7, 1, 17), "jaune"); await images(100); _oeil(Vector3(-1.8, 4.6, 33), Vector3(5.2, 1.2, 21)); await images(3),
+		"yeux": func(): await lieu("bourg", "bleu"); sans_ennemis(); await pose(Vector3(0.6, 0.4, 34)); monde.cam.fixe = null; h.couleur = "jaune"; monde.cam.changer_vue(true); await images(20),
+		"yeux_peint": func():
+			await lieu("bourg", "bleu"); sans_ennemis(); await pose(Vector3(0.6, 0.4, 40)); monde.cam.fixe = null; h.couleur = "bleu"; monde.cam.changer_vue(true); await images(5); Input.action_press("peindre")
+			for i in 60: va(Vector3(0, 0, -0.6)); await images(1)
+			monde.cam.tangage = -0.55; await images(6); Input.action_release("peindre"),
 		"repeindre": func():
 			await lieu("bourg", "jaune"); sans_ennemis(); await pose(devant_maison(6, 3.6, 0.9) + Vector3.UP * 0.4, atan2(monde.facades[6]["pos"].x, monde.facades[6]["pos"].z)); h.couleur = "jaune"
 			await tape("peindre", 3); await images(52); _oeil(devant_maison(6, 11, 5) + Vector3.UP * 3, monde.facades[6]["pos"] + Vector3.UP * 2.8); await images(1),
 		"trois": func():
 			await lieu("bourg", "bleu"); sans_ennemis(); await pose(Vector3(-4, 0.4, 8.5), 1.2); h.couleur = "bleu"; Input.action_press("peindre"); 
 			for q in [Vector3(0, 0, 9), Vector3(6, 0, 7), Vector3(9, 0, 1)]: await cours(q, 120, 0.6)
-			h.couleur = "jaune"; h.remplir()
+			h.couleur = "jaune"; h.remplir_pots()
 			for q in [Vector3(6.5, 0, 3.5), Vector3(5.5, 0, 7), Vector3(1, 0, 8), Vector3(-1, 0, 10)]: await cours(q, 120, 0.6)
-			for i in 7: monde.trace.repeindre(i, monde.facades[i]["pos"], ["bleu", "jaune", "ocre"][i % 3])
+			for i in 7: monde.trace.repeindre(i, monde.facades[i]["pos"], ["bleu", "jaune", "bleu"][i % 3])
 			va(Vector3.ZERO); Input.action_release("peindre"); await images(100); _oeil(Vector3(-5.5, 4.2, 14.5), Vector3(5, 0.8, 1)); await images(2),
-		"boutique": func(): await lieu("bourg", "jaune"); Jeu.partie["bocal"] = 63; monde.ui.acheter(4); monde.ui.ouvrir_boutique(); await get_tree().process_frame,
+		"boutique": func(): await lieu("bourg", "jaune"); Jeu.partie["bocal"] = 63; monde.ui.acheter(5); monde.ui.ouvrir_boutique(); await get_tree().process_frame,
 		"ciel": func(): await lieu("bourg", "tout"); _oeil(Vector3(0, 88, 46), Vector3(0, 0, 2)); await images(10),
 		"place": func(): await lieu("bourg", "tout"); _oeil(Vector3(5, 2.6, 15.5), Vector3(-5, 3.6, -6)); await images(10),
 		"place2": func(): await lieu("bourg", "tout"); _oeil(Vector3(-9, 2.2, -7), Vector3(10, 3.4, 6)); await images(10),
@@ -2017,14 +2098,14 @@ func captures(args: Array) -> void:
 			await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5)
 			var g: Node3D = get_tree().get_nodes_in_group("gommes")[0]
 			for i in 400:
-				await images(1); h.peinture = 60.0
+				await images(1); h.remplir()
 				if g.mode == "elan" and g.t > 0.5: break
 			_oeil(g.global_position + Vector3(4.2, 2.6, 3.8), g.global_position + Vector3(0.0, 0.6, 0)); await images(2),
 		"gomme3": func():
 			await lieu("jardin", "tout"); h.placer(Vector3(14, 0.4, -6), 2.5)
 			var g: Node3D = get_tree().get_nodes_in_group("gommes")[0]
 			for i in 500:
-				await images(1); h.peinture = 60.0
+				await images(1); h.remplir()
 				if g.mode == "plat" and g.t > 0.5: break
 			_oeil(g.global_position + Vector3(2.6, 2.0, 3.0), g.global_position + Vector3(0.0, 0.5, 0)); await images(2),
 		"dialogue": func():
