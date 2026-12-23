@@ -100,7 +100,7 @@ static func charger(n: String) -> Dictionary:
 		var t := tableaux(p, o)
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t, [], lods[mats.size()] if lods.size() > mats.size() else {})
 		mats.append(p["matiere"])
-	_cache[n] = {"mesh": m, "matieres": mats, "os": d["os"], "haut": d.get("haut", 1.5)}
+	_cache[n] = {"mesh": m, "matieres": mats, "os": d["os"], "haut": d.get("haut", 1.5), "coques": d.get("coques", [])}
 	return _cache[n]
 
 func _ready() -> void:

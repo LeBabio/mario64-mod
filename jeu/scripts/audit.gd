@@ -287,13 +287,14 @@ func chutes(monde, nom: String, essais) -> void:
 	while Time.get_ticks_msec() - t0 < 45000:
 		var o: Vector3 = pts[g.randi() % pts.size()]
 		var p := o + Vector3(g.randf_range(-6, 6), g.randf_range(1, 6), g.randf_range(-6, 6))
-		if not _rayon(o + Vector3.UP * 0.6, p, 1).is_empty() or _dans(p): continue
+		if not _rayon(o + Vector3.UP * 0.6, p, 1).is_empty() or _dans(p) or not _libre(p): continue      # (la tête non plus, pas dans le plafond)
 		fait += 1
 		h.remplir(); h.invincible = 5.0
 		h.placer(p, g.randf() * TAU)
 		var angle := g.randf() * TAU
 		var immobile := 0; var air := 0
 		var avant: Vector3 = p; var pose := Vector3.INF; var ecart := 0.0
+		var trace: Array[Vector3] = [p]
 		for k in 150:
 			if k % 25 == 0: angle += g.randf_range(-1.5, 1.5)
 			if k % 40 == 20: Input.action_press("saut")
@@ -303,13 +304,17 @@ func chutes(monde, nom: String, essais) -> void:
 			if h.etat == Heros.E.AIR and h.global_position.distance_to(avant) < 0.012: air += 1
 			else: air = 0
 			avant = h.global_position
+			trace.append(avant)
 			if air > 25: coinces.append([avant, "en l'air"]); break
 			if k == 45: pose = h.global_position
 			if k > 45: ecart = maxf(ecart, h.global_position.distance_to(pose))
 			if h.global_position.distance_to(p) > 60.0 or m.nom != nom: break
 			if k == 149:
 				if ecart < 0.8: coinces.append([avant, "au sol (%s)" % Heros.E.keys()[h.etat]])
-				elif _dans(avant + Vector3.UP * 0.75): coinces.append([avant, "dans un mur"])
+				elif _dans(avant + Vector3.UP * 0.75): 
+					var i := trace.size() - 1                                   # par où est-il entré ?
+					while i > 0 and _dans(trace[i] + Vector3.UP * 0.75): i -= 1
+					coinces.append([avant, "dans un mur, entré par %s (%s)" % [trace[i].snapped(Vector3.ONE * 0.1), Heros.E.keys()[h.etat]]])
 		Input.action_release("saut")
 		if m.nom != nom: await essais.lieu(nom, "tout"); essais.sans_ennemis(); ss = m.get_world_3d().direct_space_state; continue
 	print("%s : %d chutes" % [nom, fait])

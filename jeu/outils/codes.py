@@ -144,7 +144,7 @@ FIGURES = [
     (400, "Outils des habitants", [("outil_" + n, t) for n, t in (("accordeon", "accordéon"), ("arrosoir", "arrosoir"), ("balai", "balai"), ("battoir", "battoir"), ("canne", "canne à pêche"), ("carte", "carte"), ("ciseaux", "ciseaux"), ("cle", "clé"), ("craie", "craie"), ("lettre", "lettre"),
                                                                     ("marteau", "marteau"), ("panier", "panier"), ("pelle", "pelle à pain"), ("perche", "perche"), ("plateau", "plateau"), ("plumeau", "plumeau"))]),
     (500, "Étal de Mimosa", [("etal_" + n, t) for n, t in (("palette", "une vie de plus"), ("pot", "un pot plus grand"), ("brosse", "la brosse"), ("aimant", "l'aimant"), ("grelot", "le grelot"), ("beret", "un béret"), ("chapeau", "le chapeau de papier"), ("blouse", "une blouse"), ("perle", "une perle"))]),
-    (600, "Nature et petites choses", [("arbre_a", "arbre rond"), ("arbre_b", "arbre haut"), ("buisson", "buisson"), ("rocher", "rocher"), ("porte", "porte"), ("pot", "pot de peinture"), ("engrenage", "engrenage")] + [("conque", "la conque"), ("huitre", "l'huître"), ("benitier", "le grand bénitier")]),
+    (600, "Nature et petites choses", [("arbre_a", "arbre rond"), ("arbre_b", "arbre haut"), ("buisson", "buisson"), ("rocher", "rocher"), ("porte", "porte"), ("pot", "pot de peinture"), ("engrenage", "engrenage")] + [("conque", "la conque"), ("huitre", "l'huître"), ("benitier", "le grand bénitier"), ("rocher_b", "rocher à deux têtes"), ("rocher_c", "rocher plat, sans mousse")]),
 ]
 
 

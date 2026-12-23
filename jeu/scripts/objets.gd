@@ -1050,12 +1050,24 @@ class Decor extends StaticBody3D:
 	func _init(d: Dictionary) -> void: o = d
 	func _ready() -> void:
 		var t: float = o.get("taille", 1.0)
-		var c := Corps.new(o["nom"])
+		var nom: String = o["nom"]
+		if nom == "rocher":                             # trois pierres différentes ; sous terre, celle qui n'a pas de mousse
+			var ici := posmod(floori(position.x * 3.7 + position.z * 5.3), 5)
+			nom = ["rocher", "rocher_b", "rocher_c", "rocher", "rocher_b"][ici] if not o.has("nue") else "rocher_c"
+		var c := Corps.new(nom)
 		add_child(c)
 		c.scale = Vector3.ONE * t
 		c.rotation.y = position.x * 1.7
-		collision_layer = 1 if o.has("solide") else 0
-		if o.has("solide"):
+		collision_layer = 1 if o.has("solide") or nom.begins_with("rocher") else 0
+		if nom.begins_with("rocher"):                   # une coque par pierre : on bute dedans, on monte dessus
+			for q in Corps.charger(nom)["coques"]:
+				var s := CollisionShape3D.new()
+				var k := ConvexPolygonShape3D.new()
+				k.points = PackedVector3Array(q.map(func(x): return Vector3(x[0], x[1], x[2]) * t))
+				s.shape = k
+				s.rotation.y = c.rotation.y
+				add_child(s)
+		elif o.has("solide"):
 			var s := CollisionShape3D.new()
 			var k := CylinderShape3D.new()
 			k.radius = float(o["solide"]) * t

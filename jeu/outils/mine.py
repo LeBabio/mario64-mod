@@ -272,7 +272,7 @@ def mine():
     for (x, z) in ((10, 57), (11.2, 58), (-15, 46), (17, -36)):
         ob("caisse", x, z)
     for (x, z, t) in ((-14.5, 53, 1.3), (14, 41, 1.1), (21, 8.5, 1.2), (-18, 0.5, 1.0), (17.5, -47, 1.4), (-32, 15.5, 1.2), (35.6, 11, 1.0)):
-        ob("decor", x, z, -0.05, nom="rocher", taille=t, solide=0.6)
+        ob("decor", x, z, -0.05, nom="rocher", taille=t, solide=0.6, nue=1)
     W.batir()
     W.ecrire(dict(titre="La Mine de Cristal", arrivee=[0, H(0, 61) + 0.4, 60.0], rayon=150, rayon_eclat=24, musique="mine", ambiance="mine", fond=-13, ambiance_eau=True, arrivees=dict(grandpays=[0, H(0, 60) + 0.4, 60.5, 180]), eaux=[[-60, -6, -32, 22, -0.55]]))
 

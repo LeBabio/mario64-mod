@@ -120,6 +120,31 @@ def fondre(k, *fs):
     return f
 
 
+def caillou(c, r, graine=0, k=0.045, faces=13, etire=(1, 1, 1)):
+    """Une pierre : quelques grandes facettes, aux arêtes usées. f.arete(p) : 1 sur les arêtes, 0 au milieu des facettes."""
+    g = np.random.default_rng(graine)
+    i = np.arange(faces) + 0.5
+    ph, th = np.arccos(1 - 2 * i / faces), np.pi * (1 + 5 ** 0.5) * i
+    n = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], 1) + g.normal(0, 0.22, (faces, 3))
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    d = r * g.uniform(0.80, 1.0, faces)
+    c, e, k = V(*c), V(*etire), k * r
+
+    def plans(p):
+        return ((p - c) / e) @ n.T - d
+
+    def f(p):
+        x = plans(p)
+        m = x.max(1, keepdims=True)
+        return (m[:, 0] + k * np.log(np.exp((x - m) / k).sum(1))) * e.min()
+
+    def arete(p):
+        x = np.sort(plans(p), 1)
+        return np.exp(-(x[:, -1] - x[:, -2]) / (0.075 * r))
+    f.arete = arete
+    return f
+
+
 def unir(*fs):
     return lambda p: np.min([f(p) for f in fs], axis=0)
 
@@ -250,7 +275,7 @@ class Perso:
         self.brut(nom, couleur, v, n, t, os_, flou, matiere, trait)
 
     def brut(self, nom, couleur, v, n, t, os_, flou=0.035, matiere="uni", trait=1.0, uv=None, fonce=None):
-        # fonce : (couleur, part de cette couleur à chaque point) pour un dégradé
+        # fonce : (couleur, part de cette couleur à chaque point) pour un dégradé, ou plusieurs, l'un après l'autre
         i, w = poids(v, self.os, self.noms, os_, flou)
         self.pieces.append(dict(nom=nom, couleur=couleur, matiere=matiere, trait=trait, v=v, n=n, t=t, i=i, w=w, fonce=fonce,
                                 uv=np.zeros((len(v), 2)) if uv is None else uv))
@@ -271,8 +296,8 @@ class Perso:
             col = [np.tile([int(p["couleur"][k:k + 2], 16) for k in (0, 2, 4)] + [int(255 * min(1, p["trait"]))], (len(p["v"]), 1)) for p in gr]
             for c, p in zip(col, gr):
                 if p.get("fonce"):
-                    f, k = p["fonce"]
-                    c[:, :3] = c[:, :3] * (1 - k[:, None]) + np.array([int(f[q:q + 2], 16) for q in (0, 2, 4)]) * k[:, None]
+                    for f, k in (p["fonce"] if isinstance(p["fonce"], list) else [p["fonce"]]):
+                        c[:, :3] = c[:, :3] * (1 - k[:, None]) + np.array([int(f[q:q + 2], 16) for q in (0, 2, 4)]) * k[:, None]
             C = lambda k: np.concatenate([p[k] for p in gr])
             pieces.append(dict(matiere=mat, v=ajoute(C("v"), "<f4"), n=ajoute(C("n"), "<f4"), uv=ajoute(C("uv"), "<f4"), col=ajoute(np.concatenate(col), "u1"),
                                os=ajoute(C("i"), "<i4"), poids=ajoute(C("w"), "<f4"), t=ajoute(np.concatenate([p["t"] + dec[k] for k, p in enumerate(gr)]), "<i4")))

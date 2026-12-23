@@ -777,7 +777,7 @@ func _atelier() -> void:
 	var t: Dictionary = Jeu.triche
 	var oui := func(k: String) -> String: return "oui" if t[k] else "non"
 	var bascule := func(k: String): t[k] = not t[k]; refait()
-	var g := grille(3, 10, 6)
+	var g := grille(3, 10, 3)
 	match _onglet:
 		0:
 			for q in LIEUX: _petit(g, q[1], func(): _pars(q[0]), "Y aller tout de suite, avec la partie en cours")

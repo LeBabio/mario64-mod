@@ -4,7 +4,7 @@ import sys
 
 import numpy as np
 
-from sculpture import (V, Perso, anneau, boite, boudin, boule, chemin, fondre, garder, gonfler, mailler, oeuf, onduler, projeter,
+from sculpture import (V, Perso, anneau, boite, boudin, boule, caillou, chemin, fondre, garder, gonfler, mailler, oeuf, onduler, projeter,
                        ronger, rot, symetrique, tour, unir)
 
 
@@ -904,9 +904,30 @@ def decor():
     f = fondre(0.1, oeuf((0, 0.4, 0), (0.7, 0.55, 0.6)), oeuf((0.6, 0.3, 0.1), (0.5, 0.4, 0.45)), oeuf((-0.55, 0.28, 0.1), (0.48, 0.38, 0.45)), oeuf((0.1, 0.3, 0.45), (0.5, 0.35, 0.4)))
     p.piece("feuilles", "5fa53c", onduler(f, 0.03, 13, 3), O, 0.05, 1400, zone=z, matiere="feuilles")
     p.ecrire()
-    p = Perso("rocher", SEUL, haut=1)
-    p.piece("pierre", "a89ca6", onduler(fondre(0.05, boite((0, 0.3, 0), (0.7, 0.45, 0.55), 0.16, rot(8, 20, 6)), boite((0.6, 0.12, 0.3), (0.32, 0.25, 0.3), 0.1, rot(0, 50, 12))), 0.03, 6, 2), O, 0.045, 700, zone=z)
-    p.ecrire()
+    # des pierres à facettes usées, plus sombres au pied, plus claires sur les arêtes ; la mousse coule du dessus
+    def pierres(nom, base, sombre, clair, blocs, mousse=None, haut=1):
+        p = Perso(nom, SEUL, haut=haut, coques=[])                 # coques : les points extrêmes de chaque pierre, pour la collision
+        k_ = np.arange(42) + 0.5
+        loin = np.stack([np.cos(k_ * 10.166) * np.sin(np.arccos(1 - k_ / 21)), 1 - k_ / 21, np.sin(k_ * 10.166) * np.sin(np.arccos(1 - k_ / 21))], 1)
+        for n, (c, r, gr, et) in enumerate(blocs):
+            f = caillou(c, r, gr, etire=et)
+            g_ = onduler(f, 0.012 * r, 5.0 / r, gr)
+            v, nr, t_ = mailler(g_, 0.045 * max(r, 0.5), int(900 * r) + 160, z)
+            if r > 0.3:
+                p.infos["coques"].append([[round(float(x), 3) for x in v[q]] for q in sorted(set((v @ loin.T).argmax(0).tolist()))])
+            y = np.clip((v[:, 1] - (c[1] - r * et[1])) / (2 * r * et[1]), 0, 1)
+            p.brut("pierre%d" % n, base, v, nr, t_, O, fonce=[(sombre, 0.85 * (1 - np.clip(y / 0.55, 0, 1)) ** 1.3), (clair, np.clip(f.arete(v), 0, 1) * (0.25 + 0.55 * y)), (clair, 0.45 * np.clip(nr[:, 1], 0, 1) ** 3)])
+            if mousse and n < mousse[2]:
+                h = c[1] + r * et[1] * 0.42
+                bord = lambda q, h=h, c=c, r=r, gr=gr: h + r * (0.09 * np.sin(np.arctan2(q[:, 2] - c[2], q[:, 0] - c[0]) * 4 + gr) + 0.045 * np.sin(np.arctan2(q[:, 2] - c[2], q[:, 0] - c[0]) * 7 + gr * 2)) - q[:, 1]
+                fm = onduler(lambda q, f=f: 0.035 * np.logaddexp((f(q) - 0.075) / 0.035, bord(q) * 0.6 / 0.035), 0.010, 9, gr + 3)      # (un bourrelet rond au bord)
+                v, nr, t_ = mailler(fm, 0.034 * max(r, 0.5), int(1000 * r) + 160, z)
+                p.brut("mousse%d" % n, mousse[0], v, nr, t_, O, matiere="feuilles", trait=0.8, fonce=(mousse[1], np.clip((v[:, 1] - h) / (0.6 * r * et[1]), 0, 1)))
+        return p
+    MO = ("5c9440", "93c25a")
+    pierres("rocher", "958b8c", "5f5a78", "d0c5b4", [((0, 0.26, 0), 0.72, 3, (1.05, 0.80, 0.92)), ((0.78, 0.10, 0.34), 0.34, 8, (1, 0.85, 1)), ((-0.62, 0.06, 0.52), 0.22, 5, (1, 0.8, 1))], MO + (1,)).ecrire()
+    pierres("rocher_b", "958b8c", "5f5a78", "d0c5b4", [((-0.22, 0.42, -0.05), 0.70, 11, (0.80, 1.12, 0.78)), ((0.50, 0.16, 0.18), 0.48, 4, (1, 0.86, 0.95)), ((0.12, 0.05, 0.66), 0.24, 9, (1.1, 0.8, 1))], MO + (2,)).ecrire()
+    pierres("rocher_c", "958b8c", "5f5a78", "d0c5b4", [((0.05, 0.16, 0), 0.74, 21, (1.18, 0.56, 1.0)), ((-0.18, 0.62, 0.02), 0.40, 14, (1.15, 0.62, 1.0)), ((0.88, 0.04, -0.30), 0.22, 2, (1, 0.8, 1))]).ecrire()
     p = Perso("lanterne", SEUL, haut=4)
     fer = unir(tour([(-0.05, 0.26), (0.1, 0.26), (0.2, 0.16), (0.3, 0.10)]), boudin((0, 0.2, 0), (0, 2.75, 0), 0.055, 0.045), tour([(0.9, 0.08), (0.97, 0.10), (1.04, 0.08)]),
                tour([(2.72, 0.10), (2.78, 0.20), (2.82, 0.21)]), tour([(3.36, 0.30), (3.40, 0.29), (3.58, 0.12), (3.66, 0.05), (3.74, 0.06), (3.80, 0.02)]),
