@@ -4,7 +4,7 @@ extends Node
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
 	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "voix": "Une voix", "": ""}
-const TOTAL := 69                   # les éclats de tout le jeu
+const TOTAL := 71                   # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -366,7 +366,7 @@ func cadeau(k: String) -> void:                      # un cadeau : on le montre 
 	await attend(1.8)
 	h.liberer()
 	if d["dit"].size(): await dit(d["dit"])
-	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte"] else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
+	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 
 func _apres_jaune() -> void:
 	await monde.ui.rideau(1.0, 0.8)

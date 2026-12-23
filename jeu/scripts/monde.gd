@@ -310,7 +310,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 			c.set_meta("droit", true)
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
-const ENNEMIS := ["tache", "gomme", "taillecrayon"]
+const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise"]
 func _poser(o: Dictionary) -> Node3D:
 	if o["genre"] in ENNEMIS and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
 	if Jeu.triche["paix"] and o["genre"] in ENNEMIS: return null
@@ -485,7 +485,7 @@ func _lumiere(l: Array) -> void:                       # couleur et force du sol
 	mat_ciel.set_shader_parameter("nuit", l[5])
 	mat_ciel.set_shader_parameter("reve", 1.0 if infos.get("ambiance", "") == "reve" else 0.0)
 
-func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses", "cuisine"]
+func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses", "cuisine", "biblio"]
 
 func _jour() -> Array:
 	match infos.get("ambiance", ""):
@@ -496,7 +496,7 @@ func _jour() -> Array:
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
 		return [Color(0.92, 0.92, 1.0), 0.26, Color(0.84, 0.78, 1.0) if chaud else Color(0.76, 0.80, 1.0), 0.72 if chaud else 0.66, Color(0.28, 0.25, 0.48), 0.0]
-	if infos.get("interieur", false) or infos.get("ambiance", "") == "cuisine":
+	if infos.get("interieur", false) or infos.get("ambiance", "") in ["cuisine", "biblio"]:
 		var clair: bool = Jeu.pigment("jaune")
 		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.28 if clair else 0.24, Color(1.0, 0.92, 0.84) if clair else Color(0.92, 0.92, 1.0), 0.70 if clair else 0.66, Color(0.5, 0.45, 0.5), 0.0]
 	if not Jeu.pigment("jaune"): return [Color(1.0, 0.97, 0.92), 0.27, Color(0.93, 0.91, 0.96), 0.66, Color(0.92, 0.88, 0.80), 0.0]

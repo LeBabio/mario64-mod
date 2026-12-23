@@ -6,6 +6,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"vue": return Vue.new(monde, o)
 		"cerfvolant": return CerfVolant.new(monde, o)
 		"taillecrayon": return TailleCrayon.new(monde)
+		"punaise": return Punaise.new(monde)
 		"panorama": return Panorama.new(o)
 	return null
 
@@ -329,4 +330,131 @@ class TailleCrayon extends CharacterBody3D:
 		Jeu.son("copeaux", randf_range(0.95, 1.1))
 		for q in [["f7b733", 14], ["f6d9a6", 18], ["f2553d", 6]]: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color(q[0]), q[1], 6.0, 0.15)
 		if gagne: Objets.jeter_gouttes(monde, global_position + Vector3.UP * 0.8, 4)
+		queue_free()
+
+# ---------------------------------------------------------------- la punaise : la pointe en l'air, on ne lui saute pas dessus. Un coup la retourne : elle tourne sur sa pointe, et fait rebondir
+class Punaise extends CharacterBody3D:
+	const TOUPIE := 5.0
+	var monde
+	var rayon := 0.55
+	var corps: Node3D
+	var peau: Corps
+	var mode := "rode"
+	var t := randf() * 2.0
+	var age := randf() * 5.0
+	var cap := 0.0
+	var vy := 0.0
+	var vit := 0.0
+	var elan := Vector3.ZERO
+	var depart := Vector3.ZERO
+	var _r := 0.0                              # 0 : la pointe en l'air ; 1 : retournée
+	var _tour := 0.0
+	var _tasse := 1.0
+	func _init(w) -> void: monde = w
+	func _ready() -> void:
+		for g in ["frappable", "ennemis", "punaises"]: add_to_group(g)
+		collision_layer = 0
+		collision_mask = 1
+		floor_max_angle = deg_to_rad(50)
+		floor_snap_length = 0.35
+		var c := CollisionShape3D.new()
+		var s := SphereShape3D.new()
+		s.radius = 0.40
+		c.shape = s
+		c.position.y = 0.41
+		add_child(c)
+		depart = global_position
+		cap = randf() * TAU
+		corps = Formes.noeud(self)
+		peau = Corps.new("punaise", true)
+		corps.add_child(peau)
+	func toupie() -> bool: return mode == "toupie"
+	func _va(m: String) -> void:
+		mode = m
+		t = 0.0
+	func _vide(av: Vector3) -> bool: return monde.heros._rayon(global_position + av + Vector3.UP * 0.5, global_position + av + Vector3.DOWN * 1.2).is_empty() or monde.eau_a(global_position + av) > global_position.y + 0.1
+	func _physics_process(dt: float) -> void:
+		var h: Heros = monde.heros
+		var d := h.global_position - global_position
+		var plat := Vector3(d.x, 0, d.z)
+		if plat.length() > 60.0: return
+		t += dt
+		age += dt
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.occupe and not monde.histoire.scene
+		var av := Vector3(sin(cap), 0, cos(cap))
+		var hum := 0.3
+		match mode:
+			"rode":                                  # elle fait sa ronde, et s'approche à petits pas quand elle vous voit
+				var loin := Vector2(depart.x - global_position.x, depart.z - global_position.z).length()
+				var vu := libre and plat.length() < 6.5 and absf(d.y) < 1.2 and h.is_on_floor() and loin < 4.0        # (elle ne quitte pas son coin, et n'attend personne à l'atterrissage)
+				vit = 1.9 if vu else 1.1
+				hum = 0.9 if vu else 0.2
+				if vu: cap = rotate_toward(cap, atan2(plat.x, plat.z), 2.6 * dt)
+				elif t > 2.6:
+					t = 0.0
+					var r := depart - global_position
+					cap = atan2(r.x, r.z) if Vector2(r.x, r.z).length() > 4.0 else randf() * TAU
+				if _vide(av * 0.7): vit = 0.0; cap += (0.0 if vu else 2.8) * dt
+				velocity = av * vit
+			"toupie":
+				hum = -0.6
+				vit = elan.length()
+				elan = elan.move_toward(Vector3.ZERO, 2.2 * dt)
+				if vit > 0.3 and _vide(elan.normalized() * 0.75): elan = -elan * 0.6                    # (elle ne tombe pas : elle repart dans l'autre sens)
+				velocity = elan
+				_tour += dt * (24.0 if t < TOUPIE - 1.0 else 24.0 * (TOUPIE - t))
+				if t > TOUPIE: _va("releve"); Jeu.son("menu", 1.3, 0.5)
+			"releve":
+				hum = -0.3
+				velocity = Vector3.ZERO
+				if t > 0.5: _va("rode")
+		vy = maxf(vy - 26.0 * dt, -25.0)
+		velocity.y = vy
+		move_and_slide()
+		if is_on_floor(): vy = maxf(vy, -1.0) if vy < 0 else vy
+		if toupie() and is_on_wall(): elan = elan.bounce(get_wall_normal()) * 0.8
+		_r = move_toward(_r, 1.0 if toupie() else 0.0, dt / 0.16)
+		_tasse = lerpf(_tasse, 1.0, 1.0 - exp(-9.0 * dt))
+		rotation.y = cap
+		# retournée, elle se tient sur sa pointe et penche en tournant
+		var penche := 0.16 * _r + (0.35 * clampf(t - TOUPIE + 1.0, 0.0, 1.0) if toupie() else 0.0)
+		corps.position.y = 1.18 * _r + 0.35 * sin(PI * _r) + (0.03 * absf(sin(age * 9.0)) if not toupie() else 0.0)
+		corps.basis = Basis(Vector3.UP, _tour) * Basis(Vector3.RIGHT, penche) * Basis(Vector3.RIGHT, PI * _r) * Basis.from_scale(Vector3(1.0 / sqrt(_tasse), _tasse, 1.0 / sqrt(_tasse)))
+		peau.vit(dt)
+		peau.mine("humeur", hum)
+		var w := sin(age * 9.0 * maxf(1.0, vit)) * float(mode == "rode" and vit > 0.1)
+		peau.os["piedG"].rotation = Vector3(-0.8 * w, 0, 0)
+		peau.os["piedD"].rotation = Vector3(0.8 * w, 0, 0)
+		peau.os["pique"].rotation = Vector3(0.05 * sin(age * 5.0), 0, 0.08 * sin(age * 3.7))
+		if global_position.y < monde.fond or monde.eau_a(global_position) > global_position.y + 0.4: eclate(false); return
+		# la rencontre
+		if plat.length() < 0.95 and d.y < 1.5 and d.y > -1.2 and h.etat not in [Heros.E.FIGE, Heros.E.CORNICHE, Heros.E.OMBRE]:
+			if toupie():
+				if h.vy < -0.5 and d.y > 0.35 and h.etat in [Heros.E.AIR, Heros.E.PILON]:
+					var pilon := h.etat == Heros.E.PILON
+					h.etat = Heros.E.AIR
+					h.rebondir(20.5 if h._tenu("saut") or pilon else 16.5, "punaise")
+					Jeu.son("boing", 1.25)
+					_tasse = 0.6
+					if pilon: eclate(true)
+			elif _r < 0.2 and h.blesser(global_position): pass                              # (dessus comme de côté : ça pique)
+	func frappe(genre: String, h) -> void:
+		if toupie() and t > 0.35: eclate(true); return
+		if toupie(): return
+		_va("toupie")
+		var d: Vector3 = global_position - h.global_position
+		d.y = 0
+		elan = d.normalized() * (3.4 if genre != "pilon" else 0.0)
+		vy = 3.0
+		Jeu.son("toupie")
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color("ffe08a"), 10, 4.0, 0.08)
+		if not Jeu.fait("vu_punaise"):
+			Jeu.faire("vu_punaise")
+			Jeu.message.emit("Retournée, la punaise fait la toupie : saute dessus, elle te renvoie très haut !", 4.0)
+	func eclate(gagne: bool) -> void:
+		if is_queued_for_deletion(): return
+		remove_from_group("frappable")
+		Jeu.son("splotch", randf_range(1.1, 1.25))
+		for q in [["ea4a5a", 16], ["dfe6f2", 8]]: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color(q[0]), q[1], 6.0, 0.13)
+		if gagne: Objets.jeter_gouttes(monde, global_position + Vector3.UP * 0.7, 3)
 		queue_free()

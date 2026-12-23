@@ -492,6 +492,24 @@ def taillecrayon():
     p.ecrire()
 
 
+def punaise():
+    """Une punaise à dessin : un gros chapeau rond tout rouge, une pointe d'acier dessus, et de petits souliers."""
+    p = Perso("punaise", {"corps": (None, (0, 0.10, 0), (0, 0.45, 0)), "haut": ("corps", (0, 0.45, 0), (0, 0.74, 0)), "pique": ("haut", (0, 0.76, 0), (0, 1.2, 0)),
+                          "piedG": ("corps", (0.17, 0.12, 0.02), (0.18, 0.03, 0.14)), "piedD": ("corps", (-0.17, 0.12, 0.02), (-0.18, 0.03, 0.14))}, haut=1.25)
+    z = ((-1.0, -.2, -1.0), (1.0, 1.7, 1.0))
+    H = ["corps", "haut"]
+    b = fondre(0.08, oeuf((0, 0.44, 0), (0.440, 0.335, 0.420)), oeuf((0, 0.60, 0), (0.300, 0.200, 0.290)))
+    p.piece("corps", "ea4a5a", b, H, 0.018, 2200, 0.12, zone=z)
+    p.piece("jupe", "c22f45", fondre(0.03, anneau((0, 0.225, 0), 0.360, 0.070), oeuf((0, 0.20, 0), (0.36, 0.075, 0.35))), ["corps"], 0.018, 1300, 0.08, zone=z)
+    p.piece("reflet", "ff9c9c", garder(gonfler(b, 0.004), oeuf((0.20, 0.72, 0.10), (0.10, 0.06, 0.10), rot(0, 0, -28))), H, 0.012, 300, 0.08, zone=z, trait=0)
+    p.piece("collier", "ffd45a", anneau((0, 0.775, 0), 0.105, 0.036), ["haut"], 0.012, 700, 0.05, zone=z)
+    p.piece("pique", "dfe6f2", tour([(0.74, 0.098), (0.82, 0.088), (1.02, 0.052), (1.20, 0.010)]), ["pique"], 0.012, 700, 0.05, matiere="metal", zone=z)
+    for (c, s) in (("G", 1), ("D", -1)):
+        p.piece("pied", "7a2438", garder(oeuf((s * 0.175, 0.068, 0.060), (0.120, 0.082, 0.155)), lambda q: 0.004 - q[:, 1]), ["pied" + c], 0.015, 400, zone=z)
+    frimousse(p, "visage", "ea4a5a", b, (0, 0.47), 0.70, 0.40, H, 26, 20, 0.008)
+    p.ecrire()
+
+
 def plume():
     """Un oiseau en papier plié : des facettes franches, une grosse tête, de grands yeux."""
     os_ = {"corps": (None, (0, 0, 0), (0, 0, 0.01)), "tete": ("corps", (0, 0.05, 0.07), (0, 0.16, 0.12)), "aileG": ("corps", (0.05, 0.03, 0), (0.35, 0.07, -0.02)),
@@ -604,7 +622,7 @@ def decor():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, plume=plume, decor=decor)
+TOUS = dict(ocre=ocre, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

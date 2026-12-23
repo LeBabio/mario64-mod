@@ -39,6 +39,8 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
 - La **gomme** marche sur le sol (rien ne tombe plus du ciel) et efface la peinture sous ses pieds. Quand elle voit Ocre, elle prend son
   élan, un rond rose montre où elle va tomber, et elle fait un plat. Debout, elle est en caoutchouc : on rebondit dessus. À plat ventre et
   sonnée (des étoiles), n'importe quel coup la bat. L'attaque au sol marche toujours.
+- La **punaise** (Vallée, Grand Pays, Collines, Fête, Bibliothèque géante) a la pointe en l'air : on ne lui saute pas dessus. Un coup de pinceau la retourne, et elle fait la
+  toupie cinq secondes : on rebondit dessus, très haut si on garde le saut. Un deuxième coup l'éclate. Elle ne quitte pas son coin.
 - Le **taille-crayon** (Grand Pays, forêt des crayons) charge tout droit, lame en avant. On s'écarte : il se coince, et là, on le bat.
 
 ## Les éclats et les lieux
@@ -46,7 +48,11 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
   gouttes y repoussent et les ennemis n'y reviennent plus. Un **pigment** rend une couleur au monde entier.
 - Du bourg au Grand Pays, du Grand Pays aux Collines et à la Mine, **on va à pied**. Un lieu trouvé à pied dévoile son tableau dans la Galerie : c'est un raccourci. On peut
   aussi user le voile avec des éclats (8 pour le vert, 14 pour le rouge). **Le vert et le rouge se font dans l'ordre qu'on veut** : aucun des deux lieux ne demande l'autre couleur.
-- Des **petits tableaux cachés** (les Îles du Ciel...) : une compétence pour y entrer, une compétence en récompense.
+- Des **petits tableaux cachés** : une compétence pour y entrer, une compétence en récompense.
+  - *Les Îles du Ciel* (derrière le dernier îlot du Jardin) → l'avion de papier.
+  - *La Cuisine géante* (la cave de Mimosa, par la trappe ; loupe) → un point de vie. Plaques qui chauffent, grille-pain, vapeur, plateau pendu.
+  - *La Bibliothèque géante* (chez Safran, derrière le livre qui brille ; loupe) → la carte des secrets : toutes les cartes montrent ce qui reste. On frappe un dos doré, et des livres
+    sortent des rayons pour quelques secondes ; un livre rangé à l'envers cache un éclat ; une fois en haut, l'escalier du bas reste sorti.
 - Au bourg, repeindre les sept maisons de la place donne un éclat.
 - Un lieu n'est pas obligé de suivre un modèle (nombre d'éclats, gouttes rouges...) : il a les défis qui vont avec son idée.
 - Les niveaux du mod sont des **idées**, pas des plans à recopier.

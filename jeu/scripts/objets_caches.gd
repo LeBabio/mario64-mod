@@ -19,6 +19,8 @@ const DONS := {
 		"dit": [["plume", "Oh ! Un pliage de Garance ! Regarde : on rabat les ailes, on marque le pli..."], ["plume", "Je sais me plier en avion ! Plonge du bord de l'île, et garde le bouton. Je te porterai loin, très loin !"]]},
 	"biscuit": {"nom": "Le petit bonhomme en biscuit", "touches": ["tout le temps", "tout le temps"], "quoi": "Un point de vie de plus, pour toujours.", "vie": 1,
 		"dit": [["plume", "Un bonhomme en pain d'épices, avec un béret ! Garance l'a fait à ton image."], ["plume", "Mange-le. Si, si, il est là pour ça ! ...Alors ? Tu te sens plus costaud ?"]]},
+	"secrets": {"nom": "La carte des secrets", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Tes cartes montrent maintenant ce qui reste à trouver : éclats, croquis, toiles cachées et cadeaux.",
+		"dit": [["plume", "Une page arrachée... C'est l'écriture de Garance ! « Pour ne pas oublier où j'ai tout caché. »"], ["plume", "Je la glisse dans tes cartes. Maintenant, on sait où chercher !"]]},
 	"carte": {"nom": "La carte de Sienne", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Elle est presque blanche. Chaque point de vue (un petit cadre, un fanion rouge) en dessine un morceau.", "dit": []},
 	"loupe": {"nom": "La loupe de Safran", "touches": ["V : regarder par ses yeux.  R : viser", "clic du stick droit : regarder.  RB : viser"], "quoi": "Ce qui est caché brille quand on le regarde. Vise longtemps ce qui n'est pas encore dessiné.", "dit": []},
 }
@@ -33,16 +35,20 @@ class Cache extends Node3D:
 	func cle() -> String: return "vu_" + o["vers"]
 	func _ready() -> void:
 		if Jeu.fait(cle()): _ouvre(); return
-		add_to_group("caches")
 		toile = Formes.noeud(self)
-		Objets.Toile.chevalet(toile, "vide", 3.6, 2.7)
-	func centre() -> Vector3: return global_position + Vector3.UP * 2.2
+		if not o.has("l"): Objets.Toile.chevalet(toile, "vide", 3.6, 2.7)
+		else: Objets.Toile._toile(Formes.noeud(toile, Vector3(0, o["centre"], 0)), "vide", o["l"], o["h"])
+		_guette()
+	func _guette() -> void:                    # derrière quelque chose, on ne le voit pas encore
+		if not is_in_group("caches") and (not o.has("quand") or monde.vrai(o["quand"])): add_to_group("caches")
+	func centre() -> Vector3: return global_position + Vector3.UP * float(o.get("centre", 2.2))
 	func _ouvre() -> void:
 		if toile: toile.queue_free()
-		toile = Objets.Toile.new(monde, {"vers": o["vers"]})
+		toile = Objets.Toile.new(monde, {"vers": o["vers"]} if not o.has("l") else {"vers": o["vers"], "l": o["l"], "h": o["h"], "centre": o["centre"]})
 		add_child(toile)
 	func _physics_process(_dt: float) -> void:
 		if Jeu.fait(cle()) or monde.occupe or monde.histoire.scene: return
+		if not is_in_group("caches"): _guette(); return
 		var h: Heros = monde.heros
 		if h.global_position.distance_to(global_position) > 2.6 or monde.cam.premiere: return
 		monde.ui.invite(self, "regarder")
@@ -213,6 +219,13 @@ class Don extends Node3D:
 				a.material_override = Plume.papier()
 				a.scale = Vector3.ONE * 0.62
 				m.add_child(a)
+			"secrets":                                    # une page roulée, un ruban, et une croix rouge
+				var f := Formes.matiere(Color("f6e6c0")); var enc := Formes.matiere(Color("d8432f"), 0.1, false); var gris := Formes.matiere(Color("7a6a8a"), 0.0, false)
+				Formes.pose(m, Formes.boite(Vector3(0.95, 0.72, 0.03)), f)
+				for q in [-1, 1]:
+					Formes.pose(m, Formes.cylindre(0.09, 0.09, 0.82, 16), f, Vector3(q * 0.5, 0, 0.03))
+					Formes.pose(m, Formes.boite(Vector3(0.26, 0.055, 0.02)), enc, Vector3(0.2, -0.1, 0.02), Vector3.ONE, Vector3(0, 0, q * PI / 4))
+				for k in 5: Formes.pose(m, Formes.boite(Vector3(0.07, 0.03, 0.02)), gris, Vector3(-0.32 + 0.09 * k, 0.16 - 0.03 * k * (k % 2), 0.02), Vector3.ONE, Vector3(0, 0, -0.5))
 			"biscuit":                                    # un petit bonhomme, avec un béret en sucre
 				var pain := Formes.matiere(Color("c98238")); var sucre := Formes.matiere(Color("fffaf0"), 0.1, false); var beret := Formes.matiere(Color("d8432f"))
 				Formes.pose(m, Formes.boule(0.30, 18), pain, Vector3(0, 0.34, 0), Vector3(1, 1, 0.36))

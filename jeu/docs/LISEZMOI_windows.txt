@@ -51,7 +51,12 @@ LA LOUPE ET LES TABLEAUX CACHES
 - Vise longtemps une toile blanche : son dessin revient, et on peut plonger dedans.
 - Le premier : dans le jardin, plus loin que le dernier ilot (il faut le grand elan). Son cadeau : l'avion de papier.
   En l'air, clic gauche (X) pour plonger, et garde le bouton : tu voles. Lache : tu retombes.
-- Pour y aller tout de suite : F2, Lieux, "Les Iles du Ciel".
+- Le deuxieme : chez Mimosa, une trappe dans le plancher (il faut la loupe). La Cuisine geante, et un point de vie.
+- Le troisieme : chez Safran, un livre brille. Frappe-le, puis regarde au fond de la niche. La Bibliotheque geante :
+  frappe les dos dores, des livres sortent des rayons quelques secondes. Son cadeau : la carte des secrets.
+- Pour y aller tout de suite : F2, Lieux, puis le nom du tableau.
+
+LA PUNAISE : ne lui saute pas dessus, elle pique. Un coup de pinceau la retourne : la, saute dessus !
 
 LES HABITANTS : sans leur couleur, ce sont des dessins plats. Quand elle revient, approche-toi : ils se reveillent.
 Plusieurs ont perdu quelque chose, et tiennent leurs promesses.

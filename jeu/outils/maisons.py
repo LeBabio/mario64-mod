@@ -554,6 +554,11 @@ def tailleur():
     s.fini("L'atelier de Lilas")
 
 
+def cadre_dore(l, h):
+    return [P_("uni", OR, unir(*[boite((q * (l / 2 + 0.05), 0, 0.05), (0.07, h / 2 + 0.12, 0.07), 0.03) for q in (-1, 1)], *[boite((0, q * (h / 2 + 0.05), 0.05), (l / 2 + 0.12, 0.07, 0.07), 0.03) for q in (-1, 1)]), (-l / 2 - 0.3, -h / 2 - 0.3, -0.1), (l / 2 + 0.3, h / 2 + 0.3, 0.25), 0.045, 700),
+            P_("uni", CREME, boite((0, 0, 0), (l / 2, h / 2, 0.02), 0.01), (-l / 2 - 0.1, -h / 2 - 0.1, -0.1), (l / 2 + 0.1, h / 2 + 0.1, 0.1), 0.05, 100)]
+
+
 def biblio():
     s = Salle("biblio", "f3dcc0", "a8653f", sol=("a8683c", "9c5f35"))
     for k, x in enumerate((-4.0, -1.3)):
@@ -583,10 +588,13 @@ def biblio():
     s.ob("lumiere", 1.22, -4.2, 2.6, couleur="ffe08a", portee=4.0, force=1.6)
     s.ob("curieux", 1.6, 1.3, 0.9, texte=["Le registre de la Galerie, écrit très serré. « Jour 1. Garance accroche le premier tableau. Jour 2. J'époussette. »", "Dernière page : « Un des livres n'est pas un livre. Je ne sais plus lequel. Il brille un peu. »"])
     s.CH["escalier"] = [[-3.4, 0.42, -2.35], [-3.4, 1.68, -3.85]]
-    s.ob("croquis", 1.22, -4.88, 0.95, id=4, si="rayon")
+    s.ob("croquis", 0.42, -4.6, 0.80, id=4, si="rayon")
+    # et au fond de la niche, une toile blanche : la Bibliothèque géante
+    s.mur(cadre_dore(1.56, 1.04), 1.42, 0, 1.36)
+    s.ob("cache", 1.42, -Z + 0.10, vers="bibliotheque", titre="La Bibliothèque géante", l=1.56, h=1.04, centre=1.36, quand="rayon", angle=0)
     for (x, y, z) in ((-3.4, 2.5, -3.85), (-5.8, 2.3, 0.4), (4.6, 1.5, 3.4)):
         s.ob("goutte", x, z, y)
-    s.fini("Chez Safran")
+    s.fini("Chez Safran", arrivees={"bibliotheque": [1.42, 0.2, -3.2, 0]})
 
 
 def envers():

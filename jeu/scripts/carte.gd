@@ -31,6 +31,15 @@ func dessine(p: Vector2) -> bool:
 		if Jeu.fait("t_sienne_%d" % i) and p.distance_to(Vector2(z[3], z[4])) < float(z[5]): return true
 	return false
 
+# a-t-on déjà trouvé ce secret ?
+func deja(o: Dictionary) -> bool:
+	match o["genre"]:
+		"croquis": return ObjetsB.a_croquis(int(o["id"]))
+		"cache": return Jeu.fait("vu_" + o["vers"])
+		"don": return Jeu.fait("don_" + o["don"])
+		"trouvaille": return Jeu.fait("t_%s_%d" % [o["quete"], int(o["id"])]) or not Jeu.fait("q_" + o["quete"])
+	return true
+
 func ici(x: float, z: float) -> Vector2:
 	var c: Array = infos["carte"]
 	return Vector2((x - c[0]) / (c[2] - c[0]), (z - c[1]) / (c[3] - c[1])) * COTE
@@ -115,10 +124,20 @@ func _draw() -> void:
 		_mot(q + Vector2(0, -13), s, 18, Color("bfe4ff"))
 	for i in infos.get("vues", []).size(): _fanion(ici(infos["vues"][i][0], infos["vues"][i][2]), Jeu.fait("t_sienne_%d" % i))
 	# les éclats : ceux qu'on a, et ceux qui restent dans ce qui est dessiné (dans le Grand Pays seulement : ailleurs, on cherche)
+	var secrets: bool = Jeu.fait("don_secrets")
+	if secrets:
+		for o in infos["objets"]:
+			var c := {"croquis": Color("fffaf0"), "cache": Color("d3a8ff"), "don": Color("ffb0c8"), "trouvaille": Color("a8e08a")}
+			if not c.has(o["genre"]) or deja(o): continue
+			var p := ici(o["pos"][0], o["pos"][2])
+			for q in [[7.5, ENCRE], [5.0, c[o["genre"]]]]:
+				var l := PackedVector2Array()
+				for i in 8: l.append(p + Vector2(0, -float(q[0]) * (1.5 if i % 2 == 0 else 0.6)).rotated(0.3 * sin(age * 1.7 + p.x) + i * PI / 4))
+				draw_colored_polygon(l, q[1])
 	for o in infos["objets"]:
 		if o["genre"] != "eclat": continue
 		var pris: bool = Jeu.a("eclats", nom, int(o["id"]))
-		if not pris and (not infos.has("vues") or not dessine(Vector2(o["pos"][0], o["pos"][2]))): continue
+		if not pris and not secrets and (not infos.has("vues") or not dessine(Vector2(o["pos"][0], o["pos"][2]))): continue
 		_cristal(ici(o["pos"][0], o["pos"][2]), 9.0, pris)
 	# Ocre : une flèche, qui respire
 	if monde.nom == nom:

@@ -20,6 +20,7 @@ sur le monde entier. Au matin, tout était redevenu croquis : les maisons, le ci
   elles laissent enfin une couleur derrière elles, et c'est tout ce qu'elles voulaient.
 - Les **gommes** : les doutes de Garance. Elles effacent tout ce qui dépasse.
 - Les **taille-crayons** : ils ne savent que tailler, alors ils taillent.
+- Les **punaises** : elles tenaient les dessins au mur. Il n'y a plus de dessins, alors elles piquent ce qui passe.
 
 ## La règle du monde : une couleur qui revient change le monde
 Il y a cinq **pigments**. Chacun rend sa couleur au monde entier, réveille les pantins qui la portent, et rend leurs
