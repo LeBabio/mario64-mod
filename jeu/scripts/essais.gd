@@ -3061,6 +3061,7 @@ func captures(args: Array) -> void:
 			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(10),
 		"nuit": func(): await lieu("jardin", "veille"); monde.heure("nuit"); monde.trouve("garance").tourne = PI + 0.25; _oeil(Vector3(-1.5, 2.4, -19.5), Vector3(-6.5, 2.2, -26.5)); await images(40),
 		"reflet_moi": func(): await lieu("reflet", "tout"); Jeu.faire("midi"); monde.reflet._moi(true); await pose(Vector3(4, 0.1, 22)); monde.plume.saute_a(Vector3(5.2, 1.4, 22)); _oeil(Vector3(4, 2.4, 27.5), Vector3(4, -0.2, 21)); await images(20),
+		"t_puits": func(): await lieu("puits", "tout"); Jeu.faire("outremer"); monde.charger("puits", "bourg"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(40); ObjetsU.niveau(monde).met(14.0); h.controle = false; h.set_physics_process(false); h.global_position = Vector3(7.0, 17.0, 4.0); await images(120); var ou = ObjetsU.outremer(monde); ou.scene_ = true; ou.rotation.y = deg_to_rad(66); ou.position.y += 2.6; _oeil(Vector3(9.4, 18.2, 3.6), Vector3(-1.6, 13.6, -1.6)); await images(20),
 		"t_reflet": func(): await lieu("reflet", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 13, 30), Vector3(-1, 3.0, -38)); await images(10),
 		"t_sepia": func(): await lieu("sepia", "sepia/tilleul,chapitre5"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(30, 40, 26), Vector3(-3, 17, -36)); await images(10),
 		"t_dernier": func(): await lieu("dernier", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 7.4, 73), Vector3(-2, 6.0, 0)); await images(10),
@@ -5746,3 +5747,33 @@ func g_puits_f() -> void:                                 # les chaînes, la bon
 	await scene_finie(); await pose_nage(Vector3(-20, -7, -70.5)); await nage_a(Vector3(-30, -7, -70.5), 400, 0.5)
 	for k in 200: await images(1); if monde.nom == "vallee": break
 	await scene_finie(); verifie("par la lumière bleue : le lac de la Vallée", monde.nom == "vallee", monde.nom)
+
+func g_puits_g() -> void:                                 # le vieux puits du bourg, et le fil : la toile déchirée, la moitié de Miel, le ballon de Vermeil
+	var eau := func() -> float: return monde.eaux[1][4]
+	await lieu("bourg", "jaune")
+	await pose(Vector3(-8, 1.6, 28)); await images(90)
+	verifie("sans le bleu, l'eau du puits est du papier", h.global_position.y > eau.call() - 0.4 and h.global_position.y < 0.0, h.global_position)
+	await saute_vers(Vector3(-8, 0.9, 30.2), 16); await images(30); verifie("on en ressort d'un saut", h.global_position.y > 0.0, h.global_position)
+	await lieu("bourg", "tout"); for e in ["cadre_puits", "veut_ballon", "a_ballon", "a_coin", "vu_puits"]: Jeu.partie["etapes"].erase(e)
+	var x = get_tree().get_first_node_in_group("dechiree")
+	await pose(Vector3(-8, 1.6, 28)); await images(60)
+	verifie("avec le bleu, on nage", h.etat == Heros.E.NAGE, [h.etat, h.global_position])
+	await saute_vers(Vector3(-8, 0.9, 30.2), 16); await images(30); verifie("et on en ressort d'un saut", h.global_position.y > 0.0, h.global_position)
+	await pose(Vector3(-8, 1.6, 28)); await images(60)
+	await nage_a(Vector3(-8, -7.6, 28), 500, 0.6); await nage_a(Vector3(-8, -8.2, 26.2), 300, 0.6); await images(5)
+	verifie("on descend jusqu'au cadre", h.global_position.distance_to(x.centre()) < 3.6, [h.global_position, x.centre()])
+	await tape("parler"); await images(4); await scene_finie(); verifie("Plume voit qu'il en manque la moitié", Jeu.fait("cadre_puits"))
+	await images(20); verifie("à moitié peint, on n'y entre pas", monde.nom == "bourg", monde.nom)
+	await nage_a(Vector3(-8, -7.0, 28), 300, 0.6); await nage_a(Vector3(-8, -1.6, 28), 500, 0.5); await saute_vers(Vector3(-8, 0.9, 30.2), 16); await images(30)
+	verifie("on remonte jusqu'au jour", h.global_position.y > 0.0, h.global_position)
+	Jeu.faire("eveil_miel"); await parle_a("miel"); verifie("Miel veut un ballon", Jeu.fait("veut_ballon"))
+	await lieu_garde("fete"); Jeu.faire("defi_ballons"); await parle_a("vermeil"); verifie("Vermeil en donne un", Jeu.fait("a_ballon"))
+	await lieu_garde("bourg"); await parle_a("miel"); verifie("contre l'autre moitié du tableau", Jeu.fait("a_coin"))
+	x = get_tree().get_first_node_in_group("dechiree")
+	await pose_nage(Vector3(-8, -8.2, 26.4)); await images(10); await tape("parler"); await images(4); await scene_finie(3000)
+	verifie("recollé, le tableau s'ouvre", Jeu.fait("vu_puits"))
+	for k in 300: vers(x.centre() - Vector3(0, 0, 1.0)); await images(1); if monde.nom == "puits": break
+	va(Vector3.ZERO); await scene_finie(3000)
+	verifie("on plonge dedans", monde.nom == "puits", [monde.nom, h.global_position])
+	monde.aller("bourg", "puits"); for k in 300: await images(1); if monde.nom == "bourg" and not monde.occupe: break
+	await images(30); verifie("au retour, on est à côté du puits", Vector2(h.global_position.x + 8, h.global_position.z - 28).length() < 5.0 and h.is_on_floor(), h.global_position)

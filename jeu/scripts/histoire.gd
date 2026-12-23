@@ -136,6 +136,7 @@ func enfant(i: int) -> void:
 	Jeu.message.emit("Trouvé !   %d / 5" % enfants(), 2.0)
 	if enfants() == 5: await dit([["enfant", "Ouf, c'est toi ! On croyait que c'était la nuit pour toujours. On retourne voir Miel !"]])
 func _miel() -> void:
+	if await Puits.miel(monde): return
 	var n := enfants()
 	if n < 5: await dit([["miel", "Quatre-vingt-dix-huit, quatre-vingt-dix-neuf, cent ! J'arrive !"], ["miel", "...Ils se cachent trop bien. Ou alors ils ont peur. Tu m'aides ? Ils sont cinq."],
 		["miel", ("J'en ai compté %d de revenus. " % n if n else "") + "Il y en a un qui aime les hauteurs, un qui adore le lac, et un qui se met toujours derrière la Galerie."]])
@@ -189,6 +190,7 @@ func conseil() -> void:
 	var s := ""
 	if monde.reflet: s = monde.reflet.conseil()
 	elif monde.nom == "puits": s = Puits.conseil(monde)
+	elif Puits.fil(monde) != "" and suite("fil_puits", 2) == 0: s = Puits.fil(monde)      # (une fois sur deux : l'histoire d'abord)
 	elif monde.nom == "jardin" and not Jeu.fait("bourg"): s = "Le chevalet ! La toile du bourg est encore bonne. Cours et saute dedans, tête la première !"
 	elif not Jeu.pigment("jaune"):
 		s = "La Lanterne est tout en haut du clocher, au nord-est de la place. On entre par la porte du bas."
@@ -1122,6 +1124,7 @@ func _carmin() -> void:
 	else: await dit([["carmin", "Une fête réussie, c'est une fête où il reste des miettes. Regarde : il y en a partout !"]])
 
 func _vermeil() -> void:
+	if await Puits.vermeil(monde): return
 	var d: Array = get_tree().get_nodes_in_group("defi").filter(func(x): return not x.is_queued_for_deletion())
 	if Jeu.fait("defi_ballons") or d.is_empty(): await dit([["vermeil", "Dix sur dix ! Tu m'as ruiné en ballons, toi. Bravo !"]]); return
 	if d[0].reste > 0.0: await dit([["vermeil", "Ne me regarde pas, regarde les ballons !"]]); return

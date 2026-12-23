@@ -724,6 +724,9 @@ func _c_promesses() -> void:
 			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			t.custom_minimum_size.x = 900
 	if Jeu.partie["etapes"].has("ici_bourg") and not Jeu.fait("miel") and Jeu.pigment("jaune") and Jeu.fait("nuit"): n += 1; texte("Miel  -  les amis cachés : %d / 5" % monde.histoire.enfants(), 21, ROUGE, g)
+	if Jeu.fait("cadre_puits") and not Jeu.fait("vu_puits"):
+		n += 1
+		texte("Le vieux puits  -  " + ("recoller le tableau, tout au fond" if Jeu.fait("a_coin") else "le ballon, à donner à Miel" if Jeu.fait("a_ballon") else "un ballon de Vermeil, contre la moitié de tableau de Miel" if Jeu.fait("veut_ballon") else "une toile à qui il manque la moitié"), 21, ROUGE, g)
 	if n == 0: texte("Personne ne t'a encore rien demandé. Quand leur couleur revient, les habitants se réveillent, et ils ont tous perdu quelque chose.", 21)
 
 # ------------------------------------------------------------------ les réglages

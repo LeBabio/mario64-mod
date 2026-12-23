@@ -41,7 +41,7 @@ func dessine(p: Vector2) -> bool:
 func deja(o: Dictionary) -> bool:
 	match o["genre"]:
 		"croquis": return ObjetsB.a_croquis(int(o["id"]))
-		"cache": return Jeu.fait("vu_" + o["vers"])
+		"cache", "dechiree": return Jeu.fait("vu_" + o["vers"])
 		"don": return Jeu.fait("don_" + o["don"])
 		"pinceau_perdu": return Pinceaux.a(o["pinceau"])
 		"trouvaille": return Jeu.fait("t_%s_%d" % [o["quete"], int(o["id"])]) or not Jeu.fait("q_" + o["quete"])
@@ -133,7 +133,7 @@ func _draw() -> void:
 	var secrets: bool = Jeu.fait("don_secrets")
 	if secrets:
 		for o in infos["objets"]:
-			var c := {"croquis": Color("fffaf0"), "cache": Color("d3a8ff"), "don": Color("ffb0c8"), "trouvaille": Color("a8e08a")}
+			var c := {"croquis": Color("fffaf0"), "cache": Color("d3a8ff"), "dechiree": Color("d3a8ff"), "don": Color("ffb0c8"), "trouvaille": Color("a8e08a")}
 			if not c.has(o["genre"]) or deja(o): continue
 			var p := ici(o["pos"][0], o["pos"][2])
 			for q in [[7.5, ENCRE], [5.0, c[o["genre"]]]]:

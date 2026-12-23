@@ -5,9 +5,11 @@ extends Control
 signal fini
 const CARTES := [["jardin", "Le Jardin de l'Atelier", "Garance, peintre\nOcre, apprenti, un peu de travers\nPlume, le coin d'un tableau"],
 	["bourg", "Bourg-Palette", "Mimosa, boulangère     Safran, gardien de la Galerie\nBasile, facteur     Ambre, allumeuse de lanternes\nOlive     Cerise, fleuriste     Miel"],
-	["vallee", "La Vallée du Miroir", "Indigo, pêcheur\nAzur, mousse"], ["reflet", "Le Reflet", "Aube, le matin\nBrune, le soir\nToutes les deux, à midi"], ["collines", "Les Collines", "Pistache, jardinier\nSienne, cartographe\nLe Roi des taches"],
+	["vallee", "La Vallée du Miroir", "Indigo, pêcheur\nAzur, mousse"], ["puits", "Le Puits", "Outremer, debout\nUne sépiole\nGarance, six ans"], ["reflet", "Le Reflet", "Aube, le matin\nBrune, le soir\nToutes les deux, à midi"], ["collines", "Les Collines", "Pistache, jardinier\nSienne, cartographe\nLe Roi des taches"],
 	["mine", "La Mine de Cristal", "Carmin, forgeronne"], ["fete", "La Fête Foraine", "Vermeil, forain\nPrune, musicienne\nTous les ballons"],
 	["coulisses", "Les Coulisses", "Fusain, qui passait par là\nLilas, tailleur\nLes brouillons sous la scène"], ["sepia", "Sépia", "Muscade, boulangère     Bistre, horloger\nCannelle, lavandière     Noisette"]]
+
+const AUTEUR := "Théo Gilbert"
 
 var police := preload("res://assets/polices/patrick-hand-latin-400-normal.woff2")
 var _carte: Control
@@ -64,13 +66,20 @@ func _joue() -> void:
 	var a := Control.new()
 	add_child(a)
 	_ligne(a, "Le Monde sans Couleurs", 92, 240, 0, 1280, Color("ffe28a"), false)
-	_ligne(a, "avec, par ordre d'apparition", 40, 372, 0, 1280)
 	_entre(a, Vector2.ZERO)
-	await _pause(4.0)
+	await _pause(3.4)
 	await _sort(a)
+	var b := Control.new()
+	add_child(b)
+	_ligne(b, "un jeu imaginé par", 40, 226, 0, 1280)
+	_ligne(b, AUTEUR, 84, 282, 0, 1280, Color("ffe28a"))
+	_ligne(b, "avec, par ordre d'apparition", 40, 470, 0, 1280)
+	_entre(b, Vector2(0, 24))
+	await _pause(4.4)
+	await _sort(b)
 	for i in CARTES.size():
 		var q: Array = CARTES[i]
-		if q[0] == "sepia" and not Jeu.fait("sepia"): continue
+		if q[0] in ["sepia", "puits"] and not Jeu.fait(q[0]): continue
 		var n := Control.new()
 		add_child(n)
 		var gauche := i % 2 == 0

@@ -415,6 +415,37 @@ def tonneau():
     return [P_("bois", "b9773f", f, (-0.5, -0.1, -0.5), (0.5, 1, 0.5), 0.05, 260), P_("uni", "5a5a68", c, (-0.5, 0, -0.5), (0.5, 1, 0.5), 0.04, 240)], [maille(f, (-0.5, -0.1, -0.5), (0.5, 1, 0.5), 0.09, 90)]
 
 
+PUITS = (-8, 28)                                           # le vieux puits (en mètres entiers : le sol est découpé autour)
+Y_PUITS = -1.0                                            # son eau
+
+
+def puits():
+    """Le vieux puits : une margelle, un fût, et une petite grotte ronde tout en bas, où quelqu'un a laissé un cadre. y = 0 : le sol."""
+    creux = lambda p: smax(np.minimum(np.maximum(np.hypot(p[:, 0], p[:, 2]) - 1.5, -5.6 - p[:, 1]), oeuf((0, -6.9, 0), (4.5, 3.0, 4.5))(p)), -9.3 - p[:, 1], 0.25)
+    q = lambda p: np.hypot(p[:, 0], p[:, 2])
+    fut = lambda p: np.maximum(np.maximum(q(p) - 2.05 - 0.05 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 11) * np.sin(p[:, 1] * 6), np.abs(p[:, 1] + 1.715) - 2.435), -creux(p))
+    dessus = lambda p: smax(np.abs(q(p) - 1.78) - 0.42, np.abs(p[:, 1] - 0.76) - 0.13, 0.10)
+    grotte = lambda p: np.maximum(np.maximum(np.minimum(oeuf((0, -6.9, 0), (5.1, 3.6, 5.1))(p), 99.0), p[:, 1] + 3.5), -(creux(p) + 0.10 * np.sin(p[:, 0] * 1.7 + 1) * np.sin(p[:, 1] * 2.1) * np.sin(p[:, 2] * 1.5)))
+    e = (-5.4, -10.6, -5.4), (5.4, -3.2, 5.4)
+    P = [P_("pierre", "e0d2b4", fut, (-2.3, -4.7, -2.3), (2.3, 0.9, 2.3), 0.10, 5200), P_("pierre", "f0e4c8", dessus, (-2.4, 0.5, -2.4), (2.4, 1.0, 2.4), 0.07, 2600), P_("roche", "a9c6dc", grotte, *e, 0.17, 5200)]
+    P.append(P_("bois", "8a5a36", unir(boudin((-2.0, -0.2, 0), (-1.72, 4.3, 0), 0.13), boudin((2.0, -0.2, 0), (1.72, 4.3, 0), 0.13), boudin((-2.15, 4.12, 0), (2.15, 4.12, 0), 0.11)), (-2.4, -0.4, -0.3), (2.4, 4.6, 0.3), 0.06, 1500))
+    P.append(P_("uni", "c9a06a", unir(anneau((0, 3.72, 0), 0.27, 0.075, rot(90, 0, 0)), boudin((0, 3.95, 0), (0, 4.1, 0), 0.05)), (-0.5, 3.3, -0.2), (0.5, 4.3, 0.2), 0.03, 700))
+    P.append(P_("uni", "f2dcae", unir(boudin((0.27, 3.72, 0), (0.27, 1.95, 0), 0.03), boudin((-0.27, 3.72, 0), (-1.70, 2.2, 0), 0.03)), (-1.9, 1.8, -0.2), (0.4, 3.9, 0.2), 0.03, 700))
+    seau = lambda p: np.maximum(tour([(1.40, 0.24), (1.42, 0.27), (1.90, 0.33), (1.95, 0.33)])(p - V(0.27, 0, 0)), -tour([(1.46, 0.22), (2.0, 0.29)])(p - V(0.27, 0, 0)))
+    P.append(P_("bois", "b97e4a", seau, (-0.2, 1.3, -0.5), (0.8, 2.0, 0.5), 0.035, 1100))
+    col = lambda p: anneau((0, -4.18, 0), 1.86, 0.27)(p) - 0.03 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 14)
+    P.append(P_("pierre", "e0d2b4", col, (-2.4, -4.6, -2.4), (2.4, -3.8, 2.4), 0.07, 2400))
+    from puits import algues                                # (il a besoin de nous pour se charger : pas avant)
+    for (x, z, h, g) in ((3.3, -1.2, 3.4, 1), (-3.2, 1.0, 2.6, 2), (1.2, 3.4, 3.0, 3), (-2.6, -2.7, 1.8, 4)):
+        P += [k.place((x, -9.35, z), ry(g * 70)) for k in algues(h, 6, ("5fae6a", "4f9f86")[g % 2], g)[0]]
+    for (x, z, r, c) in ((-3.5, -0.6, 0.42, "9fb8c8"), (-3.0, -1.2, 0.26, "c8d4da"), (2.7, 2.4, 0.5, "8fa9bc"), (3.3, 1.7, 0.3, "b9c9d2"), (0.6, -3.7, 0.24, "b9c9d2")):
+        P.append(P_("roche", c, oeuf((x, -9.3, z), (r, r * 0.72, r * 0.9)), (x - r - 0.1, -9.5, z - r - 0.1), (x + r + 0.1, -9.3 + r, z + r + 0.1), r * 0.16, 300))
+    vieux = lambda p: np.maximum(tour([(0.0, 0.40), (0.03, 0.44), (0.62, 0.56), (0.68, 0.56)])((p - V(2.3, -9.12, -2.2)) @ rot(0, 0, 68)), -tour([(0.08, 0.36), (0.8, 0.50)])((p - V(2.3, -9.12, -2.2)) @ rot(0, 0, 68)))      # un seau perdu
+    P.append(P_("bois", "8f6238", vieux, (1.4, -9.9, -3.0), (3.3, -8.3, -1.4), 0.05, 1100))
+    f = lambda p: np.minimum(np.minimum(np.minimum(fut(p), dessus(p)), grotte(p)), col(p))
+    return P, [maille(f, (-5.4, -10.6, -5.4), (5.4, 1.1, 5.4), 0.21, 5200), maille(boudin((-2.0, -0.2, 0), (-1.72, 4.3, 0), 0.13), (-2.4, -0.4, -0.3), (-1.4, 4.6, 0.3), 0.1, 160), maille(boudin((2.0, -0.2, 0), (1.72, 4.3, 0), 0.13), (1.4, -0.4, -0.3), (2.4, 4.6, 0.3), 0.1, 160)]
+
+
 def garde(f, y):
     return lambda p: np.maximum(f(p) - 0.025, np.abs(p[:, 1] - y) - 0.045)
 
@@ -462,7 +493,7 @@ def guirlande(a, b, creux=1.1, n=None):
 def fabrique(args):
     nom, k = args
     f = {"maison": B.maison, "clocher": clocher, "galerie": galerie, "moulin": moulin, "theatre": theatre, "fontaine": fontaine, "etal": etal, "arcade": arcade,
-         "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail}[nom]
+         "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail, "puits": puits}[nom]
     return f(**k)
 
 
@@ -614,6 +645,7 @@ def terrain(N):
     uv = np.stack([(X + D) / (2 * D), (Z + D) / (2 * D)], -1)
     surf, coll = [], []
     m = 38
+    ip, jp = [int(round((c + D) / pas)) for c in PUITS]              # autour du puits, le sol s'ouvre : seize mailles en moins, et un anneau à la place
     for j0 in range(0, n - 1, m):
         for i0 in range(0, n - 1, m):
             sj, si = slice(j0, min(j0 + m, n - 1) + 1), slice(i0, min(i0 + m, n - 1) + 1)
@@ -622,9 +654,21 @@ def terrain(N):
             k = np.arange(h * l).reshape(h, l)
             a, b, c, d = k[:-1, :-1].ravel(), k[:-1, 1:].ravel(), k[1:, 1:].ravel(), k[1:, :-1].ravel()
             t = np.concatenate([np.stack([a, b, c], 1), np.stack([a, c, d], 1)])
+            ci, cj = i0 + a % l, j0 + a // l
+            ote = (ci >= ip - 2) & (ci < ip + 2) & (cj >= jp - 2) & (cj < jp + 2)
+            t = t[~np.concatenate([ote, ote])]
             w = vv.reshape(-1, 3)
             surf.append(N.surface("sol_bourg", w, Nn[sj, si].reshape(-1, 3), uv[sj, si].reshape(-1, 2), np.tile([255, 255, 255, 0], (len(w), 1)), t))
             coll.append(w[t].reshape(-1, 3))
+    bord_ = [(i, -2) for i in range(-2, 2)] + [(2, j) for j in range(-2, 2)] + [(i, 2) for i in range(2, -2, -1)] + [(-2, j) for j in range(2, -2, -1)]
+    A = np.array([[PUITS[0] + i, 0, PUITS[1] + j] for (i, j) in bord_], float)
+    B_ = np.array([[PUITS[0] + 1.8 * i / math.hypot(i, j), 0, PUITS[1] + 1.8 * j / math.hypot(i, j)] for (i, j) in bord_])
+    w = np.concatenate([A, B_])
+    w[:, 1] = hauteur(w[:, 0], w[:, 2])
+    k = np.arange(16)
+    t = np.concatenate([np.stack([k, (k + 1) % 16, 16 + (k + 1) % 16], 1), np.stack([k, 16 + (k + 1) % 16, 16 + k], 1)])
+    surf.append(N.surface("sol_bourg", w, np.tile([0.0, 1.0, 0.0], (32, 1)), np.stack([(w[:, 0] + D) / (2 * D), (w[:, 2] + D) / (2 * D)], -1), np.tile([255, 255, 255, 0], (32, 1)), t))
+    coll.append(w[t].reshape(-1, 3))
     # au bord du monde, un mur qu'on ne voit pas
     A = np.linspace(0, 2 * math.pi, 49)
     for a, b in zip(A[:-1], A[1:]):
@@ -692,6 +736,9 @@ def bourg(peindre):
     for (x, z, a, c1, fr, g) in ((26.0, 7.2, 200, "e2564a", ("e8662f", "e23a2a", "7fb53a"), 1), (32.0, 7.6, 172, "3f86c8", ("f4c12c", "a060c0", "e8662f"), 2), (30.5, -1.6, 350, "4a9a6e", ("7fb53a", "f4c12c", "e23a2a"), 3)):
         plan.append(("etal", dict(c1=c1, fruits=fr, graine=g), x, z, a, socle(x, z, 2.0), {}))
         sans.append((x, z, 2.2))
+    yp = socle(*PUITS, 3.6)
+    plan.append(("puits", {}, *PUITS, 20, yp, {}))
+    sans.append((*PUITS, 2.7))
     for (a, r) in ((4, 10.8), (90, 10.8), (152, 10.9), (208, 10.9), (270, 10.8)):
         x, z = pol(a, r)
         plan.append(("banc", {}, x, z, a + 180, None, {}))
@@ -791,6 +838,12 @@ def bourg(peindre):
     ob("gomme", 35.5, 24.0, 3)
     for (x, z) in ((20.0, 27.5), (-27.0, -9.0), (10.5, -27.5), (-6.6, 40.0)):
         ob("tache", x, z)
+    # au fond du vieux puits : un cadre, et une toile à qui il manque la moitié (scripts/objets_puits.gd)
+    ob("dechiree", PUITS[0], PUITS[1] - 3.3, y=yp - 9.3, vers="puits", titre="Le Puits", l=2.9, h=2.2, centre=1.75, angle=0)
+    ob("lumiere", PUITS[0] + 2.4, PUITS[1] + 1.6, y=yp - 6.4, couleur="9fe8ff", portee=9.0, force=4.0)
+    ob("lumiere", PUITS[0], PUITS[1], y=yp - 3.4, couleur="fff0cc", portee=7.0, force=3.0)
+    for k, (dx, y, dz) in enumerate(((0, -2.6, 0), (0, -4.2, 0), (0.4, -5.9, -0.6), (0.2, -7.0, -1.5))):       # (elles montrent le chemin)
+        ob("goutte", PUITS[0] + dx, PUITS[1] + dz, y=yp + y)
     # les gouttes : le long des rues, en file
     def file(pts, nb, dy=0.6, y=None):
         for (x, z) in pts[:nb]:
@@ -816,9 +869,9 @@ def bourg(peindre):
             for s in (-1.4, 0, 1.4):
                 q = R @ V(s, 0, m["zs"] + 1.1)
                 ob("goutte", x + q[0], z + q[2], y=h + B.STORE + 1.5)
-    infos = dict(titre="Bourg-Palette", arrivee=[0.6, H(0.6, 56) + 0.3, 56], angle=180, fond=-40, rayon=170, rayon_eclat=26, musique="bourg", eaux=[[-46, 9, -15.5, 39.5, Y_EAU]], maillages=[], ambiance_eau=True,
+    infos = dict(titre="Bourg-Palette", arrivee=[0.6, H(0.6, 56) + 0.3, 56], angle=180, fond=-40, rayon=170, rayon_eclat=26, musique="bourg", eaux=[[-46, 9, -15.5, 39.5, Y_EAU], [PUITS[0] - 5, PUITS[1] - 5, PUITS[0] + 5, PUITS[1] + 5, round(yp + Y_PUITS, 3)]], maillages=[], ambiance_eau=True,
                  carte=[-D, -D, D, D], socles={str(i): [round(float(c), 3) for c in p] for i, p in ph.items()},
-                 arrivees=arr | dict(grandpays=[round(nord(0, 3.6)[0], 2), yn + 0.3, round(nord(0, 3.6)[1], 2), A_NORD], fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
+                 arrivees=arr | dict(puits=[PUITS[0] + 1.2, H(PUITS[0] + 1.2, PUITS[1] + 3.4) + 0.3, PUITS[1] + 3.4, 100], grandpays=[round(nord(0, 3.6)[0], 2), yn + 0.3, round(nord(0, 3.6)[1], 2), A_NORD], fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
     eclats_et_rouges(ob, ph, yc, yg, yt)
     reveils(ob, yc, yg)
     murs = [(x, z, float(hauteur(x, z)) if y is None else y) for (nom, k, x, z, a, y, plus) in plan if nom == "maison"]           # rien d'enfermé dans une maison

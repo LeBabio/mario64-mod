@@ -734,6 +734,7 @@ class Pantin extends AnimatableBody3D:
 		if fiche.has("cherche") and not Jeu.fait("rendu_" + qui): corps.mine("efface", 1.0)      # (Sépia : elle a oublié de lui faire un visage)
 		if fige: _dessine()
 		elif sa != "": _vivant()
+		if qui == "miel" and Jeu.fait("a_coin"): ObjetsU.ballon(self)
 		tour_ = fiche.get("tour", {}).get(monde.nom, [])
 	func _dessine() -> void:                   # figé au milieu d'un geste, plat comme une feuille
 		var g := RandomNumberGenerator.new()

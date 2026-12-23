@@ -17,6 +17,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"sepiole": x = Sepiole.new()
 		"oursin": x = Oursin.new()
 		"outremer": x = Outremer.new()
+		"dechiree": x = Dechiree.new()
 	if x == null: return null
 	x.monde = monde
 	x.o = o
@@ -26,6 +27,100 @@ static func niveau(monde) -> NiveauEau: return monde.get_tree().get_first_node_i
 static func outremer(monde) -> Outremer: return monde.get_tree().get_first_node_in_group("outremer")
 static func chaines() -> int: return range(3).filter(func(i): return Jeu.fait("chaine_puits_%d" % i)).size()
 static func bulles(monde, p: Vector3, n := 10, v := 2.5, taille := 0.09) -> void: Formes.particules(monde.lieu, p, Color("dff6ff"), n, v, taille, 0.8)
+
+# ---------------------------------------------------------------- la toile déchirée, au fond du vieux puits du bourg : il en manque la moitié, et c'est Miel qui l'a
+class Dechiree extends Node3D:
+	var monde
+	var o: Dictionary
+	var toile: Node3D
+	var coin: MeshInstance3D
+	var mat: ShaderMaterial
+	var age := 0.0
+	func centre() -> Vector3: return to_global(Vector3(0, float(o["centre"]), 0.05))
+	func _ready() -> void:
+		add_to_group("dechiree")
+		var l := float(o["l"])
+		var haut := float(o["h"])
+		var bois := Formes.matiere(Color("b98a4a"))
+		var c := Formes.noeud(self, Vector3(0, o["centre"], 0))
+		for s in [-1, 1]:
+			Formes.pose(c, Formes.boite(Vector3(0.22, haut + 0.44, 0.2)), bois, Vector3(s * (l / 2 + 0.09), 0, 0))
+			Formes.pose(c, Formes.boite(Vector3(l + 0.40, 0.22, 0.2)), bois, Vector3(0, s * (haut / 2 + 0.09), 0))
+		for s in [-1, 1]: Formes.pose(self, Formes.boite(Vector3(0.2, 0.7, 0.3)), bois, Vector3(s * l * 0.36, 0.28, 0))
+		if Jeu.fait("vu_" + o["vers"]): _ouvre(); return
+		Formes.pose(c, Formes.boite(Vector3(l, haut, 0.05)), Formes.matiere(Color("8a6a44")), Vector3(0, 0, -0.06))        # le carton du fond, qu'on voit par le trou
+		mat = ShaderMaterial.new()
+		mat.shader = preload("res://shaders/toile.gdshader")
+		mat.set_shader_parameter("image", load("res://assets/textures/toile_%s.png" % o["vers"]))
+		toile = Formes.noeud(self, Vector3(0, o["centre"], 0.05))
+		var d := dechirure(l, haut)
+		var bas := PackedVector2Array([Vector2(-l / 2, -haut / 2), Vector2(-l / 2, haut / 2)])
+		toile.add_child(morceau(bas + d, l, haut))
+		coin = morceau(d + PackedVector2Array([Vector2(l / 2, -haut / 2), Vector2(l / 2, haut / 2)]), l, haut)
+		coin.visible = false
+		toile.add_child(coin)
+	static func dechirure(l: float, haut: float) -> PackedVector2Array:         # du haut jusqu'en bas, en dents de papier
+		var r := PackedVector2Array()
+		var a := Vector2(l * 0.03, haut / 2)
+		var b := Vector2(-l * 0.09, -haut / 2)
+		for i in 13:
+			var k := i / 12.0
+			r.append(a.lerp(b, k) + Vector2((0.06 if i % 2 else -0.04) + 0.10 * sin(k * 7.0) if i > 0 and i < 12 else 0.0, 0))
+		return r
+	func morceau(pts: PackedVector2Array, l: float, haut: float) -> MeshInstance3D:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in Geometry2D.triangulate_polygon(pts):
+			st.set_uv(Vector2(pts[i].x / l + 0.5, 0.5 - pts[i].y / haut))
+			st.set_normal(Vector3.BACK)
+			st.add_vertex(Vector3(pts[i].x, pts[i].y, 0))
+		var m := MeshInstance3D.new()
+		m.mesh = st.commit()
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return m
+	func _ouvre() -> void:
+		if toile: toile.queue_free()
+		toile = Objets.Toile.new(monde, {"vers": o["vers"], "l": o["l"], "h": o["h"], "centre": o["centre"]})
+		add_child(toile)
+	func _physics_process(dt: float) -> void:
+		age += dt
+		if Jeu.fait("vu_" + o["vers"]) or monde.occupe or monde.histoire.scene: return
+		var h: Heros = monde.heros
+		if h.global_position.distance_to(centre()) > 3.6 or monde.cam.premiere: return
+		monde.ui.invite(self, "recoller" if Jeu.fait("a_coin") else "regarder")
+		if h.controle and h.etat in [Heros.E.SOL, Heros.E.NAGE] and Input.is_action_just_pressed("parler"): Puits.cadre(monde, self)
+	func recolle() -> void:                    # la moitié sort de la poche, tourne, et reprend sa place
+		var l := float(o["l"])
+		var haut := float(o["h"])
+		coin.visible = true
+		var de: Vector3 = toile.to_local(monde.heros.global_position + Vector3.UP * 0.9)
+		var pivot := Vector3(l * 0.24, 0, 0)
+		var pose := func(k: float) -> void:
+			var b := Basis(Vector3(0.3, 0.2, 1).normalized(), (1.0 - k) * 5.0).scaled(Vector3.ONE * lerpf(0.35, 1.0, k))
+			coin.transform = Transform3D(b, (de.lerp(pivot, k) + Vector3(0, 0, sin(k * PI) * 0.7)) - b * pivot)
+		create_tween().tween_method(pose, 0.0, 1.0, 0.05 if Jeu.vite else 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		await monde.histoire.attend(1.55)
+		pose.call(1.0)
+		Jeu.son("revele")
+		mat.set_shader_parameter("onde", 1.0)
+		for k in ["f2c233", "4f9fe0", "e8566c"]: Formes.particules(monde.lieu, centre(), Color(k), 16, 5.0)
+		await monde.histoire.attend(0.5)
+		Jeu.faire("vu_" + o["vers"])
+		_ouvre()
+
+# un ballon au bout d'un fil : celui de Miel
+static func ballon(p: Node3D) -> Node3D:
+	var n := Formes.noeud(p, Vector3(0.26, 0.62, 0.10))
+	var c: Color = Color("4f9fe0") if int(Jeu.partie["choix"].get("vermeil", 0)) == 1 else Color("ec4a3c")
+	var m := Formes.matiere(c, 0.25)
+	m.set_shader_parameter("vivant", 1.0)
+	Formes.pose(n, Formes.tour([Vector2(0.0, 1.10), Vector2(0.05, 1.09), Vector2(0.03, 1.14), Vector2(0.16, 1.24), Vector2(0.29, 1.42), Vector2(0.33, 1.62), Vector2(0.28, 1.82), Vector2(0.15, 1.95), Vector2(0.0, 1.98)], 20), m)
+	Formes.pose(n, Formes.cylindre(0.008, 0.008, 1.12, 5), Formes.matiere(Color("fff6e4")), Vector3(0, 0.55, 0))
+	Formes.pose(n, Formes.boule(0.05, 8), Formes.matiere(Color("fffaf0"), 0.4, false), Vector3(-0.13, 1.78, 0.24), Vector3(1.0, 1.5, 0.5))
+	var tw := n.create_tween().set_loops()
+	for a in [0.10, -0.08]: tw.tween_property(n, "rotation", Vector3(a * 0.6, 0, a), 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return n
 
 # ---------------------------------------------------------------- l'eau : un seul niveau pour tout le puits
 class NiveauEau extends Node3D:

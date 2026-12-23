@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "textures")
-for nom in ("bourg", "galerie", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "maison_cave", "bibliotheque", "maison_biblio", "sepia", "reflet", "dernier", "dernier_nuit", "dernier_crayon", "dernier_page"):
+for nom in ("bourg", "galerie", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "maison_cave", "bibliotheque", "maison_biblio", "sepia", "reflet", "puits", "dernier", "dernier_nuit", "dernier_crayon", "dernier_page"):
     if not os.path.exists(os.path.join(sys.argv[1], "t_%s.png" % nom)):
         continue
     im = Image.open(os.path.join(sys.argv[1], "t_%s.png" % nom)).convert("RGB").crop((160, 0, 1120, 720)).resize((640, 480), Image.LANCZOS)

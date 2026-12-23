@@ -3,6 +3,70 @@ class_name Puits
 
 static func pol(a: float, r: float, y: float) -> Vector3: return Vector3(r * sin(deg_to_rad(a)), y, r * cos(deg_to_rad(a)))
 
+# ---------------------------------------------------------------- le fil : la toile déchirée du vieux puits, la moitié de Miel, le ballon de Vermeil
+# cadre_puits : on a vu la toile ; veut_ballon : Miel a dit son prix ; a_ballon : Vermeil l'a donné ; a_coin : l'échange est fait
+static func cadre(monde, x) -> void:
+	var his: Histoire = monde.histoire
+	if Jeu.fait("a_coin"):
+		his._debut()
+		his.plan(x.to_global(Vector3(-1.5, 2.6, 3.9)), x.centre())
+		await x.recolle()
+		await his.attend(0.6)
+		await his.dit([["plume", "Elle tient ! Regarde-moi ça... Un puits. Dans un puits."], ["plume", "Et ce gros machin bleu, tu crois que c'est un poisson ? Il est DEBOUT !"]])
+		Jeu.message.emit("Un tableau caché : Le Puits", 4.0)
+		his._fin()
+		monde.cam.derriere()
+		return
+	if Jeu.fait("cadre_puits"): await his.dit([["plume", "Il lui manque toujours sa moitié." + (" Un ballon, a dit Miel. Et les ballons, ça s'achète à la Fête !" if Jeu.fait("veut_ballon") else " Quelqu'un l'a remontée, dans le seau peut-être. Quelqu'un de petit, qui fouille partout.")]]); return
+	await his.dit([["plume", "Un tableau ! Au fond du puits ! Qui accroche ses tableaux au fond d'un puits ?"], ["plume", "Oh. Il en manque la moitié. On voit un oeil, une nageoire... et puis plus rien."],
+		["plume", "On ne peut pas entrer dans la moitié d'un tableau. L'autre moitié doit être quelque part au bourg. Chez quelqu'un qui ramasse tout ce qui brille..."]])
+	Jeu.faire("cadre_puits")
+
+# Miel a l'autre moitié ; il veut un ballon. Vrai : c'est lui qui a parlé de ça
+static func miel(monde) -> bool:
+	if not Jeu.fait("cadre_puits") or Jeu.fait("a_coin"): return false
+	var his: Histoire = monde.histoire
+	if Jeu.fait("a_ballon"):
+		var bleu: bool = int(Jeu.partie["choix"].get("vermeil", 0)) == 1
+		await his.dit([["miel", "UN BALLON ! " + ("Bleu ! Bleu comme quand on ouvre les yeux sous l'eau !" if bleu else "Rouge ! Rouge comme... comme un ballon rouge !")], ["miel", "Il tire vers le haut ! Il veut partir ! Je le tiens !"], ["miel", "Tiens, ton bout de poisson. Un marché, c'est un marché."]])
+		Jeu.faire("a_coin")
+		Jeu.son("cadeau")
+		var p = monde.trouve("miel")
+		if p: ObjetsU.ballon(p); p._joie = 1.9; Formes.particules(monde.lieu, p.global_position + Vector3.UP * 1.6, Color("4f9fe0" if bleu else "ec4a3c"), 22, 5.0)
+		Jeu.message.emit("L'autre moitié du tableau ! Elle va au fond du vieux puits", 4.0)
+	elif Jeu.fait("veut_ballon"): await his.dit([["miel", "Alors, mon ballon ? Vermeil en a plein, à la Fête. Un vrai, hein ! Un qui tire sur la main."]])
+	else:
+		await his.dit([["plume", "Dis, Miel... Tu n'aurais pas trouvé un bout de tableau ? Avec une moitié de poisson ?"], ["miel", "C'est à MOI ! Je l'ai pêché. Avec le seau du vieux puits. C'est mon plus gros poisson."],
+			["miel", "...Bon. Je te l'échange. Contre un ballon. Un qui vole tout seul, comme à la Fête."]])
+		Jeu.faire("veut_ballon")
+	return true
+
+static func vermeil(monde) -> bool:
+	if not Jeu.fait("veut_ballon") or Jeu.fait("a_ballon"): return false
+	var his: Histoire = monde.histoire
+	if not Jeu.fait("defi_ballons"):
+		if Jeu.fait("vermeil_ballon"): return false
+		Jeu.faire("vermeil_ballon")
+		await his.dit([["vermeil", "Un ballon pour Miel ? Un ballon, ça ne se vend pas, ça se gagne ! Crève-m'en dix, et je t'en donne un. C'est la logique foraine."]])
+		return false                                  # (et il enchaîne sur son défi)
+	var c: int = await monde.ui.choix("vermeil", "Un ballon, pour Miel ? Il me reste les deux derniers. Lequel je lui gonfle ?", ["Le rouge", "Le bleu"])
+	Jeu.partie["choix"]["vermeil"] = c
+	Jeu.faire("a_ballon")
+	Jeu.son("cadeau", 1.2)
+	await his.dit([["vermeil", ["Le rouge ! Le roi des ballons. ", "Le bleu ! On le perd de vue plus vite, mais on y pense plus longtemps. "][c] + "Ne le lâche pas en route. J'en ai déjà trois sur la lune."]])
+	Jeu.message.emit("Un ballon %s, pour Miel" % ["rouge", "bleu"][c], 3.5)
+	return true
+
+# ce que Plume dit de tout ça, là où ça se passe ; "" : rien de neuf
+static func fil(monde) -> String:
+	if Jeu.fait("vu_puits"): return "Le tableau du vieux puits est entier ! On plonge dedans ?" if monde.nom == "bourg" and not Jeu.fait("puits") else ""
+	if monde.nom == "bourg":
+		if Jeu.fait("a_coin"): return "On a l'autre moitié du tableau ! Elle va au fond du vieux puits, au bord de la grande rue."
+		if Jeu.fait("a_ballon"): return "Le ballon commence à me tirer les plumes. Vite, donnons-le à Miel !"
+		if Jeu.fait("cadre_puits") and not Jeu.fait("veut_ballon"): return "Une moitié de tableau, avec une moitié de poisson dessus... Miel ramasse tout ce qui traîne, sur la place. On lui demande ?"
+	if monde.nom == "fete" and Jeu.fait("veut_ballon") and not Jeu.fait("a_ballon"): return "Le ballon de Miel ! C'est Vermeil qui les gonfle, au stand du tir."
+	return ""
+
 static func arrivee(monde) -> void:
 	var his: Histoire = monde.histoire
 	his._debut()
