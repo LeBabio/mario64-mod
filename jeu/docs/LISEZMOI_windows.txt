@@ -35,8 +35,8 @@ LA PEINTURE
   Vert dans les Collines, orange a la Fete, violet aux Coulisses. Apres, ton pinceau le refait tout seul.
 - Chaque couleur donne aussi un point de vie de plus.
 
-LES PERLES (nouveau)
-- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 199, et chacune est unique.
+LES PERLES
+- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 211, et chacune est unique.
 - On ne voit pas une perle tant que sa couleur manque : reviens dans les anciens lieux !
 - Le carnet (F1), page "Perles", compte ce qui reste, lieu par lieu.
 
@@ -49,14 +49,14 @@ LES GESTES : ils sont tous dans le carnet, avec leurs touches, a mesure que tu l
 CE QUE LES ECLATS FONT
 - Chaque eclat remet quelque chose en marche dans son lieu : un pont se leve, un courant d'air souffle, un monte-sacs repart...
 
-LE GRAND PAYS (nouveau)
+LE GRAND PAYS
 - Quand le bleu est revenu, rentre au bourg : la porte du nord s'ouvre, entre la Galerie et le theatre.
 - On va a pied aux Collines (a l'ouest, le vert) et a la Mine (a l'est, le rouge), dans l'ordre que tu veux.
 - Au premier carrefour, Sienne donne la carte : M, ou croix vers le bas. Elle se dessine depuis les six points de vue (fanions rouges).
 - Un lieu trouve a pied devoile son tableau a la Galerie : c'est un raccourci.
 - Pour y aller tout de suite : F2, Histoire, "La porte du nord s'ouvre" ou "Le Grand Pays".
 
-FUSAIN (nouveau)
+FUSAIN
 - Quand la porte du nord s'ouvre, un garnement tout noir attend sur la place du bourg. Il dessine des planches entre les toits :
   suis-le avant qu'elles s'effacent. Si tu tombes, reparle-lui.
 - Deuxieme rencontre : un duel de pinceaux a la Mine, quand le rouge est trouve. Le plus de paves colories gagne.
@@ -77,7 +77,16 @@ LA LOUPE ET LES TABLEAUX CACHES
   Son cadeau : en saut en longueur, on rebondit sur tous les lacs.
 - Pour y aller tout de suite : F2, Lieux, puis le nom du tableau.
 
-LE DERNIER TABLEAU (nouveau)
+LE PUITS (nouveau)
+- Le vieux puits du bourg : quand le bleu est revenu, plonge dedans. Au fond, il y a une toile dechiree.
+- L'autre moitie est chez Miel, qui l'echange contre un ballon. Vermeil, a la Fete, en a un.
+- Dans le tableau, souffle dans les conques (E, ou Y) : toute l'eau monte ou descend jusqu'a elles.
+- Outremer, le gros poisson, flotte : monte sur sa tete, et il te porte. Une attaque au sol sur son nez, et il eternue.
+- Le cadeau : le grand souffle. Sous l'eau, clic gauche (X) : on remonte les courants, et on ouvre les grosses huitres
+  cachees au fond de cinq autres lacs.
+- Pour y aller tout de suite : F2, Histoire, "Le vieux puits du bourg..." ; ou F2, Lieux, "Le Puits".
+
+LE DERNIER TABLEAU
 - Apres Sepia, retourne au Jardin, puis va voir Safran, devant la Galerie : il a une vieille lanterne. On l'allume en haut du clocher.
 - Trois phares a rallumer : a la Fete, aux Collines, dans la Vallee. Chacun donne un verre.
 - Trois verres : rouge, vert, bleu. F (croix vers le haut) en change ; en l'air, E (ou Y) le fait aussi.

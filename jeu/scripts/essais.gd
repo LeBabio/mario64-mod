@@ -5558,9 +5558,10 @@ func demo_u8() -> void:                                  # au Jardin : les roche
 	await cours(Vector3(11.2, 0.2, 20.2), 200, 0.4); await saute_vers(Vector3(8.8, 1.0, 19.7), 22); va(Vector3.ZERO)
 	for k in 130: monde.cam.lacet -= 0.007; await images(1)
 func demo_u9() -> void:                                  # au bourg : l'arche, la montgolfière, les fleurs
-	await lieu("bourg", "tout"); await pret_a_filmer(); _place(Vector3(0.7, 0.6, 61.0), PI, 0.0, -0.10); await images(16)
-	dit_en_haut("À l'entrée du bourg : une arche en fleurs, et une vraie montgolfière."); await images(20); await cours(Vector3(0.7, 0.6, 47.0), 260, 0.5); va(Vector3.ZERO)
-	for k in 60: monde.cam.lacet += 0.010; await images(1)
+	await lieu("bourg", "tout"); await pret_a_filmer(); _place(Vector3(0.6, 0.5, 34.0), 0.0, PI, -0.06)
+	dit_en_haut("À l'entrée du bourg : une arche en fleurs, et une vraie montgolfière."); await images(24)
+	for k in 150: monde.cam.tangage = -0.05 + 0.08 * k / 150.0; monde.cam.lacet = PI - 0.22 * smoothstep(0.0, 1.0, k / 150.0); vers(Vector3(1.4, 0, 60.0), 0.5); await images(1)
+	va(Vector3.ZERO); await images(60)
 
 # ------------------------------------------------------------------ F5 et F6 : les codes du manuel
 func g_reperes() -> void:
