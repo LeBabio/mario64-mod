@@ -14,6 +14,10 @@ static func creer(o: Dictionary, w) -> Node3D:
 	match o["genre"]:
 		"flamme": x = Flamme.new()
 		"dernier": x = Dernier.new()
+		"grande_toile": x = GrandeToile.new()
+		"garance": x = GrandeToile.Assise.new()
+		"place_vide": x = GrandeToile.Place.new()
+		"tableau_fini": x = TableauFini.new()
 		_: return null
 	x.monde = w
 	x.o = o
@@ -31,7 +35,11 @@ func objectif() -> String:
 	if phares() < 3: return "Rallumer les trois phares : Fête, Collines, Vallée (%d / 3)" % phares()
 	if not Jeu.fait("toile_ouverte"): return "Rentrer au Jardin : les trois rayons se croisent là-bas"
 	if not Jeu.fait("dernier"): return "Sauter dans le dernier tableau, au Jardin"
+	if monde.nom == "dernier_page" and not Jeu.fait("chapitre6"):
+		if not Jeu.fait("garance_vue"): return "Suivre le chemin jusqu'à Garance"
+		return "Donner un coup de pinceau sur la grande toile vide" if not Jeu.fait("tache") else "Peindre la grande toile, comme tu veux"
 	if not Jeu.fait("chapitre6"): return "Traverser le dernier tableau, et retrouver Garance"
+	if not Pinceaux.a("stylo"): return "Aller voir Garance à l'Atelier, au Jardin"
 	return "Se promener. Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), Histoire.TOTAL]
 
 func conseil() -> String:
@@ -41,7 +49,7 @@ func conseil() -> String:
 	if not Jeu.fait("lanterne"):
 		if n == "clocher": return "Tout en haut ! La Lanterne du bourg ne dira pas non pour une petite flamme."
 		return "La Lanterne du bourg ! C'est la première chose qu'on a rallumée, tu te souviens ? Remontons au clocher."
-	if n == "dernier": return conseil_dedans()
+	if n.begins_with("dernier"): return conseil_dedans()
 	if phares() < 3:
 		for k in OU:
 			if OU[k][0] != n or Jeu.fait("phare_" + k): continue
@@ -51,9 +59,24 @@ func conseil() -> String:
 		var reste: Array = OU.keys().filter(func(k): return not Jeu.fait("phare_" + k))
 		return "Un phare %s. C'est écrit au dos de la lanterne !" % (" et un autre ".join(reste.map(func(k): return OU[k][1])))
 	if not Jeu.fait("toile_ouverte"): return "Regarde le ciel ! Les trois rayons vont tous du même côté. Vers chez nous. Vers le Jardin !"
-	return "Le dernier tableau est ouvert, au Jardin. On y va ? ...On y va."
+	if not Jeu.fait("chapitre6"): return "Le dernier tableau est ouvert, au Jardin. On y va ? ...On y va."
+	if not Pinceaux.a("stylo"): return "Garance est rentrée à l'Atelier, au Jardin. Elle a quelque chose pour toi. Je sais quoi, mais je ne dirai rien."
+	return ["Et si on allait voir le tableau, à la Galerie ? J'aime bien me chercher dedans. Je suis tout petit, en haut à gauche.", "Avec le stylo, on peut marcher au-dessus du vide ! Il y a sûrement des perles qu'on a laissées derrière nous.",
+		"Le carnet dit ce qui reste à trouver. Mais rien ne presse. C'est ça qui est bien.", "Un bon peintre se promène beaucoup. C'est Garance qui le dit."][_tour(4)]
 
-func conseil_dedans() -> String: return "Change de verre, et regarde ce qui apparaît."
+func conseil_dedans() -> String:
+	match monde.nom:
+		"dernier_nuit": return ["On ne voit que ce qu'on éclaire. Un coup de pinceau sur une lampe, et elle garde la couleur du verre que tu tiens.", "Une lampe rouge, et le verre vert en main : là où les deux se touchent, c'est jaune !",
+			"Si une porte de verre te barre la route, change de verre. Elle ne tient que dans sa lumière."][_tour(3)]
+		"dernier_crayon": return ["Le chêne, puis le rocher aux lierres, puis la montgolfière... Elle a tout empilé, du bas de la page jusqu'en haut.", "Du rouge dans un braséro, et je plane ! De là-haut, on va loin.",
+			"La tour qui penche : une marche de bois, une marche de verre, et encore une de bois. Change de verre en l'air."][_tour(3)]
+		"dernier_page":
+			if Jeu.fait("chapitre6"): return "C'est ici que tu es né. Drôle d'endroit, non ? Moi, je le trouve parfait."
+			if not Jeu.fait("garance_vue"): return "Elle est au bout du chemin. Va. Je reste derrière toi."
+			return "Vas-y. N'importe où, n'importe quelle couleur. C'est comme ça que ça commence." if not Jeu.fait("tache") else "Du bleu, du rouge, du vert ! Et si tu sautes et que tu retombes de tout ton poids, ça éclabousse !"
+	return ["Change de verre, et regarde ce qui apparaît.", "Un seul verre à la fois. Mais je peux en changer très vite, même en plein saut !", "Ces gommes... Ce sont ses doutes, je crois. Elles effacent tout ce qui bouge."][_tour(3)]
+var _dit := 0
+func _tour(n: int) -> int: _dit += 1; return (_dit - 1) % n
 func verre_change() -> void: pass
 func lampe_changee(_l) -> void: pass
 
@@ -61,6 +84,8 @@ func scene_de(n: String) -> String:                       # la scène qui attend
 	if not Jeu.fait("chapitre5"): return ""
 	if n == "jardin" and not Jeu.fait("dernier_vu"): return "devant_le_dernier"
 	if n == "jardin" and phares() == 3 and not Jeu.fait("toile_ouverte"): return "les_trois_rayons"
+	if n == "jardin" and Jeu.fait("chapitre6") and not Jeu.fait("garance_rentree"): return "chez_garance"
+	if n in ["dernier", "dernier_nuit", "dernier_crayon", "dernier_page"] and not Jeu.fait(n) and Jeu.fait("toile_ouverte"): return "arrivee_" + n
 	return ""
 
 # ---------------------------------------------------------------- 1. au Jardin, devant le dernier tableau
@@ -210,6 +235,304 @@ func les_trois_rayons() -> void:
 	Jeu.musique(monde.air())
 	his._fin()
 	monde.cam.derriere()
+
+# ---------------------------------------------------------------- 5. dedans : quatre tableaux, l'un dans l'autre
+func _vues_arrivee(d: float) -> void:
+	var v: Array = monde.infos["vues"]["arrivee"]
+	his.vol(his.vue(his._v(v[0]), his._v(v[1])), his.vue(his._v(v[2]), his._v(v[3])), d)
+
+func arrivee_dernier() -> void:
+	his._debut()
+	Jeu.faire("dernier")
+	_vues_arrivee(10.0)
+	await his.attend(2.6)
+	await his.dit([["plume", "Des colonnes. Des escaliers. Tout est droit, tout est parfait. Et il n'y a personne."], ["plume", "On dirait qu'elle a fait très attention. Trop."],
+		["plume", "Tu vois ces cercles de plomb, dans le vide ? Ce sont des vitraux. Rouge, vert, bleu... Il faudra changer de verre en chemin."]])
+	his._fin()
+	monde.cam.derriere()
+
+func arrivee_dernier_nuit() -> void:
+	his._debut()
+	Jeu.faire("dernier_nuit")
+	_vues_arrivee(9.0)
+	await his.attend(2.4)
+	await his.dit([["plume", "Un tableau dans le tableau ! Et celui-là est tout noir."], ["plume", "Elle n'arrivait pas à peindre le jour, alors elle a essayé la nuit."],
+		["plume", "Il y a des lampes. Si tu leur donnes un coup de pinceau, je crois qu'elles garderont la couleur de notre verre. Deux lumières l'une sur l'autre, tu te souviens de ce que ça fait ?"]])
+	his._fin()
+	monde.cam.derriere()
+
+func arrivee_dernier_crayon() -> void:
+	his._debut()
+	Jeu.faire("dernier_crayon")
+	_vues_arrivee(10.0)
+	await his.attend(2.2)
+	await his.dit([["plume", "Encore un ! Au crayon, cette fois. C'est plus petit. C'est plus... gai ?"], ["plume", "Mais je reconnais tout ! Le chêne, le rocher aux lierres, la montgolfière, la tour qui penche. Tout notre voyage, l'un sur l'autre !"],
+		["plume", "Elle dessinait déjà tout ça à onze ans. Le bourg est tout en haut, évidemment."]])
+	his._fin()
+	monde.cam.derriere()
+
+func arrivee_dernier_page() -> void:
+	his._debut()
+	Jeu.faire("dernier_page")
+	Jeu.couper_musique(1.5)
+	_vues_arrivee(11.0)
+	await his.attend(3.4)
+	await his.dit([["plume", "... Oh."], ["plume", "Du crayon de cire. Une maison, un soleil. Une fleur plus haute que la maison."], ["plume", "Le N est à l'envers. Regarde, Ocre : elle avait six ans."]])
+	Jeu.musique(monde.air())
+	his._fin()
+	monde.cam.derriere()
+
+func la_place(x: Node3D) -> void:                        # à côté de la petite fille, il manque quelqu'un
+	his._debut()
+	Jeu.faire("place_vue")
+	var p := x.global_position
+	var f := x.global_basis.z
+	var d := x.global_basis.x
+	his.vol(his.vue(h.global_position + Vector3(0.4, 1.9, 1.6), p + Vector3(0, 1.0, 0) + d * 0.7), his.vue(p + f * 5.0 + Vector3(0, 1.4, 0), p + Vector3(0, 1.1, 0) + d * 0.75), 4.5)
+	await his.attend(2.8)
+	await his.dit([["plume", "Ça, c'est elle. Avec ses couettes. Elle donne la main à quelqu'un..."], ["plume", "Mais il n'y a personne. Il ne reste que la place."]])
+	h.placer(p + f * 0.10, atan2(f.x, f.z))
+	his.vol(his.vue(p + f * 4.2 + Vector3(0, 1.3, 0), p + Vector3(0, 0.9, 0) + d * 0.5), his.vue(p + f * 3.0 + Vector3(0, 1.1, 0) + d * 0.3, p + Vector3(0, 0.85, 0) + d * 0.35), 7.0)
+	Jeu.son("miroir", 0.9)
+	await his.attend(2.6)
+	await his.dit([["plume", "Un béret de travers."], ["plume", "Un bras plus long que l'autre."], ["plume", "..."], ["plume", "Ocre. C'est toi."]])
+	await his.attend(1.2)
+	await his.dit([["plume", "« Il est tout de travers, mais il est gentil, alors je le garde. » C'est ce qu'elle disait, la petite, dans le rêve."],
+		["plume", "Tu es son tout premier dessin. Voilà pourquoi tu as encore tes couleurs. La nuit où elle a tout effacé, elle n'a pas pu t'effacer, toi."], ["plume", "Viens. Je crois qu'elle est juste là, derrière la maison."]])
+	h.placer(p + f * 1.3, atan2(-p.x + 1.0, -8.0))
+	his._fin()
+	monde.cam.derriere()
+
+func _garance() -> Node3D: return get_tree().get_nodes_in_group("garance_assise")[-1] if not get_tree().get_nodes_in_group("garance_assise").is_empty() else null
+func _grande() -> GrandeToile: return get_tree().get_nodes_in_group("grande_toile")[-1]
+
+func _physics_process(_dt: float) -> void:                # au bout du chemin
+	if monde == null or monde.nom != "dernier_page" or monde.occupe or his.scene or Jeu.fait("garance_vue") or Jeu.fait("chapitre6"): return
+	if h.controle and h.global_position.z < -1.5 and h.global_position.y > -1.0: garance_vue()
+
+func garance_vue() -> void:
+	his._debut()
+	Jeu.faire("garance_vue")
+	var g := _garance()
+	var p := g.global_position
+	h.placer(p + Vector3(1.9, 0, 3.4), PI)
+	his.vol(his.vue(p + Vector3(7.5, 3.4, 9.5), p + Vector3(0, 1.0, -6)), his.vue(p + Vector3(3.6, 2.0, 5.2), p + Vector3(0, 1.0, -3)), 8.0)
+	await his.attend(3.0)
+	await his.dit([["garance", "J'entends des pas. Ne dis rien. Si je me retourne, je vais voir tout ce que j'ai raté."], ["garance", "Regarde-la, plutôt. La dernière. Elle doit montrer le monde entier, d'un seul coup d'oeil."],
+		["garance", "Je sais tout ce qu'il y a dessus. Le lac, le clocher, la grande roue. Dans ma tête, elle est parfaite."], ["garance", "Et chaque fois que j'approche mon pinceau, elle l'est un peu moins. Alors j'efface."]])
+	his.vol(his.vue(p + Vector3(-1.4, 1.5, -3.4), p + Vector3(0.4, 1.0, 1.0)), his.vue(p + Vector3(-0.7, 1.35, -2.5), p + Vector3(0.4, 1.05, 1.0)), 9.0)
+	await his.dit([["plume", "Garance ! C'est nous ! C'est Plume. Et c'est Ocre."], ["garance", "...Ocre ?"], ["garance", "Tu as fait tout ce chemin. Avec ton grand bras et ton petit bras."],
+		["garance", "J'ai effacé un lac, une montagne, une ville entière. Je ne sais plus par où commencer, Ocre. Je ne sais plus commencer."]])
+	_grande().ouvre()
+	his.vol(his.vue(p + Vector3(2.6, 2.4, 4.4), p + Vector3(-0.5, 0.4, -9)), his.vue(p + Vector3(1.4, 5.5, 3.0), p + Vector3(0, 0, -16)), 5.0)
+	await his.attend(2.0)
+	await his.dit([["plume", "Il ne répond pas. Il regarde la toile."], ["plume", "Ocre ? ...Tu penses à la même chose que moi ?"]])
+	his._fin()
+	monde.cam.derriere()
+	Jeu.message.emit("La toile est vide. Donne-lui un coup de pinceau.", 4.0)
+
+func parle_garance(g: Node3D) -> void:
+	if not Jeu.fait("tache"): await his.dit([["garance", "Un seul trait, et elle ne sera plus parfaite. Tu comprends ?"]]); return
+	var k := _grande().part() / GrandeToile.ASSEZ
+	g.saute()
+	await his.dit([["garance", "Oh, le lac ! Il est là, juste là ! Continue !" if k < 0.4 else "Tu dépasses de partout. C'est merveilleux. Ne t'arrête pas !" if k < 0.8 else "Encore un peu, Ocre. Elle respire déjà toute seule."]])
+
+func premiere_tache(t: GrandeToile, d: Vector2, _c: String, co: Color) -> void:      # le premier coup de pinceau : une tache, de travers
+	if his.scene: return
+	his._debut()
+	d = Vector2(clampf(d.x, -t.l / 2 + 4.0, t.l / 2 - 4.0), clampf(d.y, -t.p / 2 + 4.0, t.p / 2 - 4.5))
+	if d.x > t.l / 2 - 13.0 and d.y > t.p / 2 - 6.0: d.x = t.l / 2 - 13.0      # (le coin où l'on signe)
+	Jeu.faire("tache")
+	Jeu.couper_musique(0.4)
+	Jeu.son("splotch", 0.55)
+	monde.cam.secoue(0.5)
+	var p := t.global_position + Vector3(d.x, 0, d.y)
+	Jeu.partie["choix"]["tache"] = [d.x, d.y, 2.6, 1.0 + fmod(absf(d.x), 2.0), co.to_html(false)]
+	t.mat.set_shader_parameter("tache_c", co)
+	Formes.particules(monde.lieu, p + Vector3.UP * 0.3, co, 60, 9.0, 0.18)
+	create_tween().tween_method(func(k: float): t.mat.set_shader_parameter("tache", Vector4(d.x, d.y, 2.6 * k, 1.0 + fmod(absf(d.x), 2.0))), 0.0, 1.0, 0.05 if Jeu.vite else 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	his.vol(his.vue(p + Vector3(3.5, 6.5, 6.5), p), his.vue(p + Vector3(2.0, 10.5, 9.5), p + Vector3(0, 0, 1.0)), 5.0)
+	await his.attend(3.6)
+	var g := _garance()
+	var q := g.global_position
+	g.leve = true; g.vers = p
+	his.vol(his.vue(q + Vector3(1.9, 1.5, -3.2), q + Vector3(0, 1.0, 0)), his.vue(q + Vector3(1.1, 1.6, -2.3), q + Vector3(0, 1.25, 0)), 6.0)
+	await his.attend(2.4)
+	await his.dit([["garance", "Une tache."], ["garance", "Au beau milieu. De travers."], ["plume", "Il l'a fait exprès. Enfin... je crois."]])
+	his.vol(his.vue(p + Vector3(0, 9.0, 7.0), p), his.vue(p + Vector3(0, 7.0, 5.0), p), 6.0)
+	await his.dit([["garance", "Attends. Penche la tête. On dirait un nuage. Ou un mouton qui court."], ["garance", "...On dirait quelque chose."], ["garance", "Elle n'est plus parfaite. Elle a commencé."]])
+	create_tween().tween_property(g, "position", g.position + Vector3(1.6, 0, 0.6), 0.05 if Jeu.vite else 1.2)
+	his.plan(q + Vector3(0.2, 1.7, -3.4), q + Vector3(1.2, 1.2, 0.2))
+	g.saute()
+	await his.dit([["garance", "Celle-là, je ne l'efface pas. Tu m'entends ? Personne ne l'efface !"], ["garance", "Continue, Ocre. Mets-en partout. Je veux voir !"]])
+	g.vers = null
+	Jeu.musique("fin")
+	his._fin()
+	t.ouvre()
+	h.remplir_pots()
+	monde.cam.derriere()
+	Jeu.message.emit("Peins, comme tu veux, avec les couleurs que tu veux !", 4.0)
+
+var _dits := {}
+func toile_avance(t: GrandeToile) -> void:
+	var k := t.part()
+	var g := _garance()
+	for x in [[0.08, "« Le ciel ! C'est le ciel ! »"], [0.20, "« Je reconnais ce toit... »"], [0.33, "« Oh, ils sont tous là. »"], [0.44, "« Encore ! Encore un peu ! »"]]:
+		if k > x[0] and not _dits.has(x[0]):
+			_dits[x[0]] = 1
+			Jeu.message.emit("Garance : " + x[1], 2.6)
+			if g: g.saute()
+	if k >= GrandeToile.ASSEZ and not his.scene: toile_finie(t)
+
+func toile_finie(t: GrandeToile) -> void:
+	his._debut()
+	var c := t.global_position
+	var d := h.global_position - c
+	Jeu.son("eclat", 0.7)
+	t.vient(Vector2(d.x, d.z), 6.0)
+	his.vol(his.vue(h.global_position + Vector3(0, 9, 8), h.global_position), his.vue(c + Vector3(0, 40.0, 17.0), c + Vector3(0, 0, 0.8)), 7.0)
+	await his.attend(8.2)
+	await his.dit([["garance", "Le lac. Le clocher. La grande roue. Et la Mine, et la fête, et la ville dont j'avais oublié le nom..."], ["garance", "Tout y est. Rien n'est droit. Et tout y est."]])
+	var q := c + Vector3(9.0, 0, t.p / 2 + 2.6)
+	var g := _garance()
+	g.global_position = q; g.leve = true; g.vers = c + Vector3(14, 0, 14)
+	h.placer(q + Vector3(1.6, 0, 0.3), PI)
+	his.vol(his.vue(q + Vector3(-2.2, 1.9, -4.2), q + Vector3(0.7, 1.0, 0)), his.vue(q + Vector3(-1.2, 1.7, -3.4), q + Vector3(0.8, 1.05, 0)), 8.0)
+	await his.dit([["garance", "Il manque quelque chose, en bas, à droite. La seule chose que je n'ai jamais faite sur un tableau."], ["plume", "La signature !"]])
+	var r: int = await monde.ui.choix("garance", "On ne signe que ce qui est fini. Alors... qui signe ?", ["Garance", "Garance et Ocre", "Une autre tache"])
+	Jeu.partie["choix"]["signature"] = clampi(r, 0, 2)
+	var s := c + Vector3(t.l / 2 - GrandeToile.PAS.x, 0, t.p / 2 - GrandeToile.PAS.y)
+	his.vol(his.vue(s + Vector3(0, 7.0, 6.5), s + Vector3(0, 0, -0.4)), his.vue(s + Vector3(0, 5.2, 4.6), s), 5.0)
+	await his.attend(0.8)
+	Jeu.son("pinceau", 0.9)
+	Jeu.son("splotch", 0.8 if r == 2 else 1.5, 0.7)
+	var l := GrandeToile.signe(t, t.mat, t.l, t.p, clampi(r, 0, 2))
+	if l: l.modulate.a = 0.0; create_tween().tween_property(l, "modulate:a", 1.0, 0.05 if Jeu.vite else 1.2)
+	await his.attend(2.0)
+	his.plan(q + Vector3(-1.2, 1.7, -3.4), q + Vector3(0.8, 1.05, 0))
+	await his.dit([[["garance", "Garance. Tout simplement. Ça fait drôle, de l'écrire."], ["garance", "Tous les deux. Ça me paraît juste. C'est toi qui as commencé."], ["garance", "Une tache pour signer ! ...Oui. Personne ne pourra l'imiter."]][clampi(r, 0, 2)],
+		["garance", "C'est fini."], ["garance", "C'est fini, et c'est de travers. Et je ne changerais rien."],
+		["plume", "Et moi ? Il faut que je retourne dans mon coin ?"], ["garance", "Le coin restera déchiré, Plume. On verra un peu de ciel au travers. Rentrons à la maison."]])
+	Jeu.faire("toile_finie")
+	await monde.ui.blanc(1.0, 1.6)
+	await la_fete()
+
+# ---------------------------------------------------------------- 6. la fête au bourg, et les noms
+const DITS := [["mimosa", "Tournée générale ! Aujourd'hui, les perles, je n'en veux pas !"], ["safran", "La Lanterne n'a jamais éclairé aussi loin. On la voit jusque dans les autres tableaux."],
+	["carmin", "J'ai apporté toutes mes fusées. TOUTES."]]
+func la_fete() -> void:
+	Jeu.couper_musique(0.5)
+	Jeu.faire("chapitre6")
+	monde.charger("bourg", "galerie")
+	monde.heure("nuit")
+	his.scene = true
+	h.controle = false
+	monde.ui.cinema(true)
+	Jeu.musique("fin")
+	var c := Vector3(0, 0.3, 0)
+	var gens := get_tree().get_nodes_in_group("pantins")
+	var n := 0
+	var places := {}
+	for x in gens:                                       # tout le monde autour de la fontaine
+		if not (x is Objets.Pantin) or x.qui == "": continue
+		places[x] = [x.global_position, x.rotation.y, x.tour_]
+		var a := TAU * n / 13.0 + 0.25
+		var p := Vector3(sin(a), 0, cos(a)) * 7.4
+		x.tour_ = []
+		x.global_position = _au_sol(p)
+		x.rotation.y = atan2(-p.x, -p.z)
+		x.tourne = c if x.tourne == null else x.tourne
+		n += 1
+	var g := GrandeToile.Assise.new()
+	g.monde = monde; g.o = {}
+	monde.lieu.add_child(g)
+	g.debout = 1.0; g.leve = true
+	g.global_position = _au_sol(Vector3(2.6, 0, 13.2))
+	g.rotation.y = PI
+	h.placer(_au_sol(Vector3(0.8, 0, 13.4)), PI)
+	monde.plume.saute_a(h.global_position + Vector3(-1.2, 1.8, 0))
+	his.vol(his.vue(Vector3(-16, 13, 34), Vector3(0, 5, -4)), his.vue(Vector3(-7, 5.4, 22), Vector3(0, 3.0, 0)), 9.0)
+	await monde.ui.blanc(0.0, 1.4)
+	_fusees(40)
+	await his.attend(4.0)
+	await his.dit([DITS[0], DITS[1], DITS[2]] + ([["fusain", "Je ne suis pas venu pour la fête. Je passais. ...C'est quoi, ces gâteaux ?"]] if Jeu.fait("fusain3") else []))
+	var q := h.global_position
+	his.vol(his.vue(q + Vector3(-2.6, 1.6, -3.0), q + Vector3(0.9, 1.1, 0)), his.vue(q + Vector3(-1.4, 1.5, -2.8), q + Vector3(0.9, 1.2, 0)), 8.0)
+	g.saute()
+	await his.dit([["garance", "Dire que j'ai failli ne jamais voir ça."], ["garance", "Demain, je commence autre chose. Un tout petit tableau. Raté, si possible."], ["garance", "Merci, Ocre."]])
+	his.vol(his.vue(Vector3(-5, 6, 24), Vector3(0, 9, -10)), his.vue(Vector3(6, 17, 36), Vector3(0, 13, -12)), 40.0)
+	await his.attend(0.6)
+	await monde.ui.generique()
+	await monde.ui.rideau(1.0, 1.4)
+	monde.charger("bourg", "galerie")
+	monde.heure("jour")
+	Jeu.musique(monde.air())
+	Jeu.sauver()
+	his._fin()
+	monde.cam.derriere()
+	await monde.ui.rideau(0.0, 1.0)
+	await his.dit([["plume", "Tu sais ce que j'aime, dans une histoire finie ? C'est qu'on peut continuer à se promener dedans."], ["plume", "Garance est rentrée à l'Atelier, au Jardin. Elle a dit qu'elle avait quelque chose pour toi."]])
+
+func _au_sol(p: Vector3) -> Vector3:
+	var r: Dictionary = monde.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 6.0, p + Vector3.DOWN * 6.0, 1))
+	return r.position if not r.is_empty() else p
+
+func _fusees(n: int) -> void:                             # elles partent toutes seules, tant qu'on est là
+	var g := RandomNumberGenerator.new()
+	g.seed = 11
+	for i in n:
+		if monde.nom != "bourg" or not his.scene: return
+		Formes.fusee(monde.lieu, Vector3(g.randf_range(-30, 30), g.randf_range(20, 36), g.randf_range(-44, -14)), [Color("ff6a4a"), Color("ffd24a"), Color("5ab0ff"), Color("8ae06a"), Color("ff8ac0"), Color("b98af0")][i % 6])
+		Jeu.son("fusee", g.randf_range(0.85, 1.15), 0.7)
+		await his.attend(g.randf_range(0.4, 1.5))
+
+# ---------------------------------------------------------------- 7. après
+func chez_garance() -> void:                              # elle est rentrée à l'Atelier
+	his._debut()
+	Jeu.faire("garance_rentree")
+	var g: Node3D = monde.trouve("garance")
+	var p := g.global_position
+	var f := g.global_basis.z
+	var a := h.global_position
+	var c0: float = h.cap
+	his.vol(his.vue(p + f * 9.0 + Vector3(2, 5.0, 0), p + Vector3.UP * 1.5), his.vue(p + f * 5.0 + Vector3(0.5, 2.2, 0), p + Vector3.UP * 1.2), 5.0)
+	await his.attend(2.2)
+	await his.dit([["plume", "Elle est revenue ! Et elle a déjà de la peinture jusque dans les cheveux."]])
+	h.placer(a, c0)
+	his._fin()
+	monde.cam.derriere()
+
+func garance_chez_elle() -> void:
+	if Pinceaux.a("stylo"):
+		await his.dit([["garance", ["Je peins une pomme. Elle est carrée. J'en suis très contente.", "Tu as vu le tableau, à la Galerie ? Les gens cherchent ta tache. C'est devenu un jeu.",
+			"Il paraît qu'il reste des éclats, des perles, des coins oubliés... Prends ton temps. Un bon peintre se promène beaucoup."][_tour(3)]]])
+		return
+	await his.dit([["garance", "Ocre ! Entre, entre. Attention, ça sèche."], ["garance", "J'ai longtemps dessiné à plat. Et puis je t'ai vu courir d'un tableau à l'autre, et je me suis dit : et si un trait pouvait tenir tout seul ?"],
+		["garance", "Alors j'ai fabriqué ça. Avec, tu ne peins plus sur les choses. Tu peins des choses."]])
+	Pinceaux.trouve("stylo")
+	h.modele.habille()
+	Jeu.son("cadeau")
+	monde.ui.nouveau("Le dernier pinceau", "Le stylo en relief", "RT, en retombant ou en marchant dans le vide" if Jeu.manette else "clic droit ou K, en retombant ou en marchant dans le vide", "La peinture durcit en l'air : une planche sous tes pieds, puis une autre. Avec lui, on va partout.")
+	await his.dit([["garance", "Maintenant, il n'y a plus un seul endroit où tu ne puisses pas aller. Même là où je n'ai rien dessiné."], ["plume", "Même les perles qu'on n'attrapait pas ? Ocre ! On y retourne !"]])
+
+class TableauFini extends Node3D:                         # à la Galerie, avec sa tache et sa signature
+	var monde
+	var o: Dictionary
+	func _ready() -> void:
+		var l: float = o.get("l", 4.4)
+		var p := l * 0.75
+		var or_ := Formes.matiere(Color("e0b04a"))
+		or_.set_shader_parameter("vivant", 1.0)
+		for q in [[Vector3(0, p / 2 + 0.12, 0), Vector3(l + 0.48, 0.24, 0.20)], [Vector3(0, -p / 2 - 0.12, 0), Vector3(l + 0.48, 0.24, 0.20)], [Vector3(-l / 2 - 0.12, 0, 0), Vector3(0.24, p, 0.20)], [Vector3(l / 2 + 0.12, 0, 0), Vector3(0.24, p, 0.20)]]:
+			Formes.pose(self, Formes.boite(q[1]), or_, q[0])
+		var m := GrandeToile.matiere()
+		m.set_shader_parameter("taille", Vector2(44, 33))
+		var q := QuadMesh.new()
+		q.size = Vector2(l, p)
+		Formes.pose(self, q, m, Vector3(0, 0, 0.05)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		GrandeToile.remets(self, m, l, p, true)
+		var s := get_node_or_null("signature")
+		if s: s.position.z = 0.08
 
 # ---------------------------------------------------------------- les objets
 class Flamme extends Node3D:                              # en haut du clocher : on allume la vieille lanterne à la grande

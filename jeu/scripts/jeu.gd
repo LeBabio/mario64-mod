@@ -27,7 +27,7 @@ var _fond: AudioStreamPlayer              # l'ambiance du lieu, en boucle
 # les sons : un .ogg (outils/bruitages.py), parfois en plusieurs variantes (nom_1, nom_2...), sinon le .wav de outils/composer_sons.py
 const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch", "mal", "plouf", "miroir", "toile", "menu",
 	"parle", "vent", "pigment", "porte", "tic", "feuille", "pousse", "feu"]
-const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles", "m_grandpays", "m_cuisine", "m_biblio", "m_livre", "m_sepia", "m_dernier", "m_fin"]
+const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles", "m_grandpays", "m_cuisine", "m_biblio", "m_livre", "m_sepia", "m_dernier", "m_page", "m_fin"]
 const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles", "a_grandpays", "a_cuisine", "a_biblio", "a_livre", "a_sepia"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
 const REPLI := {"toc": "pilon", "verre": "goutte", "vitrail": "miroir", "lampe": "miroir", "phare": "projecteur", "cloche": "miroir", "manivelle": "porte", "taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
@@ -171,6 +171,7 @@ func regler_image() -> void:
 	Engine.max_fps = int(reglages["cadence"])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if int(reglages["cadence"]) == 0 else DisplayServer.VSYNC_ENABLED)
 
+func perles_trouvees() -> int: return partie["perles"].values().reduce(func(a, l): return a + l.size(), 0)
 func sauver() -> void:
 	if essais: return
 	if fait("accueil"): _ecrit(_fichier(partie_n), partie)

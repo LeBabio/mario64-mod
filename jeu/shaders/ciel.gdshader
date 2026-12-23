@@ -32,6 +32,29 @@ vec3 ciel_couche(float q, float y, float n, float au_soleil) {
 	}
 	return mix(vec3(0.985, 0.98, 0.965), vec3(0.90, 0.915, 0.945), 0.55 * m + 0.35 * smoothstep(0.1, 0.9, y));
 }
+// la première page : le papier, une bande de bleu tout en haut, et un soleil dans le coin
+float traits_cire(vec2 q) { return bruit(vec2(q.x * 0.6, q.y * 5.5)) * 0.62 + bruit(vec2(q.x * 1.9, q.y * 15.0)) * 0.38; }
+vec3 ciel_enfant(vec3 d) {
+	vec3 papier = vec3(0.985, 0.965, 0.905);
+	vec3 c = papier;
+	vec2 a = vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0))) * 6.0;
+	float s = traits_cire(vec2(a.x * 0.96 + a.y * 0.28, a.y * 0.96 - a.x * 0.28) * 1.6) + 0.22 * (bruit(a * 26.0) - 0.5);
+	float bord = 3.55 + 0.32 * sin(a.x * 1.1) + 0.22 * sin(a.x * 2.7 + 1.0) + 0.5 * (bruit(vec2(a.x * 5.0, 0.0)) - 0.5);
+	c = mix(c, vec3(0.42, 0.70, 0.93), smoothstep(bord - 0.12, bord + 0.12, a.y) * smoothstep(0.24, 0.46, s) * 0.92);
+	vec2 o = a - vec2(2.75, 2.75);
+	float r = length(o), t = atan(o.y, o.x);
+	float rd = 0.86 + 0.03 * sin(t * 5.0) + 0.02 * sin(t * 11.0);
+	vec3 jaune = mix(papier, vec3(1.0, 0.80, 0.16), mix(0.60, 1.0, smoothstep(0.22, 0.44, traits_cire(vec2(o.x + o.y, o.y - o.x) * 2.2))));
+	c = mix(c, jaune, smoothstep(rd, rd - 0.05, r));
+	float u = fract(t / TAU * 13.0) - 0.5;
+	float l = 1.75 + 0.35 * sin(floor(t / TAU * 13.0) * 2.3);
+	float rayon = smoothstep(0.075, 0.045, abs(u + 0.10 * sin(r * 3.0)) * TAU / 13.0 * r) * smoothstep(1.08, 1.14, r) * smoothstep(l, l - 0.06, r);
+	c = mix(c, vec3(0.98, 0.70, 0.12), rayon * (0.65 + 0.5 * bruit(a * 24.0)));
+	float oeil = min(length(o - vec2(-0.27, 0.14)), length(o - vec2(0.27, 0.16)));
+	float rire = abs(length(o - vec2(0.0, 0.02)) - 0.46) + step(-0.10, o.y) * 9.0;
+	c = mix(c, vec3(0.42, 0.24, 0.16), smoothstep(0.075, 0.05, oeil) + smoothstep(0.045, 0.02, rire));
+	return c;
+}
 void sky() {
 	vec4 pal = mix(pal_avant, pal_apres, pal_plus.w);
 	vec3 d = EYEDIR;
@@ -67,5 +90,6 @@ void sky() {
 	nu = mix(nu, re, reve);
 	nu += step(0.9965 - 0.004 * reve, h2(e)) * (1.0 - m) * smoothstep(0.05, 0.3, y);
 	COLOR = mix(c, nu, nuit);
-	if (couche.y > 0.5) COLOR = mix(ciel_couche(couche.x, y, n, au_soleil), ciel_couche(couche.y, y, n, au_soleil), clamp(couche.w, 0.0, 1.0));
+	if (couche.y > 3.5) COLOR = ciel_enfant(d);
+	else if (couche.y > 0.5) COLOR = mix(ciel_couche(couche.x, y, n, au_soleil), ciel_couche(couche.y, y, n, au_soleil), clamp(couche.w, 0.0, 1.0));
 }

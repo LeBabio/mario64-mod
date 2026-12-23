@@ -7,6 +7,8 @@ var distance := 7.2
 var cible: Heros
 var oeil := Camera3D.new()
 var dessus = null              # le milieu d'une arène : la caméra la regarde d'en haut, tout entière
+var recul_dessus := 14.6       # à quelle distance, alors
+var suivi_dessus := 0.24
 var fixe = null                # captures : Transform3D imposé
 
 var _pivot := Vector3.ZERO
@@ -125,7 +127,25 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: distance = maxf(4.0, distance - 0.7)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: distance = minf(12.0, distance + 0.7)
 
+# passer de la vue d'en haut à la vue de dos (et l'inverse) : elle glisse, elle ne saute pas
+var _en_haut := false
+var _bascule := 0.0
+var _avant_ := Transform3D.IDENTITY
 func _process(dt: float) -> void:
+	var a := global_transform
+	_bouge(dt)
+	var haut_ := dessus != null and fixe == null and not premiere
+	if haut_ != _en_haut:
+		_en_haut = haut_
+		if fixe == null and recul_dessus > 15.0: _bascule = 1.0; _avant_ = a
+	if fixe != null or premiere: _bascule = 0.0
+	if _bascule > 0.0:
+		_bascule = maxf(0.0, _bascule - dt / 0.7)
+		var k := smoothstep(0.0, 1.0, 1.0 - _bascule)
+		var b := global_transform
+		global_transform = _avant_.interpolate_with(b, k)
+
+func _bouge(dt: float) -> void:
 	if fixe != null:
 		oeil.near = 0.08
 		if premiere: changer_vue(false)
@@ -203,12 +223,12 @@ func _process(dt: float) -> void:
 # vue d'en haut : on tourne autour au stick, le reste se règle tout seul
 var _haut := Vector3.ZERO
 func _plongee(dt: float) -> void:
-	var p: Vector3 = dessus + (cible.get_global_transform_interpolated().origin - dessus) * Vector3(0.24, 0.0, 0.24) + Vector3(sin(lacet), 0, cos(lacet)) * 1.1
+	var p: Vector3 = dessus + (cible.get_global_transform_interpolated().origin - dessus) * Vector3(suivi_dessus, 0.0, suivi_dessus) + Vector3(sin(lacet), 0, cos(lacet)) * 1.1
 	_haut = p if _haut.distance_to(p) > 9.0 else _haut.lerp(p, 1.0 - exp(-4.0 * dt))
 	lacet = wrapf(lacet, -PI, PI)
 	var base := Basis.from_euler(Vector3(-0.88, lacet, 0))
 	_secousse = maxf(0.0, _secousse - dt * 1.3)
-	global_transform = Transform3D(base, _haut + base * Vector3(0, 0, 14.6))
+	global_transform = Transform3D(base, _haut + base * Vector3(0, 0, recul_dessus))
 	oeil.position = Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.5
 	oeil.fov = 58.0
 	oeil.near = 5.5                                     # (ce qui pend du plafond, juste devant l'œil, ne se voit pas)

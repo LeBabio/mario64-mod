@@ -3100,6 +3100,41 @@ func captures(args: Array) -> void:
 			_oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(10)
 			n = a[1]
 			if n.begins_with("p_"): monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(3)      # (sans rien devant)
+		elif n.begins_with("s:"):                     # une chose toute seule, sur du noir puis sur du blanc (pour la découper) -> s:nom:lieu:état:choses+choses:x,y,z:x,y,z
+			var a: PackedStringArray = n.split(":")   # une chose : un nom de bâti, « @x,z,r » (tout ce qui est là), ou « $corps » (un personnage, posé au point visé)
+			var p := Array(a[5].split_floats(",")); var q := Array(a[6].split_floats(","))
+			await lieu(a[2], a[3])
+			await images(20)
+			var vus := []
+			for x in a[4].split("+"):
+				if x.begins_with("$"):
+					var c := Corps.new(x.substr(1).get_slice("/", 0), true)
+					monde.lieu.add_child(c)
+					c.global_position = Vector3(q[0] + float(x.get_slice("/", 1)), 0.0, q[2]); c.rotation.y = float(x.get_slice("/", 2)); c.vit(0.01)
+					for b in ["brasG", "brasD"]:
+						if c.os.has(b): c.os[b].rotation.z = float(x.get_slice("/", 3 if b == "brasG" else 4))
+					vus.append(c)
+				elif x.begins_with("@"):
+					var r := x.substr(1).split_floats(",")
+					for y in monde.lieu.get_children():
+						if y is Node3D and str(y.name) != "terrain" and not y.has_meta("nappe") and y.position != Vector3.ZERO and Vector2(y.position.x - r[0], y.position.z - r[1]).length() < r[2]: vus.append(y)
+				else:                                                                     # (« nom#1 » : le deuxième seulement)
+					var l: Array = monde.lieu.get_children().filter(func(y): return str(y.name).begins_with(x.get_slice("#", 0)))
+					vus.append_array(l if not "#" in x else [l[int(x.get_slice("#", 1))]])
+			for y in monde.lieu.get_children():
+				if y is Node3D and not y in vus: y.visible = false
+			for g in ["gouttes", "eclats", "perles_ici", "ennemis"]: for x in get_tree().get_nodes_in_group(g): x.visible = false
+			monde.ui.visible = false; h.visible = false; monde.plume.visible = false;
+			_oeil(Vector3(p[0], p[1], p[2]), Vector3(q[0], q[1], q[2])); await images(4)
+			monde.env.fog_enabled = false; monde.env.glow_enabled = false
+			monde.env.background_mode = Environment.BG_COLOR
+			for k in 2:
+				monde.env.background_color = [Color.BLACK, Color.WHITE][k]
+				get_tree().paused = true
+				await _photo("%s/s_%s_%d.png" % [dossier, a[1], k])
+				get_tree().paused = false
+			monde.env.fog_enabled = true; monde.env.glow_enabled = true; monde.env.background_mode = Environment.BG_SKY
+			continue
 		elif n.begins_with("m:"):                     # vu du ciel, tout droit, pour peindre_cartes.py -> m:lieu
 			var l: String = n.substr(2)
 			await lieu(l, {"livre": "livre7", "sepia": "sepia/tilleul,horloge,chapitre5"}.get(l, "tout"))
@@ -4640,6 +4675,60 @@ func g_dernier_crayon2() -> void:                          # la montgolfière, l
 	verifie("l'éclat de la lune", Jeu.a("eclats", "dernier_crayon", 2), h.global_position)
 	await pose(Vector3(36.1, 50.3, -38.4), PI); await cours(Vector3(36.1, 50, -44), 120, 0.3); va(Vector3.ZERO); await images(200)
 	verifie("la toile mène à la première page", monde.nom == "dernier_page", monde.nom)
+
+const FIN := "fin/dernier_vu,lanterne_vide,lanterne,verre_rouge,verre_vert,verre_bleu,phare_rouge,phare_vert,phare_bleu,toile_ouverte,dernier,dernier_nuit,dernier_crayon"
+func _barbouille(k := 1.0) -> void:                       # on peint toute la toile, vite
+	var g: GrandeToile = GrandeToile.en_cours
+	var cs := ["bleu", "jaune", "rouge", "vert", "violet", "orange"]; var i := 0
+	for z in range(-15, 17, 3):
+		for x in range(-21, 22, 3):
+			if not is_instance_valid(g) or g.mode != "peint" or g.part() >= GrandeToile.ASSEZ * k: return
+			i += 1; h.couleur = cs[(i / 7) % 6]
+			g.peins(g.global_position + Vector3(x, 0, z), h.couleur, 2.0)
+			if i % 6 == 0: await images(1)
+func g_finale() -> void:                                  # la première page, la tache, la toile, la fête, les noms, et après
+	Jeu.partie["choix"].erase("tache"); Jeu.partie["choix"].erase("signature")
+	await lieu("dernier_crayon", FIN); await monde.aller("dernier_page"); await images(30); await scene_finie()
+	verifie("on arrive sur la première page", Jeu.fait("dernier_page") and h.controle, h.global_position)
+	verifie("l'objectif : Garance", "Garance" in monde.histoire.objectif(), monde.histoire.objectif())
+	for q in [Vector3(-1.0, 0, 34), Vector3(2.0, 0, 26), Vector3(6.0, 0, 20.5)]: await cours(q, 300, 0.8)
+	va(Vector3.ZERO); await images(20); await scene_finie()
+	verifie("la place vide, à côté de la petite fille", Jeu.fait("place_vue"), h.global_position)
+	verifie("on ressort du dessin", h.global_position.y > -0.2 and h.controle, h.global_position)
+	for q in [Vector3(4.0, 0, 18), Vector3(1.0, 0, 6), Vector3(0.5, 0, -2.5)]: await cours(q, 400, 0.8)
+	va(Vector3.ZERO); await images(20); await scene_finie()
+	verifie("Garance, devant la grande toile", Jeu.fait("garance_vue"), h.global_position)
+	var g: GrandeToile = GrandeToile.en_cours; verifie("la toile attend", g != null and g.mode == "peint")
+	verifie("un pied sur la toile, sans se cogner", await cours(Vector3(2.5, 0, -16), 300, 0.6), h.global_position)
+	verifie("l'objectif : un coup de pinceau", "pinceau" in monde.histoire.objectif(), monde.histoire.objectif())
+	h.couleur = "jaune"; await tape("peindre", 20); await images(30); await scene_finie()
+	verifie("la première tache", Jeu.fait("tache") and Jeu.partie["choix"].has("tache"), Jeu.partie["choix"].get("tache"))
+	var a: Node3D = get_tree().get_nodes_in_group("garance_assise")[-1]; await images(90); verifie("Garance s'est levée", a.debout > 0.9, a.debout)
+	var v := h.vie; var pots: Array = Jeu.partie["pots"].values() if Jeu.partie.has("pots") else []
+	Input.action_press("peindre"); await cours(Vector3(-12, 0, -30), 300, 0.8); Input.action_release("peindre"); va(Vector3.ZERO)
+	verifie("on peint en courant", g.part() > 0.02, g.part()); verifie("la caméra passe au-dessus", monde.cam.dessus != null)
+	verifie("peindre ici ne coûte rien", h.vie == v and (pots.is_empty() or Jeu.partie["pots"].values() == pots), pots)
+	await tape("saut", 12); await images(4); await tape("bas", 3); await images(60); verifie("l'attaque au sol éclabousse", g.part() > 0.05, g.part())
+	Jeu.reponse = 1
+	await _barbouille(1.2); await images(30)
+	verifie("à moitié peinte, le reste vient tout seul", g.mode == "fini", g.part())
+	for i in 1500:
+		await images(1)
+		if Jeu.fait("chapitre6") and not monde.histoire.scene and h.controle: break
+	await scene_finie()
+	verifie("signé à deux", int(Jeu.partie["choix"].get("signature", -1)) == 1, Jeu.partie["choix"].get("signature"))
+	verifie("la fête, les noms, et on se promène au bourg", monde.nom == "bourg" and Jeu.fait("chapitre6") and h.controle and not monde.histoire.scene, monde.nom)
+	verifie("plus d'écran des noms", monde.ui.get_children().filter(func(x): return x is Generique).is_empty())
+	verifie("un objectif après la fin", monde.histoire.objectif() != "", monde.histoire.objectif())
+	# après
+	await images(30); await monde.aller("jardin"); await images(30); await scene_finie()
+	verifie("Garance est à l'Atelier", monde.trouve("garance") != null and Jeu.fait("garance_rentree"))
+	await parle_a("garance"); await scene_finie(); verifie("le stylo en relief", Pinceaux.a("stylo") and Pinceaux.mien() == "stylo", Pinceaux.mien())
+	monde.charger("galerie"); await images(20)
+	var tf: Array = monde.lieu.get_children().filter(func(x): return x is Finale.TableauFini); verifie("le tableau est accroché à la Galerie", tf.size() == 1 and tf[0].get_node_or_null("signature") != null, tf.size())
+	monde.charger("dernier_page"); await images(20); await scene_finie(); g = get_tree().get_nodes_in_group("grande_toile")[-1]
+	verifie("la première page, après : la toile finie, et quelqu'un à côté de la petite fille", g.mode == "fini" and get_tree().get_nodes_in_group("place_vide")[-1].get_child_count() == 1)
+	await monde.aller("bourg"); await images(30); await scene_finie(); verifie("plus de fête en revenant", h.controle)
 
 func g_sepia3() -> void:                                   # gratter partout : jamais coincé, jamais dans un mur, jamais sous le monde
 	await lieu("sepia", "sepia/tilleul,horloge,vu_bosse,couche_1,couche_2,couche_3"); await images(20); await scene_finie(); sans_ennemis()

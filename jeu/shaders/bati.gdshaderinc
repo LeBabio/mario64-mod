@@ -89,9 +89,9 @@ void fragment() {
 	float g = bruit(pm.xz * 0.09 + pm.y * 0.05) * 0.6 + bruit(pm.xz * 0.31 + pm.y * 0.3) * 0.4;
 	vec2 s = couleur_ici(peint, pm);
 	s.x = max(s.x, mix(vive_avant, 1.0, dedans));
-	peint *= mix(vec3(0.88, 0.92, 1.0), vec3(1.10, 1.05, 0.94), g);
+	if (couche.y < 3.5) peint *= mix(vec3(0.88, 0.92, 1.0), vec3(1.10, 1.05, 0.94), g);
 	peint = couche_teinte(peint, pm);              // (la peinture d'Ocre, elle, tient dans toutes les couches)
-	if (couche.y > 2.5 || couche.x > 2.5) {        // le blanc : les murs tirent vers le lilas, avec de longues coulures ; le dessus reste clair
+	if (couche.y < 3.5 && (couche.y > 2.5 || couche.x > 2.5)) {        // le blanc : les murs tirent vers le lilas, avec de longues coulures ; le dessus reste clair
 		float bl = step(2.5, couche_de(pm));
 		float mur3 = 1.0 - smoothstep(0.35, 0.86, abs(normalize(nm).y));
 		float coul = bruit(vec2((pm.x + pm.z) * 1.7, pm.y * 0.16)) * 0.65 + bruit(vec2((pm.x - pm.z) * 5.0, pm.y * 0.35)) * 0.35;

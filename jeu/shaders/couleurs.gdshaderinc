@@ -51,10 +51,22 @@ float couche_bord(vec3 pm) {          // le bord du cercle : la peinture qui se 
 	if (couche.y < 0.5 || couche.w >= 1.0) return 0.0;
 	return 1.0 - smoothstep(0.05, 0.55, abs(distance(pm, couche_ou) + (bruit(pm.xz * 1.1 + pm.y * 0.9) - 0.5) * 1.8 - couche.z));
 }
+// la première page : du crayon de cire. Des traits qui se voient, et le papier entre les traits
+vec3 cire(vec3 a, vec3 pm) {
+	vec2 p = vec2(pm.x, pm.y + pm.z);
+	float an = 0.5 + 2.1 * fract(dot(floor(a * 12.0 + 0.5), vec3(0.31, 0.57, 0.93)));
+	vec2 q = vec2(cos(an) * p.x + sin(an) * p.y, cos(an) * p.y - sin(an) * p.x);
+	q.y += 0.35 * sin(q.x * 0.5) + 0.10 * bruit(q * 1.3);
+	float s = bruit(vec2(q.x * 0.30, q.y * 4.6)) * 0.62 + bruit(vec2(q.x * 0.9, q.y * 12.0)) * 0.38;
+	float g = bruit(p * 21.0) * 0.55 + bruit(p * 47.0) * 0.45;
+	float k = smoothstep(0.26, 0.50, s * 0.78 + g * 0.34);
+	return mix(vec3(0.985, 0.965, 0.905), a * (0.86 + 0.26 * s), mix(0.42, 1.0, k));
+}
 // le blanc recouvre tout, avec les traces du rouleau ; la peinture est couleur de pain d'épices
 vec3 couche_teinte(vec3 a, vec3 pm) {
 	float q = couche_de(pm);
 	if (q < 1.5) return a;
+	if (q > 3.5) return cire(a, pm);
 	float l = dot(a, vec3(0.3, 0.55, 0.15));
 	if (q < 2.5) return mix(a, mix(vec3(0.20, 0.10, 0.07), vec3(1.0, 0.82, 0.55), smoothstep(0.02, 0.95, l)), 0.34);
 	vec3 w = mix(vec3(0.80, 0.81, 0.86), vec3(0.985, 0.975, 0.95), smoothstep(0.05, 0.60, l));

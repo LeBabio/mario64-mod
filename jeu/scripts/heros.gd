@@ -190,7 +190,8 @@ func _peindre(_dt: float) -> void:
 	if chose: niveau.ui.invite_mur(chose.global_position + Vector3.UP * 1.4, chose.consigne())
 	var appui := _tenu("peindre") and not _tenait
 	_tenait = _tenu("peindre")
-	if couleur == "orange" and not chose and mur.is_empty():      # l'orange ne se pose pas : il part en étincelle
+	var sur_toile: bool = GrandeToile.en_cours != null and GrandeToile.en_cours.dedans(global_position)
+	if couleur == "orange" and not chose and mur.is_empty() and not sur_toile:      # l'orange ne se pose pas : il part en étincelle
 		if appui and depense(COUT_ETINCELLE): _lance_etincelle()
 		return
 	if appui:
@@ -222,8 +223,13 @@ func _peindre(_dt: float) -> void:
 	peint = true
 	if _trait != Vector3.INF and _trait.distance_to(global_position) < 0.42: return
 	var pas := 0.42 if _trait == Vector3.INF else minf(1.0, _trait.distance_to(global_position))
-	if not depense(pas * COUT_METRE): peint = false; return
+	if not sur_toile and not depense(pas * COUT_METRE): peint = false; return
 	_trait = global_position
+	if sur_toile:                                             # la toute dernière toile : la peinture n'y manque jamais
+		GrandeToile.en_cours.peins(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, GrandeToile.LARGE * Pinceaux.large())
+		if randf() < 0.6: Formes.particules(get_parent(), modele.pointe(), couleur_vive(), 5, 3.0, 0.08, 0.35)
+		Jeu.son("peinture", randf_range(0.9, 1.15), 0.5)
+		return
 	if Duel.en_cours:
 		if Duel.en_cours.dedans(global_position): Duel.en_cours.colorie(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 1.15 * Pinceaux.large())
 		return

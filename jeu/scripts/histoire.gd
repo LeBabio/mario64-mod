@@ -98,6 +98,7 @@ func parler(qui: String) -> void:
 		_: await dit([["plume", "..."]])
 
 func _garance() -> void:
+	if Jeu.fait("chapitre6"): await monde.finale.garance_chez_elle(); return
 	var n := pots()
 	if not Jeu.fait("mission"):
 		await dit([["garance", "Ah, Ocre ! Tu tombes bien. Regarde : demain, je termine le dernier tableau."], ["garance", "Le plus beau de tous. Celui qui montrera le monde entier, d'un seul coup d'oeil."],

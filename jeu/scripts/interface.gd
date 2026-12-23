@@ -547,6 +547,12 @@ func cartes(textes: Array, ferme := false) -> void:
 		voile.visible = true
 		feuille.visible = false
 
+func generique() -> void:                            # les noms de la fin
+	var g := Generique.new()
+	add_child(g)
+	await g.fini
+	g.queue_free()
+
 func banniere(s: String, c: Color, dessous := "revient dans le monde !") -> void:
 	bandeau.text = s
 	bandeau2.text = dessous
