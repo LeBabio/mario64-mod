@@ -817,7 +817,7 @@ def livre():
                                 ("livres_table", -46, 0, -112, 30, dict(graine=0)), ("livres_table", 58, 0, -46, -12, dict(graine=2)), ("tasse", 34, -3, 8, 30, {}), ("tasse", 24, -3, -150, 200, {}), ("livres_table", 122, 0, -122, 70, dict(graine=3)), ("encrier", 104, -4, -40, -40, dict(r=7.0, h=9.0))):
         W.plan.append(("livre", f, kw, x, z, a, y, {}))
     W.ob("encre", 32, -70, y=ENCRE_Y, l=640.0)
-    W.ob("huitplis", 2.0, -26.8, y=0.0, angle=30, si="page_livre_1")
+    W.ob("huitplis", 4.4, -28.6, y=0.0, angle=30, si="page_livre_1")
     W.batir()
     v = lambda k, a, b: [pt(k, *a), pt(k, *b)]
     W.ecrire(dict(titre="Le Livre", arrivee=[0.0, 0.3, 3.0], rayon=330, rayon_eclat=26, musique="livre", ambiance="livre", fond=ENCRE_Y - 1.2, carte=[-50, -170, 122, 16], plouf=True,

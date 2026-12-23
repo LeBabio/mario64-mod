@@ -3423,7 +3423,7 @@ func captures(args: Array) -> void:
 		"rc_quai": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)),
 		"rc_regate": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part", "regate_vue"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)); ObjetsH.regate(monde); await images(330),
 		"rc_regate2": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part", "regate_vue"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)); ObjetsH.regate(monde); await images(840),
-		"rc_huitplis": func(): await lieu("livre", "livre7"); await _rc2(Vector3(4.2, 1.8, -23.6), Vector3(2.2, 0.6, -26.6), Vector3(3.8, 0.4, -25.4)),
+		"rc_huitplis": func(): await lieu("livre", "livre7"); await _rc2(Vector3(0.6, 1.7, -27.6), Vector3(4.2, 0.6, -28.2), Vector3(3.6, 0.4, -26.6)),
 		"rc_doute": func(): await lieu("reve", "livre7"); Jeu.faire("cauchemar"); monde.charger("reve"); await images(6); await _rc2(Vector3(-1.4, 6.3, 48.6), Vector3(-4.2, 5.2, 45.4), Vector3(-3.4, 5.0, 46.8)),
 		"carnet_histoires": func(): await _menu_vue("bourg", "tout+4", func(): _histoires_vues(); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(1); monde.ui.menus._boutons[21].grab_focus()),
 		"boutique": func(): await _boutique("jaune", 0, 1),
@@ -4048,8 +4048,9 @@ func g_cuisine() -> void:
 	verifie("et on ressort du bocal", h.global_position.y > 20.4 and h.global_position.x > -23.9, h.global_position)
 	# les plaques
 	var pl := get_tree().get_nodes_in_group("plaques")
-	await pose(pl[0].global_position + Vector3(0, 0.3, 0)); await attend(func(): return pl[0].phase() == 2, 500); await images(12)
-	verifie("une plaque rouge, ça brûle", h.vie < h.vie_pleine(), h.vie)
+	await attend(func(): return pl[0].phase() == 0, 500); h.remplir()
+	await pose(pl[0].global_position + Vector3(0, 0.3, 0)); await attend(func(): return h.vie < h.vie_pleine(), 700)
+	verifie("une plaque rouge, ça brûle", h.vie < h.vie_pleine() and pl[0].phase() == 2, [h.vie, pl[0].phase()])
 	var v0 := Vector3(-3.6, 8.5, -11.8)
 	await pose(v0 + Vector3.UP * 0.7); await images(30)
 	verifie("pas de vapeur avant le bouton", monde.poussee_a(Vector3(12.2, 12, -11.9)) < 0.1)

@@ -815,19 +815,23 @@ const CADENCES := [30, 60, 120, 0]
 func _reglages() -> void:
 	var r: Dictionary = Jeu.reglages
 	var pc := func(x) -> String: return "%d %%" % roundi(float(x) * 100)
-	var tourne := func(cle: String, l: Array, s: int): var i := 0; for k in l.size(): if is_equal_approx(float(l[k]), float(r.get(cle, l[-1]))): i = k
 	titre("Réglages")
-	if Jeu.fait("accueil"): reglage("Difficulté de cette partie", Jeu.NIVEAUX[Jeu.niveau()][0], func(s): Jeu.partie["niveau"] = posmod(Jeu.niveau() + s, 3); monde.heros.vie = mini(monde.heros.vie, monde.heros.vie_pleine()); Jeu.compte_change.emit(), Jeu.NIVEAUX[Jeu.niveau()][1])
-	reglage("Vitesse de la caméra", pc.call(r["sensibilite"]), func(s): r["sensibilite"] = clampf(r["sensibilite"] + 0.1 * s, 0.3, 2.5), "Au stick droit et à la souris")
-	reglage("Caméra qui suit", ["non", "un peu", "normal", "beaucoup"][clampi(roundi(float(r["suivi"]) * 2.0), 0, 3)], func(s): r["suivi"] = posmod(roundi(float(r["suivi"]) * 2.0) + s, 4) / 2.0, "Elle se replace derrière Ocre quand tu ne touches pas au stick droit")
-	reglage("Caméra haut / bas", "inversée" if r["inverse_y"] else "normale", func(_s): r["inverse_y"] = not r["inverse_y"])
-	reglage("Musique", pc.call(r["musique"]), func(s): r["musique"] = clampf(r["musique"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
-	reglage("Bruitages", pc.call(r["sons"]), func(s): r["sons"] = clampf(r["sons"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
-	reglage("Plein écran", "oui" if r["plein"] else "non", func(_s): r["plein"] = not r["plein"]; Jeu.regler_image())
-	reglage("Dessin", "complet" if r["dessin"] > 0.5 else "léger", func(_s): r["dessin"] = 0.0 if r["dessin"] > 0.5 else 1.0; monde.dessin(), "Léger : sans ombres ni petite herbe, si le jeu rame")
-	reglage("Culbute de la caméra, au Reflet", "oui" if r["retournement"] > 0.5 else "non", func(_s): r["retournement"] = 0.0 if r["retournement"] > 0.5 else 1.0, "Non : la caméra reste droite quand on traverse l'eau")
-	reglage("Finesse de l'image", pc.call(r["finesse"]), func(s): r["finesse"] = FINESSES[posmod(_rang(FINESSES, r["finesse"]) + s, 4)]; Jeu.regler_image(), "Plus bas : plus rapide, un peu plus flou")
-	reglage("Images par seconde", "sans limite" if int(r["cadence"]) == 0 else str(int(r["cadence"])), func(s): r["cadence"] = CADENCES[posmod(_rang(CADENCES, r["cadence"]) + s, 4)]; Jeu.regler_image())
+	onglets(["La partie", "L'image", "Le son"])
+	match _onglet:
+		0:
+			if Jeu.fait("accueil"): reglage("Difficulté de cette partie", Jeu.NIVEAUX[Jeu.niveau()][0], func(s): Jeu.partie["niveau"] = posmod(Jeu.niveau() + s, 3); monde.heros.vie = mini(monde.heros.vie, monde.heros.vie_pleine()); Jeu.compte_change.emit(), Jeu.NIVEAUX[Jeu.niveau()][1])
+			reglage("Vitesse de la caméra", pc.call(r["sensibilite"]), func(s): r["sensibilite"] = clampf(r["sensibilite"] + 0.1 * s, 0.3, 2.5), "Au stick droit et à la souris")
+			reglage("Caméra qui suit", ["non", "un peu", "normal", "beaucoup"][clampi(roundi(float(r["suivi"]) * 2.0), 0, 3)], func(s): r["suivi"] = posmod(roundi(float(r["suivi"]) * 2.0) + s, 4) / 2.0, "Elle se replace derrière Ocre quand tu ne touches pas au stick droit")
+			reglage("Caméra haut / bas", "inversée" if r["inverse_y"] else "normale", func(_s): r["inverse_y"] = not r["inverse_y"])
+			reglage("Culbute de la caméra, au Reflet", "oui" if r["retournement"] > 0.5 else "non", func(_s): r["retournement"] = 0.0 if r["retournement"] > 0.5 else 1.0, "Non : la caméra reste droite quand on traverse l'eau")
+		1:
+			reglage("Plein écran", "oui" if r["plein"] else "non", func(_s): r["plein"] = not r["plein"]; Jeu.regler_image())
+			reglage("Dessin", "complet" if r["dessin"] > 0.5 else "léger", func(_s): r["dessin"] = 0.0 if r["dessin"] > 0.5 else 1.0; monde.dessin(), "Léger : sans ombres ni petite herbe, si le jeu rame")
+			reglage("Finesse de l'image", pc.call(r["finesse"]), func(s): r["finesse"] = FINESSES[posmod(_rang(FINESSES, r["finesse"]) + s, 4)]; Jeu.regler_image(), "Plus bas : plus rapide, un peu plus flou")
+			reglage("Images par seconde", "sans limite" if int(r["cadence"]) == 0 else str(int(r["cadence"])), func(s): r["cadence"] = CADENCES[posmod(_rang(CADENCES, r["cadence"]) + s, 4)]; Jeu.regler_image())
+		2:
+			reglage("Musique", pc.call(r["musique"]), func(s): r["musique"] = clampf(r["musique"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
+			reglage("Bruitages", pc.call(r["sons"]), func(s): r["sons"] = clampf(r["sons"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
 	bouton("Retour", retour, "", 300)
 	description()
 

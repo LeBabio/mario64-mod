@@ -1232,15 +1232,25 @@ def recits():
     p.ecrire()
     p = neuf("copeau")                                      # le copeau du grand crayon : un éventail de bois en cône, au bord rouge et festonné
 
-    def eventail(q, ep, r0, r1):
-        x, y, z_ = q[:, 0] - 0.01, q[:, 1], q[:, 2] + 0.04
+    def nappe(r, a, z_, haut=0.0):                          # la hauteur de la feuille : un cône festonné, un peu penché vers l'arrière
+        return 1.565 + haut - 0.92 * np.maximum(r, 0.04) ** 1.08 + 0.014 * np.cos(a * 13) * np.clip(r / 0.4, 0, 1) - 0.12 * z_
+    rive = lambda a: 0.470 + 0.022 * np.cos(a * 13)
+
+    def feuille(q, haut=0.0, secteur=None):
+        x, z_ = q[:, 0] - 0.01, q[:, 2] + 0.04
         r, a = np.hypot(x, z_), np.arctan2(z_, x)
-        u = (a + np.pi + 0.9) % (2 * np.pi) / (2 * np.pi)                       # le tour, d'un bord de la feuille à l'autre : elle se recouvre
-        bord = 0.485 + 0.020 * np.cos(a * 13) + 0.055 * (u - 0.5)
-        h = 1.565 - 0.92 * np.maximum(r, 0.03) ** 1.08 + 0.085 * (u - 0.5) * np.clip(r / 0.3, 0, 1) + 0.012 * np.cos(a * 13) * np.clip(r / 0.4, 0, 1) - 0.12 * z_
-        return np.maximum(np.abs(y - h) * 0.70 - ep, np.maximum(r - bord * r1, bord * r0 - r))
-    p.piece("bois", "f6d9a4", lambda q: eventail(q, 0.017, -1.0, 0.93), ["os"], 0.010, 2600, 0.05)
-    p.piece("lisere", "e2503f", lambda q: eventail(q, 0.022, 0.89, 1.0), ["os"], 0.009, 1800, 0.05, trait=0)
+        d = np.maximum(np.abs(q[:, 1] - nappe(r, a, z_, haut)) * 0.70 - 0.019, r - rive(a))
+        return d if secteur is None else np.maximum(d, (np.abs((a - secteur[0] + np.pi) % (2 * np.pi) - np.pi) - secteur[1]) * np.maximum(r, 0.05))
+
+    def ourlet(haut, a0, a1, n):                            # le bord peint du crayon, posé sur la rive
+        l = []
+        for a in np.linspace(a0, a1, n):
+            r = rive(a) - 0.004
+            l.append((0.01 + r * np.cos(a), nappe(np.array([r]), a, r * np.sin(a), haut)[0], -0.04 + r * np.sin(a)))
+        return l
+    p.piece("bois", "f6d9a4", feuille, ["os"], 0.011, 2400, 0.05)
+    p.piece("rabat", "ffe7bb", lambda q: feuille(q, 0.036, (1.15, 0.52)), ["os"], 0.010, 900, 0.05, trait=0.6)      # la feuille se recouvre : c'est un copeau
+    p.piece("lisere", "e2503f", unir(chemin(ourlet(0.0, -np.pi, np.pi, 92), [0.024] * 92), chemin(ourlet(0.036, 0.63, 1.67, 18), [0.024] * 18)), ["os"], 0.011, 2000, 0.05)
     p.ecrire()
     p = neuf("casquette")                                   # la casquette du père d'Indigo
     c = fondre(0.05, oeuf((0, 1.300, -0.045), (0.385, 0.098, 0.370), rot(-9, 0, 5)), oeuf((0, 1.225, -0.03), (0.325, 0.090, 0.315), rot(-9, 0, 5)))
