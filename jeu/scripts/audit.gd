@@ -74,6 +74,7 @@ func inspecte(monde, nom: String) -> void:
 	var vus := []                          # [faces, nom du bâti, détail]
 	var solides := []
 	for b in infos["batis"]:
+		if b.has("si") and not m.vrai(b["si"]) or b.has("sauf") and m.vrai(b["sauf"]): continue       # (il n'est pas là)
 		for s in b["surfaces"]:
 			if s["tex"] == "eau": continue
 			var t: Array = Corps.tableaux_bati(s, octets)

@@ -29,7 +29,8 @@ func _ready() -> void:
 			var n: String = args[args.find(x) + 1]
 			await lieu(n, "tout" if n != "livre" else "livre7"); sans_ennemis()      # (le livre : toutes les pages dépliées)
 			if n == "livre": for k in 5: Jeu.faire("case_livre_%d" % k)
-			if n == "livre": monde.charger(n); await images(10); sans_ennemis()
+			if n == "collines": Jeu.faire("colline")                                  # (la colline de Pistache a poussé)
+			if n in ["livre", "collines"]: monde.charger(n); await images(10); sans_ennemis()
 			var audit = load("res://scripts/%s.gd" % ("places" if x == "--places" else "audit")).new()
 			add_child(audit)
 			if monde.reflet and OS.get_environment("COTE") == "1": monde.reflet.met(1); await images(3)
