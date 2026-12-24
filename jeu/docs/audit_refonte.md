@@ -33,6 +33,8 @@ Tu avais trois idées : enfermer un ennemi, le battre avec la bonne couleur, fai
 
 > **Tenir le clic et courir autour de quelque chose. Quand le trait se referme, l'intérieur se remplit tout seul, et la couleur agit sur tout ce qu'il y a dedans.**
 
+<!-- dessin:cercle -->
+
 Un cercle autour d'une tache demande environ deux secondes de course et les deux tiers d'un petit bocal : ça se prépare, et ça peut rater.
 
 | Couleur | Le trait par terre | Le cercle refermé |
@@ -49,15 +51,9 @@ Un cercle autour d'une tache demande environ deux secondes de course et les deux
 ### La bonne couleur, la mauvaise
 Tu as déjà validé que les trois couleurs ensemble rendent la vraie couleur. Les ennemis suivraient **la même règle** : une tache est un dessin noyé dans une encre, **donne-lui ce qui lui manque**, et elle guérit.
 
-| La tache est… | Il lui manque… | Si on lui redonne sa propre couleur |
-|---|---|---|
-| violette | du **jaune** | elle boit, elle grossit, elle accélère |
-| orange | du **bleu** | pareil |
-| verte | du **rouge** | pareil |
-| rouge | du **vert** | pareil |
-| bleue | de l'**orange** | pareil |
-| jaune | du **violet** | pareil |
+<!-- dessin:roue -->
 
+- **Sa propre couleur la nourrit** : du violet sur une tache violette, et elle grossit, elle accélère.
 - Une autre couleur la retient derrière le trait, mais ne la guérit pas.
 - Dans un cercle **violet**, un ennemi devient une ombre : tu ne peux plus le toucher, **lui si**. C'est ta pénalité.
 - On apprend une seule paire à la fois : jaune contre violet au bourg, la deuxième dans la Vallée, etc. Chaque encre a aussi son symbole, pour ceux qui voient mal les couleurs.
@@ -101,6 +97,8 @@ La même recette pour chacune : **découvrir le lieu → trois étapes différen
 7. **Le gardien du bleu.** La lumière traverse le lac de papier, et on voit une énorme forme dessous. Le combat se passe **sur le lac**, puisqu'on marche dessus tant que le bleu manque. Au troisième cercle, elle rend le
    bleu : **le papier devient de l'eau sous tes pieds, et tu nages pour la première fois.**
 
+<!-- dessin:acte -->
+
 ### Les autres couleurs
 Presque tout existe, c'est surtout l'ordre qui change.
 
@@ -116,6 +114,8 @@ Presque tout existe, c'est surtout l'ordre qui change.
 - **Derrière la porte, un long pont de pierre** jusqu'au Grand Pays. On voit l'autre rive au loin, et le bourg derrière soi. Pendant qu'on marche sur le pont, le jeu prépare la suite : pas d'écran, pas d'attente.
 - **La mer** : sans le bleu, c'est du papier, on peut marcher dessus jusqu'à ce que tout devienne blanc, et Plume te ramène. Avec le bleu, on nage ; trop loin, les vagues grossissent, Ocre se fatigue et coule. Il se réveille sur la plage.
 - À l'horizon, on voit les autres lieux. Et **la Vallée aussi se rejoint à pied**, depuis le Grand Pays. Les tableaux deviennent des raccourcis.
+
+<!-- dessin:ile -->
 
 **Mon avis :** mettre le bourg et le Grand Pays dans une seule zone serait trop lourd pour beaucoup d'ordinateurs. Le pont donne la même impression, sans ce risque.
 

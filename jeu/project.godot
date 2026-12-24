@@ -38,6 +38,10 @@ theme/custom_font="res://assets/polices/grandstander-latin-600-normal.woff2"
 
 [shader_globals]
 
+fondu={
+"type": "float",
+"value": 0.0
+}
 frole={
 "type": "vec4",
 "value": Vector4(0, -999, 0, 0)

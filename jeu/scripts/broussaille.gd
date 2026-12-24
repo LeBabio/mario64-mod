@@ -24,10 +24,11 @@ func _ready() -> void:
 
 # la caméra dans un feuillage, ou un feuillage entre elle et Ocre : il s'efface
 func _process(dt: float) -> void:
-	if houppes.is_empty(): return
+	if houppes.is_empty(): monde.cam.fond("feuilles", 0.0); return
 	var o: Vector3 = monde.cam.oeil.global_position
 	var a: Vector3 = monde.heros.global_position + Vector3.UP * 0.9
 	var libre: bool = monde.cam.fixe == null
+	var fond := 0.0
 	for q in houppes:
 		var but := 0.0
 		if o.distance_squared_to(q[0]) < 400.0:
@@ -38,9 +39,11 @@ func _process(dt: float) -> void:
 				var f: Vector3 = (a - q[0]) / r
 				var k := clampf(-e.dot(f - e) / maxf(0.001, (f - e).length_squared()), 0.0, 1.0)
 				if f.length() > 0.8: but = maxf(but, 0.78 * (1.0 - smoothstep(0.90, 1.15, (e + (f - e) * k).length())))
+		if q[3] > 0.0 or but > 0.0: fond = maxf(fond, minf(o.distance_to(q[0]) + maxf(q[1].x, q[1].z), o.distance_to(a) - 0.8 if libre else 99.0))
 		if q[3] == but: continue
 		q[3] = move_toward(q[3], but, dt * 4.0) if not Jeu.vite else but
 		q[2].efface_feuilles(q[3])
+	monde.cam.fond("feuilles", maxf(0.0, fond))
 
 func ici(p: Vector3) -> Array:
 	for c in coins:

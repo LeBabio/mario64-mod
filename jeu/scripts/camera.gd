@@ -162,10 +162,19 @@ func repere(s: Vector2) -> float:
 	if _garde.is_empty(): return lacet
 	if s.length() < 0.25 or absf(s.angle_to(_garde[1])) > 0.7: _garde = []; return lacet
 	return _garde[0]
+# ce qui s'efface devant la caméra (Ocre, Plume, un feuillage) : jusqu'à cette distance, le trait de plume ne se dessine plus (sinon il noircit chaque point du fondu)
+var fondus := {"ocre": 0.0, "plume": 0.0, "feuilles": 0.0}
+func fond(qui: String, d: float) -> void:
+	if fondus[qui] == d: return
+	fondus[qui] = d
+	RenderingServer.global_shader_parameter_set("fondu", maxf(fondus["ocre"], maxf(fondus["plume"], fondus["feuilles"])))
+var _efface := 0.0
 func _process(dt: float) -> void:
+	_efface = 0.0
 	var a := global_transform
 	var cap_ := lacet
 	_bouge(dt)
+	fond("ocre", _efface)
 	var face_ := face != null and fixe == null and not premiere
 	if face_ != _en_face:
 		_en_face = face_
@@ -306,6 +315,7 @@ func _bouge(dt: float) -> void:
 	cible.cache = _recul < 0.95
 	var pr := clampf((1.9 - _recul) / 0.9, 0.0, 0.85)
 	cible.modele.peau.pres(pr); cible.modele.pinceau.pres(pr)
+	if pr > 0.0: _efface = _recul + 0.8
 	oeil.fov = lerpf(oeil.fov, 62.0 + (6.0 if cible.figure == "long" and cible.etat == Heros.E.AIR else 0.0), 1.0 - exp(-6.0 * dt))
 
 # il nage : elle reste du même côté de la surface que lui (dessous s'il plonge, dessus s'il flotte), jamais à cheval

@@ -47,6 +47,8 @@ Cobalt, un astronome qui a peur du noir, les raccroche à son plafond et retourn
 
 **Des histoires, pas des listes** : chaque habitant, chaque sorte d'ennemi et chaque grande figure a la sienne, écrite au fur et à mesure dans le carnet (40 pages). Le fil de chacun : `docs/recits.md`.
 
+**Toutes les portes s'ouvrent** : 24 intérieurs, du moulin à la cabane des enfants. Seul l'atelier de Garance est fermé à clé.
+
 **Un monde à recolorier** : chaque lieu arrive délavé, et retrouve ses couleurs avec ses éclats et ses coins oubliés. **Trois difficultés**, qu'on change quand on veut : au crayon, à la peinture, à l'encre.
 
 Ce que je pense du jeu, sans complaisance : `docs/audit_gameplay.md`.
@@ -72,7 +74,7 @@ couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes :
 | Peindre (tenir) ; devant une maison du bourg : la repeindre | RT | clic droit ou K |
 | Changer de couleur | croix gauche/droite ou L3 | C ou Tab |
 | S'accroupir ; en l'air : attaque au sol | LB ou LT | Maj |
-| Parler, ouvrir une porte ; sans personne devant soi : demander conseil à Plume | Y | E |
+| Parler, ouvrir une porte, s'asseoir sur un banc ; sans personne devant soi : demander conseil à Plume | Y | E |
 | Changer de couche (Sépia), changer de verre (la lanterne) | croix vers le haut ; en l'air : Y | F ; en l'air : E |
 | Caméra derrière | RB | R |
 | Pause | Start | Échap |

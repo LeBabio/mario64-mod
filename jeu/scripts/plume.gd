@@ -115,6 +115,11 @@ func _process(dt: float) -> void:
 	var h: Node3D = monde.heros
 	_vole(h, dt)
 	_noue(h, dt)
+	var oeil: Camera3D = monde.cam.oeil      # elle ne se met pas devant l'image : tout près de la caméra, elle s'efface
+	var q := global_position.distance_to(oeil.global_position)
+	var pr := clampf((1.8 - q) / 0.8, 0.0, 1.0) if monde.cam.fixe == null and visible else 0.0
+	corps.pres(pr)
+	monde.cam.fond("plume", q + 0.7 if pr > 0.0 else 0.0)
 func _vole(h, dt: float) -> void:
 	if not visible: return
 	var p: Vector3 = h.get_global_transform_interpolated().origin

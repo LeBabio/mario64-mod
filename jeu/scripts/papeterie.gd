@@ -67,8 +67,9 @@ static func bouton(b: Button, graine := 0) -> void:
 	var n := Vector2(26, 22)
 	var choisi := [["touche%d" % i, Vector2(60, 30), TONS["jaune"], 3.0]] if vraie("jaune") else [["hachure", Vector2(30, 16), Color(CRAYON, 0.75), -4.0]]
 	var bords := [["bouton%d_trait" % i, n, Color("a82c1e") if vraie("rouge") else ENCRE]]
-	b.add_theme_stylebox_override("normal", Pile.new([["bouton%d_fond" % i, n, fond], ["bouton%d_trait" % i, n, trait_]]))
-	for e in ["hover", "focus", "pressed", "hover_pressed"]:
+	for e in ["normal", "hover"]: b.add_theme_stylebox_override(e, Pile.new([["bouton%d_fond" % i, n, fond], ["bouton%d_trait" % i, n, trait_]]))
+	_survol(b)
+	for e in ["focus", "pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(e, Pile.new([["bouton%d_fond" % i, n, Color("fffaf0")]] + choisi + bords))
 	b.add_theme_stylebox_override("disabled", Pile.new([["bouton%d_fond" % i, n, Color(1, 1, 1, 0.5)], ["bouton%d_trait" % i, n, Color(CRAYON, 0.5)]]))
 
@@ -81,15 +82,19 @@ static func onglet(b: Button, choisi: bool, graine := 0) -> void:
 	b.add_theme_stylebox_override("normal", p)
 	for e in ["hover", "focus", "pressed", "hover_pressed"]: b.add_theme_stylebox_override(e, q)
 
+static func _survol(b: Button) -> void:               # la souris choisit, comme les flèches : une seule case en couleur à la fois
+	b.mouse_entered.connect(func(): if not b.disabled and b.focus_mode != Control.FOCUS_NONE: b.grab_focus())
+
 static func carte(b: Button, a_soi := false, porte := false) -> void:
 	var n := Vector2(40, 40)
 	var fond := Color("fffaf0")
 	if porte: fond = Color("d9efc6") if vraie("vert") else Color("e6e0d4")
 	elif a_soi: fond = ton("orange", Color("fffaf0")).lerp(Color("fffaf0"), 0.35)
 	var c := [["carte_fond", n, fond], ["carte_trait", n, Color(ENCRE, 0.85)]]
-	b.add_theme_stylebox_override("normal", Pile.new(c, 6, 6))
+	for e in ["normal", "hover"]: b.add_theme_stylebox_override(e, Pile.new(c, 6, 6))
+	_survol(b)
 	var j := TONS["jaune"] if vraie("jaune") else Color("d8d0c4")
-	for e in ["hover", "focus", "pressed", "hover_pressed"]:
+	for e in ["focus", "pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(e, Pile.new([["carte_fond", n, j, 7.0], ["carte_fond", n, fond.lerp(Color.WHITE, 0.3)], ["carte_trait", n, Color("a82c1e") if vraie("rouge") else ENCRE, 7.0]], 6, 6))
 
 static func titre(l: Label) -> void:                   # un grand coup de pinceau rouge derrière le titre (au crayon, avant)

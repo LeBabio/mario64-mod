@@ -183,7 +183,7 @@ func efface_feuilles(v: float) -> void:
 	for m in matieres:
 		if m.get_shader_parameter("vent") != 1.0: continue
 		m.set_shader_parameter("pres", v)
-		m.next_pass.set_shader_parameter("pres", minf(1.0, v * 1.2))
+		m.next_pass.set_shader_parameter("pres", minf(1.0, v * 6.0))
 # le milieu et les demi-tailles du feuillage, dans le modèle
 static var _houppes := {}
 static func houppe(nom_: String) -> AABB:
@@ -204,7 +204,7 @@ func pres(v: float) -> void:                 # trop près de la caméra : on voi
 		m.set_shader_parameter("pres", v)
 		if m.next_pass is ShaderMaterial:
 			if v > 0.0 and not m.next_pass.resource_local_to_scene: m.next_pass = m.next_pass.duplicate(); m.next_pass.resource_local_to_scene = true      # (le trait est partagé par tout le monde)
-			m.next_pass.set_shader_parameter("pres", v)
+			m.next_pass.set_shader_parameter("pres", minf(1.0, v * 6.0))      # (de près, on verrait l'envers du trait : une tache noire. Il part le premier)
 func teint(c: Color) -> void:                 # la peau et les pièces « teinte » changent de couleur (un buvard, et ce qu'il a bu)
 	if c == teinte and _teint: return
 	teinte = c; _teint = true

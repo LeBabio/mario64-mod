@@ -3049,7 +3049,7 @@ func demo(partie: String) -> void:
 		"c_dedans": await demo_c_dedans()
 		"c_enfants": await demo_c_enfants()
 		"c_ruban": await demo_c_ruban()
-		"v_menus", "v_caisse", "v_mur", "v_sauts", "v_tour", "v_grosse", "v_fleurs", "v_pont", "v_toile", "v_vent", "v_b24", "v_soufflet", "v_portes", "v_chemin", "v_pinceaux", "v_dessous": await demo_v(partie)
+		"v_menus", "v_caisse", "v_mur", "v_sauts", "v_tour", "v_grosse", "v_fleurs", "v_pont", "v_toile", "v_vent", "v_b24", "v_soufflet", "v_portes", "v_chemin", "v_pinceaux", "v_dessous", "v_camera": await demo_v(partie)
 		"ouv2": etat("veille"); monde.charger("jardin"); await images(4); await monde.histoire.nuit()
 		"ouv3":
 			etat("veille"); Jeu.partie["etapes"]["nuit"] = 1; Jeu.couleurs(); monde.histoire._debut(); monde.ui.feuille.visible = true
@@ -3300,6 +3300,7 @@ func _plan(de: Vector3, vers_: Vector3, de2: Vector3, vers2: Vector3, n: int) ->
 		var a := de.lerp(de2, t)
 		monde.cam.fixe = Transform3D(Basis.looking_at(vers_.lerp(vers2, t) - a), a); await images(1)
 func _dure(s: float) -> void: await get_tree().create_timer(s).timeout
+const CAMERA_ARBRE := Vector3(-14.8, 0.4, 7.6)
 func demo_v(k: String) -> void:
 	var m: Menus = monde.ui.menus
 	match k:
@@ -3408,6 +3409,12 @@ func demo_v(k: String) -> void:
 			for x in ["plate", "eventail", "crayon", "plume"]:
 				h.modele.prend(x); _place(Vector3(-2, 0.3, 16), PI / 2, 0.35, -0.12); monde.cam.distance = 3.6
 				await images(16); va(Vector3(0.6, 0, 0)); await images(60); await tape("coup"); await images(26); va(Vector3.ZERO); await images(20)
+		"v_camera":                                              # dos au mur, puis sous un arbre : la caméra fait le tour sans rien traverser
+			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+			for p in [Vector3(0.9, 0.3, -31.6), CAMERA_ARBRE]:
+				_place(p, -PI / 2, 0.0, -0.1); await images(20)
+				for i in 200: monde.cam.lacet += TAU / 200.0; await images(1)
+				await images(16)
 		"v_dessous":
 			etat("tout"); monde.charger("vallee"); await pret_a_filmer()
 			h.placer(Vector3(-2, 20.0, 40), PI); await images(6); await tape("saut", 2); Input.action_press("saut"); va(Vector3(0, 0, -1))

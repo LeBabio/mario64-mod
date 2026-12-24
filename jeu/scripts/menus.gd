@@ -233,7 +233,6 @@ func bouton(s: String, f: Callable, desc := "", large := 520.0, taille := 23) ->
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var i := _boutons.size()
 	b.focus_entered.connect(func(): _choix = i; if _desc and is_instance_valid(_desc): _desc.text = desc)
-	b.mouse_entered.connect(func(): b.grab_focus())
 	_boutons.append(b)
 	return b
 
@@ -448,7 +447,6 @@ func _carte_niveau(ou: Control, k: int, f: Callable) -> void:      # trois carte
 	Papeterie.carte(b)
 	b.pressed.connect(func(): Jeu.son("menu"); f.call())
 	b.focus_entered.connect(func(): _choix = i)
-	b.mouse_entered.connect(func(): b.grab_focus())
 	b.set_meta("nom", Jeu.NIVEAUX[k][0])
 	ou.add_child(b)
 	_boutons.append(b)
@@ -823,7 +821,6 @@ func _carte_etal(ou: Control, k: String, boutique: bool, _porte: Dictionary) -> 
 		_perle(bas, 21)
 		texte(str(e["prix"]) + ("   (%d / %d)" % [e["n"], int(x[3])] if int(x[3]) > 1 else ""), 20, ENCRE if int(Jeu.partie["bocal"]) >= e["prix"] else Color("a2958c"), bas)
 	b.focus_entered.connect(func(): _choix = i; _montre_etal(k, boutique))
-	b.mouse_entered.connect(func(): b.grab_focus())
 	b.pressed.connect(func():
 		if e["cache"]: Jeu.son("menu", 0.5); _refuse(b); return
 		var j: int = ui.ETAL.find_custom(func(q): return q[0] == k)
