@@ -7,8 +7,8 @@ const VISAGES := {
 	"fusain": {"taille": Vector2(0.50, 0.40), "oeil": Vector2(0.126, -0.018), "grand": Vector2(0.046, 0.074), "iris": Color("8b87a0"), "cil": Color("24222b"), "sourcil": Color("33313d"), "rose": Color("a9a5b4"), "joues": 0.35, "humeur": 0.3, "bouche_y": -0.126, "bouche_l": 0.034},
 	"garance": {"taille": Vector2(0.43, 0.36), "oeil": Vector2(0.100, 0.004), "grand": Vector2(0.037, 0.054), "iris": Color("a5642c"), "sourcil": Color("a82740"), "bouche_y": -0.102, "bouche_l": 0.030, "joues": 0.9},
 	"petite": {"taille": Vector2(0.47, 0.37), "oeil": Vector2(0.110, 0.002), "grand": Vector2(0.043, 0.062), "iris": Color("a5642c"), "sourcil": Color("a82740"), "bouche_y": -0.108, "bouche_l": 0.028},
-	"tache": {"taille": Vector2(0.68, 0.46), "oeil": Vector2(0.128, 0.034), "grand": Vector2(0.088, 0.108), "iris": Color("2a1c5a"), "cil": Color("2a1f5e"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.052, "croc": 1.0},
-	"roi": {"taille": Vector2(0.62, 0.42), "oeil": Vector2(0.122, 0.046), "grand": Vector2(0.080, 0.098), "iris": Color("2a1c5a"), "cil": Color("2a1f5e"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.056, "croc": 1.0},
+	"tache": {"encre": 1.0, "taille": Vector2(0.68, 0.46), "oeil": Vector2(0.128, 0.034), "grand": Vector2(0.088, 0.108), "iris": Color("2a1c5a"), "cil": Color("2a1f5e"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.052, "croc": 1.0},
+	"roi": {"encre": 1.0, "taille": Vector2(0.62, 0.42), "oeil": Vector2(0.122, 0.046), "grand": Vector2(0.080, 0.098), "iris": Color("2a1c5a"), "cil": Color("2a1f5e"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.056, "croc": 1.0},
 	"chat": {"taille": Vector2(0.66, 0.44), "oeil": Vector2(0.128, 0.052), "grand": Vector2(0.076, 0.094), "iris": Color("3f8f4a"), "cil": Color("6b3410"), "genre": 2, "rose": Color("ff8f8f"), "joues": 0.8, "bouche_y": -0.072, "bouche_l": 0.040},
 	"gomme": {"taille": Vector2(0.70, 0.42), "oeil": Vector2(0.150, 0.010), "grand": Vector2(0.044, 0.064), "cil": Color("6b2440"), "sourcil": Color("b84560"), "genre": 1, "rose": Color("ff5f86"), "bouche_y": -0.082, "bouche_l": 0.040, "humeur": 0.4},
 	"taillecrayon": {"taille": Vector2(0.72, 0.30), "oeil": Vector2(0.150, 0.012), "grand": Vector2(0.070, 0.092), "iris": Color("2a4a8a"), "cil": Color("5a3410"), "sourcil": Color("a8641a"), "rose": Color("ff8a5c"), "bouche_y": -0.40, "bouche_l": 0.001, "joues": 0.9, "humeur": 0.3},
@@ -213,6 +213,22 @@ func teint(c: Color) -> void:                 # la peau et les pièces « teinte
 	if visage: visage.set_shader_parameter("teinte", Vector3(c.r, c.g, c.b))
 	for m in teintees: m.set_shader_parameter("teinte", c)
 var _teint := false
+# une tache d'une autre encre : la même goutte joufflue, mais orange, rouge, verte...
+func encrer(c: Color, origine := Color("6a55c4"), fonce := Color("4a3a9e")) -> void:
+	var de := PackedVector3Array(); var en := PackedVector3Array()
+	var sombre := c.darkened(0.30)
+	for q in [origine, fonce, Color(-9, 0, 0), Color(-9, 0, 0)]: de.append(Vector3(q.r, q.g, q.b))
+	for q in [c, sombre, c, c]: en.append(Vector3(q.r, q.g, q.b))
+	var k := Vector3(c.r / origine.r, c.g / origine.g, c.b / origine.b)
+	for m in matieres:
+		if m.shader == _shader_perso:
+			m.set_shader_parameter("de", de); m.set_shader_parameter("en", en); m.set_shader_parameter("echanges", 2)
+			m.set_shader_parameter("encre_bas", Vector3(1.24, 1.26, 1.20)); m.set_shader_parameter("encre_haut", Vector3(0.90, 0.80, 0.80))
+			if m.next_pass: m.next_pass.set_shader_parameter("teinte", k)
+	if visage:
+		visage.set_shader_parameter("teinte", k)
+		visage.set_shader_parameter("encre_bas", Vector3(1.24, 1.26, 1.20)); visage.set_shader_parameter("encre_haut", Vector3(0.90, 0.80, 0.80))
+		visage.set_shader_parameter("iris", c.darkened(0.78)); visage.set_shader_parameter("cil", c.darkened(0.80))
 var teintees: Array[ShaderMaterial] = []
 func mine(k: String, v) -> void:
 	if visage: visage.set_shader_parameter(k, v)

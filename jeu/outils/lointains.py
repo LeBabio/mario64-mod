@@ -281,7 +281,58 @@ def haut_arriere(x, z):
     terre = fondu(terre, -dv - 4, 18)
     y = coll * lisse(-1, 26, terre) + np.interp(terre, (-22, -8, 0, 6), (-7.0, -3.4, -0.9, 0.6)) * (1 - lisse(4, 16, terre))
     w = lisse(0, 34, dehors)
-    return y0 * (1 - w) + y * w
+    y = y0 * (1 - w) + y * w
+    # les deux cols : le chemin continue au creux des collines, jusqu'à la porte des Collines et à celle de la Vallée
+    d = au_col(x, z)
+    k = lisse(17, 4, d) * lisse(-1, 5, dehors)
+    return y * (1 - k) + (y0 * (1 - w) + 3.5 * w) * k
+
+
+def au_col(x, z):
+    import grandpays as G
+    from bourg import dist_rue
+    return np.min([dist_rue(x, z, p) for p in G.COLS], axis=0)
+
+
+def chemins(ax, y):
+    """Le ruban des deux chemins, posé sur le maillage (ax, y : la grille d'arriere())."""
+    import grandpays as G
+    n = len(ax)
+    Y = y.reshape(n, n)
+    G_ = np.sign(ax) * np.where(np.abs(np.abs(ax) - G.D) < 2.51, G.D - 0.6, np.abs(ax))
+
+    def haut(x, z):                                       # exactement sur les triangles
+        i, j = np.clip(np.searchsorted(G_, x) - 1, 0, n - 2), np.clip(np.searchsorted(G_, z) - 1, 0, n - 2)
+        u, v = (x - G_[i]) / (G_[i + 1] - G_[i]), (z - G_[j]) / (G_[j + 1] - G_[j])
+        a, b, c, d = Y[j, i], Y[j, i + 1], Y[j + 1, i], Y[j + 1, i + 1]
+        return np.where(u + v <= 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
+    M = []
+    for (p, large) in ((G.COLS[0], 1.9), (G.COLS[1], 1.8)):
+        P = np.array(p, float)
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+        q = np.arange(0, s[-1], 1.0)
+        P = np.stack([np.interp(q, s, P[:, 0]), np.interp(q, s, P[:, 1])], 1)
+        T = np.gradient(P, axis=0)
+        T /= np.linalg.norm(T, axis=1, keepdims=True)
+        k = np.max(np.abs(P), axis=1) > G.D - 0.7
+        P, T = P[k], T[k]
+        N = np.stack([-T[:, 1], T[:, 0]], 1)
+        bord = 0.22 * np.sin(np.arange(len(P)) * 0.9) + 0.14 * np.sin(np.arange(len(P)) * 2.3)
+        ran = [(-large - 0.22, "6f6a3a"), (-large + 0.05, "e9d3a4"), (-large * 0.5, "e3c994"), (0, "ecd7ab"), (large * 0.5, "e3c994"), (large - 0.05, "e9d3a4"), (large + 0.22, "6f6a3a")]
+        v, c = [], []
+        for (d, t) in ran:
+            X = P + N * (d + bord)[:, None]
+            v.append(np.stack([X[:, 0], haut(X[:, 0], X[:, 1]) + 0.05, X[:, 1]], 1))
+            c.append(np.tile(hexa(t), (len(P), 1)))
+        m, l = len(ran), len(P)
+        a = (np.arange(m - 1)[:, None] * l + np.arange(l - 1)[None]).ravel()
+        t = np.concatenate([np.stack([a, a + 1, a + l], 1), np.stack([a + 1, a + l + 1, a + l], 1)])
+        v = np.concatenate(v)
+        q = v[t]
+        if np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 1].mean() > 0:          # (le même sens que le reste)
+            t = t[:, ::-1]
+        M.append((v, np.tile([0.0, 1.0, 0.0], (len(v), 1)), np.concatenate(c), t))
+    return M
 
 
 def arriere():
@@ -320,13 +371,13 @@ def arriere():
     # de petits bois
     g = np.random.default_rng(8)
     bv, bt = boule(0)
-    M = [(v, N, C, T)]
+    M = [(v, N, C, T)] + chemins(ax, y)
     bois = 0
     while bois < 420:
         a, c = g.uniform(-400, 400, 2)
         if max(abs(a), abs(c)) < G.D + 12 or bruit2(np.array(a), np.array(c), 60, 34) < 0.12:
             continue
-        if min(disque(a, c, COLLINES), disque(a, c, VALLEE)) < 10:
+        if min(disque(a, c, COLLINES), disque(a, c, VALLEE)) < 10 or au_col(np.array(a), np.array(c)) < 10:
             continue
         h = float(haut_arriere(np.array(a), np.array(c)))
         if h < 2.5:

@@ -49,7 +49,7 @@ class Verrou extends Node3D:
 		if Jeu.fait(o["cle"]): return
 		var h: Heros = monde.heros
 		var d := to_local(h.global_position)
-		if d.z > -0.1 or d.z < -2.6 or absf(d.x) > 2.4 or absf(d.y) > 1.6 or monde.occupe or monde.histoire.scene: return
+		if d.z > 0.3 or d.z < -2.6 or absf(d.x) > 2.4 or absf(d.y) > 1.6 or monde.occupe or monde.histoire.scene: return
 		monde.ui.invite(self, "soulever la barre")
 		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
 			Jeu.faire(o["cle"])

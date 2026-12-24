@@ -226,9 +226,11 @@ func _ramene(coule: bool) -> void:
 	var fois := "mer_coule" if coule else "mer_blanche"
 	if Jeu.fait("plume") and not Jeu.fait(fois):
 		Jeu.faire(fois)
+		monde.histoire._debut()
 		monde.ui.rideau(0.0, 0.9)
 		await monde.histoire.dit([["plume", "Tu respires ? Tu respires. Ouf.", "surpris"], ["plume", "La mer, elle n'a pas de bord. Garance l'a peinte comme ça : pour que ça donne envie."], ["plume", "Mais pour aller loin, il faut une route. Pas des bras."]] if coule
 			else [["plume", "Il n'y a plus rien de dessiné, là-bas. Même pas du vide."], ["plume", "J'ai tiré très fort sur ton foulard. Pardon pour le foulard."]])
+		monde.histoire._fin()
 		return
 	h.controle = true
 	monde.ui.rideau(0.0, 0.9)

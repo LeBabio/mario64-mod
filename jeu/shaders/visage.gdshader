@@ -41,9 +41,20 @@ uniform float gonfle = 0.0;                    // les joues gonflées
 uniform float pres = 0.0;
 uniform vec3 teinte : source_color = vec3(1.0);         // la peau d'un buvard : ce qu'il a bu
 uniform float efface = 0.0;                    // 1 : pas encore de visage (Sépia)
+uniform float encre = 0.0;                     // sur une tache : le même dégradé que son corps
+uniform vec3 encre_bas = vec3(1.35, 1.25, 1.45);
+uniform vec3 encre_haut = vec3(0.72, 0.66, 0.92);
 varying vec3 pm;
+varying float hy;
 varying float crayon;
-void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	hy = VERTEX.y;
+	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// de loin, la peau est simplifiée de quelques millimètres et passait par-dessus : le visage avance d'un rien vers l'oeil (à l'écran, il ne bouge pas)
+	vec3 o = CAMERA_POSITION_WORLD - pm;
+	float d = length(o);
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(o / max(d, 0.01) * min(d * 0.0026, 0.016), 0.0)).xyz;
+}
 float net(float d) { float w = fwidth(d) + 0.0002; return 1.0 - smoothstep(-w, w, d); }
 float ell(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
@@ -53,6 +64,7 @@ void fragment() {
 	if (pres > 0.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) < pres) discard;      // (tout près de la caméra : on voit à travers)
 	vec2 q = vec2((UV.x - 0.5) * taille.x, (0.5 - UV.y) * taille.y);
 	vec3 peau = COLOR.rgb * teinte;
+	if (encre > 0.5) peau = mix(peau * encre_bas, peau * encre_haut, smoothstep(0.05, 0.75, hy));
 	vec3 c = peau;
 	float s = q.x < 0.0 ? -1.0 : 1.0;
 	vec2 m = vec2(abs(q.x), q.y);

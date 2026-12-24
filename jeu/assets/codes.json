@@ -1481,6 +1481,10 @@
 "gardienne":[
 "J-174",
 "la gardienne du lac"
+],
+"verrou":[
+"J-175",
+"une barre de bois en travers d'une barrière"
 ]
 },
 "sons":{
@@ -1682,6 +1686,7 @@
 "barque_retournee":"barque retournee",
 "barriere":"barrière",
 "bateau":"bateau de papier",
+"battant_bois":"battant bois",
 "belvedere":"belvédère",
 "beurre":"beurre",
 "bloc":"bloc",

@@ -13,6 +13,8 @@ uniform float pres = 0.0;
 uniform float feuillage = 0.0;
 uniform float vent = 0.0;
 uniform float encre = 0.0;         // de l'encre épaisse : plus claire en bas, un reflet net
+uniform vec3 encre_bas = vec3(1.35, 1.25, 1.45);
+uniform vec3 encre_haut = vec3(0.72, 0.66, 0.92);
 uniform float meches = 0.0;        // des cheveux : des mèches, et un reflet en couronne
 uniform vec3 de[4];               // des teintes remplacées par d'autres : les tenues d'Ocre
 uniform vec3 en[4];
@@ -37,7 +39,7 @@ void fragment() {
 		float b = bruit(q.xy + q.z * 0.7) * 0.5 + bruit(q.zy * 2.3 + q.x) * 0.5;
 		c *= mix(vec3(0.74, 0.84, 0.92), vec3(1.22, 1.13, 0.86), smoothstep(0.30, 0.70, b));
 	}
-	if (encre > 0.5) c = mix(c * vec3(1.35, 1.25, 1.45), c * vec3(0.72, 0.66, 0.92), smoothstep(0.05, 0.75, pl.y));
+	if (encre > 0.5) c = mix(c * encre_bas, c * encre_haut, smoothstep(0.05, 0.75, pl.y));
 	if (meches > 0.5) {
 		float a = atan(pl.x, pl.z);
 		float b = bruit(vec2(a * 9.0, pl.y * 2.2)) * 0.6 + bruit(vec2(a * 21.0 + 7.0, pl.y * 3.0)) * 0.4;

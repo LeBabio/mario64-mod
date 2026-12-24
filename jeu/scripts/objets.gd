@@ -426,6 +426,7 @@ class Tache extends CharacterBody3D:
 		corps = Formes.noeud(self)
 		peau = Corps.new("tache", true)
 		corps.add_child(peau)
+		if encre != "violet": peau.encrer(COULEURS[encre])
 		etoiles = Objets.etourdi(self, 1.25)
 		taille(gros)
 		teindre()

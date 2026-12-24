@@ -4188,6 +4188,13 @@ func captures(args: Array) -> void:
 		"rendu_eclat": func(): await lieu("fete", "tout+4"); sans_ennemis(); await pose(Vector3(3, 1, 30)); monde.cam.derriere(); Jeu.partie["eclats"]["fete"] = range(5); monde.ui.eclat("Le tour de la grande roue", true, 5, 7); await images(110),
 		"blouse_arc": func(): await lieu("bourg", "tout+99"); sans_ennemis(); Jeu.partie["porte"]["blouse"] = "arc"; await pose(Vector3(2, 0.4, 20), 0.4); h.modele.habille(); monde.ui.visible = false; await images(30); _oeil(h.global_position + Vector3(1.2, 1.3, 3.0), h.global_position + Vector3(0, 0.7, 0)); await images(4),
 		"hud_bleu": func(): await lieu("bourg", "bleu"); sans_ennemis(); Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); Jeu.faire("fusain_vu"); await pose(Vector3(-14, 1, 14), PI); monde.cam.fixe = null; monde.cam.derriere(); h.vie -= 1; Jeu.compte_change.emit(); await images(60),
+		"encres": func():
+			await lieu("vallee", "tout"); sans_ennemis(); var c := _bas(Vector3(0, 0, 50)); var i := 0
+			for k in Objets.Tache.COULEURS:
+				var x := Objets.Tache.new(monde, k); x.sage = true; x.position = c + Vector3(-3.0 + 1.2 * i, 0.2, 0.0); monde.lieu.add_child(x); x.cap = 0.0; i += 1
+			h.placer(c + Vector3(0.3, 0.2, 9.0), PI); await images(30)
+			for x in get_tree().get_nodes_in_group("taches"): x.set_physics_process(false); x.corps.global_rotation.y = 0.0
+			_oeil(c + Vector3(0.0, 1.5, 4.6), c + Vector3(0.0, 0.5, 0.0)); await images(20),
 		"hud_tout": func(): await lieu("vallee", "tout"); sans_ennemis(); Jeu.partie["bocal"] = 27; h.couleur = "orange"; monde.cam.fixe = null; monde.cam.derriere(); await images(60),
 		"hud_gris": func(): await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0, 1, 22), PI); monde.cam.fixe = null; monde.cam.derriere(); await images(60),
 		"carnet3": func(): await _menu_vue("bourg", "tout", func():
@@ -8899,6 +8906,95 @@ func demo_mar4() -> void:                                      # avant les miroi
 	await cours(Vector3(0.4, 0, 17), 200, 0.6); va(Vector3.ZERO); await images(30); await fin_scene(); await images(20)
 	await cours(Vector3(9.0, 0, 16), 200, 0.6); va(Vector3.ZERO); await images(60)
 
+func _au_large(q: Array, m: float) -> Vector3:                  # à m mètres au large de cette plage (la plage regarde la terre)
+	var a := deg_to_rad(q[3]); return Vector3(q[0], 0, q[2]) - Vector3(sin(a), 0, cos(a)) * m
+func g_mer() -> void:                                          # la mer sans fin : du papier qui blanchit, puis de l'eau où l'on se fatigue ; et chaque plage laisse remonter
+	await lieu("bourg", "jaune"); await fini(); sans_ennemis(); Jeu.faire("plume")
+	var mer: Mer = monde.lieu.get_children().filter(func(x): return x is Mer)[0]
+	var q: Array = mer.plages[0]
+	h.placer(Vector3(q[0], q[1] + 0.3, q[2]), 0.0); await images(20)
+	var loin := _au_large(q, 90.0); var cache := 0.0; var maxi := 0.0; var bas := 0.0
+	for i in 1500:
+		vers(loin); await images(1)
+		if monde.occupe or monde.histoire.scene: break
+		maxi = maxf(maxi, mer.terre(h.global_position.x, h.global_position.z)); bas = minf(bas, h.global_position.y)
+		if mer._blanc.visible: cache = maxf(cache, mer._blanc.color.a)
+	va(Vector3.ZERO)
+	verifie("sans le bleu, on marche sur le papier jusqu'à 60 m", maxi > 55.0 and bas > -1.2, [maxi, bas])
+	verifie("   et tout devient blanc", cache > 0.85, cache)
+	await fini()
+	verifie("Plume le ramène sur une plage", mer.terre(h.global_position.x, h.global_position.z) < 2.0 and h.controle and not mer._blanc.visible and Jeu.fait("mer_blanche"), [h.global_position, mer.terre(h.global_position.x, h.global_position.z), h.controle, mer._blanc.visible, Jeu.fait("mer_blanche"), Jeu.fait("plume")])
+	# avec le bleu
+	await lieu("bourg", "bleu"); await fini(); sans_ennemis(); Jeu.faire("plume"); Jeu.partie["etapes"].erase("mer_coule")
+	mer = monde.lieu.get_children().filter(func(x): return x is Mer)[0]
+	q = mer.plages[0]; h.placer(Vector3(q[0], q[1] + 0.3, q[2]), 0.0); await images(20)
+	loin = _au_large(q, 130.0); h.remplir(); var vp := h.vie; var pots: Dictionary = Jeu.partie["pots"].duplicate(); maxi = 0.0; var nage := 0; var las := 0.0; var fond := 0.0
+	for i in 2600:
+		vers(loin); await images(1)
+		if monde.occupe or monde.histoire.scene: break
+		if h.etat == Heros.E.NAGE: nage += 1
+		maxi = maxf(maxi, mer.terre(h.global_position.x, h.global_position.z)); las = maxf(las, h.fatigue); fond = minf(fond, h.global_position.y)
+	va(Vector3.ZERO)
+	verifie("avec le bleu, on nage", nage > 300, nage)
+	verifie("   trop loin, il se fatigue et il coule", maxi > 60.0 and las > 0.6, [maxi, las, fond])
+	await fini()
+	verifie("il se réveille sur une plage, sans avoir rien perdu", mer.terre(h.global_position.x, h.global_position.z) < 2.0 and h.controle and h.vie == vp and Jeu.partie["pots"] == pots and Jeu.fait("mer_coule") and h.fatigue == 0.0, [h.global_position, h.vie, Jeu.partie["pots"], h.controle, h.fatigue])
+	# de partout, on peut remonter : dix mètres au large, puis vers la plage
+	for n in ["bourg", "grandpays"]:
+		if n == "grandpays": await lieu("grandpays", "tout"); await fini(); sans_ennemis(); mer = monde.lieu.get_children().filter(func(x): return x is Mer)[0]
+		var rate := []
+		for p: Array in mer.plages:
+			var o := _au_large(p, 11.0)
+			for m: Vector2 in [Vector2(11, 0), Vector2(7, 0), Vector2(8, 40), Vector2(8, -40), Vector2(8, 70), Vector2(8, -70), Vector2(4, 0), Vector2(2.5, 0)]:      # (au bout de la muraille : de biais, pour ne pas partir de derrière elle)
+				o = _au_large([p[0], p[1], p[2], p[3] + m.y], m.x)
+				var r := PhysicsRayQueryParameters3D.create(Vector3(o.x, mer.y + 1.2, o.z), Vector3(p[0], mer.y + 1.6, p[2]), 1)
+				if mer.mer_ici(o.x, o.z) and monde.get_world_3d().direct_space_state.intersect_ray(r).is_empty(): break
+			h.placer(Vector3(o.x, mer.y - 0.6, o.z), 0.0); await images(8)
+			var but := Vector3(p[0], 0, p[2]); var ok := false      # (au nord, la plage n'est qu'une bande au pied de la muraille)
+			for i in 420:
+				vers(but); if i % 50 == 40: Input.action_press("saut")
+				if i % 50 == 48: Input.action_release("saut")
+				await images(1)
+				if h.is_on_floor() and h.etat == Heros.E.SOL and (h.global_position.y > mer.y + 0.35 or Vector2(p[0] - h.global_position.x, p[2] - h.global_position.z).length() < 0.8): ok = true; break
+			Input.action_release("saut"); va(Vector3.ZERO)
+			if not ok: rate.append([p[0], p[2], h.global_position.snapped(Vector3.ONE * 0.1)])
+		verifie("%s : on remonte par chacune des %d plages" % [n, mer.plages.size()], rate.is_empty(), rate)
+	await fini()
+func g_col() -> void:                                          # le col entre la Vallée et le Grand Pays : fermé de l'intérieur, ouvert du dehors, et pour toujours
+	var faits := ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve", "vallee_vue", "marine_amie"]
+	await lieu("vallee", "tout"); sans_ennemis(); Jeu.partie["etapes"].erase("verrou_vallee"); for x in faits: Jeu.partie["etapes"][x] = 1
+	await monde.aller("vallee"); await images(10); await _scene(); sans_ennemis()
+	h.placer(_bas(Vector3(45, 4, 28.6)) + Vector3.UP * 0.1, 0.0); await images(20)
+	for p in [Vector3(56, 0, 37.6), Vector3(72.7, 0, 48.9)]: await _marche(p, 300)
+	verifie("de l'intérieur, la barrière arrête", monde.nom == "vallee" and h.global_position.x < 67.6 and not Jeu.fait("verrou_vallee"), h.global_position)
+	# on ne passe pas à côté non plus, ni par-dessus
+	for c: float in [3.0, -3.0]:
+		h.placer(_bas(Vector3(62, 5, 41.6)) + Vector3.UP * 0.1, 0.0); await images(10)
+		var cote: Vector3 = Vector3(-0.558, 0, 0.83) * c
+		for i in 200:
+			vers(Vector3(70, 0, 47) + cote); if i % 40 == 5: Input.action_press("saut")
+			if i % 40 == 30: Input.action_release("saut")
+			await images(1)
+		Input.action_release("saut"); va(Vector3.ZERO); await images(20)
+		verifie("   ni par le côté %s" % ("gauche" if c > 0 else "droit"), monde.nom == "vallee" and h.global_position.x < 68.4, h.global_position)
+	# du Grand Pays
+	await lieu("grandpays", "tout"); sans_ennemis(); Jeu.partie["etapes"].erase("verrou_vallee"); for x in faits: Jeu.partie["etapes"][x] = 1
+	h.placer(_bas(Vector3(80, 6, 71)) + Vector3.UP * 0.1, 0.0); await images(20)
+	for p in [Vector3(88.4, 0, 81.0), Vector3(99.0, 0, 94.2)]: await _marche(p, 300)
+	await images(80); await _scene(); sans_ennemis()
+	verifie("à pied du Grand Pays à la Vallée", monde.nom == "vallee", [monde.nom, h.global_position])
+	await images(60); verifie("   on n'y repart pas tout de suite", monde.nom == "vallee" and h.controle, h.global_position)
+	await _marche(Vector3(60, 0, 40.4), 160)
+	verifie("la barre tient encore", h.global_position.x > 67.0 and not Jeu.fait("verrou_vallee"), h.global_position)
+	await tape("parler", 2); await images(120); await _scene()
+	verifie("on soulève la barre", Jeu.fait("verrou_vallee"), h.global_position)
+	await _marche(Vector3(56, 0, 37.6), 300)
+	verifie("et on descend dans la Vallée", monde.nom == "vallee" and h.global_position.x < 60.0, h.global_position)
+	for p in [Vector3(66.5, 0, 44.7), Vector3(73.4, 0, 49.4)]: await _marche(p, 300)
+	await images(80); await _scene()
+	verifie("dans l'autre sens aussi, sans rien demander", monde.nom == "grandpays", [monde.nom, h.global_position])
+	verifie("on arrive au col, face au pays", h.global_position.distance_to(Vector3(89.9, 5, 84.3)) < 7.0, h.global_position)
+	await fini()
 func g_orange() -> void:                                       # les taches orange : elles éclatent, elles soufflent ; le bleu les bat
 	await lieu("vallee", "jaune/lecon_vue,vallee_vue"); await images(4)
 	var enc := func(k): return get_tree().get_nodes_in_group("taches").filter(func(x): return x.encre == k)
@@ -8907,13 +9003,15 @@ func g_orange() -> void:                                       # les taches oran
 	var or_: Array = enc.call("orange")
 	verifie("avec le bleu, trois orange sur la rive", or_.size() == 3, or_.map(func(x): return x.global_position))
 	for o in or_: h.placer(o.global_position + Vector3(0, 0.5, 9.0 * signf(o.global_position.z)), 0.0); await images(30)
-	verifie("elles sont posées par terre, pas dans l'eau", or_.all(func(x): return x.is_on_floor() and x.global_position.y > -0.5), or_.map(func(x): return x.global_position))
+	verifie("elles sont posées par terre, pas dans l'eau", or_.all(func(x): return x.is_on_floor() and x.global_position.y > -0.5), or_.map(func(x): return [x.global_position, x.is_on_floor(), x.mode, x.vy]))
 	sans_ennemis()
 	var c := _bas(Vector3(0, 0, 50))
 	# on reste à côté : elle gonfle, elle éclate, ça fait mal
 	h.remplir(); var vp := h.vie; h.placer(c + Vector3(0, 0.1, 0), PI); h.invincible = 0.0
 	var x := Objets.Tache.new(monde, "orange"); x.position = c + Vector3(0, 0.2, -4.0); monde.lieu.add_child(x); await images(4)
 	x.mode = "court"; x.t = 0.0
+	var teint: Array = x.peau.matieres.filter(func(m): return m.get_shader_parameter("encre") == 1.0).map(func(m): return m.get_shader_parameter("en")[0])
+	verifie("son corps a la couleur de son encre", not teint.is_empty() and teint.all(func(v): return v.x > 0.8 and v.z < 0.4), teint)
 	await attend(func(): return x.mode == "meche", 200); verifie("tout près, elle gonfle et elle grésille", x.mode == "meche", [x.mode, x.global_position.distance_to(h.global_position)])
 	verifie("elle ne fait pas mal avant d'éclater", h.vie == vp, h.vie)
 	await attend(func(): return x.mode == "essoufflee", 80); await images(2)

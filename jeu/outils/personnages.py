@@ -24,10 +24,10 @@ def mitaine(m, x, y, r=0.062, z=0.0):
     return fondre(0.022, oeuf((m * x, y, z), (r * 0.92, r * 1.08, r)), chemin([(m * (x - r * 0.35), y + r * 0.10, z + r * 0.62), (m * (x - r * 0.55), y - r * 0.35, z + r * 1.12)], [r * 0.42, r * 0.36]))
 
 
-def frimousse(p, nom, couleur, crane, c, l, h, os_=("tete",), nx=30, ny=26, ecart=0.0035):
+def frimousse(p, nom, couleur, crane, c, l, h, os_=("tete",), nx=30, ny=26, ecart=0.0035, flou=0.035):
     """Le visage dessiné : une feuille posée sur la face avant de la tête, centrée en c = (x, y)."""
     v, n, t, uv = projeter(crane, c[0] - l / 2, c[0] + l / 2, c[1] - h / 2, c[1] + h / 2, nx, ny, 0.6, ecart)
-    p.brut(nom, couleur, v, n, t, list(os_), matiere="visage", trait=0, uv=uv)
+    p.brut(nom, couleur, v, n, t, list(os_), flou, matiere="visage", trait=0, uv=uv)      # (flou, os_ : les mêmes que la peau dessous, sinon le visage s'y enfonce quand elle se penche)
 
 
 # ------------------------------------------------------------------------------------------------ Ocre
@@ -878,7 +878,7 @@ def tache():
     p.piece("encre", "6a55c4", f, ["corps", "haut", "pointe"], 0.018, 2400, 0.09, matiere="encre")
     for (c, s) in (("G", 1), ("D", -1)):
         p.piece("pied", "4a3a9e", garder(oeuf((s * 0.185, 0.055, 0.075), (0.125, 0.075, 0.155)), lambda q: 0.004 - q[:, 1]), ["pied" + c], 0.016, 360, 0.05, matiere="encre")
-    frimousse(p, "visage", "6a55c4", b, (0, 0.46), 0.68, 0.46, ["haut", "corps"], 26, 22)
+    frimousse(p, "visage", "6a55c4", f, (0, 0.46), 0.68, 0.46, ["corps", "haut", "pointe"], 34, 26, 0.007, 0.09)
     p.ecrire()
 
 
@@ -909,7 +909,7 @@ def roi():
     tr = [garder(gonfler(b, 0.012), lambda q, a=a: np.maximum(np.abs((q[:, 2] + 0.17) * np.cos(a) + q[:, 0] * np.sin(a)) - 0.026, 0.42 - q[:, 1])) for a in (0.62, -0.50)]
     p.piece("traits", "e2492f", unir(*tr), ["corps"], 0.013, 900, 0.09, zone=z, trait=0)
     p.piece("truffe", "2a1c5a", oeuf((0.012, 0.600, 0.395), (0.050, 0.034, 0.030)), ["haut"], 0.010, 160, 0.05, zone=z, trait=0)
-    frimousse(p, "visage", "6a55c4", b, (0, 0.63), 0.62, 0.42, ["haut", "corps"], 26, 22)
+    frimousse(p, "visage", "6a55c4", f, (0, 0.63), 0.62, 0.42, H + ["pointe"], 34, 26, 0.007, 0.09)
     p.ecrire()
 
 
