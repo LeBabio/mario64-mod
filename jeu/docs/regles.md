@@ -30,7 +30,7 @@ On peut en dépenser environ 225 : 71 chez Mimosa, 154 dans les six chantiers.
 | Couleur | Comment on l'apprend | Ce qu'elle fait |
 |---|---|---|
 | **Jaune** | primaire : la Lanterne du clocher | lumière : un trait que les taches violettes ne passent pas, un cercle qui se remplit, une lueur dans le noir (voir `docs/couleurs_combat.md`) |
-| **Bleu** | primaire : la Vallée du Miroir | glisse : on court presque moitié plus vite |
+| **Bleu** | primaire : la Vallée du Miroir ; Marine, sous le lac de papier, le garde | glisse : on court presque moitié plus vite |
 | **Rouge** | primaire : la Mine | chaleur : brûle le papier, allume les braséros ; dans l'air chaud, Plume porte Ocre |
 | **Vert** | jaune + bleu : dans les Collines, deux sources qui coulent dans le même bassin | pousse : un tapis de feuilles qui fait rebondir ; un lierre sur une treille ; les bourgeons s'ouvrent |
 | **Orange** | rouge + jaune : à la Fête, une roue peinte par quartiers, qu'on lance très vite | une étincelle lancée, au sol ou en l'air : elle allume de loin |

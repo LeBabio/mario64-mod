@@ -47,7 +47,7 @@ Les **éclats** sont les morceaux plus petits : chacun repeint pour de bon un co
 
 ## Les chapitres
 0. **La veille** — en pleine couleur. Ocre rassemble trois pots pour le dernier tableau. On rencontre tout le monde.
-1. **La Nuit Blanche** — le bourg en croquis, la Lanterne, le jaune. La Galerie, la Vallée du Miroir, le bleu.
+1. **La Nuit Blanche** — le bourg en croquis, la Lanterne, le jaune. La Galerie, la Vallée du Miroir ; Marine, la mer oubliée sous le lac, rend le bleu.
 2. **Le Grand Pays** — la porte du nord du bourg s'ouvre sur la table de travail de Garance. Le vert dans les Collines (avec le Verger Volant), le rouge dans la Mine de
    Cristal, dans l'ordre qu'on veut. Sienne, la cartographe, y dessine tout ce qu'elle voit, et parfois ce qu'elle imagine.
 3. **La fête** — les deux couleurs trouvées, le Blanc revient sur la moitié du bourg. Puis la Fête Foraine.

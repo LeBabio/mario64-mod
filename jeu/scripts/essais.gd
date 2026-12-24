@@ -1071,14 +1071,14 @@ func g_menus2() -> void:
 	var m: Menus = monde.ui.menus
 	await lieu("jardin", "gris"); sans_ennemis(); await images(10)
 	Jeu.vite = false
-	verifie("au début, le carnet n'a que ses premières pages", m.pages_ouvertes() == [0, 1, 3], m.pages_ouvertes())
-	Jeu.partie["pages"] = [0, 1, 3]; Jeu.partie["croquis"] = [0]
+	verifie("au début, le carnet n'a que ses premières pages", m.pages_ouvertes() == [1, 3], m.pages_ouvertes())      # (celle des éclats attend le premier)
+	Jeu.partie["pages"] = [1, 3]; Jeu.partie["croquis"] = [0]
 	var dit := []
 	var ecoute := func(s, _d): dit.append(s)
 	Jeu.message.connect(ecoute)
 	await images(140)
 	Jeu.message.disconnect(ecoute)
-	verifie("une page de plus s'annonce", dit.any(func(x): return "carnet" in x) and m.pages_ouvertes() == [0, 1, 2, 3], dit)
+	verifie("une page de plus s'annonce", dit.any(func(x): return "carnet" in x) and m.pages_ouvertes() == [1, 2, 3], dit)
 	Jeu.vite = true
 	for q in ["gris", "bleu", "tout", "tout+e"]:
 		await lieu("bourg", q); sans_ennemis(); await images(6)
@@ -3096,7 +3096,7 @@ func demo(partie: String) -> void:
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
 		"jaune1": await demo_jaune1()
-		"n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "lan1", "lan2", "lan3", "lan4", "lan5", "lan6", "val1", "val2", "val3", "mar1", "mar2", "mar3", "mar4": await call("demo_" + partie)
+		"n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "lan1", "lan2", "lan3", "lan4", "lan5", "lan6", "val1", "val2", "val3", "mar1", "mar2", "mar3", "mar4", "ora1", "gal1": await call("demo_" + partie)
 		"c1", "c2", "c3", "c4", "c5", "c6", "l1", "l2", "l3", "l4", "l5": await call("demo_" + partie)
 		"vert": await demo_vert()
 		"rouge": await demo_rouge()
@@ -8942,3 +8942,22 @@ func g_orange() -> void:                                       # les taches oran
 	x = Objets.Tache.new(monde, "orange"); x.position = Vector3(14, 0.4, 13); monde.lieu.add_child(x); h.placer(Vector3(30.5, 2.6, 21.0), 0.0); h.invincible = 5.0
 	var g := [false]; x.guerie.connect(func(): g[0] = true)
 	await images(120); verifie("l'eau du lac l'éteint", g[0] and not is_instance_valid(x))
+
+func demo_ora1() -> void:                                      # une tache orange : elle éclate, elle souffle, et le bleu l'éteint
+	await _gris("vallee", ["galerie", "lecon", "lecon_vue", "vallee_vue", "ombre_du_lac", "marine_vue", "marine_amie", "chapitre1", "vu_orange", "tache_guerie"]); Jeu.partie["pigments"] = ["jaune", "bleu"]
+	for i in 3: Jeu.noter("miroirs", "vallee", i)
+	monde.charger("vallee"); await images(20); sans_ennemis()
+	var c := _bas(Vector3(0, 0, 50)); h.couleur = "bleu"; h.remplir_pots()
+	_place(c + Vector3(0, 0.3, 3.0), PI, PI, -0.22); monde.cam.distance = 7.0; await images(20)
+	var x := Objets.Tache.new(monde, "orange"); x.position = c + Vector3(0.5, 0.2, -6.5); monde.lieu.add_child(x); await images(20); x.mode = "vu"; x.t = 0.0
+	await attend(func(): return x.mode == "meche", 200)
+	for i in 34: va(Vector3(0.2, 0, 1)); await images(1)
+	va(Vector3.ZERO); await attend(func(): return x.mode == "essoufflee", 90); await images(18)
+	Input.action_press("peindre")
+	for i in 90:
+		if not is_instance_valid(x) or x.mode == "touchee": break
+		vers(x.global_position); await images(1)
+	Input.action_release("peindre"); va(Vector3.ZERO); await images(110)
+func demo_gal1() -> void:                                      # la Galerie tout au crayon, et le jaune qui entre avec Ocre
+	await _gris("galerie", ["lecon", "lecon_vue", "galerie"]); Jeu.partie["pigments"] = ["jaune"]
+	monde.charger("galerie", "bourg"); await images(6); await fin_scene(); await images(260)

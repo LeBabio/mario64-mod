@@ -7,7 +7,7 @@ le bourg change et l'histoire avance.
 
 | Chapitre | L'histoire | Grands lieux | Petits lieux | Ce qu'on gagne |
 |---|---|---|---|---|
-| **1. La Nuit Blanche** (jouable) | Le Blanc déborde, Garance disparaît | Jardin de l'Atelier (8), Bourg-Palette (9), Vallée du Miroir (7) | Le Reflet (7), au fond du lac ; le Puits (7), au fond du puits du bourg | **jaune** : le trait qui arrête les taches, le cercle, la lueur, saut en longueur ; **bleu** : glisser, nager ; puis le coup de pinceau, appris par Fusain |
+| **1. La Nuit Blanche** (jouable) | Le Blanc déborde, Garance disparaît | Jardin de l'Atelier (8), Bourg-Palette (9), Vallée du Miroir (7) | Le Reflet (7), au fond du lac ; le Puits (7), au fond du puits du bourg. *Gardiens : la grosse tache du clocher, puis Marine* | **jaune** : le trait qui arrête les taches, le cercle, la lueur, saut en longueur ; **bleu** : glisser, nager ; puis le coup de pinceau, appris par Fusain |
 | **2. Le vert** (jouable) | Le Roi des taches a avalé le vert ; il devient un ami | Les Collines (7), avec le grand chêne, le labyrinthe de haies et le verger volant | | **vert** : rebondir, faire pousser |
 | **3. Le rouge** (jouable) | Le bourg prépare une fête, mais le Blanc revient et en efface la moitié | Mine de Cristal (7), Fête Foraine (7) | | **rouge** : brûler le papier, s'envoler en ballon |
 | **4. Le violet** (jouable) | On passe derrière la toile ; Garance n'a pas été enlevée, elle se cache | Coulisses (8), Le Rêve (6) | | **violet** : se coucher dans son ombre, marcher sur les ombres, lire les mots cachés |

@@ -12,9 +12,11 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 ## Ce qu'on peut jouer
 1. **La veille** : le Jardin de l'Atelier en couleurs, Garance, et trois pots à rapporter (les premiers gestes).
 2. **La Nuit Blanche**, puis l'arrivée à **Bourg-Palette**, devenu un croquis. Ses habitants sont figés.
-3. **Le clocher** : une montée de corniche en engrenage jusqu'à la Lanterne. C'est le pigment **jaune**.
-4. **La Galerie** : le gardien réveillé ouvre la porte ; un tableau est ouvert, trois sont voilés.
-5. **La Vallée du Miroir** : trois miroirs à réveiller, puis le pigment **bleu** ; l'eau redevient de l'eau, et Fusain, au retour, apprend à Ocre le coup de pinceau.
+3. **La Lanterne démontée** : il lui manque un verre (chez Ambre), de l'huile (dans la cave de Mimosa) et une mèche (sur le toit du théâtre). Puis le clocher, de corniche en engrenage : tout en haut,
+   une énorme tache dort sur la Lanterne, et seule la grosse cloche peut la réveiller. C'est le pigment **jaune**, et la première leçon : le trait, puis le cercle.
+4. **La Galerie**, tout au crayon : le gardien réveillé ouvre la porte ; un tableau est ouvert, trois sont voilés. Chaque couleur trouvée n'y peint que ses propres choses.
+5. **La Vallée du Miroir** : trois petites aventures pour réveiller trois miroirs (un chemin de lanternes, trois taches à libérer, un rayon à guider). La lumière traverse alors le lac de papier, et quelqu'un attend
+   dessous : **Marine**, qui serre le **bleu** contre elle. Trois ronds de lumière, et le papier devient de l'eau ; Fusain, au retour, apprend à Ocre le coup de pinceau.
 
 6. **Les Collines** (tableau ouvert avec 8 éclats) : le Roi des taches a avalé le **vert**. Grand chêne, labyrinthe, verger volant.
 7. **La Mine de Cristal** (14 éclats) : trois soufflets pour rallumer la forge. C'est le **rouge**.

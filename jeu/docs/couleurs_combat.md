@@ -85,4 +85,19 @@ Grand Buvard, inchangé.
 
 ## Premier lot (validé)
 Jardin, bourg, clocher seulement. 1. Les règles de l'audit (vie, bocaux, sauts, bancs). 2. Tout gris sauf Ocre, menus et Plume compris. 3. Le jaune : trait, cercle, peinture fraîche et sèche, lumière dans le noir, taches violettes. 4. Pas de coup de pinceau au
-début. 5. Les trois défauts. Puis une version à essayer, avant le bleu et le reste. Les anciennes parties repartent de zéro. Le manuel ne bouge pas.
+début. 5. Les trois défauts. Puis une version à essayer, avant le bleu et le reste. Les anciennes parties repartent de zéro. Le manuel ne bouge pas. **Fait.**
+
+## Deuxième lot : le premier acte jusqu'au bleu. **Fait.**
+La Lanterne démontée et ses trois pièces, la grosse tache réveillée par la cloche, la Galerie au crayon, les trois aventures de la Vallée, **Marine** la gardienne du bleu, et les premières **taches orange** (sur la rive du lac, une fois le bleu trouvé).
+
+### Marine (`scripts/objets_marine.gd`, essai `marine`)
+- **Avant les trois miroirs**, une ombre timide sous le papier, qui s'écarte. Au troisième miroir, les rayons entrent dans le lac : on la voit, et ce qu'elle serre.
+- **Le combat** : on marche sur le papier, elle nage dessous et nous suit. Une bosse se gonfle, elle crève la feuille, coincée jusqu'au ventre pendant 8 à 10 secondes : on ferme un rond jaune autour d'elle. Sous la feuille, la lumière ne passe pas.
+- **Rond 1** : elle ne fait rien. **Rond 2** : elle feint une fois ailleurs, et elle tape sur la feuille : un pli court sur le papier, on saute par-dessus. **Rond 3** : deux feintes, trois coups, et chaque coup fait s'envoler
+  la peinture : il faut fermer le rond entre deux plis. Cinq gouttes jaunes jaillissent chaque fois qu'elle sort : on ne manque jamais de peinture.
+- Quitter le lac arrête le combat ; les ronds gagnés restent. La difficulté change sa vitesse et le temps qu'elle reste coincée.
+- **Après** : le papier devient de l'eau sous nos pieds, on nage pour la première fois. Elle vit dans le lac, et on peut lui parler.
+
+### La tache orange (`Objets.Tache`, encre `orange`, essai `orange`)
+Tout près de nous, elle s'arrête, gonfle et grésille moins d'une seconde, puis éclate en étincelles (2,5 m ; les autres taches en voient des étoiles). Ensuite elle souffle trois secondes, toute petite : du bleu sous elle, et c'est fini.
+Elle n'ose pas non plus franchir un trait bleu frais, et l'eau l'éteint. Dans un générateur : `ob("tache", x, z, 0.2, encre="orange", si="pigment:bleu")`.
