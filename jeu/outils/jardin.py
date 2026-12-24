@@ -280,7 +280,7 @@ def jardin(peindre):
         pose("banc", banc(), x, z, a, 0.0)
     for i, (x, z, l) in enumerate(((2.6, 10.0, 1.0), (-2.6, 10.0, 1.0), (1.9, -27.2, 1.0), (8.0, -27.6, 0.9), (-10.2, -24.6, 1.0), (3.2, -11.5, 1.0), (-3.6, -11.5, 1.0))):
         pose("massif", massif(c=("e8566c", "f2b63c", "9a70d0", "e88ab0")[i % 4], graine=i, l=l), x, z, 0, None, 1.6)
-    for (x, z) in ((9.2, -28.6), (0.4, -30.2)):
+    for (x, z) in ((10.4, -27.0), (0.4, -30.2)):
         pose("tonneau", tonneau(), x, z, x * 40)
 
     # les retours, avec le vert puis le rouge : un rocher à treille, une île où l'on n'arrive qu'en planant

@@ -20,7 +20,7 @@ from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, tou
 D, R = 80.0, 60.0
 ROUE, CHAPI, TRAIN, MANEGE = (-38.0, -2.0), (0.0, -38.0), (37.0, -6.0), (0.0, 2.0)
 RUES = [(lisser_pts(p), w) for (p, w) in (([(0, 52), (0, 36), (0, 14)], 2.6), ([(0, -9), (0, -18), (0, -26)], 2.4), ([(-11, 2), (-20, 1), (-28, -2)], 2.0), ([(11, 0), (19, 4), (24, 6)], 2.0),
-                                         ([(-3, 30), (-14, 32), (-24, 30)], 1.7), ([(3, 32), (18, 34), (32, 36), (43, 40)], 1.7))]
+                                         ([(-3, 30), (-14, 32), (-24, 30)], 1.7), ([(3, 32), (18, 34), (32, 36), (45, 35.6)], 1.7))]
 BORD = lambda a: R + 2.2 * np.sin(3 * a + 1) + 1.3 * np.sin(5 * a + 0.4)
 
 
@@ -200,14 +200,14 @@ def fete(sol):
     ob("etoile_tombee", 0.0, 2.6, y=10.9, id="fete")
     W.chemins["anneaux"] = [[5.5, 0.1, 37.0]] + [list(p) for p in A] + [[0.0, 10.4, 2.6]]
     # les trois lampions du feu d'artifice
-    for k, (x, z) in enumerate(((-10.5, 22), (10.5, 22), (0, -19.5))):
+    for k, (x, z) in enumerate(((-10.5, 22), (10.5, 22), (4.7, -19.0))):
         ob("brasero", x, z, id=k, haut=7.0, r=1.7)
         W.sans.append((x, z, 2))
     ob("eclat", 0, 24, 1.5, id=6, nom="Le feu d'artifice", condition="chapitre3")
     ob("eclat", 0, 30, 1.5, id=1, nom="Les perles", condition="perles")
     ob("ballon", -7.5, 49.5, vers="bourg", retour=1)
     ob("pantin", 5.0, 33.0, qui="carmin", angle=200)
-    for (ax, az, bx, bz) in ((-4.6, 43, -13, 34), (5, 45, 13, 34), (-13, 12, -13, -10), (13, 12, 13, -10), (-6, -13, -15, -24), (6, -13, 14, -24)):
+    for (ax, az, bx, bz) in ((-4.6, 43, -13, 34.6), (5, 45, 13, 36.6), (-13, 12, -13, -10), (13, 12, 13, -10), (-6, -13, -15, -24), (6, -13, 14, -24)):
         ob("guirlande", ax, az, vers=[bx - ax, H(bx, bz) - H(ax, az), bz - az], h=4.8)
         W.sans += [(ax, az, 0.5), (bx, bz, 0.5)]
     W.sans += [(5, 33, 1)]
@@ -215,7 +215,7 @@ def fete(sol):
         pose("bourg", "etal", x, z, a, None, 2.4, c1=("e2564a", "4f86c8", "f2b63c")[k % 3], graine=k)
     for k, (x, z) in enumerate(((-4.0, 46), (4.0, 46), (-13, 40), (15, 27), (-20, -16), (20, -20), (-30, 12), (13, -33), (-14, -30))):
         pose("bourg", "massif", x, z, 0, None, 1.5, c=("e8566c", "f2b63c", "9a70d0", "5a90e0")[k % 4], graine=k % 4, l=1.0)
-    for (x, z, a) in ((-12.6, -3, 80), (12.4, -4, 280), (-4, 16.5, 170), (4, 16.5, 190), (-22, -8, 60)):
+    for (x, z, a) in ((-12.6, -3, 80), (12.4, -4, 280), (-4, 16.5, 170), (4, 16.5, 190), (-22, -3.1, 340)):
         pose("bourg", "banc", x, z, a, None, 1.2)
     for (x, z) in ((3.6, 44), (-3.6, 44), (3.6, 20), (-3.6, 20), (-12.5, 5.5), (12.5, 4), (-24, -4.5), (20, 0.4), (4, -24), (-4, -24), (26, 38), (-16, 35)):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
@@ -232,6 +232,8 @@ def fete(sol):
     for k in range(10, len(b) - 10, 14):
         ob("goutte", b[k][0], b[k][2], y=float(b[k][1]) + 1.3)
     W.bois(44, 24, 56, 21, raide=0.5)
+    for (x, z, r) in ((26.2, 13.8, 1.0), (41.6, 35.5, 1.0), (28.1, -36.8, 1.0)):     # (l'arbre des rails, celui du bout du chemin)
+        W.ote(x, z, r)
     poser_phare(W, "rouge", 30, -39, 215)
     tour_phare(W, "rouge", 30, -39, 215)
     ob("pique", -7.5, 46.6, angle=150, panneau=[1.7, -0.6], vent=[[x, H(x, z), z] for (x, z) in ((14, 30), (36, 32), (32, -14), (0, -12), (-28, 14), (-22, 34), (16, 22))])

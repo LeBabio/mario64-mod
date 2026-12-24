@@ -20,8 +20,8 @@ D = 104.0
 CHENE, LABY, ROI, FALAISE, GROTTE, FERME = (4.0, 2.0), (-56.0, 20.0), (0.0, -60.0), (58.0, -26.0), (-50.0, -44.0), (36.0, 54.0)
 R_LABY = 20.5
 RUES = [(lisser_pts(p), w) for (p, w) in (
-    ([(0, 92), (3, 76), (-3, 58), (2, 40), (2, 22), (3, 12)], 2.0), ([(0, 52), (14, 54), (26, 56)], 1.5), ([(-2, 46), (-16, 38), (-30, 26), (-36, 20)], 1.5),
-    ([(-2, 8), (-10, -8), (-6, -26), (0, -42)], 1.8), ([(8, -4), (24, -12), (40, -20), (52, -24)], 1.4), ([(-12, -14), (-28, -28), (-42, -38)], 1.3), ([(3, 14), (14, 8), (30, 2.5), (48, 6), (66, 13), (84, 15), (112, 15)], 1.7))]
+    ([(0, 89), (3, 76), (-3, 58), (2, 40), (2, 22), (3, 12)], 2.0), ([(0, 52), (13, 52), (22, 46.6), (31, 45.6)], 1.5), ([(-2, 46), (-16, 38), (-30, 26), (-36, 20)], 1.5),
+    ([(-2, 8), (-10, -8), (-6, -26), (-1, -42), (0, -55)], 1.8), ([(8, -4), (24, -12), (40, -20), (52, -24)], 1.4), ([(-12, -14), (-28, -28), (-42, -38)], 1.3), ([(3, 14), (14, 8), (30, 2.5), (48, 6), (66, 13), (84, 15), (112, 15)], 1.7))]
 
 # la colline que Garance avait tracée sous le verger : un chemin qui monte en s'enroulant autour d'un piton (scripts/objets_recits.gd)
 BUTTE = dict(x=18.0, z=-22.0, y0=2.04, y1=30.70, depart=60.0, tours=1.2, r0=12.5, pas=2.45)
@@ -217,6 +217,8 @@ def collines(sol):
         g = np.random.default_rng(40 + k)
         for i in range((2, 2, 2, 5)[k]):
             a = 2.2 + 6.283 * i / (2, 2, 2, 5)[k] + math.atan2(1, 1) * k
+            while k < 3 and math.hypot(x + (r - 1.3) * math.cos(a) * 0.9 - bx, z + (r - 1.3) * math.sin(a) * 0.9 - bz) < 2.0:
+                a += 0.3                                     # (pas sur le bourgeon)
             ob("arbre", x + (r - 1.3) * math.cos(a) * 0.9, z + (r - 1.3) * math.sin(a) * 0.9, y=y - 0.1, taille=0.72 + 0.1 * (i % 3))
     ybase = H(x0, z0)
     n = math.hypot(iles[0][0] - x0, iles[0][1] - z0)
@@ -225,7 +227,7 @@ def collines(sol):
     print("premier bourgeon : %.1f -> %.1f, à %.1f m" % (ybase, iles[0][2], n))
     W.chemins["verger"] = [[x0, ybase, z0]] + vol
     W.chemins["iles"] = [[x, y, z] for (x, z, y, r) in iles]
-    for i, (x, z) in enumerate(((3.4, 82), (-3.4, 82), (-4.4, 50), (5.4, 34), (-13, -4), (-2.6, -38), (4.0, -40), (22, -8.6), (46, -18.6))):
+    for i, (x, z) in enumerate(((5.2, 82), (-1.6, 82), (-4.4, 50), (5.4, 34), (-13, -4), (-5.4, -37.4), (2.4, -42), (22, -8.6), (46, -18.6))):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.8))
     W.mets("pays", "arche_pierre", 87.0, 15.0, 90, H(87, 15) - 0.3, 3.4, l=6.4, h=6.4)
@@ -291,6 +293,7 @@ def collines(sol):
     for k in range(4):
         ob("goutte", xl - 0.8, FALAISE[1], y=4.0 + 2.6 * k)
     W.bois(110, 14, 87, 8)
+    W.ote(BUTTE["x"], BUTTE["z"], 13.8)
     b = {k: BUTTE[k] for k in ("y0", "y1", "depart", "tours", "r0", "pas")}
     ob("colline", BUTTE["x"], BUTTE["z"], y=0.0, r_bas=12.2, reperes=[55, 185, 250, 340], **b)
     poser_phare(W, "vert", -36, -64, 40)

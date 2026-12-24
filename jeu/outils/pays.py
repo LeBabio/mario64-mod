@@ -143,6 +143,10 @@ class Pays:
                 self.sans.append((x, z, 0.5))
             fait += 1
 
+    def ote(self, x, z, r):
+        """Ôte les arbres, buissons et rochers semés au hasard autour d'un point (sans déplacer les autres)."""
+        self.O[:] = [o for o in self.O if not (o["genre"] in ("arbre", "decor") and o.get("nom", "") in ("", "buisson", "rocher") and math.hypot(o["pos"][0] - x, o["pos"][2] - z) < r)]
+
     def ecrire(self, infos, herbe=None):
         N = self.N
         infos = dict(fond=-60, angle=180, roche="e2b98c", maillages=[], eaux=[], herbes=[], carte=[-self.D, -self.D, self.D, self.D], chemins=self.chemins) | infos
