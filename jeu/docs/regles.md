@@ -11,14 +11,16 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 ## La vie, les gouttes, les perles
 | | |
 |---|---|
-| **La vie** | cinq pastilles d'ocre, **plus une par couleur connue** (la boutique et des voisins en donnent d'autres). Un choc en retire une, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
+| **La vie** | cinq pastilles d'ocre, **plus une par couleur connue** (la boutique, des voisins et le grand portrait en donnent d'autres). À l'encre : moitié moins (voir « Trois difficultés »). Un choc en retire une, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
 | **La réserve** | les soins en trop font trois petites pastilles. Elles soignent toutes seules, un peu après un choc. |
 | **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. Grise : un peu de soin. Primaire : elle remplit son pot. Mélangée : elle soigne ; avec le couteau, elle remplit aussi ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
 | **Les perles** | l'argent. Il y en a 211 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
 
 Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu). Les générateurs l'appellent : après avoir refait un lieu, les numéros ne changent que si l'on change l'ordre des perles.
 
-En plus de ces 211, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, 15 dans les grosses huîtres (3 chacune, au grand souffle), et 2 par lieu dont tous les coins oubliés sont coloriés (16). Elles vont droit dans la bourse.
+En plus de ces 211, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, 15 dans les grosses huîtres (3 chacune, au grand souffle), 2 par lieu dont tous les coins oubliés sont coloriés (28), et 3 par lieu entièrement recolorié. Les histoires et le portrait en donnent encore. Elles vont droit dans la bourse.
+
+On peut en dépenser environ 260 : 103 chez Mimosa, 154 dans les six chantiers.
 
 ## Peindre
 **On ne peint qu'avec une couleur connue.** Avant le jaune, le pinceau ne peint pas.
@@ -37,9 +39,46 @@ Bouton pinceau tenu (RT, clic droit ou K) : une traînée derrière Ocre (0,6 pa
 change de couleur. Ce qu'on peint reste dans le décor. **Une couleur posée sur une autre se mélange**, si l'on connaît la recette : du bleu sur du jaune fait du vert.
 
 ## Les coins oubliés
-Après le violet, il reste dans huit lieux trois coins (quatre au Grand Pays) qui sont **restés au crayon**. On les colorie avec la couleur juste : la bonne teinte vient toute seule, il n'y a rien à
-deviner. Aux trois quarts, le reste suit, des fleurs poussent, et on lit ce que Garance avait écrit là. Le carnet les compte (page Perles). Un lieu sans coin oublié donne 2 perles ; les 25 du monde
+Après le violet, il reste dans quatorze lieux de un à quatre coins qui sont **restés au crayon** (34 en tout). On les colorie avec la couleur juste : la bonne teinte vient toute seule, il n'y a rien à
+deviner. Aux trois quarts, le reste suit, des fleurs poussent, et on lit ce que Garance avait écrit là. Le carnet les compte (page Perles). Un lieu sans coin oublié donne 2 perles ; les 34 du monde
 rendent le pinceau de Garance. Places et phrases : `scripts/oublis.gd`.
+
+## Recolorier un lieu
+La sixième couleur arrive au chapitre 4 sur 6. Pour qu'il reste toujours quelque chose à rendre au monde, **un nouveau lieu arrive délavé**, et de plus en plus : ses couleurs sont là, mais éteintes
+(`Jeu.pale`, `Jeu.part_couleurs`).
+- **Ce qui le recolore** : ses éclats (chacun son coin), et ses coins oubliés. Le carnet et la carte donnent un pourcentage par lieu.
+- **À 100 %** : un arc-en-ciel y reste pour toujours, et 3 perles. Au cinquième lieu fini, la blouse arc-en-ciel.
+- **Ce n'est jamais obligatoire** : aucune porte ne demande un lieu fini. Et on ne passe pas le pinceau partout : c'est en jouant qu'on repeint.
+- Pas à Sépia ni dans le dernier tableau, où le blanc et l'esquisse racontent autre chose.
+
+## Le grand portrait
+Devant la Galerie, un tableau de tout le bourg, que Garance a laissé au crayon (`scripts/grand_portrait.gd`). Il se repeint au fil des éclats, et à chaque fois Safran raconte comment elle a peint celui-ci, celle-là.
+**5** Mimosa et le rhume (3 perles) · **12** Les deux bleus (un point de vie) · **22** Un seul pot de rouge (des pots plus grands) · **34** Les mains d'Olive (6 perles) · **46** Miel ne tient pas en place (5 perles) ·
+**60** L'œil de Lilas (des pots plus grands) · **75** L'homme au plumeau (10 perles) · **90** Ce qui n'était pas fini (un point de vie) · **110** La place du milieu.
+C'est ce qui donne un sens aux éclats une fois le dernier tableau de la Galerie ouvert (24).
+
+## Les chantiers du bourg
+Six panneaux, chacun avec le croquis d'un habitant (`scripts/chantiers.gd`). On paie en perles, une fois la couleur connue, et ça se construit pour de bon.
+
+| Chantier | De qui | Couleur | Perles | À quoi ça sert |
+|---|---|---|---|---|
+| La grande balançoire | Miel | jaune | 12 | prendre de l'élan, sauter au-dessus du lac ; un record à battre |
+| La fontaine aux trois robinets | Azur | bleu | 18 | elle remplit les pots |
+| Le banc d'Olive | Olive | vert | 22 | s'asseoir, et choisir le jour, le soir ou la nuit |
+| Le petit manège | Carmin et Vermeil | rouge | 28 | attraper le pompon |
+| La maison de l'apprenti | Safran | orange | 40 | la maison d'Ocre : pinceaux, chapeaux, croquis au mur, un lit, un visiteur |
+| Le kiosque à musique | Prune | violet | 34 | choisir l'air du bourg |
+
+## Trois difficultés
+On la choisit en commençant, et on en change quand on veut (Réglages). Elle est propre à chaque partie.
+
+| | La vie | Les ennemis | Le temps des épreuves |
+|---|---|---|---|
+| **Au crayon** | tomber ne fait pas mal, Ocre se soigne tout seul | 18 % plus lents | moitié plus long |
+| **À la peinture** | la règle normale | | |
+| **À l'encre** | moitié moins (3 au début, 10 à la fin) | 16 % plus vifs | 15 % plus court |
+
+À partir des Coulisses, les gros chocs comptent double. La brioche de Mimosa relève Ocre une fois.
 
 ## Le couteau à palette, dans les anciens lieux
 Des **grosses gouttes sèches** (16) tiennent deux couleurs mal mélangées, avec quelque chose pris dedans. Sans le couteau, « toc ». Avec, elles se fendent en deux : la moitié rouge brûle, la bleue
@@ -68,8 +107,10 @@ Chacun a son modèle, son trait au sol et parfois une zone plus large (`scripts/
 Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et on plonge.
 
 ## Les gestes, les outils
-- Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), le triple saut (bleu), planer (rouge). Au début, Ocre ne saute ni loin ni haut.
-- Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché). le **couteau à palette** (la petite, à la fin du Rêve). À venir : l'éponge, le pochoir, le compas.
+- **Au début**, Ocre a un seul saut, le saut arrière, le saut mural, le plongeon et l'attaque au sol.
+- Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), le **double saut** et la nage (bleu), rebondir et grimper (vert), planer (rouge), l'étincelle (orange), les ombres (violet).
+- Le **triple saut** est offert par Fusain, après la course sur les toits.
+- Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché), le **couteau à palette** (la petite, à la fin du Rêve). À venir : l'éponge, le pochoir, le compas.
 
 ## Fusain, le rival
 - **La course** (bourg, porte du nord ouverte) : suivre ses planches avant qu'elles s'effacent.
@@ -79,7 +120,7 @@ Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et o
   sur sa trace de charbon, on glisse plus vite. Trop loin, on reprend au tronçon. Au bout, un éclat.
 
 ## Les ennemis
-Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
+Un ennemi se comprend sans explication, et il est mignon avant d'être méchant. **Chaque sorte a son histoire, et un des siens qu'on peut aider** : `recits.md`.
 - La **tache** (un brouillon vexé) court vers Ocre. Un coup de pinceau, un saut dessus ou une attaque au sol, et elle éclate en couleur.
 - La **gomme** marche sur le sol (rien ne tombe plus du ciel) et efface la peinture sous ses pieds. Quand elle voit Ocre, elle prend son
   élan, un rond rose montre où elle va tomber, et elle fait un plat. Debout, elle est en caoutchouc : on rebondit dessus. À plat ventre et

@@ -2803,7 +2803,10 @@ func demo(partie: String) -> void:
 			monde.charger("bourg"); _place(Vector3(-1.5, 0.3, 17), PI, 0.3); await images(20)
 			va(PAS); await images(50); va(Vector3.ZERO); await images(60)
 			monde.charger("galerie"); _place(Vector3(-4.6, 0.3, -2.7), deg_to_rad(240), deg_to_rad(60), -0.05); await images(50)
-			va(Vector3(-1, 0, 0)); await images(50); await tape("saut", 20); va(Vector3.ZERO)
+			for i in 200:
+				vers(Vector3(-9.3, 0, -5.4)); await images(1)
+				if monde.occupe: break
+			va(Vector3.ZERO)
 			while monde.nom != "vallee" or monde.occupe: await images(1)
 			await images(20); va(PAS); await images(110); va(Vector3.ZERO)
 			for x in monde.lieu.get_children():

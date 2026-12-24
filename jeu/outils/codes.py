@@ -174,7 +174,8 @@ SONS = [
 ECRANS = [("titre0", "l'écran titre, au début"), ("titre1", "l'écran titre, avec deux couleurs"), ("pause", "la pause"), ("hud_gris", "l'écran de jeu, sans couleur"), ("hud_bleu", "l'écran de jeu, avec le jaune et le bleu"), ("hud_tout", "l'écran de jeu, avec tout"),
           ("dialogue", "un dialogue"), ("cadeau", "un cadeau reçu"), ("yeux_loupe", "la vue par ses yeux, avec la loupe"), ("carnet0", "le carnet : les éclats"), ("carnet1", "le carnet : les croquis"), ("carnet2", "le carnet : les gestes"),
           ("carnet3", "le carnet : les promesses"), ("carte1", "le carnet : la carte"), ("carnet_perles", "le carnet : les perles"), ("affaires", "le carnet : les affaires"), ("boutique", "la boutique : utile"), ("boutique1", "la boutique : les pinceaux"), ("boutique2", "la boutique : les tenues"),
-          ("reglages", "les réglages"), ("commandes", "les commandes"), ("atelier0", "l'atelier (F2) : les lieux"), ("atelier1", "l'atelier (F2) : l'histoire"), ("atelier2", "l'atelier (F2) : donner"), ("atelier3", "l'atelier (F2) : pouvoirs"), ("atelier4", "l'atelier (F2) : aller voir")]
+          ("reglages", "les réglages"), ("commandes", "les commandes"), ("atelier0", "l'atelier (F2) : les lieux"), ("atelier1", "l'atelier (F2) : l'histoire"), ("atelier2", "l'atelier (F2) : donner"), ("atelier3", "l'atelier (F2) : pouvoirs"), ("atelier4", "l'atelier (F2) : aller voir"),
+          ("carnet_histoires", "le carnet : les histoires"), ("ch_panneau", "le panneau d'un chantier")]
 
 
 def image_texture(f):
@@ -189,7 +190,7 @@ def numeros(cat, lettre):
 def sortes():
     """genre d'objet -> code J-... : dans l'ordre des lettres, puis des genres ci-dessus."""
     r, k = {}, 0
-    for g in ["goutte", "lumiere", "arbre", "decor"] + [g for d in (GENRES, NOUVEAUX) for l in d.values() for g in l.split()]:
+    for g in ["goutte", "lumiere", "arbre", "decor"] + [g for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS) for l in d.values() for g in l.split()]:
         k += 1
         r[g] = "J-%d" % k
     return r

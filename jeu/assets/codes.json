@@ -1187,6 +1187,78 @@
 "courant_eau":[
 "J-131",
 "courant d'eau"
+],
+"pate":[
+"J-132",
+"Pâté"
+],
+"mie":[
+"J-133",
+"Mie"
+],
+"copeau":[
+"J-134",
+"Copeau"
+],
+"pique":[
+"J-135",
+"Pique"
+],
+"huitplis":[
+"J-136",
+"Huit-Plis"
+],
+"doute":[
+"J-137",
+"le petit doute"
+],
+"ombre_lilas":[
+"J-138",
+"l'ombre de Lilas"
+],
+"cachette":[
+"J-139",
+"la cachette de Fusain"
+],
+"indigo_lac":[
+"J-140",
+"Indigo et son bateau"
+],
+"colline":[
+"J-141",
+"la colline de Pistache"
+],
+"ciel_fete":[
+"J-142",
+"le ciel de la Fête"
+],
+"visite":[
+"J-143",
+"un visiteur"
+],
+"chantier":[
+"J-144",
+"panneau de chantier"
+],
+"ouvrage":[
+"J-145",
+"chantier du bourg"
+],
+"rangement":[
+"J-146",
+"rangement d'Ocre"
+],
+"mur_croquis":[
+"J-147",
+"le mur des croquis"
+],
+"lit_ocre":[
+"J-148",
+"le lit d'Ocre"
+],
+"miroir_ocre":[
+"J-149",
+"le miroir d'Ocre"
 ]
 },
 "sons":{

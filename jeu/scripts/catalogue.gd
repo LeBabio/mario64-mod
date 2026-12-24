@@ -92,7 +92,8 @@ func _donnees() -> void:                               # ce que le jeu sait et q
 	var huitres := {}
 	for n in Oublis.HUITRES: huitres[n] = [[Oublis.HUITRES[n].x, Oublis.HUITRES[n].y, Oublis.HUITRES[n].z]]
 	FileAccess.open(dossier + "/donnees.json", FileAccess.WRITE).store_string(JSON.stringify({"fiches": Habitants.FICHES, "quetes": Habitants.QUETES, "lettres": Habitants.LETTRES, "noms": Histoire.NOMS, "coins": coins, "seches": seches, "huitres": huitres,
-		"pinceaux": Pinceaux.TOUS, "dons": ObjetsK.DONS, "croquis": ObjetsB.CROQUIS, "gestes": Menus.GESTES, "commandes": Menus.COMMANDES, "moments": Menus.MOMENTS, "etal": monde.ui.ETAL, "rayons": monde.ui.RAYONS, "titres": Menus.LIEUX, "total": Histoire.TOTAL}, " "))
+		"pinceaux": Pinceaux.TOUS, "dons": ObjetsK.DONS, "croquis": ObjetsB.CROQUIS, "gestes": Menus.GESTES, "commandes": Menus.COMMANDES, "moments": Menus.MOMENTS, "etal": monde.ui.ETAL, "rayons": monde.ui.RAYONS, "titres": Menus.LIEUX, "total": Histoire.TOTAL,
+		"recits": Recits.TOUS, "portrait": GrandPortrait.ETAPES, "chantiers": Chantiers.TOUS, "niveaux": Jeu.NIVEAUX}, " "))
 
 func fait(args: Array) -> void:
 	dossier = args[0]

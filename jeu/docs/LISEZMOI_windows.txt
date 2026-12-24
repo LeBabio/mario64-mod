@@ -49,6 +49,24 @@ LES GESTES : ils sont tous dans le carnet, avec leurs touches, a mesure que tu l
 CE QUE LES ECLATS FONT
 - Chaque eclat remet quelque chose en marche dans son lieu : un pont se leve, un courant d'air souffle, un monte-sacs repart...
 
+LE DOUBLE SAUT n'est pas la au debut : il arrive avec le bleu. Le triple saut, c'est Fusain qui le montre.
+
+LA DIFFICULTE : trois niveaux (au crayon, a la peinture, a l'encre). On choisit en commencant, et on change quand on veut : Reglages.
+
+UN MONDE A RECOLORIER
+- Un nouveau lieu arrive delave. Ses eclats et ses coins oublies lui rendent ses couleurs : le carnet donne un pourcentage.
+- A 100 %, un arc-en-ciel y reste. Ce n'est jamais obligatoire.
+- Devant la Galerie, le grand portrait se repeint avec tes eclats. Parle a Safran quand il a change.
+
+LES CHANTIERS DU BOURG (nouveau)
+- Six panneaux avec un croquis : une balancoire, des robinets, un banc, un manege, une maison pour Ocre, un kiosque.
+- On paie en perles, et ca se construit. Chaque chantier attend sa couleur.
+- Pour les voir : F2, Donner, des perles ; puis F2, Lieux, "Bourg-Palette".
+
+LES HISTOIRES (nouveau)
+- Chaque habitant et chaque ennemi a la sienne. Le carnet (F1), page "Histoires", les ecrit au fur et a mesure.
+- Certaines taches, gommes, punaises n'attaquent pas : parle-leur.
+
 LE GRAND PAYS
 - Quand le bleu est revenu, rentre au bourg : la porte du nord s'ouvre, entre la Galerie et le theatre.
 - On va a pied aux Collines (a l'ouest, le vert) et a la Mine (a l'est, le rouge), dans l'ordre que tu veux.

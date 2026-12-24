@@ -7,7 +7,7 @@ le bourg change et l'histoire avance.
 
 | Chapitre | L'histoire | Grands lieux | Petits lieux | Ce qu'on gagne |
 |---|---|---|---|---|
-| **1. La Nuit Blanche** (jouable) | Le Blanc déborde, Garance disparaît | Jardin de l'Atelier (8), Bourg-Palette (9), Vallée du Miroir (7) | Le Reflet (7), au fond du lac ; le Puits (7), au fond du puits du bourg | **jaune** : éblouir ; **bleu** : glisser, nager |
+| **1. La Nuit Blanche** (jouable) | Le Blanc déborde, Garance disparaît | Jardin de l'Atelier (8), Bourg-Palette (9), Vallée du Miroir (7) | Le Reflet (7), au fond du lac ; le Puits (7), au fond du puits du bourg | **jaune** : éblouir, saut en longueur ; **bleu** : glisser, nager, double saut ; puis le triple saut, offert par Fusain |
 | **2. Le vert** (jouable) | Le Roi des taches a avalé le vert ; il devient un ami | Les Collines (7), avec le grand chêne, le labyrinthe de haies et le verger volant | | **vert** : rebondir, faire pousser |
 | **3. Le rouge** (jouable) | Le bourg prépare une fête, mais le Blanc revient et en efface la moitié | Mine de Cristal (7), Fête Foraine (7) | | **rouge** : brûler le papier, s'envoler en ballon |
 | **4. Le violet** (jouable) | On passe derrière la toile ; Garance n'a pas été enlevée, elle se cache | Coulisses (8), Le Rêve (6) | | **violet** : se coucher dans son ombre, marcher sur les ombres, lire les mots cachés |
@@ -18,9 +18,11 @@ le bourg change et l'histoire avance.
 
 ## Ce qui fait durer
 - Une centaine d'éclats (110 aujourd'hui, entre parenthèses dans le tableau).
-- Des **tableaux voilés**, raccourcis vers les lieux trouvés à pied, ou qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet, puis vers 36 et 48.
+- Des **tableaux voilés**, raccourcis vers les lieux trouvés à pied, ou qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet. Ensuite, les éclats repeignent le **grand portrait** (*fait*), et chaque étape raconte un peu de Garance.
 - Des **retours** : chaque couleur ouvre des passages dans les anciens lieux (treilles et bourgeons pour le vert, braséros et murs de papier pour le rouge, ombres et barreaux pour le violet).
 - Le bourg vivant : des habitants réveillés à chaque couleur, avec leurs petites demandes ; des maisons à repeindre.
+- **Un monde à recolorier** : chaque lieu arrive délavé et retrouve ses couleurs quand on y joue (*fait*, `regles.md`).
+- **Trois difficultés** (*fait*).
 - Après la fin : Garance est rentrée à l'Atelier, le tableau fini est à la Galerie, et on continue (*fait*). Idées en réserve : la Maquette (tous les éclats) et un second personnage jouable.
 
 ## Décidé
@@ -34,9 +36,9 @@ Sur papier : `docs/grand_plan.pdf` (source : `docs/plan/grand.html`). Il complè
   *Fait :* la porte du nord, le Grand Pays (8 éclats, six points de vue, la carte de Sienne, les taille-crayons), les passages à pied vers les Collines et la Mine, l'ordre libre.
 - **Trouver, mélanger, séparer, éclairer** (règles dans `regles.md`). Au début les gouttes sont grises et le pinceau ne peint pas. Les trois primaires se trouvent ; vert, orange et
   violet se fabriquent une première fois à la main (*fait*). Le couteau sépare les gouttes mélangées (*fait*). La lumière et ses trois verres, à la fin du jeu (*fait*, `lumiere.gd`).
-- **Les perles sont l'argent** : uniques, invisibles tant que leur couleur manque (*fait*). Idée en réserve : réparer le bourg, chaque réparation payée en peinture.
+- **Les perles sont l'argent** : uniques, invisibles tant que leur couleur manque (*fait*). Elles réparent aussi le bourg : six chantiers (*fait*, `chantiers.gd`).
 - **Un éclat sert** : une chose du lieu se remet en marche, des gouttes de couleur y repoussent, les ennemis n'y reviennent plus, un passage s'ouvre.
 - **Des outils** donnés par des personnages (loupe, éponge, pochoir, compas, couteau) et **dix petits tableaux cachés**, qui demandent une compétence et en donnent une.
-- **Des gens qui ont une histoire**, en trois visites chacun. Le rival : **Fusain**, qui dessine tout en noir et trouve la couleur brouillonne. Première rencontre : une course sur les toits du bourg, quand la porte du nord s'ouvre
+- **Des gens qui ont une histoire** : habitants, ennemis et grandes figures (*fait*, `recits.md`). Le rival : **Fusain**, qui dessine tout en noir et trouve la couleur brouillonne. Première rencontre : une course sur les toits du bourg, quand la porte du nord s'ouvre
   (*fait*, `course.gd`). Deuxième : un duel de pinceaux au-dessus du gouffre de la Mine, une fois le rouge trouvé (*fait*, `duel.gd`). Troisième : une poursuite
   d'ombres dans les Coulisses, jusqu'à la loge de Garance, et un choix : des joues roses, des joues orange, ou « tu es fini comme ça » (*fait*, `poursuite.gd`). Après, on le retrouve au bourg.

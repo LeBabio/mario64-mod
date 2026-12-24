@@ -14,7 +14,7 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 2. **La Nuit Blanche**, puis l'arrivée à **Bourg-Palette**, devenu un croquis. Ses habitants sont figés.
 3. **Le clocher** : une montée de corniche en engrenage jusqu'à la Lanterne. C'est le pigment **jaune**.
 4. **La Galerie** : le gardien réveillé ouvre la porte ; un tableau est ouvert, trois sont voilés.
-5. **La Vallée du Miroir** : trois miroirs à réveiller, puis le pigment **bleu** ; l'eau redevient de l'eau.
+5. **La Vallée du Miroir** : trois miroirs à réveiller, puis le pigment **bleu** ; l'eau redevient de l'eau, et Ocre gagne le double saut.
 
 6. **Les Collines** (tableau ouvert avec 8 éclats) : le Roi des taches a avalé le **vert**. Grand chêne, labyrinthe, verger volant.
 7. **La Mine de Cristal** (14 éclats) : trois soufflets pour rallumer la forge. C'est le **rouge**.
@@ -40,6 +40,14 @@ passe de l'autre côté et on ressort aussi haut qu'on est tombé. Récompense :
 **Le Puits**, tableau caché au fond du vieux puits du bourg : la toile est déchirée, et Miel échange l'autre moitié contre un ballon de Vermeil. Un fût rond de quarante mètres, des salles autour, et des conques :
 on souffle, et toute l'eau monte ou descend jusqu'à elles. Au milieu, Outremer, un poisson trop grand pour se retourner. Récompense : le grand souffle, qui ouvre les grosses huîtres de cinq autres lacs. Conception : `docs/puits.md`.
 
+**Le bourg qui se répare** : six chantiers dessinés par ses habitants, à payer en perles (balançoire, fontaine à robinets, banc d'où l'on choisit l'heure, manège, maison d'Ocre, kiosque à musique).
+
+**Des histoires, pas des listes** : chaque habitant, chaque sorte d'ennemi et chaque grande figure a la sienne, écrite au fur et à mesure dans le carnet (36 pages). Le fil de chacun : `docs/recits.md`.
+
+**Un monde à recolorier** : chaque lieu arrive délavé, et retrouve ses couleurs avec ses éclats et ses coins oubliés. **Trois difficultés**, qu'on change quand on veut : au crayon, à la peinture, à l'encre.
+
+Ce que je pense du jeu, sans complaisance : `docs/audit_gameplay.md`.
+
 110 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, 7 au Reflet, 7 au Puits, et 2 dans chacun des trois petits tableaux cachés. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
@@ -55,7 +63,8 @@ couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes :
 | | Manette | Clavier (AZERTY) |
 |---|---|---|
 | Courir / caméra | sticks | ZQSD ou flèches / souris |
-| Sauter (3 fois de suite en courant : triple saut) | A | Espace |
+| Sauter ; encore, en retombant : double saut (avec le bleu) ; trois de suite en courant : triple saut (offert par Fusain) | A | Espace |
+| Voir par les yeux d'Ocre | clic du stick droit | V |
 | Pinceau ; en courant ou en l'air : plongeon | X ou B | clic gauche ou J |
 | Peindre (tenir) ; devant une maison du bourg : la repeindre | RT | clic droit ou K |
 | Changer de couleur | croix gauche/droite ou L3 | C ou Tab |
@@ -65,7 +74,7 @@ couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes :
 | Caméra derrière | RB | R |
 | Pause | Start | Échap |
 
-Accroupi puis saut : saut arrière. En courant, accroupi puis saut : saut en longueur. Demi-tour puis saut : salto de
+Accroupi puis saut : saut arrière. En courant, accroupi puis saut : saut en longueur (avec le jaune). Demi-tour puis saut : salto de
 côté. Contre un mur : saut mural. Juste après une attaque au sol : grand saut.
 
 ## Fabriquer
@@ -89,7 +98,7 @@ godot --headless --path . --export-release Windows construit/LeMondeSansCouleurs
 Les réglages des sauts sont en haut de `scripts/heros.gd`. Sauvegarde : `%appdata%\Godot\app_userdata\Le Monde sans Couleurs\`.
 
 ## Où est quoi
-`scripts/histoire.gd` : dialogues, objectifs, scènes. `scripts/objets.gd` : tout ce qu'on touche. `scripts/corps.gd` : les
+`scripts/histoire.gd` : dialogues, objectifs, scènes. `scripts/recits.gd` et `objets_recits.gd` : les histoires de chacun. `scripts/grand_portrait.gd`, `scripts/chantiers.gd` : ce que les éclats et les perles ouvrent au bourg. `scripts/objets.gd` : tout ce qu'on touche. `scripts/corps.gd` : les
 personnages sculptés et leur visage. `shaders/couleurs.gdshaderinc` : quelle couleur appartient à quel pigment.
 `outils/bati.py` : les formes des maisons (murs bombés, toits, portes, fenêtres). `scripts/trace.gd` : la peinture au sol.
 Un objet de niveau peut porter `si` / `sauf` (une étape de l'histoire ou `pigment:bleu`) : il n'existe qu'à ce moment-là.
