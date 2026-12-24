@@ -3,49 +3,66 @@
 24 décembre. L'audit (`audit_refonte.md`) est **validé en entier**, avec la première proposition pour les choix A à F, sauf ce qui est corrigé ici. **Attendre l'accord du joueur avant de coder.**
 
 ## Ce que le joueur a décidé
-- **Le cercle, c'est surtout le jaune** (la lumière). Les autres couleurs ont chacune leur geste. Pour le bleu : on peint la chose elle-même.
+- **Le cercle, c'est le jaune** (la lumière). Les autres couleurs ont chacune leur effet.
+- **Jaune** : une tache violette ne passe pas le trait ; si elle **touche** du jaune, elle s'arrête, tremble un moment, puis explose de lumière (jamais de tache intouchable parce qu'on a peint sous elle).
+- **Bleu** : ce qui marche dessus **glisse et suit le trait** jusqu'au bout ; dans une grande zone, il file tout droit et il est expulsé. Ocre glisse aussi. Faire flotter une chose peinte en bleu : **seulement dans l'eau** (elle remonte à la surface).
+- **Rouge** : brûle tout le monde, Ocre compris ; les ennemis **reculent d'un bond**, sauf les ennemis de feu.
+- **Orange, violet** : comme proposé. Violet : on peint **l'ombre au pied de la chose**.
+- **Peinture fraîche, peinture sèche** : validé avec enthousiasme. Tout ce qu'on peint reste ; le pouvoir s'affaiblit, puis s'éteint quand ça sèche. Repasser dessus le réveille. Une ombre ne sèche pas.
+- **Taches grises** : validé. Une tache reste grise tant qu'on n'a pas la couleur contraire à la sienne ; ce jour-là, son encre apparaît.
 - **Violet** : transforme en ombre n'importe quel objet, personnage ou ennemi. Du jaune le ramène. Se faire avoir la première fois est voulu.
-- **Un ennemi en ombre fait toujours mal** : c'est un monstre des ombres, qu'on ne peut plus toucher. Du jaune le rend normal, et on peut de nouveau l'attaquer.
+- **Un ennemi en ombre fait toujours mal** : c'est un monstre des ombres, qu'on ne peut plus toucher. Du jaune le rend normal.
 - **Un objet en ombre le reste**, même après avoir quitté le jeu, comme la peinture au sol.
 - **Les taches déjà vues reviennent** dans les lieux suivants, mêlées aux nouvelles.
-- **Rien de coloré au début, sauf Ocre** : ni Plume, ni les tableaux, ni les croquis, ni les menus. Tout se colore au fur et à mesure des couleurs trouvées. « Absolument tout. »
-- **Vérifier les ennemis du début** : ne jamais être bloqué par un ennemi qu'on ne peut pas encore battre.
+- **Rien de coloré au début, sauf Ocre** : ni Plume, ni les tableaux, ni les croquis, ni les menus. « Absolument tout. »
+- **Aucun ennemi ne bloque la progression avant les couleurs.** Un ennemi impossible à battre, à l'écart, pour titiller ceux qui explorent : oui, mais très léger.
+- **Nouveaux ennemis** (plus bas) : gardés en réserve, à faire quand on ira dans leur lieu.
+- **Repeindre une maison** ne rend que les couleurs qu'on a. Avec le jaune seul, pas de rouge. On repasse à chaque nouvelle couleur, ou une fois pour toutes les couleurs trouvées entre-temps.
 - **Pour la toute fin, pas pressé** : une super peinture qui efface facilement toute la peinture qu'on a mise dans le monde.
-- Il veut d'autres idées d'ennemis, avec des façons originales de les battre.
+
+## Trois défauts signalés (causes trouvées le 24 décembre, rien n'est corrigé)
+- **Le pinceau traverse les murs et les objets** : la collision d'Ocre fait 0,34 m de rayon, le pinceau dépasse la main de 0,86 m, et rien ne l'arrête (`_ecarte` ne regarde que le corps d'Ocre). Proposé : le pinceau sent ce qui est devant et se replie ; Ocre un
+  peu plus large contre les murs seulement (pas pour les bords ni les portes).
+- **Des choses à moitié dans le sol** : le plateau du monte-sacs du moulin (BOU-M17) est posé à 2 cm, sur un sol en pente : l'herbe passe au travers. Proposé : un outil qui mesure chaque chose contre le sol et contre ses voisines, dans tous les lieux
+  (surfaces confondues, choses enfoncées, choses qui flottent), et un socle sous le monte-sacs.
+- **Maison repeinte : tout devient vrai d'un coup** : `vive` met toute la maison à ses vraies couleurs (`shaders/bati.gdshaderinc`), toit rouge compris. Et le bois compte comme du jaune (`familles`) : il est orangé dès la première couleur.
 
 ## Ce qui reste coloré aujourd'hui dans le monde gris (vu en images le 24 décembre)
 Plume (crête, bec, queue), la toile du Jardin (JAR-S1), les taches (violettes), les gommes (rose et bleu), les éclats, les noms en rouge dans les bulles, les ombres un peu violettes. Avec le jaune seul, le bois est déjà orange.
 Ennemis avant le jaune : Jardin JAR-N1 à N6, bourg BOU-N1 à N6, clocher CLO-N1 et **CLO-N2, posée sur la montée** (à déplacer ou à contourner).
 
-## Proposition : peinture fraîche, peinture sèche
-Tout ce qu'on peint reste. Mais le **pouvoir** ne dure que tant que la peinture est fraîche (elle brille, une vingtaine de secondes). Sèche, elle n'est plus qu'une couleur ; repasser dessus la réveille. Sinon, après une heure, le bourg
-serait couvert de barrières jaunes et plus aucun ennemi ne servirait. Exception : une ombre ne sèche pas.
+## Une seule règle pour tous les combats (proposée)
+Une tache qui touche sa **couleur contraire, fraîche**, tremble puis explose de lumière. Les autres couleurs la bousculent, sans la battre. **Sa propre couleur ne lui fait rien** (une tache rouge ne craint pas le sol brûlant).
 
-## Proposition : un geste par couleur
-| Couleur | Geste | Sur une chose | Sur un ennemi | Limite |
-|---|---|---|---|---|
-| Jaune, lumière | **entourer** | s'allume, montre ce qui est caché, ramène une ombre | les violettes ne passent pas le trait ; cercle fermé : guéries | il faut le temps de faire le tour |
-| Bleu, eau | **peindre la chose** jusqu'à ce qu'elle soit toute bleue | elle flotte, monte doucement, redescend quand ça sèche ; dessus, c'est un ascenseur ; un coup de pinceau la pousse | il flotte, ventre en l'air : on le pousse où l'on veut | il faut s'approcher ; plus c'est gros, moins ça monte |
-| Rouge, chaleur | **courir** : une traînée brûlante derrière soi | une pierre plate chauffe : air chaud, Plume porte Ocre ; le papier brûle | ce qui poursuit marche dedans | brûle aussi Ocre s'il revient sur ses pas |
-| Vert, plantes | **rester sur place** : ça pousse tant qu'on tient | soulève ce qui est dessus, Ocre compris | on plante sur son chemin : il s'y prend | on ne bouge pas pendant que ça pousse |
-| Orange, étincelle | **lancer**, ou tracer une mèche | allume et fait sauter de loin | le renverse | le bruit attire tous les autres |
-| Violet, ombre | **peindre son ombre**, au pied de la chose | elle devient une ombre : on passe au travers, on marche dessus | un monstre des ombres | vide deux bocaux ; c'est pire pour un ennemi |
-
-## Proposition : les taches
-Une tache reste **grise** tant qu'on n'a pas la couleur qui la guérit ; ce jour-là, son encre apparaît. Grise : on l'évite. Colorée : on peut. Avant, on les reconnaît à leur façon de bouger.
-
-| Tache | Arrive | Ce qu'elle fait | Comment la battre |
+| Couleur | Ce qu'elle fait à tout le monde | À Ocre | Sur une chose |
 |---|---|---|---|
-| Violette | Jardin, bourg | se cache dans l'ombre des maisons, sort quand on passe | cercle jaune ; plusieurs dans un grand cercle |
-| Orange | Vallée | crépite, puis éclate en étincelles quand on est tout près | la laisser éclater, reculer, la peindre en bleu pendant qu'elle se remet ; la faire tomber dans le lac |
-| Rouge | Collines | charge en laissant un trait brûlant ; vivante, elle brûle un mur de papier | planter du vert sur son chemin |
-| Verte | Mine | rebondit ; vivante, on rebondit sur elle | courir en rouge : elle retombe dans la traînée (son ombre montre où) |
-| Bleue | Fête | glisse trop vite pour être rattrapée | l'étincelle, ou une mèche |
-| Jaune | Coulisses | éblouit, efface l'ombre d'Ocre ; vivante, elle éclaire | passer derrière, peindre son ombre en violet |
+| Jaune | éclaire ; les violettes ne passent pas | éclaire dans le noir | cercle : l'allume, montre ce qui est caché, ramène une ombre |
+| Bleu | glisse le long du trait | glisse, saute plus loin au bout | dans l'eau : elle remonte à la surface |
+| Rouge | recule d'un bond | le brûle aussi | le papier brûle ; une pierre plate chauffe, l'air chaud porte |
+| Vert | rebondit | rebondit ; grimpe sur un mur peint | une caisse saute sur place, avec ce qui est dessus |
+| Orange | l'étincelle renverse, de loin ; le bruit attire les autres | | allume et fait sauter |
+| Violet | devient un monstre des ombres | se couche dans son ombre | devient une ombre |
 
-**Deux taches de couleurs contraires qui se rentrent dedans se guérissent** : violette et jaune, orange et bleue, rouge et verte. D'où l'intérêt de faire revenir les anciennes.
+**Le vert, tranché (à confirmer)** : au sol il rebondit, sur un mur il fait grimper (le lierre, déjà dans le jeu). Pas de ralentissement : le jaune arrête déjà. Ce qui fait rebondir : de grosses feuilles qui poussent dans la peinture, comme le tapis de feuilles des Collines.
+Sans double ni triple saut, c'est le vert qui rend la hauteur.
 
-## Proposition : de nouveaux ennemis
+**Suivre le trait bleu, c'est faisable** : le jeu garde la peinture dans une grille (384 cases de côté : 0,3 à 0,4 m au Jardin et au bourg, 0,8 m au Grand Pays, à affiner). L'ennemi regarde devant lui, un peu à gauche, un peu à droite, et tourne vers le bleu ; du bleu
+partout : il va tout droit et sort.
+
+## Les taches
+
+| Tache | Arrive | Ce qu'elle fait | Sa couleur contraire, et comment |
+|---|---|---|---|
+| Violette | Jardin, bourg | se cache dans l'ombre des maisons, s'arrête devant le jaune | jaune : fermer le cercle, ou peindre sous elle |
+| Orange | Vallée | éclate en étincelles quand on est tout près | bleu : l'attirer sur un trait tracé d'avance ; le lac l'éteint aussi |
+| Rouge | Collines | charge tout droit en laissant un trait brûlant | vert : en peindre sur son chemin, elle s'envole |
+| Verte | Mine | rebondit par-dessus les traits | rouge : là où elle retombe (son ombre montre où) |
+| Bleue | Fête | trop rapide pour être rattrapée | orange : l'étincelle, de loin |
+| Jaune | Coulisses | éblouit, efface l'ombre d'Ocre | violet : passer derrière, peindre son ombre |
+
+**Deux taches de couleurs contraires qui se rentrent dedans se battent l'une l'autre.** D'où l'intérêt de faire revenir les anciennes, et d'un trait bleu qui en envoie une dans l'autre.
+
+## De nouveaux ennemis (en réserve, à faire quand on ira dans leur lieu)
 - **Le Faufil** (Coulisses) : une ombre énorme, qu'on ne peut pas toucher. Un cercle jaune ou un projecteur : c'est une minuscule bestiole très timide, qui se sauve.
 - **Le Pot de colle** (Fête) : il adore Ocre et se colle à ses jambes ; on court lentement, on ne saute plus. Le frapper colle le pinceau. On l'amène à quelqu'un d'autre : il s'y colle, content.
 - **L'Agrafeuse** (Livre animé) : cinq agrafes, puis elle est vide. Celles qui se plantent dans un mur font une échelle.
@@ -53,7 +70,7 @@ Une tache reste **grise** tant qu'on n'a pas la couleur qui la guérit ; ce jour
 - **Le Caméléon de carton** (Rêve) : il prend la couleur du sol. On peint le sol sous lui, on le voit changer, puis on lui donne la couleur contraire.
 
 ## Les autres
-Punaise : un coup de pinceau la retourne, ou du vert la soulève ; puis on lui saute dessus. Taille-crayon : l'esquiver, ou du bleu au sol. Gomme : aucune couleur ne l'arrête, elle s'use en mangeant la peinture. Buvard : la mauvaise
+Punaise : un coup de pinceau la retourne, ou du vert la fait sauter ; puis on lui saute dessus. Taille-crayon : l'esquiver, ou du bleu au sol. Gomme : aucune couleur ne l'arrête, elle s'use en mangeant la peinture. Buvard : la mauvaise
 couleur à boire.
 
 ## Le violet sur n'importe quoi
@@ -61,5 +78,9 @@ Faisable : chaque décor est une pièce à part, avec sa collision (44 au Jardin
 ne changent pas. Une goutte jaune repousse près d'une ombre. Une chose haute donne une longue ombre : un pont. État enregistré dans la partie.
 
 ## Les grands combats
-Clocher : les cloches (sans couleur). Lac de la Vallée : trois cercles jaunes. **Roi des taches** : rouge ; du bleu sur du jaune sous lui, et c'est le premier vert du jeu. Mine : le duel. Fête : la roue. Coulisses : la poursuite. Sépia : le
+Clocher : les cloches (sans couleur). Lac de la Vallée : trois cercles jaunes. **Roi des taches** : rouge ; du bleu sur du jaune sous lui, et c'est le premier vert du jeu : il s'envole (à confirmer). Mine : le duel. Fête : la roue. Coulisses : la poursuite. Sépia : le
 Grand Buvard, inchangé.
+
+## Premier lot proposé (attend l'accord)
+Jardin, bourg, clocher seulement. 1. Les règles de l'audit (vie, bocaux, sauts, bancs). 2. Tout gris sauf Ocre, menus et Plume compris. 3. Le jaune : trait, cercle, peinture fraîche et sèche, lumière dans le noir, taches violettes. 4. Pas de coup de pinceau au
+début. 5. Les trois défauts. Puis une version à essayer, avant le bleu et le reste. Les anciennes parties repartent de zéro. Le manuel ne bouge pas.
