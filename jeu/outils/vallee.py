@@ -30,6 +30,10 @@ def rive(x, z):
     return np.hypot(x, z) - (29.0 + 1.1 * np.sin(3 * a + 1) + 0.6 * np.sin(5 * a))
 
 
+# les lampions de la fête du lac : un grand tour du bois (82 mètres ; le jaune reste frais vingt secondes)
+LAMPIONS = [(-9.0, 57.8, 200), (-14.5, 68.0, 150), (-26.5, 66.0, 100), (-42.5, 53.0, 60), (-40.0, 41.0, 20), (-29.0, 44.5, 330), (-18.0, 48.0, 270)]
+
+
 def relief(x, z):
     r, a = np.hypot(x, z), np.arctan2(z, x)
     y = 1.3 + 0.35 * np.sin(x / 8.0 + 0.8) * np.cos(z / 9.0) + 0.12 * np.sin(x / 3.3 + z / 4.1)
@@ -233,11 +237,11 @@ def vallee(sol):
     for k in range(5):
         ob("goutte", *loc(2.2 * math.cos(k * 1.257), 2.2 * math.sin(k * 1.257)), y=yc + 0.9)
     ob("sortie", 0, 84, vers="galerie")
-    ob("miroir", pts[4][0], pts[4][2], y=pts[4][1], id=0)
-    ob("miroir", *BEL, y=yb + 0.95, id=1)
+    ob("miroir", pts[4][0], pts[4][2], y=pts[4][1], id=0, pret="lampions_vallee", refus="Il fait trop noir sous les feuilles : il ne se réveille pas. Et les lampions du bois, en bas ?")
+    ob("miroir", *BEL, y=yb + 0.95, id=1, pret="tain_vallee", refus="On voit au travers ! Ce miroir n'a plus d'argent derrière son verre. Quelqu'un l'a bu...")
     a = math.radians(-20)
     yo = 7.2 + 5.4
-    ob("miroir", OBS[0] + 5.75 * math.sin(a), OBS[1] + 5.75 * math.cos(a), y=yo, id=2)
+    ob("miroir", OBS[0] + 5.75 * math.sin(a), OBS[1] + 5.75 * math.cos(a), y=yo, id=2, pret="rayon_vallee", refus="Il est froid comme la pierre. Il lui faudrait du soleil. Il y en a, derrière l'observatoire...")
     ob("porte", OBS[0], OBS[1] + 7.2, y=7.2, angle=0, nu=True, vers="maison_observatoire", cle="pigment:bleu", texte="Ça ne s'ouvre pas. Il y a une étiquette : « Rien à compter aujourd'hui. Le ciel est tout blanc. Revenez quand il sera bleu. »")      # chez Cobalt (scripts/observatoire.gd)
     ob("pigment", 0, -50.5, 1.5, couleur="bleu", condition="miroirs", sauf="pigment:bleu")
     ob("croquis", 0.0, 0.0, y=1.7, id=9)                                              # au pied du clocher, dedans
@@ -269,7 +273,7 @@ def vallee(sol):
     ob("courant", 0, 0, y=0.0, cle="eclat:vallee:6", v=13.0, pts=[[CAGE[0] - 5.0, yc + 10.5, CAGE[1] - 3.0], [22.0, yc + 12.0, 31.0], [10.0, 8.0, 18.0], [4.0, 3.6, 8.5]], vue=[8.0, 16.0, 46.0, 18.0, 10.0, 28.0], dit="De la volière, le vent emporte jusqu'à l'île du clocher")
     for (x, z, y) in ((0, 27.4, 1.0), (pts[2][0], pts[2][2], pts[2][1] + 1.0), (-4.6, -5.2, 1.6), (0, 0, -33.0), (19.5, 12.0, -4.6), (BEL[0] - 2.0, BEL[1] - 6.4, yb + 0.9), (L[4][0], L[4][2], L[4][1] + 0.9), (0, OBS[1] - 9.4, 8.1)):
         ob("perle", x, z, y=y)
-    for (x, z) in ((9, 60), (-15, 64), (26, 44), (-46, 22), (-15, -48)):
+    for (x, z) in ((9, 60), (-15, 62), (26, 44), (-43, 28), (-15, -48)):
         ob("tache", x, z, 0.2)
     ob("punaise", 14, -52, 0.2)
     for (x, z) in ((0, 58), (9.0, -45.6)):
@@ -287,6 +291,15 @@ def vallee(sol):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.6))
     W.bois(96, 36, 76, 5)
+    # --- les trois petites aventures des miroirs (scripts/objets_vallee.gd) : les lampions du bois, les copieuses du belvédère, le rayon de l'observatoire
+    for i, (x, z, a) in enumerate(LAMPIONS):
+        ob("lampion", x, z, id=i, angle=a)
+    ob("lampions_arbre", *ARBRE, chemin="arbre")
+    for i, (x, z) in enumerate(((-57.0, 16.0), (-49.0, -21.0), (-66.0, -24.0))):
+        ob("copieuse", x, z, 0.2, id=i, sauf="tain_vallee|copieuse_%d" % i)
+    for i, (a, cran, bon) in enumerate(((205, 0, 7), (295, 6, 1), (115, 4, 4), (25, 1, 4))):          # derrière (au soleil), à l'ouest, à l'est (les blocs arrêtent la lumière), devant
+        x, z = OBS[0] + 11.5 * math.sin(math.radians(a)), OBS[1] + 11.5 * math.cos(math.radians(a))
+        ob("pivot", x, z, id=i, cran=cran, bon=bon)
     poser_phare(W, "bleu", -62, 32, 90)
     ob("indigo_lac", -24.9, 24.9, angle=135, si="indigo_part", bateau=[-21.4, 21.4, 135])      # Indigo a amené son bateau (scripts/objets_recits.gd)
     y0 = W.H(0, 76)

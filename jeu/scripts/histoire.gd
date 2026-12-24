@@ -156,7 +156,7 @@ func objectif() -> String:
 	if not Jeu.pigment("jaune"): return ObjetsF.objectif()
 	if Lecon.en_cours(): return Lecon.objectif()
 	if not Jeu.fait("galerie"): return "Parler à Safran, devant la Galerie"
-	if not Jeu.pigment("bleu"): return "Retrouver le bleu dans la Vallée du Miroir (miroirs : %d / 3)" % Jeu.nombre("miroirs", "vallee")
+	if not Jeu.pigment("bleu"): return ObjetsG.objectif()
 	if not deux_couleurs(): return _objectif_pays()
 	if not Jeu.fait("blanc_bourg"): return "Rentrer à Bourg-Palette"
 	if not Jeu.fait("bourg_sauve"): return "Brûler les murs de papier du bourg (%d / 5)" % papiers()
@@ -210,8 +210,7 @@ func conseil() -> void:
 	elif not Jeu.pigment("bleu"):
 		s = "La Vallée du Miroir : c'est un tableau de la Galerie. Le bleu y est, je le sens dans mes plis."
 		if monde.nom == "vallee":
-			s = ["Il faut réveiller trois miroirs. Une attaque au sol sur chacun : saute, puis accroupis-toi en l'air. Il y en a un dans le grand arbre du bois.",
-				"Encore deux miroirs ! Regarde du côté du belvédère, à l'ouest.", "Un dernier miroir ! L'observatoire en a un sur son toit.", "Le pigment est là ! Je le vois briller devant l'observatoire !"][mini(3, Jeu.nombre("miroirs", "vallee"))]
+			s = ObjetsG.conseil(self)
 	elif not deux_couleurs(): s = _conseil_pays()
 	elif not Jeu.fait("chapitre3"): s = _conseil_rouge()
 	else: s = _conseil_violet()
@@ -259,6 +258,7 @@ func _scene_de(n: String) -> String:                     # la scène qui attend 
 	if not Jeu.fait("nuit"): return ""
 	if monde.finale.scene_de(n) != "": return monde.finale.scene_de(n)
 	if n in ["bourg", "grandpays", "collines", "mine", "fete", "coulisses", "reve"] and not Jeu.fait(n): return "arrivee_" + n
+	if n == "vallee" and not Jeu.fait("vallee_vue") and not Jeu.pigment("bleu"): return "arrivee_vallee"
 	if n == "livre" and not Jeu.fait("livre"): return "arrivee_livre"
 	if n == "sepia" and not Jeu.fait("sepia"): return "arrivee_sepia"
 	if n == "reflet" and not Jeu.fait("reflet"): return "arrivee_reflet"
@@ -449,6 +449,21 @@ func _apres_jaune() -> void:
 	Jeu.musique("bourg")
 	await monde.ui.rideau(0.0, 0.7)
 	await dit([["plume", "Tu entends ? Les volets ! Les gens ! Tous ceux qui ont du jaune se réveillent !"], ["plume", "Le gardien de la Galerie doit être debout, lui aussi. Les tableaux de Garance sont chez lui. Allons lui parler !"]])
+
+func arrivee_vallee() -> void:                            # on découvre le lieu avant qu'il demande quoi que ce soit
+	Jeu.faire("vallee_vue")
+	_debut()
+	plan(h.global_position + Vector3(2.4, 1.9, 3.8), h.global_position + Vector3(-0.3, 1.5, 0))
+	await attend(0.9)
+	await dit([["plume", "La Vallée du Miroir... Garance venait dessiner ici tous les étés. Elle disait que c'était le seul endroit où le ciel tenait dans un lac."]])
+	vol(vue(Vector3(24, 17, 66), Vector3(0, 7, 6)), vue(Vector3(27, 8.5, 30), Vector3(0, 5, 0)), 6.5)
+	await attend(2.6)
+	await dit([["plume", "Oh. Le lac. Il est tout plat, tout sec... C'est du papier. On pourrait marcher dessus !"], ["plume", "Le bleu devrait être là. Il a toujours été là. Où est-ce qu'il est passé ?"]])
+	vol(vue(Vector3(-16, 13, -20), Vector3(0, 12, -62)), vue(Vector3(-6, 15, -36), Vector3(0, 13.5, -60)), 4.5)
+	await dit([["plume", "Tu vois ces trois ronds, tout en haut ? Dans le grand arbre, au belvédère, sur le toit de l'observatoire. Les miroirs de la Vallée ! Ils dorment."],
+		["plume", "Réveillés, ils éclairent jusqu'au fond de l'eau. Si le bleu est quelque part, c'est eux qui le trouveront. Commence par où tu veux !"]])
+	_fin()
+	monde.cam.derriere()
 
 func _apres_bleu() -> void:
 	var c := Vector3(0, 0, 0)

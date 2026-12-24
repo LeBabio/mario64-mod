@@ -24,7 +24,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"cadre": return Cadre.new(monde, o)
 		"chevalet": return Chevalet.new(o)
 		"decor": return Decor.new(o)
-		"miroir": return Miroir.new(monde, int(o["id"]))
+		"miroir": return Miroir.new(monde, o)
 		"caisse": return Caisse.new(monde)
 		"arbre": return Decor.new({"nom": ["arbre_a", "arbre_b"][absi(int(o["pos"][0] * 7.0 + o["pos"][2] * 3.0)) % 2], "taille": o["taille"], "solide": 0.34})
 		"toile": return Toile.new(monde, o)
@@ -55,6 +55,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsN.creer(o, monde)
 	if x == null: x = Observatoire.creer(o, monde)
 	if x == null: x = ObjetsF.creer(o, monde)
+	if x == null: x = ObjetsG.creer(o, monde)
 	if x == null and o["genre"] not in Chantiers.GENRES: x = null
 	elif x == null: return Chantiers.creer(o, monde)
 	if x: return x
@@ -1457,16 +1458,30 @@ class Miroir extends Node3D:
 	var rayon := 1.1
 	var glace: ShaderMaterial
 	var disque: Node3D
-	func _init(w, i: int) -> void:
+	var o: Dictionary
+	var _dit := -99.0
+	func _init(w, d: Dictionary) -> void:
 		monde = w
-		id = i
+		o = d
+		id = int(o["id"])
+	func pret() -> bool: return not o.has("pret") or Jeu.fait(o["pret"]) or Jeu.a("miroirs", monde.nom, id)
+	func pret_() -> void:                        # son aventure est finie : il ouvre un œil, il attend le coup
+		if Jeu.a("miroirs", monde.nom, id): return
+		glace.set_shader_parameter("teinte", Color("dfe9f2"))
+		glace.set_shader_parameter("lueur", 0.45)
+		glace.set_shader_parameter("brillant", 1.0)
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.3, Color("eef3fa"), 16, 4.0, 0.08, 0.7, true)
+	func tain(n: int) -> void: if not pret(): glace.set_shader_parameter("teinte", Color("6f7480").lerp(Color("dfe9f2"), n / 3.0))
 	func _ready() -> void:
 		add_to_group("frappable")
+		add_to_group("miroirs")
 		disque = Formes.noeud(self)
 		Formes.pose(disque, Formes.cylindre(1.35, 1.35, 0.09, 28), Formes.matiere(Color("e0a92e")), Vector3(0, 0.03, 0))
 		glace = Formes.matiere(Color("8a8f9c"), 0.0, false)
 		Formes.pose(disque, Formes.cylindre(1.15, 1.15, 0.04, 28), glace, Vector3(0, 0.07, 0))
 		if Jeu.a("miroirs", monde.nom, id): _eveille()
+		elif o.has("pret") and pret(): pret_()
+		elif id == 1: tain(ObjetsG.gueries())
 	func _eveille() -> void:
 		glace.set_shader_parameter("teinte", Color("8fe0f2"))
 		glace.set_shader_parameter("lueur", 0.7)
@@ -1482,6 +1497,10 @@ class Miroir extends Node3D:
 		add_child(r)
 	func frappe(genre: String, _h) -> void:
 		if genre != "pilon" or Jeu.a("miroirs", monde.nom, id): return
+		if not pret():
+			Jeu.son("verre", 0.7, 0.8)
+			Jeu.message.emit(o.get("refus", "Il dort trop bien."), 3.4)
+			return
 		Jeu.noter("miroirs", monde.nom, id)
 		Jeu.son("miroir")
 		_eveille()

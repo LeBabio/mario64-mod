@@ -20,7 +20,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 NIV = os.path.join(ICI, "..", "assets", "niveaux")
 # le rayon de ce qui gêne, au ras du sol (multiplié par la taille)
 RAYONS = {"arbre": 0.55, "decor:buisson": 0.85, "decor:rocher": 1.0, "decor:lanterne": 0.22, "chantier": 0.6, "caisse": 0.6, "brasero": 0.6, "longuevue": 0.5, "vue": 0.5, "craies": 0.5, "semis": 0.7, "conque": 0.5,
-          "pot": 0.4, "projecteur": 0.8, "case": 0.6, "soufflet": 0.8, "bourgeon": 0.6, "geyser": 0.6, "miroir": 0.9, "mecheteinte": 0.3}
+          "pot": 0.4, "projecteur": 0.8, "case": 0.6, "soufflet": 0.8, "bourgeon": 0.6, "geyser": 0.6, "miroir": 0.9, "lampion": 0.4, "pivot": 0.8, "mecheteinte": 0.3}
 SOLS = ("terrain", "sol", "ile", "rochers", "falaise", "colline", "fond", "plage")
 PASSE = ("porte_nord", "arcade", "vantail", "pont", "ponton", "passerelle", "marches", "escalier", "arche", "portail", "guirlande", "rails", "voie", "dalle", "fontaine", "kiosque", "perron", "quai", "grille", "tunnel", "etal", "galerie", "clocher")
 PLACES = {"bourg": [(0, 0, 13.2), (29, 3, 7.0), (0.2, 61.2, 3.9)], "jardin": [(0, 0, 6.2)], "vallee": [(0, -64, 11.0)]}     # (les places pavées, où un banc a le droit d'être)

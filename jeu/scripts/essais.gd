@@ -3096,7 +3096,7 @@ func demo(partie: String) -> void:
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
 		"jaune1": await demo_jaune1()
-		"n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "lan1", "lan2", "lan3", "lan4", "lan5", "lan6": await call("demo_" + partie)
+		"n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "lan1", "lan2", "lan3", "lan4", "lan5", "lan6", "val1", "val2", "val3", "val4", "val5", "val6": await call("demo_" + partie)
 		"c1", "c2", "c3", "c4", "c5", "c6", "l1", "l2", "l3", "l4", "l5": await call("demo_" + partie)
 		"vert": await demo_vert()
 		"rouge": await demo_rouge()
@@ -8308,3 +8308,188 @@ func g_rond() -> void:
 	verifie("la suite : le livre", "livre" in monde.histoire.objectif(), monde.histoire.objectif())
 	monde.charger("galerie", "bourg"); await images(20)
 	verifie("quand on revient, plus rien à peindre", get_tree().get_nodes_in_group("lutrins").size() == 1 and get_tree().get_nodes_in_group("coins").is_empty())
+
+# ---------------------------------------------------------------- la Vallée : les trois aventures des miroirs, avec le jaune seulement
+func _lampions(groupe := "lampions") -> Array:
+	var l := get_tree().get_nodes_in_group(groupe); l.sort_custom(func(a, b): return a.id < b.id); return l
+func _miroir(i: int) -> Objets.Miroir:
+	for x in get_tree().get_nodes_in_group("miroirs"): if x.id == i: return x
+	return null
+func _tour_du_bois(arrets := 0) -> int:                 # un grand tour, le pinceau baissé au pied de chaque lampion ; rend combien brillent à la fin
+	for x in _lampions():
+		var p: Vector3 = x.global_position
+		var d := p - h.global_position; d.y = 0.0
+		var but := p - d.normalized() * 0.9
+		var cale := 0
+		for k in 700:
+			cale = cale + 1 if h.v < 3.0 and k > 25 else maxi(0, cale - 1)
+			vers(but if cale < 6 else h.global_position + d.normalized().rotated(Vector3.UP, 1.2) * 3.0)      # (un poteau, un buisson : il le contourne)
+			if Vector2(p.x - h.global_position.x, p.z - h.global_position.z).length() < 1.7: Input.action_press("peindre")
+			await images(1)
+			if x.allume or monde.histoire.scene: break
+		Input.action_release("peindre")
+		if arrets > 0: va(Vector3.ZERO); await images(arrets)
+		else: print("      lampion %d : %s à %.1f s, jaune %s, vitesse %.1f" % [x.id, x.allume, monde.trace.horloge, Jeu.partie.get("pots", {}).get("jaune", "?"), h.v])
+		if monde.histoire.scene: break
+	va(Vector3.ZERO)
+	return _lampions().filter(func(x): return x.allume).size()
+func g_lampions() -> void:
+	await lieu("vallee", "jaune/galerie,lecon"); sans_ennemis()
+	verifie("la Vallée se présente", monde.histoire._scene_de("vallee") == "arrivee_vallee"); await monde.histoire.arrivee_vallee(); await scene_finie()
+	verifie("sept lampions éteints, et l'objectif", _lampions().size() == 7 and _lampions().all(func(x): return not x.allume) and "miroirs" in monde.histoire.objectif(), monde.histoire.objectif())
+	var m := _miroir(0)
+	m.frappe("pilon", h); await images(3)
+	verifie("le miroir de l'arbre ne se réveille pas dans le noir", not Jeu.a("miroirs", "vallee", 0) and not m.pret())
+	await pose(_lampions()[0].global_position + Vector3(5.5, 0.4, 2.0), 0.0); await images(20)
+	verifie("Plume explique les lampions", Jeu.fait("lampions_vus")); await scene_finie()
+	# trop lent : le premier s'éteint avant le dernier
+	h.remplir_pots()
+	var n := await _tour_du_bois(260)
+	verifie("en traînant, le premier s'éteint avant la fin", n < 7 and not Jeu.fait("lampions_vallee") and Jeu.fait("lampion_seche"), n)
+	await attend(func(): return _lampions().all(func(x): return not x.allume), 1800)
+	verifie("la peinture sèche, tout s'éteint", _lampions().all(func(x): return not x.allume))
+	h.remplir_pots()
+	await pose(_lampions()[0].global_position + Vector3(4.0, 0.4, 0.0), 0.0); await images(10)
+	var t0: float = monde.trace.horloge
+	n = await _tour_du_bois()
+	t0 = monde.trace.horloge - t0
+	await scene_finie()
+	verifie("en courant, les sept brillent ensemble, avec un seul bocal", Jeu.fait("lampions_vallee"), [n, "%.1f s" % t0])
+	verifie("le miroir ouvre l'œil", m.pret() )
+	m.frappe("pilon", h); await images(4)
+	verifie("un bon coup, et il se réveille", Jeu.a("miroirs", "vallee", 0))
+	await images(1500)
+	verifie("les lampions restent allumés pour toujours", _lampions().all(func(x): return x.allume))
+	monde.charger("vallee"); await images(20)
+	verifie("en revenant aussi", _lampions().all(func(x): return x.allume) and _miroir(0).pret())
+func g_copieuses() -> void:
+	await lieu("vallee", "jaune/vallee_vue,lampions_vus")
+	for x in get_tree().get_nodes_in_group("ennemis"): if not x is ObjetsG.Copieuse: x.queue_free()
+	var l := _lampions("copieuses")
+	verifie("trois copieuses autour du belvédère", l.size() == 3 and not _miroir(1).pret(), l.map(func(x): return x.global_position))
+	var x: ObjetsG.Copieuse = l[0]
+	await pose(x.global_position + Vector3(7.0, 0.5, 3.0), 0.0); await images(20)
+	verifie("Plume explique", Jeu.fait("copieuse_vue")); await scene_finie()
+	await images(30)
+	# elle fait tout comme Ocre
+	var p0 := x.global_position; await images(60)
+	verifie("Ocre ne bouge pas : elle non plus", x.global_position.distance_to(p0) < 0.1, x.global_position.distance_to(p0))
+	var n := (h.global_position - x.global_position).normalized(); n.y = 0.0
+	var cote := n.cross(Vector3.UP).normalized(); p0 = x.global_position
+	for i in 40: va(cote); await images(1)
+	va(Vector3.ZERO)
+	verifie("il va de côté : elle l'accompagne", (x.global_position - p0).dot(cote) > 0.6, (x.global_position - p0).dot(cote))
+	await images(30); await tape("saut", 8); await images(8)
+	verifie("il saute : elle saute", x.global_position.y > _bas(x.global_position).y + 0.15, x.global_position.y - _bas(x.global_position).y)
+	await images(80); h.remplir(); h.remplir_pots()
+	for i in 3:                                           # un joueur ordinaire tourne autour, le pinceau baissé
+		x = l[i]
+		if not is_instance_valid(x): continue
+		var essais_ := 0
+		while is_instance_valid(x) and essais_ < 5:
+			essais_ += 1
+			await pose(_bas(x.global_position + Vector3(3.1, 0, 0)) + Vector3.UP * 0.2, 0.0); await images(30)
+			h.remplir_pots(); var plein: float = Jeu.partie["pots"].get("jaune", 0.0) if Jeu.partie.has("pots") else 0.0
+			Input.action_press("peindre")
+			for k in 420:
+				if not is_instance_valid(x) or x.mode == "touchee": break
+				var d := h.global_position - x.global_position; var b := atan2(d.x, d.z)
+				vers(x.global_position + Vector3(sin(b + 0.62), 0, cos(b + 0.62)) * 2.6)
+				await images(1)
+			Input.action_release("peindre"); va(Vector3.ZERO); await images(80); h.remplir()
+			while monde.histoire.scene or monde.occupe: await images(1)
+		verifie("copieuse %d : enfermée dans un rond de jaune" % i, not is_instance_valid(x) and Jeu.fait("copieuse_%d" % i), [essais_])
+	await images(200); await scene_finie()
+	verifie("le miroir a retrouvé son tain", Jeu.fait("tain_vallee") and _miroir(1).pret())
+	_miroir(1).frappe("pilon", h); await images(4)
+	verifie("il se réveille", Jeu.a("miroirs", "vallee", 1))
+	monde.charger("vallee"); await images(20)
+	verifie("les copieuses ne reviennent pas", get_tree().get_nodes_in_group("copieuses").is_empty())
+func g_rayon() -> void:
+	await lieu("vallee", "jaune/vallee_vue,lampions_vus,copieuse_vue"); sans_ennemis()
+	var l := _lampions("pivots")
+	verifie("quatre miroirs sur pied", l.size() == 4)
+	await pose(l[3].global_position + Vector3(1.5, 0.4, 3.0), PI); await images(20)
+	verifie("Plume explique la lunette", Jeu.fait("pivots_vus")); await scene_finie()
+	await images(50)
+	verifie("le soleil tombe sur celui de derrière, et sur lui seul", l[0].recu != Vector3.ZERO and l[1].recu == Vector3.ZERO and l[2].recu == Vector3.ZERO and l[3].recu == Vector3.ZERO)
+	var tourne := func(i: int, fois: int) -> void:
+		var p: Vector3 = l[i].global_position; var v := (p - Vector3(0, p.y, -64)).normalized()
+		await pose(p + v * 1.2 + Vector3.UP * 0.3, atan2(-v.x, -v.z)); await images(10)
+		for k in fois: await tape("parler", 2); await images(12)
+	await tourne.call(0, 1)
+	verifie("un cran : il éclaire celui de l'est", l[2].recu != Vector3.ZERO and l[0].cran == 1, l.map(func(x): return x.cran))
+	await tourne.call(2, 3)
+	verifie("de l'est, les blocs de pierre arrêtent la lumière", l[2].cran == 7 and l[3].recu == Vector3.ZERO, l.map(func(x): return x.cran))
+	await tourne.call(0, 6)
+	verifie("celui de l'ouest s'allume", l[1].recu != Vector3.ZERO and l[2].recu == Vector3.ZERO, l.map(func(x): return x.cran))
+	await tourne.call(1, 3)
+	verifie("de l'ouest, elle passe devant la porte jusqu'à celui de devant", l[3].recu != Vector3.ZERO, l.map(func(x): return x.cran))
+	verifie("le miroir du toit dort encore", not _miroir(2).pret())
+	await tourne.call(3, 3); await images(70)
+	verifie("il vise la lunette : le toit s'éclaire", Jeu.fait("rayon_vallee"), l.map(func(x): return x.cran)); await scene_finie()
+	verifie("le miroir est chaud", _miroir(2).pret())
+	# les blocs de pierre font un escalier jusqu'au toit, d'un saut chacun
+	await pose(Vector3(12.0, 7.6, -57.6), PI); await images(10)
+	var marche := func(a: float, y: float) -> Vector3: return Vector3(8.3 * sin(deg_to_rad(a)), 7.2 + y, -64 + 8.3 * cos(deg_to_rad(a)))
+	verifie("premier bloc", await saute_bord(marche.call(62, 1.6)), h.global_position)
+	verifie("deuxième bloc", await saute_vers(marche.call(86, 3.4)), h.global_position)
+	verifie("le toit", await saute_vers(Vector3(5.7, 12.6, -64.0)), h.global_position)
+	var q := _miroir(2).global_position
+	await cours(Vector3(4.6, 12.6, -60.6), 200, 0.6); await cours(q, 260, 0.35); va(Vector3.ZERO); await images(10)
+	verifie("à pied jusqu'au miroir", h.global_position.distance_to(q) < 1.0, h.global_position)
+	await tape("saut", 10); await images(8); await tape("bas", 3); await images(60)
+	verifie("une attaque au sol, il se réveille", Jeu.a("miroirs", "vallee", 2), Jeu.partie["miroirs"])
+	monde.charger("vallee"); await images(60)
+	l = _lampions("pivots")
+	verifie("en revenant, le rayon passe toujours", l[3].recu != Vector3.ZERO and l[3].cran == 4)
+func demo_val1() -> void:                                      # la Vallée se découvre, les lampions, le grand arbre s'allume
+	await _gris("vallee", ["galerie", "lecon", "lecon_vue"]); Jeu.partie["pigments"] = ["jaune"]; monde.charger("vallee"); await images(20)
+	monde.histoire.arrivee_vallee(); await fin_scene()
+	var l := _lampions(); var p: Vector3 = l[0].global_position
+	_place(p + Vector3(6.0, 0.3, 2.0), -PI / 2, -PI / 2, -0.15); await images(20); await fin_scene()
+	h.remplir_pots(); h.couleur = "jaune"
+	for i in 6:
+		for x in monde.trace.COULEURS.size(): pass
+		await monde_peint(l[i].global_position)
+	_place(l[6].global_position + Vector3(-7.0, 0.3, -3.0), PI / 2, PI / 2, -0.15); await images(10)
+	var x: Node3D = l[6]
+	for k in 200:
+		vers(x.global_position + Vector3(-0.9, 0, 0))
+		if h.global_position.distance_to(x.global_position) < 2.4: Input.action_press("peindre")
+		await images(1)
+		if x.allume: break
+	Input.action_release("peindre"); va(Vector3.ZERO); await fin_scene(); await images(40)
+func monde_peint(p: Vector3) -> void:
+	monde.trace.poser(_bas(p + Vector3(0.6, 0, 0)), "jaune", 0.95); await images(6)
+func demo_val2() -> void:                                      # une copieuse : elle copie, puis le rond
+	await _gris("vallee", ["galerie", "lecon", "lecon_vue", "vallee_vue"]); Jeu.partie["pigments"] = ["jaune"]; monde.charger("vallee"); await images(20)
+	var x: Node3D = _lampions("copieuses")[0]
+	for y in get_tree().get_nodes_in_group("ennemis"): if not y is ObjetsG.Copieuse: y.queue_free()
+	_place(x.global_position + Vector3(8.4, 0.3, 3.0), -PI / 2, -PI / 2 - 0.2, -0.22); await images(20)
+	for i in 90: vers(x.global_position); await images(1)
+	va(Vector3.ZERO); await fin_scene(); h.remplir_pots(); h.couleur = "jaune"
+	var c := (h.global_position - x.global_position).normalized().cross(Vector3.UP)
+	for k in 4:
+		for i in 26: va(c if k % 2 else -c); await images(1)
+	va(Vector3.ZERO); await images(14); await tape("saut", 10); await images(50); await tape("saut", 10); await images(60)
+	for essai in 3:
+		if not is_instance_valid(x): break
+		h.remplir_pots(); h.remplir()
+		Input.action_press("peindre")
+		for k in 420:
+			if not is_instance_valid(x) or x.mode == "touchee": break
+			var d := h.global_position - x.global_position; var b := atan2(d.x, d.z)
+			vers(x.global_position + Vector3(sin(b + 0.62), 0, cos(b + 0.62)) * 2.6); await images(1)
+		Input.action_release("peindre"); va(Vector3.ZERO); await images(90)
+	await images(60)
+func demo_val3() -> void:                                      # le rayon de soleil, de miroir en miroir, jusqu'à la lunette
+	await _gris("vallee", ["galerie", "lecon", "lecon_vue", "vallee_vue"]); Jeu.partie["pigments"] = ["jaune"]; monde.charger("vallee"); await images(20)
+	var l := _lampions("pivots")
+	_place(l[3].global_position + Vector3(2.0, 0.3, 4.4), PI, PI, -0.12); await images(20); await fin_scene()
+	for q in [[0, 1, 0.5], [2, 3, 0.4], [0, 6, 0.5], [1, 3, -0.6], [3, 3, 0.3]]:
+		var p: Vector3 = l[q[0]].global_position; var v := (p - Vector3(0, p.y, -64)).normalized()
+		_place(p + v * 1.35 + Vector3.UP * 0.2, atan2(-v.x, -v.z), atan2(-v.x, -v.z) + q[2], -0.20); await images(40)
+		for k in q[1]: await tape("parler", 2); await images(22)
+		await images(30)
+	await fin_scene(); await images(40)
