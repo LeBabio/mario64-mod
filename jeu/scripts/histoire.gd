@@ -150,7 +150,7 @@ func objectif() -> String:
 	if not Jeu.fait("mission"): return "Aller voir Garance, devant son chevalet"
 	if not Jeu.fait("nuit"): return "Rapporter les trois pots de couleur à Garance (%d / 3)" % pots()
 	if not Jeu.fait("bourg"): return "Sauter dans la toile du bourg"
-	if not Jeu.pigment("jaune"): return "Rallumer la Lanterne, tout en haut du clocher"
+	if not Jeu.pigment("jaune"): return ObjetsF.objectif()
 	if Lecon.en_cours(): return Lecon.objectif()
 	if not Jeu.fait("galerie"): return "Parler à Safran, devant la Galerie"
 	if not Jeu.pigment("bleu"): return "Retrouver le bleu dans la Vallée du Miroir (miroirs : %d / 3)" % Jeu.nombre("miroirs", "vallee")
@@ -200,8 +200,7 @@ func conseil() -> void:
 	elif Nuit.fil(monde) != "" and suite("fil_nuit", 2) == 0: s = Nuit.fil(monde)
 	elif monde.nom == "jardin" and not Jeu.fait("bourg"): s = "Le chevalet ! La toile du bourg est encore bonne. Cours et saute dedans, tête la première !"
 	elif not Jeu.pigment("jaune"):
-		s = "La Lanterne est tout en haut du clocher, au nord-est de la place. On entre par la porte du bas."
-		if monde.nom == "clocher": s = "Monte de corniche en corniche. Quand il n'y en a plus, prends le grand engrenage : il tourne, il t'emmènera de l'autre côté."
+		s = ObjetsF.conseil(self)
 	elif Lecon.en_cours(): s = Lecon.conseil(self) if monde.nom == "bourg" else "Les taches ! Il en reste sur la place du bourg."
 	elif not Jeu.fait("galerie"): s = "Safran, le gardien, est devant la Galerie. C'est la grande maison au dôme bleu, au nord de la place. Va lui parler !"
 	elif not Jeu.pigment("bleu"):

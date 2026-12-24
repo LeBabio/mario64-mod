@@ -28,6 +28,7 @@ var foulard: Array[Corps.Os] = []
 var phase := 0.0
 var rival := false          # c'est Fusain : il regarde Ocre, et ne s'habille pas au marché
 var geste := ""             # une pose demandée par l'histoire : "dort", "salue", "surpris", "triste", "assis"
+var tirage := 0.0           # (geste "tire" : la corde de la cloche, de 1 à 0)
 var _r := {}                # un ressort par os
 var _ecrase := 1.0
 var _bas_y := -0.28
@@ -499,6 +500,11 @@ func anime(h, dt: float) -> void:
 		"dort": tour_x = -1.45; bx = [0.1, 0.1]; bz = [0.5, -0.5]; ax = [-0.2, -0.9]; cx = [-0.1, -0.5]; gx = [0.1, 0.9]; tet = Vector3(0.1, 0.4, 0); tor = Vector3(0.03 * sin(tps * 1.6), 0, 0)
 		"salue": bx[1] = -2.9; bz[1] = -0.25 + sin(tps * 12.0) * 0.35; ax[1] = -0.3; tor.z = 0.06; tet.z = 0.10
 		"surpris": bx = [-0.9, -0.9]; bz = [0.9, -0.9]; ax = [-1.0, -1.0]; tor.x = -0.18; tet.x = -0.1; cx = [0.1, -0.2]
+		"tire":                                              # les deux mains en haut, puis il se laisse tomber de tout son poids
+			var q := sin(PI * clampf(tirage, 0.0, 1.0))
+			mode = ""; vif_bras = 40.0
+			bx = [lerpf(-2.9, -1.3, q), lerpf(-2.9, -1.3, q)]; ax = [lerpf(-0.1, -1.3, q), lerpf(-0.1, -1.3, q)]; bz = [0.14, -0.14]
+			tor.x = lerpf(-0.10, 0.34, q); tet.x = lerpf(-0.35, 0.10, q); cx = [-0.55 * q, -0.45 * q]; gx = [0.95 * q, 0.85 * q]
 		"triste": tet.x = 0.4; tor.x = 0.12; bx = [0.05, 0.05]; ax = [-0.1, -0.1]
 		"tient": bx = [-3.0, -3.0]; ax = [-0.12, -0.12]; bz = [0.10, -0.10]; tet.x = -0.38; tor.x = -0.06
 		"assis": _assis(bx, bz, ax, cx, gx, cz); bas_y = -0.64; tor.x = -0.10

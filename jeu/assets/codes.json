@@ -75,9 +75,9 @@
 15.98
 ],
 "maison_cave":[
--8.45,
--7.2,
-15.4
+-8.2,
+-7.45,
+15.9
 ],
 "maison_pecheur":[
 -8.17,
@@ -1437,6 +1437,30 @@
 "rond":[
 "J-163",
 "un rond à la craie"
+],
+"ardoise":[
+"J-164",
+"l'ardoise d'Ambre"
+],
+"piece_lanterne":[
+"J-165",
+"une pièce de la Lanterne"
+],
+"robinet":[
+"J-166",
+"un robinet de tonneau"
+],
+"dormeuse":[
+"J-167",
+"la grosse tache endormie"
+],
+"corde":[
+"J-168",
+"la corde de la cloche"
+],
+"lanterne_haut":[
+"J-169",
+"la Lanterne"
 ]
 },
 "sons":{
@@ -1658,6 +1682,7 @@
 "chausson":"chausson géant",
 "cheminee":"cheminée",
 "chevalets":"pieds de la grande roue",
+"cloche":"cloche",
 "clocher":"clocher",
 "clocher0":"clocher, morceau 1",
 "clocher1":"clocher, morceau 2",

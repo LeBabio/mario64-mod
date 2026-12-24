@@ -210,7 +210,7 @@ def vallee(sol):
     W.plan.append(("pays", "aiguille", dict(h=13.0, r=2.0, graine=5), 21.5, -9.0, 0, -6.0, {}))
     W.plan.append(("bourg", "ponton", {}, 0, 33.5, 180, 0.0, {}))
     W.sans.append((0, 33, 4))
-    for (x, z, a) in ((5.0, 41.5, 200), (-8.4, -56.2, 24), (8.4, -56.2, 336), (-41.5, 12.0, 100)):
+    for (x, z, a) in ((5.0, 41.5, 200), (-7.9, -56.5, 24), (8.4, -56.2, 336), (-41.5, 12.0, 100)):
         W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
         W.sans.append((x, z, 1.4))
     for i, (x, z) in enumerate(((5.8, 70), (-3.4, 62), (4.8, -48), (-4.8, -48), (9.5, -53), (-9.5, -53))):

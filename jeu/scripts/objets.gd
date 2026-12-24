@@ -54,6 +54,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsE.creer(o, monde)
 	if x == null: x = ObjetsN.creer(o, monde)
 	if x == null: x = Observatoire.creer(o, monde)
+	if x == null: x = ObjetsF.creer(o, monde)
 	if x == null and o["genre"] not in Chantiers.GENRES: x = null
 	elif x == null: return Chantiers.creer(o, monde)
 	if x: return x
@@ -394,6 +395,8 @@ class Tache extends CharacterBody3D:
 	var monde
 	var encre := "violet"
 	var rayon := 0.5
+	var gros := 1.0                    # la grosse du clocher : à la première lumière, elle rapetisse ; à la deuxième, elle est guérie
+	var _forme: CollisionShape3D
 	var corps: Node3D
 	var peau: Corps
 	var etoiles: Node3D
@@ -417,32 +420,35 @@ class Tache extends CharacterBody3D:
 		collision_mask = 1
 		floor_max_angle = deg_to_rad(50)
 		floor_snap_length = 0.3
-		var c := CollisionShape3D.new()
-		var s := SphereShape3D.new()
-		s.radius = 0.42
-		c.shape = s
-		c.position.y = 0.43
-		add_child(c)
+		_forme = CollisionShape3D.new()
+		_forme.shape = SphereShape3D.new()
+		add_child(_forme)
 		depart = global_position
 		cap = randf() * TAU
 		corps = Formes.noeud(self)
 		peau = Corps.new("tache", true)
 		corps.add_child(peau)
-		peau.scale = Vector3.ONE * 0.98
 		etoiles = Objets.etourdi(self, 1.25)
+		taille(gros)
 		teindre()
+	func taille(g: float) -> void:
+		gros = g
+		rayon = 0.5 * g
+		_forme.shape.radius = 0.42 * g; _forme.position.y = 0.42 * g + 0.01
+		peau.scale = Vector3.ONE * 0.98 * g
+		etoiles.position.y = 1.25 * g
 	func teindre(fete := false) -> void:      # son encre ne se voit que le jour où l'on a de quoi la battre
 		var su := Jeu.a_couleur(contraire())
 		peau.regle("vivant", 2.0 if su else -1.0)
 		if fete and su: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, COULEURS[encre], 14, 4.0, 0.09, 0.6, true)
 	func contraire() -> String: return Jeu.CONTRAIRES[encre]
-	func _touchee(p := global_position, r := 0.28) -> bool:           # du frais, de la couleur contraire, sous elle
+	func _touchee(p := global_position, r := 0.28 * gros) -> bool:           # du frais, de la couleur contraire, sous elle
 		for q in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
 			if monde.trace.fraiche(p + q) == contraire(): return true
 		return false
-	func _barre(a: float, d := 0.95) -> bool:      # y a-t-il, de ce côté, un trait qu'elle ne franchit pas ?
+	func _barre(a: float, d := 0.95 * lerpf(1.0, gros, 0.7)) -> bool:      # y a-t-il, de ce côté, un trait qu'elle ne franchit pas ?
 		var av := Vector3(sin(a), 0, cos(a))
-		return monde.trace.fraiche(global_position + av * d) == contraire() or _touchee(global_position + av * 0.35, 0.42)
+		return monde.trace.fraiche(global_position + av * d) == contraire() or _touchee(global_position + av * 0.35 * gros, 0.42 * gros)
 	func _physics_process(dt: float) -> void:
 		var h: Heros = monde.heros
 		var d := h.global_position - global_position
@@ -532,8 +538,8 @@ class Tache extends CharacterBody3D:
 			_part(false)
 			return
 		# la rencontre
-		if plat.length() < 0.95 and d.y < 1.15 and d.y > -1.3 and h.etat not in [Heros.E.FIGE, Heros.E.CORNICHE, Heros.E.OMBRE]:
-			if h.vy < -0.5 and d.y > 0.35 and h.etat == Heros.E.AIR:
+		if plat.length() < 0.95 + 0.5 * (gros - 1.0) and d.y < 1.15 * gros and d.y > -1.3 and h.etat not in [Heros.E.FIGE, Heros.E.CORNICHE, Heros.E.OMBRE]:
+			if h.vy < -0.5 and d.y > 0.35 * gros and h.etat == Heros.E.AIR:
 				h.rebond()
 				sonne()
 			elif mode in ["touchee", "sonnee"]: pass
@@ -553,6 +559,17 @@ class Tache extends CharacterBody3D:
 	func eclate(_gagne := true) -> void: guerit()
 	func guerit() -> void:                       # elle éclate de lumière : la couleur qui lui manquait est entrée
 		if is_queued_for_deletion(): return
+		if gros > 1.2:
+			var h: Heros = monde.heros
+			var w := global_position - h.global_position; w.y = 0.0
+			taille(1.0)
+			if has_meta("lecon"): Jeu.faire("lecon_grosse")
+			mode = "vu"; t = -0.6; vy = 9.0; poussee = (w.normalized() if w.length() > 0.2 else Vector3.BACK) * 9.0
+			peau.regle("lueur", 0.0); peau.regle("clignote", 0.0)
+			Jeu.son("eclat", 0.9, 0.5); Jeu.son("boing", 0.7)
+			Formes.particules(monde.lieu, global_position + Vector3.UP * 0.8, COULEURS[contraire()], 26, 6.0, 0.13, 0.7, true)
+			Jeu.message.emit("Elle a rapetissé ! Encore une fois !", 2.6)
+			return
 		guerie.emit()
 		var c: Color = COULEURS[contraire()]
 		Jeu.son("eclat", 1.35, 0.5)
@@ -1314,7 +1331,7 @@ class Porte extends StaticBody3D:             # vers : elle mène quelque part ;
 			ouverte = _dos >= 0.8
 			if ouverte: monde.ui.invite(self, "entrer à reculons, sans regarder")
 			elif _dos > 0.0: return
-		if not (ouverte and timide): monde.ui.invite(self, ("sortir" if o["vers"] in DEHORS and monde.infos.get("interieur", false) else "entrer") if ouverte else ("frapper à la porte" if o.has("nu") else "regarder"))
+		if not (ouverte and timide): monde.ui.invite(self, ("sortir" if o["vers"] in DEHORS and monde.infos.get("interieur", false) else "entrer") if ouverte else ("lire l'ardoise" if o.has("scene") else "frapper à la porte" if o.has("nu") else "regarder"))
 		if monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
 			if ouverte:
 				if o.has("timide"): Jeu.faire(o["timide"])
@@ -1324,6 +1341,7 @@ class Porte extends StaticBody3D:             # vers : elle mène quelque part ;
 					await monde.histoire.dit([["plume", "Fermé à clé, comme tou... Attends. La clé est sur la porte."], ["plume", "Il y a un petit mot, avec : « Pour Ocre. Entre quand tu veux. »"]])
 				Jeu.son("porte")
 				monde.aller(o["vers"])
+			elif o.get("scene", "") == "ardoise": ObjetsF.ardoise(monde.histoire)
 			else:
 				if o.has("nu"): Jeu.son("chute", 1.7, 0.7)
 				monde.histoire.dit([[o.get("qui", "plume") if Jeu.fait("plume") else "", o.get("texte", "C'est fermé.") if Jeu.pigment("jaune") or not o.has("gris") else o["gris"]]])

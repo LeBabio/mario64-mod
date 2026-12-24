@@ -297,6 +297,24 @@ def theatre():
     return P, S
 
 
+def echafaudage():
+    """Les planches du peintre, derrière le théâtre : trois paliers en escalier, de plus en plus hauts. Du dernier, on passe sur le toit."""
+    N_ = ((-2.6, 1.7), (0.0, 3.3), (2.6, 4.9))
+    pl = unir(*[boite((x, y - 0.08, 0), (1.22, 0.08, 0.76), 0.04) for (x, y) in N_])
+    haut = {-3.9: 1.7, -1.3: 3.3, 1.3: 4.9, 3.9: 4.9}
+    pieds = [boudin((x, -0.5, s * 0.84), (x, h + (0.95 if x > 0 else 0.35), s * 0.84), 0.07) for (x, h) in haut.items() for s in (-1, 1)]
+    pieds += [boudin((x, h - 0.16, -0.95), (x, h - 0.16, 0.95), 0.06) for (x, h) in haut.items()]
+    pieds += [boudin((x - 1.3, 0.15, 0.84), (x + 1.3, y - 0.2, 0.84), 0.05) for (x, y) in N_] + [boudin((x + 1.3, 0.15, -0.84), (x - 1.3, y - 0.2, -0.84), 0.05) for (x, y) in N_]
+    P = [P_("bois", "c79a66", pl, (-4.1, 1.3, -1.0), (4.1, 5.1, 1.0), 0.055, 1300), P_("bois", "8f6238", unir(*pieds), (-4.2, -0.6, -1.1), (4.2, 6.1, 1.1), 0.055, 2600)]
+    # deux pots, une brosse, et la dernière coulure : on repeignait la corniche
+    for (x, z, c) in ((-3.3, -0.35, "a8434f"), (-0.6, 0.42, "f3d3b0")):
+        y = 1.7 if x < -2 else 3.3
+        P += [P_("uni", "8f8f9c", tour([(0, 0.16), (0.30, 0.17)], (x, y, z)), (x - 0.25, y - 0.05, z - 0.25), (x + 0.25, y + 0.4, z + 0.25), 0.04, 160),
+              P_("uni", c, tour([(0.27, 0.145), (0.32, 0.145)], (x, y, z)), (x - 0.25, y + 0.2, z - 0.25), (x + 0.25, y + 0.4, z + 0.25), 0.04, 90)]
+    P.append(P_("bois", "e0b878", boudin((-0.9, 3.36, 0.30), (-1.35, 3.36, 0.52), 0.035), (-1.6, 3.2, 0.1), (-0.7, 3.5, 0.7), 0.03, 90))
+    return P, [maille(pl, (-4.1, 1.3, -1.0), (4.1, 5.1, 1.0), 0.14, 200), maille(unir(*[boudin((x, -0.5, s * 0.84), (x, h - 0.1, s * 0.84), 0.09) for (x, h) in haut.items() for s in (-1, 1)]), (-4.2, -0.6, -1.1), (4.2, 5.2, 1.1), 0.12, 320)]
+
+
 def fontaine():
     bassin = lambda p: np.maximum(tour([(-0.6, 4.1), (0.0, 4.1), (0.5, 4.0), (0.62, 4.12), (0.78, 4.12), (0.86, 4.0)])(p), -tour([(0.1, 3.5), (0.5, 3.55), (1.2, 3.7)])(p))
     pied = fondre(0.12, tour([(-0.2, 1.15), (0.4, 0.95), (0.75, 0.5), (1.7, 0.36), (2.1, 0.5)]), lambda p: np.maximum(tour([(1.95, 0.5), (2.2, 1.5), (2.45, 1.85), (2.55, 1.85)])(p), -tour([(2.32, 1.2), (2.7, 1.7)])(p)),
@@ -585,7 +603,7 @@ def tonnelle():
 
 def fabrique(args):
     nom, k = args
-    f = {"maison": B.maison, "clocher": clocher, "galerie": galerie, "moulin": moulin, "theatre": theatre, "fontaine": fontaine, "etal": etal, "arcade": arcade,
+    f = {"maison": B.maison, "clocher": clocher, "galerie": galerie, "moulin": moulin, "theatre": theatre, "fontaine": fontaine, "etal": etal, "arcade": arcade, "echafaudage": echafaudage,
          "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail, "puits": puits, "portique": portique, "kiosque": kiosque, "tonnelle": tonnelle}[nom]
     return f(**k)
 
@@ -840,7 +858,8 @@ def bourg(peindre):
     yt, ym = socle(*THEATRE, 6.2), socle(*MOULIN, 3.9, 0.0)
     # (l'angle amène la façade vers la place)
     at = math.degrees(math.atan2(-THEATRE[0], -THEATRE[1]))
-    plan += [("clocher", {}, *CLOCHER, 315, yc, {}), ("galerie", {}, *GALERIE, 0, yg, {}), ("theatre", {}, *THEATRE, at, yt, {}), ("moulin", {}, *MOULIN, 0, ym, {}), ("fontaine", {}, 0, 0, 0, 0, {}),
+    sur_theatre = lambda u, v: (THEATRE[0] + u * math.cos(math.radians(at)) + v * math.sin(math.radians(at)), THEATRE[1] - u * math.sin(math.radians(at)) + v * math.cos(math.radians(at)))
+    plan += [("clocher", {}, *CLOCHER, 315, yc, {}), ("galerie", {}, *GALERIE, 0, yg, {}), ("theatre", {}, *THEATRE, at, yt, {}), ("echafaudage", {}, *sur_theatre(3.2, -4.75), at, yt, {}), ("moulin", {}, *MOULIN, 0, ym, {}), ("fontaine", {}, 0, 0, 0, 0, {}),
              ("porte_nord", {}, *PORTE_N, A_NORD, yn, {}), ("arcade", {}, 0.8, 50, 0, None, {}), ("ponton", {}, -19.4, 20.2, 292, 0.0, {})]
     s_, c_ = math.sin(math.radians(A_NORD)), math.cos(math.radians(A_NORD))
     nord = lambda u, v: (PORTE_N[0] + u * c_ + v * s_, PORTE_N[1] - u * s_ + v * c_)              # u : vers la droite, v : vers la ville
@@ -953,7 +972,10 @@ def bourg(peindre):
         ob("enfant", x, z, id=i, sauf="enfant_%d" % i, si="pigment:jaune")
     ob("porte", GALERIE[0], GALERIE[1] + 8.04, y=yg + 0.52, angle=0, vers="galerie", cle="galerie", taille=1.0, texte="La Galerie. C'est fermé à clé, et le gardien ne bouge plus... Il nous faut de la lumière.")
     cx, cz = [math.sin(math.radians(315)) * q for q in (3.5,)][0], math.cos(math.radians(315)) * 3.5
-    ob("porte", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, vers="clocher", taille=0.95)
+    ob("porte", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, vers="clocher", taille=0.95, cle="pigment:jaune|piece_verre&piece_huile&piece_meche", scene="ardoise")
+    ob("ardoise", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, sauf="pigment:jaune|piece_verre&piece_huile&piece_meche")
+    mx, mz = sur_theatre(-2.5, 0.0)
+    ob("piece_lanterne", mx, mz, y=yt + 7.62, angle=round(at, 1), k="meche", sauf="pigment:jaune|piece_meche")      # la mèche sèche sur le faîte du théâtre
     tx, tz = math.sin(math.radians(at)) * 3.34, math.cos(math.radians(at)) * 3.34
     ob("porte", THEATRE[0] + tx, THEATRE[1] + tz, y=yt, angle=round(at, 1), taille=0.95, vers="maison_theatre", cle="pigment:violet", texte="Le théâtre. « Relâche jusqu'au retour des ombres. » Bon.")
     ob("porte", MOULIN[0], MOULIN[1] - 3.46, y=ym, angle=180, nu=True, vers="maison_moulin", cle="pigment:bleu", texte="Une voix, tout au fond : « La roue attend l'eau, la meule attend la roue, et moi j'attends la meule. Revenez avec de l'eau ! »", gris=GRIS)
@@ -980,7 +1002,7 @@ def bourg(peindre):
         ob("decor", *nord(-3.3 if v < 5 else 3.0, v), nom="lanterne", taille=0.95, solide=0.2)
     ob("gomme", -26.0, -38.0, 3)                        # (derrière le théâtre, loin de la place : Fusain y attend)
     ob("gomme", 35.5, 24.0, 3)
-    for (x, z) in ((20.0, 27.5), (-27.0, -9.0), (10.5, -27.5), (-6.6, 40.0)):
+    for (x, z) in ((13.0, 30.5), (-27.0, -9.0), (10.5, -27.5), (-6.6, 40.0)):
         ob("tache", x, z)
     # au fond du vieux puits : un cadre, et une toile à qui il manque la moitié (scripts/objets_puits.gd)
     ob("dechiree", PUITS[0], PUITS[1] - 3.3, y=yp - 9.3, vers="puits", titre="Le Puits", l=2.9, h=2.2, centre=1.75, angle=0)

@@ -372,8 +372,8 @@ def clocher():
     yc = yb5 + 6.0
     cloche = tour([(yc, 1.92), (yc + 0.18, 1.84), (yc + 0.7, 1.45), (yc + 1.9, 1.16), (yc + 2.5, 0.85), (yc + 2.75, 0.24)], c=(0, 0, 0))
     dedans = tour([(yc - 1, 1.72), (yc, 1.69), (yc + 0.7, 1.25), (yc + 1.9, 0.95)])
-    P += [P_("uni", "e0a838", lambda p: np.maximum(cloche(p), -dedans(p)), (-2.2, yc - 0.2, -2.2), (2.2, yc + 3, 2.2), 0.10, 2000),
-          P_("bois", "6b4128", unir(boite((0, yc + 3.1, 0), (R, 0.3, 0.3), 0.1), boite((0, yc + 3.1, 0), (0.3, 0.3, R), 0.1)), (-R, yc + 2.6, -R), (R, yc + 3.6, R), 0.13, 900)]
+    airain = P_("uni", "e0a838", lambda p: np.maximum(cloche(p), -dedans(p)), (-2.2, yc - 0.2, -2.2), (2.2, yc + 3, 2.2), 0.10, 2000)
+    P += [P_("bois", "6b4128", unir(boite((0, yc + 3.1, 0), (R, 0.3, 0.3), 0.1), boite((0, yc + 3.1, 0), (0.3, 0.3, R), 0.1)), (-R, yc + 2.6, -R), (R, yc + 3.6, R), 0.13, 900)]
     P += [k.place((lan[0], yb5, lan[1])) for k in (P_("uni", "e0a838", tour([(-0.05, 0.75), (0.2, 0.7), (0.32, 0.38), (0.75, 0.34), (0.9, 0.7), (1.02, 0.74)]), (-1, -0.2, -1), (1, 1.2, 1), 0.07, 700),)]
     cad = P_("bois", "8a5233", chemin([(-1.5, 0, 0), (-1.45, 2.6, 0), (0, 3.9, 0), (1.45, 2.6, 0), (1.5, 0, 0)], [0.17] * 5), (-1.9, -0.1, -0.4), (1.9, 4.2, 0.4), 0.09, 900)
     P.append(cad.place((lan[0], yb5, lan[1]), ry(910 + 180)))
@@ -407,7 +407,10 @@ def clocher():
         ob("goutte", pol(a, 8.2)[0], y_ + 0.7, pol(a, 8.2)[1])
     ob("croquis", pol(676, 8.7)[0], yb4 + 1.05, pol(676, 8.7)[1], id=8)
     ob("trouvaille", pol(944, 8.7)[0], yb5 + 1.0, pol(944, 8.7)[1], quete="basile", id=2, si="pigment:jaune")
-    ob("pigment", lan[0], yb5 + 1.75, lan[1], couleur="jaune", sauf="pigment:jaune")
+    ob("pigment", lan[0], yb5 + 1.75, lan[1], couleur="jaune", si="lanterne_prete", sauf="pigment:jaune")
+    ob("lanterne_haut", lan[0], yb5 + 1.02, lan[1], angle=10)
+    ob("dormeuse", lan[0], yb5, lan[1], angle=10, sauf="pigment:jaune|tache_reveillee")
+    ob("corde", 0.0, yb5, -6.3, haut=round(yc + 2.6 - yb5, 3))
     ob("flamme", lan[0], yb5 + 1.0, lan[1], si="chapitre5", sauf="lanterne")
     ob("porte", 0.0, 0.0, R - 0.08, angle=180, vers="bourg", taille=1.15)
     ob("tache", -4.2, 0.0, -4.2)
@@ -418,6 +421,7 @@ def clocher():
     p1, p2 = pol(618, 7.9), pol(648, 7.9)
     mob.append(("poids", contrepoids(20.0), (p1[0], yb3 - 0.2, p1[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.0)))
     mob.append(("poids", contrepoids(20.0), (p2[0], yb3 - 0.2, p2[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.5)))      # (un contrepoids : quand l'un monte, l'autre descend)
+    mob.append(("cloche", ([airain.place((0, -(yc + 2.9), 0))], []), (0, yc + 2.9, 0), dict(type="cloche")))      # (elle se balance quand on tire la corde : scripts/objets_lanterne.gd)
     mob.append(("balancier", balancier(8.5), (0, roue2 - 1.0, 2.0), dict(type="pendule", angle=24, duree=3.4)))
     infos = dict(titre="Le clocher de la Lanterne", sieges=sieges, arrivee=[0.0, 0.3, R - 2.4, 180], musique="gris", chemins=dict(trou=chem[:2], pierres=chem[2:7]),
                  paliers=[yb1, roue1, yb2, yb3, yb4, roue2, yb5], lanterne=[round(lan[0], 3), yb5, round(lan[1], 3)], poids=[[round(p1[0], 3), round(p1[1], 3)], [round(p2[0], 3), round(p2[1], 3)]], objets=O, carte=[-11, -11, 11, 11])

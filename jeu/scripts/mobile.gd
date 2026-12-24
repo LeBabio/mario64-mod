@@ -8,6 +8,7 @@ extends AnimatableBody3D
 #   leve     : dort sous le sol (« bas » mètres plus bas) jusqu'à ce que « cle » soit vraie, puis se lève (voir reveils.gd)
 #   cercle   : un godet de roue : il tourne autour de « axe » ([x, y]), à « r » mètres, et reste à plat
 #   arc      : aller et retour autour de son axe, de « angle » degrés, en « duree » secondes, avec une pause aux deux bouts
+#   cloche   : se balance de « a » radians autour de x : c'est la corde qui le lui dit (objets_lanterne.gd)
 #   pendule  : se balance de « angle » degrés, en « duree » secondes
 #   onde     : monte et descend de « amp » mètres, en « duree » secondes (l'écharpe du dragon)
 #   tirette  : rentré de « vers » ; il sort quand on tire la languette « id », pour « duree » secondes
@@ -95,6 +96,7 @@ func bouge(dt: float) -> void:
 			tire = maxf(0.0, tire - dt)
 			_k = move_toward(_k, 1.0 if ouvert() else 0.0, dt / 1.3)
 			rotation.x = deg_to_rad(lerpf(float(m["vers"]), float(m["angle"]), smoothstep(0.0, 1.0, _k)))
+		"cloche": rotation.x = float(m.get("a", 0.0))
 		"pendule":
 			rotation.z = deg_to_rad(float(m["angle"])) * sin(TAU * t / float(m["duree"]))
 

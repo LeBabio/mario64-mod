@@ -77,6 +77,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	if "/" in q:
 		etat(q.get_slice("/", 0))
 		for x in q.get_slice("/", 1).split(","): Jeu.partie["etapes"][x] = 1
+		if "soif" in q: Jeu.partie["etapes"].erase("tampon"); Jeu.partie["etapes"].erase("tampon_vu")
 		return
 	if "+" in q and not q.ends_with("+e"):               # « tout+3 » : avec les trois premiers éclats de chaque lieu
 		etat(q.get_slice("+", 0))
@@ -566,21 +567,22 @@ func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'a
 	verifie("arrivée au bourg", Jeu.fait("bourg") and h.controle and h.etat == Heros.E.SOL, h.global_position)
 	await parle_a("mimosa", Vector3(0, 0.3, 1.9))
 	verifie("Mimosa est figée", monde.trouve("mimosa").fige and not Jeu.fait("mimosa"))
+	for k in ObjetsF.PIECES: Jeu.faire("piece_" + k)
 	await porte_vers("clocher")
 	await porte_vers("bourg")
 	verifie("ressort devant le clocher", h.global_position.distance_to(Vector3(31, h.global_position.y, -33)) < 8.0, h.global_position)
 
 func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Vallée, le bleu
-	await lieu("clocher", "gris"); sans_ennemis()
-	for x in monde.lieu.get_children(): if x is Objets.Pigment: h.placer(x.global_position - Vector3.UP * 0.6, 0.0)
-	await images(10)
-	verifie("le pigment jaune lance sa scène", monde.histoire.scene)
+	await lieu("clocher", "gris/ardoise_lue,piece_verre,piece_huile,piece_meche,dormeuse_vue,tache_reveillee"); sans_ennemis()
+	await pose(_f(ObjetsF.LanterneHaut).global_position + Vector3(0.6, -0.8, 1.8))
+	await tape("parler"); await images(5)
+	verifie("remonter la Lanterne lance la scène", monde.histoire.scene)
 	await scene_finie()
 	verifie("le jaune est revenu", Jeu.partie["pigments"] == ["jaune"] and Jeu._pal[0] == 1.0 and Jeu._pal[1] == 0.0, Jeu._pal)
 	verifie("de retour au pied du clocher", monde.nom == "bourg" and h.visible and h.controle and h.etat == Heros.E.SOL, [monde.nom, h.global_position])
 	verifie("la porte de la Galerie est encore fermée", not Jeu.fait("galerie"))
 	verifie("Plume a montré le cercle, il reste deux taches sur la place", Lecon.en_cours() and Lecon.faites() == 1, monde.histoire.objectif())
-	for x in monde.lecon.get_children(): x.guerit()
+	for x in monde.lecon.get_children(): x.guerit(); x.guerit()
 	await images(20); await scene_finie()
 	verifie("la place est à nous", Jeu.fait("lecon"))
 	await parle_a("mimosa", Vector3(0, 0.3, 1.9))
@@ -686,7 +688,7 @@ func g_clocher() -> void:                      # l'escalier, les roues dentées,
 		vers(Vector3(monde.infos["lanterne"][0], 0, monde.infos["lanterne"][2]), 0.6); await images(1)
 		if monde.histoire.scene: break
 	va(Vector3.ZERO); await images(4)
-	verifie("la Lanterne", monde.histoire.scene or Jeu.pigment("jaune"), h.global_position)
+	verifie("la Lanterne, et la grosse tache qui dort dessus", Jeu.fait("dormeuse_vue"), h.global_position)
 	await scene_finie()
 # le sol sous ce point (en partant du plus haut permis)
 func monde_point(p: Vector3, haut := 99.0) -> Array:
@@ -984,6 +986,7 @@ func _mesure_pic(nom: String, f: Callable, duree := 90) -> void:
 func g_sieges() -> void:                                # s'asseoir partout où l'on peut, puis se relever
 	var penches := []
 	for n in ["jardin", "bourg", "vallee", "fete", "iles", "nuit", "reflet", "sepia/tout", "collines", "grandpays", "mine", "coulisses", "reve", "livre", "puits", "dernier", "dernier_nuit", "dernier_crayon", "bibliotheque", "cuisine", "clocher", "galerie", "maison_ocre", "maison_boulangerie", "maison_enfants", "maison_pecheur", "maison_tailleur", "maison_envers", "maison_observatoire", "maison_cave", "maison_biblio"]:
+		if OS.get_environment("LIEUX") != "" and n not in OS.get_environment("LIEUX").split(","): continue
 		await lieu(n.get_slice("/", 0), "tout/tampon_vu,tampon"); sans_ennemis()
 		var l := get_tree().get_nodes_in_group("sieges").filter(func(x): return x.is_visible_in_tree())
 		var rates := []; h.vie = 1
@@ -3092,7 +3095,7 @@ func demo(partie: String) -> void:
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
 		"jaune1": await demo_jaune1()
-		"n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8": await call("demo_" + partie)
+		"n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "lan1", "lan2", "lan3", "lan4", "lan5", "lan6": await call("demo_" + partie)
 		"c1", "c2", "c3", "c4", "c5", "c6", "l1", "l2", "l3", "l4", "l5": await call("demo_" + partie)
 		"vert": await demo_vert()
 		"rouge": await demo_rouge()
@@ -5275,13 +5278,15 @@ func g_lecon() -> void:
 	verifie("Safran n'ouvre pas encore", not Jeu.fait("galerie"))
 	# un joueur ordinaire : il tourne autour de la tache la plus proche, clic droit tenu
 	var pris := 0; var tours := 0; Jeu.triche["intouchable"] = false
-	for i in 2:
+	for i in 6:                                              # (touché trois fois, on se réveille au banc et elles sont revenues : on recommence)
+		if Lecon.faites() == 3: break
+		await images(130)
 		var x: Objets.Tache = null
 		for y in monde.lecon.get_children(): if not y.is_queued_for_deletion(): x = y; break
 		if x == null: break
 		var a := atan2(h.global_position.x - x.global_position.x, h.global_position.z - x.global_position.z)
 		var v0: int = h.vie
-		for essai in 4:
+		for essai in 8:
 			tours += 1
 			var p0 := x.global_position
 			await cours(p0 + Vector3(sin(a), 0, cos(a)) * 3.0, 400, 1.2)
@@ -5290,18 +5295,19 @@ func g_lecon() -> void:
 				if not is_instance_valid(x) or x.mode == "touchee": break
 				var c := x.global_position
 				var d := h.global_position - c; var b := atan2(d.x, d.z)
-				vers(c + Vector3(sin(b + 0.55), 0, cos(b + 0.55)) * 2.9)
+				vers(c + Vector3(sin(b + 0.55), 0, cos(b + 0.55)) * (2.9 + 0.9 * (x.gros - 1.0)))
 				await images(1)
 			Input.action_release("peindre"); va(Vector3.ZERO)
 			await images(70)
 			if not is_instance_valid(x): break
 			if h.pots()["jaune"] < 2.0 if h.has_method("pots") else false: h.remplir_pots()
 			h.remplir_pots(); a += 1.0
-		if not is_instance_valid(x): pris += 1
+		pris = Lecon.faites() - 1
+		while monde.occupe or monde.histoire.scene: await images(1)
 		h.remplir_pots()
 		print("      tache %d : %s, vie %d -> %d, %d tours" % [i, "prise" if not is_instance_valid(x) else "encore là", v0, h.vie, tours])
 		h.remplir()
-	verifie("en courant autour, le pinceau baissé, on attrape les deux", pris == 2, [pris, tours])
+	verifie("en courant autour, le pinceau baissé, on attrape les deux", Lecon.faites() == 3, [pris, tours])
 	await images(130); await scene_finie()
 	verifie("la leçon est apprise", Jeu.fait("lecon") and not Lecon.en_cours(), Lecon.faites())
 	verifie("Safran attend", monde.histoire.objectif().contains("Safran"), monde.histoire.objectif())
@@ -8087,3 +8093,171 @@ func demo_n8() -> void:                                      # une plume perdue 
 	_place(c + Vector3(0, 0.2, 2.0), PI, 0.7, -0.05); monde.cam.distance = 7.5; await images(60)
 	va(PAS); await images(12); Input.action_press("saut"); await images(22); Input.action_release("saut"); await images(3)
 	await tape("saut", 24); await images(30); va(Vector3.ZERO); await images(90)
+
+# ---------------------------------------------------------------- la Lanterne démontée : l'ardoise, les trois pièces, la cloche
+func _f(c) -> Node3D:
+	for x in monde.lieu.get_children(): if is_instance_of(x, c) and not x.is_queued_for_deletion(): return x
+	return null
+func g_lanterne() -> void:                     # les trois pièces, à pied
+	await lieu("bourg", "gris"); sans_ennemis()
+	for x in monde.lieu.get_children(): if x is Objets.Porte and x.o.get("vers", "") == "clocher": await pose(x.global_position + x.global_basis.z * 1.3 + Vector3.UP * 0.3, x.rotation.y + PI); break
+	verifie("sans les pièces, on ne monte pas : on lit l'ardoise", _f(ObjetsF.Ardoise) != null)
+	await tape("parler"); await images(5)
+	verifie("la scène de l'ardoise", monde.histoire.scene); await scene_finie()
+	verifie("l'ardoise est lue, on est resté dehors", Jeu.fait("ardoise_lue") and monde.nom == "bourg" and h.controle, monde.histoire.objectif())
+	var dits := {}
+	for i in 3: dits[ObjetsF.conseil(monde.histoire)] = 1
+	verifie("Plume conseille les trois pièces, chacune son tour", dits.size() == 3, dits.keys())
+	# la mèche : les planches du peintre, puis le toit
+	var m := _f(ObjetsF.Meche)
+	var pe: Array = monde.infos["batis"].filter(func(x): return x["nom"] == "echafaudage")[0]["pos"]
+	var ech := Transform3D(m.global_basis, Vector3(pe[0], pe[1], pe[2]))
+	var ici := func(x: float, y: float, z := 0.0) -> Vector3: return ech * Vector3(x, y, z)
+	await pose(ici.call(-2.6, 0.4, -2.6), 0.0); await images(20)
+	var pl := []
+	for q in [ici.call(-2.6, 1.7), ici.call(0.0, 3.3), ici.call(2.6, 4.9)]:
+		await saute_vers(q); va(Vector3.ZERO); await images(20)
+		pl.append(h.is_on_floor() and absf(h.global_position.y - q.y) < 0.3)
+	verifie("de planche en planche, derrière le théâtre", pl == [true, true, true], [pl, h.global_position])
+	var toit := m.global_position
+	var bord := h.global_position + (toit - h.global_position) * Vector3(1, 0, 1) * 0.0
+	var long: Vector3 = ech.basis.x.normalized()
+	bord = toit + long * (h.global_position - toit).dot(long)      # droit devant : le faîte, à sa hauteur
+	await saute_vers(h.global_position.lerp(bord, 0.45) + Vector3.UP * 1.4)
+	for i in 400:
+		vers(bord, 1.0); await images(1)
+		if h.etat == Heros.E.CORNICHE: Input.action_press("saut"); await images(2); Input.action_release("saut")
+		if Vector2(bord.x - h.global_position.x, bord.z - h.global_position.z).length() < 0.5: break
+	verifie("on monte jusqu'au faîte", h.global_position.y > toit.y - 0.6, [h.global_position, toit])
+	await cours(toit, 500, 0.9); va(Vector3.ZERO); await images(20); await scene_finie()
+	verifie("la mèche", Jeu.fait("piece_meche") and h.controle, [h.global_position, toit])
+	# le verre, chez Ambre
+	await lieu("maison_lanternes", "gris/ardoise_lue")
+	var ve := _f(ObjetsF.Verre)
+	verifie("une tache, sous le verre", ve != null and ve.petite != null)
+	await pose(Vector3(1.1, 0.2, 2.5), PI); await tape("parler"); await images(5); await scene_finie(); await images(10)
+	verifie("le verre est à nous, et la tache est dehors", Jeu.fait("piece_verre") and get_tree().get_nodes_in_group("taches").size() == 1, get_tree().get_nodes_in_group("taches").size())
+	var v0: int = h.vie; Jeu.triche["intouchable"] = false
+	for i in 200:
+		vers(Vector3(0, 0, 4.4)); await images(1)
+		if h.vie < v0: print("   touché : ", i, " ", h.global_position, " ", monde.occupe, " ", get_tree().get_nodes_in_group("taches").map(func(x): return [x.global_position, x.mode, x.t])); break
+		if h.global_position.z > 3.9: break
+	va(Vector3.ZERO); await images(2); await tape("parler")
+	for i in 80:
+		await images(1)
+		if h.vie < v0: print("   touché à la porte : ", i, " ", h.global_position, " ", monde.occupe, " ", h.etat); break
+		if monde.nom == "bourg" and not monde.occupe: break
+	var v1: int = h.vie; Jeu.triche["intouchable"] = true
+	await images(80); await scene_finie()
+	verifie("en courant, on sort sans se faire toucher", monde.nom == "bourg" and v1 == v0, [monde.nom, v1, v0])
+	# l'huile, dans la cave
+	await lieu("maison_cave", "gris/ardoise_lue")
+	var r := {}
+	for x in monde.lieu.get_children(): if x is ObjetsF.Robinet: r[x.k] = x
+	verifie("trois robinets", r.size() == 3)
+	for k in ["mure", "vinaigre"]:
+		var x: Node3D = r[k]
+		await pose(Vector3(x.global_position.x, 0.2, x.global_position.z) + x.global_basis.z * 1.0, x.rotation.y + PI); await tape("parler"); await images(4)
+		verifie("robinet %s : ce n'est pas ça" % k, monde.histoire.scene or monde.occupe or monde.ui.dialogues > 0); await scene_finie(); await images(5)
+	verifie("on n'a pas encore l'huile", not Jeu.fait("piece_huile"))
+	await pose(Vector3(2.6, 0.2, 1.8), PI / 2); va(Vector3(1, 0, 0)); await images(30); va(Vector3.ZERO); await images(4)
+	var g0 := h.global_position; await images(20)
+	verifie("la flaque glisse", h._glisse_bleu > 0.1, [h._glisse_bleu, g0.distance_to(h.global_position)])
+	await pose(Vector3(3.6, 0.2, -0.9), PI / 2); await images(5)
+	await saute_vers(Vector3(5.15, 1.35, -1.7)); va(Vector3.ZERO); await images(15)
+	verifie("sur le tonneau", h.global_position.y > 1.1, h.global_position)
+	await saute_vers(Vector3(4.4, 2.3, 0.4)); va(Vector3.ZERO); await images(15)
+	verifie("sur l'étagère", h.global_position.y > 2.0, h.global_position)
+	await cours(Vector3(4.9, 2.3, 0.7), 200, 0.3); va(Vector3.ZERO); await images(5); await tape("parler"); await images(5); await scene_finie()
+	verifie("l'huile, tout en haut", Jeu.fait("piece_huile"), h.global_position)
+
+func g_cloche() -> void:                       # la grosse tache, la corde, la Lanterne remontée
+	await lieu("clocher", "gris/ardoise_lue,piece_verre,piece_huile,piece_meche")
+	sans_ennemis()
+	var d := _f(ObjetsF.Dormeuse); var c := _f(ObjetsF.Corde); var l := _f(ObjetsF.LanterneHaut)
+	verifie("la tache dort sur la Lanterne, et la corde pend", d != null and c != null and l != null)
+	await pose(Vector3(1.4, 23.7, -7.2), PI); await images(10)
+	verifie("on la découvre", Jeu.fait("dormeuse_vue")); await scene_finie()
+	verifie("l'objectif change", "Réveiller" in monde.histoire.objectif(), monde.histoire.objectif())
+	verifie("on ne peut pas encore remonter la Lanterne", not Jeu.fait("tache_reveillee"))
+	await saute_vers(d.global_position + Vector3.UP * 2.6); va(Vector3.ZERO)
+	await images(60)
+	verifie("lui sauter dessus : on rebondit, elle dort toujours", d.peau.dort and d.coups == 0, h.global_position)
+	await pose(c.global_position + Vector3(0.7, 0.2, 0.0), -PI / 2); await images(10)
+	# trop tôt : l'élan se perd
+	await tape("parler"); verifie("premier coup", c.elan == 1, c.elan)
+	await images(36); await tape("parler"); await images(3)
+	verifie("tirer trop tôt : l'élan retombe", c.elan == 0, [c.elan, c.a])
+	await images(200)
+	var coups := []
+	for i in 3:
+		await attend(func(): return c.mure() and c.tirage <= 0.0, 600)
+		await tape("parler"); coups.append(c.elan); await images(40)
+		if i == 1: await images(20); verifie("elle ouvre un œil", not d.peau.dort and d.coups == 2, d.coups)
+	verifie("trois coups bien placés", coups == [1, 2, 3], coups)
+	await images(20)
+	verifie("la cloche se balance pour de bon", absf(c.ample) > 0.5 and c.cloche() != null and absf(c.cloche().rotation.x - c.a) < 0.2, [c.ample, c.a])
+	await scene_finie()
+	verifie("elle s'est sauvée", Jeu.fait("tache_reveillee") and _f(ObjetsF.Dormeuse) == null and h.controle)
+	verifie("il reste une goutte de jaune", l.goutte.visible and "Remonter la Lanterne" in monde.histoire.objectif(), monde.histoire.objectif())
+	await pose(l.global_position + Vector3(0.7, -0.8, 1.8)); await tape("parler"); await images(5)
+	verifie("on remonte la Lanterne", monde.histoire.scene); await scene_finie(6000)
+	verifie("le jaune est revenu", Jeu.pigment("jaune") and monde.nom == "bourg" and Jeu.fait("lecon_vue") and h.controle, [Jeu.partie["pigments"], monde.nom])
+	verifie("la grosse tache est de la partie", monde.lecon.ici(Lecon.GROSSE) != null and monde.lecon.ici(Lecon.GROSSE).gros > 1.5)
+	var x: Objets.Tache = monde.lecon.ici(Lecon.GROSSE)
+	x.guerit(); await images(5)
+	verifie("une fois : elle rapetisse", is_instance_valid(x) and x.gros == 1.0 and not Jeu.fait("lecon_%d" % Lecon.GROSSE))
+	await images(50); x.guerit(); await images(5)
+	verifie("deux fois : elle est guérie", Jeu.fait("lecon_%d" % Lecon.GROSSE))
+	await lieu("clocher", "jaune")
+	l = _f(ObjetsF.LanterneHaut)
+	verifie("la Lanterne reste allumée là-haut", l != null and l.flamme.visible and l.parts["verre"].visible and _f(ObjetsF.Dormeuse) == null)
+
+# les films du lot 2 : la Lanterne démontée
+func _lent() -> void: Jeu.vite = false; Jeu.passe_dialogues = false
+func _gris(l: String, faits: Array) -> void:
+	etat("gris")
+	for x in faits: Jeu.faire(x)
+	monde.charger(l); await pret_a_filmer(); _lent()
+func demo_lan1() -> void:                                      # l'ardoise
+	await _gris("bourg", [])
+	for x in monde.lieu.get_children(): if x is Objets.Porte and x.o.get("vers", "") == "clocher": _place(x.global_position + x.global_basis.z * 5.0 + Vector3.UP * 0.2, x.rotation.y + PI, 0.0, -0.1); await images(20); await va_vers(x.global_position + x.global_basis.z * 1.3, 120, 0.4); break
+	await images(10); await tape("parler", 2); await fin_scene(); await images(20)
+func demo_lan2() -> void:                                      # les planches, le toit, la mèche
+	await _gris("bourg", ["ardoise_lue"])
+	var m := _f(ObjetsF.Meche)
+	var pe: Array = monde.infos["batis"].filter(func(x): return x["nom"] == "echafaudage")[0]["pos"]
+	var ech := Transform3D(m.global_basis, Vector3(pe[0], pe[1], pe[2]))
+	_place(_bas(ech * Vector3(-3.4, 0.0, -2.8)) + Vector3.UP * 0.1, m.rotation.y + 0.9, 0.0, -0.2); monde.cam.distance = 8.0; await images(20)
+	for q in [Vector3(-2.6, 1.7, 0), Vector3(0, 3.3, 0), Vector3(2.6, 4.9, 0)]: await saute_vers(ech * q); va(Vector3.ZERO); await images(14)
+	var t := m.global_position
+	var bord := t + ech.basis.x.normalized() * (h.global_position - t).dot(ech.basis.x.normalized())
+	await saute_vers(h.global_position.lerp(bord, 0.45) + Vector3.UP * 1.4)
+	await cours(bord, 300, 0.5); await cours(t, 300, 1.0); va(Vector3.ZERO); await images(30); await fin_scene(); await images(20)
+func demo_lan3() -> void:                                      # le verre d'Ambre, et sa tache
+	await _gris("maison_lanternes", ["ardoise_lue"])
+	_place(Vector3(0.6, 0.2, 3.6), PI, 0.0, -0.15); await images(20); await va_vers(Vector3(1.0, 0, 2.5), 60, 0.3); await images(40)
+	await tape("parler", 2); await fin_scene(); await images(30); monde.cam.derriere()
+	await cours(Vector3(0, 0, 4.4), 100, 0.5); va(Vector3.ZERO); await images(2); await tape("parler", 2); await images(60)
+func demo_lan4() -> void:                                      # l'huile, tout en haut
+	await _gris("maison_cave", ["ardoise_lue"])
+	_place(Vector3(1.6, 0.2, 0.8), PI / 2, 0.0, -0.05); await images(30)
+	await va_vers(Vector3(3.5, 0, -1.4), 60, 0.3); h.cap = PI / 2; await tape("parler", 2); await images(3)
+	while monde.ui.occupe if "occupe" in monde.ui else not h.controle: await images(1)
+	await images(6)
+	await saute_vers(Vector3(5.15, 1.35, -1.7)); va(Vector3.ZERO); await images(12)
+	await saute_vers(Vector3(4.6, 2.3, 0.4)); va(Vector3.ZERO); await images(12)
+	await va_vers(Vector3(4.9, 2.3, 0.7), 60, 0.3); await tape("parler", 2); await fin_scene(); await images(20)
+func demo_lan5() -> void:                                      # la grosse tache et la cloche
+	await _gris("clocher", ["ardoise_lue", "piece_verre", "piece_huile", "piece_meche"])
+	_place(Vector3(3.4, 23.6, -6.4), -PI / 2, 0.0, -0.1); await images(10); await va_vers(Vector3(1.6, 23.4, -7.0), 60, 0.4); await fin_scene()
+	var c := _f(ObjetsF.Corde)
+	await va_vers(c.global_position + Vector3(0.75, 0, 0), 60, 0.2); h.cap = -PI / 2; monde.cam.lacet = PI + 0.35; monde.cam.tangage = -0.05; monde.cam.distance = 5.0; await images(20)
+	for i in 3:
+		await attend(func(): return c.mure() and c.tirage <= 0.0, 600)
+		await tape("parler", 2); await images(30)
+	await fin_scene(); await images(20)
+func demo_lan6() -> void:                                      # la Lanterne remontée, le jaune, la place
+	await _gris("clocher", ["ardoise_lue", "piece_verre", "piece_huile", "piece_meche", "dormeuse_vue", "tache_reveillee"])
+	var l := _f(ObjetsF.LanterneHaut)
+	_place(l.global_position + Vector3(0.9, -0.9, 1.9), PI, 0.0, -0.1); await images(10); await tape("parler", 2); await fin_scene(); await images(30)

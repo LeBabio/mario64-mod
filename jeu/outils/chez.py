@@ -500,7 +500,8 @@ def lanternes():
     s.contre(lit(1.15, 2.0, "e6b23c"), -72, 1.25)
     s.contre(commode(1.1, 0.85, "b0703c"), 108, 0.34)
     s.pose(table(0.85, nappe_="ffe08a"), 1.3, 1.1)
-    s.pose(bol("e2564a"), 1.1, 1.0, 0, 0.88)
+    s.pose(bol("e2564a"), 1.75, 1.25, 0, 0.88)
+    s.ob("piece_lanterne", 1.15, 0.90, 0.88, k="verre", sauf="pigment:jaune|piece_verre")      # sous le verre, une tache : elle voulait souffler les lanternes
     s.pose(tabouret("e6b23c"), 0.1, 1.7)
     s.pose(tabouret("e6b23c"), 2.5, 1.8)
     s.pose(escabeau(3, 0.8, 0.42, "c98f56"), -3.3, 1.5, 65)
@@ -513,7 +514,7 @@ def lanternes():
     s.ob("lumiere", 0.0, 0.6, 3.0, couleur="ffd08a", portee=11.0, force=2.6)
     s.ob("curieux", 0.0, -3.5, 0.9, son="gorgee", soin=2, texte=["La soupe d'Ambre. Elle mijote depuis si longtemps qu'elle a son propre tabouret.", "...Elle est très bonne. Ça réchauffe jusqu'aux doigts de pinceau."])
     s.ob("curieux", x, z, 0.6, texte=["Ses lanternes sont accrochées dans l'ordre : de la plus proche à la plus seule.", "Voici la plus seule. Elle a un coussin, et une étiquette : « Pas seule. Au calme. »"])
-    for (q, w, y) in ((-3.9, 1.8, 2.0), (1.3, 1.1, 1.5), (-3.6, -1.1, 1.3)):
+    for (q, w, y) in ((-3.9, 1.8, 2.0), (3.6, -1.4, 1.2), (-3.6, -1.1, 1.3)):
         s.ob("goutte", q, w, y)
     s.fini("Chez Ambre")
 

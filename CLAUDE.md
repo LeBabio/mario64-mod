@@ -69,15 +69,15 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
 - **Rien de Nintendo** : ni nom, ni personnage, ni image, ni son, ni code. `exporter_niveaux.py` refuse les textures du jeu d'origine.
 - **On oublie le style et les règles de Mario 64** (demande du joueur) : bâtiments ronds, lisses, qui ressemblent à de vraies maisons, à la taille du
   personnage ; lieux bien agencés. Les niveaux du mod sont des idées, pas des plans à recopier. Règles : `jeu/docs/regles.md` ; déroulé : `jeu/docs/scenario.md`.
-- Couleurs, gouttes, perles : `jeu/docs/regles.md` (trouver les primaires, fabriquer les mélanges une première fois, séparer, éclairer). Une pastille de vie de plus par couleur. Les perles se placent avec `outils/perles.py`.
+- Couleurs, gouttes, perles : `jeu/docs/regles.md` (trouver les primaires, fabriquer les mélanges une première fois, séparer, éclairer). Trois pastilles de vie au début, six à la fin ; petits bocaux qui s'agrandissent. Les perles se placent avec `outils/perles.py`.
 - Le grand plan (demande du joueur) : `jeu/docs/grand_plan.pdf`, source `jeu/docs/plan/grand.html`. Le bourg n'est que l'acte 1 ; ensuite le **Grand Pays** à pied
   (`grandpays.py`), le vert et le rouge dans l'ordre qu'on veut, des outils donnés par des personnages, des petits tableaux cachés, des choix.
 - Scripts : `histoire.gd` (scènes, objectifs, conseils), `habitants.gd` (fiches, quêtes), `menus.gd` (menus, carnet, atelier du développeur), `reveils.gd` (ce que chaque éclat
   remet en marche), `objets_caches.gd`, `objets_toiles.gd`, `objets_livre.gd` (les pages qui se déplient), `objets_oublis.gd` et `objets_pays.gd` (outils, tableaux cachés, Grand Pays, taille-crayon, punaise), `rival.gd`, `course.gd`, `duel.gd` et `poursuite.gd` (Fusain, le rival, et ses trois rencontres), `carte.gd` et `outils/peindre_cartes.py` (cartes, lointains peints).
 - **Refonte validée** (24 décembre, `jeu/docs/audit_refonte.md`, en PDF : `cd jeu/docs/plan && python3 refonte.py && node refonte.js`) : tout l'audit, avec la première proposition pour les choix A à F. Ce que fait chaque
   couleur et chaque combat est validé : `jeu/docs/couleurs_combat.md` (à lire avant de toucher à la peinture ou aux ennemis). Pas de nouveau niveau, on stabilise l'existant.
-- **Progression** (audit du 24 décembre, `jeu/docs/audit_gameplay.md`) : les gestes se gagnent (double saut avec le **bleu**, saut en longueur avec le jaune, triple saut offert par Fusain) ; tout ce qui se joue
-  avant le bleu doit être possible avec un seul saut. Les éclats repeignent le grand portrait (`grand_portrait.gd`), les perles paient les six chantiers du bourg (`chantiers.gd`, formes dans `bourg.py`, maison d'Ocre dans `maisons.py`).
+- **Progression** (refonte) : un seul saut du début à la fin, jamais de double ni de triple saut ; une **plume perdue** (`ob("plume_perdue", …)`) là où il faut monter plus haut. Saut en longueur avec le jaune ; **pas de coup de pinceau avant le bleu** (`Jeu.geste("coup")`, appris par Fusain) : tout ce qui se joue
+  avant doit être possible sans lui. La leçon du jaune : `lecon.gd` ; le trait, le cercle, la peinture fraîche : `trace.gd`. Les éclats repeignent le grand portrait (`grand_portrait.gd`), les perles paient les six chantiers du bourg (`chantiers.gd`, formes dans `bourg.py`, maison d'Ocre dans `maisons.py`).
 - **Histoires** : chaque habitant, chaque ennemi, chaque grande figure a la sienne (demande du joueur). Textes et carnet : `recits.gd` ; dans le monde : `objets_recits.gd` ; le fil : `jeu/docs/recits.md`. Un nouveau personnage a
   un manque, un geste, et quelqu'un qui change ; pas une liste à ramasser.
 - **Recolorier** : un nouveau lieu arrive délavé (`Jeu.pale`, `Jeu.part_couleurs`), ses éclats et ses coins oubliés lui rendent ses couleurs ; jamais obligatoire. **Trois difficultés** (`Jeu.NIVEAUX`, `allure()`, `large()`) : un ennemi
@@ -87,7 +87,8 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
 - Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, `vallee.py`, `collines.py`, `mine.py`, `fete.py`, `coulisses.py`, `reve.py`, `maisons.py` (intérieurs), `iles.py`, `cuisine.py`, `bibliotheque.py`, `livre.py`, `grandpays.py` (briques communes : `pays.py`), puis `lods.gd`. Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
 - **La place de chaque chose** (demande du joueur) : rien ne se pose au hasard. Pas d'objet dans un autre, pas de banc tourné vers un mur ni loin de tout, pas d'arbre ni de pot de fleurs au
   milieu d'un chemin ; les routes se suivent, mènent quelque part et n'ont ni creux ni bosse sans raison ; chaque chose est dans un endroit qui lui va. À vérifier pour chaque lieu nouveau ou modifié :
-  `outils/placement.py [lieux…]` donne les soupçons, à regarder un par un en image. Un chemin déplacé : refaire aussi l'image du sol (`python3 <lieu>.py --sol`), puis `lods.gd` et `codes.py`.
+  `outils/placement.py [lieux…]` donne les soupçons, à regarder un par un en image ; `godot --headless -- --pose <lieu> <dossier>` puis
+  `outils/pose.py` cherchent ce qui clignote, flotte ou est à moitié dans le sol ; l'essai `murs` vérifie que le pinceau ne traverse rien. Un chemin déplacé : refaire aussi l'image du sol (`python3 <lieu>.py --sol`), puis `lods.gd` et `codes.py`.
 - Couleurs : tout s'écrit en **couleurs d'écran** (le moteur affiche ALBEDO tel quel) ; jamais de `srgb_to_linear` ni de `pow(…, 2.2)`.
 - Personnages **mignons et enfantins** (demande du joueur). Après un changement de `personnages.py` : `lods.gd -- persos`.
 - Vocabulaire : éclat de couleur, goutte, perle (l'argent, unique), tache, gomme, pantin.

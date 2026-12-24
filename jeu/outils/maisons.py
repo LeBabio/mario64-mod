@@ -491,6 +491,18 @@ def rayonnage(l=3.0, graine=0):
     return P, [pave(None, (-l / 2, -0.1, 0), (l / 2, 2.3, 0.6))]
 
 
+def chevalet_tonneau():
+    """Une étagère de bois, haute, contre le mur (en z = 0, vers +z), et un gros tonneau couché dessus, le robinet vers la pièce."""
+    f = lambda p: (np.hypot(p[:, 0] - 0.65, p[:, 1] - 2.98) - (0.62 - 0.20 * ((p[:, 2] - 0.86) / 0.75) ** 2))
+    couche = lambda p: np.maximum(f(p) * 0.9, np.abs(p[:, 2] - 0.86) - 0.75)
+    pl = boite((0, 2.26, 0.92), (1.55, 0.07, 0.90), 0.04)
+    ber = unir(*[boite((0.65, 2.42, z), (0.62, 0.12, 0.07), 0.03) for z in (0.45, 1.25)])
+    pieds = unir(*[boudin((x, -0.05, z), (x, 2.24, z), 0.08) for x in (-1.42, 1.42) for z in (0.14, 1.72)], *[boudin((x, 1.35, 0.14), (x, 2.2, 1.72), 0.05) for x in (-1.42, 1.42)])
+    P = [P_("bois", "b9773f", couche, (-0.15, 2.2, 0.0), (1.45, 3.75, 1.75), 0.06, 700), P_("uni", "5a5a68", unir(*[lambda p, z=z: np.maximum(np.abs(f(p)) - 0.03, np.abs(p[:, 2] - z) - 0.05) for z in (0.36, 1.36)]), (-0.15, 2.2, 0.0), (1.45, 3.75, 1.75), 0.05, 700),
+         P_("bois", "8f6238", unir(pl, ber), (-1.7, 2.1, -0.05), (1.7, 2.6, 1.95), 0.06, 500), P_("bois", "7a4f2f", pieds, (-1.6, -0.1, 0.0), (1.6, 2.3, 1.9), 0.05, 700)]
+    return P, [maille(couche, (-0.15, 2.2, -0.05), (1.45, 3.75, 1.75), 0.12, 160), maille(pl, (-1.7, 2.1, -0.1), (1.7, 2.4, 1.95), 0.10, 90), maille(unir(*[boudin((x, -0.05, z), (x, 2.24, z), 0.10) for x in (-1.42, 1.42) for z in (0.14, 1.72)]), (-1.6, -0.1, 0.0), (1.6, 2.3, 1.9), 0.10, 200)]
+
+
 def cave():
     """La cave de Mimosa : des tonneaux, des confitures, et une toile toute blanche."""
     s = Salle("cave", "cbb79a", "a88f78", plinthe="6a5548", sol=("a89684", "9c8a78"))
@@ -501,7 +513,7 @@ def cave():
         t = tonneau()
         y = 1.5 * 0.9 if k < 1.4 else 0.0
         s.pose(([p.place(e=k) for p in t[0]], [(v * k, n, f) for (v, n, f) in t[1]]), x, z, a, y)
-    for (x, z, a) in ((5.2, 1.0, 0), (5.3, 2.0, 50), (4.4, 1.5, 100), (-4.6, 3.9, 20)):
+    for (x, z, a) in ((5.3, 0.6, 0), (5.4, 1.5, 50), (5.3, 3.3, 100), (-4.6, 3.9, 20)):
         s.pose(sac(graine=1), x, z, a)
     s.pose(escabeau(3, 0.9, 0.4), 3.4, 3.9, 180)
     s.lampe(0.0, 0.6, 1.2, "d9b25e")
@@ -511,6 +523,11 @@ def cave():
     s.ob("curieux", -5.2, 1.4, 0.6, texte=["Des confitures. « Fraise », « Orange », « Mûre »... et un pot sans étiquette, tout au fond.", "« Ne pas ouvrir, G. » Ça sent la térébenthine. Ce n'est pas de la confiture."])
     for (x, z, y) in ((3.4, 3.6, 1.9), (5.2, -2.6, 3.0), (2.4, 0.0, 0.7)):
         s.ob("goutte", x, z, y)
+    # l'huile de la Lanterne : un tonneau couché en hauteur, qui goutte. Les deux du bas ne donnent pas la même chose
+    s.pose(chevalet_tonneau(), A - 0.02, 1.15, -90)
+    s.ob("robinet", 3.70, -3.54, 0.62, k="mure", angle=-20)
+    s.ob("robinet", 4.70, -1.70, 0.62, k="vinaigre", angle=-90)
+    s.ob("robinet", 4.57, 1.80, 2.78, k="huile", angle=-90)
     s.pose(tabouret("8a5233"), 0.9, -1.0)                       # devant la toile blanche : quelqu'un s'est assis là pour la regarder
     # un rond à la craie, dans le noir : un cercle de jaune autour, et ce qu'il cache apparaît
     s.ob("rond", -2.6, 2.2, 0.0, id=0)

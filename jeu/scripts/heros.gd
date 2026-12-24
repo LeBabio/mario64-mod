@@ -1221,7 +1221,7 @@ func rebond() -> void:                                    # sur la tête d'un en
 	_saute(14.4 if _tenu("saut") else 9.8, vh, "saut", false)
 
 func blesser(depuis: Vector3, force := 1) -> bool:
-	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or etat in [E.FIGE, E.AVION, E.PILON, E.OMBRE]: return false
+	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or niveau and niveau.occupe or etat in [E.FIGE, E.AVION, E.PILON, E.OMBRE]: return false
 	force = force if Jeu.niveau() == 2 else 1                          # (à l'encre, les gros coups des derniers lieux valent deux)
 	vie = maxi(0, vie - force)
 	_calme = 0.0
