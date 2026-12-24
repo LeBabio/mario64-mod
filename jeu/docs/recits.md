@@ -1,7 +1,7 @@
 # Les histoires de chacun
 
 Le fil de chaque habitant, de chaque ennemi, de chaque grande figure. **Ce document raconte tout, sauf la fin du jeu** (elle est dans `histoire.md`).
-Les textes : `scripts/recits.gd`. Ce qu'on voit dans le monde : `scripts/objets_recits.gd`. Le carnet, page **Histoires**, les écrit au fur et à mesure (38 pages).
+Les textes : `scripts/recits.gd`. Ce qu'on voit dans le monde : `scripts/objets_recits.gd`. Le carnet, page **Histoires**, les écrit au fur et à mesure (40 pages).
 
 ## La règle
 Une histoire n'est pas une liste de choses à ramasser. Elle a **un manque** (un goût, un nom, une ombre), **un geste** qui sert à quelque chose, et **quelqu'un qui change**.
@@ -15,7 +15,8 @@ La récompense vient après, et elle a un rapport avec l'histoire : la casquette
 | **Lilas** | Son ombre s'est décousue. | On la rattrape trois fois, couché dans la sienne. **Choix** : elle rentre, ou elle reste libre. | Le violet | 5 perles, et le **fil d'ombre** |
 | **Indigo** | Il a vu un poisson bleu, enfant, et personne ne l'a cru. Son bateau n'a jamais quitté le lac. | Outremer existe (le Puits). Avec le fil de Lilas, trois tours de l'île derrière lui. | Le Puits fini, l'ombre de Lilas | 8 perles ; sans une seule bouée ratée, la **casquette** |
 | **Pistache** | Sa maison flotte. Il voudrait descendre à pied. | Quatre repères au crayon à peindre en vert avant que le premier s'efface. | Le vert, et l'éclat du verger volant | La colline pousse pour de bon, 5 perles |
-| **Carmin et Vermeil** | Ils ne se parlent plus depuis le grand bouquet. | On va de l'un à l'autre. Vermeil a peur du bruit. **Choix** : un grand bouquet, ou une nuit de lanternes. | Après le chapitre 3 | Une nuit de fête, 6 perles |
+| **Carmin et Vermeil** | Ils ne se parlent plus depuis le grand bouquet. | On va de l'un à l'autre. Vermeil a peur du bruit. **Choix** : un grand bouquet, ou une nuit de lanternes. | Après le chapitre 3 | Une nuit de fête, 6 perles, puis le **compas** de Garance, dont chacun gardait une moitié |
+| **Cobalt** | Astronome *de jour* : il a peur du noir, et son télescope n'a jamais servi. | On lui rapporte trois étoiles tombées (la Mine, la Fête, le Grand Pays), pour son plafond. | Le bleu, puis le compas | Il éteint sa lampe, et retourne le tableau de la Nuit étoilée |
 | **Miel** | Son compte ne tombe pas juste : un sixième se cache. | On suit les traces de doigts noirs. | Fusain est revenu au bourg | 4 perles, et Fusain joue |
 | **Safran** | Il a vu Garance partir, et il n'a rien dit. | Le grand portrait, neuf souvenirs. | Tout au long du jeu | Voir le portrait, dans `regles.md` |
 | **Basile, Ambre, Azur, Olive, Cerise, Prune, Sienne** | Chacun a perdu quelque chose. | Les sept recherches (`scripts/habitants.gd`). | Selon leur couleur | Perles, vie, pots |
@@ -44,7 +45,8 @@ Un ennemi est un morceau de dessin qui n'a plus de place. Chaque sorte a son his
 | **Le cauchemar** (Rêve) | Une gomme grande comme une maison. On ne la bat pas, on court. Au matin, il en reste une toute petite, au bord du lit. **Choix** : elle reste, ou elle revient demander le matin. |
 | **Le Grand Buvard** (Sépia) | Le tampon du bureau de Garance. La nuit du blanc, il a essayé de tout boire pour sauver la ville. S'il en reste si peu, si on peut le gratter, c'est grâce à lui ; mais il ne pouvait plus s'arrêter. Sur son ventre, à l'envers, la lettre que Garance n'a jamais envoyée à Sépia. Plume se plie à l'envers et la lit. |
 | **Outremer** (Puits) | Garance l'a dessiné à six ans, sans mesurer. Il est plus long que le puits n'est large, alors il vit debout. |
-| **Plume** | Un oiseau plié dans un coin de tableau déchiré. Il ne sait pas duquel. |
+| **Plume** | Un oiseau plié dans un coin de tableau déchiré. Il ne sait pas duquel. Dans la Nuit étoilée, il rencontre **Rémige**, pliée comme lui, qui lui apprend à attendre le vent. |
+| **Mouchette** (Nuit étoilée) | Un éteignoir de laiton, dessiné un soir où Garance voulait dormir. Elle souffle les étoiles une à une, il y en a dix mille, elle n'a jamais fermé l'œil. Elle part vivre chez Cobalt, avec une seule étoile allumée. |
 
 ## Ce que les choix changent
 Aucun choix ne fait perdre quelque chose, et aucun n'est le bon. Ils changent ce qu'on voit ensuite : le ciel de la Fête, l'ombre qui vient s'asseoir le soir, le nom que tout le monde donne au chien.

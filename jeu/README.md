@@ -40,20 +40,23 @@ passe de l'autre côté et on ressort aussi haut qu'on est tombé. Récompense :
 **Le Puits**, tableau caché au fond du vieux puits du bourg : la toile est déchirée, et Miel échange l'autre moitié contre un ballon de Vermeil. Un fût rond de quarante mètres, des salles autour, et des conques :
 on souffle, et toute l'eau monte ou descend jusqu'à elles. Au milieu, Outremer, un poisson trop grand pour se retourner. Récompense : le grand souffle, qui ouvre les grosses huîtres de cinq autres lacs. Conception : `docs/puits.md`.
 
+**Le compas et la Nuit étoilée** : Carmin et Vermeil réconciliés offrent un compas de cuivre ; en l'air, on le plante dans un anneau et on se balance. Trois étoiles sont tombées, à la Mine, à la Fête et dans le Grand Pays :
+Cobalt, un astronome qui a peur du noir, les raccroche à son plafond et retourne un tableau tout noir. Dedans, on relie les étoiles en se balançant de l'une à l'autre, et les constellations prennent vie. Récompense : on plane presque deux fois plus loin. Conception : `docs/nuit.md`.
+
 **Le bourg qui se répare** : six chantiers dessinés par ses habitants, à payer en perles (balançoire, fontaine à robinets, banc d'où l'on choisit l'heure, manège, maison d'Ocre, kiosque à musique).
 
-**Des histoires, pas des listes** : chaque habitant, chaque sorte d'ennemi et chaque grande figure a la sienne, écrite au fur et à mesure dans le carnet (38 pages). Le fil de chacun : `docs/recits.md`.
+**Des histoires, pas des listes** : chaque habitant, chaque sorte d'ennemi et chaque grande figure a la sienne, écrite au fur et à mesure dans le carnet (40 pages). Le fil de chacun : `docs/recits.md`.
 
 **Un monde à recolorier** : chaque lieu arrive délavé, et retrouve ses couleurs avec ses éclats et ses coins oubliés. **Trois difficultés**, qu'on change quand on veut : au crayon, à la peinture, à l'encre.
 
 Ce que je pense du jeu, sans complaisance : `docs/audit_gameplay.md`.
 
-110 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, 7 au Reflet, 7 au Puits, et 2 dans chacun des trois petits tableaux cachés. Chaque éclat repeint son coin ; chaque
+115 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, 7 au Reflet, 7 au Puits, 5 dans la Nuit étoilée, et 2 dans chacun des trois petits tableaux cachés. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 
 **La peinture** est l'outil d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse ; vert : on rebondit et on grimpe ; rouge : on brûle le papier, on s'envole ; violet : on se couche dans son ombre et on marche sur les ombres), on repeint les
-maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (211, uniques, invisibles tant que leur
+maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (217, uniques, invisibles tant que leur
 couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes : `docs/regles.md`.
 
 **Le manuel complet** (`docs/manuel.pdf`) : chaque lieu avec ses cartes, ses secrets, ses listes à cocher, et toutes les textures, figures, objets, sons et écrans, numérotés. Chaque chose a un code court

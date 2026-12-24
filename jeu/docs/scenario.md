@@ -17,7 +17,7 @@ le bourg change et l'histoire avance.
 *En italique : à inventer. Les autres partent d'une idée du mod.*
 
 ## Ce qui fait durer
-- Une centaine d'éclats (110 aujourd'hui, entre parenthèses dans le tableau).
+- Une centaine d'éclats (115 aujourd'hui, entre parenthèses dans le tableau).
 - Des **tableaux voilés**, raccourcis vers les lieux trouvés à pied, ou qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet. Ensuite, les éclats repeignent le **grand portrait** (*fait*), et chaque étape raconte un peu de Garance.
 - Des **retours** : chaque couleur ouvre des passages dans les anciens lieux (treilles et bourgeons pour le vert, braséros et murs de papier pour le rouge, ombres et barreaux pour le violet).
 - Le bourg vivant : des habitants réveillés à chaque couleur, avec leurs petites demandes ; des maisons à repeindre.
@@ -39,6 +39,7 @@ Sur papier : `docs/grand_plan.pdf` (source : `docs/plan/grand.html`). Il complè
 - **Les perles sont l'argent** : uniques, invisibles tant que leur couleur manque (*fait*). Elles réparent aussi le bourg : six chantiers (*fait*, `chantiers.gd`).
 - **Un éclat sert** : une chose du lieu se remet en marche, des gouttes de couleur y repoussent, les ennemis n'y reviennent plus, un passage s'ouvre.
 - **Des outils** donnés par des personnages (loupe, éponge, pochoir, compas, couteau) et **dix petits tableaux cachés**, qui demandent une compétence et en donnent une.
+  *Fait :* la loupe, le couteau, le compas ; les Îles du Ciel, la Cuisine et la Bibliothèque géantes, le Reflet, le Puits, la Nuit étoilée.
 - **Des gens qui ont une histoire** : habitants, ennemis et grandes figures (*fait*, `recits.md`). Le rival : **Fusain**, qui dessine tout en noir et trouve la couleur brouillonne. Première rencontre : une course sur les toits du bourg, quand la porte du nord s'ouvre
   (*fait*, `course.gd`). Deuxième : un duel de pinceaux au-dessus du gouffre de la Mine, une fois le rouge trouvé (*fait*, `duel.gd`). Troisième : une poursuite
   d'ombres dans les Coulisses, jusqu'à la loge de Garance, et un choix : des joues roses, des joues orange, ou « tu es fini comme ça » (*fait*, `poursuite.gd`). Après, on le retrouve au bourg.

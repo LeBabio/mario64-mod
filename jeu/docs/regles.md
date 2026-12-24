@@ -14,11 +14,11 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 | **La vie** | cinq pastilles d'ocre, **plus une par couleur connue** (la boutique, des voisins et le grand portrait en donnent d'autres). À l'encre : moitié moins (voir « Trois difficultés »). Un choc en retire une, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
 | **La réserve** | les soins en trop font trois petites pastilles. Elles soignent toutes seules, un peu après un choc. |
 | **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. Grise : un peu de soin. Primaire : elle remplit son pot. Mélangée : elle soigne ; avec le couteau, elle remplit aussi ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
-| **Les perles** | l'argent. Il y en a 211 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
+| **Les perles** | l'argent. Il y en a 217 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
 
 Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu). Les générateurs l'appellent : après avoir refait un lieu, les numéros ne changent que si l'on change l'ordre des perles.
 
-En plus de ces 211, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, 15 dans les grosses huîtres (3 chacune, au grand souffle), 2 par lieu dont tous les coins oubliés sont coloriés (28), et 3 par lieu entièrement recolorié. Les histoires et le portrait en donnent encore. Elles vont droit dans la bourse.
+En plus de ces 217, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, 15 dans les grosses huîtres (3 chacune, au grand souffle), 2 par lieu dont tous les coins oubliés sont coloriés (30), et 3 par lieu entièrement recolorié. Les histoires et le portrait en donnent encore. Elles vont droit dans la bourse.
 
 On peut en dépenser environ 260 : 103 chez Mimosa, 154 dans les six chantiers.
 
@@ -39,8 +39,8 @@ Bouton pinceau tenu (RT, clic droit ou K) : une traînée derrière Ocre (0,6 pa
 change de couleur. Ce qu'on peint reste dans le décor. **Une couleur posée sur une autre se mélange**, si l'on connaît la recette : du bleu sur du jaune fait du vert.
 
 ## Les coins oubliés
-Après le violet, il reste dans quatorze lieux de un à quatre coins qui sont **restés au crayon** (34 en tout). On les colorie avec la couleur juste : la bonne teinte vient toute seule, il n'y a rien à
-deviner. Aux trois quarts, le reste suit, des fleurs poussent, et on lit ce que Garance avait écrit là. Le carnet les compte (page Perles). Un lieu sans coin oublié donne 2 perles ; les 34 du monde
+Après le violet, il reste dans quinze lieux de un à quatre coins qui sont **restés au crayon** (36 en tout). On les colorie avec la couleur juste : la bonne teinte vient toute seule, il n'y a rien à
+deviner. Aux trois quarts, le reste suit, des fleurs poussent, et on lit ce que Garance avait écrit là. Le carnet les compte (page Perles). Un lieu sans coin oublié donne 2 perles ; les 36 du monde
 rendent le pinceau de Garance. Places et phrases : `scripts/oublis.gd`.
 
 ## Recolorier un lieu
@@ -110,7 +110,8 @@ Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et o
 - **Au début**, Ocre a un seul saut, le saut arrière, le saut mural, le plongeon et l'attaque au sol.
 - Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), le **double saut** et la nage (bleu), rebondir et grimper (vert), planer (rouge), l'étincelle (orange), les ombres (violet).
 - Le **triple saut** est offert par Fusain, après la course sur les toits.
-- Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché), le **couteau à palette** (la petite, à la fin du Rêve). À venir : l'éponge, le pochoir, le compas.
+- Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché), le **couteau à palette** (la petite, à la fin du Rêve), le **grand souffle** (Outremer, au Puits), le **compas** (Carmin et Vermeil, après leur fête), les **grandes ailes** (Rémige, dans la Nuit étoilée). À venir : l'éponge, le pochoir.
+- **Le compas** : en l'air, *coup* près d'un anneau de cuivre qui brille. Le stick donne de l'élan, *saut* pour s'élancer, *s'accroupir* pour se laisser tomber, *coup* encore pour passer droit à l'anneau suivant.
 
 ## Fusain, le rival
 - **La course** (bourg, porte du nord ouverte) : suivre ses planches avant qu'elles s'effacent.

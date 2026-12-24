@@ -16,6 +16,13 @@ Un outil, trois étoiles tombées, un astronome qui a peur du noir, et un tablea
 - Le stick donne de l'élan ; *saut* : on s'élance ; *s'accroupir* : on se laisse tomber ; *coup* : on passe droit à l'anneau suivant, s'il est à portée.
 - Un anneau à portée brille.
 
+## Les trois étoiles tombées
+- **La Mine** : huit anneaux pendus à des chaînes, autour de la grande salle, jusqu'à une corniche du mur de l'ouest.
+- **La Fête** : six anneaux sous de petits ballons, au-dessus de la place.
+- **Le Grand Pays** : cinq anneaux tenus par des cerfs-volants, du plus grand crayon de la plage jusqu'au-dessus de l'îlot. Deux bougent.
+
+Les anneaux sont à 7,3-7,9 m l'un de l'autre, et montent d'1,4 m au plus. Chaque parcours a son essai (`tombee_mine`, `tombee_fete`, `tombee_pays`).
+
 ## La Nuit étoilée
 Un ciel peint à grands coups de brosse qui tournent. Des îles, une rivière de lait d'étoiles, une lune en croissant tout en haut.
 **La règle : on relie les étoiles.** Passer d'une étoile à l'autre sans se poser trace un trait d'or. Quand tous les traits y sont, la constellation se **plie** comme du papier et prend vie.
