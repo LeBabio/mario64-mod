@@ -37,7 +37,7 @@ GENRES = dict(
       "voiles mot poursuite caisse grillepain plaque appel vapeur lampe mouton place_vide grande_toile grande_roue manege roue_couleurs meche wagon defi vue cerfvolant nuage pages languette tirette souffle "
       "case enseigne encre rayon soufflet duel ronds_eau cloche_midi papillons coussin constellation pousse horloge manivelle chambre bosse portrait miroir fontaine_verte panorama guirlande")
 # arrivés après la première édition du manuel : leur numéro de sorte (J-...) vient après tous les autres, pour ne rien décaler
-NOUVEAUX = dict(H="outremer", N="oursin sepiole", S="dechiree grand_portrait", M="conque niveau_eau chaine bonde bouchon benitier huitre courant_eau")
+NOUVEAUX = dict(H="outremer tampon", N="oursin sepiole buvard", S="dechiree grand_portrait", M="conque niveau_eau chaine bonde bouchon benitier huitre courant_eau")
 PLUS = dict(H="pate mie copeau pique huitplis doute ombre_lilas cachette indigo_lac", M="colline ciel_fete")      # les histoires (scripts/recits.gd), arrivées encore après
 CHANTIERS = dict(H="visite", M="chantier ouvrage rangement mur_croquis lit_ocre miroir_ocre")         # les chantiers du bourg (scripts/chantiers.gd)
 LETTRE = {g: l for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS) for l, s in d.items() for g in s.split()}
@@ -142,7 +142,7 @@ FIGURES = [
      + [("pantin_" + n, t) for n, t in (("mimosa", "Mimosa, la boulangère"), ("safran", "Safran, le gardien"), ("miel", "Miel, l'enfant du cache-cache"), ("indigo", "Indigo, le pêcheur"), ("pistache", "Pistache, le jardinier"), ("carmin", "Carmin, le mineur"),
                                         ("lilas", "Lilas, le tailleur"), ("basile", "Basile, le facteur"), ("ambre", "Ambre, l'allumeuse de lanternes"), ("azur", "Azur"), ("olive", "Olive"), ("cerise", "Cerise"), ("prune", "Prune, musique"), ("sienne", "Sienne, cartographe"),
                                         ("vermeil", "Vermeil, le forain"), ("muscade", "Muscade, boulangère de Sépia"), ("noisette", "Noisette, l'enfant à la craie"), ("cannelle", "Cannelle, du lavoir"), ("bistre", "Bistre, l'horloger"), ("aube", "Aube, du matin"), ("brune", "Brune, du soir"))] + [("outremer", "Outremer, le poisson du puits")]),
-    (200, "Ennemis", [("tache", "la tache"), ("gomme", "la gomme"), ("punaise", "la punaise"), ("taillecrayon", "le taille-crayon")] + [("sepiole", "la sépiole"), ("oursin", "l'oursin")]),
+    (200, "Ennemis", [("tache", "la tache"), ("gomme", "la gomme"), ("punaise", "la punaise"), ("taillecrayon", "le taille-crayon")] + [("sepiole", "la sépiole"), ("oursin", "l'oursin")] + [("buvard", "le buvard"), ("tampon", "le Grand Buvard")]),
     (300, "Pinceaux", [("pinceau", "l'apprenti"), ("pinceau_plate", "la brosse plate"), ("pinceau_craie", "la grosse craie"), ("pinceau_crayon", "le crayon de couleur"), ("pinceau_plume", "la plume"), ("pinceau_eventail", "l'éventail"), ("fusain_baton", "le bâton de Fusain"),
                        ("pinceau_or", "le pinceau de Garance"), ("pinceau_stylo", "le stylo en relief"), ("lanterne", "la lanterne")]),
     (400, "Outils des habitants", [("outil_" + n, t) for n, t in (("accordeon", "accordéon"), ("arrosoir", "arrosoir"), ("balai", "balai"), ("battoir", "battoir"), ("canne", "canne à pêche"), ("carte", "carte"), ("ciseaux", "ciseaux"), ("cle", "clé"), ("craie", "craie"), ("lettre", "lettre"),
@@ -155,7 +155,7 @@ FIGURES = [
 L_ = (("jardin", "le Jardin"), ("bourg", "le Bourg"), ("vallee", "la Vallée"), ("reflet", "le Reflet"), ("grandpays", "le Grand Pays"), ("collines", "les Collines"), ("mine", "la Mine"), ("fete", "la Fête"), ("coulisses", "les Coulisses"),
       ("reve", "le Rêve"), ("livre", "le Livre"), ("sepia", "Sépia"), ("iles", "les Îles du Ciel"), ("cuisine", "la Cuisine géante"), ("biblio", "la Bibliothèque géante"))
 SONS = [
-    (100, "Musiques", [("m_" + n, t) for n, t in L_] + [("m_nuit", "la Nuit Blanche"), ("m_gris", "un lieu sans couleur"), ("m_dernier", "le dernier tableau"), ("m_page", "la première page"), ("m_fin", "la fin"), ("m_puits", "le Puits")]),
+    (100, "Musiques", [("m_" + n, t) for n, t in L_] + [("m_nuit", "la Nuit Blanche"), ("m_gris", "un lieu sans couleur"), ("m_dernier", "le dernier tableau"), ("m_page", "la première page"), ("m_fin", "la fin"), ("m_puits", "le Puits")] + [("m_combat", "les combats")]),
     (200, "Fonds sonores", [("a_" + n, t) for n, t in L_] + [("a_blanc", "un lieu sans couleur"), ("a_dedans", "dans une maison"), ("a_puits", "le Puits"), ("a_sous", "sous l'eau, partout")]),
     (300, "Ocre", [("saut", "saut"), ("saut2", "deuxième saut"), ("saut3", "triple saut"), ("mur", "saut mural"), ("elan", "plongeon"), ("chute", "retombée"), ("pilon", "attaque au sol"), ("pas", "pas sur la terre"), ("pas_herbe", "pas dans l'herbe"),
                    ("pas_pierre", "pas sur la pierre"), ("pas_bois", "pas sur le bois"), ("pas_papier", "pas sur le papier"), ("pinceau", "coup de pinceau"), ("peinture", "peindre le sol"), ("mal", "prendre un coup"), ("plouf", "tomber dans l'eau"), ("nage", "nager"),

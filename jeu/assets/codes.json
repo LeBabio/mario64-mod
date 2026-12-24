@@ -450,6 +450,14 @@
 "F-206",
 "l'oursin"
 ],
+"buvard":[
+"F-207",
+"le buvard"
+],
+"tampon":[
+"F-208",
+"le Grand Buvard"
+],
 "pinceau":[
 "F-301",
 "l'apprenti"
@@ -1140,124 +1148,132 @@
 "J-119",
 "Outremer"
 ],
-"oursin":[
+"tampon":[
 "J-120",
+"le Grand Buvard"
+],
+"oursin":[
+"J-121",
 "oursin"
 ],
 "sepiole":[
-"J-121",
+"J-122",
 "sépiole"
 ],
+"buvard":[
+"J-123",
+"buvard"
+],
 "dechiree":[
-"J-122",
+"J-124",
 "la toile déchirée"
 ],
 "grand_portrait":[
-"J-123",
+"J-125",
 "le grand portrait"
 ],
 "conque":[
-"J-124",
+"J-126",
 "conque"
 ],
 "niveau_eau":[
-"J-125",
+"J-127",
 "le niveau de l'eau"
 ],
 "chaine":[
-"J-126",
+"J-128",
 "chaîne de la bonde"
 ],
 "bonde":[
-"J-127",
+"J-129",
 "la bonde"
 ],
 "bouchon":[
-"J-128",
+"J-130",
 "bouchon de liège"
 ],
 "benitier":[
-"J-129",
+"J-131",
 "le grand bénitier"
 ],
 "huitre":[
-"J-130",
+"J-132",
 "huître"
 ],
 "courant_eau":[
-"J-131",
+"J-133",
 "courant d'eau"
 ],
 "pate":[
-"J-132",
+"J-134",
 "Pâté"
 ],
 "mie":[
-"J-133",
+"J-135",
 "Mie"
 ],
 "copeau":[
-"J-134",
+"J-136",
 "Copeau"
 ],
 "pique":[
-"J-135",
+"J-137",
 "Pique"
 ],
 "huitplis":[
-"J-136",
+"J-138",
 "Huit-Plis"
 ],
 "doute":[
-"J-137",
+"J-139",
 "le petit doute"
 ],
 "ombre_lilas":[
-"J-138",
+"J-140",
 "l'ombre de Lilas"
 ],
 "cachette":[
-"J-139",
+"J-141",
 "la cachette de Fusain"
 ],
 "indigo_lac":[
-"J-140",
+"J-142",
 "Indigo et son bateau"
 ],
 "colline":[
-"J-141",
+"J-143",
 "la colline de Pistache"
 ],
 "ciel_fete":[
-"J-142",
+"J-144",
 "le ciel de la Fête"
 ],
 "visite":[
-"J-143",
+"J-145",
 "un visiteur"
 ],
 "chantier":[
-"J-144",
+"J-146",
 "panneau de chantier"
 ],
 "ouvrage":[
-"J-145",
+"J-147",
 "chantier du bourg"
 ],
 "rangement":[
-"J-146",
+"J-148",
 "rangement d'Ocre"
 ],
 "mur_croquis":[
-"J-147",
+"J-149",
 "le mur des croquis"
 ],
 "lit_ocre":[
-"J-148",
+"J-150",
 "le lit d'Ocre"
 ],
 "miroir_ocre":[
-"J-149",
+"J-151",
 "le miroir d'Ocre"
 ]
 },
@@ -1283,6 +1299,7 @@
 "m_page":"SON-119",
 "m_fin":"SON-120",
 "m_puits":"SON-121",
+"m_combat":"SON-122",
 "a_jardin":"SON-201",
 "a_bourg":"SON-202",
 "a_vallee":"SON-203",

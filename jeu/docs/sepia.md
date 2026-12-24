@@ -40,6 +40,9 @@ On entre en bas et on finit en haut ; la rue tourne, passe sous des arches, sur 
 | 5 | **Les quatre portraits** | Quatre habitants cherchent leur visage : leur esquisse est quelque part dans la ville, dans la couche du dessous. | exploration |
 | 6 | **Les perles** | Les perles du lieu (16 en tout, réparties dans les trois couches). | exploration |
 
+**Le Grand Buvard** : en arrivant sur la place haute, on réveille le tampon du bureau de Garance (`scripts/objets_buvard.gd`). Il est assis sur le mécanisme : tant qu'il a soif, les manivelles de l'horloge ne tournent pas.
+Trois manches (une primaire, deux, puis les trois et le couteau), toujours dans la couche blanche, où tout ce qu'on peint se voit. Règles : `regles.md`. Ensuite il s'installe au bord de la place, et on s'assoit dessus.
+
 **La fin du chapitre** : l'horloge de la tour n'a pas les mêmes aiguilles dans les trois couches. Mises à la même heure, elles ouvrent la chambre de Garance.
 
 ## Les habitants (peinture seulement)
@@ -54,4 +57,4 @@ pour eux, c'est toujours le même soir. Dans le blanc, à leur place, il n'y a q
 - `scripts/couches.gd` : la couche en cours, le cercle qui s'ouvre, les corps qui s'allument et s'éteignent, le contrôle « il y a un mur là-dessous ».
 - `shaders/bati.gdshader` : l'uniforme `couche` donne l'aspect (crayon, sépia, blanc) et le cercle ; le lavis du Livre fait déjà la moitié du travail.
 - Ce qu'on change dans l'esquisse est une étape de la partie : gardé pour toujours.
-- Essais : `sepia` (la traversée), `sepia2` (les éclats), et un contrôle qui essaie de gratter partout pour trouver les endroits où l'on se coincerait.
+- Essais : `sepia` (la traversée), `sepia2` (les éclats), `tampon` et `buvard` (un joueur automatique fait le combat en entier), et un contrôle qui essaie de gratter partout pour trouver les endroits où l'on se coincerait.

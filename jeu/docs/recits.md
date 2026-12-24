@@ -1,7 +1,7 @@
 # Les histoires de chacun
 
 Le fil de chaque habitant, de chaque ennemi, de chaque grande figure. **Ce document raconte tout, sauf la fin du jeu** (elle est dans `histoire.md`).
-Les textes : `scripts/recits.gd`. Ce qu'on voit dans le monde : `scripts/objets_recits.gd`. Le carnet, page **Histoires**, les écrit au fur et à mesure (36 pages).
+Les textes : `scripts/recits.gd`. Ce qu'on voit dans le monde : `scripts/objets_recits.gd`. Le carnet, page **Histoires**, les écrit au fur et à mesure (38 pages).
 
 ## La règle
 Une histoire n'est pas une liste de choses à ramasser. Elle a **un manque** (un goût, un nom, une ombre), **un geste** qui sert à quelque chose, et **quelqu'un qui change**.
@@ -32,6 +32,7 @@ Un ennemi est un morceau de dessin qui n'a plus de place. Chaque sorte a son his
 | **Les taille-crayons** | Ils ne savent que tailler. | **Copeau** (Grand Pays) a honte : tout ce qu'il touche rapetisse. | On le fait foncer sur un vieux crayon qui n'écrit plus, trois fois, un côté après l'autre. | Un chapeau copeau, et un escalier |
 | **Les punaises** | Elles tenaient les dessins au mur. Il n'y a plus de dessins. | **Pique** (Fête) a perdu son affiche. | On poursuit l'affiche, qui se fatigue à chaque envol. | 6 perles |
 | **Les cocottes** | Des pages qui se sont pliées pour aller voir ailleurs. | **Huit-Plis** (Livre) sent quelque chose d'écrit à l'intérieur d'elle. | **Choix** : la déplier, la laisser, ou lire à travers avec la lanterne. | 3 perles |
+| **Les buvards** | Des feuilles échappées d'un bureau. Ils ne font pas mal : ils ont soif. | Tous : ils cherchent leur tampon. | On calme le Grand Buvard. Deux petits viennent trotter autour de lui. | |
 | **Les sépioles** | Elles ont peur de tout, et lâchent leur encre. | Outremer leur a appris à attendre. | Vider le puits. | |
 
 ## Les grandes figures
@@ -41,6 +42,7 @@ Un ennemi est un morceau de dessin qui n'a plus de place. Chaque sorte a son his
 | **Le Roi des taches** (Collines) | Le premier chien que Garance ait dessiné : cinq pattes, et deux traits pour le barrer. Il s'est couronné tout seul. Une fois calmé, il demande un nom. **Choix** : Filou, Cinq-Pattes, ou Barbouille. Il suit alors Ocre, et montre du museau ce qui est caché. |
 | **Fusain** (bourg, Mine, Coulisses) | Tout noir, jamais fini. Trois rencontres : la course, le duel, la poursuite. **Choix** : ses joues. |
 | **Le cauchemar** (Rêve) | Une gomme grande comme une maison. On ne la bat pas, on court. Au matin, il en reste une toute petite, au bord du lit. **Choix** : elle reste, ou elle revient demander le matin. |
+| **Le Grand Buvard** (Sépia) | Le tampon du bureau de Garance. La nuit du blanc, il a essayé de tout boire pour sauver la ville. S'il en reste si peu, si on peut le gratter, c'est grâce à lui ; mais il ne pouvait plus s'arrêter. Sur son ventre, à l'envers, la lettre que Garance n'a jamais envoyée à Sépia. Plume se plie à l'envers et la lit. |
 | **Outremer** (Puits) | Garance l'a dessiné à six ans, sans mesurer. Il est plus long que le puits n'est large, alors il vit debout. |
 | **Plume** | Un oiseau plié dans un coin de tableau déchiré. Il ne sait pas duquel. |
 

@@ -53,8 +53,8 @@ Le lieu délavé montre donc **ce qu'il reste à y faire**, sans l'imposer.
 ## Ce qui reste faible
 Je préfère le dire avant que tu joues.
 1. **Personne n'a encore joué au jeu avec une manette.** Les essais prouvent que chaque saut est possible, pas qu'il est agréable. La caméra, la lourdeur des sauts et le rythme des dialogues sont à juger par toi.
-2. **Un seul vrai combat** : le Roi des taches. Fusain est une course, un duel et une poursuite ; le cauchemar est une fuite. C'est un choix (le jeu est doux), mais il manque peut-être un deuxième grand combat vers le chapitre 5.
-3. **Peu de nouveaux ennemis après le Grand Pays** : les cocottes et les sépioles seulement. Les derniers chapitres reposent sur les énigmes.
+2. **Un seul vrai combat** : le Roi des taches. *Réglé dans la nuit* : le **Grand Buvard**, au chapitre 5, sur la place haute de Sépia. Il a sa musique, son histoire, et il se gagne en comprenant les mélanges.
+3. **Peu de nouveaux ennemis après le Grand Pays.** *En partie réglé* : les petits **buvards** boivent dans les pots, à Sépia et dans le dernier chapitre. Les derniers chapitres reposent quand même surtout sur les énigmes.
 4. **Trois outils promis n'existent pas** : l'éponge, le pochoir, le compas.
 5. **Beaucoup de choses à trouver** : 110 éclats, 211 perles, 34 coins. L'histoire n'en demande qu'une petite partie, mais le carnet peut impressionner.
 6. **Beaucoup à lire** : environ 800 répliques. Elles sont courtes et se passent d'un bouton, mais dis-moi si c'est trop.

@@ -374,6 +374,10 @@ class Tampon extends CharacterBody3D:
 		siege.set_meta("matiere", "bois")
 		siege.rotation.y = cap
 		add_child(siege)
+		for i in 2:
+			var b := Petit.new()
+			b.monde = monde; b.i = i; b.maitre = self
+			add_child(b)
 	func s_installe() -> void:                   # (la fin du combat : il va s'asseoir dans son coin)
 		global_position = _chez_lui()
 		cap = -0.75
@@ -662,3 +666,38 @@ class Tampon extends CharacterBody3D:
 		remove_from_group("frappable")
 		monde.histoire.tampon_battu(self)
 		return true
+
+# ---------------------------------------------------------------- deux petits buvards qui ont retrouvé leur tampon : ils trottent autour de lui, et se cachent derrière quand Ocre court
+class Petit extends Node3D:
+	var monde
+	var maitre: Node3D
+	var i := 0
+	var peau: Corps
+	var age := 0.0
+	var a := 0.0
+	func _ready() -> void:
+		peau = Corps.new("buvard", true)
+		peau.scale = Vector3.ONE * (0.62 - 0.10 * i)
+		add_child(peau)
+		peau.teint(PAPIER.lerp(TEINTES[["jaune", "bleu"][i]], 0.45))
+		a = -0.6 + 1.5 * i
+		top_level = true
+	func _physics_process(dt: float) -> void:
+		var d: Vector3 = monde.heros.global_position - maitre.global_position
+		if d.length() > 45.0: return
+		age += dt
+		var but := sin(age * (0.23 + 0.06 * i) + 2.2 * i) * 0.9 + 0.35 + 1.2 * i      # (du côté de la place)
+		var v := clampf(angle_difference(a, but) * 1.4, -0.9, 0.9)
+		a += v * dt
+		var r := 2.5 + 0.35 * i
+		var pas := sin(age * 13.0) * float(absf(v) > 0.12)
+		global_position = maitre.global_position + Vector3(sin(-a) * r, 0.06 * absf(pas), cos(a) * r)
+		var regarde := d.length() < 5.0 and absf(v) < 0.4
+		var cap := atan2(d.x - sin(-a) * r, d.z - cos(a) * r) if regarde else (-a - signf(v) * PI / 2)
+		rotation.y = rotate_toward(rotation.y, cap, 5.0 * dt)
+		peau.rotation.z = 0.12 * pas
+		peau.vit(dt)
+		peau.mine("sourire", 1.0)
+		peau.os["piedG"].rotation = Vector3(-0.7 * pas, 0, 0)
+		peau.os["piedD"].rotation = Vector3(0.7 * pas, 0, 0)
+		peau.os["brasG"].vers(Vector3(0, 0, 1.6 * float(regarde) * absf(sin(age * 7.0))), 0.2)

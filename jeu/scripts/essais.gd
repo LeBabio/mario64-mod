@@ -2766,6 +2766,9 @@ func demo(partie: String) -> void:
 		"u7": await demo_u7()
 		"u8": await demo_u8()
 		"u9": await demo_u9()
+		"b1": await demo_b1()
+		"b2": await demo_b2()
+		"b3": await demo_b3()
 		"s2": await demo_s2()
 		"s3": await demo_s3()
 		"s4": await demo_s4()
@@ -6680,3 +6683,29 @@ func g_buvard() -> void:
 	verifie("il préfère la peinture par terre", b.mode == "plein" and b.couleur == "bleu", [b.mode, b.couleur, b.global_position])
 	await pose(b.global_position + Vector3(0, 2.2, 0)); await images(30)
 	verifie("on lui saute dessus", not is_instance_valid(b))
+
+# --- en images : le réveil, une manche, le brun et le couteau, l'ami ; et le petit buvard
+func _film_tampon(coups: int, extra := "") -> Node3D:
+	etat("sepia/soif,vu_bosse,couche_1,couche_2,couche_3" + extra); Jeu.noter("eclats", "sepia", 4); h.remplir_pots(); monde.charger("sepia"); await images(6); await scene_finie(); await pret_a_filmer(); monde.ui.auto = 2.0
+	if coups > 0: Jeu.partie["etapes"]["tampon_coups"] = coups; await lieu_ici("sepia"); await images(10)
+	Jeu.vite = false; Jeu.passe_dialogues = false; monde.couches.met(3)
+	sans_ennemis()
+	return get_tree().get_first_node_in_group("tampon")
+func demo_b1() -> void:
+	var t := await _film_tampon(0)
+	_place(Vector3(0.6, 22.4, -75.6), PI, 0.0, -0.12); va(Vector3(0, 0, -1)); await attend(func(): return t.mode != "dort", 120); va(Vector3.ZERO)
+	await images(20); await scene_finie(3000); await _joue_tampon(t, [0]); await images(60)
+func demo_b2() -> void:
+	var t := await _film_tampon(2, ",tampon_vu")
+	_place(Vector3(0.6, 22.4, -75.6), PI, 0.0, -0.12); va(Vector3(0, 0, -1)); await attend(func(): return t.mode != "dort", 120); va(Vector3.ZERO)
+	await images(20); await scene_finie(3000); await _joue_tampon(t, [0, 0, 0], true); await images(30); await scene_finie(4000); await images(120)
+func demo_b3() -> void:
+	await lieu("sepia", "sepia/vu_bosse,couche_1,couche_2,couche_3"); await scene_finie(); await pret_a_filmer(); Jeu.vite = false
+	var b: Node3D = ObjetsE.Buvard.new(monde); b.position = Vector3(1.6, 0.3, 78.6); monde.lieu.add_child(b)
+	await images(4); _place(Vector3(0.4, 0.2, 85.6), PI, 0.0, -0.16); await images(20)
+	for i in 160:
+		await images(1)
+		if b == null or b.mode == "plein": break
+	await images(60)
+	if is_instance_valid(b): await cours(b.global_position, 80, 1.2); await tape("coup", 6)
+	await images(70)

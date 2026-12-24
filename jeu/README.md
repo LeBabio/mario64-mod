@@ -42,7 +42,7 @@ on souffle, et toute l'eau monte ou descend jusqu'à elles. Au milieu, Outremer,
 
 **Le bourg qui se répare** : six chantiers dessinés par ses habitants, à payer en perles (balançoire, fontaine à robinets, banc d'où l'on choisit l'heure, manège, maison d'Ocre, kiosque à musique).
 
-**Des histoires, pas des listes** : chaque habitant, chaque sorte d'ennemi et chaque grande figure a la sienne, écrite au fur et à mesure dans le carnet (36 pages). Le fil de chacun : `docs/recits.md`.
+**Des histoires, pas des listes** : chaque habitant, chaque sorte d'ennemi et chaque grande figure a la sienne, écrite au fur et à mesure dans le carnet (38 pages). Le fil de chacun : `docs/recits.md`.
 
 **Un monde à recolorier** : chaque lieu arrive délavé, et retrouve ses couleurs avec ses éclats et ses coins oubliés. **Trois difficultés**, qu'on change quand on veut : au crayon, à la peinture, à l'encre.
 

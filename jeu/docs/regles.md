@@ -128,6 +128,14 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
 - La **punaise** (Vallée, Grand Pays, Collines, Fête, Bibliothèque géante) a la pointe en l'air : on ne lui saute pas dessus. Un coup de pinceau la retourne, et elle fait la
   toupie cinq secondes : on rebondit dessus, très haut si on garde le saut. Un deuxième coup l'éclate. Elle ne quitte pas son coin.
 - Le **taille-crayon** (Grand Pays, forêt des crayons) charge tout droit, lame en avant. On s'écarte : il se coince, et là, on le bat.
+- Le **buvard** (Sépia, et les deux premiers étages du dernier tableau) ne prend pas de vie : il **boit** dans le pot le plus plein, gonfle, change de couleur et se sauve. On l'éclate, et
+  tout revient dans les pots, avec un peu plus. De la peinture par terre l'attire encore mieux : c'est un bon leurre.
+
+**Les grands combats** : deux dans le jeu, chacun une affaire de couleurs, et aucun ne se gagne en tapant plus fort.
+- Le **Roi des taches** (Collines) : le jaune l'éblouit. On le fait retomber dessus, puis on le touche, trois fois.
+- Le **Grand Buvard** (Sépia, place haute) : sa bulle montre ce qu'il veut boire. On le peint par terre, il roule dessus, il hoquette : on le touche. Une primaire, puis deux (peintes séparées ou déjà mélangées, c'est pareil
+  dans son ventre), puis les trois : il devient **brun**, et seul le **couteau** le sépare. Une mauvaise couleur : beurk, il recrache en rond, et on saute par-dessus. Ce qu'il a reçu est gardé, même après une chute. Ensuite : un ami, un
+  banc à bascule, et des pots plus grands.
 
 ## Les éclats et les lieux
 - Un **éclat** repeint pour de bon un coin du lieu, **et il sert** : une chose s'y remet en marche (un courant d'air, un geyser, des nénuphars... `scripts/reveils.gd`), les
