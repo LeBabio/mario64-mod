@@ -115,6 +115,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 		etat("sepia/tilleul,horloge,chapitre5")
 		for x in ["porte_nord", "grandpays", "collines", "mine", "soufflets", "roi", "chapitre2", "blanc_bourg", "bourg_sauve", "fete", "coulisses", "vu_horloge", "boutique", "mimosa", "couleur_juste", "don_loupe"]: Jeu.partie["etapes"][x] = 1
 		if q != "fin-": for x in ["dernier_vu", "lanterne_vide", "lanterne"] + (Array(q.get_slice("/", 1).split(",")) if "/" in q else []): Jeu.partie["etapes"][x] = 1
+	Galerie.deja()
 func lieu(n: String, q := "gris", par := "") -> void:
 	etat(q)
 	h.remplir_pots()
@@ -5302,6 +5303,7 @@ func g_lecon() -> void:
 			if not is_instance_valid(x): break
 			if h.pots()["jaune"] < 2.0 if h.has_method("pots") else false: h.remplir_pots()
 			h.remplir_pots(); a += 1.0
+		if is_instance_valid(x): print("      elle est en ", x.global_position, " (", x.mode, "), Ocre en ", h.global_position, " (", h.etat, "), jaune ", h.pots())
 		pris = Lecon.faites() - 1
 		while monde.occupe or monde.histoire.scene: await images(1)
 		h.remplir_pots()
@@ -5485,7 +5487,7 @@ func g_livre() -> void:
 	# le livre attend dans la Galerie
 	await lieu("galerie", "ombre"); await images(20)
 	verifie("pas de pupitre avant la fin du chapitre 4", get_tree().get_nodes_in_group("lutrins").is_empty())
-	etat("livre0"); for x in ["lutrin", "livre"]: Jeu.partie["etapes"].erase(x)
+	etat("livre0/galerie_peinte"); for x in ["lutrin", "livre"]: Jeu.partie["etapes"].erase(x)
 	monde.charger("bourg"); await images(6); monde.aller("galerie", "bourg"); await images(60); await scene_finie()
 	verifie("le pupitre est apparu, Plume le montre", Jeu.fait("lutrin") and get_tree().get_nodes_in_group("lutrins").size() == 1)
 	await pose(Vector3(0, 0.3, 4.2), PI); await saute_vers(Vector3(0, 1.5, 0.2), 60)
@@ -6315,7 +6317,7 @@ func _tourne(k: int, pas: Vector3) -> void:                 # devant la languett
 	monde.ui.auto = 1.5
 	await tape("coup"); await images(30); await fin_scene()
 func demo_l1() -> void:
-	etat("livre0"); for x in ["lutrin", "livre"]: Jeu.partie["etapes"].erase(x)
+	etat("livre0/galerie_peinte"); for x in ["lutrin", "livre"]: Jeu.partie["etapes"].erase(x)
 	monde.charger("bourg"); await images(4); monde.ui.auto = 1.6
 	monde.aller("galerie", "bourg"); await images(60); await fin_scene(); await images(20)
 	_place(Vector3(0.4, 0.3, 5.4), PI, 0.3, -0.2); await images(30)
@@ -8261,3 +8263,48 @@ func demo_lan6() -> void:                                      # la Lanterne rem
 	await _gris("clocher", ["ardoise_lue", "piece_verre", "piece_huile", "piece_meche", "dormeuse_vue", "tache_reveillee"])
 	var l := _f(ObjetsF.LanterneHaut)
 	_place(l.global_position + Vector3(0.9, -0.9, 1.9), PI, 0.0, -0.1); await images(10); await tape("parler", 2); await fin_scene(); await images(30)
+
+# la Galerie : les couleurs y entrent une par une, et Ocre peint le dernier rond (scripts/galerie.gd)
+func g_rond() -> void:
+	etat("jaune"); Jeu.faire("galerie"); monde.charger("galerie", "bourg"); await images(4)
+	verifie("on arrive au crayon : le jaune attend dehors", Jeu._pal[0] == 0.0 and monde.histoire._scene_de("galerie") == "galerie_au_crayon", Jeu._pal)
+	await monde.histoire.arrivee("galerie"); await images(260)
+	verifie("le jaune est entré avec Ocre", Jeu._pal[0] == 1.0 and Jeu.fait("galerie_jaune") and h.controle, Jeu._pal)
+	verifie("pas encore de pupitre, ni de rond à finir", get_tree().get_nodes_in_group("lutrins").is_empty() and get_tree().get_nodes_in_group("coins").is_empty())
+	monde.charger("galerie", "bourg"); await images(20)
+	verifie("la fois d'après, plus de scène, et le jaune est déjà là", Jeu._pal[0] == 1.0 and monde.histoire._scene_de("galerie") == "")
+	Jeu.partie["pigments"].append("bleu"); monde.charger("galerie", "bourg"); await images(2)
+	verifie("avec le bleu : le dôme attend encore", Jeu._pal[1] == 0.0 and Jeu._pal[0] == 1.0, Jeu._pal)
+	await images(260)
+	verifie("le bleu est entré par le vitrail", Jeu._pal[1] == 1.0 and Jeu.fait("galerie_bleu"), Jeu._pal)
+	etat("livre0"); for x in ["lutrin", "livre", "couleur_juste"]: Jeu.partie["etapes"].erase(x)
+	for x in ["galerie_vue", "bourg", "cadenas", "porte_nord", "grandpays", "collines", "mine", "roi", "chapitre2", "blanc_bourg", "bourg_sauve", "fete", "coulisses"]: Jeu.faire(x)
+	monde.charger("galerie", "bourg"); await images(6)
+	await monde.histoire.arrivee("galerie"); await images(10)
+	verifie("tout y est, sauf le rond", Jeu.fait("rond_vu") and get_tree().get_nodes_in_group("coins").size() == 1 and "dernier morceau" in monde.histoire.objectif(), monde.histoire.objectif())
+	verifie("le pupitre n'est pas encore là", get_tree().get_nodes_in_group("lutrins").is_empty())
+	# un joueur : du jaune sur tout le rond, puis du violet par-dessus
+	for k in ["jaune", "violet"]:
+		await pose(Vector3(0, 0.1, 2.6), PI); h.couleur = k; h.remplir_pots()
+		Input.action_press("peindre")
+		for q in [Vector3(0.6, 0, -1.6), Vector3(-0.9, 0, -0.9), Vector3(-0.4, 0, 1.4), Vector3(1.2, 0, 0.6), Vector3(0, 0, 0)]:
+			if not h.controle: break
+			await cours(q, 60, 0.4)
+		Input.action_release("peindre"); va(Vector3.ZERO); await scene_finie(4000)
+	verifie("les trois ensemble : la couleur juste", Jeu.fait("couleur_juste"))
+	var r: Node = get_tree().get_first_node_in_group("coins")
+	if r: print("      le rond : ", r.part, ", ", r.pts.size(), " points, scène ", monde.histoire.scene, ", occupé ", monde.occupe)
+	if not Galerie.peinte():                               # (la découverte n'a peut-être pas tout couvert : il finit à la couleur juste)
+		h.couleur = "ocre"; Input.action_press("peindre")
+		for q in [Vector3(1.0, 0, 1.0), Vector3(-1.0, 0, 1.0), Vector3(-1.0, 0, -1.0), Vector3(1.0, 0, -1.0), Vector3(0, 0, 0)]:
+			if not h.controle: break
+			await cours(q, 60, 0.4)
+		Input.action_release("peindre"); va(Vector3.ZERO)
+		if is_instance_valid(r): print("      le rond : ", r.part, " ", h.couleur, " ", Jeu.partie["pots"], " ", h.etat)
+	await images(20); await scene_finie(4000); await images(20)
+	verifie("la Galerie est finie", Galerie.peinte() and Jeu.fait("lutrin"))
+	var l: Node3D = get_tree().get_first_node_in_group("lutrins")
+	verifie("le pupitre est sorti du rond, et Ocre n'est pas dessous", l != null and absf(l.position.y) < 0.02 and h.controle and h.global_position.y < 0.6, h.global_position)
+	verifie("la suite : le livre", "livre" in monde.histoire.objectif(), monde.histoire.objectif())
+	monde.charger("galerie", "bourg"); await images(20)
+	verifie("quand on revient, plus rien à peindre", get_tree().get_nodes_in_group("lutrins").size() == 1 and get_tree().get_nodes_in_group("coins").is_empty())

@@ -20,7 +20,7 @@ from bati import Piece, arche, maille, plan_rond, ry, smax
 from bourg import SORTIE, Niveau, P_, banc, pol
 from sculpture import V, anneau, boite, boudin, boule, chemin, oeuf, rot, tour, unir
 
-COULEURS = ("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")
+COULEURS = ("f4c12c", "f08a3c", "e23a2a", "8a5ac8", "2f7fd0", "5aa83c")      # dans l'ordre de la roue : chaque mélange entre ses deux primaires
 
 
 def dalle(tex, c, r0, r1, a0, a1, y=0.0):
@@ -130,9 +130,9 @@ def galerie():
     # le sol : une grande palette en mosaïque
     for i in range(24):
         P += [dalle("bois", ("b9794a", "a96a3e")[i % 2], 6.1, R + 0.1, 15 * i, 15 * i + 15), dalle("uni", ("f3e6ca", "d98f62")[i % 2], 5.2, 6.1, 15 * i, 15 * i + 15)]
-    for i, c in enumerate(COULEURS):
-        a = 72 * i + 180
-        P += [dalle("uni", c, 1.5, 4.7, a - 27, a + 27), dalle("uni", "f3e6ca", 1.5, 4.7, a + 27, a + 45)]
+    for i, c in enumerate(COULEURS):                          # le jaune du côté de la porte ; le bleu, le vert et le rouge tournés vers leur tableau
+        a = 60 * i
+        P += [dalle("uni", c, 1.5, 4.7, a - 23, a + 23), dalle("uni", "f3e6ca", 1.5, 4.7, a + 23, a + 37)]
     P += [dalle("uni", "f3e6ca", 0, 1.5, 0, 360), dalle("uni", "e0a838", 4.7, 5.2, 0, 360)]
     dur = [maille(lambda p: np.minimum(salle(p), -smax(tour([(-1, R + 0.5), (14, R + 0.5)])(p), p[:, 1] - 12.6, 0.1)), (-11.8, -0.4, -11.8), (11.8, 13, 11.8), 0.4, 1500), sol_dur(R + 0.5)]
     # les cadres
@@ -161,7 +161,7 @@ def galerie():
                 O.append(dict(genre="toile", vers=vers, si=cle) | o)
                 c |= dict(eclats=n, sauf=cle, attend="Le voile tremble... Il attend qu'on ait fini ailleurs.") | (dict(pied=True) if qui != "violet" else {})
             O.append(c)
-    # entre les tableaux : des colonnes, et au nord, le vitrail aux cinq couleurs
+    # entre les tableaux : des colonnes, et au nord, le vitrail aux six couleurs
     f_col = tour([(-0.1, 0.55), (0.35, 0.52), (0.5, 0.36), (5.0, 0.31), (5.15, 0.46), (5.7, 0.55)])
     col = P_("uni", "f9efdb", f_col, (-0.7, -0.1, -0.7), (0.7, 5.8, 0.7), 0.08, 700)
     dc = maille(f_col, (-0.7, -0.1, -0.7), (0.7, 5.8, 0.7), 0.15, 200)
@@ -174,7 +174,7 @@ def galerie():
     for i, c in enumerate(COULEURS):
         def part(p, i=i):
             t = np.degrees(np.arctan2(p[:, 0], p[:, 1] - 0.55))
-            d = np.radians(np.abs(t + 72 - 36 * i) - 17.5) * np.hypot(p[:, 0], p[:, 1] - 0.55)
+            d = np.radians(np.abs(t + 75 - 30 * i) - 14.5) * np.hypot(p[:, 0], p[:, 1] - 0.55)
             return np.maximum(vit(p), np.maximum(d, 0.75 - np.hypot(p[:, 0], p[:, 1] - 0.55)))
         V5.append(P_("verre", c, part, (-1.8, -0.1, -0.12), (1.8, 4.5, 0.12), 0.05, 500))
     soleil = lambda p: np.maximum(np.hypot(p[:, 0], p[:, 1] - 0.55) - 0.68, np.abs(p[:, 2]) - 0.05)
@@ -203,13 +203,13 @@ def galerie():
         dur.append((ds[0] + V(x, 0, z), ds[1], ds[2]))
         O.append(dict(genre="goutte", pos=[round(x, 3), 1.75, round(z, 3)]))
     O += [dict(genre="porte", pos=[0.0, 0.0, R - 0.12], angle=180, vers="bourg", taille=1.15), dict(genre="pantin", pos=[0.0, 0.0, -7.2], angle=0, qui="lilas"),
-          dict(genre="lutrin", pos=[0.0, 0.0, 0.0], angle=0, si="chapitre4", vers="livre"), dict(genre="sortie", pos=[7.0, 0.0, -1.2], angle=96, si="sepia", vers="sepia"),
+          dict(genre="lutrin", pos=[0.0, 0.0, 0.0], angle=0, si="galerie_peinte|lutrin", vers="livre"), dict(genre="sortie", pos=[7.0, 0.0, -1.2], angle=96, si="sepia", vers="sepia"),
           dict(genre="tableau_fini", pos=[-7.3, 0.0, 0.3], angle=84, l=3.9, si="chapitre6")]
     ar = dict(livre=[0.0, 0.3, 4.6, 180], sepia=[3.6, 0.3, -1.0, 270])
     for (qui, a) in TABLEAUX:
         x, z = pol(a, 7.0)
         ar[OUVRE[qui][0] if qui in OUVRE else qui] = [round(x, 3), 0.3, round(z, 3), (a + 180) % 360]
-    ecrire("galerie", P, dur, dict(titre="La Galerie", arrivee=[0.0, 0.3, 8.6, 180], arrivees=ar, musique="bourg", objets=O, sieges=sieges, carte=[-12, -12, 12, 12]), plus=[("lutrin", lutrin(), (0, 0, 0), dict(si="chapitre4"))])
+    ecrire("galerie", P, dur, dict(titre="La Galerie", arrivee=[0.0, 0.3, 8.6, 180], arrivees=ar, musique="bourg", objets=O, sieges=sieges, carte=[-12, -12, 12, 12]), plus=[("lutrin", lutrin(), (0, 0, 0), dict(si="galerie_peinte|lutrin"))])
 
 
 # ------------------------------------------------------------------------------------------------ le clocher

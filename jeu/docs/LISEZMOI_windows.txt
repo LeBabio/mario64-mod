@@ -33,7 +33,7 @@ LA PEINTURE
 - Les trois couleurs primaires se trouvent : jaune, bleu, rouge. Chacune donne un pot, et ses gouttes le remplissent.
 - Les melanges se fabriquent : quand la palette montre un "?" entre deux couleurs, cherche l'endroit pour les melanger.
   Vert dans les Collines, orange a la Fete, violet aux Coulisses. Apres, ton pinceau le refait tout seul.
-- Chaque couleur donne aussi un point de vie de plus.
+- Un point de vie de plus apres chacun des trois grands moments : le bleu, la Fete sauvee, la fin du Reve.
 
 LES PERLES
 - C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 217, et chacune est unique.
@@ -82,14 +82,15 @@ LES HISTOIRES (nouveau)
 - Certaines taches, gommes, punaises n'attaquent pas : parle-leur.
 
 LE GRAND PAYS
-- Quand le bleu est revenu, rentre au bourg : la porte du nord s'ouvre, entre la Galerie et le theatre.
+- Quand le bleu est revenu, rentre au bourg. Quelqu'un a dessine un cadenas sur la porte du nord, entre la Galerie et le theatre.
+  Gagne la course de Fusain : il t'apprend le coup de pinceau, et le cadenas saute.
 - On va a pied aux Collines (a l'ouest, le vert) et a la Mine (a l'est, le rouge), dans l'ordre que tu veux.
 - Au premier carrefour, Sienne donne la carte : M, ou croix vers le bas. Elle se dessine depuis les six points de vue (fanions rouges).
 - Un lieu trouve a pied devoile son tableau a la Galerie : c'est un raccourci.
 - Pour y aller tout de suite : F2, Histoire, "La porte du nord s'ouvre" ou "Le Grand Pays".
 
 FUSAIN
-- Quand la porte du nord s'ouvre, un garnement tout noir attend sur la place du bourg. Il dessine des planches entre les toits :
+- Quand le bleu est revenu, un garnement tout noir attend sur la place du bourg. Il dessine des planches entre les toits :
   suis-le avant qu'elles s'effacent. Si tu tombes, reparle-lui.
 - Deuxieme rencontre : un duel de pinceaux a la Mine, quand le rouge est trouve. Le plus de paves colories gagne.
 - Troisieme rencontre : une poursuite d'ombres dans les Coulisses, quand le violet est trouve. Accroupi (tenir) pour se coucher dans son ombre.
@@ -147,6 +148,7 @@ LES HABITANTS : sans leur couleur, ce sont des dessins plats. Quand elle revient
 Plusieurs ont perdu quelque chose, et tiennent leurs promesses.
 
 LE MANUEL (manuel.pdf)
+- Il date d'avant cette version : le debut du jeu, la vie et les gestes ont change depuis. Les codes et les cartes restent bons.
 - Tout le jeu, lieu par lieu, avec les cartes et les secrets. Chaque chose a un code : appuie sur F5 dans le jeu pour les voir.
 - Pour signaler un probleme, le code suffit : "BOU-B7 : le toit est trop plat".
 - La fin du jeu est dans une partie a part, apres une page "Attention".

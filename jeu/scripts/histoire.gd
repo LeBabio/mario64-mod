@@ -67,7 +67,10 @@ func parler(qui: String) -> void:
 			elif await monde.finale.safran(): return
 			elif Jeu.fait("chapitre5"): await dit([["safran", "Une toile s'est accrochée toute seule, cette nuit. Une ville couleur de pain d'épices. Mon grand-père avait raison !"], ["safran", "Et la tour... elle penche, non ? J'ai essayé de redresser le cadre. Le cadre était droit."]])
 			elif Jeu.fait("gratter"): await dit([["safran", "Sépia... Mais oui ! Mon grand-père en parlait. Une ville couleur de pain d'épices, avec des rues en pente."], ["safran", "Et puis un matin, plus rien. Je croyais qu'il l'avait inventée."]])
-			elif Jeu.fait("chapitre4") and not Jeu.fait("livre"): await dit([["safran", "Un pupitre est arrivé dans ma Galerie, cette nuit. Avec un livre dessus. Je n'ai rien entendu !"], ["safran", "C'est l'écriture de Garance, mais toute petite, toute penchée. Il est resté ouvert. Je crois qu'il attend quelqu'un."]])
+			elif Jeu.fait("chapitre4") and not Galerie.peinte(): await dit([["safran", "Elle se cache dans SES tableaux ? Alors elle est chez moi, en somme. Et je ne lui ai même pas fait payer l'entrée."],
+				["safran", "Tu as vu ma Galerie ? Les dorures, le dôme, les murs, les rideaux... Il ne manque plus que le rond du milieu. Il est resté tout blanc."],
+				["safran", "Garance n'a jamais voulu le peindre. « Celui-là, Safran, il n'est pas pour moi. » Je lui demandais pour qui, et elle riait."]])
+			elif Jeu.fait("chapitre4") and not Jeu.fait("livre"): await dit([["safran", "Trente ans que je balaie autour de ce rond. Et il y avait un pupitre dessous !"], ["safran", "C'est l'écriture de Garance, mais toute petite, toute penchée. Le livre est resté ouvert. Je crois qu'il attend quelqu'un."]])
 			elif Jeu.fait("chapitre4"): await dit([["safran", "Elle se cache dans SES tableaux ? Alors elle est chez moi, en somme. Et je ne lui ai même pas fait payer l'entrée."]])
 			elif Jeu.pigment("violet"): await dit([["safran", "On passe derrière, c'est ça ? Trente ans que je garde ces tableaux, et je n'ai jamais pensé à regarder au dos."]])
 			elif Jeu.fait("chapitre3") and Jeu.total_eclats() >= 24: await dit([["safran", "Le voile violet est tombé tout seul, cette nuit. Le tableau est vide... On dirait qu'on voit l'envers."]])
@@ -165,6 +168,7 @@ func objectif() -> String:
 		return "Allumer les trois projecteurs de la grande scène (%d / 3)" % projecteurs() if not Jeu.fait("ombre_vue") else "Fabriquer du violet : un voile bleu, un voile rouge, l'un devant l'autre"
 	if not Jeu.fait("reve"): return "Trouver la loge de Garance, dans les Coulisses"
 	if not Jeu.fait("chapitre4"): return "Dans le rêve de Garance : monter jusqu'au grand blanc"
+	if not Galerie.peinte(): return "À la Galerie, peindre le dernier morceau : le rond, au milieu"
 	if not Jeu.fait("livre"): return "À la Galerie, sauter dans le grand livre ouvert"
 	if not Jeu.fait("gratter"):
 		var k: int = range(1, 7).filter(func(i): return Jeu.fait("page_livre_%d" % i)).size()
@@ -260,7 +264,7 @@ func _scene_de(n: String) -> String:                     # la scène qui attend 
 	if n == "reflet" and not Jeu.fait("reflet"): return "arrivee_reflet"
 	if n == "puits" and not Jeu.fait("puits"): return "arrivee_puits"
 	if n == "nuit" and not Jeu.fait("nuit_vue"): return "arrivee_nuit"
-	if n == "galerie" and Jeu.fait("chapitre4") and not Jeu.fait("lutrin"): return "le_lutrin"
+	if n == "galerie" and Galerie.arrivee() != "": return Galerie.arrivee()
 	if n == "bourg" and Jeu.pigment("jaune") and not Jeu.fait("lecon_vue") and not Jeu.fait("galerie"): return "premiere_lecon"
 	if n != "bourg" or Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): return ""
 	if deux_couleurs() and not Jeu.fait("blanc_bourg"): return "retour_du_blanc"
@@ -1370,12 +1374,14 @@ func _conseil_livre() -> String:
 		"La languette est en haut du plateau de carton, à gauche. Le dragon ondule : son écharpe est un escalier !",
 		"Tout en haut de la tour, il y a une enseigne sous le blanc. Et la tirette, sur le toit d'une maison, fait sortir deux marches."][k]
 
+func galerie_au_crayon() -> void: await Galerie.scene(self)        # (scripts/galerie.gd : les couleurs y entrent une par une)
+func galerie_dernier_rond() -> void: await Galerie.scene_rond(self)
 func le_lutrin() -> void:                                # le livre attendait, au milieu de la Galerie
 	_debut()
 	Jeu.faire("lutrin")
 	vol(vue(Vector3(4.6, 3.6, 6.4), Vector3(0, 1.6, 0)), vue(Vector3(2.2, 3.0, 3.6), Vector3(0, 1.4, 0)), 6.0)
 	await attend(1.6)
-	await dit([["plume", "Ce pupitre n'était pas là, la dernière fois !"], ["plume", "Un livre. « Il était une fois une ville », par... Garance, sept ans et demi."],
+	await dit([["plume", "Un pupitre ! Il était sous le rond, tout ce temps. Il attendait que quelqu'un finisse."], ["plume", "Un livre. « Il était une fois une ville », par... Garance, sept ans et demi."],
 		["plume", "La ville dont elle a perdu le nom ! C'est peut-être écrit dedans. Saute sur les pages !"]])
 	_fin()
 	monde.cam.derriere()

@@ -298,6 +298,7 @@ func charger(n: String, par := "") -> void:
 	if n == "bourg": lieu.add_child(Ribambelle.new(self))
 	lecon = Lecon.new(self) if n == "bourg" and Lecon.en_cours() else null
 	if lecon: lieu.add_child(lecon)
+	Galerie.regle(self, n)
 	if not Jeu.essais: add_child(Prechauffe.new(self))
 
 func _cadre() -> Rect2:                               # le lieu vu du ciel, en carré

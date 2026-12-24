@@ -70,7 +70,7 @@ const MOMENTS := [
 	["Chez Cobalt, à l'observatoire de la Vallée", "vallee", ["bouquet_dit", "bouquet_vu", "bouquet_carmin", "bouquet", "bouquet_doux"], [], 34, [0.0, 7.4, -53.6]],
 	["Le compas : les anneaux de la Fête", "fete", ["cobalt_vu", "don_compas"], [], 34, [4.0, 0.3, 38.5]],
 	["Le tableau de Cobalt est retourné", "maison_observatoire", ["tombee_mine", "pendue_mine", "tombee_fete", "pendue_fete", "tombee_grandpays", "pendue_grandpays", "nuit_ouverte"], [], 34],
-	["Chapitre 5 : le livre de la Galerie", "galerie", [], [], 34],
+	["Chapitre 5 : le dernier morceau de la Galerie", "galerie", [], [], 34],
 	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
 	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
 	["Sépia, la ville aux trois couches", "sepia", ["couteau_blanc", "gratter", "sepia", "don_couches"], [], 41],
@@ -1152,6 +1152,7 @@ func moment(i: int, ou := "") -> void:                # un moment de l'histoire 
 	donne_eclats(MOMENTS[i][4])
 	monde.heros.remplir()
 	monde.heros.remplir_pots()
+	Galerie.deja()
 	monde.charger(ou if ou != "" else MOMENTS[i][1])
 	if ou == "" and MOMENTS[i].size() > 5: monde.heros.placer(Vector3(MOMENTS[i][5][0], MOMENTS[i][5][1], MOMENTS[i][5][2]), PI); monde.cam.derriere()      # (tout près de ce qu'on veut essayer)
 	Jeu.couleurs()

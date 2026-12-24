@@ -246,8 +246,8 @@ def galerie():
     # l'enseigne : une palette au-dessus de la porte
     pal = lambda p: np.maximum(np.minimum(np.hypot(p[:, 0] / 1.35, p[:, 1]) - 0.62, 9), np.abs(p[:, 2]) - 0.07)
     P.append(P_("bois", "c98a52", lambda p: np.maximum(pal(p), 0.16 - np.hypot(p[:, 0] + 0.42, p[:, 1] + 0.18)), (-1, -0.8, -0.12), (1, 0.8, 0.12), 0.045, 500).place((0, 5.62, 11.75)))
-    for i, c in enumerate(("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")):
-        a = 2.6 - i * 0.72
+    for i, c in enumerate(("f4c12c", "f08a3c", "e23a2a", "8a5ac8", "2f7fd0", "5aa83c")):
+        a = 2.6 - i * 0.60
         P.append(P_("uni", c, boule((0.55 * math.cos(a) + 0.08, 0.36 * math.sin(a), 0.07), 0.105), (-0.9, -0.7, -0.1), (0.9, 0.7, 0.25), 0.035, 120).place((0, 5.62, 11.75)))
     pils = [tour([(0.5, 0.42), (0.95, 0.30), (4.9, 0.27), (5.6, 0.44)], c=tuple(ry(q) @ V(0, 0, R))) for q in (360 * (i + 0.5) / 14 for i in range(14)) if min(q, 360 - q) > 33]
     plein = unir(corps, *pils, marches, por, *[col(x) for x in (-3.4, -1.75, 1.75, 3.4)])
@@ -370,9 +370,9 @@ def arcade():
         P += [B.Piece("uni", c, *fl), B.Piece("uni", "fff6dc" if c == "f4c12c" else "ffcf4a", *coeur)]
     pan = boite((0, 3.95, 0), (1.75, 0.46, 0.09), 0.09)
     P.append(P_("bois", "d9a566", unir(pan, boudin((-1.3, 4.3, 0), (-1.3, 5.2, 0), 0.03), boudin((1.3, 4.3, 0), (1.3, 5.2, 0), 0.03)), (-2, 3.3, -0.3), (2, 5.4, 0.3), 0.05, 500))
-    for i, c in enumerate(("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")):
+    for i, c in enumerate(("f4c12c", "f08a3c", "e23a2a", "8a5ac8", "2f7fd0", "5aa83c")):
         for s in (-1, 1):
-            P.append(P_("uni", c, oeuf(((i - 2) * 0.62, 3.95, s * 0.10), (0.21, 0.23, 0.05)), ((i - 2) * 0.62 - 0.3, 3.6, s * 0.1 - 0.1), ((i - 2) * 0.62 + 0.3, 4.3, s * 0.1 + 0.1), 0.04, 100))
+            P.append(P_("uni", c, oeuf(((i - 2.5) * 0.53, 3.95, s * 0.10), (0.19, 0.23, 0.05)), ((i - 2.5) * 0.53 - 0.3, 3.6, s * 0.1 - 0.1), ((i - 2.5) * 0.53 + 0.3, 4.3, s * 0.1 + 0.1), 0.04, 100))
     return P, [maille(f, (-4.2, -0.5, -0.5), (4.2, 6, 0.5), 0.12, 700), maille(boite((0, 3.95, 0), (1.75, 0.46, 0.14), 0.06), (-2, 3.3, -0.4), (2, 4.6, 0.4), 0.10, 60)]
 
 
@@ -405,8 +405,8 @@ def porte_nord():
     S.append(maille(lambda p: np.minimum(pont(p), np.maximum(np.maximum(np.maximum(trou(p) - 0.2, -trou(p)), np.abs(p[:, 2]) - 1.0), np.maximum(-0.5 - p[:, 1], -seuil(p)))), (-3.4, -0.6, -1.3), (3.4, 6.7, 1.3), 0.2, 700))
     pal = lambda p: np.maximum(np.maximum(np.hypot(p[:, 0] / 1.25, p[:, 1] - 5.95) - 0.62, 0.15 - np.hypot(p[:, 0] - 0.36, p[:, 1] - 5.78)), np.abs(np.abs(p[:, 2]) - 1.0) - 0.07)      # la palette, sur les deux faces
     P.append(P_("bois", "d9a566", pal, (-1, 5.1, -1.2), (1, 6.8, 1.2), 0.05, 700))
-    for i, c in enumerate(("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")):
-        a = math.radians(38 + 42 * i)
+    for i, c in enumerate(("f4c12c", "f08a3c", "e23a2a", "8a5ac8", "2f7fd0", "5aa83c")):
+        a = math.radians(38 + 34 * i)
         x, y = 0.52 * math.cos(a), 5.93 + 0.36 * math.sin(a)
         P.append(P_("uni", c, unir(*[oeuf((x, y, s * 1.08), (0.12, 0.12, 0.05)) for s in (-1, 1)]), (x - 0.2, y - 0.2, -1.2), (x + 0.2, y + 0.2, 1.2), 0.035, 160))
     P.append(P_("verre", "ffcf5a", unir(*[oeuf((s * 2.95, 3.5, 1.25), (0.20, 0.27, 0.20)) for s in (-1, 1)]), (-3.3, 3.1, 0.9), (3.3, 3.9, 1.6), 0.05, 300))
@@ -512,7 +512,7 @@ def guirlande(a, b, creux=1.1, n=None):
     f = lambda t: a + (b - a) * t - V(0, creux * 4 * t * (1 - t), 0)
     P = [P_("uni", "6b5a4a", chemin([f(t) for t in np.linspace(0, 1, 13)], [0.02] * 13), np.minimum(a, b) - V(0.2, creux + 0.2, 0.2), np.maximum(a, b) + 0.2, 0.10, 400)] if False else []
     d = (b - a) / L
-    cs = ("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")
+    cs = ("f4c12c", "f08a3c", "e23a2a", "8a5ac8", "2f7fd0", "5aa83c")
     pts, cor = [[] for _ in cs], []
     for i in range(24):                                      # la corde : un ruban fin en croix
         p, q = f(i / 24), f((i + 1) / 24)
@@ -525,7 +525,7 @@ def guirlande(a, b, creux=1.1, n=None):
     P.append(Piece("uni", "6b5a4a", np.array(vs), np.tile(V(0, 1, 0), (len(vs), 1)), np.array(ts)))
     for i in range(n):
         t0, t1 = (i + 0.18) / n, (i + 0.82) / n
-        pts[i % 5].append((f(t0), f(t1), (f(t0) + f(t1)) / 2 - V(0, 0.46, 0)))
+        pts[i % 6].append((f(t0), f(t1), (f(t0) + f(t1)) / 2 - V(0, 0.46, 0)))
     nn = np.cross(d, V(0, 1, 0))
     for c, l in zip(cs, pts):
         if l:
@@ -722,9 +722,9 @@ def sol(taille=4096, nom="bourg", D=D, masques=masques, pente=lambda x, z: lisse
     joint = d[:, 1] - d[:, 0]
     teintes = np.array([hexa(c) for c in ("e8d8ba", "dcc8a6", "efe2c8", "d9c0a0", "e3d2c0")])
     ci = teintes[rng.integers(0, 5, len(P))] * rng.uniform(0.93, 1.05, (len(P), 1))
-    # les cinq puits de couleur, en mosaïque
-    for k, c in enumerate(("f2c43c", "4a90d0", "6cb04a", "e2584a", "9468c8") if puits else ()):
-        a = math.radians(90 + 36 + 72 * k)
+    # les six puits de couleur, en mosaïque, dans l'ordre de la roue
+    for k, c in enumerate(("f2c43c", "f0923c", "e2584a", "9468c8", "4a90d0", "6cb04a") if puits else ()):
+        a = math.radians(90 - 60 * k)
         cx, cz = 8.6 * math.cos(a), 8.6 * math.sin(a)
         m = np.hypot(P[:, 0] - cx, P[:, 1] - cz) < 1.95
         ci[m] = hexa(c) * rng.uniform(0.86, 1.08, (m.sum(), 1))
@@ -879,7 +879,7 @@ def bourg(peindre):
     plan.append(("puits", {}, *PUITS, 20, yp, {}))
     sans.append((*PUITS, 2.7))
     sans.append((MOULIN[0] + 5.36 * math.sin(math.radians(245.4)), MOULIN[1] + 5.36 * math.cos(math.radians(245.4)), 2.5))       # (le monte-sacs)
-    for (a, r) in ((26, 11.0), (104, 11.0), (157, 11.0), (217, 11.0), (292, 11.0)):              # (entre les rues, jamais dans leur axe)
+    for (a, r) in ((26, 11.0), (104, 11.0), (157, 11.0), (217, 11.0), (282, 11.0)):              # (entre les rues, jamais dans leur axe, ni sur un puits de couleur)
         x, z = pol(a, r)
         plan.append(("banc", {}, x, z, a + 180, None, {}))
     x, z = pol(300, 15.5)
