@@ -37,7 +37,7 @@ const REBOND_VERT := 17.0               # sur un tapis de feuilles ; plus haut s
 const REBOND_VERT_HAUT := 23.8          # ~9,4 m
 const REBOND_VERT_PILON := 27.0         # ~12 m
 const PLANE_CHUTE := 2.6                # accroché à Plume : on descend tout doucement
-const PLANE_V := 8.2
+const PLANE_V := 8.2                    # (avec les grandes ailes de Rémige : 1,5 et 9,4)
 const OMBRE_V := 7.8                    # couché dans son ombre : il file sous les rideaux et à travers les grilles
 const COUT_OMBRE := 0.35               # peinture par mètre
 const GLISSE_MUR := 4.5                # vitesse de chute, collé contre un mur
@@ -334,7 +334,7 @@ func _voulu() -> Vector3:
 	if entrees_test != null: return entrees_test.get("dir", Vector3.ZERO)
 	if not controle: return Vector3.ZERO
 	var s := Input.get_vector("gauche", "droite", "avant", "arriere", 0.2)
-	return Vector3(s.x, 0, s.y).rotated(Vector3.UP, cam.lacet if cam else 0.0)
+	return Vector3(s.x, 0, s.y).rotated(Vector3.UP, cam.repere(s) if cam else 0.0)
 
 func _appui(a: String) -> bool: return controle and Input.is_action_just_pressed(a)
 func _tenu(a: String) -> bool: return controle and Input.is_action_pressed(a)
@@ -351,6 +351,8 @@ func _physics_process(dt: float) -> void:
 	if Jeu.triche["vol"] and controle: _vole_libre(dt); return
 	collision_mask = 17 if etat == E.OMBRE or _passe > 0.0 else 25
 	var dir := _voulu()
+	var vise := dir
+	if cam and cam.face != null and etat in [E.AIR, E.PLONGEON, E.COMPAS]: dir = cam.face.u * dir.dot(cam.face.u)       # (devant un dessin : à gauche, à droite)
 	if cam and cam.premiere and controle and etat == E.SOL and (v < 0.6 or _appui("coup")): cap = wrapf(cam.lacet + PI, -PI, PI)      # il se tourne vers ce qu'on regarde
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
 	if etat == E.AIR and figure == "long" and vy < 0.0 and eau > -INF and global_position.y < eau + 0.05 and _ricochets < 3 and Jeu.geste("ricochet"): _ricoche(eau)
@@ -377,7 +379,7 @@ func _physics_process(dt: float) -> void:
 		E.OMBRE: _ombre(dt, dir)
 		E.VENT: _vent(dt)
 		E.COMPAS: _balance(dt, dir)
-	_vise_anneau(dt, dir)
+	_vise_anneau(dt, vise)
 	_coup(dt)
 	_t_sec = maxf(0.0, _t_sec - dt)
 	_peindre(dt)
@@ -773,8 +775,11 @@ func _vise_anneau(dt: float, dir: Vector3) -> void:
 		if n > COMPAS_PRISE or d.y < -1.6: continue
 		var plat := Vector3(d.x, 0, d.z)
 		var face := plat.normalized().dot(vers) if plat.length() > 0.8 else 1.0
+		if a.plan != Vector3.ZERO and dir.length() > 0.25:           # sur un dessin, le haut du stick, c'est le haut de l'image
+			var w := Vector2(dir.dot(Vector3.UP.cross(a.plan)), -dir.dot(a.plan)).normalized()
+			face = w.dot(Vector2(d.dot(Vector3.UP.cross(a.plan)), d.y).normalized())
 		if face < -0.1: continue
-		var s := n * (1.7 - 0.7 * face)
+		var s: float = n * (1.7 - 0.7 * face) * (a.envie() if a.has_method("envie") else 1.0)
 		if s < mieux and _rayon(m, m + d * maxf(0.0, 1.0 - 0.55 / maxf(n, 0.56))).is_empty(): mieux = s; cible_anneau = a
 
 func _accroche(a: Node3D) -> void:
@@ -883,9 +888,9 @@ func _planer(dt: float, dir: Vector3) -> void:
 		return
 	var s: float = niveau.souffle_a(global_position) if niveau else 0.0
 	if s > 0.0: vy = move_toward(vy, s, 60.0 * dt) + (G_TOMBE if vy < 0 else G_MONTE) * dt * float(vy < s)
-	else: vy = maxf(vy, -PLANE_CHUTE)
+	else: vy = maxf(vy, -PLANE_CHUTE if not Jeu.fait("don_ailes") else -1.5)
 	# on se dirige sans glisser : la vitesse suit le stick
-	vh = vh.move_toward(dir * PLANE_V, (16.0 if s > 0.0 else 11.0) * dt)
+	vh = vh.move_toward(dir * (PLANE_V if not Jeu.fait("don_ailes") else 9.4), (16.0 if s > 0.0 else 11.0) * dt)
 	if dir.length() > 0.2: cap = rotate_toward(cap, atan2(dir.x, dir.z), 4.0 * dt)
 
 # --- le lierre

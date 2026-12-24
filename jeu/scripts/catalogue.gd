@@ -21,7 +21,7 @@ const VUES := {
 	"mine": [Vector3(5, 10, 23), Vector3(-4, 1.5, -14)], "fete": [Vector3(8, 20, 70), Vector3(0, 9, -10)], "coulisses": [Vector3(4, 13, 42), Vector3(-2, 5, -10)], "reve": [Vector3(6, 24, 74), Vector3(0, 14, -20)],
 	"livre": [Vector3(-17, 14, 34), Vector3(4, 3, -4)], "sepia": [Vector3(10, 26, 78), Vector3(0, 12, -10)], "iles": [Vector3(-26, 34, 40), Vector3(-2, 22, -2)], "cuisine": [Vector3(5, 11, 13), Vector3(-3, 8.5, -14)],
 	"bibliotheque": [Vector3(6, 13, 11), Vector3(-6, 9, -12)], "dernier": [Vector3(10, 16, 66), Vector3(-2, 6, 0)], "dernier_nuit": [Vector3(4, 13, 52), Vector3(-2, 3, -6)], "dernier_crayon": [Vector3(40, 40, 60), Vector3(0, 24, 0)],
-	"dernier_page": [Vector3(0, 9, 34), Vector3(0, 4, -10)]}
+	"dernier_page": [Vector3(0, 9, 34), Vector3(0, 4, -10)], "nuit": [Vector3(-20, 14, 30), Vector3(4, 22, -50)]}
 # un exemple de chaque matière calculée : lieu, état, d'où, vers où
 const MATIERES := {
 	"eau": ["bourg", "tout", Vector3(-18, 5, 34), Vector3(-28, 0, 26)], "papier": ["bourg", "jaune", Vector3(-18, 5, 34), Vector3(-28, 0, 26)], "herbe": ["jardin", "tout", Vector3(6, 1.6, 22), Vector3(-2, 0.2, 14)],

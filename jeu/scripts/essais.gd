@@ -3477,7 +3477,6 @@ func captures(args: Array) -> void:
 		"compas3": func(): await _vue_compas(-30),
 		"compas4": func(): await _vue_compas(-52),
 		"compas5": func(): await _vue_compas(-4),
-		"compas6": func(): await _vue_compas(-100),
 		"livre_page": func():
 			await lieu("livre", "livre0"); sans_ennemis(); Jeu.vite = false; monde.ui.visible = false
 			for p in get_tree().get_nodes_in_group("livre_pages"): p.ouvre(1)
@@ -3671,6 +3670,17 @@ func captures(args: Array) -> void:
 			_oeil(Vector3(15, 11, 27), Vector3(-3, 0, 2)); await images(10),
 		"nuit": func(): await lieu("jardin", "veille"); monde.heure("nuit"); monde.trouve("garance").tourne = PI + 0.25; _oeil(Vector3(-1.5, 2.4, -19.5), Vector3(-6.5, 2.2, -26.5)); await images(40),
 		"reflet_moi": func(): await lieu("reflet", "tout"); Jeu.faire("midi"); monde.reflet._moi(true); await pose(Vector3(4, 0.1, 22)); monde.plume.saute_a(Vector3(5.2, 1.4, 22)); _oeil(Vector3(4, 2.4, 27.5), Vector3(4, -0.2, 21)); await images(20),
+		"nuits0": func(): await _vue_sorti(0, Vector3(6, 4.4, 10), Vector3(0, 3.0, 0)),
+		"nuits1": func(): await _vue_sorti(1, Vector3(-6.0, 3.6, 5.0), Vector3(0, 1.0, 0)),
+		"nuits2": func(): await _vue_sorti(2, Vector3(-17, 9, -24), Vector3(-18, 2.0, 0)),
+		"nuits3": func(): await _vue_sorti(3, Vector3(-6.5, 3.6, 5.5), Vector3(-1.0, 1.4, 0)),
+		"nuits4": func(): await _vue_sorti(4, Vector3(1.4, 1.4, 4.2), Vector3(0.6, 0.8, 0)),
+		"nuits5": func(): await _vue_sorti(2, Vector3(-36, 6.0, -7.0), Vector3(-31, 4.0, 1.0)),
+		"nuit0": func(): await _vue_nuit(0),
+		"nuit1": func(): await _vue_nuit(1),
+		"nuit2": func(): await _vue_nuit(2),
+		"nuit3": func(): await _vue_nuit(3),
+		"nuit4": func(): await _vue_nuit(4),
 		"t_puits": func(): await lieu("puits", "tout"); Jeu.faire("outremer"); monde.charger("puits", "bourg"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(40); ObjetsU.niveau(monde).met(14.0); h.controle = false; h.set_physics_process(false); h.global_position = Vector3(7.0, 17.0, 4.0); await images(120); var ou = ObjetsU.outremer(monde); ou.scene_ = true; ou.rotation.y = deg_to_rad(66); ou.position.y += 2.6; _oeil(Vector3(9.4, 18.2, 3.6), Vector3(-1.6, 13.6, -1.6)); await images(20),
 		"t_reflet": func(): await lieu("reflet", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 13, 30), Vector3(-1, 3.0, -38)); await images(10),
 		"t_sepia": func(): await lieu("sepia", "sepia/tilleul,chapitre5"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(30, 40, 26), Vector3(-3, 17, -36)); await images(10),
@@ -6736,9 +6746,7 @@ func _vue_compas(n: int) -> void:
 	await pose(Vector3(1.2, 0.2, 0), PI / 2)
 	if n < 0:
 		monde.cam.derriere(); await images(20)
-		if n == -100:
-			var l := []; _pres_cam(monde, l); for x in l: print("PRES ", x)
-		if n > -100: await saute_coup(Vector3.RIGHT, 22); await images(-n)
+		await saute_coup(Vector3.RIGHT, 22); await images(-n)
 		return
 	await saute_coup(Vector3.RIGHT, 22); await images(n)
 	var p := h.global_position + Vector3.UP * 1.6
@@ -6787,10 +6795,83 @@ func g_compas() -> void:
 	await pose(Vector3(1.2, 0.2, 0), PI / 2); d.age = 0.0; await saute_coup(Vector3.RIGHT, 22); va(Vector3.ZERO); await images(140)
 	verifie("l'anneau qui se promène l'emmène", h.anneau == d and absf(h.global_position.z - d.point().z) < 3.4, [h.global_position, d.point()])
 
-func _pres_cam(n: Node, l: Array) -> void:
-	for x in n.get_children():
-		if x is VisualInstance3D and x.is_visible_in_tree():
-			var b: AABB = x.global_transform * x.get_aabb()
-			var c: Vector3 = monde.cam.oeil.global_position
-			if b.grow(0.5).has_point(c) and b.size.length() < 60: l.append("%s %s %s %s" % [x.get_path(), x.get_parent().get_script().resource_path if x.get_parent().get_script() else "", b.position, b.size])
-		_pres_cam(x, l)
+# n : la constellation à relier ; les autres, avant, le sont déjà
+const BORDS := [2.7, 7.4, 6.4, 4.6, 0.0]
+func _nuit(n: int, plus := []) -> ObjetsN.Figure:
+	await lieu("nuit", "tout"); Jeu.faire("don_compas"); Jeu.faire("nuit_vue"); sans_ennemis()
+	for i in n: Jeu.faire("nuit_c%d" % i); Jeu.faire("nuit_m%d" % i)
+	if n == 4: Jeu.faire("nuit_lune"); Jeu.faire("nuit_lune_vue"); Jeu.faire("don_ailes")
+	for x in plus: Jeu.faire(x)
+	monde.charger("nuit"); await images(4)
+	var f := ObjetsN.figure(monde, n)
+	if f: await au_bord(f)
+	return f
+func au_bord(f: ObjetsN.Figure, recul := 1.3) -> void:              # au bord de l'île, face à la constellation
+	if f.n == 4: await pose(Nuit.lune(monde) + Vector3(-4.6, -4.0, 0), PI / 2); return
+	var a: float = BORDS[f.n] - recul
+	await pose(f.ou(a, 0.25), atan2(f.u.x, f.u.z))
+func _vue_sorti(n: int, de: Vector3, vers_: Vector3) -> void:        # ce qui est sorti du ciel, vu d'un point pris autour de lui
+	await _nuit(n + 1 if n < 4 else 4, ["nuit_c%d" % n, "nuit_m%d" % n])
+	if n == 4: monde.charger("nuit"); await images(4)
+	monde.ui.visible = false; await images(60)
+	var x: Node3D = monde.lieu.get_children().filter(func(q): return q is ObjetsN.Sorti)[-1]
+	h.placer(Nuit.depose(monde, n), 0.6); await images(20)
+	_oeil(x.global_position + de, x.global_position + vers_); await images(20)
+func _vue_nuit(n: int) -> void:
+	var f := await _nuit(n); monde.ui.visible = false; await images(90)
+	if n == 4: await images(30)
+
+# le robot joue une constellation : il se balance, s'élance, attrape. Rend le temps qu'il a mis, ou -1
+func va_etoile(f: ObjetsN.Figure, j: int, maxi := 1500) -> int:
+	var e: Node3D = f.etoiles[j]
+	for k in maxi:
+		if h.anneau == e: return k
+		var d: Vector3 = e.point() - (h.global_position + Vector3.UP * 1.7)
+		var du := d.dot(f.u)
+		var w := (f.u * du - f.nor * d.y).normalized()
+		if h.is_on_floor(): return -1
+		if f.faite: return k
+		if h.cible_anneau == e and (h.etat != Heros.E.COMPAS or h.t > 0.12): va(w); await tape("coup", 2); continue
+		if h.etat == Heros.E.COMPAS:
+			var vx := h.velocity.dot(f.u)
+			var a := h.pendu().dot(f.u) * signf(du)
+			if h.t > 0.1 and vx * du > 0.0 and a > 0.42 and absf(vx) > 1.0 and e.libre(): va(w); await tape("saut", 2); continue
+			va(f.u * (signf(vx) if absf(vx) > 0.4 else signf(du)))
+		else:
+			va(w)
+			if Jeu.fait("don_plane_essai") and h.vy < 0.5 or h.plane or d.length() > 9.0 and h.vy < 0.0: Input.action_press("saut")
+			else: Input.action_release("saut")
+		await images(1)
+	return -1
+func relie(f: ObjetsN.Figure, ordre: Array) -> Array:                 # [combien de temps, combien de chutes, les étoiles ratées]
+	var chutes := 0; var t0 := Engine.get_physics_frames(); var rate := []
+	for essai in 6:
+		await au_bord(f, 3.0 if f.n != 4 else 0.0); await images(50)
+		var ok := true
+		va(f.u); await images(16 if f.n != 4 else 20)
+		Input.action_press("saut"); await images(12); Input.action_release("saut")
+		for j in ordre:
+			var r := await va_etoile(f, j)
+			if r < 0: ok = false; chutes += 1; rate.append([j, h.global_position - f.global_position, f.reste()]); break
+			if not f.rails.is_empty():                                  # (une étoile filante : on se laisse porter)
+				for k in 600: va(Vector3.ZERO); await images(1); if f.rails[j][3] or h.anneau == null: break
+		va(Vector3.ZERO); Input.action_release("saut")
+		if ok or f.faite: break
+		for k in 400: await images(1); if h.is_on_floor(): break
+	return [Engine.get_physics_frames() - t0, chutes, rate]
+const ORDRES := [[0, 1, 2, 1, 3, 1, 4], [0, 1, 2], [1, 0, 1, 2, 3, 4], [0, 1, 2, 3], [0, 1, 2, 3, 4, 5, 6]]
+func _constellation(n: int) -> void:
+	var f := await _nuit(n)
+	var r := await relie(f, ORDRES[n])
+	verifie("constellation %d : reliée" % n, f.faite, "%.1f s, %d chutes %s" % [r[0] / 60.0, r[1], r[2]])
+	va(Vector3.ZERO); await images(20); await scene_finie(4000)
+	verifie("constellation %d : pliée, on est posé, l'éclat est là" % n, Jeu.fait("nuit_c%d" % n) and h.is_on_floor() and h.controle, h.global_position)
+	for i in 5: Jeu.partie["eclats"]["nuit"] = []
+	for x in get_tree().get_nodes_in_group("eclats"): if x.id == n: await cours(x.global_position, 400, 0.6)
+	await images(60)
+	verifie("constellation %d : l'éclat se prend" % n, Jeu.a("eclats", "nuit", n), h.global_position)
+func g_nuit0() -> void: await _constellation(0)
+func g_nuit1() -> void: await _constellation(1)
+func g_nuit2() -> void: await _constellation(2)
+func g_nuit3() -> void: await _constellation(3)
+func g_nuit4() -> void: await _constellation(4)

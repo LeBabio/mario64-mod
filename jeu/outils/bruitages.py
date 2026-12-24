@@ -118,6 +118,14 @@ SONS = {
     "phare": ("giant lighthouse lamp switching on, deep heavy hum rising into a huge warm luminous swell", 3.0, 1, -15, 0.6),
     "pages": ("pages of a giant old book fluttering fast in a burst of air, springy paper whoosh", 1.0, 2, -18, 0.6),
     "toupie": ("small toy flipped upside down and starting to spin like a wooden spinning top, comical flip then a light quick whirr", 0.9, 2, -18, 0.5),
+    "compas": ("a small brass drawing compass point clicking into a copper ring, crisp metal click with a short warm ring", 0.7, 3, -18, 0.6),
+    "etoile": ("one warm bright celesta note with a soft sparkle, catching a star, single short note", 0.9, 1, -18, 0.6),
+    "trait_or": ("golden line of light drawn quickly between two stars, short rising sparkling glide ending on a soft bell", 0.9, 2, -18, 0.5),
+    "constellation": ("a whole constellation lighting up in the night sky, big warm glockenspiel and harp arpeggio rising into a wide shimmering glow, triumphant and tender", 3.0, 1, -15, 0.5),
+    "pli": ("one large sheet of thick paper being folded sharply, crisp origami crease, close", 0.6, 3, -17, 0.6),
+    "embarque": ("stepping into a small paper boat, soft paper creak and a tiny splash of glittery water", 0.9, 1, -19, 0.6),
+    "mouchette": ("tiny grumpy brass creature squeaking and hopping away, comical little metallic squeak and spring", 0.8, 2, -18, 0.5),
+    "grande_aile": ("one slow powerful flap of giant paper wings, deep soft paper whoosh", 1.3, 2, -17, 0.6),
     "parle": ("one short cute mumbled syllable by a small wooden puppet, gibberish, friendly", 0.5, 6, -22, 0.4),
 }
 # ceux où il ne faut qu'une seule frappe : on garde la plus nette, au plus tant de secondes
@@ -137,6 +145,7 @@ AMBIANCES = {
     "a_grandpays": "wide open countryside on a hill, soft steady breeze, distant sea far away, a few larks high in the sky, calm ambience",
     "a_cuisine": "cozy big old kitchen at night, slow deep purring of a sleeping cat, wall clock far away, faint simmering pot, warm calm ambience",
     "a_biblio": "huge quiet old library tower, deep soft room tone, slow old clock ticking far away, occasional distant page turning, warm calm ambience",
+    "a_nuit_etoilee": "peaceful open night sky high above the world, very soft slow wind, faint crystalline twinkles far away, distant crickets, calm ambience",
     "a_puits": "inside a very deep round old stone well, slow single water drops with long echo, soft air hum, faint underwater gurgles, calm and mysterious ambience",
     "a_sous": "under water in a small lake, muffled deep water rumble, soft slow bubbles rising, calm quiet ambience",
     "a_reflet": "wide perfectly still lake at dawn, tiny water lapping on sand, very distant loons, soft reeds moving, calm quiet ambience",
@@ -149,6 +158,7 @@ AMBIANCES = {
 MUSIQUES = {
     "m_combat": "instrumental, playful boss fight in a cozy storybook adventure, bouncy tuba and bassoon stomping, fast pizzicato strings, clarinet and accordion trading a mischievous melody, tight hand drums, tambourine and woodblocks, energetic and funny, never scary, 138 bpm, steady loop, no vocals",
     "m_grandpays": "instrumental, wide open world exploration theme, warm acoustic guitar and mandolin, hopeful flute and clarinet melody, light strings, gentle hand drums and shaker, feeling of leaving the village for a big adventure on foot, sunny, cozy storybook adventure game, 100 bpm, steady loop",
+    "m_nuit_etoilee": "instrumental, swinging from star to star across a painted swirling night sky, graceful flowing waltz, celesta and harp arpeggios, solo violin and flute trading a soaring tender melody, warm strings, soft brushes, wonder and a little vertigo, cozy storybook adventure game exploration music, 112 bpm, steady loop, no vocals",
     "m_puits": "instrumental, a deep round old well full of clear blue water and sleeping shells, slow plucked harp, celesta and marimba bubbles over soft cello and warm low clarinet, a childlike lullaby melody that goes down then climbs back up, tender, curious and a little sad then hopeful, cozy storybook adventure game exploration music, 80 bpm, steady loop, no vocals",
     "m_reflet": "instrumental, a still mirror lake between dawn and dusk, harp and glass marimba playing a simple melody answered upside down by a soft flute, warm strings pad, wonder, stillness and a little mischief, cozy storybook adventure game exploration music, 88 bpm, steady loop, no vocals",
     "m_sepia": "instrumental, nostalgic old european town at sunset, music box and clarinet, warm accordion pads, plucked mandolin, slow swaying waltz, tender and a little melancholic, like an old photograph, cozy adventure game exploration music, no vocals",

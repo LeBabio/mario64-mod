@@ -654,7 +654,7 @@ func _page() -> void:
 	boite_suite.text = " "
 	var c := _qui(p[0])
 	if c: c.parle = p[1].length() / 48.0
-	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "safran": 0.75, "fusain": 0.8, "outremer": 0.45}.get(p[0], 1.0))
+	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "safran": 0.75, "fusain": 0.8, "outremer": 0.45, "cobalt": 0.95, "mouchette": 1.9, "remige": 0.7}.get(p[0], 1.0))
 
 func _suite() -> void:
 	if boite_texte.visible_characters >= 0 and boite_texte.visible_characters < boite_texte.text.length():

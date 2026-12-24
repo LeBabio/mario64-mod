@@ -23,6 +23,8 @@ const DONS := {
 		"dit": [["plume", "Tu as les joues toutes rondes ! On dirait que tu vas t'envoler."], ["plume", "Il y a de grosses huîtres bien fermées dans les lacs du monde. Avec un souffle pareil, elles n'ont qu'à bien se tenir !"]]},
 	"compas": {"nom": "Le grand compas de cuivre", "touches": ["clic gauche en l'air, près d'un anneau de cuivre", "X en l'air, près d'un anneau de cuivre"], "quoi": "Sa pointe se plante dans l'anneau : on se balance, le stick donne de l'élan. Saut pour s'élancer, encore un coup pour passer à l'anneau suivant.",
 		"dit": [["plume", "Des anneaux de cuivre ! J'en ai vu à la Mine, à la Fête, un peu partout. Je croyais que c'était pour faire joli !"], ["plume", "Saute, plante le compas, et balance-toi. Lâche quand tu montes, pas quand tu descends !"]]},
+	"ailes": {"nom": "Les grandes ailes", "touches": ["sauter, puis garder Espace", "sauter, puis garder A"], "quoi": "Plume ouvre les ailes, et attend le vent : on plane presque deux fois plus loin, partout.",
+		"dit": [["plume", "J'ai ouvert les ailes, et j'ai... attendu. Et ça a MARCHÉ !"], ["plume", "Tous ces toits, toutes ces îles où on n'arrivait pas tout à fait. On va y arriver !"]]},
 	"triple": {"nom": "Le triple saut", "touches": ["trois sauts de suite, en courant", "trois sauts de suite, en courant"], "quoi": "Un, deux... trois ! Le troisième touche presque les toits.", "dit": []},
 	"biscuit": {"nom": "Le petit bonhomme en biscuit", "touches": ["tout le temps", "tout le temps"], "quoi": "Un point de vie de plus, pour toujours.", "vie": 1,
 		"dit": [["plume", "Un bonhomme en pain d'épices, avec un béret ! Garance l'a fait à ton image."], ["plume", "Mange-le. Si, si, il est là pour ça ! ...Alors ? Tu te sens plus costaud ?"]]},

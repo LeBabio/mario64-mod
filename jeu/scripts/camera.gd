@@ -11,6 +11,7 @@ var recul_dessus := 14.6       # à quelle distance, alors
 var suivi_dessus := 0.24
 var pente_dessus := -0.88        # plus ou moins à la verticale
 var fixe = null                # captures : Transform3D imposé
+var face = null                # une constellation (objets_nuit.gd) : on la regarde de face, comme un dessin au mur
 
 var _pivot := Vector3.ZERO
 var _repos := 9.0              # temps depuis le dernier geste sur la caméra
@@ -147,9 +148,22 @@ func _unhandled_input(e: InputEvent) -> void:
 var _en_haut := false
 var _bascule := 0.0
 var _avant_ := Transform3D.IDENTITY
+var _en_face := false
+var _garde := []                                     # l'image a tourné pendant qu'on tenait le stick : il garde son sens tant qu'on ne le lâche pas
+func repere(s: Vector2) -> float:
+	if _garde.is_empty(): return lacet
+	if s.length() < 0.25 or absf(s.angle_to(_garde[1])) > 0.7: _garde = []; return lacet
+	return _garde[0]
 func _process(dt: float) -> void:
 	var a := global_transform
+	var cap_ := lacet
 	_bouge(dt)
+	var face_ := face != null and fixe == null and not premiere
+	if face_ != _en_face:
+		_en_face = face_
+		if fixe == null and not premiere and not Jeu.vite: _bascule = 1.0; _avant_ = a
+		var s := Input.get_vector("gauche", "droite", "avant", "arriere", 0.2)
+		_garde = [cap_, s] if s.length() > 0.2 else []
 	var haut_ := dessus != null and fixe == null and not premiere
 	if haut_ != _en_haut:
 		_en_haut = haut_
@@ -183,6 +197,8 @@ func _bouge(dt: float) -> void:
 	if oeil.near > 1.0 and dessus == null: oeil.near = 0.08
 	if dessus != null and not premiere:
 		_plongee(dt); return
+	if face != null and not premiere:
+		_de_face(dt); return
 	if premiere:
 		tangage = clampf(tangage, -1.45, 1.45)
 		lacet = wrapf(lacet, -PI, PI)
@@ -288,6 +304,23 @@ func _plongee(dt: float) -> void:
 	oeil.near = 5.5                                     # (ce qui pend du plafond, juste devant l'œil, ne se voit pas)
 	cible.cache = false
 	_pivot = _haut + Vector3.UP * 1.45
+
+# de face, à plat : toute la constellation si elle tient dans l'image, sinon elle suit Ocre
+var _f := Vector3.ZERO
+func _de_face(dt: float) -> void:
+	var b: Vector3 = face.regarde()
+	_f = b if _f.distance_to(b) > 30.0 else _f.lerp(b, 1.0 - exp(-3.2 * dt))
+	lacet = atan2(face.nor.x, face.nor.z)
+	tangage = -0.12
+	_secousse = maxf(0.0, _secousse - dt * 1.3)
+	global_transform = Transform3D(Basis.from_euler(Vector3(-0.05, lacet, 0)), _f + face.nor * float(face.o["recul"]) + Vector3.UP * 0.8)
+	oeil.position = Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.5
+	oeil.fov = lerpf(oeil.fov, 62.0, 1.0 - exp(-6.0 * dt))
+	cible.cache = false
+	cible.modele.peau.pres(0.0); cible.modele.pinceau.pres(0.0)
+	_pivot = cible.get_global_transform_interpolated().origin + Vector3.UP * 1.45      # (pour la suite : elle reprendra d'ici)
+	_recul = distance
+	_avance_ = Vector3.ZERO
 
 # la place libre derrière le héros, dans une direction
 func _libre(angle: float, d: float, tang := -0.25) -> float:

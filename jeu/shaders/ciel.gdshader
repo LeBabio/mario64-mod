@@ -6,6 +6,7 @@ global uniform vec4 couche;
 uniform float nuit = 0.0;
 uniform float soir = 0.0;          // le soir du banc d'Olive (scripts/chantiers.gd)
 uniform float lac = 0.0;          // le Reflet : 1 le matin, 2 le soir
+uniform float peint = 0.0;       // la Nuit étoilée
 uniform float reve = 0.0;        // la nuit du rêve : mauve, rose à l'horizon, pleine d'étoiles
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float bruit(vec2 p) {
@@ -77,6 +78,75 @@ vec3 ciel_lac(vec3 d, float y, float n, float m, float au_soleil, float ombre) {
 	c = mix(c, vec3(1.0, 0.95, 0.80), smoothstep(0.066, 0.062, l) * smoothstep(0.056, 0.061, l2));
 	return c + vec3(1.0, 0.90, 0.65) * 0.16 * pow(max(0.0, dot(d, lu)), 60.0);
 }
+// la Nuit étoilée : de grands coups de brosse qui tournent. p : où l'on regarde (à plat) ; chaque tourbillon entraîne la peinture autour de lui
+vec4 tourbillon(int i) {                                    // direction (à plat), rayon, sens
+	if (i == 0) return vec4(-1.15, 0.62, 0.62, 1.0);
+	if (i == 1) return vec4(0.35, 0.98, 0.50, -1.0);
+	if (i == 2) return vec4(1.75, 0.50, 0.58, 1.0);
+	if (i == 3) return vec4(-2.55, 0.95, 0.66, -1.0);
+	if (i == 4) return vec4(2.95, 0.30, 0.50, 1.0);
+	if (i == 5) return vec4(-0.35, 0.22, 0.34, -1.0);
+	return vec4(0.95, -0.25, 0.46, 1.0);
+}
+float bruit_tour(vec2 p, float per) {                       // le même bruit, qui se referme sur lui-même au bout d'un tour
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float y0 = mod(i.y, per), y1 = mod(i.y + 1.0, per);
+	return mix(mix(h2(vec2(i.x, y0)), h2(vec2(i.x + 1.0, y0)), f.x), mix(h2(vec2(i.x, y1)), h2(vec2(i.x + 1.0, y1)), f.x), f.y);
+}
+float brosse(float x, float tour, float k, float n) {        // des coups de pinceau le long du courant : x en travers ; tour, le long (un tour : 1) ; n coups par tour
+	float a = bruit_tour(vec2(x * k, tour * n), n);
+	float b = bruit_tour(vec2(x * k * 2.7 + 9.0, tour * floor(n * 2.3)), floor(n * 2.3));
+	return a * 0.66 + b * 0.34;
+}
+vec3 ciel_peint(vec3 d) {
+	vec2 p = vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0)));
+	float cw = cos(p.y);
+	float tr = p.y * 1.0 + 0.16 * sin(p.x * 2.0 + 0.6) + 0.07 * sin(p.x * 5.0 - 1.0);      // en travers du courant
+	float lo = p.x / TAU + TIME * 0.0012;                                                           // le long
+	float eclaire = 0.0, coeur = 0.0;
+	vec4 v = vec4(0.0);                                                                             // le tourbillon où l'on est : en travers, le tour, la taille, combien
+	for (int i = 0; i < 7; i++) {
+		vec4 w = tourbillon(i);
+		vec2 o = vec2((mod(p.x - w.x + PI, TAU) - PI) * cos(w.y), p.y - w.y);
+		float r = length(o) / w.z;
+		float f = smoothstep(1.0, 0.55, r);
+		float a = atan(o.y, o.x) * w.w + r * 4.2 - TIME * 0.05;          // des spirales : le trait s'enroule vers le milieu
+		tr = mix(tr, r * w.z + 0.055 * sin(a * 2.0), f);
+		if (f > v.w) v = vec4(r * w.z + 0.055 * sin(a * 2.0), a / TAU, w.z * max(r, 0.25), f);
+		eclaire += smoothstep(0.75, 0.0, r) * (0.55 + 0.45 * sin(a * 2.0 + r * 9.0)) * f;
+		coeur = max(coeur, smoothstep(0.24, 0.10, r + 0.015 * sin(a * 3.0)));      // au milieu, une boule de lumière
+	}
+	float s = brosse(tr, lo, 26.0, 34.0);
+	float g = brosse(tr + 3.0, lo, 9.0, 11.0);
+	if (v.w > 0.0) {
+		s = mix(s, brosse(v.x, v.y, 26.0, 9.0), v.w);
+		g = mix(g, brosse(v.x + 3.0, v.y, 9.0, 4.0), v.w);
+	}
+	float h = smoothstep(-0.9, 1.2, p.y);
+	vec3 c = mix(vec3(0.10, 0.20, 0.50), vec3(0.045, 0.075, 0.30), smoothstep(-0.2, 1.1, p.y));
+	c = mix(c, vec3(0.13, 0.33, 0.66), smoothstep(0.42, 0.68, g) * 0.85);
+	c = mix(c, vec3(0.20, 0.55, 0.78), smoothstep(0.56, 0.72, s) * 0.75);
+	c = mix(c, vec3(0.62, 0.86, 0.90), smoothstep(0.68, 0.80, s) * smoothstep(0.38, 0.62, g) * 0.75);
+	c = mix(c, vec3(0.03, 0.045, 0.20), smoothstep(0.36, 0.22, s) * 0.80);
+	c = mix(c, vec3(0.99, 0.86, 0.50), clamp(eclaire, 0.0, 1.0) * smoothstep(0.40, 0.72, s) * 0.62);
+	c = mix(c, mix(vec3(0.99, 0.80, 0.40), vec3(1.0, 0.95, 0.74), smoothstep(0.4, 1.0, coeur)), coeur * 0.92);
+	// tout en bas, la lueur d'une ville qui dort
+	float bas = smoothstep(-0.05, -0.75, p.y);
+	c = mix(c, mix(vec3(0.16, 0.13, 0.42), vec3(0.42, 0.26, 0.52), brosse(tr * 0.8, lo, 14.0, 18.0)), bas * 0.75);
+	// de petites étoiles, chacune dans son rond de peinture
+	vec2 e = vec2(p.x * 3.2, p.y * 3.6);
+	vec2 ce = floor(e);
+	vec2 co = ce + 0.25 + 0.5 * vec2(h2(ce + 1.7), h2(ce + 8.3));
+	float re = length((e - co) * vec2(cw, 0.9));
+	float gr = 0.10 + 0.13 * h2(ce + 4.1);
+	float la = step(0.45, h2(ce)) * smoothstep(-0.65, -0.35, p.y);
+	float ang = atan(e.y - co.y, e.x - co.x);
+	float rond = (0.5 + 0.5 * sin(re / gr * 17.0 + 0.7 * sin(ang * 3.0))) * smoothstep(gr * 1.45, gr * 0.5, re) * (0.65 + 0.35 * bruit(vec2(ang * 3.0, re * 30.0)));
+	c = mix(c, vec3(1.0, 0.86, 0.48), la * rond * 0.62);
+	c = mix(c, vec3(1.0, 0.97, 0.84), la * smoothstep(gr * 0.42, gr * 0.24, re));
+	return c;
+}
 void sky() {
 	vec4 pal = mix(pal_avant, pal_apres, pal_plus.w);
 	vec3 d = EYEDIR;
@@ -121,6 +191,7 @@ void sky() {
 	nu = mix(nu, re, reve);
 	nu += step(0.9965 - 0.004 * reve, h2(e)) * (1.0 - m) * smoothstep(0.05, 0.3, y);
 	COLOR = mix(c, nu, nuit);
+	if (peint > 0.0) COLOR = mix(COLOR, ciel_peint(d), peint);
 	if (couche.y > 3.5) COLOR = ciel_enfant(d);
 	else if (couche.y > 0.5) COLOR = mix(ciel_couche(couche.x, y, n, au_soleil), ciel_couche(couche.y, y, n, au_soleil), clamp(couche.w, 0.0, 1.0));
 }

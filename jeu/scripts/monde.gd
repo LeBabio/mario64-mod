@@ -298,7 +298,7 @@ func _forme(octets: PackedByteArray, c: Dictionary) -> ConcavePolygonShape3D:
 	return f
 
 # un bâtiment sculpté (outils/bourg.py) : un maillage par matière, et ses collisions
-const MOTIF := {"crepi": 0.30, "roche": 0.24, "uni": 0.5, "bois": 0.55, "pierre": 0.42}
+const MOTIF := {"crepi": 0.30, "roche": 0.24, "uni": 0.5, "bois": 0.55, "pierre": 0.42, "touches": 0.17, "lune": 0.13}
 static func matiere_bati(tex: String) -> Material:
 	if not _matieres.has("b_" + tex):
 		var m := ShaderMaterial.new()
@@ -310,7 +310,7 @@ static func matiere_bati(tex: String) -> Material:
 			m.set_shader_parameter("sol", tex.begins_with("sol"))
 			m.set_shader_parameter("image_roche", load("res://assets/textures/b_roche.png"))
 			m.set_shader_parameter("echelle", MOTIF.get(tex, 0.5))
-			m.set_shader_parameter("lueur", 0.55 if tex == "verre" else 0.0)
+			m.set_shader_parameter("lueur", {"verre": 0.55, "lune": 0.42}.get(tex, 0.0))
 		_matieres["b_" + tex] = m
 	return _matieres["b_" + tex]
 
@@ -439,7 +439,7 @@ func air() -> String:
 func fond_sonore() -> String:
 	if nom in ["galerie", "clocher"]: return "dedans"
 	if Jeu.fait("nuit") and not Jeu.pigment("jaune"): return "blanc"
-	return nom
+	return "nuit_etoilee" if nom == "nuit" else nom
 
 # ce qu'il y a sous les pieds d'Ocre : la matière du bâtiment, ou la couleur du sol peint
 var _carte_sol: Image
@@ -574,6 +574,7 @@ func _lumiere(l: Array) -> void:                       # couleur et force du sol
 	mat_ciel.set_shader_parameter("nuit", l[5])
 	mat_ciel.set_shader_parameter("soir", float(_heure() == "soir" and l[5] < 0.5))
 	Chantiers.allume(self, 0.0 if _heure() == "" else 0.55 if l[5] < 0.5 else 1.0)
+	mat_ciel.set_shader_parameter("peint", 1.0 if infos.get("ambiance", "") == "nuit" else 0.0)
 	mat_ciel.set_shader_parameter("reve", 1.0 if infos.get("ambiance", "") == "reve" else 0.0)
 
 func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses", "cuisine", "biblio", "puits"]
@@ -594,6 +595,7 @@ func _jour() -> Array:
 		"crayon": return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]
 		"noir": return [Color(0.62, 0.68, 1.0), 0.16, Color(0.52, 0.56, 0.95), 0.62, Color(0.05, 0.05, 0.14), 1.0]      # l'essai de la nuit
 		"cire": return [Color(1.0, 0.95, 0.84), 0.22, Color(0.95, 0.94, 1.0), 0.55, Color(0.97, 0.94, 0.86), 0.0]      # la première page
+		"nuit": return [Color(0.78, 0.84, 1.0), 0.30, Color(0.58, 0.66, 1.0), 0.66, Color(0.12, 0.20, 0.50), 1.0]      # la Nuit étoilée
 		"reve": return [Color(0.88, 0.84, 1.0), 0.32, Color(0.74, 0.68, 1.0), 0.72, Color(0.42, 0.34, 0.72), 1.0]
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
