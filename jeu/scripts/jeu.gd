@@ -372,6 +372,28 @@ func couleurs(p: Array = palette()) -> void:
 	_g("pal_avant", Vector4(p[0], p[1], p[2], p[3]))
 	_g("pal_apres", Vector4(p[0], p[1], p[2], p[3]))
 	_g("pal_plus", Vector4(p[4], p[4], 0.0, 0.0))
+	palette_change.emit()
+
+# une couleur telle qu'on la voit aujourd'hui (le jumeau de « connu » : shaders/roue.gdshaderinc)
+func _bande(h: float, a: float, b: float) -> float: return smoothstep(a - 0.018, a + 0.018, h) * (1.0 - smoothstep(b - 0.018, b + 0.018, h))
+func connue(c: Color, p: Array = _pal) -> Color:
+	if p.min() > 0.999: return c
+	var gris := 1.0 - smoothstep(0.07, 0.20, c.s)
+	var f := [_bande(c.h, 0.040, 0.185), _bande(c.h, 0.455, 0.690), _bande(c.h, 0.185, 0.455), 0.0, _bande(c.h, 0.690, 0.915)]
+	f[3] = maxf(0.0, 1.0 - f[0] - f[1] - f[2] - f[4])
+	var neutre := clampf(float(p[0]) * 0.36 + float(p[1]) * 0.22 + float(p[2]) * 0.20 + float(p[3]) * 0.14 + float(p[4]) * 0.08, 0.0, 1.0)
+	var k := 0.0
+	for i in 5: k += float(p[i]) * f[i]
+	k = lerpf(k, neutre, gris)
+	var l := c.r * 0.30 + c.g * 0.55 + c.b * 0.15
+	var q := c
+	var m := (1.0 - smoothstep(0.078, 0.118, c.h)) * (1.0 - float(p[3])) * (1.0 - gris)
+	if m > 0.0:
+		var j := 0.22 + 0.50 * smoothstep(0.02, 0.115, c.h)
+		q = c.lerp(Color(l * lerpf(1.05, 1.19, j), l * lerpf(1.0, 1.02, j), l * lerpf(0.92, 0.55, j), c.a), m)
+	var g := Color(l * 1.03, l * 0.995, l * 0.96, c.a)
+	return g.lerp(q, clampf(k, 0.0, 1.0))
+signal palette_change                          # les lampes et la lumière du jour suivent (scripts/monde.gd)
 
 # une vague part d'un point et change la palette du monde entier
 func onde(centre: Vector3, apres: Array = palette(), duree := 5.0) -> void:
@@ -381,6 +403,7 @@ func onde(centre: Vector3, apres: Array = palette(), duree := 5.0) -> void:
 	_g("pal_avant", Vector4(a[0], a[1], a[2], a[3]))
 	_g("pal_apres", Vector4(apres[0], apres[1], apres[2], apres[3]))
 	_onde = create_tween().set_parallel()
+	_onde.tween_method(func(w): _pal = range(5).map(func(i): return lerpf(a[i], apres[i], w)); palette_change.emit(), 0.0, 1.0, duree * 0.8)
 	_onde.tween_method(func(r): _g("couleur_rayon", r), 0.02, rayon_max, duree).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_onde.tween_method(func(w): _g("pal_plus", Vector4(a[4], apres[4], 0.0, w)), 0.0, 1.0, duree * 0.8)
 	_onde.chain().tween_callback(func(): couleurs(apres))

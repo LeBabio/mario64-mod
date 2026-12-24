@@ -11,6 +11,15 @@ static func vraie(k: String) -> bool: return not Jeu.fait("nuit") or Jeu.a_coule
 static func ton(k: String, gris := CRAYON) -> Color: return TONS[k] if vraie(k) else gris
 static func rouge() -> Color: return Color("a82c1e") if vraie("rouge") else Color("4d4450")  # les petits titres
 static func vert() -> Color: return Color("4f7f3a") if vraie("vert") else Color("4d4450")
+# tout ce qui s'écrit ou se dessine à l'écran passe par le même filtre que le monde. Sauf les fenêtres où l'on voit Ocre
+static var _filtre: ShaderMaterial
+static func filtre() -> ShaderMaterial:
+	if _filtre == null:
+		_filtre = ShaderMaterial.new()
+		_filtre.shader = load("res://shaders/ui.gdshader")
+	return _filtre
+static func filtrer(n: Node) -> void:
+	if n is CanvasItem and not n is SubViewportContainer and n.material == null: n.material = filtre()
 static func pale() -> Color: return Color("6b5c58")
 
 static var _im := {}

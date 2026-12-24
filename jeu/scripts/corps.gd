@@ -48,6 +48,7 @@ var matieres: Array[ShaderMaterial] = []
 var visage: ShaderMaterial
 var poils: ShaderMaterial          # la touffe d'un pinceau : elle prend la couleur choisie
 var vivant := false
+var a_ocre := false       # Ocre et ce qu'il porte : toujours en couleurs, même quand le monde n'en a plus
 var clin := 2.0
 var dort := false                  # les yeux fermés pour de bon
 var parle := 0.0
@@ -161,7 +162,7 @@ func _ready() -> void:
 					mat.set_shader_parameter("vent", 1.0)
 					mat.next_pass = trait_.duplicate()
 					mat.next_pass.set_shader_parameter("vent", 1.0)
-		mat.set_shader_parameter("vivant", 1.0 if vivant else 0.0)
+		mat.set_shader_parameter("vivant", 2.0 if a_ocre else 1.0 if vivant else 0.0)
 		mat.set_shader_parameter("doux", 0.24)
 		mi.set_surface_override_material(i, mat)
 		matieres.append(mat)

@@ -130,9 +130,9 @@ func regle() -> void:                                     # au chargement, puis 
 	monde.soleil.shadow_caster_mask = VUE_MOI | (2 << ici)
 	monde.heure("jour")
 	var l := lum(1 - ici)
-	env.ambient_light_color = l[2]
+	env.ambient_light_color = Jeu.connue(l[2])
 	env.ambient_light_energy = l[3]
-	env.fog_light_color = l[4]
+	env.fog_light_color = Jeu.connue(l[4])
 	env.fog_depth_end = monde.env.fog_depth_end
 	ciel.set_shader_parameter("lac", 2.0 - ici)
 	monde.mat_ciel.set_shader_parameter("lac", 1.0 + ici)

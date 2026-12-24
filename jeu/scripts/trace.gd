@@ -230,7 +230,7 @@ func boucle(p: Vector3, k: String, rayon: float) -> Dictionary:      # à appele
 			var i := file[n]; n += 1
 			if n > limite or i % G < 1 or i % G >= G - 1 or i < G or i >= G * (G - 1): ouvert = true; break
 			for j: int in [i - 1, i + 1, i - G, i + G]:
-				if not vu.has(j) and not _ferme(j, mur, h0): vu[j] = true; file.append(j)
+				if not vu.has(j) and not _ferme(j, mur, h0) and _pris.get(j, 0.0) <= horloge: vu[j] = true; file.append(j)
 		if not ouvert: for i in file: dedans[i] = true
 	if dedans.size() * pas * pas < 0.35: return {}
 	# le milieu, le rayon, et les coups de brosse qui rempliront : du bord vers le milieu
@@ -247,7 +247,7 @@ func boucle(p: Vector3, k: String, rayon: float) -> Dictionary:      # à appele
 			l.append(u); loin = maxf(loin, u.distance_to(m))
 	for u in l: _a_remplir.append([0.05 + 0.40 * (1.0 - u.distance_to(m) / loin), Vector3(u.x, p.y, u.y), k])
 	for i in dedans: _pris[i] = horloge + 0.9
-	cercle.emit(k, b)
+	if b["aire"] >= 0.8: cercle.emit(k, b)                 # (les petits trous se bouchent sans rien dire)
 	return b
 func _ferme(i: int, mur: PackedByteArray, h0: int) -> bool:
 	return mur[grille[i * 2]] == 1 and fin[i] > horloge and absi(grille[i * 2 + 1] - h0) < 6
@@ -345,21 +345,29 @@ func couleur_maison(i: int) -> String: return Jeu.partie["maisons"].get(str(i), 
 func maison_a_peindre(i: int, k: String) -> bool:
 	return couleur_maison(i) != k or Jeu.partie["pigments"].any(func(p): return not Jeu.partie["maisons_su"].get(str(i), []).has(p))
 
+func _su(f: Dictionary, i: int, suite := "") -> void:      # les pigments qu'on avait la dernière fois qu'on l'a peinte
+	var l: Array = Jeu.partie["maisons_su"].get(str(i), [])
+	_regle(f, "su" + suite, Vector4(float(l.has("jaune")), float(l.has("bleu")), float(l.has("vert")), float(l.has("rouge"))))
+	_regle(f, "su_violet" + suite, float(l.has("violet")))
+
 func remettre() -> void:                               # au chargement d'un lieu
 	for i in monde.facades:
 		var k := couleur_maison(i)
 		if k == "": continue
 		_regle(monde.facades[i], "mur_avant", _mur(k))
 		_regle(monde.facades[i], "vive_avant", 1.0)
+		_su(monde.facades[i], i, "_avant")
 
 func repeindre(i: int, p: Vector3, k: String) -> void:
 	var f: Dictionary = monde.facades[i]
 	var avant := couleur_maison(i)
 	_regle(f, "mur_avant", _mur(avant))
 	_regle(f, "vive_avant", 1.0 if avant != "" else 0.0)
+	_su(f, i, "_avant")
 	_regle(f, "mur", _mur(k))
 	_regle(f, "impact", p)
 	Jeu.partie["maisons"][str(i)] = k
 	Jeu.partie["maisons_su"][str(i)] = Jeu.partie["pigments"].duplicate()
+	_su(f, i)
 	Jeu.sauver()
 	create_tween().tween_method(func(r): _regle(f, "etendue", r), 0.1, 26.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

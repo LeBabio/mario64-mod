@@ -33,6 +33,8 @@ static var _fleur: ArrayMesh
 
 func _ready() -> void:
 	Engine.max_fps = 0
+	get_tree().node_added.connect(_une_lampe)
+	Jeu.palette_change.connect(_lampes)
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	env = e
@@ -589,16 +591,25 @@ static func _brins(n: int, haut: float, larg: float, fleur: float) -> ArrayMesh:
 var _lum := []
 func _lumiere(l: Array) -> void:                       # couleur et force du soleil, couleur et force de l'ambiance, brume, nuit
 	_lum = l
-	soleil.light_color = l[0]
+	soleil.light_color = Jeu.connue(l[0])
 	soleil.light_energy = l[1]
-	env.ambient_light_color = l[2]
+	env.ambient_light_color = Jeu.connue(l[2])
 	env.ambient_light_energy = l[3]
-	env.fog_light_color = l[4]
+	env.fog_light_color = Jeu.connue(l[4])
 	mat_ciel.set_shader_parameter("nuit", l[5])
 	mat_ciel.set_shader_parameter("soir", float(_heure() == "soir" and l[5] < 0.5))
 	Chantiers.allume(self, 0.0 if _heure() == "" else 0.55 if l[5] < 0.5 else 1.0)
 	mat_ciel.set_shader_parameter("peint", 1.0 if infos.get("ambiance", "") == "nuit" else 0.0)
 	mat_ciel.set_shader_parameter("reve", 1.0 if infos.get("ambiance", "") == "reve" else 0.0)
+
+func _lampes(_x = null) -> void:                         # la lumière n'a que les couleurs qu'on a retrouvées
+	if _lum.size() > 0: _lumiere(_lum)
+	for n in get_tree().get_nodes_in_group("lampes_teintes"): n.light_color = Jeu.connue(n.get_meta("vraie"))
+func _une_lampe(n: Node) -> void:
+	if not (n is OmniLight3D or n is SpotLight3D): return
+	(func():
+		if not is_instance_valid(n) or n.has_meta("vraie"): return
+		n.set_meta("vraie", n.light_color); n.add_to_group("lampes_teintes"); n.light_color = Jeu.connue(n.light_color)).call_deferred()
 
 func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses", "cuisine", "biblio", "puits"]
 
@@ -638,7 +649,7 @@ func heure(q: String) -> void:
 	var dedans := _clos()
 	soleil.shadow_enabled = not dedans
 	env.background_mode = Environment.BG_COLOR if infos.get("poupee", false) else Environment.BG_SKY      # (une maison ouverte : dessinée sur une page)
-	env.background_color = Color("efe4cb") if Jeu.pigment("jaune") else Color("e9e7e2")
+	env.background_color = Jeu.connue(Color("efe4cb"))
 	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else _soleil(q)
 	env.fog_depth_end = 420.0 if couches == null and not infos.has("aspect") else 210.0
 	_lumiere([Color(0.62, 0.72, 1.0), 0.24, Color(0.46, 0.52, 0.92), 0.52, Color(0.10, 0.12, 0.28), 1.0] if q == "nuit" else _jour())
@@ -848,7 +859,6 @@ func condition(c: String) -> bool:                    # quand un éclat caché a
 
 # le trait vient de se refermer : la couleur agit sur tout ce qu'il entoure
 func cercle_ferme(k: String, b: Dictionary) -> void:
-	if b["aire"] < 0.8: return
 	Jeu.son("eclat", 1.6, 0.35)
 	Objets.Lueur.sur(self, b["milieu"], Trace.TEINTES[k], b["rayon"] + 0.9)
 	for x in get_tree().get_nodes_in_group("cerclables"):

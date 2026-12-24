@@ -57,6 +57,12 @@ func _etiquette(parent: Node, taille: int, c := PAPIER, contour := 10) -> Label:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().node_added.connect(func(n: Node):          # les menus et les messages perdent aussi leurs couleurs (une fois posée la matière qu'ils ont peut-être à eux)
+		if not n is CanvasItem: return
+		var i := n.get_instance_id()
+		(func():
+			var x = instance_from_id(i)
+			if x: Papeterie.filtrer(x)).call_deferred())
 	menus = Menus.new()
 	menus.ui = self
 	menus.monde = monde

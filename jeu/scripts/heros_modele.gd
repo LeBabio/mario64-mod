@@ -57,7 +57,11 @@ var _cherche := 0.0
 var _vers_quoi := Vector2.ZERO
 var _bord := false
 
+func _a_lui(c: Corps) -> Corps:                        # Ocre est le seul à garder ses couleurs quand le monde perd les siennes
+	c.a_ocre = not rival
+	return c
 func _ready() -> void:
+	_a_lui(peau); _a_lui(pinceau)
 	add_child(peau)
 	os = peau.os
 	corps = os["corps"]; bassin = os["bassin"]; torse = os["torse"]; tete = os["tete"]
@@ -119,7 +123,7 @@ func prend(n: String) -> void:                         # un autre pinceau de la 
 	var tr := pinceau.transform
 	var vu := pinceau.visible
 	pinceau.queue_free()
-	pinceau = Corps.new(Pinceaux.modele(n), true)
+	pinceau = _a_lui(Corps.new(Pinceaux.modele(n), true))
 	peau.sk.add_child(pinceau)
 	pinceau.transform = tr
 	pinceau.visible = vu
@@ -137,7 +141,7 @@ func _chapeau(n: String) -> void:
 		chapeau.bone_idx = os["tete"].i
 		peau.sk.add_child(chapeau)
 		if n != "papier":
-			var c := Corps.new("chapeau_" + n, true)
+			var c := _a_lui(Corps.new("chapeau_" + n, true))
 			c.position = -peau.sk.get_bone_global_rest(os["tete"].i).origin
 			chapeau.add_child(c)
 			chapeau.visible = true

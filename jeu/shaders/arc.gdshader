@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "roue.gdshaderinc"
 // L'arc-en-ciel d'un lieu qui a retrouvé toutes ses couleurs : six bandes à la craie, et les pieds dans la brume.
 uniform float force = 0.0;              // 0 : rien, 1 : tout l'arc (il se dessine d'un pied à l'autre)
 varying vec2 p;
@@ -15,5 +16,6 @@ void fragment() {
 	float bord = smoothstep(0.0, 0.05, k + w) * smoothstep(1.0, 0.95, k + w);
 	float craie = 0.72 + 0.28 * smoothstep(0.30, 0.62, bruit(p * 90.0) * 0.6 + bruit(p * 210.0) * 0.4);
 	ALBEDO = mix(c, vec3(1.0), 0.16);
+	ALBEDO = connu(ALBEDO);
 	ALPHA = clamp(bord * craie * smoothstep(0.02, 0.34, p.y) * smoothstep(a - 0.02, a + 0.02, force * 1.06) * 0.62, 0.0, 1.0);
 }

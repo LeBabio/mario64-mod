@@ -101,7 +101,9 @@ void fragment() {
 	} else c = mix(c, cil, net(max(abs(k.y - haut) - 0.0044, abs(k.x) - l)));
 	if (croc > 0.5) c = mix(c, vec3(1.0, 0.98, 0.94), net(max(abs(k.x - l * 0.52) - 0.010 * (1.0 - clamp((haut - k.y) / 0.026, 0.0, 1.0)), max(k.y - haut, haut - 0.024 - k.y))));
 	c = mix(c, peau, efface);
-	vec2 sa = vivant > 0.5 ? vec2(1.0, 0.0) : vivant < -0.5 ? vec2(0.0) : couleur_ici(peau, pm);
+	vec2 sa = vec2(vivant > 1.5 ? 1.0 : 0.0, 0.0);
+	if (abs(vivant) < 0.5) sa = couleur_du_lieu(c, pm);
+	else if (vivant > 0.5 && vivant < 1.5) sa.x = couleur_vive(c, pm);
 	crayon = 1.0 - sa.x;
 	ALBEDO = mix(au_crayon(c, 0.0), c, sa.x);
 	ROUGHNESS = 1.0;

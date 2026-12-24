@@ -431,8 +431,8 @@ class Tache extends CharacterBody3D:
 		teindre()
 	func teindre(fete := false) -> void:      # son encre ne se voit que le jour où l'on a de quoi la battre
 		var su := Jeu.a_couleur(contraire())
-		peau.regle("vivant", 1.0 if su else -1.0)
-		if fete and su: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, COULEURS[encre], 14, 4.0, 0.09)
+		peau.regle("vivant", 2.0 if su else -1.0)
+		if fete and su: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, COULEURS[encre], 14, 4.0, 0.09, 0.6, true)
 	func contraire() -> String: return Jeu.CONTRAIRES[encre]
 	func _touchee(p := global_position, r := 0.28) -> bool:           # du frais, de la couleur contraire, sous elle
 		for q in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
@@ -563,14 +563,14 @@ class Tache extends CharacterBody3D:
 		if is_queued_for_deletion(): return
 		remove_from_group("frappable")
 		Jeu.son("splotch", randf_range(0.9, 1.15), 0.7 if gagne else 1.0)
-		if not gagne: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.4, COULEURS[encre], 22, 7.0, 0.14)
+		if not gagne: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.4, COULEURS[encre], 22, 7.0, 0.14, 0.6, true)
 		queue_free()
 
 # trois petites étoiles qui tournent au-dessus d'une tête
 static func etourdi(sur: Node3D, y: float, r := 0.55) -> Node3D:
 	var n := Formes.noeud(sur, Vector3(0, y, 0))
 	var m := Formes.matiere(Color("ffd34d"), 0.5)
-	m.set_shader_parameter("vivant", 2.0)
+	m.set_shader_parameter("vivant", 1.0)
 	for i in 3: Formes.pose(n, Formes.boule(0.09, 6), m, Vector3(cos(TAU * i / 3) * r, 0, sin(TAU * i / 3) * r))
 	n.visible = false
 	return n
@@ -634,6 +634,7 @@ class Gomme extends CharacterBody3D:
 	var but := Vector3.ZERO
 	var corps: Node3D
 	var peau: Corps
+	var rond: StandardMaterial3D
 	var cible: Node3D
 	var etoiles: Node3D
 	var _bascule := 0.0
@@ -663,7 +664,8 @@ class Gomme extends CharacterBody3D:
 		var blanc := StandardMaterial3D.new()
 		blanc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		blanc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		blanc.albedo_color = Color(1.0, 0.36, 0.48, 0.55)
+		rond = blanc
+		blanc.albedo_color = Jeu.connue(Color(1.0, 0.36, 0.48, 0.55))
 		cible = Node3D.new()
 		cible.top_level = true
 		add_child(cible)
@@ -734,6 +736,7 @@ class Gomme extends CharacterBody3D:
 						but = global_position.lerp(but, 0.72)
 						r = _sol(but)
 					if not r.is_empty(): but = r.position
+				rond.albedo_color = Jeu.connue(Color(1.0, 0.36, 0.48, 0.55))
 				cible.visible = true
 				cible.global_position = but + Vector3.UP * 0.05
 				var k := smoothstep(0.0, 1.0, t / 1.2)
@@ -1560,7 +1563,7 @@ class Toile extends Node3D:
 			onde = 1.0
 			monde.heros.visible = false
 			monde.aller(vers)
-		mat.set_shader_parameter("onde", onde)
+		mat.set_shader_parameter("rides", onde)
 	func _aide(q: Vector3, dt: float) -> void:             # on marche contre la toile sans sauter : Ocre comprend, et saute tout seul
 		var h_: Heros = monde.heros
 		var devant := absf(q.x) < l / 2 - 0.1 and q.z > 0.0 and q.z < 1.35 and absf(q.y - 0.75) < 0.7

@@ -50,8 +50,8 @@ func _ready() -> void:
 	_poil = Formes.pose(_main, Formes.tour([Vector2(0.0, 0.0), Vector2(0.045, 0.0), Vector2(0.075, 0.09), Vector2(0.05, 0.18), Vector2(0.0, 0.27)], 16), Formes.matiere(Color.WHITE, 0.15, false).duplicate(), Vector3(0, 0.24, 0))
 	for x in _main.get_children():
 		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if x.material_override is ShaderMaterial and x != _poil: x.material_override.set_shader_parameter("vivant", 1.0)
-	_poil.material_override.set_shader_parameter("vivant", 1.0)
+		if x.material_override is ShaderMaterial and x != _poil: x.material_override.set_shader_parameter("vivant", 2.0)
+	_poil.material_override.set_shader_parameter("vivant", 2.0)
 	_main.visible = false
 
 # le Reflet : l'eau traversée, le monde est à l'envers ; elle se remet à l'endroit

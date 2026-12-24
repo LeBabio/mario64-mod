@@ -165,6 +165,7 @@ static func _couche(monde, h) -> void:                    # une paillasse, un or
 	n.rotation.y = CAP
 	var p := Formes.matiere(Color("7fb0d8")); var c := Formes.matiere(Color("f6ecd6"))
 	var pin := Corps.new("pinceau", true)                   # son pinceau, posé à côté
+	pin.a_ocre = true
 	n.add_child(pin)
 	pin.add_to_group("pinceau_pose")
 	pin.transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2) * Basis(Vector3(0, 0, 1), 0.2), Vector3(0.62, 0.0, 0.1))

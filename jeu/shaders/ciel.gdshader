@@ -1,7 +1,5 @@
 shader_type sky;
-global uniform vec4 pal_avant;
-global uniform vec4 pal_apres;
-global uniform vec4 pal_plus;       // w : où en est la vague
+#include "roue.gdshaderinc"
 global uniform vec4 couche;
 uniform float nuit = 0.0;
 uniform float soir = 0.0;          // le soir du banc d'Olive (scripts/chantiers.gd)
@@ -155,9 +153,9 @@ void sky() {
 	float au_soleil = max(0.0, dot(d, so));
 	// le papier nu ; puis l'or du jaune ; puis le bleu
 	vec3 papier = vec3(0.955, 0.92, 0.84);
-	vec3 or_ = mix(vec3(1.0, 0.72, 0.36), vec3(0.98, 0.90, 0.72), smoothstep(-0.05, 0.45, y));
+	vec3 or_ = mix(mix(vec3(1.0, 0.885, 0.50), vec3(1.0, 0.72, 0.36), pal.w), mix(vec3(0.98, 0.945, 0.79), vec3(0.98, 0.90, 0.72), pal.w), smoothstep(-0.05, 0.45, y));      // du jaune tout seul ; l'orangé viendra avec le rouge
 	vec3 bleu = mix(vec3(0.76, 0.90, 0.97), vec3(0.28, 0.58, 0.92), smoothstep(-0.02, 0.62, y));
-	bleu = mix(bleu, vec3(1.0, 0.90, 0.74), (1.0 - smoothstep(-0.04, 0.16, abs(y))) * 0.75 * pal.x);
+	bleu = mix(bleu, mix(vec3(0.99, 0.945, 0.76), vec3(1.0, 0.90, 0.74), pal.w), (1.0 - smoothstep(-0.04, 0.16, abs(y))) * 0.75 * pal.x);
 	bleu = mix(bleu, vec3(0.52, 0.72, 0.90), smoothstep(0.0, -0.35, y));
 	vec3 c = mix(papier, or_, pal.x * 0.85);
 	c = mix(c, bleu, pal.y);
@@ -193,5 +191,6 @@ void sky() {
 	COLOR = mix(c, nu, nuit);
 	if (peint > 0.0) COLOR = mix(COLOR, ciel_peint(d), peint);
 	if (couche.y > 3.5) COLOR = ciel_enfant(d);
-	else if (couche.y > 0.5) COLOR = mix(ciel_couche(couche.x, y, n, au_soleil), ciel_couche(couche.y, y, n, au_soleil), clamp(couche.w, 0.0, 1.0));
+	else if (couche.y < 0.5) COLOR = connu(COLOR);          // le soir, la nuit, les nuages : rien de ce qu'on n'a pas retrouvé
+	else COLOR = mix(ciel_couche(couche.x, y, n, au_soleil), ciel_couche(couche.y, y, n, au_soleil), clamp(couche.w, 0.0, 1.0));
 }

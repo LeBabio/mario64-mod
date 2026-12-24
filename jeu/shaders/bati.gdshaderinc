@@ -12,6 +12,10 @@ uniform bool souple = false;         // des fleurs : elles s'écartent
 uniform vec4 mur = vec4(0.0);         // couleur, force
 uniform vec4 mur_avant = vec4(0.0);
 uniform float vive_avant = 0.0;
+uniform vec4 su = vec4(1.0);          // ce qu'elle a retrouvé au dernier coup de pinceau : jaune, bleu, vert, rouge ; et le violet
+uniform float su_violet = 1.0;
+uniform vec4 su_avant = vec4(1.0);
+uniform float su_violet_avant = 1.0;
 uniform vec3 impact = vec3(0.0);
 uniform float etendue = 0.0;
 #ifdef PAR_COUCHE
@@ -92,8 +96,13 @@ void fragment() {
 	}
 	if (sol) peint *= 0.93 + 0.14 * bruit(pm.xz * 5.0) * bruit(pm.zx * 11.0 + 3.0) * 2.0;
 	float g = bruit(pm.xz * 0.09 + pm.y * 0.05) * 0.6 + bruit(pm.xz * 0.31 + pm.y * 0.3) * 0.4;
-	vec2 s = couleur_ici(peint, pm);
-	s.x = max(s.x, mix(vive_avant, 1.0, dedans));
+	vec3 vrai = peint;
+	vec2 s = couleur_du_lieu(peint, pm);
+	if (vive_avant > 0.0 || dedans > 0.0) {
+		vec4 fa; float vi, gr;
+		familles(vrai, fa, vi, gr);
+		s.x = max(s.x, mix(vive_avant * part(su_avant, su_violet_avant, fa, vi, gr), part(su, su_violet, fa, vi, gr), dedans));
+	}
 	if (couche.y < 3.5) peint *= mix(vec3(0.88, 0.92, 1.0), vec3(1.10, 1.05, 0.94), g);
 	peint = couche_teinte(peint, pm);              // (la peinture d'Ocre, elle, tient dans toutes les couches)
 	if (couche.y < 3.5 && (couche.y > 2.5 || couche.x > 2.5)) {        // le blanc : les murs tirent vers le lilas, avec de longues coulures ; le dessus reste clair
@@ -114,15 +123,16 @@ void fragment() {
 	vec3 feu_;
 	vec3 a = eclaire(mix(papier, peint, s.x), pm, feu_);
 	vec3 dans = sous_l_eau(a, pm, normalize(nm));
+	float lj = lueur_jaune(pm);
 	ALBEDO = a;
-	EMISSION = dans + feu_ + (s.y + front * 1.2) * vec3(0.80, 0.72, 0.55) + peint * lueur * s.x;
+	EMISSION = dans + feu_ + (s.y + front * 1.2) * vec3(0.80, 0.72, 0.55) + peint * lueur * s.x + a * lj * vec3(1.0, 0.82, 0.42);
 	ROUGHNESS = 1.0;
 }
 void light() {
 	float nl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
 	float t = min(smoothstep(0.32, 0.76, nl), ATTENUATION);
-	vec3 ombre = vec3(0.10, 0.10, 0.26) * (1.0 - t) * (1.0 - crayon);
+	vec3 ombre = bleu_d_ombre() * (1.0 - t) * (1.0 - crayon);
 	float lim = t * (1.0 - t) * 4.0;
-	vec3 c = LIGHT_COLOR * t + ombre + vec3(0.20, 0.07, 0.0) * lim * (1.0 - crayon);
+	vec3 c = LIGHT_COLOR * t + ombre + rose_du_bord() * lim * (1.0 - crayon);
 	DIFFUSE_LIGHT += c * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * hachures(FRAGCOORD.xy, t, crayon) / PI;
 }

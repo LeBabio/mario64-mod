@@ -1993,7 +1993,7 @@ func g_peinture() -> void:
 		for y in range(-6, 7): monde.trace.poser(Vector3(x, h.global_position.y, 32 + y), "jaune", 1.0)
 	var t := Objets.Tache.new(monde); t.position = h.global_position + Vector3(4, 0.4, 0); monde.lieu.add_child(t)
 	t.mode = "court"; await images(200)
-	verifie("une tache sur le jaune ne fait plus de mal", h.vie == 3 and is_instance_valid(t), h.vie)
+	verifie("une tache sur le jaune frais éclate avant de faire mal", h.vie == 3 and not is_instance_valid(t), h.vie)
 	if is_instance_valid(t): t.queue_free()
 	# les coups et les gouttes
 	await pose(Vector3(0, 0.4, 32)); h.blesser(h.global_position + Vector3(1, 0, 0))
@@ -4067,6 +4067,24 @@ func captures(args: Array) -> void:
 		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"leger": func(): Jeu.reglages["dessin"] = 0.0; await lieu("bourg", "jaune"); monde.dessin(); h.placer(Vector3(0.6, 0.4, 56), PI); monde.cam.derriere(); await images(10),
 		"beau": func(): Jeu.reglages["dessin"] = 1.0; await lieu("bourg", "jaune"); monde.dessin(); h.placer(Vector3(0.6, 0.4, 56), PI); monde.cam.derriere(); await images(10),
+		"cercle_a": func(): await _cercle_vue(0),
+		"cercle_b": func(): await _cercle_vue(1),
+		"cercle_c": func(): await _cercle_vue(2),
+		"cercle_d": func(): await _cercle_vue(3),
+		"frais_sec": func():
+			await lieu("bourg", "tout"); sans_ennemis(); var i := 0
+			for k in ["jaune", "bleu", "rouge", "vert", "orange", "violet"]:
+				for e in 2:
+					if e == 1: continue
+					for q in 22: monde.trace.poser(_bas(Vector3(-5.0 + i * 1.9, 0, 23.0 + q * 0.28)), k, 0.8)
+				i += 1
+			monde.trace.horloge += 40.0; i = 0
+			for k in ["jaune", "bleu", "rouge", "vert", "orange", "violet"]:
+				for q in 22: monde.trace.poser(_bas(Vector3(-5.0 + i * 1.9, 0, 30.0 + q * 0.28)), k, 0.8)
+				i += 1
+			h.placer(Vector3(0.6, 0.4, 38.6), PI); await images(30); _oeil(Vector3(0, 7.5, 41.5), Vector3(-0.2, 0, 29)); await images(3),
+		"cadenas": func(): await lieu("bourg", "bleu"); sans_ennemis(); Jeu.faire("chapitre1"); Jeu.faire("cadenas"); monde.poser_genre("cadenas"); await images(20); _oeil(Vector3(-27.6, 3.0, -41.6), Vector3(-30.4, 2.6, -48.2)); await images(3),
+		"cadenas_b": func(): await lieu("bourg", "bleu"); sans_ennemis(); Jeu.faire("chapitre1"); Jeu.faire("cadenas"); monde.poser_genre("cadenas"); await images(20); _oeil(Vector3(-28.6, 2.2, -44.2), Vector3(-30.2, 1.9, -47.6)); await images(3),
 		"peindre": func():
 			await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0.8, 0.4, 32.5)); h.couleur = "jaune"; Input.action_press("peindre")
 			for q in [Vector3(0.6, 0, 27), Vector3(3.5, 0, 24.5), Vector3(5.6, 0, 26.5), Vector3(4, 0, 29), Vector3(1.2, 0, 26), Vector3(-0.6, 0, 22.5)]: await cours(q, 120, 0.6)
@@ -4249,6 +4267,15 @@ func captures(args: Array) -> void:
 				await images(1); h.remplir()
 				if g.mode == "plat" and g.t > 0.5: break
 			_oeil(g.global_position + Vector3(2.6, 2.0, 3.0), g.global_position + Vector3(0.0, 0.5, 0)); await images(2),
+		"gris_dialogue": func():
+			await lieu("jardin", "gris"); h.placer(Vector3(0, 0.2, 3), 0.5); monde.cam.derriere(); await images(20); monde.histoire.dit([["plume", "Tout est gris... même mes plumes !"]]); await images(90),
+		"gris_pause": func(): await lieu("bourg", "gris"); monde.ui.ouvrir_menu(); for i in 8: await get_tree().process_frame,
+		"gris_carnet": func(): await _menu_vue("bourg", "gris", func(): monde.ui.menus.ouvre(monde.ui.menus._carnet)),
+		"gris_ennemis": func():
+			await lieu("jardin", "gris"); var t = get_tree().get_nodes_in_group("taches")[1]; h.placer(t.global_position + Vector3(-5, 0.4, 1), PI / 2); await images(48)
+			_oeil(t.global_position + Vector3(-1.0, 1.3, 3.6), t.global_position + Vector3(-0.6, 0.6, 0)); await images(1),
+		"gris_gomme": func(): await lieu("jardin", "gris"); h.placer(Vector3(14, 0.4, -6), 2.5); await images(80); var g: Node3D = get_tree().get_nodes_in_group("gommes")[0]; _oeil(g.global_position + Vector3(-1.2, 1.5, 3.6), g.global_position + Vector3(0.4, 0.6, 0)); await images(2),
+		"gris_boutique": func(): await _boutique("jaune", 0, 0),
 		"dialogue": func():
 			await lieu("jardin", "veille"); h.placer(Vector3(-4.6, 0.5, -22.3), PI); monde.cam.derriere(); await images(20); monde.histoire.parler("garance"); await images(90),
 		"pause": func(): await lieu("bourg", "jaune"); monde.ui.ouvrir_menu(); await get_tree().process_frame,
@@ -5115,6 +5142,19 @@ func genre(g: String) -> Array:                      # les objets de cette sorte
 func _bas(p: Vector3) -> Vector3:
 	var r: Dictionary = h._rayon(p + Vector3.UP * 3.0, p + Vector3.DOWN * 5.0)
 	return p if r.is_empty() else r.position
+func _cercle_vue(n: int) -> void:
+	await lieu("bourg", "jaune"); sans_ennemis(); var c := _bas(Vector3(2.5, 0, 27))
+	h.placer(_bas(c + Vector3(2.6, 0, 1.0)) + Vector3.UP * 0.1, 2.6); h.couleur = "jaune"
+	await _anneau(c, 2.6, "jaune", 0.8, 1.9)
+	var x := _tache(c + Vector3(-0.3, 0, 0.2)); x.mode = "vu"; x.cap = 1.0; x.t = -0.4
+	_oeil(c + Vector3(1.0, 4.6, 7.4), c + Vector3(0, 0.3, 0))
+	await images(14)
+	if n == 0: return
+	await _anneau(c, 2.6, "jaune", 1.0, 1.9); h.placer(_bas(c + Vector3(3.6, 0, 1.6)) + Vector3.UP * 0.1, 4.2); _oeil(c + Vector3(1.0, 4.6, 7.4), c + Vector3(0, 0.3, 0))
+	if n == 1: await images(14); return
+	await attend(func(): return not is_instance_valid(x) or x.mode == "touchee", 100); await images(44)
+	if n == 2: return
+	await attend(func(): return not is_instance_valid(x), 100); await images(7)
 func _anneau(c: Vector3, r: float, k: String, tours := 1.0, a0 := 0.0) -> void:      # peindre un rond, comme Ocre le ferait en courant
 	monde.trace.nouveau_trait()
 	var n := int(TAU * r / 0.35)
@@ -5146,7 +5186,7 @@ func g_cercle() -> void:
 	verifie("un arc n'est pas un cercle", vus.is_empty() and monde.trace.ici(c) == "", vus.size())
 	await _anneau(c, 2.4, "jaune")
 	await images(60)
-	verifie("le cercle se ferme", vus.size() == 1, [vus.size(), c])
+	verifie("le cercle se ferme", vus.size() == 1, vus.map(func(x): return [x[0], x[1], x[2]["milieu"]]))
 	verifie("il se remplit tout seul", monde.trace.fraiche(c) == "jaune" and monde.trace.fraiche(c + Vector3(0.9, 0, -0.6)) == "jaune", [monde.trace.ici(c), monde.trace.fraiche(c)])
 	# la peinture sèche : elle reste, mais elle ne fait plus rien
 	var x := _tache(c + Vector3(0.4, 0, 0.3)); await images(12)

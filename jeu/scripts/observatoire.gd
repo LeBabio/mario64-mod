@@ -211,7 +211,7 @@ class Tourne extends Node3D:
 		t.tween_property(pivot, "position:z", 1.05, 0.5 * d).set_trans(Tween.TRANS_SINE)
 		t.tween_property(pivot, "rotation:y", PI, 1.5 * d).set_trans(Tween.TRANS_SINE)
 		var m := Objets.Toile._toile(pivot, o["vers"], o["l"], o["h"])
-		m.set_shader_parameter("onde", 0.0)
+		m.set_shader_parameter("rides", 0.0)
 		pivot.get_child(pivot.get_child_count() - 1).rotation.y = PI
 		pivot.get_child(pivot.get_child_count() - 1).position.z = -0.03
 		t.tween_property(pivot, "position:z", 0.05, 0.5 * d).set_trans(Tween.TRANS_SINE)

@@ -2,9 +2,7 @@
 // Le coeur du jeu : quelle part de sa couleur chaque point a-t-il retrouvée ?
 // Cinq pigments (jaune, bleu, vert, rouge, violet), rendus un par un au monde entier ; et des « peintures »,
 // les coins repeints pour de bon par les éclats.
-global uniform vec4 pal_avant;      // jaune, bleu, vert, rouge : avant la vague en cours
-global uniform vec4 pal_apres;      //                            après la vague
-global uniform vec4 pal_plus;       // violet avant, violet après, blanc (la Nuit Blanche), libre
+#include "roue.gdshaderinc"
 global uniform vec3 couleur_centre;
 global uniform float couleur_rayon;
 global uniform vec4 frole;           // Ocre : les feuilles et les fleurs s'écartent sur son passage
@@ -116,31 +114,8 @@ vec3 eclaire(vec3 a, vec3 pm, out vec3 lueur_) {
 	a *= mix(vec3(1.0), c, q);
 	return mix(a, a * mix(vec3(0.72), vec3(1.06), l), bord * q * 0.7);
 }
-float bande(float h, float a, float b) { return smoothstep(a - 0.018, a + 0.018, h) * (1.0 - smoothstep(b - 0.018, b + 0.018, h)); }
-
-// la part de chaque famille dans une couleur (jaune, bleu, vert, rouge | violet), et sa part de gris
-void familles(vec3 c, out vec4 f, out float violet, out float gris) {
-	vec3 s = max(c, vec3(0.0));
-	float mx = max(s.r, max(s.g, s.b)), mn = min(s.r, min(s.g, s.b));
-	float d = mx - mn;
-	float h = 0.0;
-	if (d > 0.0001) {
-		if (mx == s.r) h = (s.g - s.b) / d;
-		else if (mx == s.g) h = 2.0 + (s.b - s.r) / d;
-		else h = 4.0 + (s.r - s.g) / d;
-		h = fract(h / 6.0 + 1.0);
-	}
-	gris = 1.0 - smoothstep(0.07, 0.20, d / max(mx, 0.001));
-	f = vec4(bande(h, 0.040, 0.185), bande(h, 0.455, 0.690), bande(h, 0.185, 0.455), 0.0);
-	violet = bande(h, 0.690, 0.915);
-	f.w = max(0.0, 1.0 - f.x - f.y - f.z - violet);
-}
 float goutte(vec4 p, vec3 pm, float n) { return p.w > 0.0 ? 1.0 - smoothstep(p.w - 1.6, p.w, distance(pm, p.xyz) + n) : 0.0; }
 
-float part(vec4 pal, float pv, vec4 f, float violet, float gris) {
-	float neutre = clamp(dot(pal, vec4(0.36, 0.22, 0.20, 0.14)) + pv * 0.08, 0.0, 1.0);
-	return mix(dot(pal, f) + pv * violet, neutre, gris);
-}
 // le vent dans les feuilles : seulement là où le vert est revenu (avant, l'arbre est un dessin, il ne bouge pas)
 vec3 vent_feuilles(vec3 v, vec3 p) {
 	float vert = mix(pal_avant.z, pal_apres.z, couleur_rayon > 0.01 ? smoothstep(couleur_rayon + 1.0, couleur_rayon - 4.0, distance(p, couleur_centre)) : 0.0);
@@ -157,22 +132,32 @@ vec3 ecarte(vec3 q) {
 	float k = frole.w * smoothstep(1.05, 0.30, l) * smoothstep(-0.05, 0.35, y) * smoothstep(2.0, 1.4, y);
 	return vec3(d.x, 0.0, d.y) / max(l, 0.08) * 0.40 * k - vec3(0.0, 0.20 * k * smoothstep(0.0, 0.8, y), 0.0);
 }
-// rend (saturation, lueur du front de la vague)
-vec2 couleur_ici(vec3 c, vec3 pm) {
-	if (couche.y > 0.5) return vec2(step(1.5, couche_de(pm)), couche_bord(pm) * 0.8);
+// ce que les pigments trouvés rendent à cette couleur : la force (0 : au crayon), et la couleur elle-même, sans ce qui manque encore
+float couleur_sue(inout vec3 c, vec3 pm, out float bord, out float n) {
 	vec4 f; float violet, gris;
 	familles(c, f, violet, gris);
-	float n = bruit(pm.xz * 0.45 + pm.y * 0.3) * 4.0 + bruit(pm.xz * 1.7 + pm.yy) * 1.3 - 2.6;
+	n = bruit(pm.xz * 0.45 + pm.y * 0.3) * 4.0 + bruit(pm.xz * 1.7 + pm.yy) * 1.3 - 2.6;
 	float d = distance(pm, couleur_centre) + n;
 	float dedans = couleur_rayon > 0.01 ? smoothstep(couleur_rayon, couleur_rayon - 1.4, d) : 0.0;
-	float s = mix(part(pal_avant, pal_plus.x, f, violet, gris), part(pal_apres, pal_plus.y, f, violet, gris), dedans);
-	float bord = smoothstep(couleur_rayon - 3.4, couleur_rayon - 0.6, d) * dedans;
+	bord = smoothstep(couleur_rayon - 3.4, couleur_rayon - 0.6, d) * dedans;
+	c = mix(sans_rouge(c, mix(pal_avant.w, pal_apres.w, dedans)), c, gris);
+	return mix(part(pal_avant, pal_plus.x, f, violet, gris), part(pal_apres, pal_plus.y, f, violet, gris), dedans);
+}
+// une chose qui n'est d'aucun lieu (Plume, une goutte, une toile) : elle a toutes les couleurs trouvées, et rien d'autre
+float couleur_vive(inout vec3 c, vec3 pm) { float b, n; return clamp(couleur_sue(c, pm, b, n), 0.0, 1.0); }
+// le décor d'un lieu ; rend (saturation, lueur du front de la vague)
+vec2 couleur_du_lieu(inout vec3 c, vec3 pm) {
+	if (couche.y > 0.5) return vec2(step(1.5, couche_de(pm)), couche_bord(pm) * 0.8);
+	float bord, n;
+	float vif = couleur_sue(c, pm, bord, n), s = vif;
 	n *= 0.8;
 	s *= 1.0 - pale * (1.0 - bord);                       // (le front d'une vague est toujours éclatant)
-	s = max(s, goutte(peinture0, pm, n)); s = max(s, goutte(peinture1, pm, n));
-	s = max(s, goutte(peinture2, pm, n)); s = max(s, goutte(peinture3, pm, n));
-	s = max(s, goutte(peinture4, pm, n)); s = max(s, goutte(peinture5, pm, n));
-	s = max(s, goutte(peinture6, pm, n)); s = max(s, goutte(peinture7, pm, n));
+	float z = max(max(max(goutte(peinture0, pm, n), goutte(peinture1, pm, n)), max(goutte(peinture2, pm, n), goutte(peinture3, pm, n))),
+		max(max(goutte(peinture4, pm, n), goutte(peinture5, pm, n)), max(goutte(peinture6, pm, n), goutte(peinture7, pm, n))));
+	// autour d'un éclat trouvé, tout est peint et rien n'est délavé. Il n'invente pas une couleur qu'on n'a pas : à sa place, un lavis gris, avec ses ombres et sa matière
+	float l = dot(c, vec3(0.30, 0.55, 0.15));
+	c = mix(c, vec3(1.02, 1.0, 0.975) * smoothstep(-0.10, 1.02, l), smoothstep(0.0, 0.10, z) * (1.0 - clamp(vif, 0.0, 1.0)));
+	s = max(s, z);
 	if (blanc.w > 0.0) {
 		float e = dot(pm.xz, blanc.xy) - blanc.z + n * 0.7;
 		s *= 1.0 - blanc.w * smoothstep(-0.8, 0.8, e);
@@ -181,6 +166,10 @@ vec2 couleur_ici(vec3 c, vec3 pm) {
 	float o = 1.0 - max(max(goutte(oubli0, pm, n * 0.35), goutte(oubli1, pm, n * 0.35)), max(goutte(oubli2, pm, n * 0.35), goutte(oubli3, pm, n * 0.35)));
 	return vec2(clamp(s, 0.0, 1.0) * o, bord * o);
 }
+vec2 couleur_ici(vec3 c, vec3 pm) { return couleur_du_lieu(c, pm); }
+// l'ombre tourne au bleu-violet... quand on a du bleu. Avant, elle est grise
+vec3 bleu_d_ombre() { return mix(vec3(0.135, 0.13, 0.125), vec3(0.10, 0.10, 0.26), mix(pal_avant.y, pal_apres.y, clamp(pal_plus.w, 0.0, 1.0))); }
+vec3 rose_du_bord() { return mix(vec3(0.10, 0.09, 0.05), vec3(0.20, 0.07, 0.0), mix(pal_avant.w, pal_apres.w, clamp(pal_plus.w, 0.0, 1.0))); }
 // une image étirée, sans marches d'escalier : quatre lectures qui en valent seize (B-spline)
 void lisse_poids(vec2 uv, vec2 ts, out vec4 o, out vec2 g) {
 	vec2 p = uv * ts - 0.5, f = fract(p);
@@ -285,15 +274,16 @@ void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 	float w = bruit(pm.xz * 1.5 + vec2(TIME * 0.10, -TIME * 0.07)) * 0.65 + bruit(pm.xz * 3.7 - vec2(TIME * 0.08, 0.0)) * 0.35;
 	float reflet = smoothstep(0.045, 0.012, abs(w - 0.56)) + 0.55 * smoothstep(0.62, 0.80, w);
 	vec3 sec = mix(coul, vec3(dot(coul, vec3(0.35, 0.5, 0.15))), 0.16) * (0.93 + 0.10 * bruit(pm.xz * 14.0));
-	coul = mix(sec, coul * 1.05 + vec3(0.42) * reflet, fr);
+	float or_ = step(0.55, t.g) * step(t.b, 0.4);            // le jaune : il éclaire, et il ne doit pas virer au blanc en plein soleil
+	coul = mix(sec, coul * mix(1.05, 0.90, or_) * mix(vec3(1.0), vec3(1.0, 0.94, 0.70), or_) + vec3(0.42) * reflet, fr);
 	c = mix(c, mix(coul, coul * (0.45 + 1.1 * dot(c, vec3(0.35, 0.5, 0.15))), mix(0.62, 0.30, fr)), f * k * mix(0.74, 0.94, fr));
 	s.x = max(s.x, f);
-	s.y += f * k * fr * (0.10 + 0.34 * step(0.55, t.g) * step(t.b, 0.4)) * (0.90 + 0.10 * sin(TIME * 2.6 + pm.x * 0.6));      // le jaune éclaire
+	s.y += f * k * fr * (0.10 + 0.06 * or_) * (0.90 + 0.10 * sin(TIME * 2.6 + pm.x * 0.6));
 }
 // le même objet, au crayon sur du papier
 vec3 au_crayon(vec3 c, float trait) {
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
-	vec3 p = mix(vec3(0.40, 0.36, 0.35), vec3(0.92, 0.87, 0.77), smoothstep(0.08, 0.80, l));
+	vec3 p = mix(vec3(0.36, 0.345, 0.34), vec3(0.915, 0.893, 0.852), smoothstep(0.08, 0.80, l));
 	return p * (1.0 - 0.6 * trait);
 }
 float hachures(vec2 e, float t, float crayon) {

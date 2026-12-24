@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
+#include "roue.gdshaderinc"
 // Le vent : de longs traits de pinceau qui filent le long d'un ruban, tournés vers l'œil, et qui s'effilent aux deux bouts.
 // Sommet : le milieu du ruban ; NORMAL : le sens du vent ; UV : (distance le long du ruban, -1 ou 1) ; UV2 : (graine, longueur du ruban).
 uniform float vitesse = 13.0;
@@ -39,5 +40,6 @@ void fragment() {
 	float a = smoothstep(larg, larg - 0.35 * larg - fwidth(d.y), v) * step(0.02, larg);
 	float coeur = smoothstep(larg * 0.72, larg * 0.40, v);
 	ALBEDO = mix(bord, clair, coeur);
+	ALBEDO = connu(ALBEDO);
 	ALPHA = clamp(a * mix(0.55, 0.95, coeur) * force * smoothstep(pres.x, pres.y, loin), 0.0, 1.0);
 }

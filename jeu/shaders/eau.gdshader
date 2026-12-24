@@ -9,7 +9,8 @@ void vertex() { pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	if (couche.y > 0.5 && abs(couche_de(pm) - 2.0) > 0.5) discard;      // (à Sépia, il n'y a d'eau que dans la peinture)
 	vec2 q = pm.xz * vec2(0.55, 0.9);
-	float s = force >= 0.0 ? force : couleur_ici(vec3(0.05, 0.36, 0.72), pm).x;
+	vec3 b0 = vec3(0.05, 0.36, 0.72), b1 = b0;
+	float s = force >= 0.0 ? force : couche.y > 0.5 ? couleur_du_lieu(b0, pm).x : min(couleur_du_lieu(b0, pm).x, couleur_vive(b1, pm));      // (un éclat ne rend pas l'eau à lui tout seul)
 	float tps = TIME * s;
 	float a = bruit(q + vec2(tps * 0.35, tps * 0.12)) + bruit(q * 2.1 - vec2(tps * 0.28, 0.0)) * 0.6;
 	float ligne = smoothstep(0.045, 0.0, abs(fract(a * 1.6) - 0.5) - 0.02);

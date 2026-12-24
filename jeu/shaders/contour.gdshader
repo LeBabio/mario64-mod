@@ -18,4 +18,5 @@ void vertex() {
 }
 void fragment() {
 	if (pres > 0.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) < pres) discard;      // (tout près de la caméra : on voit à travers)
-	ALBEDO = par_sommet ? mix(encre, COLOR.rgb * 0.34, 0.72) : encre; }
+	vec3 c = par_sommet ? mix(encre, COLOR.rgb * 0.34, 0.72) : encre;
+	ALBEDO = mix(vec3(dot(c, vec3(0.30, 0.55, 0.15))) * vec3(1.04, 1.0, 0.96), c, clamp(0.5 * pal_apres.w + 0.3 * pal_apres.y + 0.2 * pal_apres.x, 0.0, 1.0)); }      // l'encre du trait aussi : du crayon gris au début

@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "roue.gdshaderinc"
 // La carte de Sienne : l'aquarelle du pays, et du papier là où personne n'est encore allé regarder.
 uniform sampler2D bruit : repeat_enable, filter_linear;
 uniform vec3 zones[8];
@@ -26,5 +27,5 @@ void fragment() {
 	// le bord de la feuille, un peu jauni
 	vec2 b = min(UV, 1.0 - UV);
 	r = mix(r, papier * vec3(0.93, 0.87, 0.76), 0.55 * smoothstep(0.035 + 0.02 * n, 0.0, min(b.x, b.y)));
-	COLOR = vec4(r, 1.0);
+	COLOR = vec4(connu(r), 1.0);
 }

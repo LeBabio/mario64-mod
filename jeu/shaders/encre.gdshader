@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
+#include "roue.gdshaderinc"
 // Le trait de plume et les ombres de contact, tirés de la profondeur de l'image.
 uniform sampler2D profondeur : hint_depth_texture, filter_nearest, repeat_disable;
 global uniform float fondu;      // plus près que ça (en mètres), quelque chose s'efface en pointillés devant la caméra : la plume ne le dessine plus
@@ -36,5 +37,5 @@ void fragment() {
 	ao *= 0.62;
 	vec3 encre = vec3(0.17, 0.11, 0.19), creux = vec3(0.16, 0.10, 0.26);
 	ALPHA = 1.0 - (1.0 - t) * (1.0 - ao);
-	ALBEDO = mix(creux, encre, t / max(t + ao, 0.0001));
+	ALBEDO = connu(mix(creux, encre, t / max(t + ao, 0.0001)));
 }

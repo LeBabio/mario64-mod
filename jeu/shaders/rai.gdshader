@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "roue.gdshaderinc"
 // Sous l'eau : les rais du soleil. Des rubans qui pendent de la surface, chacun à sa place dans le lac.
 uniform float force = 0.0;
 uniform float niveau = 0.0;
@@ -22,5 +23,6 @@ void fragment() {
 	a *= 0.55 + 0.45 * sin(TIME * (0.5 + 0.6 * graine) + graine * 40.0);
 	a *= smoothstep(1.5, 5.0, loin) * (1.0 - smoothstep(14.0, 24.0, loin));
 	ALBEDO = vec3(0.62, 0.92, 1.0);
+	ALBEDO = connu(ALBEDO);
 	ALPHA = a * 0.17 * force;
 }

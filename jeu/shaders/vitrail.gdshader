@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+#include "roue.gdshaderinc"
 // Un vitrail : des éclats de verre coloré pris dans du plomb. Sans sa lumière, il ne reste que le plomb.
 // Le signe gravé dit ce qu'il lui faut : un triangle (rouge), un carré (vert), un rond (bleu).
 uniform vec3 teinte = vec3(1.0);
@@ -75,4 +76,5 @@ void fragment() {
 	mort = mix(mort, teinte, 0.38);
 	vec3 pb = mix(mort, vec3(0.16, 0.14, 0.22), step(0.3, allume));
 	ALBEDO = mix(verre, pb, plomb);
+	ALBEDO = connu(ALBEDO);
 }

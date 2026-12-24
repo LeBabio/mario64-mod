@@ -21,7 +21,7 @@ void fragment() {
 	vec3 peint = texture(image, UV).rgb * teinte;
 	// de grandes variations de teinte, pour casser la répétition des motifs
 	float g = bruit(pm.xz * 0.09 + pm.y * 0.05) * 0.6 + bruit(pm.xz * 0.31) * 0.4;
-	vec2 s = couleur_ici(peint, pm);
+	vec2 s = couleur_du_lieu(peint, pm);
 	peint *= mix(vec3(0.84, 0.90, 1.0), vec3(1.14, 1.08, 0.92), g);
 	trace_ici(peint, pm, normalize(nm), s);
 	float trait = 0.0;
@@ -38,15 +38,15 @@ void fragment() {
 	vec3 a = couche_teinte(mix(papier, peint, s.x), pm);
 	vec3 dans = sous_l_eau(a, pm, normalize(nm));
 	ALBEDO = a;
-	EMISSION = dans + s.y * mix(vec3(1.0, 0.86, 0.5), vec3(1.0), 0.4) * 0.8;
+	EMISSION = dans + a * lueur_jaune(pm) * vec3(1.0, 0.82, 0.42) + s.y * mix(vec3(1.0, 0.86, 0.5), vec3(1.0), 0.4) * 0.8;
 	ROUGHNESS = 1.0;
 }
 void light() {
 	float nl = dot(NORMAL, LIGHT) * 0.5 + 0.5;
 	float t = min(smoothstep(0.34, 0.74, nl), ATTENUATION);
 	// à l'ombre, la couleur tourne au bleu-violet ; à la limite, elle s'échauffe
-	vec3 ombre = vec3(0.10, 0.10, 0.26) * (1.0 - t) * (1.0 - crayon);
+	vec3 ombre = bleu_d_ombre() * (1.0 - t) * (1.0 - crayon);
 	float lim = t * (1.0 - t) * 4.0;
-	vec3 c = LIGHT_COLOR * t + ombre + vec3(0.20, 0.07, 0.0) * lim * (1.0 - crayon);
+	vec3 c = LIGHT_COLOR * t + ombre + rose_du_bord() * lim * (1.0 - crayon);
 	DIFFUSE_LIGHT += c * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * hachures(FRAGCOORD.xy, t, crayon) / PI;
 }

@@ -79,11 +79,11 @@ static func tour(profil: Array, seg := 18) -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
-static func particules(parent: Node, p: Vector3, c: Color, n := 14, vitesse := 5.0, taille := 0.12, duree := 0.6) -> void:
+static func particules(parent: Node, p: Vector3, c: Color, n := 14, vitesse := 5.0, taille := 0.12, duree := 0.6, vraie := false) -> void:      # vraie : la couleur se voit même si le monde ne l'a pas encore (l'encre d'une tache)
 	var g := CPUParticles3D.new()
 	g.mesh = boule(taille, 8)
 	g.mesh.material = matiere(c, 0.25, false)
-	if c.s > 0.45: g.mesh.material.set_shader_parameter("vivant", 1.0)      # la peinture garde sa couleur, même dans un monde gris
+	if vraie or c.s > 0.45: g.mesh.material.set_shader_parameter("vivant", 2.0 if vraie else 1.0)      # la peinture garde sa couleur, même là où le décor est gris
 	g.amount = n
 	g.lifetime = duree
 	g.one_shot = true

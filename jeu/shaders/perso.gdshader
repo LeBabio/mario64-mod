@@ -5,7 +5,7 @@ render_mode specular_disabled;
 uniform vec3 teinte : source_color = vec3(1.0);
 uniform bool par_sommet = false;
 uniform float doux = 0.0;          // les ombres restent claires sur les visages et les habits
-uniform float vivant = 0.0;       // 1 : garde toujours ses couleurs (Ocre, les éclats...)
+uniform float vivant = 0.0;       // 0 : le décor ; 1 : toutes les couleurs trouvées (Plume, les gouttes...) ; 2 : toujours les siennes (Ocre, et lui seul) ; -1 : jamais
 uniform float lueur = 0.0;
 uniform float clignote = 0.0;
 uniform float brillant = 0.0;
@@ -45,7 +45,9 @@ void fragment() {
 		float ny = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y + (b - 0.5) * 0.55;
 		c = mix(c, c * 1.5 + vec3(0.10, 0.07, 0.04), smoothstep(0.10, 0.20, ny) * (1.0 - smoothstep(0.34, 0.44, ny)) * 0.55);
 	}
-	vec2 s = vivant > 0.5 ? vec2(1.0, 0.0) : vivant < -0.5 ? vec2(0.0) : couleur_ici(c, pm);
+	vec2 s = vec2(vivant > 1.5 ? 1.0 : 0.0, 0.0);
+	if (abs(vivant) < 0.5) s = couleur_du_lieu(c, pm);
+	else if (vivant > 0.5 && vivant < 1.5) s.x = couleur_vive(c, pm);
 	crayon = 1.0 - s.x;
 	vec3 a = mix(au_crayon(c, 0.0), c, s.x);
 	if (abs(vivant) < 0.5) a = couche_teinte(a, pm);
@@ -59,7 +61,7 @@ void fragment() {
 	ALBEDO = mix(a, vec3(1.0), clignote);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	float haut = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.6 + 0.5, 0.0, 1.0);
-	EMISSION = dans + feu_ + a * lueur * s.x + mix(a, vec3(1.0), 0.35) * fr * haut * 0.24 * s.x;
+	EMISSION = dans + feu_ + a * lueur_jaune(pm) * vec3(1.0, 0.82, 0.42) + a * lueur * s.x + mix(a, vec3(1.0), 0.35) * fr * haut * 0.24 * s.x;
 	ROUGHNESS = 1.0;
 }
 void light() {

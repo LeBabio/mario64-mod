@@ -103,7 +103,7 @@ class Dechiree extends Node3D:
 		await monde.histoire.attend(1.55)
 		pose.call(1.0)
 		Jeu.son("revele")
-		mat.set_shader_parameter("onde", 1.0)
+		mat.set_shader_parameter("rides", 1.0)
 		for k in ["f2c233", "4f9fe0", "e8566c"]: Formes.particules(monde.lieu, centre(), Color(k), 16, 5.0)
 		await monde.histoire.attend(0.5)
 		Jeu.faire("vu_" + o["vers"])
