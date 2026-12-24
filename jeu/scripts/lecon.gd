@@ -46,7 +46,7 @@ func _finie() -> void:
 	await get_tree().create_timer(0.05 if Jeu.vite else 1.3).timeout
 	if monde.histoire.scene: return
 	Jeu.son("porte")
-	await monde.histoire.dit([["plume", "Tu as vu ? Elles n'étaient pas méchantes. Il leur manquait juste un peu de lumière."], ["plume", "Écoute ! Un verrou... Safran ressort. Allons le voir, à la porte de la Galerie !"]])
+	await monde.histoire.dit([["plume", "Tu as vu ? Elles n'étaient pas méchantes. Il leur manquait juste un peu de lumière.", "content"], ["plume", "Écoute ! Un verrou... Safran ressort. Allons le voir, à la porte de la Galerie !"]])
 
 # la scène : elles descendent, puis Plume montre
 static func scene(hi) -> void:
@@ -70,7 +70,7 @@ static func scene(hi) -> void:
 		if i == GROSSE: monde.cam.secoue(0.25)
 		Formes.particules(monde.lieu, l.sol(PLACES[i]) + Vector3.UP * 0.3, Objets.Tache.COULEURS["violet"], 30 if i == GROSSE else 14, 5.0, 0.10, 0.6, true)
 	await hi.attend(0.8)
-	await hi.dit([["plume", "Des taches ! Elles dormaient dans le clocher, elles aussi. Et... oh. La grosse. Elle est revenue avec ses copines."],
+	await hi.dit([["plume", "Des taches ! Elles dormaient dans le clocher, elles aussi. Et... oh. La grosse. Elle est revenue avec ses copines.", "peur"],
 		["plume", "Avant, on ne pouvait que s'enfuir. Mais regarde ton pinceau : il a une couleur ! Prête-m'en un peu, je te montre."]])
 	hi.plan(c + Vector3(1.4, 6.6, 6.2), c + Vector3(0, 0.2, 0))
 	Jeu.son("goutte")

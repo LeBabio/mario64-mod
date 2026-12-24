@@ -100,7 +100,7 @@ static func finie(hi) -> void:
 	for i in Jeu.ROUE.size(): Formes.particules(monde.lieu, Vector3(0, 0.3, 0), Objets.Goutte.TEINTES[Jeu.ROUE[i]], 16, 6.0 + i, 0.13, 1.4)
 	Jeu.onde(Vector3.ZERO, Jeu.palette(), 4.6)
 	await hi.attend(5.0)
-	await hi.dit([["plume", "Elle est finie. Toute la Galerie. Il y a des années qu'il manquait ce morceau-là."], ["plume", "Et le dernier coup de pinceau, c'était le tien."]])
+	await hi.dit([["plume", "Elle est finie. Toute la Galerie. Il y a des années qu'il manquait ce morceau-là.", "emerveille"], ["plume", "Et le dernier coup de pinceau, c'était le tien.", "rit"]])
 	hi.h.modele.geste = ""
 	# le rond s'ouvre : ce qui attendait dessous monte
 	if hi.h.global_position.length() < 2.6: hi.h.placer(Vector3(0, 0.05, 3.4), PI)

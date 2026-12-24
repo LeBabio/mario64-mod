@@ -57,7 +57,9 @@ void fragment() {
 		a = mix(e, a, vivant > 0.5 ? 0.62 : 0.0);
 		feu_ *= vivant > 0.5 ? 0.30 : 1.0;
 	}
+	vec3 sec = a;
 	vec3 dans = sous_l_eau(a, pm, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * 0.7;
+	if (vivant > 1.5) a = mix(sec, a, 0.45);                       // (Ocre bleuit moins : sa peau deviendrait grise)
 	ALBEDO = mix(a, vec3(1.0), clignote);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6);
 	float haut = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y * 0.6 + 0.5, 0.0, 1.0);

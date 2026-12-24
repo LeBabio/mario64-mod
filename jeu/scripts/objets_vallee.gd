@@ -161,11 +161,11 @@ static func lampions_vus(hi, x: Lampion) -> void:
 	var p := x.global_position
 	var h: Heros = hi.h
 	hi.plan(h.global_position + (h.global_position - p).normalized() * 4.2 + Vector3.UP * 2.6, p + Vector3.UP * 1.7)
-	await hi.dit([["plume", "Des lampions ! C'est Ambre qui les accroche dans le bois, le soir de la fête du lac. Ils sont restés là."],
+	await hi.dit([["plume", "Des lampions ! C'est Ambre qui les accroche dans le bois, le soir de la fête du lac. Ils sont restés là.", "content"],
 		["plume", "Tu as du jaune, et le jaune, c'est de la lumière. Un petit trait au pied, juste pour voir ?"]])
 	var a: Array = hi.monde.infos["chemins"]["arbre"][4]
 	hi.vol(hi.vue(Vector3(a[0] + 15.0, a[1] + 2.0, a[2] + 6.0), Vector3(a[0], a[1], a[2])), hi.vue(Vector3(a[0] + 8.5, a[1] + 2.2, a[2] + 3.5), Vector3(a[0], a[1], a[2])), 3.2)
-	await hi.dit([["plume", "Et là-haut, dans le grand arbre... Un miroir. Il dort. Il fait trop noir sous les feuilles."],
+	await hi.dit([["plume", "Et là-haut, dans le grand arbre... Un miroir. Il dort. Il fait trop noir sous les feuilles.", "curieux"],
 		["plume", "Si tout le chemin s'allumait d'un coup, je parie qu'il ouvrirait l'œil. Il y en a sept. Fais vite, le jaune sèche !"]])
 	hi._fin()
 	hi.monde.cam.derriere()
@@ -191,7 +191,7 @@ static func lampions_finis(hi) -> void:
 	Jeu.son("miroir", 0.8, 0.8)
 	await hi.attend(1.2)
 	hi.h.liberer()
-	await hi.dit([["plume", "Oh... Tout le bois s'allume. Comme le soir de la fête !"], ["plume", "Et la lumière a grimpé jusqu'au miroir. Il a ouvert l'œil ! Monte, et finis de le réveiller : un bon coup dessus, en tombant."]])
+	await hi.dit([["plume", "Oh... Tout le bois s'allume. Comme le soir de la fête !", "emerveille"], ["plume", "Et la lumière a grimpé jusqu'au miroir. Il a ouvert l'œil ! Monte, et finis de le réveiller : un bon coup dessus, en tombant."]])
 	hi._fin()
 	monde.cam.derriere()
 
@@ -363,7 +363,7 @@ static func tain_fini(hi) -> void:
 	Jeu.son("miroir", 1.0)
 	await hi.attend(1.2)
 	hi.h.liberer()
-	await hi.dit([["plume", "Tout son argent est revenu ! Le miroir du belvédère se remet à refléter."], ["plume", "On y monte par les rochers, du côté du lac. Un bon coup dessus, et ça fera un miroir de plus !"]])
+	await hi.dit([["plume", "Tout son argent est revenu ! Le miroir du belvédère se remet à refléter.", "content"], ["plume", "On y monte par les rochers, du côté du lac. Un bon coup dessus, et ça fera un miroir de plus !"]])
 	hi._fin()
 	hi.monde.cam.derriere()
 
@@ -488,7 +488,7 @@ static func pivots_vus(hi, x: Pivot) -> void:
 	var d := h.global_position - x.global_position; d.y = 0.0
 	d = d.normalized() if d.length() > 0.2 else Vector3.BACK
 	hi.plan(p + d * 4.0 + d.cross(Vector3.UP) * 1.6 + Vector3.UP * 0.9, p)
-	await hi.dit([["plume", "Un miroir sur un pied ! Avec des crans, pour le tourner. Il y en a quatre, tout autour de l'observatoire."]])
+	await hi.dit([["plume", "Un miroir sur un pied ! Avec des crans, pour le tourner. Il y en a quatre, tout autour de l'observatoire.", "curieux"]])
 	hi.vol(hi.vue(Vector3(-13.0, 17.5, -84.0), Vector3(-4.0, 9.0, -72.0)), hi.vue(Vector3(-15.0, 14.5, -80.5), Vector3(-5.0, 8.6, -73.0)), 3.4)
 	await hi.dit([["plume", "Oh, regarde, derrière : un rayon de soleil ! Il tombe pile sur celui-là."]])
 	hi.vol(hi.vue(Vector3(9.0, 17.0, -40.0), Vector3(0.0, 17.5, -60.0)), hi.vue(Vector3(6.0, 18.5, -44.0), Pivot.LUNETTE), 3.0)
@@ -515,6 +515,6 @@ static func rayon_fini(hi) -> void:
 	Jeu.son("miroir", 0.9)
 	await hi.attend(1.3)
 	hi.h.liberer()
-	await hi.dit([["plume", "En plein dans la lunette ! La lumière a traversé tout le dôme... et elle est ressortie sur le toit."], ["plume", "Le miroir est tout chaud ! Les blocs de pierre, sur le côté, font un escalier. Grimpe !"]])
+	await hi.dit([["plume", "En plein dans la lunette ! La lumière a traversé tout le dôme... et elle est ressortie sur le toit.", "rit"], ["plume", "Le miroir est tout chaud ! Les blocs de pierre, sur le côté, font un escalier. Grimpe !"]])
 	hi._fin()
 	monde.cam.derriere()

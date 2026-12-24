@@ -18,7 +18,7 @@ static func cadre(monde, x) -> void:
 		monde.cam.derriere()
 		return
 	if Jeu.fait("cadre_puits"): await his.dit([["plume", "Il lui manque toujours sa moitié." + (" Un ballon, a dit Miel. Et les ballons, ça s'achète à la Fête !" if Jeu.fait("veut_ballon") else " Quelqu'un l'a remontée, dans le seau peut-être. Quelqu'un de petit, qui fouille partout.")]]); return
-	await his.dit([["plume", "Un tableau ! Au fond du puits ! Qui accroche ses tableaux au fond d'un puits ?"], ["plume", "Oh. Il en manque la moitié. On voit un oeil, une nageoire... et puis plus rien."],
+	await his.dit([["plume", "Un tableau ! Au fond du puits ! Qui accroche ses tableaux au fond d'un puits ?", "surpris"], ["plume", "Oh. Il en manque la moitié. On voit un oeil, une nageoire... et puis plus rien."],
 		["plume", "On ne peut pas entrer dans la moitié d'un tableau. L'autre moitié doit être quelque part au bourg. Chez quelqu'un qui ramasse tout ce qui brille..."]])
 	Jeu.faire("cadre_puits")
 
@@ -77,7 +77,7 @@ static func arrivee(monde) -> void:
 	await his.dit([["plume", "Mais... on est encore dans le puits ? En dix fois plus grand !"], ["plume", "Regarde les murs : des dessins à la craie. Une fille, un soleil, un bateau. Et une toise, avec « Garance, six ans »."]])
 	his.vol(his.vue(pol(250, 5.0, 31.0), Vector3(0, 6, 0)), his.vue(pol(250, 4.0, 29.0), Vector3(0, 2, 0)), 5.0)
 	await his.attend(0.5)
-	await his.dit([["plume", "Et au fond... tu vois la grosse chose bleue ? On dirait qu'elle respire."], ["plume", "Il y a un coquillage, sur le quai. Un grand. Tu crois qu'on peut souffler dedans ?"]])
+	await his.dit([["plume", "Et au fond... tu vois la grosse chose bleue ? On dirait qu'elle respire.", "curieux"], ["plume", "Il y a un coquillage, sur le quai. Un grand. Tu crois qu'on peut souffler dedans ?"]])
 	his._fin()
 	monde.cam.derriere()
 
@@ -107,7 +107,7 @@ static func eveil(monde) -> void:
 	x._vy = 0.0
 	x.scene_ = false
 	await his.attend(0.8)
-	await his.dit([["outremer", "...Mmmh ? C'est déjà l'heure ?"], ["plume", "Il parle ! Le poisson parle ! Il est ÉNORME et il parle !"], ["outremer", "Bonjour, l'oiseau. Bonjour, petit. Moi, c'est Outremer. Garance m'a dessiné quand elle avait six ans."],
+	await his.dit([["outremer", "...Mmmh ? C'est déjà l'heure ?"], ["plume", "Il parle ! Le poisson parle ! Il est ÉNORME et il parle !", "surpris"], ["outremer", "Bonjour, l'oiseau. Bonjour, petit. Moi, c'est Outremer. Garance m'a dessiné quand elle avait six ans."],
 		["outremer", "Elle ne savait pas encore mesurer. Alors j'ai fini plus long que le puits n'est large. Couché, je ne rentre pas. Je tiens debout."], ["plume", "Tout le temps ?"],
 		["outremer", "Tout le temps. Je monte quand l'eau monte, je descends quand elle descend. On s'habitue. Monte sur ma tête, si tu veux voyager."],
 		["outremer", "Mais fais attention à mon nez. Il est très, très chatouilleux."]])
@@ -156,7 +156,7 @@ static func bonde(monde) -> void:
 	tw.tween_property(x, "position", Vector3(0, -9.6, 4.5), 2.4 * d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.chain().tween_property(x, "position", Vector3(0, -9.6, -17.0), 1.8 * d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	await his.attend(2.2)
-	await his.dit([["outremer", "JE NAGE DE TRAVERS !"]])
+	await his.dit([["outremer", "JE NAGE DE TRAVERS !", "rit"]])
 	await tw.finished
 	await monde.ui.rideau(1.0, 0.6)
 	# il revient, la tête la première

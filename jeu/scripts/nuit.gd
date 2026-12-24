@@ -12,7 +12,7 @@ static func arrivee(monde) -> void:
 	monde.plume.saute_a(Vector3(2.2, 3.4, -1.4))
 	his.vol(his.vue(Vector3(-24, 13, 26), Vector3(-2, 26, -52)), his.vue(Vector3(-9, 7, 15), Vector3(1, 21, -40)), 7.0)
 	await his.attend(1.6)
-	await his.dit([["plume", "Oh. Oh ! On est... dans le ciel. Dans un ciel PEINT. Regarde, on voit les coups de pinceau !"], ["plume", "Garance a dû le faire une nuit où elle ne dormait pas."]])
+	await his.dit([["plume", "Oh. Oh ! On est... dans le ciel. Dans un ciel PEINT. Regarde, on voit les coups de pinceau !", "emerveille"], ["plume", "Garance a dû le faire une nuit où elle ne dormait pas."]])
 	var f = ObjetsN.figure(monde, 0)
 	if f: his.vol(his.vue(f.ou(8.0, 9.0, 27.0), f.ou(9.0, 8.5)), his.vue(f.ou(10.5, 8.5, 21.0), f.ou(10.5, 8.0)), 6.0)
 	await his.attend(1.2)
@@ -74,7 +74,7 @@ static func _apres(monde, f, a: Vector3) -> void:
 		0:
 			his.vol(his.vue(a + Vector3(4.2, 3.0, 8.5), a + Vector3(0.8, 2.4, -3)), his.vue(a + Vector3(2.8, 2.4, 7.4), a + Vector3(1.0, 2.8, -3)), 6.0)
 			await his.attend(0.6)
-			await his.dit([["plume", "Un moulin ! On a relié des points, et ça a fait un MOULIN !"], ["plume", "Et il souffle ! Tu sens ? Son vent monte jusqu'à la rivière, là-haut. Il n'y a qu'à sauter dedans."]])
+			await his.dit([["plume", "Un moulin ! On a relié des points, et ça a fait un MOULIN !", "emerveille"], ["plume", "Et il souffle ! Tu sens ? Son vent monte jusqu'à la rivière, là-haut. Il n'y a qu'à sauter dedans."]])
 		1:
 			var b = monde.lieu.get_children().filter(func(x): return x is ObjetsN.Bateau)
 			var p: Vector3 = b[0].global_position if b.size() else a
@@ -105,7 +105,7 @@ static func _remige(monde, a: Vector3) -> void:
 	await his.dit([["plume", "..."], ["plume", "Ocre. Elle est pliée comme moi. Les mêmes plis. EXACTEMENT les mêmes plis."], ["remige", "Tiens. Un petit coin de papier qui parle trop."], ["plume", "Tu me CONNAIS ?"],
 		["remige", "Garance m'a pliée la première. J'étais trop grande pour la maison, alors elle m'a accrochée dehors. Avec ce qui restait de la feuille, elle a fait autre chose. De tout petit."]])
 	his.plan(ici + (tete - ici).normalized() * 1.9 - cote * 0.6 + Vector3.UP * 0.2, ici)
-	await his.dit([["plume", "Autre chose de tout petit... C'est MOI ?! On est de la MÊME FEUILLE ?"]])
+	await his.dit([["plume", "Autre chose de tout petit... C'est MOI ?! On est de la MÊME FEUILLE ?", "surpris"]])
 	his.plan(a.lerp(p, 0.5) + cote * 5.6 + Vector3.UP * 2.2, a.lerp(p, 0.6) + Vector3.UP * 1.5)
 	await his.dit([["remige", "Montre-moi comme tu voles. ...Mmh. Tu bats trop. Tu as peur de tomber."], ["plume", "Évidemment que j'ai peur de tomber !"], ["remige", "Ouvre les ailes, et attends. Le vent vient toujours. C'est lui qui fait le travail."]])
 	monde.plume.but = null
@@ -221,7 +221,7 @@ static func _cobalt_vu(his) -> void:
 	var p: Node3D = his.monde.trouve("cobalt")
 	var q := p.global_position if p else Vector3(1.7, 0, 0.7)
 	his.vol(his.vue(q + Vector3(-1.4, 2.0, 4.6), q + Vector3(-0.2, 1.3, 0)), his.vue(q + Vector3(-1.0, 1.7, 3.5), q + Vector3(-0.1, 1.2, 0)), 5.0)
-	await his.dit([["cobalt", "Chut ! ...Quatre mille treize. Quatre mille quatorze. Voilà. Bonjour ! Je comptais les nuages."], ["plume", "Vous êtes astronome, et vous comptez les NUAGES ?"], ["cobalt", "Astronome DE JOUR. C'est un vrai métier. J'avais une plaque, mais il a plu dessus."],
+	await his.dit([["cobalt", "Chut ! ...Quatre mille treize. Quatre mille quatorze. Voilà. Bonjour ! Je comptais les nuages.", "surpris"], ["plume", "Vous êtes astronome, et vous comptez les NUAGES ?"], ["cobalt", "Astronome DE JOUR. C'est un vrai métier. J'avais une plaque, mais il a plu dessus."],
 		["plume", "Et la nuit ?"], ["cobalt", "La nuit, je ferme tout, j'allume mes neuf lampes, et j'attends que ça passe."], ["cobalt", "...J'ai peur du noir. Voilà. C'est dit. Un astronome. Vous pouvez rire."],
 		["plume", "Personne ne rit. J'en connais un, c'est le bruit. Je ne dirai pas qui." if Jeu.fait("bouquet_secret") else "Personne ne rit. Moi, c'est les ciseaux."]])
 	var t: Node3D = Observatoire.objet(his.monde, Observatoire.Tourne)
@@ -301,7 +301,7 @@ static func _bleu(his) -> void:
 		await t.retourne()
 		Jeu.son("miroir", 0.8)
 		await his.attend(1.4)
-	await his.dit([["plume", "Oh ! C'est... On dirait que ça tourne !"], ["cobalt", "Il y a de la place, là-dedans. Allez-y, vous. Moi, je garde la porte, et je n'allume rien. ...J'essaie."]])
+	await his.dit([["plume", "Oh ! C'est... On dirait que ça tourne !", "emerveille"], ["cobalt", "Il y a de la place, là-dedans. Allez-y, vous. Moi, je garde la porte, et je n'allume rien. ...J'essaie."]])
 	Jeu.message.emit("La Nuit étoilée est ouverte. Saute dedans !", 4.0)
 
 # le ciel est relié, et quelqu'un s'est installé dans le tiroir

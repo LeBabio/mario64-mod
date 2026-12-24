@@ -81,7 +81,7 @@ static func reveil(hi, x: Dormeuse) -> void:              # troisième coup de c
 	hi.plan(p + d * 5.4 + d.cross(Vector3.UP) * 1.8 + Vector3.UP * 2.7, p + Vector3.UP * 1.5)
 	x.debout(d)
 	await hi.attend(1.1)
-	await hi.dit([["plume", "Oh. Oh-oh. Là, elle est réveillée."]])
+	await hi.dit([["plume", "Oh. Oh-oh. Là, elle est réveillée.", "peur"]])
 	x.file(d)
 	await hi.attend(0.9)
 	Jeu.son("splotch", 0.5, 0.5)
@@ -89,7 +89,7 @@ static func reveil(hi, x: Dormeuse) -> void:              # troisième coup de c
 	Jeu.faire("tache_reveillee")
 	Jeu.sauver()
 	hi.plan(p + d * 2.9 + d.cross(Vector3.UP) * 0.8 + Vector3.UP * 2.2, p + Vector3.UP * 1.1)
-	await hi.dit([["plume", "Regarde ! Dessous... Une goutte. Une toute petite goutte de jaune !"],
+	await hi.dit([["plume", "Regarde ! Dessous... Une goutte. Une toute petite goutte de jaune !", "emerveille"],
 		["plume", "C'est ça qu'elle couvait. C'est la dernière chose encore tiède de tout le bourg."],
 		["plume", "Vite, avant qu'elle refroidisse : le verre, l'huile, la mèche !"]])
 	hi._fin()
@@ -268,7 +268,7 @@ class Robinet extends Node3D:
 				monde.histoire.dit([["", "Ça coule tout doucement. Ça sent la mûre."], ["plume", "C'est du sirop ! C'est très bon, mais ça n'éclaire rien du tout. Il y a d'autres tonneaux."]])
 			"vinaigre":
 				Jeu.son("atchoum")
-				monde.histoire.dit([["", "ATCHOUM !"], ["plume", "Du vinaigre ! Même moi, ça me pique, et je n'ai pas de nez. Ce n'est pas celui-là."]])
+				monde.histoire.dit([["", "ATCHOUM !", "aie"], ["plume", "Du vinaigre ! Même moi, ça me pique, et je n'ai pas de nez. Ce n'est pas celui-là."]])
 			_:
 				Jeu.son("gorgee", 1.2)
 				await ObjetsF.prend(monde.histoire, "huile", null, [["plume", "Ça glisse, ça brille, ça ne sent rien : c'est l'huile ! Verse-la dans ton bocal. Pour une fois qu'il est vide, ça tombe bien."]])
@@ -354,7 +354,7 @@ class Dormeuse extends StaticBody3D:
 		hi._debut()
 		var q := global_position
 		hi.plan(q + Vector3(d.x, 0, d.z).normalized() * 4.6 + Vector3(1.6, 3.2, 0), q + Vector3.UP * 1.3)
-		await hi.dit([["plume", "La Lanterne ! Et... une tache. Énorme. Elle s'est couchée dessus."], ["plume", "Elle ronfle ! Pousse-la, pour voir... Non, attends. On n'a rien pour se défendre."],
+		await hi.dit([["plume", "La Lanterne ! Et... une tache. Énorme. Elle s'est couchée dessus.", "surpris"], ["plume", "Elle ronfle ! Pousse-la, pour voir... Non, attends. On n'a rien pour se défendre."],
 			["plume", "Il faudrait qu'elle s'en aille toute seule. Une grosse, grosse frayeur. Quelque chose de très bruyant..."]])
 		hi._fin()
 		monde.cam.derriere()

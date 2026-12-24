@@ -764,6 +764,7 @@ func _page() -> void:
 	boite_texte.visible_characters = 0
 	_lettres = 0.0
 	boite_suite.text = " "
+	monde.heros.modele.montre(p[2] if p.size() > 2 else Mines.ecoute(p[1]), 60.0)       # (ce qu'Ocre en pense se lit sur son visage)
 	var c := _qui(p[0])
 	if c: c.parle = p[1].length() / 48.0
 	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "grain": 1.4, "bulle": 1.65, "ficelle": 1.5, "noyau": 1.75, "mousse": 1.55, "safran": 0.75, "fusain": 0.8, "outremer": 0.45, "cobalt": 0.95, "mouchette": 1.9, "remige": 0.7}.get(p[0], 1.0))
@@ -777,6 +778,7 @@ func _suite() -> void:
 		_page()
 		return
 	boite.visible = false
+	monde.heros.modele.montre("", 0.0)
 	await get_tree().create_timer(0.12).timeout
 	dialogue_fini.emit()
 

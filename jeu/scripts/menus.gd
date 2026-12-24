@@ -1065,7 +1065,7 @@ func _petit(g: Control, s: String, f: Callable, desc := "", large := 330.0, tail
 func _atelier() -> void:
 	_format = GRANDE
 	titre("Atelier du développeur")
-	onglets(["Lieux", "Histoire : le début", "Histoire : la suite", "Donner", "Gestes", "Pouvoirs", "Aller voir"])
+	onglets(["Lieux", "Histoire 1", "Histoire 2", "Donner", "Gestes", "Pouvoirs", "Aller voir"])
 	var t: Dictionary = Jeu.triche
 	var oui := func(k: String) -> String: return "oui" if t[k] else "non"
 	var bascule := func(k: String): t[k] = not t[k]; refait()

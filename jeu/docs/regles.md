@@ -11,10 +11,11 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 ## La vie, les gouttes, les perles
 | | |
 |---|---|
-| **La vie** | **trois pastilles d'ocre** au début (cinq au crayon, deux à l'encre), **et une de plus après chacun des trois grands moments** : le bleu, la Fête sauvée, la fin du Rêve. Un choc en retire une, une chute dans le vide aussi. Les gouttes mélangées en rendent une, **un banc les rend toutes** ; à zéro, Ocre pâlit et se réveille sur le dernier banc où il s'est assis (sinon, au début du lieu), sans perdre un éclat. Il n'y a pas de réserve. |
-| **Les bocaux** | un par primaire. Ils sont **petits au début : vingt mètres de trait** chacun. Huit agrandissements (deux chez Mimosa, les autres offerts), cinq mètres à chaque fois. Pleins, ils sont pleins. |
+| **La vie** | **trois pastilles d'ocre** au début (cinq au crayon, deux à l'encre), **et une de plus après chacun des trois grands moments** : le bleu, la Fête sauvée, la fin du Rêve. Un choc en retire une, une chute dans le vide aussi. Une goutte en rend **un quart** (quatre gouttes, une pastille), **un banc les rend toutes** ; à zéro, Ocre pâlit et se réveille sur le dernier banc où il s'est assis (sinon, au début du lieu), sans perdre un éclat. Il n'y a pas de réserve. |
+| **Les bocaux** | un par primaire. Ils sont **petits au début : vingt mètres de trait** chacun. Huit agrandissements (deux chez Mimosa, les autres offerts), cinq mètres à chaque fois. Pleins, ils sont pleins ; vides, on ne peint plus. |
+| **Le trait** | **tout fin au début**. Il s'élargit à chaque couleur retrouvée, tous les quatre croquis de Garance, avec les poils plus longs de Mimosa et selon le pinceau. Plus il est large, plus il boit (`Pinceaux.large()`, `cout()`). |
 | **Un choc** | renverse **un tiers du bocal le plus plein** : la couleur exacte, la quantité exacte, en gouttes par terre, quelques secondes pour les reprendre. |
-| **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. Grise : un peu de soin. Primaire : elle remplit son pot. Mélangée : elle soigne ; avec le couteau, elle remplit aussi ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
+| **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. **On les ramasse toujours**, même en pleine vie et pot plein. Grise ou connue : un quart de vie, s'il en manque. Primaire : elle remplit aussi son pot. Mélangée : avec le couteau, elle remplit ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
 | **Les perles** | l'argent. Il y en a 217 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
 
 Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu). Les générateurs l'appellent : après avoir refait un lieu, les numéros ne changent que si l'on change l'ordre des perles.
@@ -149,6 +150,7 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
   banc à bascule, et des pots plus grands.
 
 ## Les éclats et les lieux
+- Les éclats **ne se montrent qu'avec le jaune** ; au premier, Plume explique à quoi ils servent.
 - Un **éclat** repeint pour de bon un coin du lieu, **et il sert** : une chose s'y remet en marche (un courant d'air, un geyser, des nénuphars... `scripts/reveils.gd`), les
   gouttes y repoussent et les ennemis n'y reviennent plus. Un **pigment** rend une couleur au monde entier.
 - Du bourg au Grand Pays, du Grand Pays aux Collines et à la Mine, **on va à pied**. Un lieu trouvé à pied dévoile son tableau dans la Galerie : c'est un raccourci. On peut

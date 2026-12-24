@@ -296,7 +296,7 @@ func arrivee() -> void:
 	Jeu.faire("reflet")
 	his.vol(his.vue(Vector3(10, 7, 78), Vector3(0, 6, 0)), his.vue(Vector3(5, 4.2, 47), Vector3(-1, 3, -20)), 8.0)
 	await his.attend(2.4)
-	await his.dit([["plume", "Oh... Un lac tout plat. Il n'y a pas une ride. On entend presque le papier."], ["plume", "C'est le matin, ici. Ça sent la rosée. Attends, regarde dans l'eau, Ocre."]])
+	await his.dit([["plume", "Oh... Un lac tout plat. Il n'y a pas une ride. On entend presque le papier.", "emerveille"], ["plume", "C'est le matin, ici. Ça sent la rosée. Attends, regarde dans l'eau, Ocre."]])
 	his.vol(his.vue(Vector3(4.0, 3.4, 40), Vector3(0, -1, 22)), his.vue(Vector3(1.6, 3.0, 36), Vector3(0, -2.0, 20)), 6.0)
 	await his.attend(1.6)
 	await his.dit([["plume", "Dans l'eau, c'est le soir. Et là, il y a une petite île... qui n'est pas au-dessus !"]])

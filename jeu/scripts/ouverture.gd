@@ -87,8 +87,8 @@ static func nuit(his) -> void:
 	h.modele.tenue = 90.0
 	if g: g.tourne = 1.25
 	his.vol(his.vue(Vector3(-2.7, 1.5, -18.0), Vector3(-4.7, 1.62, -25.5)), his.vue(Vector3(-3.5, 1.4, -19.2), Vector3(-4.75, 1.62, -25.5)), 14.0)
-	await his.dit([["garance", "Rouge, jaune, bleu... Avec ces trois-là, on peut tout faire. Merci, Ocre."], ["garance", "Il ne manque presque rien, sur cette toile. Un tout petit rien. C'est toujours le plus long."],
-		["garance", "File te coucher. Demain, tu verras le plus beau tableau du monde. Je te le promets."]])
+	await his.dit([["garance", "Rouge, jaune, bleu... Avec ces trois-là, on peut tout faire. Merci, Ocre.", "content"], ["garance", "Il ne manque presque rien, sur cette toile. Un tout petit rien. C'est toujours le plus long.", "curieux"],
+		["garance", "File te coucher. Demain, tu verras le plus beau tableau du monde. Je te le promets.", "emerveille"]])
 	await monde.ui.rideau(1.0, 0.9)
 	Jeu.musique("nuit")
 	monde.heure("nuit")
@@ -257,7 +257,7 @@ static func matin(his) -> void:
 	await his.attend(0.55)
 	f.lache()
 	_reveille(h)
-	h.modele.peau.clin = 0.0
+	h.modele.montre("aie", 0.45); h.modele.humeur_scene = "surpris"
 	monde.cam.secoue(0.15)
 	var la := LIT + LA
 	var ca := arc(f.global_position)
@@ -267,6 +267,7 @@ static func matin(his) -> void:
 	await tw.finished
 	await his.attend(0.5)
 	# un pli, deux plis... et un oiseau
+	his.mine("curieux")
 	await f.plie()
 	Jeu.faire("plume")
 	monde.plume.visible = true
@@ -277,13 +278,14 @@ static func matin(his) -> void:
 	Formes.particules(monde.lieu, la, Color("fbf6ea"), 16, 3.4, 0.07, 0.6)
 	Jeu.son("pli", 1.25)
 	f.queue_free()
+	his.mine("emerveille")
 	await his.attend(0.9)
 	h.modele.geste = ""
-	await his.dit([["plume", "Hé ! On n'éternue pas sur les gens ! J'en ai plein les plis !"], ["plume", "Oh ! Tu bouges ! Et tu as des COULEURS ! Tourne-toi, pour voir ? Il n'y a que toi. J'ai fait tout le tour du jardin, il n'y a que toi !"],
-		["plume", "Moi, c'est Plume. Hier, j'étais un coin de tableau. J'ai entendu quelqu'un souffler la lampe. Et puis plus rien. Un silence... comme quand il neige."],
-		["plume", "Quand j'ai voulu crier, j'étais tout seul, tout déchiré. Alors je me suis plié en oiseau. C'est ce qui m'est venu."],
-		["plume", "Garance ? Je l'ai appelée toute la matinée. Il n'y a personne. Rien que la toile du bourg, sur le chevalet."],
-		["plume", "On y va ? On saute dedans, tête la première : c'est comme ça qu'on voyage, ici. Quelqu'un, là-bas, a peut-être vu quelque chose !"]])
+	await his.dit([["plume", "Hé ! On n'éternue pas sur les gens ! J'en ai plein les plis !", "oh"], ["plume", "Oh ! Tu bouges ! Et tu as des COULEURS ! Tourne-toi, pour voir ? Il n'y a que toi. J'ai fait tout le tour du jardin, il n'y a que toi !", "surpris"],
+		["plume", "Moi, c'est Plume. Hier, j'étais un coin de tableau. J'ai entendu quelqu'un souffler la lampe. Et puis plus rien. Un silence... comme quand il neige.", "content"],
+		["plume", "Quand j'ai voulu crier, j'étais tout seul, tout déchiré. Alors je me suis plié en oiseau. C'est ce qui m'est venu.", "triste"],
+		["plume", "Garance ? Je l'ai appelée toute la matinée. Il n'y a personne. Rien que la toile du bourg, sur le chevalet.", "inquiet"],
+		["plume", "On y va ? On saute dedans, tête la première : c'est comme ça qu'on voyage, ici. Quelqu'un, là-bas, a peut-être vu quelque chose !", "decide"]])
 	his._fin()
 	for x in gens: if is_instance_valid(x): x.visible = true
 	monde.cam.derriere()

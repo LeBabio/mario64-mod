@@ -3784,6 +3784,20 @@ func _mesure_dormeur() -> void:                            # la peau d'Ocre endo
 	print("NEZ ", lit * Ouverture._nez(h), "  tete ", lit * sk.global_transform * sk.get_bone_global_pose(h.modele.peau.os["tete"].i))
 	print("ICI ", ProjectSettings.globalize_path("user://dormeur.txt"))
 
+func _planche_mines(noms: Array, qui := "ocre") -> void:               # toutes les expressions, côte à côte
+	await lieu("jardin", "jaune"); sans_ennemis(); monde.ui.visible = false; monde.plume.visible = false
+	h.placer(Vector3(0, 0.2, 0), 0.0); h.visible = false
+	var o := Vector3(0, 60, 0)
+	for i in noms.size():
+		var c := Corps.new(qui, true); c.a_ocre = qui == "ocre"
+		monde.lieu.add_child(c)
+		c.position = o + Vector3((i % 4 - 1.5) * 0.84, -(i / 4) * 0.92, 0); c.rotation.y = atan2(-c.position.x, 2.7) * 0.8
+		var m := Mines.new(c)
+		for k in 200: m.vers(noms[i], Vector2.ZERO, 0.05)
+		c.mine("ouvert", 0.0 if noms[i] == "dort" else 1.0)
+		var e := Label3D.new(); e.text = noms[i]; e.font_size = 40; e.pixel_size = 0.0022; e.modulate = Color.BLACK; e.outline_modulate = Color.WHITE; monde.lieu.add_child(e); e.position = c.position + Vector3(-0.22, 1.50, 0.42); e.no_depth_test = true; e.render_priority = 9; e.outline_render_priority = 8
+	_oeil(o + Vector3(0, 0.72, 2.9), o + Vector3(0, 0.72, 0)); monde.cam.oeil.fov = 44.0; await images(4)
+
 func _vue_reveil(k: float, pose_ := -2.0, de := Vector3(0.35, 0.95, 2.35)) -> void:      # l'arrivée de Plume : le bout de papier en route, posé sur le nez, puis Ocre debout
 	await lieu("jardin", "gris"); sans_ennemis(); monde.ui.visible = false; monde.plume.visible = false
 	Ouverture._couche(monde, h); await images(50)
@@ -4155,6 +4169,16 @@ func captures(args: Array) -> void:
 		"rv_h": func(): await _vue_reveil(1.0, 0.1, Vector3(0.75, 1.75, 1.55)),
 		"rv_i": func(): await _vue_reveil(1.0, 0.6, Vector3(0.75, 1.75, 1.55)),
 		"rv_j": func(): await _vue_reveil(1.0, 0.1, Vector3(1.5, 1.35, 1.15)),
+		"vis_peint": func(): await _vue_visage("peint"), "vis_coup": func(): await _vue_visage("coup"), "vis_mal": func(): await _vue_visage("mal"), "vis_vie": func(): await _vue_visage("vie"),
+		"vis_cadeau": func(): await _vue_visage("cadeau"), "vis_assis": func(): await _vue_visage("assis"), "vis_nage": func(): await _vue_visage("nage"),
+		"hud_quarts": func(): await lieu("jardin", "gris"); h.vie = 1; h.quarts = 2; Jeu.compte_change.emit(); await images(20),
+		"trait_debut": func(): await lieu("jardin", "jaune"); sans_ennemis(); await pose(Vector3(0, 0.4, 6), PI); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(70); Input.action_release("peindre"); va(Vector3.ZERO); await images(20),
+		"trait_fin": func(): await lieu("jardin", "tout"); sans_ennemis(); await pose(Vector3(0, 0.4, 6), PI); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(70); Input.action_release("peindre"); va(Vector3.ZERO); await images(20),
+		"gestes_onglet": func(): await _menu_vue("bourg", "jaune", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(4)),
+		"mines1": func(): await _planche_mines(["calme", "content", "rit", "emerveille", "curieux", "pensif", "malin", "applique"]),
+		"mines2": func(): await _planche_mines(["decide", "fonce", "effort", "apnee", "aie", "inquiet", "peur", "surpris"]),
+		"mines3": func(): await _planche_mines(["oh", "triste", "fatigue", "baille", "leger", "dort"]),
+		"mines4": func(): await _planche_mines(["calme", "malin", "decide", "surpris", "triste", "rit", "fonce", "curieux"], "fusain"),
 		"rv_k": func(): await _vue_reveil(1.0, 0.6, Vector3(1.5, 1.35, 1.15)),
 		"dort_profil": func(): await lieu("jardin", "veille"); monde.heure("nuit"); Ouverture._couche(monde, h); _oeil(Ouverture.LIT + Vector3(0.6, 0.62, 2.9), Ouverture.LIT + Vector3(-0.4, 0.3, -5.0)); await images(70),
 		"sieste": func(): await lieu("maison_ocre", "tout"); h.placer(Vector3(-4.55, 0.66, -2.60), 0.0); h.modele.geste = "dort"; _oeil(Vector3(-2.15, 2.6, -0.25), Vector3(-4.55, 0.6, -2.85)); await images(60),
@@ -8645,3 +8669,43 @@ func g_regles2() -> void:                                 # pendant qu'on parle,
 		var p := arc.sample_baked(i / 120.0 * arc.get_baked_length()); var a := Ouverture.LIT + Vector3.UP * 0.2
 		loin = minf(loin, p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, a + Vector3.UP * 1.25)))
 	verifie("... et passe loin d'Ocre debout", loin > 0.55, loin)
+
+# ---------------------------------------------------------------- le visage d'Ocre
+func _mine_ici() -> String: return h.modele.mines.nom
+func _gros_plan() -> void:                               # la caméra devant son nez
+	var p := h.global_position + Vector3.UP * 1.12
+	_oeil(p + h.avant() * 1.65 + Vector3.UP * 0.12 + h.avant().rotated(Vector3.UP, PI / 2) * 0.35, p)
+func _vue_visage(k: String) -> void:
+	await lieu("bourg", "tout"); sans_ennemis(); monde.ui.visible = false; monde.plume.visible = false; Jeu.passe_dialogues = false
+	await pose(Vector3(3.0, 0.4, 14.0), 0.0); await images(20)
+	match k:
+		"peint": Input.action_press("peindre"); va(Vector3(0, 0, 1)); await images(40)
+		"coup": await tape("coup", 2); await images(6)
+		"mal": h.blesser(h.global_position + h.avant()); await images(7)
+		"vie": h.vie = 1; await images(40)
+		"cadeau": h.figer(); await images(30)
+		"assis": h.modele._repos = 40.0; await images(40)
+		"nage": await lieu("vallee", "bleu"); monde.ui.visible = false; monde.plume.visible = false; await pose_nage(Vector3(0, -3.0, 20.0)); await images(40)
+	_gros_plan(); await images(3)
+func g_visage() -> void:
+	await lieu("bourg", "tout"); sans_ennemis()
+	await pose(Vector3(3.0, 0.4, 14.0), 0.0); await images(30)
+	verifie("au repos, il est calme (ou curieux)", _mine_ici() in ["calme", "curieux"], _mine_ici())
+	Input.action_press("peindre"); va(Vector3(0, 0, 1)); await images(12); verifie("il s'applique quand il peint, la langue dehors", _mine_ici() == "applique" and h.modele.mines.ici["langue"] > 0.5, h.modele.mines.ici["langue"])
+	Input.action_release("peindre"); va(Vector3.ZERO); await images(50); verifie("puis il la range", h.modele.mines.ici["langue"] == 0.0)
+	await tape("coup", 2); await images(3); verifie("un coup : il serre les dents", _mine_ici() == "fonce", _mine_ici()); await images(40)
+	var avant := h.vie; h.blesser(h.global_position + h.avant()); await images(4); verifie("il a mal", h.vie < avant and _mine_ici() == "aie", _mine_ici()); await images(90)
+	h.vie = 1; await images(20); verifie("une seule vie : il est fatigué", _mine_ici() == "fatigue", _mine_ici())
+	h.remplir(); await images(20); verifie("guéri, il va mieux", _mine_ici() != "fatigue", _mine_ici())
+	h.figer(); await images(10); verifie("un éclat : émerveillé", _mine_ici() == "emerveille"); await images(70); verifie("puis il rit", _mine_ici() == "rit", _mine_ici()); h.liberer(); await images(20)
+	Jeu.passe_dialogues = false
+	monde.histoire.dit([["plume", "Tout est tout blanc...", "inquiet"], ["plume", "Merci !"], ["plume", "On y va ?"]]); await images(8)
+	var l := [_mine_ici()]
+	for i in 2: monde.ui._suite(); await images(3); monde.ui._suite(); await images(8); l.append(_mine_ici())
+	verifie("il réagit à ce qu'on lui dit", l == ["inquiet", "content", "curieux"], l)
+	monde.ui._suite(); await images(3); monde.ui._suite(); await images(30); Jeu.passe_dialogues = true
+	verifie("et après, son visage redevient à lui", h.modele.humeur == "" and h.controle, h.modele.humeur)
+	monde.histoire._debut(); monde.histoire.mine("triste"); await images(20); verifie("une scène peut le rendre triste", _mine_ici() == "triste" and h.modele.mines.ici["larme"] > 0.5)
+	monde.histoire._fin(); await images(40); verifie("la scène finie, c'est oublié", _mine_ici() != "triste" and h.modele.mines.ici["larme"] == 0.0, h.modele.mines.ici["larme"])
+	await lieu("vallee", "bleu"); sans_ennemis(); await pose_nage(Vector3(0, -3.0, 20.0)); await images(30); verifie("sous l'eau, il gonfle les joues", _mine_ici() == "apnee" and h.modele.mines.ici["gonfle"] > 0.8, _mine_ici())
+	for m in Mines.MINES: for k in Mines.MINES[m]: if k != "yeux" and not Mines.NEUTRE.has(k): verifie("trait inconnu : " + k, false)

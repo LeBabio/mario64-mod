@@ -11,4 +11,9 @@
 8. **La scène du début** : le lit d'Ocre, et l'arrivée de Plume en papier qui traverse un peu le décor.
 9. **Pendant un dialogue** : sous l'eau, on ne remonte pas (`_nage` tire vers la surface) ; aucun ennemi n'attaque (`blesser` ne regarde pas `histoire.scene`).
 
+10. **Le visage d'Ocre** (demande du 24 décembre, « des expressions faciales un peu mieux ») : vingt expressions dans `scripts/mines.gd`, dessinées par `shaders/visage.gdshader`, choisies par
+   `heros_modele._quelle` (ce qu'il fait), `hi.mine("triste")` (toute une scène), ou le troisième mot d'une réplique : `["plume", "Oh !", "surpris"]`. Sans ce mot, `Mines.ecoute` devine d'après le texte.
+
+Les dix points sont codés, avec leurs essais (`regles`, `regles2`, `visage`).
+
 La Galerie **dorée avec le jaune** : c'est ce que le joueur veut. Ne pas y revenir.

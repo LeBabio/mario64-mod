@@ -162,27 +162,56 @@ func _chapeau(n: String) -> void:
 		Formes.pose(chapeau, st.commit(), Formes.matiere(Color("f6eeda")), Vector3(0, 0.36, -0.02), Vector3.ONE, Vector3(-0.10, 0, 0.06))
 	if chapeau: chapeau.visible = n != ""
 
-func _mine(h) -> void:
-	var s := 0.7; var b := 0.0; var hu := 0.0; var r := _regard
-	match h.etat:
-		Heros.E.BLESSE: s = -0.9; b = 0.8; hu = -1.0
-		Heros.E.FIGE: s = 1.3; b = 0.9
-		Heros.E.PILON, Heros.E.AVION: s = 0.2; hu = 0.8; b = 0.3
-		Heros.E.AIR:
-			s = 1.0; b = 0.6 if h.figure in ["triple", "long", "haut", "plane", "vert"] else 0.0
-			if h.vy < -14.0: s = -0.5; b = 0.7; hu = -0.9
-		Heros.E.NAGE: s = 0.3
-		Heros.E.COMPAS: s = 1.2; b = 0.55; r = Vector2(0, 0.3)
-	if h.coup > 0.0: hu = 0.8; s = 0.4; b = 0.35
-	elif h.peint: hu = 0.35; s = 0.9; r = Vector2(0, -0.45)
-	if _bord: s = -0.7; b = 0.6; hu = -1.0; r = Vector2(0, -0.8)
-	if h.vie == 1 and h.etat == Heros.E.SOL: s = -0.4; hu = -0.8
-	match geste:
-		"surpris": s = -0.3; b = 1.0; hu = -1.0; r = Vector2(0, 0.5)
-		"triste": s = -0.8; hu = -1.0; r = Vector2(0, -0.5)
-	peau.mine("sourire", s); peau.mine("humeur", hu); peau.mine("regard", r)
-	if peau.parle <= 0.0: peau.mine("bouche", b)
+# --- le visage : une expression pour chaque moment (scripts/mines.gd). L'histoire passe avant le reste.
+var mines: Mines
+var humeur := ""            # demandée par une scène, ou par ce qu'on lui dit : "triste", "emerveille", "pensif"...
+var humeur_scene := ""      # (celle qui dure toute la scène ; ce qu'on lui dit passe par-dessus)
+var _humeur_t := 0.0        # (le temps qu'il reste à une petite expression, hors des scènes)
+var _souffle := 0.0
+func montre(m: String, duree := 1.6) -> void:            # une expression, un instant
+	humeur = m; _humeur_t = duree
+func _mine(h, dt: float) -> void:
+	if mines == null or mines.peau != peau: mines = Mines.new(peau)
+	if _humeur_t > 0.0:
+		_humeur_t -= dt
+		if _humeur_t <= 0.0: humeur = ""
+	_souffle += dt
+	var m := _quelle(h)
+	var plus := {}
+	if m == "fatigue": plus = {"bouche": 0.16 + 0.16 * sin(_souffle * 4.2)}        # il est essoufflé
+	mines.vers(m, _regard, dt, plus)
 	peau.dort = geste == "dort"
+func _quelle(h) -> String:
+	match geste:
+		"surpris": return humeur if humeur != "" else humeur_scene if humeur_scene != "" else "surpris"
+		"triste": return "triste"
+		"tire": return "effort"
+		"salue": return humeur if humeur != "" else "rit"
+	if h.etat == Heros.E.BLESSE: return "aie"
+	if humeur != "": return humeur
+	if humeur_scene != "": return humeur_scene
+	match h.etat:
+		Heros.E.FIGE: return "emerveille" if h.t < 1.0 else "rit"
+		Heros.E.PILON, Heros.E.AVION: return "fonce"
+		Heros.E.PILON_SOL: return "effort"
+		Heros.E.NAGE: return "apnee" if h.niveau and h.niveau.eau_a(h.global_position) - h.global_position.y > 1.30 else "content"
+		Heros.E.CORNICHE, Heros.E.GRIMPE: return "effort"
+		Heros.E.COMPAS, Heros.E.VENT: return "leger"
+		Heros.E.GLISSE: return "leger"
+		Heros.E.AIR:
+			if h.vy < -14.0: return "peur"
+			if h.figure in ["triple", "long", "haut", "plane", "vert"]: return "leger"
+	if h.coup > 0.0 or _gratte > 0.0: return "fonce"
+	if h.peint: return "applique"
+	if _bord: return "inquiet"
+	if h.vie == 1 and h.etat in [Heros.E.SOL, Heros.E.BAS, Heros.E.ASSIS]: return "fatigue"
+	if h.etat == Heros.E.ASSIS or geste == "assis": return "content"
+	if geste == "tient": return "emerveille"
+	if _pose == "etire": return "baille"
+	if _pose in ["jongle", "beret"]: return "content"
+	if _repos > 26.0: return "pensif" if fmod(_repos, 14.0) < 6.0 else "calme"
+	if _vers_quoi != Vector2.ZERO: return "curieux"
+	return "calme"
 
 # --- la cinématique inverse : la main c va en « cible », le coude pointe vers « coude » (repère du squelette)
 var compas := Compas.new()
@@ -557,7 +586,7 @@ func anime(h, dt: float) -> void:
 	_tient(h, mode, q_coup, dt)
 	_au_compas(h, tour_x, dt)
 	_pose_couteau(dt)
-	_mine(h)
+	_mine(h, dt)
 	peau.vit(dt)
 	# écrasement et étirement
 	var cible := 1.0

@@ -89,6 +89,8 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
   milieu d'un chemin ; les routes se suivent, mènent quelque part et n'ont ni creux ni bosse sans raison ; chaque chose est dans un endroit qui lui va. À vérifier pour chaque lieu nouveau ou modifié :
   `outils/placement.py [lieux…]` donne les soupçons, à regarder un par un en image ; `godot --headless -- --pose <lieu> <dossier>` puis
   `outils/pose.py` cherchent ce qui clignote, flotte ou est à moitié dans le sol ; l'essai `murs` vérifie que le pinceau ne traverse rien. Un chemin déplacé : refaire aussi l'image du sol (`python3 <lieu>.py --sol`), puis `lods.gd` et `codes.py`.
+- **Le visage d'Ocre** : `scripts/mines.gd` (les expressions). Dans une scène : `hi.mine("triste")`, ou un troisième mot après une réplique, `["plume", "Oh !", "surpris"]`. Planche : captures `mines1` à `mines3`.
+- Le premier acte refait : `objets_lanterne.gd` (la Lanterne démontée, la grosse tache), `galerie.gd` (les couleurs de la Galerie, une par une ; **dorée avec le jaune**, le joueur y tient), `objets_vallee.gd` (les trois aventures des miroirs), `ouverture.gd` (le début).
 - Couleurs : tout s'écrit en **couleurs d'écran** (le moteur affiche ALBEDO tel quel) ; jamais de `srgb_to_linear` ni de `pow(…, 2.2)`.
 - Personnages **mignons et enfantins** (demande du joueur). Après un changement de `personnages.py` : `lods.gd -- persos`.
 - Vocabulaire : éclat de couleur, goutte, perle (l'argent, unique), tache, gomme, pantin.
