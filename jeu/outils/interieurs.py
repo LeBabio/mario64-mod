@@ -402,7 +402,7 @@ def clocher():
     ob("flamme", lan[0], yb5 + 1.0, lan[1], si="chapitre5", sauf="lanterne")
     ob("porte", 0.0, 0.0, R - 0.08, angle=180, vers="bourg", taille=1.15)
     ob("tache", -4.2, 0.0, -4.2)
-    ob("tache", pol(560, 8.0)[0], yb3, pol(560, 8.0)[1])
+    ob("tache", pol(560, 8.0)[0], yb3, pol(560, 8.0)[1], si="pigment:jaune")      # (dans la montée : pas avant d'avoir de quoi la battre)
     mob = []
     for (nom, q, y_, x, z, m) in (("roue", roue_dentee(), roue1, 0, 0, dict(type="tour", vit=0.42)), ("roue", roue_dentee(c="d98f62", c2="b06a42"), roue2, 0, 0, dict(type="tour", vit=-0.5))):
         mob.append((nom, q, (x, y_, z), m))

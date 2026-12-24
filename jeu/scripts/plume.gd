@@ -7,6 +7,7 @@ var cible := Vector3.ZERO
 var age := 0.0
 var but = null                     # une scène l'envoie quelque part : Vector3
 var _v := Vector3.ZERO
+var vite := false                  # une scène : elle suit son but au plus près (elle dessine)
 func _ready() -> void:
 	add_child(corps)
 	corps.scale = Vector3.ONE * 1.35
@@ -139,7 +140,7 @@ func _vole(h, dt: float) -> void:
 		return
 	corps.scale = corps.scale.lerp(Vector3.ONE * 1.35, 1.0 - exp(-10.0 * dt))
 	if d.length() > 25.0: saute_a(voulu)
-	_v = _v.lerp((d * 4.5).limit_length(14.0), 1.0 - exp(-6.0 * dt))
+	_v = _v.lerp((d * (11.0 if vite else 4.5)).limit_length(14.0), 1.0 - exp((-24.0 if vite else -6.0) * dt))
 	global_position += _v * dt
 	var plat := Vector3(_v.x, 0, _v.z)
 	var vers: float = atan2(_v.x, _v.z) if plat.length() > 1.2 else (h.cap if but == null else atan2(p.x - global_position.x, p.z - global_position.z))

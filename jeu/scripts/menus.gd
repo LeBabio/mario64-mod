@@ -46,7 +46,7 @@ const MOMENTS := [
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
 	["Le bourg, sans aucune couleur", "bourg", ["bourg"], [], 0],
 	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
-	["La Galerie est ouverte", "galerie", ["safran_vu", "galerie", "mimosa", "boutique"], [], 4],
+	["La Galerie est ouverte", "galerie", ["lecon_vue", "lecon", "safran_vu", "galerie", "mimosa", "boutique"], [], 4],
 	["Un cadenas sur la porte du nord", "bourg", ["chapitre1"], ["bleu"], 8],
 	["Fusain, le rival, attend au bourg", "bourg", ["cadenas"], [], 8],
 	["Le coup de pinceau est appris", "bourg", ["fusain_vu", "fusain_parle", "fusain1", "don_coup"], [], 8],

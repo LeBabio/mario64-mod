@@ -89,6 +89,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	var e := {"veille": ["accueil", "mission"], "gris": ["accueil", "mission", "nuit", "plume", "bourg"]}
 	for x in e["veille" if q == "veille" else "gris"]: Jeu.partie["etapes"][x] = 1
 	if q in ["jaune", "bleu", "tout"]: Jeu.partie["pigments"].append("jaune")
+	if q not in ["gris", "veille"]: Jeu.partie["etapes"]["lecon_vue"] = 1; Jeu.partie["etapes"]["lecon"] = 1
 	if q in ["bleu", "tout"]:
 		Jeu.partie["pigments"].append("bleu")
 		Jeu.partie["etapes"]["galerie"] = 1
@@ -575,6 +576,10 @@ func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Val
 	verifie("le jaune est revenu", Jeu.partie["pigments"] == ["jaune"] and Jeu._pal[0] == 1.0 and Jeu._pal[1] == 0.0, Jeu._pal)
 	verifie("de retour au pied du clocher", monde.nom == "bourg" and h.visible and h.controle and h.etat == Heros.E.SOL, [monde.nom, h.global_position])
 	verifie("la porte de la Galerie est encore fermée", not Jeu.fait("galerie"))
+	verifie("Plume a montré le cercle, il reste deux taches sur la place", Lecon.en_cours() and Lecon.faites() == 1, monde.histoire.objectif())
+	for x in monde.lecon.get_children(): x.guerit()
+	await images(20); await scene_finie()
+	verifie("la place est à nous", Jeu.fait("lecon"))
 	await parle_a("mimosa", Vector3(0, 0.3, 1.9))
 	verifie("Mimosa est réveillée", Jeu.fait("mimosa") and not monde.trouve("mimosa").fige)
 	await parle_a("safran")
@@ -4067,6 +4072,13 @@ func captures(args: Array) -> void:
 		"bourg_tout": func(): await lieu("bourg", "tout"); _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"leger": func(): Jeu.reglages["dessin"] = 0.0; await lieu("bourg", "jaune"); monde.dessin(); h.placer(Vector3(0.6, 0.4, 56), PI); monde.cam.derriere(); await images(10),
 		"beau": func(): Jeu.reglages["dessin"] = 1.0; await lieu("bourg", "jaune"); monde.dessin(); h.placer(Vector3(0.6, 0.4, 56), PI); monde.cam.derriere(); await images(10),
+		"cave_a": func(): await _cave_vue(false),
+		"cave_b": func(): await _cave_vue(true),
+		"mine_noir": func(): await lieu("mine", "tout"); sans_ennemis(); var l_: Array = monde.infos["arrivee"]; var o_ := Vector3(l_[0], l_[1], l_[2]); await pose(o_ + Vector3.UP * 0.1, h.cap); for i in 9: monde.trace.poser(_bas(o_ + Vector3(sin(h.cap), 0, cos(h.cap)) * (1.0 + 0.9 * i)), "jaune", 0.95); monde.cam.derriere(); await images(30),
+		"lecon_a": func(): await _lecon_vue(100),
+		"lecon_b": func(): await _lecon_vue(0, "rond"),
+		"lecon_c": func(): await _lecon_vue(0, "touchee"),
+		"lecon_d": func(): await _lecon_vue(0, "fin"),
 		"cercle_a": func(): await _cercle_vue(0),
 		"cercle_b": func(): await _cercle_vue(1),
 		"cercle_c": func(): await _cercle_vue(2),
@@ -4441,7 +4453,11 @@ func g_grandpays() -> void:
 	verifie("la porte du nord est fermée au début", monde.nom == "bourg" and h.global_position.z > -49.2, h.global_position)
 	etat("bleu"); Jeu.partie["etapes"]["chapitre1"] = 1
 	monde.charger("galerie"); await images(6); await monde.aller("bourg"); await images(10); await _scene()
-	verifie("le jaune et le bleu revenus : la porte du nord s'ouvre", Jeu.fait("porte_nord") and h.controle and monde.cam.fixe == null)
+	verifie("le jaune et le bleu revenus : quelqu'un a mis un cadenas à la porte du nord", Jeu.fait("cadenas") and not Jeu.fait("porte_nord") and h.controle and monde.cam.fixe == null)
+	Jeu.partie["etapes"]["fusain1"] = 1; Jeu.partie["etapes"]["don_coup"] = 1; monde.charger("bourg"); await images(6)
+	for x in genre("cadenas"): x.frappe("coup", h)
+	await images(10); await scene_finie()
+	verifie("un coup de pinceau, et la porte du nord s'ouvre", Jeu.fait("porte_nord"))
 	await images(240)
 	h.placer(Vector3(-28.8, 1.2, -44.8), PI + 0.43); await images(10)
 	await _marche(Vector3(-33.6, 0.7, -55.1))
@@ -5168,6 +5184,72 @@ func _tache(p: Vector3, encre := "violet") -> Objets.Tache:
 	x.position = _bas(p) + Vector3.UP * 0.1
 	monde.lieu.add_child(x)
 	return x
+func _cave_vue(peint: bool) -> void:
+	await lieu("maison_cave", "jaune"); await pose(Vector3(0.4, 0.1, 1.6), PI)
+	if peint: await _anneau(Vector3(-1.8, 0, -0.4), 1.5, "jaune")
+	monde.cam.fixe = monde.histoire.vue(Vector3(2.4, 3.0, 5.4), Vector3(-1.0, 0.4, -1.4)); await images(40)
+# la première leçon : la scène, puis un joueur qui court autour des taches, le pinceau baissé
+func _lecon_vue(n: int, quand := "") -> void:
+	etat("jaune"); Jeu.partie["etapes"].erase("lecon_vue"); Jeu.partie["etapes"].erase("lecon")
+	monde.charger("bourg", "clocher"); await images(20)
+	monde.histoire.premiere_lecon()
+	Jeu.vite = n == 0; Jeu.passe_dialogues = false
+	if n > 0: await images(n); return
+	for i in 1500:
+		await images(1)
+		if monde.ui.boite.visible and quand != "fin" and i % 20 == 0: await images(60); await tape("parler", 2)
+		if monde.ui.boite.visible and quand == "fin" and i % 20 == 0 and Jeu.fait("lecon_0"): return
+		if monde.ui.boite.visible and quand == "fin" and i % 20 == 0: await images(60); await tape("parler", 2)
+		var x = monde.lecon.ici(0) if monde.lecon else null
+		if quand == "rond" and monde.plume.vite and monde.trace.ici(monde.lecon.sol(Lecon.PLACES[0]) + Vector3(0.6 - 2.3, 0, 0)) != "": return
+		if quand == "touchee" and x and x.mode == "touchee" and x.t > 0.45: return
+func g_lecon() -> void:
+	etat("gris"); Jeu.partie["pigments"].append("jaune"); monde.charger("bourg", "clocher"); await images(10)
+	verifie("la leçon attend à l'arrivée au bourg", monde.histoire._scene_de("bourg") == "premiere_lecon")
+	monde.histoire.premiere_lecon(); await scene_finie(4000)
+	verifie("Plume montre : la première tache est guérie", Jeu.fait("lecon_vue") and Lecon.faites() == 1 and h.controle, Lecon.faites())
+	verifie("il en reste deux sur la place", monde.lecon.get_child_count() == 2 and Lecon.en_cours(), monde.histoire.objectif())
+	monde.histoire.parler("safran"); await scene_finie()
+	verifie("Safran n'ouvre pas encore", not Jeu.fait("galerie"))
+	# un joueur ordinaire : il tourne autour de la tache la plus proche, clic droit tenu
+	var pris := 0; var tours := 0; Jeu.triche["intouchable"] = false
+	for i in 2:
+		var x: Objets.Tache = null
+		for y in monde.lecon.get_children(): if not y.is_queued_for_deletion(): x = y; break
+		if x == null: break
+		var a := atan2(h.global_position.x - x.global_position.x, h.global_position.z - x.global_position.z)
+		var v0: int = h.vie
+		for essai in 4:
+			tours += 1
+			var p0 := x.global_position
+			await cours(p0 + Vector3(sin(a), 0, cos(a)) * 3.0, 400, 1.2)
+			Input.action_press("peindre")
+			for k in 330:
+				if not is_instance_valid(x) or x.mode == "touchee": break
+				var c := x.global_position
+				var d := h.global_position - c; var b := atan2(d.x, d.z)
+				vers(c + Vector3(sin(b + 0.55), 0, cos(b + 0.55)) * 2.9)
+				await images(1)
+			Input.action_release("peindre"); va(Vector3.ZERO)
+			await images(70)
+			if not is_instance_valid(x): break
+			if h.pots()["jaune"] < 2.0 if h.has_method("pots") else false: h.remplir_pots()
+			h.remplir_pots(); a += 1.0
+		if not is_instance_valid(x): pris += 1
+		h.remplir_pots()
+		print("      tache %d : %s, vie %d -> %d, %d tours" % [i, "prise" if not is_instance_valid(x) else "encore là", v0, h.vie, tours])
+		h.remplir()
+	verifie("en courant autour, le pinceau baissé, on attrape les deux", pris == 2, [pris, tours])
+	await images(130); await scene_finie()
+	verifie("la leçon est apprise", Jeu.fait("lecon") and not Lecon.en_cours(), Lecon.faites())
+	verifie("Safran attend", monde.histoire.objectif().contains("Safran"), monde.histoire.objectif())
+	monde.histoire.parler("safran"); await scene_finie(); await images(60); await scene_finie()
+	verifie("la Galerie s'ouvre", Jeu.fait("galerie"))
+	# une tache qui tombe à l'eau revient
+	etat("jaune"); Jeu.partie["etapes"].erase("lecon"); Jeu.partie["etapes"]["lecon_0"] = 1; monde.charger("bourg"); await images(10)
+	verifie("en revenant plus tard, elles sont toujours là", monde.lecon != null and monde.lecon.get_child_count() == 2)
+	monde.lecon.ici(1)._part(false); await images(150)
+	verifie("celle qui se noie revient", monde.lecon.ici(1) != null and not Jeu.fait("lecon_1"))
 func g_cercle() -> void:
 	await lieu("jardin", "jaune"); sans_ennemis(); await images(10)
 	var c := Vector3(0, 0, 14)
@@ -5214,6 +5296,13 @@ func g_cercle() -> void:
 		await _anneau(Vector3(x.global_position.x, c.y, x.global_position.z), 2.2, "jaune", 1.0)
 		verifie("on finit le cercle autour d'elle : elle éclate", await attend(func(): return not is_instance_valid(x), 160), vus.size())
 	verifie("elle a été guérie", Jeu.fait("tache_guerie"))
+	# dans le noir, le trait éclaire
+	await lieu("maison_cave", "jaune"); await images(5); verifie("la cave est noire", monde.sombre > 0.5 and monde.trace._lueurs.is_empty())
+	await _anneau(Vector3(-1.8, 0, -0.4), 1.5, "jaune"); await images(60)
+	verifie("le trait de jaune éclaire", monde.trace._lueurs.size() >= 3 and monde.trace._lueurs[0][0].light_energy > 0.6, monde.trace._lueurs.size())
+	monde.trace.horloge += Trace.duree(); await images(60)
+	verifie("sec, il s'éteint", monde.trace._lueurs.all(func(l): return l[0].light_energy < 0.01))
+	await lieu("jardin", "jaune"); sans_ennemis(); await images(10)
 	# un coup, un saut sur la tête : elle voit des étoiles, c'est tout
 	x = _tache(c + Vector3(0, 0, 14)); await images(20); x.frappe("coup", h); await images(5)
 	verifie("un coup de pinceau la sonne", x.mode == "sonnee" and x.etoiles.visible)

@@ -253,6 +253,8 @@ func charger(n: String, par := "") -> void:
 	for q in infos.get("sieges", []): lieu.add_child(Siege.depuis(self, Vector3(q[0], q[1], q[2]), q[3], q[4], q[5]))
 	if Jeu.pigment("rouge") and not Jeu.fait("ruban"): Jeu.faire("ruban")         # (une partie d'avant le ruban)
 	pale = Jeu.pale(n); vif = false
+	sombre = SOMBRES.get(n, 0.0)
+	Jeu._g("sombre", sombre)
 	Jeu._g("pale", pale)
 	if Jeu.fait("rendu_lieu_" + n): arc(false)
 	for k in Oublis.COINS.get(n, []).size():
@@ -294,6 +296,8 @@ func charger(n: String, par := "") -> void:
 	lieu.add_child(broussaille)
 	ObjetsH.chien(self)
 	if n == "bourg": lieu.add_child(Ribambelle.new(self))
+	lecon = Lecon.new(self) if n == "bourg" and Lecon.en_cours() else null
+	if lecon: lieu.add_child(lecon)
 	if not Jeu.essais: add_child(Prechauffe.new(self))
 
 func _cadre() -> Rect2:                               # le lieu vu du ciel, en carré
@@ -327,6 +331,9 @@ static func matiere_bati(tex: String) -> Material:
 		_matieres["b_" + tex] = m
 	return _matieres["b_" + tex]
 
+const SOMBRES := {"maison_cave": 1.0}      # là où il fait noir, le jaune frais éclaire
+var sombre := 0.0
+var lecon: Lecon                                      # les taches de la place, juste après le jaune
 var broussaille: Broussaille                          # les buissons et les fleurs du lieu, qui freinent
 static func _souple(tex: String) -> ShaderMaterial:   # des fleurs : elles s'écartent quand Ocre passe
 	if not _matieres.has("s_" + tex):
@@ -635,6 +642,7 @@ func _jour() -> Array:
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
 		var chaud: bool = Jeu.fait("soufflets")
 		return [Color(0.92, 0.92, 1.0), 0.26, Color(0.84, 0.78, 1.0) if chaud else Color(0.76, 0.80, 1.0), 0.72 if chaud else 0.66, Color(0.28, 0.25, 0.48), 0.0]
+	if nom == "maison_cave": return [Color(0.80, 0.82, 1.0), 0.05, Color(0.72, 0.74, 1.0), 0.20, Color(0.16, 0.14, 0.20), 0.0]      # une cave : on n'y voit goutte
 	if infos.get("interieur", false) or infos.get("ambiance", "") in ["cuisine", "biblio"]:
 		var clair: bool = Jeu.pigment("jaune")
 		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.28 if clair else 0.24, Color(1.0, 0.92, 0.84) if clair else Color(0.92, 0.92, 1.0), 0.70 if clair else 0.66, Color(0.5, 0.45, 0.5), 0.0]
@@ -803,6 +811,8 @@ func teinter_gouttes(fete := true) -> void:
 	for g in get_tree().get_nodes_in_group("gouttes"): if lieu.is_ancestor_of(g): g.teinter(fete)
 	for x in get_tree().get_nodes_in_group("perles_ici"): if lieu.is_ancestor_of(x) and not x.is_queued_for_deletion(): x.montre(fete)
 	repousser()
+func teinter_taches() -> void:                          # une couleur de plus : l'encre des taches qu'elle peut battre se montre
+	for x in get_tree().get_nodes_in_group("taches"): if lieu.is_ancestor_of(x) and x.has_method("teindre"): x.teindre(true)
 
 # --- les perles
 func serie() -> String:                                    # la couleur de la série du lieu : la plus nombreuse

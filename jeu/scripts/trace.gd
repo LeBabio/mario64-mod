@@ -34,6 +34,7 @@ var _coup := 0
 static func duree() -> float: return (SECHE + 5.0 * int(Jeu.partie["cadeaux"].get("medium", 0)) + 5.0 * int(Jeu.partie["achats"].get("medium", 0))) * Jeu.large()
 
 func ouvrir(nom: String, c: Rect2) -> void:
+	_lueurs = []
 	courante = self
 	ecrire()
 	_nom = nom
@@ -182,7 +183,29 @@ func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGH
 				fin[i >> 1] = seche_a
 				_num[i >> 1] = _coup
 	sale = true
+	if obtenu == "jaune" and monde.sombre > 0.0: _eclaire(p)
 	return obtenu
+
+# --- dans le noir, la peinture jaune éclaire : quelques vraies lumières le long du trait, qui baissent quand il sèche
+const LUEURS := 7
+var _lueurs := []                                      # [lumière, quand elle s'éteint]
+func _eclaire(p: Vector3) -> void:
+	for l in _lueurs:
+		if l[0].global_position.distance_to(p + Vector3.UP * 0.9) < 1.5: l[1] = horloge + duree(); return
+	var l: Array
+	if _lueurs.size() < LUEURS:
+		var o := OmniLight3D.new()
+		o.light_color = Color(1.0, 0.84, 0.46); o.omni_range = 7.5; o.omni_attenuation = 0.9; o.light_energy = 0.0; o.shadow_enabled = false
+		o.set_meta("vraie", o.light_color)
+		monde.lieu.add_child(o)
+		l = [o, 0.0]; _lueurs.append(l)
+	else:                                                # la plus ancienne vient ici
+		l = _lueurs.reduce(func(a, b): return a if a[1] < b[1] else b)
+		l[0].light_energy = 0.0
+	l[0].global_position = p + Vector3.UP * 0.9
+	l[1] = horloge + duree()
+func _lueurs_baissent(dt: float) -> void:
+	for l in _lueurs: l[0].light_energy = move_toward(l[0].light_energy, 1.4 * clampf((l[1] - horloge) / FAIBLIT, 0.0, 1.0), 3.0 * dt)
 
 func pose_pure(p: Vector3, k: String, rayon: float) -> void:      # l'ombre d'Ocre ne se mélange pas : elle recouvre
 	var s := sans_juste
@@ -256,6 +279,7 @@ func dans(b: Dictionary, p: Vector3) -> bool:          # ce point est-il dans le
 	return g.x >= 0 and g.y >= 0 and g.x < G and g.y < G and b["cases"].has(g.y * G + g.x) and absf(p.y - b["milieu"].y) < 3.0
 func _physics_process(dt: float) -> void:
 	horloge += dt
+	if not _lueurs.is_empty(): _lueurs_baissent(dt)
 	RenderingServer.global_shader_parameter_set("trace_heure", horloge)
 	for x in _a_remplir: x[0] -= dt
 	while not _a_remplir.is_empty():                   # (la liste n'est pas triée : on prend ce qui est mûr)

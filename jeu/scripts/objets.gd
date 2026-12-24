@@ -406,6 +406,8 @@ class Tache extends CharacterBody3D:
 	var poussee := Vector3.ZERO
 	var _barree := 0.0                 # devant un trait qu'elle n'ose pas franchir
 	var _cote := 1.0
+	var sage := false                  # une scène : elle reste où elle est
+	signal guerie
 	func _init(w, k := "violet") -> void: monde = w; encre = k
 	func _ready() -> void:
 		add_to_group("frappable")
@@ -461,6 +463,9 @@ class Tache extends CharacterBody3D:
 			"sonnee":
 				vit = 0.0
 				if t > SONNEE: mode = "rode"; t = 0.0; vy = 5.0
+			"rode" when sage:
+				vit = 0.0
+				cap = rotate_toward(cap, atan2(plat.x, plat.z), 2.0 * dt)
 			"rode":
 				if t > 2.5:
 					t = 0.0
@@ -548,6 +553,7 @@ class Tache extends CharacterBody3D:
 	func eclate(_gagne := true) -> void: guerit()
 	func guerit() -> void:                       # elle éclate de lumière : la couleur qui lui manquait est entrée
 		if is_queued_for_deletion(): return
+		guerie.emit()
 		var c: Color = COULEURS[contraire()]
 		Jeu.son("eclat", 1.35, 0.5)
 		Lueur.sur(monde, global_position, c)

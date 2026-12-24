@@ -49,6 +49,9 @@ func parler(qui: String) -> void:
 		"garance": await _garance()
 		"safran":
 			if Jeu.fait("galerie") and not Jeu.geste("loupe"): await _loupe(); return
+			if Lecon.en_cours():
+				await dit([["safran", "Psst ! Petit ! Je n'ouvre pas ! Il y a des taches plein la place, et j'ai des tableaux, moi, là-dedans."], ["safran", "Débarrasse-moi de ça, et la porte est à toi."]])
+				return
 			if not Jeu.fait("galerie"):
 				await dit([["safran", "Oh ! La lumière ! J'étais en train de fermer la Galerie, et puis... tout blanc."], ["safran", "Maître Garance est venue, cette nuit-là. Elle regardait ses tableaux un par un. Elle avait l'air triste."],
 					["safran", "Tu veux entrer ? Bien sûr, petit. Chaque tableau est un pays. On saute dedans, c'est tout !"], ["plume", "Il a tourné la clé ! La Galerie est ouverte !"]])
@@ -148,6 +151,7 @@ func objectif() -> String:
 	if not Jeu.fait("nuit"): return "Rapporter les trois pots de couleur à Garance (%d / 3)" % pots()
 	if not Jeu.fait("bourg"): return "Sauter dans la toile du bourg"
 	if not Jeu.pigment("jaune"): return "Rallumer la Lanterne, tout en haut du clocher"
+	if Lecon.en_cours(): return Lecon.objectif()
 	if not Jeu.fait("galerie"): return "Parler à Safran, devant la Galerie"
 	if not Jeu.pigment("bleu"): return "Retrouver le bleu dans la Vallée du Miroir (miroirs : %d / 3)" % Jeu.nombre("miroirs", "vallee")
 	if not deux_couleurs(): return _objectif_pays()
@@ -198,6 +202,7 @@ func conseil() -> void:
 	elif not Jeu.pigment("jaune"):
 		s = "La Lanterne est tout en haut du clocher, au nord-est de la place. On entre par la porte du bas."
 		if monde.nom == "clocher": s = "Monte de corniche en corniche. Quand il n'y en a plus, prends le grand engrenage : il tourne, il t'emmènera de l'autre côté."
+	elif Lecon.en_cours(): s = Lecon.conseil(self) if monde.nom == "bourg" else "Les taches ! Il en reste sur la place du bourg."
 	elif not Jeu.fait("galerie"): s = "Safran, le gardien, est devant la Galerie. C'est la grande maison au dôme bleu, au nord de la place. Va lui parler !"
 	elif not Jeu.pigment("bleu"):
 		s = "La Vallée du Miroir : c'est un tableau de la Galerie. Le bleu y est, je le sens dans mes plis."
@@ -257,6 +262,7 @@ func _scene_de(n: String) -> String:                     # la scène qui attend 
 	if n == "puits" and not Jeu.fait("puits"): return "arrivee_puits"
 	if n == "nuit" and not Jeu.fait("nuit_vue"): return "arrivee_nuit"
 	if n == "galerie" and Jeu.fait("chapitre4") and not Jeu.fait("lutrin"): return "le_lutrin"
+	if n == "bourg" and Jeu.pigment("jaune") and not Jeu.fait("lecon_vue") and not Jeu.fait("galerie"): return "premiere_lecon"
 	if n != "bourg" or Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): return ""
 	if deux_couleurs() and not Jeu.fait("blanc_bourg"): return "retour_du_blanc"
 	return "le_cadenas" if Jeu.fait("chapitre1") and not Jeu.fait("cadenas") and not Jeu.fait("porte_nord") else ""
@@ -292,8 +298,8 @@ func arrivee_bourg() -> void:
 	await attend(1.6)
 	await dit([["plume", "Bourg-Palette... D'habitude, on entend le marché depuis la porte."], ["plume", "Regarde, là-bas, le clocher ! La Lanterne, tout en haut, c'est la première couleur que Garance a posée : le jaune."],
 		["plume", "Si on la rallume, il y aura de la lumière. Et avec de la lumière, on y verra plus clair ! Enfin, tu m'as compris."],
-		["plume", "Ton pinceau aussi est tout gris. Il tape encore, c'est déjà ça. Mais pour peindre, il lui faudra une vraie couleur."],
-		["plume", "Et ramasse les gouttes grises ! Elles ont toutes une couleur, dessous, mais on ne sait plus la voir. En attendant, elles donnent des forces."]])
+		["plume", "Ton pinceau aussi est tout gris. Pour l'instant, il ne sert à rien : si une tache te court après, cours plus vite qu'elle, ou saute-lui sur la tête !"],
+		["plume", "Et ramasse les gouttes grises ! Elles ont toutes une couleur, dessous, mais on ne sait plus la voir. Un jour, ça reviendra."]])
 	_fin()
 	monde.cam.derriere()
 
@@ -317,9 +323,10 @@ func pigment(k: String, p: Vector3) -> void:
 	await call("_apres_" + k)
 	h.couleur = k
 	monde.teinter_gouttes()
+	monde.teinter_taches()
 	if k in Jeu.POTS: _gouttes_de.call_deferred(k)
 	else: monde.ui.gestes_de.call_deferred(k)
-	await dit([["plume", {"jaune": "Une couleur primaire ! Il y en a trois : le jaune, le bleu, le rouge. Personne ne peut les fabriquer, il faut les trouver. Ton pinceau ! Il a une couleur ! Garde « %s » appuyé en marchant, et tu peins le chemin. Le jaune, c'est de la lumière : les taches n'y voient plus rien, dessus. Et devant une maison, tu la repeins tout entière !" % Jeu.touche("peindre"),
+	await dit([["plume", {"jaune": "Une couleur primaire ! Il y en a trois : le jaune, le bleu, le rouge. Personne ne peut les fabriquer, il faut les trouver. Et le jaune, c'est la couleur de la lumière.",
 		"bleu": "Le bleu, une autre primaire ! Un deuxième bocal ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite.",
 		"rouge": "Le rouge, la dernière primaire ! Ça brûle le papier et ça allume les braséros. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, tiens bien le ruban, et je t'emmène !"}.get(k, "Une nouvelle couleur sur ta palette !")]])
 	var futurs: Array = Jeu.RECETTES.keys().filter(Jeu.pressent)
@@ -328,6 +335,8 @@ func pigment(k: String, p: Vector3) -> void:
 	_fin()
 	monde.cam.derriere()
 	Jeu.musique(monde.air())
+	if k == "jaune" and not Jeu.fait("lecon_vue"): await premiere_lecon()
+func premiere_lecon() -> void: await Lecon.scene(self)      # les taches descendent sur la place, Plume montre le cercle
 
 func reveil_general() -> void:                    # l'onde passe : ceux qui portent cette couleur se gonflent l'un après l'autre
 	var l := get_tree().get_nodes_in_group("pantins").filter(func(x): return x.fige)
