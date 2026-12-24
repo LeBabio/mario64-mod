@@ -64,7 +64,7 @@ func _ecrit(titre: String, points: Array, mini: int, rayon := 2.5) -> void:
 	print("== %s : %d endroits" % [titre, g.size()])
 	for x in g.slice(0, 14): print("   %-22s (%.1f, %.1f, %.1f)  x%d" % [x[2], x[0].x, x[0].y, x[0].z, x[1]])
 
-func inspecte(monde, nom: String) -> void:
+func inspecte(monde, nom: String, camera_ = null) -> void:
 	m = monde; h = m.heros
 	capsule.radius = 0.28; capsule.height = 1.30
 	var t0 := Time.get_ticks_msec()
@@ -167,6 +167,7 @@ func inspecte(monde, nom: String) -> void:
 					if not _rayon(r.position + r.normal * 0.3, w, 1).is_empty(): sorties[n] = true; break       # (une paroi : on ne sait pas, on laisse)
 					x = w
 	print("%s : %d endroits où l'on tient, parcourus en %.0f s%s" % [nom, atteints.size(), (Time.get_ticks_msec() - t0) / 1000.0, "" if tete >= file.size() else "  (INCOMPLET)"])
+	if camera_ != null: await _camera(nom, camera_); return
 	# --- les trous sans sortie : d'où l'on ne revient ni au départ, ni au vide (qui ramène)
 	var ok := {}
 	var pile := depart.duplicate()
@@ -273,6 +274,48 @@ func _dans(p: Vector3) -> bool:
 		var f := ss.intersect_ray(q)
 		if f.is_empty() or f.position.distance_to(p) > r.position.distance_to(p) + 0.02: n += 1
 	return n >= 2
+
+# --camera <lieu> : Ocre court vers tous les murs, dans tous les sens ; la caméra passe-t-elle dans le décor ?
+func _camera(nom: String, essais) -> void:
+	var t0 := Time.get_ticks_msec()
+	var g := RandomNumberGenerator.new(); g.seed = 11
+	var l := []
+	for n in atteints:                                          # les endroits où il y a un mur, à moins de deux mètres
+		var p := _lieu3(Vector2i(n.x, n.z), n.y) + Vector3.UP * 1.0
+		for k in 8:
+			var d := Vector3(cos(TAU * k / 8.0), 0, sin(TAU * k / 8.0))
+			var r := _rayon(p, p + d * 2.0, 1)
+			if not r.is_empty() and absf(r.normal.y) < 0.5: l.append([p - Vector3.UP * 0.95, d]); break
+	for i in range(l.size() - 1, 0, -1): var j := g.randi_range(0, i); var x = l[i]; l[i] = l[j]; l[j] = x
+	var fautes := []; var vus_ := 0; var passes := 0; var profond := []
+	for x in l:
+		if Time.get_ticks_msec() - t0 > 55000: break
+		h.placer(x[0], atan2(x[1].x, x[1].z)); h.liberer()
+		m.cam.derriere()
+		m.cam.lacet = g.randf() * TAU; m.cam.tangage = [-0.32, -0.7, 0.15][g.randi() % 3]; m.cam._repos = 0.0
+		h.entrees_test["dir"] = x[1]
+		for k in 22:
+			await essais.images(1)
+			m.occupe = true                                      # (pas de sortie : on reste dans ce lieu)
+			if m.cam.fixe != null or m.histoire.scene: m.cam.fixe = null; m.histoire.scene = false; h.liberer(); passes += 1; break       # (une scène, un passage)
+			if k % 7 != 6: continue
+			vus_ += 1
+			var c: Vector3 = m.cam.oeil.global_position
+			var b: Vector3 = h.global_position + Vector3.UP * 1.1
+			if h.etat == Heros.E.NAGE or m.cam.premiere: continue
+			var r := _rayon(b, c, VU)
+			var q := PhysicsShapeQueryParameters3D.new()
+			var s := SphereShape3D.new(); s.radius = 0.07          # (le coin de l'image, à 5 cm de l'œil)
+			q.shape = s; q.transform = Transform3D(Basis.IDENTITY, c); q.collision_mask = VU
+			var o := ss.intersect_shape(q, 1)
+			if OS.has_environment("CAMDIT") and not r.is_empty(): print(noms[r.collider], " ", r.position.snappedf(0.1), " cam ", c.snappedf(0.1), " ocre ", b.snappedf(0.1), " recul ", snappedf(m.cam._recul, 0.01), " etat ", h.etat, " k ", k, " pivot ", m.cam._pivot.snappedf(0.1), " fixe ", m.cam.fixe != null, " sol ", h.is_on_floor(), " dessus ", m.cam.dessus, " face ", m.cam.face != null)
+			if not r.is_empty(): profond.append(r.position.distance_to(c))
+			if not r.is_empty() and r.position.distance_to(b) > 0.35: fautes.append([c, ("derrière " if r.position.distance_to(c) > 0.25 else "effleure ") + noms[r.collider]]); break
+			elif not o.is_empty(): fautes.append([c, "dans " + noms[o[0].collider]]); break
+	h.entrees_test["dir"] = Vector3.ZERO
+	profond.sort()
+	print("== %s, la caméra : %d images regardées près de %d murs, %d fautes (%d scènes passées) ; le décor dépasse de %s m" % [nom, vus_, l.size(), fautes.size(), passes, str(profond.slice(0, 1) + [profond[profond.size() / 2]] + profond.slice(-1)) if profond.size() > 0 else "0"])
+	_ecrit("la caméra dans le décor", fautes, 1, 3.0)
 
 func n_y(n: Vector3i) -> float: return noeuds[Vector2i(n.x, n.z)][n.y]
 
@@ -393,3 +436,42 @@ func _essaie(a: Vector3, b: Vector3, tot: float, force: float, cote: float, essa
 	await essais.images(4)
 	if OS.get_cmdline_user_args().has("--detail"): print("        élan %.1f, saute à %s, arrive %s (but %s) figure %s état %d, monte à %.1f" % [Vector2(de.x - a.x, de.z - a.z).length(), _ou_saut.snapped(Vector3.ONE * 0.1), h.global_position.snapped(Vector3.ONE * 0.1), b.snapped(Vector3.ONE * 0.1), h.figure, h.etat, h.haut_max - a.y])
 	return absf(h.global_position.y - b.y) < 0.6 and Vector2(h.global_position.x - b.x, h.global_position.z - b.z).length() < 3.0 and h.etat == Heros.E.SOL
+
+# --fantomes <lieu> : les objets et les bâtis qu'on voit bien, et qu'Ocre traverserait
+const SANS_CORPS := ["goutte", "perle", "eclat", "croquis", "tache", "gomme", "taillecrayon", "punaise", "papillons", "poisson", "geyser", "courant", "ombre", "nenuphars", "souffle"]
+func fantomes(monde, nom: String) -> void:
+	m = monde; h = m.heros
+	ss = h.get_world_3d().direct_space_state
+	var vus := {}
+	for x in m.lieu.get_children():
+		if not x is Node3D or not x.is_visible_in_tree(): continue
+		var g := str(x.get_meta("genre")) if x.has_meta("genre") else ""
+		if g == "" and x.has_meta("decor"): g = "bâti " + str(x.get_meta("decor"))
+		elif g == "": g = "? " + (str(x.get_script().get_global_name()) if x.get_script() else x.get_class())
+		if g in SANS_CORPS: continue
+		for mi in x.find_children("*", "MeshInstance3D", true, false):
+			if not mi.is_visible_in_tree() or mi.mesh == null: continue
+			var b: AABB = mi.global_transform * mi.get_aabb()
+			if b.size.y < 0.5 or maxf(b.size.x, b.size.z) < 0.35 or b.size.length() > 30.0: continue
+			var f: PackedVector3Array = mi.mesh.get_faces()
+			var creux := 0; var n := 0
+			var ou := AABB()
+			for i in range(0, f.size() - 2, maxi(3, int(f.size() / 1200.0) * 3)):                 # des points de la surface, à hauteur d'Ocre
+				var p: Vector3 = mi.global_transform * ((f[i] + f[i + 1] + f[i + 2]) / 3.0)
+				var bas := ss.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.02, p + Vector3.DOWN * 2.2, 25))
+				if bas.is_empty(): continue
+				var haut: float = p.y - bas.position.y
+				if haut < 0.35 or haut > 1.5: continue
+				n += 1
+				var q := PhysicsShapeQueryParameters3D.new()
+				var s := SphereShape3D.new(); s.radius = 0.16
+				q.shape = s; q.transform = Transform3D(Basis.IDENTITY, p); q.collision_mask = 25
+				if ss.intersect_shape(q, 1).is_empty():
+					creux += 1
+					ou = AABB(p, Vector3.ZERO) if creux == 1 else ou.expand(p)
+			if creux >= 5 and ou.size.length() > 0.7 and (creux > n * 0.5 or ou.size.y > 0.6 and creux > 14):
+				var c := "%s %s" % [g, str(mi.get_meta("tex", ""))]
+				if not vus.has(c): vus[c] = [0, ou.size, ou.get_center(), str(x.get_meta("code", ""))]
+				vus[c][0] += 1
+	print("== %s : %d choses qu'on traverse" % [nom, vus.size()])
+	for g in vus: print("   %-28s x%d  %.1f x %.1f x %.1f  en (%.1f, %.1f, %.1f) %s" % [g, vus[g][0], vus[g][1].x, vus[g][1].y, vus[g][1].z, vus[g][2].x, vus[g][2].y, vus[g][2].z, vus[g][3]])

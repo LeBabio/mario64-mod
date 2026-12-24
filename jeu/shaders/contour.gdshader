@@ -7,7 +7,10 @@ uniform bool par_sommet = false;
 uniform float pres = 0.0;
 uniform float vent = 0.0;
 void vertex() {
-	if (vent > 0.5) VERTEX = vent_feuilles(VERTEX, MODEL_MATRIX[3].xyz);
+	if (vent > 0.5) {
+		VERTEX = vent_feuilles(VERTEX, MODEL_MATRIX[3].xyz);
+		if (distance(MODEL_MATRIX[3].xyz, frole.xyz) < 4.0) VERTEX += (inverse(MODEL_MATRIX) * vec4(ecarte((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz), 0.0)).xyz;
+	}
 	float loin = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z;
 	float e = trait * clamp(loin * 0.18, 0.45, 2.6);
 	VERTEX += NORMAL * e * (par_sommet ? COLOR.a : 1.0);

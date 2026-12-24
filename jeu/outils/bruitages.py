@@ -43,9 +43,14 @@ SONS = {
     "hoquet": ("small cute cartoon creature with a single funny hiccup, round and wet", 0.5, 3, -18, 0.6),
     "beurk": ("big cartoon creature disgusted, bubbling gargle then about to spit, comical", 0.9, 1, -17, 0.6),
     "grince": ("old wooden rocking chair tilting back slowly, one long comical wooden creak", 0.8, 2, -18, 0.6),
-    "saut": ("light cartoon character jump, soft cloth whoosh with a tiny springy lift", 0.5, 3, -20, 0.5),
-    "saut2": ("cartoon character second jump, brighter cloth whoosh with a springy lift", 0.5, 2, -19, 0.5),
-    "saut3": ("cartoon character big triple jump, joyful airy whoosh rising with a spin", 0.8, 2, -18, 0.5),
+    # (les trois sauts : outils/sauts.py, tous tirés du même souffle)
+    "froisse": ("walking into a leafy green bush, soft short rustle of leaves, close, gentle", 0.6, 4, -21, 0.6),
+    "seche": ("one soft dull knock with a wooden stick on a thick dry clay pot, muffled, short, round", 0.5, 2, -21, 0.7),
+    "flaque": ("a small blob of thick paint landing flat on the ground, one soft short wet splat, cute", 0.5, 3, -20, 0.6),
+    "assis": ("sitting down on a wooden bench, tiny soft wood creak and cloth settling, cozy, short", 0.6, 2, -23, 0.6),
+    "sangle": ("a small leather strap being buckled, quick soft leather slide and one tiny brass click", 0.7, 1, -18, 0.6),
+    "retrouve": ("three colors of paint swirling together into a warm glowing bloom, soft liquid swirl then a bright tender harp sparkle", 1.8, 1, -17, 0.5),
+    "cle": ("an old brass key turning in a big wooden door lock, two soft clicks and a gentle clunk", 1.0, 1, -17, 0.6),
     "mur": ("shoes kicking off a stone wall, short scuff and push", 0.5, 2, -20, 0.6),
     "pas": ("single soft footstep of a small leather boot on a dirt path", 0.5, 4, -27, 0.7),
     "pas_herbe": ("single soft footstep of a small boot in short grass", 0.5, 4, -27, 0.7),
@@ -132,7 +137,7 @@ SONS = {
     "parle": ("one short cute mumbled syllable by a small wooden puppet, gibberish, friendly", 0.5, 6, -22, 0.4),
 }
 # ceux où il ne faut qu'une seule frappe : on garde la plus nette, au plus tant de secondes
-UNE = {"pas": 0.26, "pas_herbe": 0.32, "pas_pierre": 0.24, "pas_bois": 0.24, "pas_papier": 0.32, "goutte": 0.30, "menu": 0.22, "chute": 0.35, "ballon": 0.40, "tic": 0.12, "gomme": 0.5, "mur": 0.32, "soufflet": 1.4}
+UNE = {"pas": 0.26, "pas_herbe": 0.32, "pas_pierre": 0.24, "pas_bois": 0.24, "pas_papier": 0.32, "goutte": 0.30, "seche": 0.22, "flaque": 0.35, "menu": 0.22, "chute": 0.35, "ballon": 0.40, "tic": 0.12, "gomme": 0.5, "mur": 0.32, "soufflet": 1.4}
 # les ambiances : elles tournent en boucle, tout doucement, sous la musique
 AMBIANCES = {
     "a_jardin": "calm country garden in the morning, a few birds, light breeze in leaves, seamless ambience",

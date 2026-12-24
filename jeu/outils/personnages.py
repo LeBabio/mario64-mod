@@ -93,10 +93,15 @@ def ocre():
         # un pantalon court, de grosses chaussures rondes
         p.piece("jambe", "5a5a9e", boudin((s * 0.088, 0.31, 0), (s * 0.09, 0.15, 0), 0.080, 0.070), ["bassin", "cuisse" + c, "tibia" + c], 0.009, 420, 0.04)
         bo = fondre(0.05, boudin((s * 0.092, 0.135, -0.008), (s * 0.094, 0.08, -0.005), 0.076, 0.082), oeuf((s * 0.102, 0.078, 0.058), (0.092, 0.080, 0.135)))
-        bo = garder(bo, lambda q: 0.014 - q[:, 1])
+        bo = garder(bo, lambda q: 0.026 - q[:, 1])
         p.piece("botte", "e08f45", bo, ["tibia" + c, "pied" + c], 0.009, 1000, 0.03)
         p.piece("rebord", "ffd9a0", anneau((s * 0.092, 0.155, -0.008), 0.068, 0.025), ["tibia" + c], 0.008, 420)
-        p.piece("semelle", "fff3df", garder(gonfler(bo, 0.010), lambda q: np.abs(q[:, 1] - 0.016) - 0.021), ["tibia" + c, "pied" + c], 0.009, 420, 0.03)
+        # la semelle : le contour du soulier, une plaque épaisse aux bords ronds, deux patins de caoutchouc dessous
+        plan = fondre(0.05, oeuf((s * 0.094, 0.03, -0.006), (0.080, 1, 0.080)), oeuf((s * 0.102, 0.03, 0.058), (0.094, 1, 0.137)))
+        plaque = lambda q, plan=plan: np.linalg.norm(np.maximum(np.stack([plan(q * (1, 0, 1) + (0, 0.03, 0)) + 0.004, np.abs(q[:, 1] - 0.017) - 0.008], 1), 0), axis=1) - 0.014
+        p.piece("semelle", "fff3df", plaque, ["tibia" + c, "pied" + c], 0.0065, 900, 0.03)
+        patin = lambda a, b, plan=plan: garder(garder(lambda q: plan(q * (1, 0, 1) + (0, 0.03, 0)) + 0.020, lambda q: np.maximum(a - q[:, 2], q[:, 2] - b)), lambda q: np.abs(q[:, 1] + 0.006) - 0.007)
+        p.piece("patin", "b06a34", unir(patin(-0.075, -0.018), patin(0.025, 0.170)), ["tibia" + c, "pied" + c], 0.0055, 420, 0.03, trait=0)
     # le gros foulard et ses deux pans
     f = fondre(0.03, anneau((0, 0.668, 0.0), 0.120, 0.062, rot(8, 0, 3), (1.06, 0.95, 1.02)), anneau((0, 0.705, 0.004), 0.108, 0.045, rot(-4, 0, -6)))
     p.piece("foulard", "ffc73a", onduler(f, 0.006, 26, 3), ["torse"], 0.009, 1300)
@@ -1114,6 +1119,29 @@ def decor():
     p.piece("terre", "f3e6cf", fondre(0.01, tour([(0.0, 0.17), (0.03, 0.2), (0.34, 0.235), (0.40, 0.245), (0.42, 0.24)]), anneau((0, 0.41, 0), 0.23, 0.028)), O, 0.014, 900, zone=((-.6, -.1, -.6), (.6, 1, .6)))
     p.piece("peinture", "ffffff", fondre(0.03, tour([(0.36, 0.22), (0.435, 0.225), (0.445, 0.20)]), chemin([(0.2, 0.44, 0.1), (0.245, 0.40, 0.125), (0.24, 0.24, 0.12)], [0.05, 0.045, 0.04]), chemin([(0.02, 0.44, 0.23), (0.02, 0.38, 0.272), (0.03, 0.17, 0.25)], [0.045, 0.045, 0.042])),
             O, 0.012, 700, zone=((-.6, -.1, -.6), (.6, 1, .6)), matiere="teinte")
+    p.ecrire()
+    # la caisse : des planches une par une, un cadre de bois plus sombre, une écharpe en travers, des clous
+    p = Perso("caisse", SEUL, haut=1.1)
+    zc = ((-.7, -.1, -.7), (.7, 1.2, .7))
+    e_, m_, y_ = 0.46, 0.555, 0.55
+    L, F, N = [], [], []
+    for k in range(4):
+        R = rot(0, 90 * k, 0)
+        for i in range(4):                                   # quatre planches debout par face, un jour entre elles
+            L.append(boite(R @ V((i - 1.5) * 0.245, y_, 0) + R @ V(0, 0, e_), (0.116, 0.47, 0.022), 0.012, R))
+        for y in (0.085, 1.015):
+            F.append(boite(R @ V(0, y, m_ - 0.05), (0.50, 0.070, 0.040), 0.018, R))
+        F.append(boite(R @ V(m_ - 0.075, y_, m_ - 0.075), (0.075, 0.55, 0.075), 0.022))
+        F.append(boite(R @ V(0, y_, m_ - 0.055), (0.62, 0.062, 0.026), 0.014, R @ rot(0, 0, 43)))
+        for (x, y) in ((-m_ + 0.075, 0.085), (m_ - 0.075, 0.085), (-m_ + 0.075, 1.015), (m_ - 0.075, 1.015)):
+            N.append(oeuf(R @ V(x, y, m_), (0.020, 0.020, 0.012), R))
+    for i in range(4):
+        L.append(boite(V((i - 1.5) * 0.245, 1.045, 0), (0.116, 0.022, 0.47), 0.012))
+    dans = boite((0, y_, 0), (0.415, 0.46, 0.415), 0.02)      # (le noir, entre les planches)
+    p.piece("dedans", "5a3a22", dans, O, 0.05, 60, zone=zc, trait=0)
+    p.piece("planches", "d79a55", onduler(unir(*L), 0.004, 34, 2), O, 0.014, 3600, zone=zc, trait=0.6)
+    p.piece("cadre", "9a6132", onduler(unir(*F), 0.004, 22, 5), O, 0.014, 3400, zone=zc)
+    p.piece("clous", "dfe4f0", unir(*N), O, 0.010, 900, zone=zc, matiere="metal", trait=0)
     p.ecrire()
     p = Perso("porte", SEUL, haut=3)
     zp = ((-2, -.2, -1), (2, 4, 1))

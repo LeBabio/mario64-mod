@@ -7,6 +7,7 @@ uniform bool falaise = false;         // les pentes raides du terrain montrent l
 uniform sampler2D image_roche : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 teinte_roche : source_color = vec3(0.86, 0.68, 0.50);
 uniform float lueur = 0.0;
+uniform bool souple = false;         // des fleurs : elles s'écartent
 // une maison repeinte : la couleur part du coup de pinceau et gagne toute la maison
 uniform vec4 mur = vec4(0.0);         // couleur, force
 uniform vec4 mur_avant = vec4(0.0);
@@ -22,6 +23,7 @@ varying vec3 pm;
 varying vec3 nm;
 varying float crayon;
 void vertex() {
+	if (souple) VERTEX += (inverse(MODEL_MATRIX) * vec4(ecarte((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz), 0.0)).xyz;
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	nm = NORMAL;
 }

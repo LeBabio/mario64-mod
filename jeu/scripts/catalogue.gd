@@ -37,6 +37,9 @@ func _vue(n: String) -> void:                          # « bourg » ou « bourg
 	monde.ui.visible = false; monde.heros.visible = false; monde.plume.visible = false
 	var v: Array = VUES[n]
 	if q.size() == 3: v = [_v(Array(q[1].split_floats(","))), _v(Array(q[2].split_floats(",")))]
+	if OS.has_environment("VUE_NUE"):                 # (le décor tout seul : les modèles des dessins, outils/croquis.py)
+		for x in monde.lieu.find_children("*", "Node3D", true, false):
+			if (x.get("code") is String and RegEx.create_from_string("^[A-Z]+-[GECSN]").search(x.code)) or x.is_in_group("gouttes") or x.is_in_group("perles") or x.is_in_group("eclats") or x.is_in_group("croquis") or x.is_in_group("seches"): x.visible = false
 	e._oeil(v[0], v[1])
 	await e.images(30)
 	await e._photo("%s/vue_%s.png" % [dossier, n])

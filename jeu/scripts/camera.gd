@@ -240,6 +240,7 @@ func _bouge(dt: float) -> void:
 	var dy := but.y - _pivot.y
 	var ky := 9.0 if cible.is_on_floor() or cible.etat in [Heros.E.NAGE, Heros.E.CORNICHE] or dy < -0.2 else (5.0 if absf(dy) > 2.2 else 1.6)
 	_pivot.y = lerpf(_pivot.y, but.y, 1.0 - exp(-ky * dt))
+	_pivot = _devant_le_mur(p + Vector3.UP * 0.95, _pivot)
 	var dist := distance
 	_danse = move_toward(_danse, 1.0 if cible.etat == Heros.E.FIGE else 0.0, dt * 1.6)
 	dist = lerpf(dist, 4.6, smoothstep(0.0, 1.0, _danse))
@@ -250,8 +251,9 @@ func _bouge(dt: float) -> void:
 	_recul = libre if libre < _recul else lerpf(_recul, libre, 1.0 - exp(-5.0 * dt))
 	_secousse = maxf(0.0, _secousse - dt * 1.3)
 	var sec := Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.5
-	global_transform = Transform3D(base, _pivot + recul * maxf(0.6, _recul))
-	oeil.position = sec
+	global_transform = Transform3D(base, _pivot + recul * _recul)
+	oeil.position = sec * clampf(_recul - 0.6, 0.0, 1.0)      # (collée à un mur, elle ne tremble pas : elle passerait à travers)
+	oeil.near = 0.03 if _recul < 1.6 else 0.08
 	cible.cache = _recul < 0.95
 	var pr := clampf((1.9 - _recul) / 0.9, 0.0, 0.85)
 	cible.modele.peau.pres(pr); cible.modele.pinceau.pres(pr)
@@ -325,13 +327,36 @@ func _de_face(dt: float) -> void:
 # la place libre derrière le héros, dans une direction
 func _libre(angle: float, d: float, tang := -0.25) -> float:
 	if d <= 1.0: d = distance
+	return _avance_libre(_pivot, Basis.from_euler(Vector3(tang, angle, 0)) * Vector3(0, 0, 1) * d, RAYON)
+
+const RAYON := 0.30              # la place qu'il lui faut : un peu plus que le bord de l'image, tout près
+# jusqu'où une boule peut-elle aller ? Attention : le moteur ignore un mur que la boule touche déjà au départ. On la rapetisse donc
+# jusqu'à ce qu'elle ne touche rien, et un simple rayon, qui lui n'ignore jamais rien, a toujours le dernier mot.
+func _avance_libre(de: Vector3, chemin: Vector3, rayon: float) -> float:
+	var d := chemin.length()
+	if d < 0.001: return 0.0
+	var ss := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	var f := SphereShape3D.new()
-	f.radius = 0.22
 	q.shape = f
-	q.transform = Transform3D(Basis.IDENTITY, _pivot)
-	q.motion = Basis.from_euler(Vector3(tang, angle, 0)) * Vector3(0, 0, 1) * d
 	q.collision_mask = 9
-	return d * get_world_3d().direct_space_state.cast_motion(q)[0]
+	q.transform = Transform3D(Basis.IDENTITY, de)
+	var loin := d
+	for r in [rayon, rayon * 0.6, rayon * 0.3]:
+		f.radius = r
+		q.motion = Vector3.ZERO
+		if not ss.intersect_shape(q, 1).is_empty(): continue
+		q.motion = chemin
+		loin = maxf(0.0, d * ss.cast_motion(q)[0] - (rayon - r))
+		break
+	var k := PhysicsRayQueryParameters3D.create(de, de + chemin * (1.0 + 0.15 / d), 9)
+	k.hit_back_faces = true
+	var t := ss.intersect_ray(k)
+	if not t.is_empty(): loin = minf(loin, maxf(0.0, t.position.distance_to(de) - 0.15))
+	return loin
+# d'Ocre jusqu'au point qu'on regarde : s'il y a un mur entre les deux, on reste de ce côté-ci
+func _devant_le_mur(de: Vector3, a: Vector3) -> Vector3:
+	if cible.etat == Heros.E.OMBRE: return a
+	return de + (a - de).normalized() * _avance_libre(de, a - de, 0.30)
 
 func derriere_doux() -> void: _recentre = 0.6

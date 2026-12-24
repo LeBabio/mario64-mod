@@ -281,6 +281,8 @@ func charger(n: String, par := "") -> void:
 	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else "bourg"
 	Jeu.sauver()
 	Jeu.compte_change.emit()
+	broussaille = Broussaille.new(self)
+	lieu.add_child(broussaille)
 	ObjetsH.chien(self)
 
 func _cadre() -> Rect2:                               # le lieu vu du ciel, en carré
@@ -314,6 +316,13 @@ static func matiere_bati(tex: String) -> Material:
 		_matieres["b_" + tex] = m
 	return _matieres["b_" + tex]
 
+var broussaille: Broussaille                          # les buissons et les fleurs du lieu, qui freinent
+static func _souple(tex: String) -> ShaderMaterial:   # des fleurs : elles s'écartent quand Ocre passe
+	if not _matieres.has("s_" + tex):
+		var m: ShaderMaterial = matiere_bati(tex).duplicate()
+		m.set_shader_parameter("souple", true)
+		_matieres["s_" + tex] = m
+	return _matieres["s_" + tex]
 var _i_lod := 0
 var plis: Array[Dictionary] = []                      # les morceaux d'un livre animé : voir objets_livre.gd
 var lavis := {}                                       # les matières du décor qui changera de teinte d'un coup (la ville sans nom)
@@ -360,6 +369,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		if d.has("facade") and mat is ShaderMaterial:      # chaque maison se repeint : il lui faut ses propres matières
 			if not perso.has(s["tex"]): perso[s["tex"]] = mat.duplicate()
 			mat = perso[s["tex"]]
+		if d["nom"] == "massif" and s["tex"] == "uni" and not couches and not reflet: mat = _souple(s["tex"])
 		if d.get("page", 0) == 6 and mat is ShaderMaterial:
 			if not lavis.has(s["tex"]): lavis[s["tex"]] = mat.duplicate()
 			mat = lavis[s["tex"]]

@@ -7,6 +7,7 @@ global uniform vec4 pal_apres;      //                            après la vagu
 global uniform vec4 pal_plus;       // violet avant, violet après, blanc (la Nuit Blanche), libre
 global uniform vec3 couleur_centre;
 global uniform float couleur_rayon;
+global uniform vec4 frole;           // Ocre : les feuilles et les fleurs s'écartent sur son passage
 global uniform float pale;           // un lieu qu'on n'a pas fini : ses couleurs sont là, mais délavées, sauf autour des éclats trouvés
 global uniform vec4 oubli0;         // les coins oubliés : ils restent au crayon (scripts/oublis.gd)
 global uniform vec4 oubli1;
@@ -145,6 +146,13 @@ vec3 vent_feuilles(vec3 v, vec3 p) {
 	vec3 d = vec3(sin(a) + 0.45 * sin(a * 2.3 + 1.0), 0.0, 0.7 * cos(a * 0.83 + 2.0)) * 0.016 * h;
 	d += vec3(0.5, 1.0, 0.5) * sin(TIME * 2.9 + v.x * 4.3 + v.z * 5.1 + v.y * 2.7 + p.x) * 0.016 * smoothstep(0.0, 0.5, h);
 	return v + d * vert;
+}
+// un point du monde, dans l'herbe ou les feuilles, s'écarte d'Ocre
+vec3 ecarte(vec3 q) {
+	vec2 d = q.xz - frole.xz;
+	float l = length(d), y = q.y - frole.y;
+	float k = frole.w * smoothstep(1.05, 0.30, l) * smoothstep(-0.05, 0.35, y) * smoothstep(2.0, 1.4, y);
+	return vec3(d.x, 0.0, d.y) / max(l, 0.08) * 0.40 * k - vec3(0.0, 0.20 * k * smoothstep(0.0, 0.8, y), 0.0);
 }
 // rend (saturation, lueur du front de la vague)
 vec2 couleur_ici(vec3 c, vec3 pm) {

@@ -22,7 +22,10 @@ varying vec3 pl;
 varying float crayon;
 void vertex() {
 	pl = VERTEX;
-	if (vent > 0.5) VERTEX = vent_feuilles(VERTEX, MODEL_MATRIX[3].xyz);
+	if (vent > 0.5) {
+		VERTEX = vent_feuilles(VERTEX, MODEL_MATRIX[3].xyz);
+		if (distance(MODEL_MATRIX[3].xyz, frole.xyz) < 4.0) VERTEX += (inverse(MODEL_MATRIX) * vec4(ecarte((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz), 0.0)).xyz;
+	}
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {

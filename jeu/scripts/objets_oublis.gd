@@ -183,6 +183,7 @@ class Seche extends StaticBody3D:
 	var forme: CollisionShape3D
 	var _secoue := 0.0
 	var _ouverte := false
+	var _gris := 1.0                       # on ne sait pas encore de quelle couleur elle est
 	const PROFIL := [[0.0, 0.0], [0.62, 0.02], [1.05, 0.22], [1.26, 0.62], [1.22, 1.06], [0.98, 1.52], [0.66, 1.94], [0.34, 2.32], [0.12, 2.62], [0.0, 2.74]]
 	func _init(w, j: int, d: Array) -> void:
 		monde = w; i = j; position = d[0]; k = d[1]; genre = d[2]; n = d[3]
@@ -204,6 +205,8 @@ class Seche extends StaticBody3D:
 		add_child(forme)
 		corps = Formes.noeud(self)
 		mat = _matiere(0.0)
+		_gris = 0.0 if Jeu.a_couleur(k) else 1.0
+		mat.set_shader_parameter("gris", _gris)
 		Formes.pose(corps, _tour(0.0, TAU), mat)
 		dedans = Formes.noeud(self, Vector3(0, 1.0, 0))
 		var p := Formes.matiere(Color("fff6f0"), 0.4); p.set_shader_parameter("vivant", 1.0); p.set_shader_parameter("brillant", 1.0)
@@ -251,14 +254,18 @@ class Seche extends StaticBody3D:
 	func _process(dt: float) -> void:
 		if _ouverte: return
 		dedans.rotation.y += dt * (0.8 if genre == "perles" else 3.0)
+		dedans.visible = _gris < 0.95
+		if _gris > 0.0 and Jeu.a_couleur(k):               # sa couleur vient d'être trouvée : elle se révèle
+			_gris = maxf(0.0, _gris - dt * 0.8)
+			mat.set_shader_parameter("gris", smoothstep(0.0, 1.0, _gris))
 		_secoue = maxf(0.0, _secoue - dt)
 		corps.position.x = 0.05 * sin(_secoue * 70.0) * _secoue
 	func frappe(_genre: String, h) -> void:
 		if _ouverte or monde.histoire.scene: return
 		if not Jeu.fait("don_couteau"):
 			_secoue = 0.5
-			Jeu.son("coince", 0.7, 0.6)
-			Jeu.message.emit("Toc ! C'est tout sec. Deux couleurs se sont mélangées là-dedans, et elles ne se lâchent plus.", 3.4)
+			Jeu.son("seche", randf_range(0.94, 1.06), 0.8)
+			Jeu.message.emit("Toc, toc. Une énorme goutte, toute grise, dure comme un caillou. Rien à faire pour l'instant." if not Jeu.a_couleur(k) else "C'est tout sec. Deux couleurs se sont mélangées là-dedans, et elles ne se lâchent plus.", 3.4)
 			return
 		separe(h)
 	func separe(h) -> void:                                     # la lame passe au milieu

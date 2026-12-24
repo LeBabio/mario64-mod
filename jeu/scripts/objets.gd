@@ -1062,6 +1062,10 @@ class Pigment extends Node3D:                # une goutte de lumière, dans son 
 # ---------------------------------------------------------------- portes, passages, décor sculpté
 class Decor extends StaticBody3D:
 	var o: Dictionary
+	var buisson := false
+	var corps: Corps
+	var _p := Vector2.ZERO                  # il penche, et il revient : un petit ressort
+	var _pv := Vector2.ZERO
 	func _init(d: Dictionary) -> void: o = d
 	func _ready() -> void:
 		var t: float = o.get("taille", 1.0)
@@ -1070,8 +1074,11 @@ class Decor extends StaticBody3D:
 			var ici := posmod(floori(position.x * 3.7 + position.z * 5.3), 5)
 			nom = ["rocher", "rocher_b", "rocher_c", "rocher", "rocher_b"][ici] if not o.has("nue") else "rocher_c"
 		elif nom == "buisson": nom = ["buisson", "buisson_c", "buisson_b", "buisson", "buisson_c"][posmod(floori(position.x * 2.9 + position.z * 4.7), 5)]
+		buisson = nom.begins_with("buisson") and not o.has("solide")
+		set_process(false)
 		var c := Corps.new(nom)
 		add_child(c)
+		corps = c
 		c.scale = Vector3.ONE * t
 		c.rotation.y = position.x * 1.7
 		collision_layer = 1 if o.has("solide") or nom.begins_with("rocher") else 0
@@ -1091,6 +1098,23 @@ class Decor extends StaticBody3D:
 			s.shape = k
 			s.position.y = 1.5 * t
 			add_child(s)
+
+	func boite() -> AABB:
+		var b := AABB()
+		for mi in corps.find_children("*", "MeshInstance3D", true, false):
+			var q: AABB = mi.global_transform * mi.get_aabb()
+			b = q if b.size == Vector3.ZERO else b.merge(q)
+		return b
+	func secoue(v: Vector3, force: float) -> void:         # Ocre vient de le traverser
+		var d := global_basis.inverse() * v.limit_length(6.0)
+		_pv += Vector2(d.x, d.z) * 0.30 * force
+		set_process(true)
+	func _process(dt: float) -> void:
+		dt = minf(dt, 0.03)
+		_pv += (-_p * 160.0 - _pv * 7.0) * dt
+		_p += _pv * dt
+		corps.rotation = Vector3(_p.y, position.x * 1.7, -_p.x)
+		if _p.length() < 0.002 and _pv.length() < 0.02: corps.rotation = Vector3(0, position.x * 1.7, 0); set_process(false)
 
 class Porte extends StaticBody3D:             # vers : elle mène quelque part ; sinon, elle reste fermée
 	var monde
@@ -1271,17 +1295,22 @@ class Caisse extends StaticBody3D:
 		c.shape = b
 		c.position.y = 0.55
 		add_child(c)
-		var bois := Formes.matiere(Color("c98a45"))
-		var fonce := Formes.matiere(Color("8f5a2a"), 0.0, false)
-		Formes.pose(self, Formes.boite(Vector3.ONE * 1.06), bois, Vector3(0, 0.55, 0))
-		for f in [Vector3(0, 0, 0), Vector3(0, PI / 2, 0)]:
-			for y in [0.09, 1.01]: Formes.pose(self, Formes.boite(Vector3(1.12, 0.14, 1.12)), fonce, Vector3(0, y, 0))
-			Formes.pose(self, Formes.boite(Vector3(0.12, 1.2, 1.1)), fonce, Vector3(0, 0.55, 0), Vector3.ONE, f + Vector3(0.0, 0, 0))
+		add_child(Corps.new("caisse"))
 	func frappe(_genre: String, _h) -> void:
 		if is_queued_for_deletion(): return
 		Jeu.son("chute", 1.5)
 		Jeu.son("splotch", 1.6, 0.4)
-		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color("c98a45"), 18, 6.0, 0.14)
+		for q in 9:                                       # les planches volent, tombent, et rentrent dans le papier
+			var m := Formes.pose(monde.lieu, Formes.boite(Vector3(0.22, 0.05, randf_range(0.5, 0.95))), Formes.matiere(Color("d79a55") if q % 3 else Color("9a6132")), Vector3.ZERO)
+			m.global_position = global_position + Vector3(randf_range(-0.4, 0.4), randf_range(0.2, 0.9), randf_range(-0.4, 0.4))
+			var a := TAU * q / 9.0 + randf() * 0.5
+			var but := global_position + Vector3(cos(a) * randf_range(1.0, 1.9), 0.04, sin(a) * randf_range(1.0, 1.9))
+			var tw := m.create_tween()
+			tw.tween_method(func(k: float): m.global_position = m.global_position.lerp(but, k) + Vector3.UP * (0.20 * (1.0 - k)), 0.0, 1.0, 0.45)
+			tw.parallel().tween_property(m, "rotation", Vector3(TAU * (q % 2), randf() * TAU, 0.0), 0.45)
+			tw.tween_interval(0.5)
+			tw.tween_property(m, "scale", Vector3.ONE * 0.02, 0.3)
+			tw.tween_callback(m.queue_free)
 		Objets.jeter_gouttes(monde, global_position + Vector3.UP * 0.8, 3)
 		remove_from_group("frappable")
 		queue_free()
@@ -1315,7 +1344,21 @@ class Toile extends Node3D:
 			Formes.pose(n, Formes.boite(Vector3(0.14, 4.4, 0.14)), bois, Vector3(s * 1.2, 2.1, -0.4), Vector3.ONE, Vector3(-0.09, 0, s * 0.12))
 		Formes.pose(n, Formes.boite(Vector3(l_ * 0.8, 0.14, 0.4)), bois, Vector3(0, 0.72, 0.0))
 		Formes.pose(n, Formes.boite(Vector3(0.14, 4.3, 0.14)), bois, Vector3(0, 2.0, -1.0), Vector3.ONE, Vector3(0.22, 0, 0))
+		planche(n, Vector3(l_ + 0.3, h_ / 2 + 2.4, 0.24), Vector3(0, (h_ / 2 + 2.4) / 2.0, -0.12))
+		planche(n, Vector3(0.3, 2.4, 1.1), Vector3(0, 1.2, -0.75))
+		c.add_to_group("chevalets")
 		return m
+	static func planche(n: Node3D, taille: Vector3, p: Vector3) -> StaticBody3D:      # du solide, là où l'on voit du bois et de la toile
+		var c := StaticBody3D.new()
+		c.collision_layer = 1; c.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = taille
+		cs.shape = b
+		c.position = p
+		c.add_child(cs)
+		n.add_child(c)
+		return c
 	static func _toile(n: Node3D, image: String, l_: float, h_: float) -> ShaderMaterial:
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/toile.gdshader")

@@ -24,7 +24,7 @@ func _ready() -> void:
 		await c.fait(Array(args.slice(args.find("--catalogue") + 1)))
 		get_tree().quit()
 		return
-	for x in ["--collisions", "--chutes", "--sauts", "--places"]:
+	for x in ["--collisions", "--chutes", "--sauts", "--places", "--fantomes", "--camera"]:
 		if args.has(x):
 			var n: String = args[args.find(x) + 1]
 			await lieu(n, "tout" if n != "livre" else "livre7"); sans_ennemis()      # (le livre : toutes les pages dépliées)
@@ -36,6 +36,8 @@ func _ready() -> void:
 			add_child(audit)
 			if monde.reflet and OS.get_environment("COTE") == "1": monde.reflet.met(1); await images(3)
 			if x == "--chutes": await audit.chutes(monde, n, self)
+			elif x == "--fantomes": await images(20); audit.fantomes(monde, n)
+			elif x == "--camera": await audit.inspecte(monde, n, self)
 			elif x == "--sauts": await audit.sauts(monde, n, self, Array(args.slice(args.find(x) + 2)))
 			elif x == "--places" and args.size() > args.find(x) + 2: await audit.grille(monde, n, float(args[args.find(x) + 2]))
 			else: await audit.inspecte(monde, n)
@@ -7090,3 +7092,67 @@ func g_cobalt() -> void:
 	await tape("parler", 2)
 	for k in 300: await images(1); if monde.nom == "vallee" and not monde.occupe: break
 	verifie("on ressort dans la Vallée", monde.nom == "vallee" and h.global_position.distance_to(Vector3(0, 7.4, -54.4)) < 3.0, h.global_position)
+
+# ------------------------------------------------------------------ les retours du joueur (24 décembre) : chaque point a son essai
+class Cible extends Node3D:
+	var rayon := 0.6
+	var n := 0
+	func _ready() -> void: add_to_group("frappable")
+	func frappe(_g: String, _h) -> void: n += 1
+func g_retour() -> void:
+	await lieu("jardin", "gris"); sans_ennemis()
+	# le plongeon ne sert plus d'échelle
+	for x in [[Vector3(-29, 0.6, -5.5), PI], [Vector3(5.0, 1.0, -22.0), PI]]:
+		await pose(x[0], x[1])
+		var y0 := h.global_position.y; var haut := 0.0
+		va(Vector3(sin(x[1]), 0, cos(x[1])))
+		await images(20)
+		await tape("saut", 14)
+		for k in 420:
+			if k % 5 == 0: Input.action_press("coup")
+			elif k % 5 == 2: Input.action_release("coup")
+			await images(1)
+			haut = maxf(haut, h.global_position.y - y0)
+		Input.action_release("coup"); va(Vector3.ZERO)
+		verifie("en plongeant sans arrêt contre un mur, il ne monte pas", haut < 3.6, "%.1f m" % haut)
+	# un coup de pinceau ne touche qu'une fois
+	await pose(Vector3(0, 1, 6), 0.0)
+	var c := Cible.new(); monde.lieu.add_child(c); c.global_position = h.global_position + h.avant() * 1.2 + Vector3.UP * 0.5
+	await tape("coup", 2); await images(30)
+	verifie("un coup de pinceau : une seule touche", c.n == 1, c.n)
+	await tape("coup", 2); await images(30)
+	verifie("un autre coup : une autre touche", c.n == 2, c.n)
+	c.queue_free()
+	# les toiles sur leur chevalet : pleines
+	for t in get_tree().get_nodes_in_group("chevalets"):
+		var de: Vector3 = t.global_transform * Vector3(0, 0.4, -3.0)
+		await pose(de, atan2((t.global_transform.basis.z).x, (t.global_transform.basis.z).z))
+		for k in 90: va(t.global_transform.basis.z.normalized()); await images(1)
+		va(Vector3.ZERO)
+		var z: float = (t.global_transform.affine_inverse() * h.global_position).z
+		verifie("%s : par-derrière, on ne passe pas à travers" % t.name, z < 0.05, "z = %.2f" % z)
+	# un buisson, des fleurs : on y passe, au ralenti
+	var bs: Array = monde.broussaille.coins.filter(func(q): return q[4]); var bb: Array = monde.broussaille.coins.filter(func(q): return not q[4])
+	verifie("le jardin a ses parterres et ses buissons", bs.size() >= 7 and bb.size() >= 10, [bs.size(), bb.size()])
+	for q in [bs[0], bb[0]]:
+		var a: Vector3 = q[0]
+		await pose(a + Vector3(0, 0.6, 3.2), PI)
+		var dehors := 0.0; var dedans := 99.0
+		for k in 200:
+			va(Vector3(0, 0, -1)); await images(1)
+			var d := Vector2(h.global_position.x - a.x, h.global_position.z - a.z).length()
+			if d > q[1] + 0.2 and h.global_position.z > a.z: dehors = maxf(dehors, h.velocity.length())
+			elif d < q[1] * 0.5: dedans = minf(dedans, h.velocity.length())
+			if h.global_position.z < a.z - 1.5: break
+		va(Vector3.ZERO)
+		verifie("dans %s, il ralentit" % ("les fleurs" if q[4] else "un buisson"), dedans < dehors * 0.6 and dedans > 0.8, "dehors %.1f, dedans %.1f" % [dehors, dedans])
+	# les grosses gouttes sèches cachent leur couleur
+	var s0: Array = get_tree().get_nodes_in_group("seches")
+	verifie("sans les couleurs : les grosses gouttes sont grises", s0.size() > 0 and s0.all(func(x): return x._gris == 1.0 and not x.dedans.visible), s0.size())
+	await lieu("jardin", "tout"); sans_ennemis(); await images(20)
+	verifie("avec les couleurs : elles se montrent", get_tree().get_nodes_in_group("seches").all(func(x): return x._gris == 0.0))
+	# le panneau de l'arche du sud
+	await lieu("bourg", "gris"); sans_ennemis()
+	var pp := PhysicsPointQueryParameters3D.new(); pp.position = Vector3(0.8, 4.13, 50.0); pp.collision_mask = 1
+	var q2 := PhysicsShapeQueryParameters3D.new(); var sp := SphereShape3D.new(); sp.radius = 0.2; q2.shape = sp; q2.transform.origin = pp.position; q2.collision_mask = 1
+	verifie("le panneau de l'arche du sud est solide", not monde.get_world_3d().direct_space_state.intersect_shape(q2, 1).is_empty())

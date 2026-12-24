@@ -58,7 +58,12 @@ var rang := 0                          # 1, 2, 3 : quel saut de l'enchaînement
 var figure := ""                       # saut, double, triple, long, arriere, cote, mur, roulade, haut : pour l'animation
 var t_sol := 9.0
 var derape := 0.0
-var coup := 0.0                        # temps restant du coup de pinceau
+var coup := 0.0:                        # temps restant du coup de pinceau
+	set(x):
+		if x > coup + 0.1: _touches.clear()
+		coup = x
+var _touches := {}                     # ce que ce coup de pinceau a déjà touché : une seule fois par coup
+
 var coup_n := 0
 # la vie : cinq pastilles d'ocre, et une de plus pour chaque couleur retrouvée. La peinture est à part, dans trois pots (voir Jeu.POTS)
 const COUT_METRE := 0.6                # peindre un mètre de sol
@@ -76,6 +81,8 @@ var invincible := 0.0
 var avion := false                     # sur Plume, pliée en avion de papier
 var penche_avion := 0.0
 var _deja_vole := false
+var _plonges := 0                      # combien de plongeons depuis qu'on a quitté le sol : un seul donne de l'élan
+var _sonne := 0.0                      # il vient de se cogner : pas de nouveau plongeon tout de suite
 var plane := false                     # accroché à Plume
 var ombre: Node3D                      # la flaque d'ombre où il se couche
 var _forme := CapsuleShape3D.new()
@@ -325,7 +332,8 @@ func _va(e: int) -> void:
 	etat = e
 	if e != E.AIR: plane = false
 	if e != E.COMPAS and anneau: _decroche()                  # (blessé, emporté, figé : il lâche)
-	if e != E.AIR and e != E.PLONGEON: _deja_vole = false
+	if e != E.AIR and e != E.PLONGEON: _deja_vole = false; _plonges = 0
+	if e == E.PLONGEON: _touches.clear()
 	avion = false
 	_souffle = minf(_souffle, 0.0)
 	t = 0.0
@@ -346,6 +354,7 @@ func _physics_process(dt: float) -> void:
 	_tampon = TAMPON if _appui("saut") else maxf(0.0, _tampon - dt)
 	_mur_t = maxf(0.0, _mur_t - dt)
 	_raide = maxf(0.0, _raide - dt)
+	_sonne = maxf(0.0, _sonne - dt)
 	ebloui = maxf(0.0, ebloui - dt)
 	_passe = maxf(0.0, _passe - dt)
 	if Jeu.triche["vol"] and controle: _vole_libre(dt); return
@@ -450,6 +459,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 			cap = rotate_toward(cap, voulu, lerpf(TOURNE_LENT, TOURNE_VITE, k) * dt)
 			var cible := m * V_MAX * (1.0 + 0.45 * _glisse_bleu) * (0.84 if Duel.en_cours and Duel.en_cours.noir(global_position) else 1.0)      # (le charbon colle un peu)
 			if is_on_floor(): cible *= 1.0 + 0.35 * clampf(get_floor_normal().dot(avant()), -0.6, 0.6)
+			if niveau and niveau.broussaille: cible *= 1.0 - 0.58 * niveau.broussaille.dedans      # dans un buisson, dans les fleurs : on avance en écartant les tiges
 			v = move_toward(v, cible, (lerpf(ACC_LENT, ACC_VITE, k) * (1.0 + _glisse_bleu) if v < cible else 20.0) * dt)
 	else:
 		v = move_toward(v, 0.0, FREIN * (1.0 - 0.8 * _glisse_bleu) * dt)
@@ -476,6 +486,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 		if v > 5.6:
 			_saute(6.0, avant() * minf(v + 3.2, 11.5), "", false)
 			_va(E.PLONGEON)
+			_plonges = 1
 			Jeu.son("elan")
 			return
 		_donner_un_coup()
@@ -671,10 +682,11 @@ func _air(dt: float, dir: Vector3) -> void:
 		Jeu.son("elan", 1.3)
 		return
 	if _appui("coup") and cible_anneau: _accroche(cible_anneau); return
-	if _appui("coup"):
+	if _appui("coup") and _sonne <= 0.0:
 		if dir.length() > 0.2: cap = atan2(dir.x, dir.z)
 		vh = avant() * clampf(vh.length() + 2.8, 8.0, 11.5)
-		if not _deja_vole: vy = maxf(vy, 4.0)            # (après un vol, plonger ne fait plus remonter)
+		if not _deja_vole and _plonges == 0: vy = maxf(vy, 4.0)            # (après un vol, ou un premier plongeon, plonger ne fait plus remonter)
+		_plonges += 1
 		_va(E.PLONGEON)
 		Jeu.son("elan")
 		return
@@ -1021,7 +1033,9 @@ func _plongeon(dt: float, dir: Vector3) -> void:
 		_va(E.GLISSE)
 		Jeu.son("chute", 1.3, 0.6)
 	elif is_on_wall() and a.normalized().dot(get_wall_normal()) < -0.6:
-		_saute(7.5, get_wall_normal() * 4.5, "tombe", false)
+		_saute(5.0 if _plonges <= 1 and vy > -14.0 else 1.0, get_wall_normal() * 4.5, "tombe", false)      # (il rebondit, une fois : un mur n'est pas une échelle)
+		_sonne = 0.4
+		_deja_vole = true
 		Jeu.son("chute", 0.7)
 
 func _glisse(dt: float, dir: Vector3) -> void:
@@ -1202,7 +1216,9 @@ func _coup(dt: float) -> void:
 
 func frapper(p: Vector3, r: float, genre: String) -> void:
 	for o in get_tree().get_nodes_in_group("frappable"):
-		if (o.coeur() if o.has_method("coeur") else o.global_position).distance_to(p) < r + o.rayon: o.frappe(genre, self)      # (coeur : là où ça se tape, pour ce qui est très grand)
+		if _touches.has(o) or (o.coeur() if o.has_method("coeur") else o.global_position).distance_to(p) > r + o.rayon: continue      # (coeur : là où ça se tape, pour ce qui est très grand)
+		if genre in ["coup", "plongeon"]: _touches[o] = true
+		o.frappe(genre, self)
 
 func rebond() -> void:                                    # sur la tête d'un ennemi
 	_saute(14.4 if _tenu("saut") else 9.8, vh, "saut", false)

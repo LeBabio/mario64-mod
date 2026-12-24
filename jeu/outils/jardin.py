@@ -124,16 +124,23 @@ def cheminee():
 
 
 TOUR = (-29.0, -13.0)
+PORTE_TOUR = 318                         # de quel côté est sa porte
 CHEMIN_TOUR = []                         # (angle, hauteur, saut ?) : la montée, pour les essais
 
 
 def tour_du_vent():
     """La tour du vent : un escalier de bois en fait le tour. Il a perdu des morceaux, il faut sauter ; il y a toujours la place."""
     f = tour([(-2, 3.95), (0, 3.85), (0.9, 3.4), (7, 3.2), (13.9, 3.15), (14.3, 3.38), (15.0, 3.40)])
-    a = solide("pierre", "f0dfbd", f, (-4.3, -2, -4.3), (4.3, 15.2, 4.3), 0.17, 2600)
+    # la porte : une niche bien plate taillée dans le pied du mur ; le bandeau de brique s'arrête de chaque côté
+    Rp, zp, yp = ry(PORTE_TOUR), 3.30, B.PERRON
+    dans = lambda p: p @ Rp                                 # (dans le repère de la porte)
+    niche = lambda p: np.maximum(np.maximum(np.abs(dans(p)[:, 0]) - 0.86, zp - dans(p)[:, 2]), np.maximum(p[:, 1] - 2.6, -2.5 - p[:, 1]))
+    mur = lambda p: B.smax(f(p), -niche(p), 0.06)
+    a = solide("pierre", "f0dfbd", mur, (-4.3, -2, -4.3), (4.3, 15.2, 4.3), 0.17, 3000)
     P, S = [a[0]], [a[1]]
     for (y, r) in ((1.0, 3.42), (8.0, 3.2), (13.6, 3.2)):
-        P.append(P_("uni", "d98f62", anneau((0, y, 0), r, 0.16), (-4, y - 0.3, -4), (4, y + 0.3, 4), 0.10, 900))
+        an = anneau((0, y, 0), r, 0.16)
+        P.append(P_("uni", "d98f62", (lambda p, an=an: B.smax(an(p), np.minimum(0.98 - np.abs(dans(p)[:, 0]), dans(p)[:, 2]), 0.08)) if y < 2 else an, (-4, y - 0.3, -4), (4, y + 0.3, 4), 0.09, 1000))
     P.append(P_("uni", "f9efdb", anneau((0, 14.86, 0), 3.36, 0.15), (-4.2, 14.6, -4.2), (4.2, 15.1, 4.2), 0.09, 1100))
     r0, r1, R = 3.36, 5.7, dict(main="d98f62", mur=3.2)
     C = CHEMIN_TOUR
@@ -153,7 +160,10 @@ def tour_du_vent():
     C += [(530, 13.4, 1)]
     for (b, y) in ((20, 5.6), (75, 7.4), (130, 9.4), (232, 10.4), (300, 3.2), (345, 5.4), (180, 2.0), (262, 12.0), (40, 12.6)):
         P += [q.place((3.2 * math.sin(math.radians(b)), y, 3.2 * math.cos(math.radians(b))), ry(b)) for q in B.fenetre(volets=False, fleurs=y < 6)]
-    P += [q.place((3.36 * math.sin(math.radians(318)), 0, 3.36 * math.cos(math.radians(318))), ry(318)) for q in B.porte(l=1.15, h=2.1)]
+    ou = Rp @ V(0, yp, zp)
+    P += [q.place(ou, Rp) for q in B.porte(l=1.15, h=2.1)]
+    P += [q.place(Rp @ V(1.12, yp + 2.0, zp + 0.05), Rp) for q in B.lampe()]
+    S.append(maille(lambda p: B.marches(dans(p) - V(0, yp, zp)), (ou[0] - 2.0, -0.6, ou[2] - 2.0), (ou[0] + 2.0, yp + 0.2, ou[2] + 2.0), 0.12, 500))
     mat = unir(boudin((0, 15, 0), (0, 19.2, 0), 0.13), boule((0, 19.3, 0), 0.22))      # le mât de l'hélice, au bord
     P.append(P_("bois", "8a5233", mat, (-0.4, 14.8, -0.4), (0.4, 19.7, 0.4), 0.08, 300).place((-2.3, 0, -1.2)))
     S.append(maille(lambda p: mat(p - V(-2.3, 0, -1.2)), (-2.8, 14.8, -1.7), (-1.8, 19.7, -0.7), 0.1, 160))
@@ -214,8 +224,10 @@ def arche_noyee():
 
 def dalle_pont(l, dy):
     """Une grande dalle de pierre d'ouest en est, qui monte de dy : un morceau du pont des îlots."""
-    y = lambda x: dy * x / l
-    f = lambda p: smax(np.maximum(np.abs(p[:, 1] - y(p[:, 0]) + 0.22 + 0.05 * np.cos(3.1 * p[:, 0])) - 0.22, np.abs(p[:, 2]) - 1.0 - 0.06 * np.cos(4.0 * p[:, 0])), np.abs(p[:, 0]) - l / 2, 0.12)
+    # elle se pose à plat sur l'herbe, à chaque bout, un peu au-dessus ; entre les deux, elle monte, avec un léger dos
+    y = lambda x: dy * (lisse(-l / 2 + 1.0, l / 2 - 1.0, x) - 0.5) + 0.12 * np.cos(np.clip(x / (l / 2 - 0.9), -1, 1) * math.pi / 2)
+    bout = lambda p: np.hypot(np.maximum(np.abs(p[:, 0]) - l / 2 + 0.55, 0), np.maximum(np.abs(p[:, 2]) - 0.50 - 0.05 * np.cos(4.0 * p[:, 0]), 0)) - 0.55
+    f = lambda p: smax(np.abs(p[:, 1] - y(p[:, 0]) + 0.15) - 0.20, bout(p), 0.09)
     a = solide("pierre", "f0dfbd", f, (-l / 2 - 0.3, -1.2, -1.4), (l / 2 + 0.3, 1.0, 1.4), 0.09, 900)
     return [a[0]], [a[1]]
 
@@ -256,7 +268,7 @@ def jardin(peindre):
         ux, uz = (xb - xa) / n, (zb - za) / n
         s0, s1 = max(0.0, ra - 0.7), n - rb + 0.7
         m, l = (s0 + s1) / 2, s1 - s0
-        N.bati("pont%d" % k, *dalle_pont(l, (yb - ya)), (xa + ux * m, (ya + yb) / 2 + 0.03, za + uz * m), math.degrees(math.atan2(-uz, ux)), mobile=dict(type="leve", cle="eclat:jardin:3", bas=6.0 + 2.0 * k, duree=1.8 + 0.5 * k, **(dict(
+        N.bati("pont%d" % k, *dalle_pont(l, (yb - ya)), (xa + ux * m, (ya + yb) / 2 + 0.035, za + uz * m), math.degrees(math.atan2(-uz, ux)), mobile=dict(type="leve", cle="eclat:jardin:3", bas=6.0 + 2.0 * k, duree=1.8 + 0.5 * k, **(dict(
             vue=[30.0, 9.0, 47.0, 47.0, 0.0, 37.0], dit="Le pont des îlots se relève") if k == 0 else {})))
     for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0)):
         x = 16.3 + 2.6 * k
