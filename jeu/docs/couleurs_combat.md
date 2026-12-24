@@ -1,6 +1,6 @@
-# Les couleurs et les combats (en discussion, rien n'est codé)
+# Les couleurs et les combats (validés le 24 décembre)
 
-24 décembre. L'audit (`audit_refonte.md`) est **validé en entier**, avec la première proposition pour les choix A à F, sauf ce qui est corrigé ici. **Attendre l'accord du joueur avant de coder.**
+24 décembre. L'audit (`audit_refonte.md`) est **validé en entier**, avec la première proposition pour les choix A à F, sauf ce qui est corrigé ici. **Le joueur a tout validé** (24 décembre, 15 h) : premier lot, puis, sans nouvelles de lui, le reste de l'audit et tout ce qui est écrit ici.
 
 ## Ce que le joueur a décidé
 - **Le cercle, c'est le jaune** (la lumière). Les autres couleurs ont chacune leur effet.
@@ -18,6 +18,8 @@
 - **Aucun ennemi ne bloque la progression avant les couleurs.** Un ennemi impossible à battre, à l'écart, pour titiller ceux qui explorent : oui, mais très léger.
 - **Nouveaux ennemis** (plus bas) : gardés en réserve, à faire quand on ira dans leur lieu.
 - **Repeindre une maison** ne rend que les couleurs qu'on a. Avec le jaune seul, pas de rouge. On repasse à chaque nouvelle couleur, ou une fois pour toutes les couleurs trouvées entre-temps.
+- **Le coup de pinceau peint les objets** : pas de maison ni de chose repeinte avant de l'avoir appris (Fusain, après le bleu). Et il **étourdit bien les ennemis**.
+- **Bien plus tard dans le jeu** : un outil qui **fixe** l'effet de la peinture pour toujours (un fixatif), ou des améliorations qui le font durer plus longtemps.
 - **Pour la toute fin, pas pressé** : une super peinture qui efface facilement toute la peinture qu'on a mise dans le monde.
 
 ## Trois défauts signalés (causes trouvées le 24 décembre, rien n'est corrigé)
@@ -31,7 +33,7 @@
 Plume (crête, bec, queue), la toile du Jardin (JAR-S1), les taches (violettes), les gommes (rose et bleu), les éclats, les noms en rouge dans les bulles, les ombres un peu violettes. Avec le jaune seul, le bois est déjà orange.
 Ennemis avant le jaune : Jardin JAR-N1 à N6, bourg BOU-N1 à N6, clocher CLO-N1 et **CLO-N2, posée sur la montée** (à déplacer ou à contourner).
 
-## Une seule règle pour tous les combats (proposée)
+## Une seule règle pour tous les combats (validée)
 Une tache qui touche sa **couleur contraire, fraîche**, tremble puis explose de lumière. Les autres couleurs la bousculent, sans la battre. **Sa propre couleur ne lui fait rien** (une tache rouge ne craint pas le sol brûlant).
 
 | Couleur | Ce qu'elle fait à tout le monde | À Ocre | Sur une chose |
@@ -43,7 +45,7 @@ Une tache qui touche sa **couleur contraire, fraîche**, tremble puis explose de
 | Orange | l'étincelle renverse, de loin ; le bruit attire les autres | | allume et fait sauter |
 | Violet | devient un monstre des ombres | se couche dans son ombre | devient une ombre |
 
-**Le vert, tranché (à confirmer)** : au sol il rebondit, sur un mur il fait grimper (le lierre, déjà dans le jeu). Pas de ralentissement : le jaune arrête déjà. Ce qui fait rebondir : de grosses feuilles qui poussent dans la peinture, comme le tapis de feuilles des Collines.
+**Le vert, tranché et validé** : au sol il rebondit, sur un mur il fait grimper (le lierre, déjà dans le jeu). Pas de ralentissement : le jaune arrête déjà. Ce qui fait rebondir : de grosses feuilles qui poussent dans la peinture, comme le tapis de feuilles des Collines.
 Sans double ni triple saut, c'est le vert qui rend la hauteur.
 
 **Suivre le trait bleu, c'est faisable** : le jeu garde la peinture dans une grille (384 cases de côté : 0,3 à 0,4 m au Jardin et au bourg, 0,8 m au Grand Pays, à affiner). L'ennemi regarde devant lui, un peu à gauche, un peu à droite, et tourne vers le bleu ; du bleu
@@ -78,9 +80,9 @@ Faisable : chaque décor est une pièce à part, avec sa collision (44 au Jardin
 ne changent pas. Une goutte jaune repousse près d'une ombre. Une chose haute donne une longue ombre : un pont. État enregistré dans la partie.
 
 ## Les grands combats
-Clocher : les cloches (sans couleur). Lac de la Vallée : trois cercles jaunes. **Roi des taches** : rouge ; du bleu sur du jaune sous lui, et c'est le premier vert du jeu : il s'envole (à confirmer). Mine : le duel. Fête : la roue. Coulisses : la poursuite. Sépia : le
+Clocher : les cloches (sans couleur). Lac de la Vallée : trois cercles jaunes. **Roi des taches** : rouge ; du bleu sur du jaune sous lui, et c'est le premier vert du jeu : il s'envole. Mine : le duel. Fête : la roue. Coulisses : la poursuite. Sépia : le
 Grand Buvard, inchangé.
 
-## Premier lot proposé (attend l'accord)
+## Premier lot (validé)
 Jardin, bourg, clocher seulement. 1. Les règles de l'audit (vie, bocaux, sauts, bancs). 2. Tout gris sauf Ocre, menus et Plume compris. 3. Le jaune : trait, cercle, peinture fraîche et sèche, lumière dans le noir, taches violettes. 4. Pas de coup de pinceau au
 début. 5. Les trois défauts. Puis une version à essayer, avant le bleu et le reste. Les anciennes parties repartent de zéro. Le manuel ne bouge pas.
