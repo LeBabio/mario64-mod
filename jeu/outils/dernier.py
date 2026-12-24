@@ -105,17 +105,24 @@ def coupole(r=7.0, h=5.4, n=8):
 
 
 def cadre_vide(l=5.0, h=6.5, ep=0.5):
-    """Un cadre de tableau, grand comme une porte. Il n'y a rien dedans : on passe au travers."""
+    """Un cadre de tableau, grand comme une porte. Il n'y a rien dedans : on passe au travers (le bas du cadre est dans la pierre : pas de marche)."""
+    m = h / 2 - ep + 0.05
     def f(p):
-        a, b = np.abs(p[:, 0]), np.abs(p[:, 1] - h / 2)
+        a, b = np.abs(p[:, 0]), np.abs(p[:, 1] - m)
         d = np.maximum(a - l / 2, b - h / 2)                 # la distance au bord, en dehors
         i = np.maximum(a - l / 2 + ep, b - h / 2 + ep)
         prof = 0.20 + 0.10 * np.cos(np.clip((d + ep) / ep, 0, 1) * 9.0)
         return smax(np.maximum(d, -i), np.abs(p[:, 2]) - prof, 0.05)
     e = (l / 2 + 0.3, h + 0.3, 0.6)
-    A = P_("uni", BORD, f, (-e[0], -0.2, -0.6), e, 0.08, 2600)
-    g = lambda p: np.maximum(np.maximum(np.maximum(np.abs(p[:, 0]) - l / 2, np.abs(p[:, 1] - h / 2) - h / 2), -np.maximum(np.abs(p[:, 0]) - l / 2 + ep, np.abs(p[:, 1] - h / 2) - h / 2 + ep)), np.abs(p[:, 2]) - 0.24)
-    return [A], [maille(g, (-e[0], -0.2, -0.6), e, 0.18, 400)]
+    A = P_("uni", BORD, f, (-e[0], -0.2 - ep, -0.6), e, 0.08, 2600)
+    g = lambda p: np.maximum(np.maximum(np.maximum(np.abs(p[:, 0]) - l / 2, np.abs(p[:, 1] - m) - h / 2), -np.maximum(np.abs(p[:, 0]) - l / 2 + ep, np.abs(p[:, 1] - m) - h / 2 + ep)), np.abs(p[:, 2]) - 0.24)
+    return [A], [maille(g, (-e[0], -0.2 - ep, -0.6), e, 0.18, 400)]
+
+
+def banc_musee():
+    """Un banc de musée : pour s'asseoir devant une toile."""
+    f = unir(boite((0, 0.43, 0), (1.0, 0.065, 0.26), 0.03), *[boite((x, 0.2, 0), (0.07, 0.2, 0.22), 0.02) for x in (-0.72, 0.72)])
+    return [P_("crepi", PIERRE, f, (-1.2, -0.05, -0.4), (1.2, 0.6, 0.4), 0.045, 700)], [maille(boite((0, 0.24, 0), (1.0, 0.25, 0.26), 0.03), (-1.2, -0.1, -0.4), (1.2, 0.6, 0.4), 0.1, 90)]
 
 
 def piedestal(h=1.3, r=0.55, plaque=True):
@@ -295,6 +302,7 @@ def dernier():
         pose("lointain", 5 + d * math.sin(a), g.uniform(-26, 26), -12 + d * 1.15 * math.cos(a), g.uniform(0, 360), genre=("colonnes", "arches", "escalier")[k % 3], graine=k % 4 if k % 3 == 0 else 0)
     for (x, y, z, a) in ((-34, 14, 2, 70), (62, 16, 34, 215), (66, 22, -40, 300), (-40, 30, -40, 40), (40, 34, -92, 330), (-30, -8, 62, 120)):
         pose("cadre_vide", x, y, z, a, l=7.0, h=9.0)
+    pose("banc_musee", -5.0, 0.0, 60.0, 90)
     W.batir()
     W.ecrire(dict(titre="Le Grand Essai", arrivee=[0, 0.4, 60.6], arrivees=dict(dernier_nuit=[P6[0], P6[1] + 0.4, P6[2] + 3.0, 0]), rayon=330, rayon_eclat=24, musique="dernier", ambiance="blanc", aspect=3, lumiere=1,
                   fond=-22, sans_vent=1, retour="jardin",
@@ -421,6 +429,7 @@ def dernier_nuit():
         x, y, z = r * math.sin(t), g.uniform(-16, 14), -24 + r * 1.1 * math.cos(t)
         emp("pays", "ilot", x, y, z, g.uniform(0, 360), r=4.4, graine=k % 3)
         maison(x, y, z, math.degrees(t) + 180 + g.uniform(-40, 40), k % 4)
+    emp("bourg", "banc", -7.6, 0.0, -0.8, 84)
     W.batir()
     W.ecrire(dict(titre="L'Essai de la nuit", arrivee=[0, 0.4, 4.4], arrivees=dict(dernier_crayon=[0, 6.4, -61.6, 0]), rayon=330, rayon_eclat=24, musique="dernier", ambiance="noir", lumiere=2,
                   fond=-20, sans_vent=1, retour="dernier",
@@ -536,6 +545,7 @@ def dernier_crayon():
         x, y, z = r * math.sin(t), g.uniform(-12, 62), -14 + r * math.cos(t)
         emp("pays", "ilot", x, y, z, g.uniform(0, 360), r=4.4, graine=k % 3)
         maison(x, y, z, math.degrees(t) + 180 + g.uniform(-40, 40), k % 4)
+    emp("bourg", "banc", 5.0, 0.0, 34.0, 268)
     W.batir()
     W.ecrire(dict(titre="L'Essai au crayon", arrivee=[0, 0.4, 37.6], arrivees=dict(dernier_page=[BO[0], 50.4, BO[2] - 3.2, 0]), rayon=330, rayon_eclat=26, musique="dernier", ambiance="crayon", aspect=1, lumiere=1,
                   fond=-18, retour="dernier_nuit", vues=dict(arrivee=[[44.0, 34.0, 40.0], [4.0, 26.0, -14.0], [5.0, 3.6, 45.0], [0.0, 6.0, 10.0]])))

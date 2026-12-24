@@ -189,9 +189,11 @@ def galerie():
         a = math.radians(36 * i)
         P.append(P_("verre", "ffd25a", oeuf((1.7 * math.cos(a), 8.27, 1.7 * math.sin(a)), (0.13, 0.22, 0.13)), (-2, 8.0, -2), (2, 8.6, 2), 0.06, 90))
     Pb, Sb = banc()
+    sieges = []
     for a in (75, 285, 135, 225):
         x, z = pol(a, 5.65)
         P += [k.place((x, 0, z), ry(a)) for k in Pb]
+        sieges.append([round(x, 3), 0.0, round(z, 3), a, 0.495, 0.85])
         dur += [(v @ ry(a).T + V(x, 0, z), n @ ry(a).T, t) for (v, n, t) in Sb]
     f_so = tour([(-0.1, 0.62), (0.12, 0.60), (0.22, 0.44), (0.85, 0.40), (0.95, 0.56), (1.12, 0.56)])
     so, ds = P_("uni", "f3e6ca", f_so, (-0.8, -0.1, -0.8), (0.8, 1.3, 0.8), 0.07, 700), maille(f_so, (-0.8, -0.1, -0.8), (0.8, 1.3, 0.8), 0.15, 160)
@@ -207,7 +209,7 @@ def galerie():
     for (qui, a) in TABLEAUX:
         x, z = pol(a, 7.0)
         ar[OUVRE[qui][0] if qui in OUVRE else qui] = [round(x, 3), 0.3, round(z, 3), (a + 180) % 360]
-    ecrire("galerie", P, dur, dict(titre="La Galerie", arrivee=[0.0, 0.3, 8.6, 180], arrivees=ar, musique="bourg", objets=O, carte=[-12, -12, 12, 12]), plus=[("lutrin", lutrin(), (0, 0, 0), dict(si="chapitre4"))])
+    ecrire("galerie", P, dur, dict(titre="La Galerie", arrivee=[0.0, 0.3, 8.6, 180], arrivees=ar, musique="bourg", objets=O, sieges=sieges, carte=[-12, -12, 12, 12]), plus=[("lutrin", lutrin(), (0, 0, 0), dict(si="chapitre4"))])
 
 
 # ------------------------------------------------------------------------------------------------ le clocher
@@ -325,7 +327,7 @@ def clocher():
     P = [P_("pierre", ("e8d4ae", "efdfbd")[i % 2], salle, (-R - 0.5, 9.5 * i - 0.3, -R - 0.5), (R + 0.5, 9.5 * i + 9.6, R + 0.5), 0.35, 1100) for i in range(4)]
     P.append(P_("bois", "8a5233", coupole, (-R - 0.3, H_, -R - 0.3), (R + 0.3, H_ + 9.6, R + 0.3), 0.35, 1600))
     for y in (H_,):
-        P.append(P_("uni", "f9efdb", anneau((0, y, 0), R + 0.02, 0.24), (-R - 0.4, y - 0.4, -R - 0.4), (R + 0.4, y + 0.4, R + 0.4), 0.12, 2200))
+        P.append(P_("uni", "f9efdb", anneau((0, y, 0), R - 0.02, 0.29), (-R - 0.4, y - 0.4, -R - 0.4), (R + 0.4, y + 0.4, R + 0.4), 0.12, 2200))
     P.append(P_("uni", "f9efdb", anneau((0, 0.12, 0), R + 0.02, 0.2), (-R - 0.4, -0.2, -R - 0.4), (R + 0.4, 0.5, R + 0.4), 0.11, 2000))
     for i in range(16):
         P += [dalle("pierre", ("e2cda4", "d0b78c")[i % 2], 4.4, R + 0.1, 22.5 * i, 22.5 * i + 22.5)]
@@ -388,6 +390,13 @@ def clocher():
         x, z = pol(a, r)
         P += [k.place((x, y_, z), ry(t)) for k in (ca[0], cer)]
         dur.append((ca[1][0] @ ry(t).T + V(x, y_, z), ca[1][1] @ ry(t).T, ca[1][2]))
+    Pb, Sb = banc()                                          # se reposer en bas, et une fois presque en haut
+    sieges = []
+    for (a, y_) in ((25, 0.0), (728, yb4)):
+        x, z = pol(a, 9.65)
+        P += [k.place((x, y_, z), ry(a + 180)) for k in Pb]
+        dur += [(v @ ry(a + 180).T + V(x, y_, z), n @ ry(a + 180).T, t) for (v, n, t) in Sb]
+        sieges.append([round(x, 3), y_, round(z, 3), (a + 180) % 360, 0.495, 0.85])
     O = []
     ob = lambda genre, x, y_, z, **k: O.append(dict(genre=genre, pos=[round(float(x), 3), round(float(y_), 3), round(float(z), 3)], **k))
     for a in (60, 90, 120, 150):
@@ -410,7 +419,7 @@ def clocher():
     mob.append(("poids", contrepoids(20.0), (p1[0], yb3 - 0.2, p1[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.0)))
     mob.append(("poids", contrepoids(20.0), (p2[0], yb3 - 0.2, p2[1]), dict(type="va", vers=[0, 5.0, 0], duree=9.0, phase=0.5)))      # (un contrepoids : quand l'un monte, l'autre descend)
     mob.append(("balancier", balancier(8.5), (0, roue2 - 1.0, 2.0), dict(type="pendule", angle=24, duree=3.4)))
-    infos = dict(titre="Le clocher de la Lanterne", arrivee=[0.0, 0.3, R - 2.4, 180], musique="gris", chemins=dict(trou=chem[:2], pierres=chem[2:7]),
+    infos = dict(titre="Le clocher de la Lanterne", sieges=sieges, arrivee=[0.0, 0.3, R - 2.4, 180], musique="gris", chemins=dict(trou=chem[:2], pierres=chem[2:7]),
                  paliers=[yb1, roue1, yb2, yb3, yb4, roue2, yb5], lanterne=[round(lan[0], 3), yb5, round(lan[1], 3)], poids=[[round(p1[0], 3), round(p1[1], 3)], [round(p2[0], 3), round(p2[1], 3)]], objets=O, carte=[-11, -11, 11, 11])
     ecrire("clocher", P, dur, infos, mob, fin_)
 

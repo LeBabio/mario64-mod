@@ -186,7 +186,7 @@ def fenetre(l=0.95, h=1.3, cadre="f3e8d2", volet="4f8f86", fleurs=True, volets=T
     croix = unir(boite((0, h * 0.5, 0.09), (0.035, h * 0.52, 0.035), 0.02), boite((0, h * 0.5, 0.09), (l * 0.52, 0.035, 0.035), 0.02))
     fc = lambda p: np.minimum(smax(out(p), -inn(p), 0.03), np.maximum(croix(p), inn(p)))
     P = [Piece("uni", cadre, *fin(fc, (-l / 2 - 0.3, -0.2, -0.3), (l / 2 + 0.3, h + 0.25, 0.25), 0.04 * max(1, l), 900)),
-         Piece("verre", "ffd98a", *fin(arche(l + 0.04, h + 0.02, -0.2, 0.07), (-l / 2 - 0.2, -0.05, -0.25), (l / 2 + 0.2, h + 0.1, 0.13), 0.06, 120))]
+         Piece("verre", "ffd98a", *fin(arche(l + 0.04, h + 0.02, -0.2, 0.10), (-l / 2 - 0.2, -0.05, -0.25), (l / 2 + 0.2, h + 0.1, 0.13), 0.06, 120))]
     if volets:
         def un(m):
             c = V(m * (l / 2 + 0.38), h * 0.47, 0.08)

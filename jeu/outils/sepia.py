@@ -192,10 +192,11 @@ def mur_perce(l=30.0, h=6.6, ep=1.0, trou=None, c=PIERRE, creneaux=True, fond=1.
     f = unir(*fs) if len(fs) > 1 else f0
     P = []
     if trou:
-        a = arche(trou[0], trou[1], -3, 3)
+        a0 = arche(trou[0], trou[1], -3, 3)
+        a = lambda p: np.minimum(a0(p), a0(p + V(0, 0.5, 0)))      # (sous l'arche, le sol passe : pas de pierre au ras des pavés)
         g = f
         f = lambda p: smax(np.maximum(g(p), np.abs(p[:, 0]) - l / 2 - 0.1), -a(p), 0.07)
-        P.append(P_("uni", "b79a72", lambda p: np.maximum(np.maximum(np.abs(a(p) - 0.12) - 0.24, np.abs(np.abs(p[:, 2]) - ep) - 0.09), -p[:, 1]), (-trou[0] / 2 - 0.6, -0.1, -ep - 0.4), (trou[0] / 2 + 0.6, trou[1] + 0.6, ep + 0.4), 0.09, 1400))
+        P.append(P_("uni", "b79a72", lambda p: np.maximum(np.maximum(np.maximum(np.abs(a(p) - 0.12) - 0.24, np.abs(np.abs(p[:, 2]) - ep) - 0.09), -p[:, 1]), np.where(p[:, 1] < 0.6, trou[0] / 2 - 0.13 - np.abs(p[:, 0]), -9.0)), (-trou[0] / 2 - 0.6, -0.1, -ep - 0.4), (trou[0] / 2 + 0.6, trou[1] + 0.6, ep + 0.4), 0.09, 1400))
     A = solide("pierre", c, f, (-l / 2 - 0.3, -fond - 0.2, -ep - 0.4), (l / 2 + 0.3, h + 1.2, ep + 0.4), 0.17, int(1500 + l * 60), 0.27)
     return [A[0]] + P, [A[1]]
 
@@ -723,7 +724,7 @@ def sepia(sol):
         ob("perle", x, z, 0.9 if y is None else 0.0, y, **(dict(couches=c) if c else {}))
     # ---- ceux qui rôdent : chacun dans sa couche
     for (g, c, L) in (("tache", 2, ((-3.0, 44.0), (-24.0, 34.0), (0.0, -20.4), (16.0, -20.0), (2.0, -47.0))), ("gomme", 3, ((-6.0, 43.0), (-20.0, 11.0), (14.0, -12.0), (-6.0, -47.5))),
-                      ("taillecrayon", 1, ((2.0, 45.0), (-26.0, 33.0), (10.0, -8.0), (22.0, -46.0))), ("buvard", 3, ((1.6, 81.0), (-8.0, 38.6), (12.0, -3.6), (8.0, -47.0))), ("buvard", 2, ((-28.0, 30.0), (6.0, -21.0)))):
+                      ("taillecrayon", 1, ((2.0, 45.0), (-26.0, 33.0), (10.0, -8.0), (22.0, -46.0))), ("buvard", 3, ((1.6, 81.0), (-8.0, 38.6), (12.0, -3.6), (8.0, -47.0))), ("buvard", 2, ((-28.0, 30.0), (3.2, -23.6)))):
         for (x, z) in L:
             ob(g, x, z, 0.2 if g != "gomme" else 1.0, couches=[c])
     ob("tampon", 0, -85.0, 0.05)                      # le Grand Buvard, au milieu de la place haute

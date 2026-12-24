@@ -161,6 +161,7 @@ def pas_mur(r=1.3, c="e6d3ad", mousse="7fae5e"):
     """Une marche ronde plantée dans le mur : une grosse pierre plate."""
     f = lambda p: smax(tour([(-1.1, r * 0.35), (-0.7, r * 0.72), (-0.35, r), (-0.06, r), (0.0, r - 0.07)])(p), p[:, 1], 0.05)
     A = solide("pierre", c, f, (-r - 0.2, -1.3, -r - 0.2), (r + 0.2, 0.2, r + 0.2), 0.10, 620, 0.16)
+    A = P_("pierre", c, lambda p: np.maximum(f(p), p[:, 1] + 0.07), (-r - 0.2, -1.3, -r - 0.2), (r + 0.2, 0.2, r + 0.2), 0.10, 620), A[1]
     M = lambda p: smax(f(p) - 0.03, -0.20 - 0.06 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 7) - p[:, 1], 0.05) + 0.5 * np.clip(p[:, 1] + 0.05, 0, 1)
     return [A[0], P_("uni", mousse, M, (-r - 0.2, -0.45, -r - 0.2), (r + 0.2, 0.15, r + 0.2), 0.08, 420)], [A[1]]
 
@@ -390,6 +391,8 @@ def puits():
     for u in ("a1", "b", "c", "d", "f", "i", "j", "k", "h"):
         x, y, z = T_[u]
         ob("lumiere", x, z, y=y, couleur="ffc890", portee=9.0, force=3.6)
+    x, z = pol(256, 9.9)
+    pose("bourg", "banc", x, z, 76, Q3)
     W.batir()
 
     # ================================================================== les objets

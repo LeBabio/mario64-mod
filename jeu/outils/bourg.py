@@ -256,7 +256,7 @@ def galerie():
 
 
 def moulin():
-    fut = tour([(-1.5, 3.5), (0, 3.4), (0.6, 3.25), (10.2, 2.6), (10.6, 2.6)])
+    fut = tour([(-1.3, 3.48), (0, 3.4), (0.6, 3.25), (10.2, 2.6), (10.6, 2.6)])
     T = Toit("cone", 2.5, 2.5, 10.4, 4.2, 0.75, 1.3)
     ft = T.champ()
     bal = lambda p: smax(np.abs(p[:, 1] - 7.55) - 0.15, np.hypot(p[:, 0], p[:, 2]) - 4.15, 0.08)
@@ -268,7 +268,7 @@ def moulin():
     P.append(P_("bois", "6b3f22", boudin((2.5, 2.9, 0), (7.1, 2.9, 0), 0.24), (2, 2.4, -0.5), (7.6, 3.4, 0.5), 0.09, 260))
     P.append(P_("bois", "84512f", unir(boudin((7.15, -3, -1.0), (7.15, 3.1, 0), 0.20), boudin((7.15, -3, 1.0), (7.15, 3.1, 0), 0.20)), (6.7, -3, -1.4), (7.6, 3.5, 1.4), 0.09, 400))
     for (a, y) in ((180, 0.0),):
-        P += [k.place(V(*ry(a) @ V(0, 0, 3.46)), ry(a)) for k in B.porte(bois="5f8f5a")]
+        P += [k.place(V(*ry(a) @ V(0, 0, 3.46)), ry(a)) for k in B.porte(bois="5f8f5a")[:-1]]      # (sans perron : le seuil est au ras du sol)
     for (a, y) in ((120, 1.1), (240, 1.1), (0, 4.4), (180, 4.4), (270, 5.2)):
         P += [k.place(V(*ry(a) @ V(0, y, 3.25 - 0.068 * (y + 0.6))), ry(a)) for k in B.fenetre(volet="5f8f5a", teinte_fleur="f2b63c")]
     P += [k.place(V(*ry(250) @ V(0, 7.7, 2.75)), ry(250)) for k in B.porte(l=1.05, h=1.75, bois="5f8f5a")[:4]]
@@ -416,10 +416,13 @@ def ponton():
         [maille(boite((0, 0, l / 2), (1.18, 0.08, l / 2 + 0.05), 0.04), (-1.4, -0.3, -0.2), (1.4, 0.3, l + 0.3), 0.1, 200), maille(po, (-1.4, -4, 0.4), (1.4, 0.8, 7.4), 0.11, 360)]
 
 
+SIEGES = dict(banc=(0.495, 0.85), banc_papier=(0.50, 0.85), banc_musee=(0.50, 0.95), cube=(0.52, 0.0))
+
+
 def banc():
     f = unir(*[boite((0, 0.46, -0.16 + 0.17 * i), (0.85, 0.035, 0.07), 0.03) for i in range(3)], *[boite((0, 0.72 + 0.18 * i, -0.30 - 0.05 * i), (0.85, 0.07, 0.03), 0.025, rot(-14, 0, 0)) for i in range(2)])
-    g = unir(*[chemin([(x, 0, 0.18), (x, 0.42, 0.14), (x, 0.42, -0.24), (x, 1.0, -0.36)], [0.045] * 4) for x in (-0.7, 0.7)], *[boudin((x, 0, -0.26), (x, 0.42, -0.24), 0.045) for x in (-0.7, 0.7)])
-    return [P_("bois", "b9773f", f, (-1, 0.3, -0.5), (1, 1.1, 0.3), 0.04, 400), P_("uni", "4a5568", g, (-0.9, -0.1, -0.5), (0.9, 1.1, 0.3), 0.04, 360)], \
+    g = unir(*[chemin([(x, -0.40, 0.20), (x, 0.42, 0.14), (x, 0.42, -0.24), (x, 1.0, -0.36)], [0.045] * 4) for x in (-0.7, 0.7)], *[boudin((x, -0.40, -0.28), (x, 0.42, -0.24), 0.045) for x in (-0.7, 0.7)])      # (les pieds s'enfoncent : sur une pente, ils touchent tous)
+    return [P_("bois", "b9773f", f, (-1, 0.3, -0.5), (1, 1.1, 0.3), 0.04, 400), P_("uni", "4a5568", g, (-0.9, -0.5, -0.5), (0.9, 1.1, 0.3), 0.04, 420)], \
         [maille(boite((0, 0.25, -0.05), (0.88, 0.26, 0.26), 0.05), (-1, -0.1, -0.5), (1, 0.7, 0.4), 0.1, 60)]
 
 
@@ -617,8 +620,8 @@ class Niveau:
             surf.append(self.surface(tex, np.concatenate([k.v for k in L]), np.concatenate([k.n for k in L]), np.concatenate([k.uv for k in L]), col, np.concatenate([k.t + dec[i] for i, k in enumerate(L)]), petit))
         s = [(v @ R.T + V(*p))[t].reshape(-1, 3) for (v, n, t) in S]
         d = dict(nom=nom, pos=[round(float(x), 3) for x in p], surfaces=surf, **plus)
-        if nom == "banc":
-            d["siege"] = [round(float(a) % 360, 1), 0.495, 0.85]                     # on s'y assoit : l'angle, la hauteur, la demi-largeur
+        if nom in SIEGES:
+            d["siege"] = [round(float(a) % 360, 1), *SIEGES[nom]]                    # on s'y assoit : l'angle, la hauteur, la demi-largeur (0 : on s'y tourne comme on veut)
         if s:
             s = np.concatenate(s)
             d["collision"] = dict(debut=self.ajoute(s, "<f4"), sommets=len(s))
@@ -831,7 +834,7 @@ def bourg(peindre):
         h = socle(x, z, max(k["a"], k["b"]) + 0.9)
         ph[i] = (x, h, z)
         plan.append(("maison", k | {"graine": i}, x, z, a + 180, h, dict(facade=i, teinte=k["mur"])))
-        sans.append((x, z, max(k["a"], k["b"]) + 0.8))
+        sans.append((x, z, max(k["a"], k["b"]) + 1.05))
     yc, yg = socle(*CLOCHER, 6.0), socle(*GALERIE, 11.5)
     yn = socle(*PORTE_N, 6.0, 0.7)
     yt, ym = socle(*THEATRE, 6.2), socle(*MOULIN, 3.9, 0.0)
@@ -856,6 +859,7 @@ def bourg(peindre):
     yp = socle(*PUITS, 3.6)
     plan.append(("puits", {}, *PUITS, 20, yp, {}))
     sans.append((*PUITS, 2.7))
+    sans.append((MOULIN[0] + 5.36 * math.sin(math.radians(245.4)), MOULIN[1] + 5.36 * math.cos(math.radians(245.4)), 2.5))       # (le monte-sacs)
     for (a, r) in ((26, 11.0), (104, 11.0), (157, 11.0), (217, 11.0), (292, 11.0)):              # (entre les rues, jamais dans leur axe)
         x, z = pol(a, r)
         plan.append(("banc", {}, x, z, a + 180, None, {}))
@@ -950,7 +954,7 @@ def bourg(peindre):
     ob("porte", GALERIE[0], GALERIE[1] + 8.04, y=yg + 0.52, angle=0, vers="galerie", cle="galerie", taille=1.0, texte="La Galerie. C'est fermé à clé, et le gardien ne bouge plus... Il nous faut de la lumière.")
     cx, cz = [math.sin(math.radians(315)) * q for q in (3.5,)][0], math.cos(math.radians(315)) * 3.5
     ob("porte", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, vers="clocher", taille=0.95)
-    tx, tz = math.sin(math.radians(at)) * 3.3, math.cos(math.radians(at)) * 3.3
+    tx, tz = math.sin(math.radians(at)) * 3.34, math.cos(math.radians(at)) * 3.34
     ob("porte", THEATRE[0] + tx, THEATRE[1] + tz, y=yt, angle=round(at, 1), taille=0.95, vers="maison_theatre", cle="pigment:violet", texte="Le théâtre. « Relâche jusqu'au retour des ombres. » Bon.")
     ob("porte", MOULIN[0], MOULIN[1] - 3.46, y=ym, angle=180, nu=True, vers="maison_moulin", cle="pigment:bleu", texte="Une voix, tout au fond : « La roue attend l'eau, la meule attend la roue, et moi j'attends la meule. Revenez avec de l'eau ! »", gris=GRIS)
     # le chapitre 3 : la fête se prépare, les murs de papier, la montgolfière

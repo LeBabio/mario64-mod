@@ -25,6 +25,18 @@ def solide(tex, c, f, lo, hi, pas, faces, gros=None):
     return P_(tex, c, f, lo, hi, pas, faces), maille(f, lo, hi, gros or pas * 1.8, max(160, faces // 3))
 
 
+def cube(c="fbf7ee", points=None):
+    """De quoi s'asseoir chez les géants : un morceau de sucre, ou un dé (points : leur couleur)."""
+    f = boite((0, 0.26, 0), (0.27, 0.27, 0.27), 0.06)
+    P = [P_("crepi" if points is None else "uni", c, f, (-0.4, -0.1, -0.4), (0.4, 0.65, 0.4), 0.05, 420)]
+    if points:
+        q = [oeuf((x, 0.53, z), (0.045, 0.012, 0.045)) for (x, z) in ((-0.12, -0.12), (0.12, 0.12), (0, 0), (-0.12, 0.12), (0.12, -0.12))]
+        q += [oeuf((x, 0.26 + y, s * 0.27), (0.045, 0.045, 0.012)) for s, l in ((1, ((-0.1, 0.1), (0.1, -0.1))), (-1, ((-0.1, 0.1), (0.1, -0.1), (0, 0)))) for (x, y) in l]
+        q += [oeuf((s * 0.27, 0.26 + y, z), (0.012, 0.045, 0.045)) for s, l in ((1, ((0, 0),)), (-1, ((-0.11, -0.11), (-0.11, 0.11), (0.11, -0.11), (0.11, 0.11)))) for (y, z) in l]
+        P.append(P_("uni", points, unir(*q), (-0.35, -0.05, -0.35), (0.35, 0.6, 0.35), 0.022, 1000))
+    return P, [maille(f, (-0.4, -0.1, -0.4), (0.4, 0.65, 0.4), 0.09, 90)]
+
+
 def _fab(a):
     mod, f, k = a
     return getattr(importlib.import_module(mod), f)(**k)
@@ -170,9 +182,10 @@ def rocher_plat(r=1.6, h=1.0, c="d9c29a", mousse="8fc24e", graine=0):
     g = np.random.default_rng(graine)
     a, b, q = g.uniform(0, 6, 3)
     f = lambda p: smax(tour([(-h, r * 0.62), (-h * 0.5, r * 0.95), (-0.15, r), (0, r * 0.94)])(p) + 0.10 * r * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 3 + a) + 0.05 * r * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 5 + b), p[:, 1], 0.10)
-    m = lambda p: smax(f(p) - 0.05, np.abs(p[:, 1] + 0.10) - 0.13 - 0.04 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 7 + q), 0.08)
+    m = lambda p: smax(f(p) - 0.05, np.maximum(p[:, 1] - 0.03, -0.23 - 0.04 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 7 + q) - p[:, 1]), 0.08)
     e = r * 1.25
     A = solide("roche", c, f, (-e, -h - 0.2, -e), (e, 0.2, e), max(0.09, r * 0.06), 700, max(0.14, r * 0.10))
+    A = P_("roche", c, lambda p: smax(f(p), p[:, 1] + 0.07, 0.04), (-e, -h - 0.2, -e), (e, 0.2, e), max(0.09, r * 0.06), 700), A[1]      # (sous la mousse, la pierre s'arrête un peu plus bas : elles ne se touchent pas)
     return [A[0], P_("uni", mousse, m, (-e, -0.5, -e), (e, 0.25, e), max(0.07, r * 0.045), 700)], [A[1]]
 
 

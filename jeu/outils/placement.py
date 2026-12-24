@@ -142,7 +142,7 @@ def regarde(lieu):
             dit.append(("DANS", P(n, x, y, z) + "  dans " + ", ".join(sorted({d["batis"][Q[j]]["nom"] for j in k}))))
     # 3. les bancs
     for b in d["batis"]:
-        if b["nom"] != "banc" or "siege" not in b:
+        if "siege" not in b or b["siege"][2] == 0:
             continue
         x, y, z = b["pos"]
         a = math.radians(b["siege"][0])

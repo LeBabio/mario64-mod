@@ -14,7 +14,7 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 2. **La Nuit Blanche**, puis l'arrivée à **Bourg-Palette**, devenu un croquis. Ses habitants sont figés.
 3. **Le clocher** : une montée de corniche en engrenage jusqu'à la Lanterne. C'est le pigment **jaune**.
 4. **La Galerie** : le gardien réveillé ouvre la porte ; un tableau est ouvert, trois sont voilés.
-5. **La Vallée du Miroir** : trois miroirs à réveiller, puis le pigment **bleu** ; l'eau redevient de l'eau, et Ocre gagne le double saut.
+5. **La Vallée du Miroir** : trois miroirs à réveiller, puis le pigment **bleu** ; l'eau redevient de l'eau, et Fusain, au retour, apprend à Ocre le coup de pinceau.
 
 6. **Les Collines** (tableau ouvert avec 8 éclats) : le Roi des taches a avalé le **vert**. Grand chêne, labyrinthe, verger volant.
 7. **La Mine de Cristal** (14 éclats) : trois soufflets pour rallumer la forge. C'est le **rouge**.
@@ -68,10 +68,10 @@ couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes :
 | | Manette | Clavier (AZERTY) |
 |---|---|---|
 | Courir / caméra | sticks | ZQSD ou flèches / souris |
-| Sauter ; encore, en retombant : double saut (avec le bleu) ; trois de suite en courant : triple saut (offert par Fusain) | A | Espace |
+| Sauter (une plume perdue, attrapée en l'air, donne un saut de plus) | A | Espace |
 | Voir par les yeux d'Ocre | clic du stick droit | V |
-| Coup de pinceau (au sol, en courant, en l'air) | X ou B | clic gauche ou J |
-| Peindre (tenir) ; devant une maison du bourg : la repeindre | RT | clic droit ou K |
+| Coup de pinceau, au sol, en courant, en l'air (Fusain l'apprend, après le bleu) | X ou B | clic gauche ou J |
+| Peindre le sol (tenir) ; en boucle : un cercle qui se remplit | RT | clic droit ou K |
 | Changer de couleur | croix gauche/droite ou L3 | C ou Tab |
 | S'accroupir ; en l'air : attaque au sol | LB ou LT | Maj |
 | Parler, ouvrir une porte, s'asseoir sur un banc ; sans personne devant soi : demander conseil à Plume | Y | E |

@@ -57,7 +57,13 @@ LES GESTES : ils sont tous dans le carnet, avec leurs touches, a mesure que tu l
 CE QUE LES ECLATS FONT
 - Chaque eclat remet quelque chose en marche dans son lieu : un pont se leve, un courant d'air souffle, un monte-sacs repart...
 
-LE DOUBLE SAUT n'est pas la au debut : il arrive avec le bleu. Le triple saut, c'est Fusain qui le montre.
+ON NE DONNE PAS DE COUP DE PINCEAU au debut : on se defend en peignant. Avec le jaune, entoure les taches : elles ne passent pas le trait. Fusain t'apprendra le coup de pinceau apres le bleu.
+
+UN SEUL SAUT. En l'air, une plume de papier attrapee en donne un de plus, une fois.
+
+TROIS PASTILLES DE VIE au debut. Un banc les rend toutes, et c'est la que tu te reveilles si tu tombes. Un choc renverse un peu de peinture : reprends-la vite.
+
+UNE PARTIE COMMENCEE AVANT CETTE VERSION recommence du debut (l'ancien fichier est garde).
 
 LA DIFFICULTE : trois niveaux (au crayon, a la peinture, a l'encre). On choisit en commencant, et on change quand on veut : Reglages.
 

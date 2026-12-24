@@ -484,6 +484,8 @@ def grandpays(sol):
         W.socle(*CADRE, 13.5, hc, 9.0)
         W.socle(ENCRIER[0], ENCRIER[1], 9.5, 6.2, 6.0)
         W.socle(0, 88, 6.0, None, 3.0)
+        W.socle(-14, 143.5, 4.2, 4.6, 3.0)                                 # (les deux maisons du bourg qu'on aperçoit derrière le mur)
+        W.socle(12, 144.0, 4.2, 4.6, 3.0)
         W.socle(X_PONT, ZP + 11.6, 2.4, 1.7, 3.0)
         W.socle(X_PONT, ZP - 11.6, 2.4, 1.7, 3.0)
     socles()
@@ -506,7 +508,7 @@ def grandpays(sol):
                                  ("bati", "maison", 12, 144.0, -20, dict(a=2.8, b=2.5, h=3.4, ht=3.2, mur="f3c9a0", tuile="5474b8", volet="8a5233", fleur="f2b63c", graine=5)), ("bourg", "clocher", 27, 149.0, 180, {})):
         W.plan.append((mod, f, k, x, z, a, 4.6, {}))
     for (x, n, k) in ((-17.4, 2, 1), (-13.8, 4, 2), (-10.2, 5, 3)):                                    # des livres contre le mur : l'escalier du chemin de ronde
-        met("pile", x, 131.3, 4 - 3 * k, H(x, 131.3) - 0.1, 2.4, n=n, graine=k + 4)
+        met("pile", x, 131.3, 4 - 3 * k, H(x, 131.3) - 0.03, 2.4, n=n, graine=k + 4)
     # ---- le carrefour : le poteau, Sienne et sa table
     met("poteau", -4.6, 84.2, 0, None, 1.0)
     met("table_cartes", 4.6, 91.6, 205, None, 2.2)
@@ -603,6 +605,10 @@ def grandpays(sol):
     for (x, z) in ((3.6, 118), (-3.6, 106), (-7.6, 90), (6.8, 84), (-7.4, 64), (6.0, 47), (-22.4, 79.2), (-44, 72), (-91.5, 83.0), (28, 66), (56, 60), (82, 56), (1.0, -16), (-5.4, -36), (5.0, -58), (3.6, -80), (-24, -49), (-54, -43), (26, -50), (48, -62)):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.8))
+    for (x, z, a) in ((4.5, 124.1, 269), (3.0, 84.4, 282), (7.5, 36.4, 258), (-4.2, -25.4, 111), (4.2, -53.6, 265), (-16.4, 88.8, 161), (-66.1, 64.9, 20), (32.9, 64.6, 200), (63.0, 53.3, 4), (22.3, -43.1, 203),
+                      (46.5, -66.9, 37), (-21.3, -48.3, 353), (-62.0, -50.6, 350)):
+        W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
+        W.sans.append((x, z, 1.2))
     W.batir()
     W.terrain(2.0, mur=139.5, fin=(-114, -86, 80, 112, 0.7))
     W.sans.append((FORET[0], FORET[1], 26.0))

@@ -12,6 +12,20 @@ const ICI := {
 	"iles": ["Un banc dans le ciel. Il a fallu que quelqu'un le porte jusqu'ici."],
 	"sepia": ["Trois villes l'une sur l'autre, et un seul banc. Il a dû en voir.", "Quelqu'un a gravé deux initiales sur le bois. On ne les lit plus."],
 	"nuit": ["Personne ne parle fort, la nuit. Même moi."],
+	"collines": ["Ça monte, ça descend. Heureusement que quelqu'un a pensé aux bancs.", "Écoute l'herbe. Elle raconte tout au vent."],
+	"grandpays": ["Regarde comme c'est grand. Et dire qu'on vient de là-bas.", "Les crayons font de l'ombre. C'est bien pensé."],
+	"mine": ["Il fait frais. Ça sent le caillou.", "Tu entends la goutte ? Moi, je l'attends."],
+	"coulisses": ["Au premier rang ! Chut, ça va commencer.", "Tout ce qui est grand, ici, est en carton. Sauf le trac."],
+	"reve": ["S'asseoir dans un rêve... Tu crois qu'on dort deux fois ?"],
+	"livre": ["Un banc plié dans une page. Je me sens chez moi.", "Ne corne pas la page. Je dis ça, je suis moi-même un coin."],
+	"puits": ["On entend le bourg, tout là-haut. Tout petit.", "Garde tes pieds au sec. Moi, je garde tout au sec."],
+	"clocher": ["On souffle un peu. Les marches ne vont pas s'en aller."],
+	"galerie": ["Quelqu'un s'est assis ici des heures, à regarder une toile. Ça se voit au bois."],
+	"cuisine": ["Un sucre rien que pour nous. Ne le mange pas, on est assis dessus."],
+	"bibliotheque": ["Un dé ! On a fait cinq. C'est bien, cinq ?"],
+	"dernier": ["Un banc de musée, et rien aux murs. On a tout le temps de regarder rien."],
+	"dernier_nuit": ["Une fenêtre allumée, et on se sent moins loin."],
+	"dernier_crayon": ["Si on reste longtemps, elle va nous dessiner."],
 	"reflet": ["Quelqu'un est assis de l'autre côté, juste sous nous. Il te ressemble."]}
 const DEDANS := ["Il fait bon, chez les gens.", "Ne touche à rien. Enfin, touche, mais remets."]
 var monde

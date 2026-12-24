@@ -1433,6 +1433,10 @@
 "plume_perdue":[
 "J-162",
 "une plume perdue"
+],
+"rond":[
+"J-163",
+"un rond à la craie"
 ]
 },
 "sons":{
@@ -1628,6 +1632,8 @@
 "baleine":"baleine",
 "ballon":"ballon",
 "banc":"banc",
+"banc_musee":"banc musee",
+"banc_papier":"banc papier",
 "barriere":"barrière",
 "bateau":"bateau de papier",
 "belvedere":"belvédère",
@@ -1674,6 +1680,7 @@
 "crayon_long":"crayon long",
 "crete":"crête en carton",
 "cristal":"cristal",
+"cube":"cube",
 "cubes":"cubes",
 "cuisiniere":"cuisinière",
 "cypres":"cyprès",

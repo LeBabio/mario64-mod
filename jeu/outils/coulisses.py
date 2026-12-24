@@ -552,6 +552,8 @@ def coulisses():
     W.rond(30, 9, 3.4, 6, y=0.0)
     for (x, z) in ((23, 18), (24.4, 18.6), (-24, 24), (18, -18), (-16, -11), (32, -9)):
         ob("caisse", x, z)
+    for (x, z, a) in ((6.0, 37.4, 258), (5.4, 18.8, 196), (-5.4, 18.8, 164)):            # près de l'entrée ; et deux au premier rang
+        pose("banc", x, z, a, 0.0, "bourg")
     W.batir()
     W.ecrire(dict(titre="Les Coulisses", arrivee=[0, 0.4, 39.0], rayon=120, rayon_eclat=22, musique="coulisses", ambiance="coulisses", fond=-30))
 

@@ -36,7 +36,7 @@ def haut(x, z):
     r = np.hypot(x, z)
     h = 0.7 * np.sin(x / 7.0 + 0.6) * np.cos(z / 8.3)
     plat = np.clip((r - 9) / 9, 0, 1)
-    for (cx, cz, rr) in ((29, -9, 9), (-29, -13, 10), (-19, 20.5, 9), (6, -31, 9), (21, 25, 11)):
+    for (cx, cz, rr) in ((29, -9, 9), (-29, -13, 10), (-19, 20.5, 9), (6, -31, 9), (21, 25, 11), (-6.5, -26.2, 4.4)):
         plat = np.minimum(plat, np.clip((np.hypot(x - cx, z - cz) - rr) / 5, 0, 1))
     h = h * plat
     d = np.hypot(x - ETANG[0], z - ETANG[1])
@@ -261,7 +261,7 @@ def jardin(peindre):
     pose("tour", tour_du_vent(), *TOUR, 0, 0.0, 6.2)
     N.bati("helice", *helice(), (TOUR[0] - 2.3, 19.0, TOUR[1] - 0.75), 0, mobile=dict(type="tour", vit=1.5, axe="z"))
     pose("arche", arche_noyee(), *ETANG, 0, 0.0)
-    pose("ponton", ponton(), -9.0, 20.5, 0, 0.0)
+    pose("ponton", ponton(), -9.0, 20.5, 0, 0.13)
     for i, (x, z, y, r) in enumerate(ILOTS):
         pose("ilot%d" % i, ilot(r), x, z, 40 * i, y)
     # le pont des îlots : quand on a trouvé leur éclat, il se lève du vide

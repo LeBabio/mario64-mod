@@ -105,7 +105,7 @@ def wagonnet(plein="8fd6f0"):
 
 
 def rails(pts):
-    pts = [V(*p) for p in pts]
+    pts = [V(*p) + V(0, 0.07, 0) for p in pts]
     L = [p + V(0.55, 0.12, 0) for p in pts], [p + V(-0.55, 0.12, 0) for p in pts]
     P = []
     for a, b, c, d in zip(L[0][:-1], L[0][1:], L[1][:-1], L[1][1:]):
@@ -164,8 +164,9 @@ def mine():
     for (x, z) in ((-23.5, 7), (-31.5, 8), (23.5, 6), (32, 6)):
         pose("mine", "etai", x, z, 90, H(x, z) - 0.1)
     # les rails : de l'entrée jusqu'au gouffre, puis de l'autre côté jusqu'à la forge (le pont est tombé)
-    pose("mine", "rails", 0, 0, 0, 0.0, pts=tuple((x, round(H(x, z), 2), z) for (x, z) in ((4, 56), (2.5, 48), (0.8, 40), (0, 32), (0, 24), (0, 16.6))))
-    pose("mine", "rails", 0, 0, 0, 0.0, pts=tuple((x, round(H(x, z), 2), z) for (x, z) in ((0, -7.2), (0, -14), (0, -19), (0, -24), (0, -30), (0, -38), (-3, -44))))
+    serre = lambda L: [tuple(np.array(a) + (np.array(b) - np.array(a)) * i / 3) for a, b in zip(L[:-1], L[1:]) for i in range(3)] + [L[-1]]      # (des points plus serrés : les rails suivent les bosses du sol)
+    for voie in (((4, 56), (2.5, 48), (0.8, 40), (0, 32), (0, 24), (0, 16.6)), ((0, -7.2), (0, -14), (0, -19), (0, -24), (0, -30), (0, -38), (-3, -44))):
+        pose("mine", "rails", 0, 0, 0, 0.0, pts=tuple((round(float(x), 2), round(H(x, z), 2), round(float(z), 2)) for (x, z) in serre(voie)))
     pose("mine", "wagonnet", 3.6, 53.5, 12, None)
     pose("mine", "wagonnet", 0, -32, 0, None, plein="f2c060")
     # les cristaux
@@ -280,6 +281,8 @@ def mine():
         ob("caisse", x, z)
     for (x, z, t) in ((-14.5, 53, 1.3), (14, 41, 1.1), (21, 8.5, 1.2), (-18, 0.5, 1.0), (17.5, -47, 1.4), (-32, 15.5, 1.2), (35.6, 11, 1.0)):
         ob("decor", x, z, -0.05, nom="rocher", taille=t, solide=0.6, nue=1)
+    for (x, z, a) in ((7.4, 57.6, 262), (8.6, -34.0, 235)):
+        W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
     W.batir()
     W.ecrire(dict(titre="La Mine de Cristal", arrivee=[0, H(0, 61) + 0.4, 60.0], rayon=150, rayon_eclat=24, musique="mine", ambiance="mine", fond=-13, ambiance_eau=True, arrivees=dict(grandpays=[0, H(0, 60) + 0.4, 60.5, 180]), eaux=[[-60, -6, -32, 22, -0.55]]))
 

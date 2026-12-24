@@ -91,7 +91,7 @@ def observatoire():
     for i in range(8):
         if i:
             P += [k.place(V(*ry(45 * i) @ V(0, 1.4, 7.18)), ry(45 * i)) for k in B.fenetre(l=1.2, h=2.3, volets=False, fleurs=i % 2 == 0)]
-    P += [k.place((0, 0, 7.2)) for k in B.porte(l=1.5, h=2.6, bois="4a6f9c")]
+    P += [k.place((0, 0, 7.2)) for k in B.porte(l=1.5, h=2.6, bois="4a6f9c")[:-1]]
     # l'escalier de caisses de pierre, sur le côté
     S = []
     for (a, y, r) in ((62, 1.6, 1.25), (86, 3.4, 1.15)):
@@ -272,7 +272,7 @@ def vallee(sol):
     for (x, z) in ((9, 60), (-15, 64), (26, 44), (-46, 22), (-15, -48)):
         ob("tache", x, z, 0.2)
     ob("punaise", 14, -52, 0.2)
-    for (x, z) in ((0, 58), (8.5, -50.0)):
+    for (x, z) in ((0, 58), (9.0, -45.6)):
         ob("gomme", x, z, 1.0)
     W.file([(0, 76), (2, 66), (-3, 54), (0, 43)], 8)
     W.file([(-10, 56), (-20, 55)], 3)

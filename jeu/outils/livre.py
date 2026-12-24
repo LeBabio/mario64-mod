@@ -51,6 +51,29 @@ CASES = [("jaune", "soleil", -9.0, 4.4), ("bleu", "poisson", -8.0, 10.4), ("vert
 H_CASE = (2.1, 4.2, 6.3, 8.4, 10.5)
 
 
+def banc_papier(c="f7ecd6", c2="e2564a"):
+    """Une bande de papier pliée quatre fois : un pied, le siège, le dossier."""
+    f = chemin_plat([(0.24, 0.0), (0.20, 0.47), (-0.24, 0.47), (-0.40, 1.02)], 0.026)
+    p = chemin_plat([(-0.24, 0.47), (-0.16, 0.0)], 0.026)
+    lar = lambda g, l: (lambda q: np.maximum(g(q), np.abs(q[:, 0]) - l))
+    r = lar(chemin_plat([(0.222, 0.502), (-0.236, 0.502), (-0.372, 1.02)], 0.010), 0.30)                       # (un ruban, peint dessus)
+    return [P_("uni", c, unir(lar(f, 0.92), lar(p, 0.92)), (-1.1, -0.1, -0.6), (1.1, 1.2, 0.45), 0.035, 700), P_("uni", c2, r, (-0.5, 0.4, -0.6), (0.5, 1.2, 0.4), 0.03, 400)], \
+        [maille(boite((0, 0.24, -0.02), (0.92, 0.25, 0.25), 0.03), (-1.1, -0.1, -0.5), (1.1, 0.7, 0.4), 0.1, 90)]
+
+
+def chemin_plat(pts, e):
+    """Une bande vue de profil : une ligne brisée (z, y), épaisse de 2 e, sans fin sur les côtés."""
+    def f(p):
+        d = np.full(len(p), 9.0)
+        q = p[:, [2, 1]]
+        for a, b in zip(pts[:-1], pts[1:]):
+            a, b = np.array(a), np.array(b)
+            t = np.clip(((q - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)
+            d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * (b - a), axis=1))
+        return d - e
+    return f
+
+
 def dechire(u, w):
     """Le bord arraché de la sixième page (négatif : il reste du papier)."""
     return w - 27.5 - 0.22 * u - 1.1 * np.sin(u * 0.9 + 0.6) - 0.5 * np.sin(u * 2.3) - 0.22 * np.sin(u * 6.1 + w)
@@ -818,6 +841,7 @@ def livre():
         W.plan.append(("livre", f, kw, x, z, a, y, {}))
     W.ob("encre", 32, -70, y=ENCRE_Y, l=640.0)
     W.ob("huitplis", 4.4, -28.6, y=0.0, angle=30, si="page_livre_1")
+    W.plan.append(("livre", "banc_papier", {}, -4.6, 5.6, 140, 0.0, {}))
     W.batir()
     v = lambda k, a, b: [pt(k, *a), pt(k, *b)]
     W.ecrire(dict(titre="Le Livre", arrivee=[0.0, 0.3, 3.0], rayon=330, rayon_eclat=26, musique="livre", ambiance="livre", fond=ENCRE_Y - 1.2, carte=[-50, -170, 122, 16], plouf=True,

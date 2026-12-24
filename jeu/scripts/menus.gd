@@ -365,6 +365,9 @@ func _ecran() -> void:
 	bouton("Commandes", func(): ouvre(_commandes), "", 400, 26)
 	bouton("Atelier (développeur)", func(): ouvre(_atelier), "", 400, 26)
 	bouton("Quitter", func(): Jeu.sauver(); Jeu.ecrit_tout(); get_tree().quit(), "", 400, 26)
+	if Jeu.rangees:                                        # une seule fois : une partie d'avant la refonte ne peut plus continuer
+		Jeu.rangees = false
+		texte("Les règles ont beaucoup changé : ton ancienne partie\nest rangée à côté, et l'aventure recommence.", 21, Color("ffd9a0"), v)
 	_boutons[0].grab_focus()
 
 func _process(dt: float) -> void:                      # derrière le titre, la caméra tourne doucement autour du lieu

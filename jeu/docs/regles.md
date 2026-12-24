@@ -11,8 +11,9 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 ## La vie, les gouttes, les perles
 | | |
 |---|---|
-| **La vie** | cinq pastilles d'ocre, **plus une par couleur connue** (la boutique, des voisins et le grand portrait en donnent d'autres). À l'encre : moitié moins (voir « Trois difficultés »). Un choc en retire une, une chute dans le vide aussi. À zéro, Ocre pâlit et se réveille au début du lieu, sans perdre un éclat. |
-| **La réserve** | les soins en trop font trois petites pastilles. Elles soignent toutes seules, un peu après un choc. |
+| **La vie** | **trois pastilles d'ocre** au début (cinq au crayon, deux à l'encre), **et une de plus après chacun des trois grands moments** : le bleu, la Fête sauvée, la fin du Rêve. Un choc en retire une, une chute dans le vide aussi. Les gouttes mélangées en rendent une, **un banc les rend toutes** ; à zéro, Ocre pâlit et se réveille sur le dernier banc où il s'est assis (sinon, au début du lieu), sans perdre un éclat. Il n'y a pas de réserve. |
+| **Les bocaux** | un par primaire. Ils sont **petits au début : vingt mètres de trait** chacun. Huit agrandissements (deux chez Mimosa, les autres offerts), cinq mètres à chaque fois. Pleins, ils sont pleins. |
+| **Un choc** | renverse **un tiers du bocal le plus plein** : la couleur exacte, la quantité exacte, en gouttes par terre, quelques secondes pour les reprendre. |
 | **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. Grise : un peu de soin. Primaire : elle remplit son pot. Mélangée : elle soigne ; avec le couteau, elle remplit aussi ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
 | **Les perles** | l'argent. Il y en a 217 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
 
@@ -20,14 +21,14 @@ Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu)
 
 En plus de ces 217, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, 15 dans les grosses huîtres (3 chacune, au grand souffle), 2 par lieu dont tous les coins oubliés sont coloriés (30), et 3 par lieu entièrement recolorié. Les histoires et le portrait en donnent encore. Elles vont droit dans la bourse.
 
-On peut en dépenser environ 260 : 103 chez Mimosa, 154 dans les six chantiers.
+On peut en dépenser environ 225 : 71 chez Mimosa, 154 dans les six chantiers.
 
 ## Peindre
 **On ne peint qu'avec une couleur connue.** Avant le jaune, le pinceau ne peint pas.
 
 | Couleur | Comment on l'apprend | Ce qu'elle fait |
 |---|---|---|
-| **Jaune** | primaire : la Lanterne du clocher | lumière : les taches sont éblouies et ne font plus mal |
+| **Jaune** | primaire : la Lanterne du clocher | lumière : un trait que les taches violettes ne passent pas, un cercle qui se remplit, une lueur dans le noir (voir `docs/couleurs_combat.md`) |
 | **Bleu** | primaire : la Vallée du Miroir | glisse : on court presque moitié plus vite |
 | **Rouge** | primaire : la Mine | chaleur : brûle le papier, allume les braséros ; dans l'air chaud, Plume porte Ocre |
 | **Vert** | jaune + bleu : dans les Collines, deux sources qui coulent dans le même bassin | pousse : un tapis de feuilles qui fait rebondir ; un lierre sur une treille ; les bourgeons s'ouvrent |
@@ -53,8 +54,8 @@ La sixième couleur arrive au chapitre 4 sur 6. Pour qu'il reste toujours quelqu
 
 ## Le grand portrait
 Devant la Galerie, un tableau de tout le bourg, que Garance a laissé au crayon (`scripts/grand_portrait.gd`). Il se repeint au fil des éclats, et à chaque fois Safran raconte comment elle a peint celui-ci, celle-là.
-**5** Mimosa et le rhume (3 perles) · **12** Les deux bleus (un point de vie) · **22** Un seul pot de rouge (des pots plus grands) · **34** Les mains d'Olive (6 perles) · **46** Miel ne tient pas en place (5 perles) ·
-**60** L'œil de Lilas (des pots plus grands) · **75** L'homme au plumeau (10 perles) · **90** Ce qui n'était pas fini (un point de vie) · **110** La place du milieu.
+**5** Mimosa et le rhume (3 perles) · **12** Les deux bleus (4 perles) · **22** Un seul pot de rouge (l'huile lente) · **34** Les mains d'Olive (6 perles) · **46** Miel ne tient pas en place (5 perles) ·
+**60** L'œil de Lilas (l'huile lente) · **75** L'homme au plumeau (10 perles) · **90** Ce qui n'était pas fini (8 perles) · **110** La place du milieu.
 C'est ce qui donne un sens aux éclats une fois le dernier tableau de la Galerie ouvert (24).
 
 ## Les chantiers du bourg
@@ -74,11 +75,11 @@ On la choisit en commençant, et on en change quand on veut (Réglages). Elle es
 
 | | La vie | Les ennemis | Le temps des épreuves |
 |---|---|---|---|
-| **Au crayon** | tomber ne fait pas mal, Ocre se soigne tout seul | 18 % plus lents | moitié plus long |
-| **À la peinture** | la règle normale | | |
-| **À l'encre** | moitié moins (3 au début, 10 à la fin) | 16 % plus vifs | 15 % plus court |
+| **Au crayon** | cinq pastilles au début, huit à la fin ; tomber ne fait pas mal, Ocre se soigne tout seul | 18 % plus lents | moitié plus long |
+| **À la peinture** | trois pastilles au début, six à la fin | | |
+| **À l'encre** | deux pastilles au début, cinq à la fin ; à partir des Coulisses, les gros chocs comptent double | 16 % plus vifs | 15 % plus court |
 
-À partir des Coulisses, les gros chocs comptent double. La brioche de Mimosa relève Ocre une fois.
+La brioche de Mimosa relève Ocre une fois.
 
 ## Le couteau à palette, dans les anciens lieux
 Des **grosses gouttes sèches** (16) tiennent deux couleurs mal mélangées, avec quelque chose pris dedans. Sans le couteau, « toc ». Avec, elles se fendent en deux : la moitié rouge brûle, la bleue
@@ -107,9 +108,9 @@ Chacun a son modèle, son trait au sol et parfois une zone plus large (`scripts/
 Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et on plonge.
 
 ## Les gestes, les outils
-- **Au début**, Ocre a un seul saut, le grand saut accroupi, le saut mural et l'attaque au sol. Le clic gauche donne toujours un coup de pinceau : au sol, en courant, en l'air.
-- Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), le **double saut** et la nage (bleu), rebondir et grimper (vert), planer (rouge), l'étincelle (orange), les ombres (violet).
-- Le **triple saut** est offert par Fusain, après la course sur les toits.
+- **Ocre n'a qu'un saut**, du début à la fin, plus le grand saut accroupi, le saut mural et l'attaque au sol. En l'air, une **plume perdue** (une plume de papier qui flotte, et qui repousse) donne un saut de plus, une seule fois : on n'en trouve que là où il en faut une.
+- **Le coup de pinceau** n'est pas là au début : avant lui, on se défend en peignant. Fusain l'apprend à Ocre après le bleu. Il étourdit les ennemis et peint les objets : les maisons du bourg, les lampes hautes.
+- Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), la nage (bleu), rebondir et grimper (vert), planer (rouge), l'étincelle (orange), les ombres (violet).
 - Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché), le **couteau à palette** (la petite, à la fin du Rêve), le **grand souffle** (Outremer, au Puits), le **compas** (Carmin et Vermeil, après leur fête), les **grandes ailes** (Rémige, dans la Nuit étoilée). À venir : l'éponge, le pochoir.
 - **Le compas** : en l'air, *coup* près d'un anneau de cuivre qui brille. Le stick donne de l'élan, *saut* pour s'élancer, *s'accroupir* pour se laisser tomber, *coup* encore pour passer droit à l'anneau suivant.
 

@@ -14,6 +14,7 @@ import zlib
 
 import numpy as np
 
+import pays
 import perles
 
 import bati as B
@@ -336,6 +337,7 @@ def bibliotheque():
                             ("pupitre", gros(M.table(1.0, 0.72, "8a4f2f"), 4.4), 66, 9.4, 0), ("tabouret", vrai(gros(M.tabouret("c4553d"), 6.0)), 36, 10.0, 0)):
         x, z = pol(a, r)
         N.bati(n, *m, (x, 0, z), t)
+    N.bati("cube", *pays.cube("f7ecd6", "c4553d"), (-3.6, 0, 7.6), 32)                     # un dé perdu sous les tables : on s'y assoit
     x, z = pol(66, 9.4)
     h = 0.72 * 4.4
     N.bati("registre", *vrai(([P_("uni", "8a5233", boite((0, 0.09, 0), (2.2, 0.09, 1.5), 0.06), (-2.5, -0.1, -1.8), (2.5, 0.4, 1.8), 0.11, 260),

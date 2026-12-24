@@ -24,7 +24,7 @@ func _ready() -> void:
 		await c.fait(Array(args.slice(args.find("--catalogue") + 1)))
 		get_tree().quit()
 		return
-	for x in ["--collisions", "--chutes", "--sauts", "--places", "--fantomes", "--camera"]:
+	for x in ["--collisions", "--chutes", "--sauts", "--places", "--fantomes", "--camera", "--pose"]:
 		if args.has(x):
 			var n: String = args[args.find(x) + 1]
 			await lieu(n, "tout" if n != "livre" else "livre7"); sans_ennemis()      # (le livre : toutes les pages dépliées)
@@ -32,10 +32,11 @@ func _ready() -> void:
 			if n == "collines": Jeu.faire("colline")                                  # (la colline de Pistache a poussé)
 			if n == "bourg": for f in Chantiers.TOUS: Jeu.faire("chantier_" + f["k"])      # (les six chantiers sont construits)
 			if n in ["livre", "collines", "bourg"]: monde.charger(n); await images(10); sans_ennemis()
-			var audit = load("res://scripts/%s.gd" % ("places" if x == "--places" else "audit")).new()
+			var audit = load("res://scripts/%s.gd" % {"--places": "places", "--pose": "pose"}.get(x, "audit")).new()
 			add_child(audit)
 			if monde.reflet and OS.get_environment("COTE") == "1": monde.reflet.met(1); await images(3)
 			if x == "--chutes": await audit.chutes(monde, n, self)
+			elif x == "--pose": await images(20); audit.sort(monde, n, args[args.find(x) + 2])
 			elif x == "--fantomes": await images(20); audit.fantomes(monde, n)
 			elif x == "--camera": await audit.inspecte(monde, n, self)
 			elif x == "--sauts": await audit.sauts(monde, n, self, Array(args.slice(args.find(x) + 2)))
@@ -979,7 +980,7 @@ func _mesure_pic(nom: String, f: Callable, duree := 90) -> void:
 			if ms > base * 1.6 + 4.0: pics.append("%d:%.0f" % [i, ms])
 		print("PIC %-26s %s  normal %.0f ms, longues : %s" % [nom, ["1re", "2e "][tour], base, " ".join(pics)])
 func g_sieges() -> void:                                # s'asseoir partout où l'on peut, puis se relever
-	for n in ["jardin", "bourg", "vallee", "fete", "iles", "nuit", "reflet", "sepia/tout", "maison_ocre", "maison_boulangerie", "maison_enfants", "maison_pecheur", "maison_tailleur", "maison_envers", "maison_observatoire", "maison_cave", "maison_biblio"]:
+	for n in ["jardin", "bourg", "vallee", "fete", "iles", "nuit", "reflet", "sepia/tout", "collines", "grandpays", "mine", "coulisses", "reve", "livre", "puits", "dernier", "dernier_nuit", "dernier_crayon", "bibliotheque", "cuisine", "clocher", "galerie", "maison_ocre", "maison_boulangerie", "maison_enfants", "maison_pecheur", "maison_tailleur", "maison_envers", "maison_observatoire", "maison_cave", "maison_biblio"]:
 		await lieu(n.get_slice("/", 0), "tout/tampon_vu,tampon"); sans_ennemis()
 		var l := get_tree().get_nodes_in_group("sieges").filter(func(x): return x.is_visible_in_tree())
 		var rates := []; h.vie = 1
@@ -992,7 +993,7 @@ func g_sieges() -> void:                                # s'asseoir partout où 
 			await images(20)
 			va(PAS if s.demi <= 0.0 else Vector3(sin(s.global_rotation.y), 0, cos(s.global_rotation.y)) * 0.8); await images(14); va(Vector3.ZERO); await images(40)
 			if not assis or h.etat != Heros.E.SOL or absf(h.global_position.y - de.y) > 0.8: rates.append([s.global_position.snapped(Vector3.ONE * 0.1), assis, h.etat, h.global_position.snapped(Vector3.ONE * 0.1)])
-		if not l.is_empty(): verifie("%s : %d sièges, on s'y assoit et on s'en relève" % [n, l.size()], rates.is_empty(), rates)
+		verifie("%s : %d sièges, on s'y assoit et on s'en relève" % [n, l.size()], rates.is_empty() and (not l.is_empty() or n == "maison_envers"), rates)
 	await lieu("jardin", "tout"); sans_ennemis()
 	var b: Node3D = get_tree().get_nodes_in_group("sieges")[0]
 	await pose(b.to_global(Vector3(0, 0.3, 0.95)), 0.0); h.vie = 1
@@ -1156,7 +1157,10 @@ func g_parties() -> void:
 	f.store_string(JSON.stringify({"partie": {"etapes": {"accueil": 1, "nuit": 1, "plume": 1, "bourg": 1}, "pigments": ["jaune"], "eclats": {"bourg": [1, 2]}, "lieu": "bourg"}, "reglages": {"musique": 0.3}}))
 	f.close()
 	Jeu.charger()
-	verifie("l'ancienne sauvegarde devient la partie 1", Jeu.partie_n == 1 and Jeu.total_eclats() == 2 and Jeu.pigment("jaune") and is_equal_approx(Jeu.reglages["musique"], 0.3))
+	verifie("une partie d'avant la refonte recommence ; elle est rangée à côté", Jeu.partie_n == 1 and Jeu.total_eclats() == 0 and Jeu.rangees and FileAccess.file_exists("user://partie_1_avant.json") and is_equal_approx(Jeu.reglages["musique"], 0.3))
+	for e in ["accueil", "nuit", "plume", "bourg"]: Jeu.partie["etapes"][e] = 1
+	Jeu.partie["pigments"] = ["jaune"]; Jeu.partie["eclats"] = {"bourg": [1, 2]}; Jeu.partie["lieu"] = "bourg"; Jeu.sauver(); Jeu.ouvrir(1)
+	verifie("la partie 1 se relit", Jeu.total_eclats() == 2 and Jeu.pigment("jaune"))
 	monde.charger("bourg"); await images(5)
 	h.couleur = "jaune"; monde.trace.peindre(Vector3(0, 0, 9), "jaune", 1.0) if monde.trace.has_method("peindre") else null
 	monde.trace._a_ecrire = true; monde.trace.ecrire()
@@ -1176,11 +1180,11 @@ func g_parties() -> void:
 
 # les maisons : on entre par la porte, on ressort devant ; un croquis perdu dans chacune
 func g_maisons() -> void:
-	await lieu("bourg", "jaune"); sans_ennemis(); await images(10)
+	await lieu("bourg", "jaune/don_coup"); sans_ennemis(); await images(10)
 	var portes: Array = monde.infos["objets"].filter(func(o): return o["genre"] == "porte" and o.has("nu"))
 	verifie("seize portes de maison, et celle du moulin", portes.size() == 17, portes.size())
 	for n in ["boulangerie", "enfants", "pecheur", "tailleur", "biblio", "envers"]:
-		if monde.nom != "bourg": await lieu("bourg", "jaune"); sans_ennemis()
+		if monde.nom != "bourg": await lieu("bourg", "jaune/don_coup"); sans_ennemis()
 		var o: Dictionary = portes.filter(func(x): return x.get("vers", "") == "maison_" + n)[0]
 		var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 		var f := Vector3(sin(deg_to_rad(o["angle"])), 0, cos(deg_to_rad(o["angle"])))
@@ -1949,7 +1953,8 @@ func g_stylo() -> void:
 	verifie("en courant, le pont s'allonge à la même hauteur", h.etat == Heros.E.SOL and absf(h.global_position.y - y) < 0.12 and h.global_position.distance_to(Vector3(0, y, 14)) > 9.0, h.global_position.snapped(Vector3.ONE * 0.01))
 	var nb := get_tree().get_nodes_in_group("reliefs").size()
 	verifie("une planche tous les mètres, pas plus", nb >= 9 and nb <= 22, "%d planches" % nb)
-	verifie("ça coûte de la peinture", float(Jeu.partie["pots"]["bleu"]) < plein - nb * 2.0, "%.0f sur %.0f" % [plein - float(Jeu.partie["pots"]["bleu"]), plein])
+	verifie("ça coûte de la peinture", float(Jeu.partie["pots"]["bleu"]) < plein - nb * 0.8, "%.0f sur %.0f" % [plein - float(Jeu.partie["pots"]["bleu"]), plein])
+	h.remplir_pots()
 	var bas := h.global_position.y                        # sauter en dessinant : un escalier
 	for k in 4:
 		va(PAS)
@@ -2375,9 +2380,9 @@ func g_fete() -> void:
 		va(d * 0.5 if d.length() > 0.5 else Vector3.ZERO); await images(1)
 		if n.position.y > 10.98: break
 	verifie("tout en haut de la roue", h.global_position.y > 23.0, h.global_position)
-	await tape("saut", 30); await au_sol(); await tape("saut", 40); await images(20)
+	await tape("saut", 24); verifie("la plume perdue, au-dessus de la nacelle", h.plume_perdue, h.global_position); await tape("saut", 40)
 	await au_sol(); await images(200)
-	verifie("éclat de la grande roue (double saut)", Jeu.a("eclats", "fete", 0), [h.global_position, h.haut_max, e])
+	verifie("éclat de la grande roue (la plume perdue)", Jeu.a("eclats", "fete", 0), [h.global_position, h.haut_max, e])
 
 func g_fete2() -> void:                         # le train, le défi, le manège
 	await lieu("fete", "rouge"); sans_ennemis(); Jeu.partie["etapes"]["fete"] = 1; await images(5)
@@ -5352,6 +5357,12 @@ func g_cercle() -> void:
 	verifie("le trait de jaune éclaire", monde.trace._lueurs.size() >= 3 and monde.trace._lueurs[0][0].light_energy > 0.6, monde.trace._lueurs.size())
 	monde.trace.horloge += Trace.duree(); await images(60)
 	verifie("sec, il s'éteint", monde.trace._lueurs.all(func(l): return l[0].light_energy < 0.01))
+	# le rond à la craie : la perle ne se montre qu'à la lumière
+	verifie("le rond à la craie cache quelque chose", get_tree().get_nodes_in_group("perles_ici").is_empty() and monde.perles_de(monde.infos, "maison_cave") == [0, 1])
+	await _anneau(Vector3(-2.6, 0, 2.2), 1.5, "jaune"); await images(90)
+	verifie("un cercle de jaune, et la perle apparaît", get_tree().get_nodes_in_group("perles").size() == 1 and Jeu.fait("rond_maison_cave_0"))
+	await pose(Vector3(-2.6, 0.1, 2.2)); await images(20)
+	verifie("la perle du rond", monde.perles_de(monde.infos, "maison_cave") == [1, 1], monde.perles_de(monde.infos, "maison_cave"))
 	await lieu("jardin", "jaune"); sans_ennemis(); await images(10)
 	# un coup, un saut sur la tête : elle voit des étoiles, c'est tout
 	x = _tache(c + Vector3(0, 0, 14)); await images(20); x.frappe("coup", h); await images(5)
@@ -6142,7 +6153,7 @@ func g_dernier_crayon() -> void:                           # l'essai au crayon :
 	for i in 600:
 		if m.position.y > k[3].y + 0.6: break
 		await images(1)
-	verifie("le dernier crayon", await saute_vers(k[4]), h.global_position); await tape("saut", 14); await images(60); await scene_finie()
+	verifie("le dernier crayon", await saute_vers(k[4]), h.global_position); await cours(k[4], 40, 0.4); va(Vector3.ZERO); await tape("saut", 14); await images(60); await scene_finie()
 	verifie("l'éclat au bout des crayons", Jeu.a("eclats", "dernier_crayon", 1), h.global_position)
 
 func g_dernier_crayon2() -> void:                          # la montgolfière, les ombres, la tour, la lune, le bourg

@@ -82,6 +82,7 @@ SORTES = dict(
     cachette=("la cachette de Fusain", "Des mains de charbon par terre mènent jusqu'à lui : le sixième joueur de cache-cache."),
     indigo_lac=("Indigo et son bateau", "Au bord du lac de la Vallée, une fois qu'il a le fil d'ombre de Lilas. Trois tours de l'île derrière Outremer."),
     cadenas=("le cadenas de Fusain", "Un gros cadenas au charbon, en travers de la porte du nord. Un coup de pinceau, et il tombe en poussière."),
+    rond=("un rond à la craie", "Un rond dessiné par terre, avec un petit soleil dedans. Un cercle de jaune autour, et ce qu'il cache apparaît."),
     plume_perdue=("une plume perdue", "Une plume de papier qui flotte. Attrapée en l'air, elle donne un saut de plus, une seule fois. Elle repousse."),
     colline=("la colline de Pistache", "Un grand rond au crayon sous le verger volant. Quatre repères à peindre en vert avant que le premier s'efface, et elle pousse."),
     ciel_fete=("le ciel de la Fête", "Des fusées ou des lanternes, selon ce qu'on a choisi avec Carmin et Vermeil."),

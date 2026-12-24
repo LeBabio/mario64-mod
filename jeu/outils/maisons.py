@@ -152,7 +152,7 @@ def lits_superposes(c1="5f86c8", c2="e98a7c"):
 
 def cheminee_(c="e6d6bd", feu=True):
     """L'âtre, avec son manteau rond et son conduit."""
-    f = lambda p: smax(fondre(0.2, boite((0, 0.85, 0.25), (1.15, 0.95, 0.45), 0.22), oeuf((0, 1.9, 0.12), (0.85, 0.9, 0.5)), boite((0, 3.4, 0.05), (0.5, 1.6, 0.32), 0.16))(p), -arche(1.2, 1.25, -0.2, 2.0)(p), 0.09)
+    f = lambda p: smax(fondre(0.2, boite((0, 0.85, 0.25), (1.15, 0.95, 0.45), 0.22), oeuf((0, 1.9, 0.12), (0.85, 0.9, 0.5)), boite((0, 3.4, 0.05), (0.5, 1.6, 0.32), 0.16))(p), -arche(1.2, 1.25, -0.2, 2.0)(p - V(0, 0.06, 0)), 0.09)
     P, S = solide("crepi", c, f, (-1.5, -0.3, -0.4), (1.5, H + 0.2, 1.0), 0.09, 1900, 0.18)
     P.append(P_("bois", SOMBRE, boite((0, 1.66, 0.42), (1.30, 0.08, 0.42), 0.06), (-1.5, 1.5, -0.1), (1.5, 1.8, 1.0), 0.06, 260))
     P.append(P_("bois", "6b4027", unir(boudin((-0.35, 0.12, 0.3), (0.35, 0.14, 0.45), 0.10), boudin((-0.3, 0.14, 0.5), (0.32, 0.12, 0.25), 0.09)), (-0.6, -0.05, 0), (0.6, 0.35, 0.8), 0.05, 220))
@@ -399,7 +399,7 @@ class Salle:
         c, s = math.cos(math.radians(b)), math.sin(math.radians(b))
         X = np.concatenate([k.v[:, 0] for k in P])
         recul = max(0.0, *[(self._contre(u + x * c, a)[0] - (z - x * s)) for x in (X.min(), X.max()) if abs(u + x * c) < (self.rond or min(A, Z)) - 0.6] or [0.0])
-        a, d = a + b, ry(a) @ (V(u, y, z) + ry(b) @ V(0, 0, min(0.16, recul)))
+        a, d = a + b, ry(a) @ (V(u, y, z) + ry(b) @ V(0, 0, 0.025 + min(0.16, recul)))
         dehors = ry(a) @ V(0, 0, -1)
         for k in P:
             q = k.place(tuple(d), ry(a))
@@ -509,8 +509,13 @@ def cave():
     s.ob("cache", 0.0, -3.5, vers="cuisine", titre="La Cuisine géante", angle=0)
     s.ob("caisse", 2.6, -4.2)
     s.ob("curieux", -5.2, 1.4, 0.6, texte=["Des confitures. « Fraise », « Orange », « Mûre »... et un pot sans étiquette, tout au fond.", "« Ne pas ouvrir, G. » Ça sent la térébenthine. Ce n'est pas de la confiture."])
-    for (x, z, y) in ((3.4, 3.6, 1.9), (5.2, -2.6, 3.0), (-2.6, 2.2, 0.7), (2.4, 0.0, 0.7)):
+    for (x, z, y) in ((3.4, 3.6, 1.9), (5.2, -2.6, 3.0), (2.4, 0.0, 0.7)):
         s.ob("goutte", x, z, y)
+    s.pose(tabouret("8a5233"), 0.9, -1.0)                       # devant la toile blanche : quelqu'un s'est assis là pour la regarder
+    # un rond à la craie, dans le noir : un cercle de jaune autour, et ce qu'il cache apparaît
+    s.ob("rond", -2.6, 2.2, 0.0, id=0)
+    s.ob("perle", -2.6, 2.2, 0.7, couleur="jaune", id=0, si="rond_maison_cave_0")
+    s.ob("curieux", -2.6, 2.2, 0.6, sauf="rond_maison_cave_0", portee=1.5, texte=["Par terre, un rond à la craie, avec un petit soleil dedans.", "La craie est tout usée, sur le bord. Comme si quelqu'un avait souvent tourné autour."])
     s.fini("La cave de Mimosa", arrivees={"cuisine": [0.0, 0.2, -1.0, 0]})
 
 
@@ -753,7 +758,7 @@ def observatoire():
     s.P.append(dedans("verre", "cfeeff", dome(0.992, -0.022, 0.022, 0.10, 0.86), 4, 16))                         # la fente : le vrai ciel
     for q in (-1, 1):
         s.P.append(dedans("uni", CREME, dome(0.988, q * 0.024 - 0.0035, q * 0.024 + 0.0035, 0.09, 0.87), 2, 16))
-    for (a, v, l) in ((0.13, 0.30, 0.055), (0.86, 0.42, 0.05), (0.30, 0.22, 0.05), (0.70, 0.24, 0.06), (0.52, 0.45, 0.06)):     # des nuages peints
+    for (a, v, l) in ((0.13, 0.255, 0.055), (0.86, 0.42, 0.05), (0.30, 0.22, 0.05), (0.70, 0.24, 0.06), (0.52, 0.45, 0.06)):     # des nuages peints
         for (c_, k_, dy) in (("b9d9f2", 0.988, -0.10), ("fbfdff", 0.984, 0.0)):                                  # (l'ombre dessous, puis le nuage)
             for (x, y, r) in ((-1.05, 0.0, 0.42), (-0.52, 0.24, 0.58), (0.10, 0.36, 0.72), (0.70, 0.16, 0.54), (1.15, -0.02, 0.38), (0.0, -0.08, 0.50), (-0.6, -0.10, 0.36), (0.6, -0.12, 0.36)):
                 s.P.append(dedans("uni", c_, rond(a, v, x * l / 0.055, y * l / 0.055 + dy, r * l / 0.055, k_), 30, 2))

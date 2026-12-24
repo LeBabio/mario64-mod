@@ -273,13 +273,28 @@ class Draps extends Reveil:
 
 # ---------------------------------------------------------------- un monte-sacs : on se pose dessus, il monte ; on le quitte, il redescend
 class MonteCharge extends Reveil:
+	const REPOS := 0.20                         # le plateau, en bas : bien au-dessus de l'herbe
 	var p: Plateau
 	func construit() -> void:
 		p = Plateau.new()
 		p.monde = monde
-		p.haut = float(o["haut"])
+		p.haut = float(o["haut"]) + 0.02 - REPOS
 		add_child(p)
-		p.position = Vector3(0, 0.02, 0)
+		p.position = Vector3(0, REPOS, 0)
+		var pierre := Formes.matiere(Color("cfc3ac"))              # un socle de pierre, en pente douce : le plateau s'y pose, on y monte en marchant
+		Formes.pose(self, Formes.tour([Vector2(1.95, -0.50), Vector2(1.80, 0.02), Vector2(1.66, 0.09), Vector2(1.24, REPOS - 0.02), Vector2(1.20, -0.02), Vector2(0.0, -0.02)], 26), pierre)
+		var socle := StaticBody3D.new()
+		var forme := ConvexPolygonShape3D.new()
+		var pts := PackedVector3Array()
+		for i in 22:
+			var a := TAU * i / 22.0
+			for q in [Vector2(1.95, -0.50), Vector2(1.80, 0.02), Vector2(1.24, REPOS - 0.03)]: pts.append(Vector3(sin(a) * q.x, q.y, cos(a) * q.x))
+		forme.points = pts
+		var fs := CollisionShape3D.new()
+		fs.shape = forme
+		socle.add_child(fs)
+		socle.collision_layer = 1; socle.collision_mask = 0
+		add_child(socle)
 		var bois := Formes.matiere(Color("8a5a38")); var fer := Formes.matiere(Color("5a5260"))
 		var d := Vector3(sin(deg_to_rad(float(o.get("mat", 0)))), 0, cos(deg_to_rad(float(o.get("mat", 0))))) * 1.45      # le mât, et sa poulie
 		Formes.pose(self, Formes.cylindre(0.14, 0.12, p.haut + 3.4, 10), bois, d + Vector3.UP * (p.haut + 3.4) / 2)
@@ -332,7 +347,7 @@ class Plateau extends ObjetsC.Porteur:
 		vit = move_toward(vit, v, 6.0 * dt)
 		if absf(vit) > 0.3 and absf(y - but) > 0.3 and fmod(y, 0.8) < absf(vit) * dt: Jeu.son("tic", 0.9, 0.35)
 		y += vit * dt
-		position.y = 0.02 + y
+		position.y = MonteCharge.REPOS + y
 		tient(h, dessus)
 
 # ---------------------------------------------------------------- une girouette dorée : elle montre le prochain éclat du lieu

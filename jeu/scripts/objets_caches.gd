@@ -9,6 +9,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"nuage": x = Nuage.new()
 		"don": x = Don.new()
 		"cadenas": x = Cadenas.new()
+		"rond": x = Rond.new()
 	if x == null: return null
 	x.monde = monde
 	x.o = o
@@ -32,7 +33,7 @@ const DONS := {
 	"secrets": {"nom": "La carte des secrets", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Tes cartes montrent maintenant ce qui reste à trouver : éclats, croquis, toiles cachées et cadeaux.",
 		"dit": [["plume", "Une page arrachée... C'est l'écriture de Garance ! « Pour ne pas oublier où j'ai tout caché. »"], ["plume", "Je la glisse dans tes cartes. Maintenant, on sait où chercher !"]]},
 	"chapeau": {"nom": "Le chapeau de papier", "touches": ["tout le temps", "tout le temps"], "quoi": "Plié dans la dernière page d'un cahier. Mimosa peut te le garder, si tu préfères ton béret.", "dit": []},
-	"couteau": {"nom": "Le couteau à palette", "touches": ["tout seul", "tout seul"], "quoi": "Ocre sait séparer les couleurs. Une goutte verte, orange ou violette remplit aussi les deux pots d'où elle vient.", "dit": []},
+	"couteau": {"nom": "Le couteau à palette", "touches": ["tout seul", "tout seul"], "quoi": "Ocre sait séparer les couleurs. Une goutte verte, orange ou violette remplit aussi les deux bocaux d'où elle vient.", "dit": []},
 	"carte": {"nom": "La carte de Sienne", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Elle est presque blanche. Chaque point de vue (un petit cadre, un fanion rouge) en dessine un morceau.", "dit": []},
 	"loupe": {"nom": "La loupe de Safran", "touches": ["V : regarder par ses yeux.  R : viser", "clic du stick droit : regarder.  RB : viser"], "quoi": "Ce qui est caché brille quand on le regarde. Vise longtemps ce qui n'est pas encore dessiné.", "dit": []},
 }
@@ -82,6 +83,39 @@ class Cadenas extends StaticBody3D:
 		n.visible = false
 		monde.histoire.porte_du_nord.call_deferred()
 		queue_free()
+
+# ---------------------------------------------------------------- un rond à la craie : ce qui est caché là ne se montre qu'à la lumière (un cercle de jaune)
+class Rond extends Node3D:
+	const CRAIE := Color("efe6d2")
+	var monde
+	var o: Dictionary
+	var mat: ShaderMaterial
+	func cle() -> String: return "rond_%s_%d" % [monde.nom, int(o["id"])]
+	func _ready() -> void:
+		mat = Formes.matiere(CRAIE, 0.10, false); mat.set_shader_parameter("vivant", -1.0)
+		for i in 20:                                              # le bord, en pointillés un peu tremblés
+			var a := TAU * i / 20.0 + 0.05 * sin(i * 2.7); var r := 1.18 + 0.03 * sin(i * 1.9)
+			_trait(Vector3(sin(a), 0, cos(a)) * r, a + 0.06 * sin(i * 4.1), 0.24)
+		for i in 12: var a := TAU * i / 12.0; _trait(Vector3(sin(a), 0, cos(a)) * 0.30, a, 0.17)
+		for i in 9: var a := TAU * i / 9.0 + 0.1; _trait(Vector3(sin(a), 0, cos(a)) * 0.58, a + PI / 2, 0.26 + 0.05 * (i % 2))
+		if Jeu.fait(cle()): _dore()
+		else: add_to_group("cerclables")
+	func _trait(p: Vector3, a: float, l: float) -> void: Formes.pose(self, Formes.boite(Vector3(l, 0.010, 0.045)), mat, p + Vector3.UP * 0.008, Vector3.ONE, Vector3(0, a, 0))
+	func _dore() -> void: mat.set_shader_parameter("teinte", Color("ffd95a")); mat.set_shader_parameter("vivant", 1.0)
+	func au_cercle(k: String) -> void:
+		if k != "jaune" or Jeu.fait(cle()): return
+		remove_from_group("cerclables")
+		Jeu.faire(cle())
+		_dore()
+		await get_tree().create_timer(0.7).timeout
+		if not is_inside_tree(): return
+		Jeu.son("cle", 1.15, 0.7)
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.7, Color("ffd95a"), 26, 4.5, 0.10, 0.9)
+		for q in monde.infos["objets"]:
+			if q.get("si", "") != cle(): continue
+			var x: Node3D = monde._poser(q)
+			if x: x.scale = Vector3.ONE * 0.05; x.create_tween().tween_property(x, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		if not Jeu.fait("vu_rond"): Jeu.faire("vu_rond"); Jeu.message.emit("Un cercle de lumière montre ce qui est caché.", 4.0)
 
 # ---------------------------------------------------------------- une toile blanche ; à la loupe, son dessin revient, et on peut y plonger
 class Cache extends Node3D:

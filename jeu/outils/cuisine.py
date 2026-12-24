@@ -13,6 +13,7 @@ import zlib
 
 import numpy as np
 
+import pays
 import perles
 
 import bati as B
@@ -278,7 +279,7 @@ def hotte():
     corps = fondre(0.9, boite((m, y - 0.65, (z - Z) / 2), ((x1 - x0) / 2, 0.65, (z + Z) / 2), 0.2), boite((m, y + 4.6, -15.7), (1.9, 6.0, 1.3), 0.4))
     f = lambda p: smax(corps(p), -boite((m, y - 1.6, (z - Z) / 2), ((x1 - x0) / 2 - 0.6, 1.0, (z + Z) / 2 - 0.6), 0.2)(p), 0.05)
     P, S = solide("crepi", "f0c49a", f, (x0 - 0.4, y - 1.8, -Z - 0.4), (x1 + 0.4, H, z + 0.4), 0.2, 1700, 0.3)
-    P.append(bloc("uni", CUIVRE, (x0 - 0.14, y - 0.95, -Z), (x1 + 0.14, y - 0.45, z + 0.14), 0.12, 0.16, 520))
+    P.append(bloc("uni", CUIVRE, (x0 - 0.16, y - 0.95, -Z), (x1 + 0.16, y - 0.40, z + 0.16), 0.12, 0.16, 520))
     for x in np.arange(x0 + 0.9, x1 - 0.5, 1.5):               # des ustensiles pendus au rebord
         P.append(P_("uni", "c9c8d4", unir(boudin((x, y - 1.3, z - 0.15), (x, y - 3.4, z - 0.15), 0.07), oeuf((x, y - 3.9, z - 0.15), (0.38, 0.5, 0.16))), (x - 0.6, y - 4.7, z - 0.6), (x + 0.6, y - 1.0, z + 0.3), 0.09, 160))
     return P, S
@@ -410,11 +411,12 @@ def cuisine():
     for (n, m, p, a) in (("meuble", meuble(), (0, 0, 0), 0), ("tiroirs", tiroirs(), (0, 0, 0), 0), ("etageres", etageres(), (0, 0, 0), 0), ("cuisiniere", cuisiniere(), (0, 0, 0), 0), ("hotte", hotte(), (0, 0, 0), 0),
                          ("bouilloire", bouilloire(), (VAPEUR[0], CY, VAPEUR[1] - 2.6), 0), ("bocal", bocal_biscuits(), (-25.6, EY, -15.05), 0), ("fer1", boite_fer(1.25, 1.5, "e2564a", "f7ecd6"), (-20.0, EY, -15.1), 0),
                          ("fer2", boite_fer(1.25, 3.0, "f2c75a", "5fae9c"), (-22.6, EY, -15.1), 0), ("huile", bouteille(4.4, 0.85, "8fae4a"), (-7.4, EY, -15.7), 0), ("sirop", bouteille(3.6, 0.8, "b0486a"), (-12.4, EY, -15.8), 20),
-                         ("beurre", beurre(), (-5.6, CY, -11.6), 0), ("planche", planche(), (-25.4, CY, -14.2), 8), ("table", grande_table(), (TABLE[0], 0, TABLE[1]), 0), ("gateau", gateau(), (TABLE[0], CY, TABLE[1]), 0),
+                         ("beurre", beurre(), (-5.9, CY, -12.0), 0), ("planche", planche(), (-25.4, CY, -14.2), 8), ("table", grande_table(), (TABLE[0], 0, TABLE[1]), 0), ("gateau", gateau(), (TABLE[0], CY, TABLE[1]), 0),
                          ("tasse", tasse(), (TABLE[0] - 2.6, CY, TABLE[1] + 4.3), 200), ("coussin", coussin(), (-14.0, 0, 5.5), 0), ("balai", balai(), (15.4, 0, -10.6), -4), ("pomme1", pomme(), (6.0, 0, 10.5), 0), ("pomme2", pomme("e0a838", 1.15), (8.9, 0, 11.6), 80),
                          ("sac1", gros(M.sac(), 5.2), (31.0, 0, 11.5), 0), ("sac2", gros(M.sac("e6d3a8"), 4.4), (26.6, 0, 13.6), 40), ("tabouret", vrai(gros(M.tabouret(), 9.0)), (21.5, 0, 2.6), 0), ("tonneau", gros(tonneau(), 5.5), (-26.4, 0, 12.6), 0),
                          ("fenetre1", gros(B_fenetre(), 5.0), (X1 - 0.2, 9.0, 3.5), -90), ("fenetre2", gros(B_fenetre(), 5.0), (X0 + 0.2, 9.0, 4.0), 90)):
         N.bati(n, *m, p, a)
+    N.bati("cube", *pays.cube(), (-1.6, 0, 9.4), 20)                                      # un morceau de sucre tombé par terre : on s'y assoit
     for (x, z) in ((8.0, 6.0), (TABLE[0], TABLE[1])):
         N.bati("lampe", *[gros(M.suspension(1.3, "e98a7c"), 5.0)[0], []], (x, H, z), 0)
     N.bati("chat", *chat(), (-14.0, 0.45, 5.5), 0, mobile=dict(type="va", vers=[0, 0.16, 0], duree=4.2))
@@ -433,7 +435,7 @@ def cuisine():
     ob("grillepain", GRILLE[0], CY, GRILLE[1], force=23.2)
     for k, x in enumerate(PLAQUES):
         ob("plaque", x, CY + 0.03, -11.75, r=1.62, duree=5.4, phase=[0.0, 0.40, 0.75][k])
-    ob("appel", -3.6, CY, -11.8, cle="bouilloire", duree=15.0, motif="feu")
+    ob("appel", -3.25, CY, -11.8, cle="bouilloire", duree=15.0, motif="feu")
     ob("vapeur", VAPEUR[0], CY, VAPEUR[1], appel="bouilloire", haut=11.6, r=1.35, bec=2.9, toujours="eclat:cuisine:1", vue=[4.0, 14.0, 6.0, 8.0, 13.0, -13.0], dit="La bouilloire ne s'arrête plus de chanter : la vapeur reste")
     ob("eclat", -25.6, EY + 2.7 + 1.35, -15.05, id=0, nom="Le bocal à biscuits")
     ob("eclat", 3.0, HOTTE[2] + 1.35, -12.3, id=1, nom="Tout en haut de la hotte")
@@ -452,7 +454,7 @@ def cuisine():
     ob("lumiere", TABLE[0], H - 9.0, TABLE[1], couleur="ffd9a0", portee=26.0, force=1.6)
     ob("lumiere", 2.0, 4.0, -5.0, couleur="ff9a4a", portee=16.0, force=1.8)
     ch = dict(tiroirs=[[-26.3, h, CZ + l - 0.8] for (h, l) in ((1.7, 6.6), (3.4, 5.0), (5.1, 3.4), (6.8, 1.8))] + [[-24.0, CY, -10.6]], etagere=[[-10.0, EY, -14.5], [-12.6, EY, -14.4], [-18.6, EY, -14.4], [-20.0, EY + 1.5, -15.1], [-22.6, EY + 3.0, -15.1], [-25.6, EY + 2.7, -15.05]],
-              plaques=[[-2.1, CY, -11.5], [2.35, CY, -11.5], [7.05, CY, -11.5], [11.7, CY, -11.5]], hotte=[[9.4, HOTTE[2], -12.2], [3.0, HOTTE[2], -12.3]], beurre=[[-5.6, CY + 1.55, -11.6]],
+              plaques=[[-2.1, CY, -11.5], [2.35, CY, -11.5], [7.05, CY, -11.5], [11.7, CY, -11.5]], hotte=[[9.4, HOTTE[2], -12.2], [3.0, HOTTE[2], -12.3]], beurre=[[-5.9, CY + 1.55, -12.0]],
               plateau=[[13.2, CY, -12.0], [ax, CY + 0.2, -12.0], [TABLE[0] - 5.0, CY, -11.0]], gateau=[[TABLE[0] - 3.5, CY + 1.7, TABLE[1]], [TABLE[0] - 2.5, CY + 3.4, TABLE[1]], [TABLE[0] - 1.4, CY + 5.1, TABLE[1]]])
     (a, b, c, d) = EVIER
     infos = dict(titre="La Cuisine géante", arrivee=[2.0, 0.3, 10.8], angle=180, fond=-20, rayon=120, rayon_eclat=24, musique="cuisine", ambiance="cuisine", poupee=True, retour="maison_cave", maillages=[], herbes=[], eaux=[[a, b, c, d, CY - 0.55]],

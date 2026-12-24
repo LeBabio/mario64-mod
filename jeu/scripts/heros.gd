@@ -224,7 +224,7 @@ func _peindre(_dt: float) -> void:
 	if randf() < 0.5: Formes.particules(get_parent(), modele.pointe(), couleur_vive(), 4, 2.6, 0.07, 0.35)
 	Jeu.son("peinture", randf_range(0.9, 1.15), 0.5)
 # le stylo en relief : en retombant, il dessine une planche sous les pieds ; dessus, il dessine la suivante devant
-const COUT_RELIEF := 1.6
+const COUT_RELIEF := 1.0
 func _relief() -> bool:                                  # faux : il n'y a rien à dessiner, il peint comme un autre
 	var y := global_position.y
 	var ou := global_position

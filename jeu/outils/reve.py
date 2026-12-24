@@ -59,7 +59,8 @@ def lit(k=1.0, detail=True):
         P.append(a)
         if dur:
             S.append(maille(f, lo, hi, pas * 1.7, max(140, faces // 3)))
-    met("crepi", "f4e9d6", boite((0, 4.2, 0), (7.0, 0.55, 11.0), 0.42), (-7.2, 3.5, -11.2), (7.2, 4.9, 11.2), 0.20, 1600)
+    mat = boite((0, 4.2, 0), (7.0, 0.55, 11.0), 0.42)
+    met("crepi", "f4e9d6", lambda p: np.maximum(mat(p), np.where(p[:, 2] < 3.6, p[:, 1] - 4.58, -9.0)) if detail else mat(p), (-7.2, 3.5, -11.2), (7.2, 4.9, 11.2), 0.20, 1600)      # (sous la couverture, le matelas est un peu plus bas)
     bois = "b3744a"
     arc = lambda p, l, h: smax(np.abs(p[:, 0]) - l, np.where(np.abs(p[:, 0]) < 99, p[:, 1] - h + 0.030 * p[:, 0] ** 2, 0), 0.8)
     tete = lambda p: smax(arc(p, 7.7, 11.6), np.maximum(np.abs(p[:, 2] - 11.55) - 0.42, 0.9 - p[:, 1]), 0.25)
@@ -430,6 +431,7 @@ def reve():
     for (x, y, z) in ((-46.0, 3.0, 29.0), (T[0] + 7.4, T[1], T[2] + 3.2), (T[0] - 7.0, T[1], T[2] - 3.0), (U[0] + 6.0, U[1], U[2] + 3.0), (F[0] + 6, F[1], F[2] + 1), (10.0, 0.0, 36.0)):
         ob("tache", x, z, y=y + 0.2)
     ob("gomme", T[0] - 5.5, T[2] + 5.6, y=T[1] + 0.8)
+    W.plan.append(("pays", "cube", dict(c="8fc4f0", points="fffaf0"), X + 3.4, Z - 4.6, 24, MATELAS, {}))          # un cube de bébé, sur la couverture : on s'y assoit
     ob("doute", -4.2, 45.4, y=4.77, angle=35, si="cauchemar")                       # le jour, il tient dans une poche : au bord du lit
     W.batir()
     W.ecrire(dict(titre="Le Rêve", arrivee=[X, MATELAS + 0.35, Z - 1.0], rayon=320, rayon_eclat=26, musique="reve", ambiance="reve", fond=-22, pesanteur=0.6,

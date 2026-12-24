@@ -148,6 +148,7 @@ def fete(sol):
     pose("fete", "chevalets", *ROUE, 0, -0.1)
     ob("grande_roue", *ROUE, y=13.0, r=11.0, duree=44.0)
     ob("eclat", ROUE[0], ROUE[1], y=29.2, id=0, nom="Tout en haut de la grande roue")
+    ob("plume_perdue", ROUE[0], ROUE[1], y=26.6)                   # (une nacelle passe en haut : on saute, on l'attrape, on resaute)
     # le manège et le chapiteau
     ob("manege", *MANEGE, y=0.1, r=6.0, vitesse=0.32)
     ob("roue_couleurs", -6.9, 19.4, angle=32)                    # l'orange : des quartiers rouges, des quartiers jaunes, et on la lance
