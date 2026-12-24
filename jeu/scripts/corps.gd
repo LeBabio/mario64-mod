@@ -175,6 +175,26 @@ func attache(o: String, n: Node3D) -> BoneAttachment3D:
 
 func regle(k: String, v) -> void:
 	for m in matieres: m.set_shader_parameter(k, v)
+# un arbre devant l'œil : son feuillage s'efface (la caméra y entre sans que l'écran devienne noir). Le trait, lui, se voit de l'intérieur : il part tout à fait.
+func efface_feuilles(v: float) -> void:
+	v = snappedf(v, 0.05)
+	if v == _pres: return
+	_pres = v
+	for m in matieres:
+		if m.get_shader_parameter("vent") != 1.0: continue
+		m.set_shader_parameter("pres", v)
+		m.next_pass.set_shader_parameter("pres", minf(1.0, v * 1.2))
+# le milieu et les demi-tailles du feuillage, dans le modèle
+static var _houppes := {}
+static func houppe(nom_: String) -> AABB:
+	if _houppes.has(nom_): return _houppes[nom_]
+	var d := charger(nom_)
+	var b := AABB()
+	for i in d["matieres"].size():
+		if d["matieres"][i] != "feuilles": continue
+		for p in (d["mesh"] as Mesh).surface_get_arrays(i)[Mesh.ARRAY_VERTEX]: b = AABB(p, Vector3.ZERO) if b.size == Vector3.ZERO and b.position == Vector3.ZERO else b.expand(p)
+	_houppes[nom_] = b
+	return b
 var _pres := 0.0
 func pres(v: float) -> void:                 # trop près de la caméra : on voit à travers
 	v = snappedf(v, 0.05)

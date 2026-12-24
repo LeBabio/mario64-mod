@@ -1032,7 +1032,11 @@ func _cases_fixes(m: Menus) -> Array:
 	var faux := []
 	for i in (m._visibles if m._onglets > 0 else [0]):
 		if m._onglets > 0: m._onglet = i
-		m.refait(); for k in 4: await get_tree().process_frame
+		var t := []                                        # (la taille au moment où l'image se dessine, avant que la page se recale)
+		get_tree().process_frame.connect(func(): t.append(monde.ui.menu.size), CONNECT_ONE_SHOT)
+		m.refait(); await get_tree().process_frame
+		if (t[0] - m._format).length() > 1.0: faux.append([i, "une image de papier vide", t[0], m._format])
+		for k in 3: await get_tree().process_frame
 		for b in m._boutons:
 			b.grab_focus(); await get_tree().process_frame
 			if (monde.ui.menu.size - m._format).length() > 1.0: faux.append([i, b.text + b.get_meta("nom", ""), monde.ui.menu.size, m._format]); break
@@ -3306,8 +3310,9 @@ func demo_v(k: String) -> void:
 			for i in 6: m._boutons[i].grab_focus(); await _dure(0.45)
 			m.ferme(); Jeu.partie["perles"] = {}; m._onglet = 0; m.ouvre(m._carnet); await _dure(1.6)
 			m._onglet = 3; m.refait(); await _dure(1.6); m.ferme()
-			etat("bleu"); Jeu.faire("mimosa"); Jeu.partie["bocal"] = 24; m._onglet = 7; m.ouvre(m._carnet); await _dure(0.8)
-			for i in [1, 2, 3, 4]: if i < m._boutons.size(): m._boutons[i].grab_focus(); await _dure(0.8)
+			etat("bleu"); Jeu.couleurs(); for x in ["mimosa", "vu_affaires"]: Jeu.faire(x)
+			Jeu.partie["bocal"] = 24; m.ouvre(m._carnet); _page_menu(7); await _dure(0.8)
+			for i in [1, 2, 3, 4, 6]: if i < m._boutons.size(): m._boutons[i].grab_focus(); await _dure(0.8)
 			m.ferme()
 		"v_caisse":
 			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
@@ -3354,11 +3359,14 @@ func demo_v(k: String) -> void:
 			_place(Vector3(9.7, 0.2, 28.6), PI, 0.5, -0.3); monde.cam.distance = 5.0; await images(16)
 			va(Vector3(0, 0, -1)); await images(130); va(Vector3.ZERO); await images(20)
 		"v_pont":
-			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
-			_place(Vector3(33.0, 1.6, 24.6), atan2(6.0, 5.4), atan2(-6.0, -5.4) + 0.25, -0.3); await images(20)
-			Jeu.noter("eclats", "jardin", 3)
-			await fin_scene(); await images(170); monde.cam.fixe = null
-			for i in monde.infos["chemins"]["ilots"].slice(0, 3): await cours(Vector3(i[0], 0, i[2]), 160, 0.7)
+			etat("tout+4"); monde.charger("jardin"); await pret_a_filmer()
+			_place(Vector3(31.8, 1.8, 24.0), atan2(6.0, 4.8), 0.0); await images(6)
+			monde.cam.fixe = Transform3D(Basis.looking_at(Vector3(-4.2, -2.8, 4.6)), Vector3(41.0, 4.0, 23.6))
+			await cours(Vector3(38.6, 0, 29.6), 160, 0.5); va(Vector3.ZERO); await images(24); monde.cam.fixe = null
+			monde.cam.lacet = atan2(-6.0, -5.4); monde.cam.tangage = -0.3
+			for i in ["pont1", "pont2"]:
+				var q: Dictionary = monde.infos["batis"].filter(func(x): return x["nom"] == i)[0]
+				await cours(Vector3(q["pos"][0], 0, q["pos"][2]), 160, 0.7)
 			va(Vector3.ZERO); await images(20)
 		"v_toile":
 			etat("gris"); monde.charger("jardin"); await pret_a_filmer()
@@ -3374,9 +3382,10 @@ func demo_v(k: String) -> void:
 			await cours(Vector3(-2.7, 0, 49.8), 120, 0.4); va(Vector3(0, 0, 1)); await images(60); va(Vector3.ZERO); await images(20)
 		"v_soufflet":
 			etat("tout"); monde.charger("mine"); await pret_a_filmer()
-			_place(Vector3(40.0, 8.6, 6.0), PI, 0.5, -0.2); monde.cam.distance = 6.5; await images(20)
-			va(Vector3(0, 0, -1)); await images(130); va(Vector3.ZERO); await images(10)
-			_place(Vector3(43.4, 8.6, 4.6), PI, 0.2, -0.2); va(Vector3(0, 0, -1)); await images(30); await cours(Vector3(40.4, 0, 1.0), 60, 0.3); await tape("saut", 16); await images(50); va(Vector3.ZERO); await images(20)
+			_place(Vector3(-46.0, 1.9, 9.75), PI, 0.0); await images(6)
+			monde.cam.fixe = Transform3D(Basis.looking_at(Vector3(-4.2, -2.4, -3.4)), Vector3(-41.8, 4.2, 11.6)); await images(20)
+			va(Vector3(0, 0, -1)); await images(80); va(Vector3(0.5, 0, -1)); await images(30); va(Vector3.ZERO); await images(20)
+			h.cap = PI; await tape("saut", 14); vers(Vector3(-46, 0, 8)); await images(24); va(Vector3.ZERO); await images(70)
 		"v_portes":
 			for n in ["fleurs", "auberge", "musique", "moulin", "vent"]:
 				var q: Array = ["jardin" if n == "vent" else "bourg", "tout/blanc_bourg,bourg_sauve,porte_nord"]
@@ -3519,6 +3528,7 @@ func dit_en_haut(t: String) -> void:
 func pret_a_filmer() -> void:
 	sans_ennemis()
 	for g in get_tree().get_nodes_in_group("gommes"): g.queue_free()
+	Jeu.partie["pages"] = range(8)                       # (pas de « une page de plus dans ton carnet » au milieu d'un film)
 	h.remplir(); h.remplir_pots(); await images(4)
 func fin_scene() -> void:
 	await images(4)

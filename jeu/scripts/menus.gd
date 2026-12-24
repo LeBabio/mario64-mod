@@ -143,10 +143,15 @@ func refait() -> void:                                 # la même page, à jour
 	if not _boutons.is_empty(): _boutons[clampi(_choix, 0, _boutons.size() - 1)].grab_focus()
 	if _format == GRANDE: _corps.alignment = BoxContainer.ALIGNMENT_BEGIN      # (d'un onglet à l'autre, tout commence à la même hauteur)
 	ui.menu.custom_minimum_size = _format
-	ui.menu.reset_size()
-	for i in 2:                                         # (les textes qui passent à la ligne ne connaissent leur hauteur qu'à l'image suivante)
+	_recale(8)
+	for i in 2:
 		await get_tree().process_frame
 		ui.menu.reset_size()
+# Les textes qui passent à la ligne ne connaissent leur hauteur qu'une fois leur largeur donnée : on laisse les cases se ranger plusieurs fois,
+# dans la même image. (Sinon : une image de papier vide à chaque page.)
+func _recale(n: int) -> void:
+	ui.menu.reset_size()
+	if n > 0: _recale.call_deferred(n - 1)
 
 func _boite(ecart: int) -> VBoxContainer:
 	var v := VBoxContainer.new()

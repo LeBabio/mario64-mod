@@ -7,6 +7,7 @@ var coins := []                        # [milieu, rayon, hauteur, le nœud, fleu
 var dedans := 0.0                      # 0 : dehors ; 1 : au beau milieu
 var _dans = null
 var _pas := 0.0
+var houppes := []                      # les feuillages : [milieu, demi-tailles, le modèle, effacé à combien]
 
 func _init(w) -> void: monde = w
 func _ready() -> void:
@@ -14,9 +15,32 @@ func _ready() -> void:
 		if x is Objets.Decor and x.buisson:
 			var b: AABB = x.boite()
 			coins.append([Vector3(b.get_center().x, x.global_position.y, b.get_center().z), 0.36 * (b.size.x + b.size.z) / 2.0 + 0.24, b.size.y, x, false])
+		if x is Objets.Decor and (x.buisson or x.corps.nom.begins_with("arbre")):
+			var f := Corps.houppe(x.corps.nom)
+			if f.size != Vector3.ZERO: houppes.append([x.corps.global_transform * f.get_center(), f.size * 0.5 * x.corps.scale.x, x.corps, 0.0])
 	for d in monde.infos.get("batis", []):
 		if d["nom"] != "massif" or d.has("si") and not monde.vrai(d["si"]): continue
 		coins.append([Vector3(d["pos"][0], d["pos"][1], d["pos"][2]), float(d.get("rayon", 1.0)) * 0.92, 0.5, null, true])
+
+# la caméra dans un feuillage, ou un feuillage entre elle et Ocre : il s'efface
+func _process(dt: float) -> void:
+	if houppes.is_empty(): return
+	var o: Vector3 = monde.cam.oeil.global_position
+	var a: Vector3 = monde.heros.global_position + Vector3.UP * 0.9
+	var libre: bool = monde.cam.fixe == null
+	for q in houppes:
+		var but := 0.0
+		if o.distance_squared_to(q[0]) < 400.0:
+			var r: Vector3 = q[1]
+			var e: Vector3 = (o - q[0]) / r                                # (à la mesure du feuillage : c'est une boule de rayon 1)
+			but = 1.0 - smoothstep(1.05, 1.45, e.length())
+			if libre and monde.heros.visible:
+				var f: Vector3 = (a - q[0]) / r
+				var k := clampf(-e.dot(f - e) / maxf(0.001, (f - e).length_squared()), 0.0, 1.0)
+				if f.length() > 0.8: but = maxf(but, 0.78 * (1.0 - smoothstep(0.90, 1.15, (e + (f - e) * k).length())))
+		if q[3] == but: continue
+		q[3] = move_toward(q[3], but, dt * 4.0) if not Jeu.vite else but
+		q[2].efface_feuilles(q[3])
 
 func ici(p: Vector3) -> Array:
 	for c in coins:
