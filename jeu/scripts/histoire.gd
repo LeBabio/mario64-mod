@@ -325,7 +325,7 @@ func pigment(k: String, p: Vector3) -> void:
 	else: monde.ui.gestes_de.call_deferred(k)
 	await dit([["plume", {"jaune": "Une couleur primaire ! Il y en a trois : le jaune, le bleu, le rouge. Personne ne peut les fabriquer, il faut les trouver. Ton pinceau ! Il a une couleur ! Garde « %s » appuyé en marchant, et tu peins le chemin. Le jaune, c'est de la lumière : les taches n'y voient plus rien, dessus. Et devant une maison, tu la repeins tout entière !" % Jeu.touche("peindre"),
 		"bleu": "Le bleu, une autre primaire ! Un deuxième pot ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite. Et tu rebondis comme une vague : saute, et saute encore juste en te posant, tu iras plus haut !",
-		"rouge": "Le rouge, la dernière primaire ! Ça brûle le papier et ça allume les braséros. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, et je t'emmène !"}.get(k, "Une nouvelle couleur sur ta palette !")]])
+		"rouge": "Le rouge, la dernière primaire ! Ça brûle le papier et ça allume les braséros. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, tiens bien le ruban, et je t'emmène !"}.get(k, "Une nouvelle couleur sur ta palette !")]])
 	var futurs: Array = Jeu.RECETTES.keys().filter(Jeu.pressent)
 	if k != "jaune" and not futurs.is_empty(): await dit([["plume", "Oh ! Regarde ta palette : il y a un « ? » entre %s." % " et entre ".join(futurs.map(func(m): return "%s et %s" % [Jeu.bouche(Jeu.RECETTES[m][0]), Jeu.bouche(Jeu.RECETTES[m][1])]))],
 		["plume", "Deux primaires qui se touchent, ça fait une autre couleur. Mais il faut l'avoir mélangée une fois soi-même pour connaître la recette. Il y a sûrement un endroit pour ça !"]])
@@ -994,7 +994,39 @@ func _apres_rouge() -> void:
 	await _vol_puis_ocre(vue(Vector3(12, 12, -34), Vector3(0, 7, -54)), vue(Vector3(8, 9, 30), Vector3(0, 4, -10)), 7.0)
 	await dit([["plume", "Tout ce rouge ! J'ai chaud aux plis. Pas trop près du four, hein, je suis en papier."], ["plume", "Carmin doit être debout, maintenant. Et si Carmin est debout, il y aura une fête. Elle ne sait rien faire doucement !"]]
 		+ ([["plume", "Rentrons au bourg !"]] if deux_couleurs() else [["plume", "Mais une fête sans feuilles aux guirlandes, ça ne ressemble à rien. Il nous faut le vert. Il est à l'autre bout du pays."]]))
+	await _ruban()
 	await _carte_pays("Le rouge est revenu", "Mais les collines sont encore blanches, et des traces d'encre mènent vers le nord.")
+
+# la queue de Plume, c'était un ruban : au crayon, il était raide comme un trait ; en rouge, il tient quelqu'un
+func _ruban() -> void:
+	if Jeu.fait("ruban"): return
+	var a := Vector3(sin(h.cap), 0, cos(h.cap)); var c := a.cross(Vector3.UP)
+	var p := h.global_position
+	var devant := p + a * 1.15 + Vector3.UP * 1.45
+	monde.plume.but = devant
+	plan(p + a * 1.5 - c * 3.4 + Vector3.UP * 1.7, p + a * 0.5 + Vector3.UP * 1.1)
+	await attend(0.9)
+	await dit([["plume", "Attends. Ça tire, derrière. Ocre, regarde ma queue !"]])
+	Jeu.faire("ruban")
+	Jeu.son("retrouve", 1.1, 0.8)
+	Formes.particules(monde.lieu, devant - a * 0.2, TEINTES["rouge"], 22, 3.0)
+	vol(vue(p + a * 1.9 - c * 1.9 + Vector3.UP * 1.9, devant), vue(p + a * 1.5 - c * 2.3 + Vector3.UP * 1.5, devant - Vector3.UP * 0.1), 5.0)
+	await attend(1.6)
+	await dit([["plume", "Ce n'était pas une queue. C'était un ruban ! Au crayon, il était raide comme un trait. En rouge, il est redevenu tout doux."],
+		["plume", "Et il y a une boucle, là, au bout. Et une autre. Juste à la taille de tes mains."]])
+	h.modele.geste = "surpris"
+	monde.plume.but = p + Vector3.UP * 2.0
+	plan(p + a * 3.4 - c * 1.6 + Vector3.UP * 1.3, p + Vector3.UP * 1.35)
+	await attend(0.7)
+	h.modele.geste = "tient"
+	monde.plume.tient = true
+	Jeu.son("sangle")
+	await attend(1.5)
+	await dit([["plume", "Je ne savais voler que pour moi. Je n'aurais jamais osé te porter : j'avais trop peur de te lâcher."],
+		["plume", "Maintenant, je ne peux plus. On est attachés, toi et moi."]])
+	monde.plume.tient = false
+	h.modele.geste = ""
+	monde.plume.but = null
 
 # le Blanc revient : la moitié du bourg s'efface (aucun éclat n'est perdu)
 const BLANC := [3.0, 9.0, 15.0, 22.0, 30.0]

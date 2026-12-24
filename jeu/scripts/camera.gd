@@ -25,6 +25,7 @@ var _tourne_t := 0.0
 func tourne(l: float, tang: float, d := 0.9) -> void:
 	if Jeu.vite: lacet = l; tangage = tang; return
 	_tourne = d; _tourne_l = l; _tourne_t = tang; _recentre = 0.0
+var _assis := 0.0
 var _doux := 14.0              # la vivacité d'un recentrage
 var premiere := false          # la vue à la première personne
 var zoom := 0.0
@@ -286,7 +287,8 @@ func _bouge(dt: float) -> void:
 	var ky := 9.0 if cible.is_on_floor() or cible.etat in [Heros.E.NAGE, Heros.E.CORNICHE] or dy < -0.2 else (5.0 if absf(dy) > 2.2 else 1.6)
 	_pivot.y = lerpf(_pivot.y, but.y, 1.0 - exp(-ky * dt))
 	_pivot = _devant_le_mur(p + Vector3.UP * 0.95, _pivot)
-	var dist := distance
+	_assis = lerpf(_assis, 1.0 if cible.etat == Heros.E.ASSIS else 0.0, 1.0 - exp(-1.8 * dt))
+	var dist := lerpf(distance, minf(distance, 4.3), _assis)              # (assis sur un banc : elle s'approche)
 	_danse = move_toward(_danse, 1.0 if cible.etat == Heros.E.FIGE else 0.0, dt * 1.6)
 	dist = lerpf(dist, 4.6, smoothstep(0.0, 1.0, _danse))
 	var tang := _avec_l_eau(dt)

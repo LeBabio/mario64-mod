@@ -180,6 +180,7 @@ func _mine(h) -> void:
 
 # --- la cinématique inverse : la main c va en « cible », le coude pointe vers « coude » (repère du squelette)
 var compas := Compas.new()
+func main_ici(c: int) -> Vector3: return peau.get_global_transform_interpolated() * _main_ou(c)      # où est cette main, dans le monde
 func _au_compas(h, tour_x: float, dt: float) -> void:   # les deux mains au bout de la jambe à la mine
 	var pris: bool = h.etat == Heros.E.COMPAS and is_instance_valid(h.anneau)
 	if not pris: compas.suit(false, Vector3.ZERO, Vector3.ZERO, Vector3.UP, dt); return
@@ -442,6 +443,11 @@ func anime(h, dt: float) -> void:
 			tet.x = -0.6 * k
 		E.BLESSE:
 			tour_x = -0.7; bx = [-1.7, -1.7]; bz = [1.0, -1.0]; cx = [-1.1, -0.8]; gx = [0.4, 0.7]; px = [-0.3, -0.3]; tet.x = 0.4
+		E.ASSIS:                                                         # sur un banc : les pieds ne touchent pas terre, il les balance
+			var q := smoothstep(0.55, 1.0, clampf(h.t / h.ASSEOIR, 0.0, 1.0))
+			var u := sin(tps * 2.6); var l := sin(tps * 0.5)
+			bas_y = lerpf(-0.28, -0.60, q); cx = [-1.30 * q - 0.05 * u, -1.30 * q + 0.05 * u]; gx = [(1.05 + 0.42 * u) * q, (1.05 - 0.42 * u) * q]; cz = [0.10, -0.10]
+			bx = [lerpf(-0.9, 0.28, q), lerpf(-0.9, 0.28, q)]; bz = [0.42, -0.42]; ax = [-0.12, -0.12]; tor = Vector3(-0.05 + 0.02 * sin(tps * 1.9), 0, 0.03 * l); tet = Vector3(-0.06, 0.38 * l, 0.05 * l)
 		E.FIGE:                                                          # un éclat ! un tour sur lui-même, et le pinceau vers le ciel
 			var q := smoothstep(0.0, 0.42, h.t)
 			tour_y = q * TAU if q < 1.0 else 0.0; direct = q < 1.0; saute_y = 0.42 * sin(PI * clampf(h.t / 0.42, 0.0, 1.0))
@@ -475,6 +481,7 @@ func anime(h, dt: float) -> void:
 		"salue": bx[1] = -2.9; bz[1] = -0.25 + sin(tps * 12.0) * 0.35; ax[1] = -0.3; tor.z = 0.06; tet.z = 0.10
 		"surpris": bx = [-0.9, -0.9]; bz = [0.9, -0.9]; ax = [-1.0, -1.0]; tor.x = -0.18; tet.x = -0.1; cx = [0.1, -0.2]
 		"triste": tet.x = 0.4; tor.x = 0.12; bx = [0.05, 0.05]; ax = [-0.1, -0.1]
+		"tient": bx = [-3.0, -3.0]; ax = [-0.12, -0.12]; bz = [0.10, -0.10]; tet.x = -0.38; tor.x = -0.06
 		"assis": _assis(bx, bz, ax, cx, gx, cz); bas_y = -0.64; tor.x = -0.10
 	# --- la tête suit ce qui l'intéresse
 	var vu := _vers_quoi if h.etat in [E.SOL, E.BAS] and h.coup <= 0.0 and not h.peint and geste == "" else Vector2.ZERO

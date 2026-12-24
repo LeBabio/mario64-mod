@@ -952,6 +952,28 @@ func _mesure_pic(nom: String, f: Callable, duree := 90) -> void:
 			var u := Time.get_ticks_usec(); var ms := (u - t) / 1000.0; t = u
 			if ms > base * 1.6 + 4.0: pics.append("%d:%.0f" % [i, ms])
 		print("PIC %-26s %s  normal %.0f ms, longues : %s" % [nom, ["1re", "2e "][tour], base, " ".join(pics)])
+func g_sieges() -> void:                                # s'asseoir partout où l'on peut, puis se relever
+	for n in ["jardin", "bourg", "vallee", "fete", "iles", "nuit", "reflet", "sepia/tout", "maison_ocre", "maison_boulangerie", "maison_enfants", "maison_pecheur", "maison_tailleur", "maison_envers", "maison_observatoire", "maison_cave", "maison_biblio"]:
+		await lieu(n.get_slice("/", 0), "tout"); sans_ennemis()
+		var l := get_tree().get_nodes_in_group("sieges").filter(func(x): return x.is_visible_in_tree())
+		var rates := []; h.vie = 1
+		for s in l:
+			var devant: Vector3 = s.to_global(Vector3(0.1, 0.35, 0.95 if s.demi > 0.0 else 0.75))
+			await pose(devant, s.global_rotation.y); await images(16)
+			var de := h.global_position
+			await tape("parler", 2); await images(50)
+			var assis: bool = h.etat == Heros.E.ASSIS and absf(h.global_position.y - s.global_position.y - s.haut) < 0.02
+			await images(20)
+			va(PAS if s.demi <= 0.0 else Vector3(sin(s.global_rotation.y), 0, cos(s.global_rotation.y)) * 0.8); await images(14); va(Vector3.ZERO); await images(40)
+			if not assis or h.etat != Heros.E.SOL or absf(h.global_position.y - de.y) > 0.8: rates.append([s.global_position.snapped(Vector3.ONE * 0.1), assis, h.etat, h.global_position.snapped(Vector3.ONE * 0.1)])
+		if not l.is_empty(): verifie("%s : %d sièges, on s'y assoit et on s'en relève" % [n, l.size()], rates.is_empty(), rates)
+	await lieu("jardin", "tout"); sans_ennemis()
+	var b: Node3D = get_tree().get_nodes_in_group("sieges")[0]
+	await pose(b.to_global(Vector3(0, 0.3, 0.95)), 0.0); h.vie = 2
+	await tape("parler", 2); await images(60 * 7)
+	verifie("assis, on reprend des forces", h.vie >= 4 and h.etat == Heros.E.ASSIS, h.vie)
+	await tape("saut", 2); await images(4)
+	verifie("un saut, et il est debout", h.etat == Heros.E.AIR and monde.plume.but == null, h.etat)
 func g_tours() -> void:                                 # combien de tours fait-il vraiment sur lui-même, à chaque saut ?
 	await lieu("jardin", "tout"); sans_ennemis(); Jeu.faire("don_triple")
 	var saut := func(n: int): Input.action_press("saut"); await images(n); Input.action_release("saut")
@@ -2935,6 +2957,10 @@ func demo(partie: String) -> void:
 			Jeu.partie = Jeu.VIDE.duplicate(true)
 			monde.charger("jardin")
 			await monde.histoire.ouverture()
+		"c_sol": await demo_c_sol()
+		"c_orange": await demo_c_orange()
+		"c_banc": await demo_c_banc()
+		"c_ruban": await demo_c_ruban()
 		"ouv2": etat("veille"); monde.charger("jardin"); await images(4); await monde.histoire.nuit()
 		"ouv3":
 			etat("veille"); Jeu.partie["etapes"]["nuit"] = 1; Jeu.couleurs(); monde.histoire._debut(); monde.ui.feuille.visible = true
@@ -3106,6 +3132,43 @@ func demo_stylo() -> void:                              # le stylo en relief : u
 		Input.action_press("saut"); await images(24); Input.action_release("saut"); await images(46)
 	va(Vector3.ZERO); await images(50); Input.action_release("peindre"); await images(110)
 	Jeu.triche["peinture"] = false
+# --- les corrections du 24 décembre, une par une (la vidéo)
+func demo_c_sol() -> void:                              # le jaune, le bleu, puis le rouge par-dessus : le sol se rappelle sa couleur
+	etat("tout"); Jeu.partie["etapes"].erase("couleur_juste"); monde.charger("jardin"); await pret_a_filmer()
+	_place(Vector3(0, 0.3, 15), PI, 0.0, -0.45); monde.cam.distance = 7.5
+	await images(20)
+	for k in ["jaune", "bleu"]:
+		h.couleur = k; Input.action_press("peindre"); va(Vector3(0, 0, -0.45) if k == "jaune" else Vector3(0, 0, 0.45)); await images(66)
+		va(Vector3.ZERO); Input.action_release("peindre"); await images(24)
+	h.couleur = "rouge"; h.cap = PI; await images(20); Input.action_press("peindre"); va(Vector3(0, 0, -0.35)); await images(24); va(Vector3.ZERO); await images(4); Input.action_release("peindre")
+	await fin_scene(); await images(20)
+	for k in ["violet", "jaune"]:                        # et ensuite, quand on veut
+		h.couleur = k; Input.action_press("peindre"); va(Vector3(0.45, 0, 0) if k == "violet" else Vector3(-0.45, 0, 0)); await images(60)
+		va(Vector3.ZERO); Input.action_release("peindre"); await images(20)
+	await images(60)
+func demo_c_banc() -> void:
+	for x in [["bourg", 0], ["maison_boulangerie", 0]]:
+		etat("tout"); monde.charger(x[0]); await pret_a_filmer()
+		var s: Node3D = get_tree().get_nodes_in_group("sieges")[x[1]]
+		_place(s.to_global(Vector3(0.6, 0.2, 2.6 if s.demi > 0.0 else 1.6)), s.global_rotation.y + PI, s.global_rotation.y + 0.5, -0.2); await images(30)
+		await cours(s.to_global(Vector3(0.3, 0, 0.95 if s.demi > 0.0 else 0.7)), 60, 0.4); va(Vector3.ZERO); await images(20)
+		await tape("parler", 2); await images(330)
+		await tape("saut", 2); await images(60)
+func demo_c_ruban() -> void:
+	etat("tout"); monde.charger("mine"); await pret_a_filmer(); sans_ennemis()
+	Jeu.partie["etapes"].erase("ruban")
+	await images(20)
+	monde.histoire._debut(); await monde.histoire._ruban(); monde.histoire._fin(); monde.cam.derriere()
+	etat("tout"); monde.charger("vallee"); await pret_a_filmer(); sans_ennemis()
+	_place(Vector3(-2, 9.0, 40), PI, 0.7, -0.05); monde.cam.distance = 5.0
+	h.placer(Vector3(-2, 14.0, 40), PI); await images(10); await tape("saut", 2); Input.action_press("saut"); va(PAS); await images(170); Input.action_release("saut"); va(Vector3.ZERO); await images(40)
+func demo_c_orange() -> void:
+	etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+	_place(Vector3(0, 0.3, 15), PI, 0.0, -0.35); monde.cam.distance = 8.0; h.couleur = "orange"
+	await images(30)
+	for k in 2: await tape("peindre", 6); await images(100)
+	_place(Vector3(-25.2, 0.3, -5.5), PI, 0.35, -0.2); await images(30)
+	await tape("peindre", 6); await images(120)
 func demo_pinceaux() -> void:                           # les trois pinceaux à trouver
 	etat("tout")
 	monde.charger("grandpays"); await pret_a_filmer()

@@ -616,6 +616,8 @@ class Niveau:
             surf.append(self.surface(tex, np.concatenate([k.v for k in L]), np.concatenate([k.n for k in L]), np.concatenate([k.uv for k in L]), col, np.concatenate([k.t + dec[i] for i, k in enumerate(L)]), petit))
         s = [(v @ R.T + V(*p))[t].reshape(-1, 3) for (v, n, t) in S]
         d = dict(nom=nom, pos=[round(float(x), 3) for x in p], surfaces=surf, **plus)
+        if nom == "banc":
+            d["siege"] = [round(float(a) % 360, 1), 0.495, 0.85]                     # on s'y assoit : l'angle, la hauteur, la demi-largeur
         if s:
             s = np.concatenate(s)
             d["collision"] = dict(debut=self.ajoute(s, "<f4"), sommets=len(s))

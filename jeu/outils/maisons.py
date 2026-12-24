@@ -84,9 +84,17 @@ def table(r=0.95, h=0.86, c=BOIS, nappe_=None):
     return P, [maille(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - r, np.abs(p[:, 1] - h / 2) - h / 2), (-r - 0.2, -0.2, -r - 0.2), (r + 0.2, h + 0.2, r + 0.2), 0.14, 160)]
 
 
+class Assise(tuple):
+    """Des pièces et des collisions, comme les autres, mais on s'assoit dessus."""
+    haut = 0.48
+
+
 def tabouret(c="d98f62", h=0.48):
     f = unir(tour([(h - 0.08, 0.27), (h, 0.27)]), *[boudin((0.17 * math.cos(a), h - 0.05, 0.17 * math.sin(a)), (0.25 * math.cos(a), 0, 0.25 * math.sin(a)), 0.035) for a in (0.5, 2.6, 4.7)])
-    return [P_("bois", c, f, (-0.4, -0.05, -0.4), (0.4, h + 0.1, 0.4), 0.045, 340)], [maille(tour([(0, 0.26), (h, 0.26)]), (-0.4, -0.2, -0.4), (0.4, h + 0.2, 0.4), 0.1, 80)]
+    r = [P_("bois", c, f, (-0.4, -0.05, -0.4), (0.4, h + 0.1, 0.4), 0.045, 340)], [maille(tour([(0, 0.26), (h, 0.26)]), (-0.4, -0.2, -0.4), (0.4, h + 0.2, 0.4), 0.1, 80)]
+    r = Assise(r)
+    r.haut = h
+    return r
 
 
 def comptoir(l=3.0, h=1.0, c="e2a05a", dessus=CREME):
@@ -266,6 +274,7 @@ def escabeau(n=3, l=0.8, m=0.40, c=BOIS):
 class Salle:
     def __init__(self, nom, mur, bas, plinthe=SOMBRE, sol=("c98f56", "bd8049"), poutres=True, rond=0.0, haut=H, vers="bourg"):
         self.nom, self.P, self.S, self.fins, self.O, self.CH, self.mobiles = "maison_" + nom, [], [], [], [], {}, []
+        self.sieges = []
         self.rond, H = rond, haut                            # (rond : le rayon, pour une tour)
         pl = (lambda x, z: np.hypot(x, z) - rond) if rond else plan_rond(A, Z, 2.4)
         a = np.linspace(0, 2 * math.pi, 73)
@@ -362,6 +371,8 @@ class Salle:
 
     def pose(self, m, x, z, a=0, y=0.0):
         R = ry(a)
+        if isinstance(m, Assise):
+            self.sieges.append([round(float(x), 3), round(float(y), 3), round(float(z), 3), round(float(a), 1), m.haut, 0.0])
         self.P += [k.place((x, y, z), R) for k in m[0]]
         self.S += [(v @ R.T + V(x, y, z), n @ R.T, t) for (v, n, t) in m[1]]
 
@@ -393,7 +404,7 @@ class Salle:
     def fini(self, titre, **plus):
         Z_ = self.rond or Z
         plus.setdefault("musique", "bourg")
-        ecrire(self.nom, self.P, self.S, dict(plus, titre=titre, arrivee=[0.0, 0.2, Z_ - 1.5, 180], objets=self.O, carte=[-A - 0.5, -A - 0.5, A + 0.5, A + 0.5] if not self.rond else [-Z_ - 0.5, -Z_ - 0.5, Z_ + 0.5, Z_ + 0.5], chemins=self.CH, poupee=True), mobiles=self.mobiles, fins=self.fins)
+        ecrire(self.nom, self.P, self.S, dict(plus, sieges=self.sieges, titre=titre, arrivee=[0.0, 0.2, Z_ - 1.5, 180], objets=self.O, carte=[-A - 0.5, -A - 0.5, A + 0.5, A + 0.5] if not self.rond else [-Z_ - 0.5, -Z_ - 0.5, Z_ + 0.5, Z_ + 0.5], chemins=self.CH, poupee=True), mobiles=self.mobiles, fins=self.fins)
 
 
 def fenetres(s, *L, volet="4f8f86"):

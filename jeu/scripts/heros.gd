@@ -46,7 +46,7 @@ const COYOTE := 0.10
 const TAMPON := 0.14
 const ENCHAINE := 0.24                 # délai au sol pour enchaîner double et triple saut
 
-enum E { SOL, AIR, AVION, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT, COMPAS }
+enum E { SOL, AIR, AVION, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT, COMPAS, ASSIS }
 
 var etat := E.AIR
 var t := 0.0                           # temps passé dans l'état
@@ -342,6 +342,7 @@ func _va(e: int) -> void:
 	if etat == E.OMBRE and e != E.OMBRE: _ombre_fin()
 	etat = e
 	if e != E.AIR: plane = false
+	if e != E.ASSIS and siege: siege.quitte(); siege = null
 	if e != E.COMPAS and anneau: _decroche()                  # (blessé, emporté, figé : il lâche)
 	if e == E.AVION: _touches.clear()
 	avion = e == E.AVION
@@ -399,6 +400,7 @@ func _physics_process(dt: float) -> void:
 		E.OMBRE: _ombre(dt, dir)
 		E.VENT: _vent(dt)
 		E.COMPAS: _balance(dt, dir)
+		E.ASSIS: _sieger(dir)
 	_vise_anneau(dt, vise)
 	_coup(dt)
 	_t_sec = maxf(0.0, _t_sec - dt)
@@ -1271,6 +1273,29 @@ func liberer() -> void:
 	figure = "tombe"; rang = 0; t_sol = 9.0
 	_va(E.SOL if is_on_floor() else E.AIR)
 
+# --- assis sur un banc, sur un tabouret (scripts/sieges.gd) : un petit saut, il se tourne, il se pose
+var siege: Siege = null
+var _de_siege := Vector3.ZERO
+func asseoir(s: Siege) -> void:
+	_va(E.ASSIS)
+	siege = s
+	_de_siege = global_position
+	v = 0.0; vy = 0.0; vh = Vector3.ZERO; velocity = Vector3.ZERO
+	figure = ""; rang = 0
+const ASSEOIR := 0.46
+func _sieger(dir: Vector3) -> void:
+	var q := clampf(t / ASSEOIR, 0.0, 1.0)
+	global_position = _de_siege.lerp(siege.place, smoothstep(0.0, 1.0, q)) + Vector3.UP * sin(PI * q) * 0.30
+	cap = lerp_angle(cap, siege.tourne, smoothstep(0.0, 1.0, q))
+	if q >= 1.0 and not siege.has_meta("son"): siege.set_meta("son", 1); Jeu.son("assis", 1.0, 0.7)
+	if t < ASSEOIR + 0.15: return
+	if dir.length() > 0.45 or _appui("saut") or _appui("parler") or _appui("coup") or _tenu("peindre"):
+		siege.remove_meta("son")
+		var a := siege.tourne
+		_tampon = 0.0
+		_va(E.AIR)
+		figure = "saut"; vy = 4.6; vh = Vector3(sin(a), 0, cos(a)) * 2.6; v = 2.6
+		Jeu.son("saut", 1.1, 0.5)
 func _fige(dt: float) -> void:
 	if niveau and niveau.eau_a(global_position) > global_position.y + 1.0: vy = 0.0
 	else: vy = maxf(vy - 30.0 * dt, -20.0)

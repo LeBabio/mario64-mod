@@ -243,6 +243,10 @@ func charger(n: String, par := "") -> void:
 			i_e += 1
 		_poser(o)
 		if o["genre"] == "eclat": _poser({"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [n, int(o["id"])]})
+	for d in infos.get("batis", []):
+		if d.has("siege") and not (d.has("si") and not vrai(d["si"])): _siege(Siege.depuis(self, Vector3(d["pos"][0], d["pos"][1], d["pos"][2]), d["siege"][0], d["siege"][1], d["siege"][2]), d)
+	for q in infos.get("sieges", []): lieu.add_child(Siege.depuis(self, Vector3(q[0], q[1], q[2]), q[3], q[4], q[5]))
+	if Jeu.pigment("rouge") and not Jeu.fait("ruban"): Jeu.faire("ruban")         # (une partie d'avant le ruban)
 	pale = Jeu.pale(n); vif = false
 	Jeu._g("pale", pale)
 	if Jeu.fait("rendu_lieu_" + n): arc(false)
@@ -405,6 +409,10 @@ func _oubli(x: Node3D, lettre: String, k: int) -> void:
 	x.set_meta("code", "%s-%s%d" % [Reperes.prefixe(nom), lettre, k + 1])
 	lieu.add_child(x)
 
+func _siege(s: Siege, d: Dictionary) -> void:
+	lieu.add_child(s)
+	if reflet: reflet.ajoute(s, d.get("cote"))
+	if couches and d.has("couches"): couches.ajoute(s, d["couches"], d.get("quand", ""))
 const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise", "sepiole", "oursin", "buvard"]
 func _poser(o: Dictionary) -> Node3D:
 	if o["genre"] in ENNEMIS and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
