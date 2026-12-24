@@ -547,6 +547,7 @@ func anime(h, dt: float) -> void:
 	_corps_y = lerpf(_corps_y, 0.30 if geste == "dort" else 0.8 if h.etat != E.GLISSE else 0.34, 1.0 - exp(-18.0 * dt))
 	corps.decale = Vector3(0, _corps_y - 0.8 + saute_y, 0)
 	_souple(h, vel, acc, dt)
+	if h is Heros: _ecart_murs(h, dt)
 	_tient(h, mode, q_coup, dt)
 	_au_compas(h, tour_x, dt)
 	_pose_couteau(dt)
@@ -628,6 +629,44 @@ func _ecarte(tr: Transform3D, prise: float) -> Transform3D:
 		else: g += pousse
 		tr = _tige(g, y, prise)
 	return tr
+# --- devant un mur, un meuble, un arbre : il le replie contre lui. De combien ? Juste assez (0 : pas du tout, 1 : tout droit, serré)
+var _pli := 0.0
+func _touche_mur(h, tr: Transform3D) -> bool:          # un bout du manche est-il derrière quelque chose, vu depuis le corps d'Ocre ?
+	var g: Transform3D = peau.sk.global_transform * tr
+	for y in [POINTE, 0.55, -0.48]:
+		var p: Vector3 = g * Vector3(0, y, 0)
+		var a := Vector3(h.global_position.x, clampf(p.y, h.global_position.y + 0.35, h.global_position.y + 1.15), h.global_position.z)
+		var d := p - a
+		if d.length() < 0.05: continue
+		var r: Dictionary = h._rayon(a, p + d.normalized() * 0.05)
+		if not r.is_empty() and (absf(r.normal.y) < 0.6 or p.y > a.y): return true      # (le sol, c'est normal : il peint)
+	return false
+func _plie(h, tr: Transform3D, range_: Transform3D, prise: float, dt: float, en_main := true) -> Transform3D:
+	var k := 0.0
+	if _touche_mur(h, tr):
+		k = 1.0
+		for q in [0.25, 0.5, 0.75]: if not _touche_mur(h, _replie(tr, range_, prise, q, en_main)): k = q; break
+	_pli = move_toward(_pli, k, dt * (26.0 if k > _pli else 4.0))
+	return tr if _pli <= 0.0 else _replie(tr, range_, prise, _pli, en_main)
+func _replie(tr: Transform3D, range_: Transform3D, prise: float, q: float, en_main: bool) -> Transform3D:
+	var r := _entre(tr, range_, prise, q, 0.0)
+	return _ecarte(r, prise) if en_main else r
+# contre un mur, son corps (la tête, le béret) est un peu plus large que lui : on l'en décolle, à l'image seulement. Dans une porte, les deux côtés s'annulent
+var _decolle := Vector3.ZERO
+var _loin_mur := Vector3.ZERO                          # vers où est la place, dans le repère du squelette
+func _ecart_murs(h, dt: float) -> void:
+	const E = Heros.E
+	var v := Vector3.ZERO
+	if h.etat in [E.SOL, E.BAS, E.AIR, E.FIGE, E.PILON_SOL]:
+		var a: Vector3 = h.global_position + Vector3.UP * (0.85 if h.etat != E.BAS else 0.5)
+		for i in 8:
+			var d := Vector3(cos(TAU * i / 8), 0, sin(TAU * i / 8))
+			var r: Dictionary = h._rayon(a, a + d * 0.52)
+			if not r.is_empty() and absf(r.normal.y) < 0.35: v += r.normal * Vector3(1, 0, 1) * (0.52 - a.distance_to(r.position))
+	_loin_mur = (peau.sk.global_basis.inverse() * v).normalized() if v.length() > 0.02 else Vector3.ZERO
+	_decolle = _decolle.lerp(v.limit_length(0.15), 1.0 - exp(-14.0 * dt))
+	peau.position = global_basis.inverse() * _decolle if _decolle.length() > 0.004 else Vector3.ZERO
+
 var _mode := ""
 var _tr := Transform3D.IDENTITY         # où il était à l'image d'avant
 var _de := Transform3D.IDENTITY         # d'où il part quand on change de tenue
@@ -691,8 +730,11 @@ func _tient(h, mode: String, q_coup: float, dt: float) -> void:
 			var d := dedans(tr)
 			for n in d: tr.origin += arriere * (d[n][0] * 1.1 + 0.004)
 			if d.is_empty(): break
+		if h is Heros: tr = _plie(h, tr, _tige(sk.get_bone_global_pose(os["dos"].i) * Vector3(0, 0.02, -0.04) + _loin_mur * 0.10, Vector3(0, 1.0, -0.10) + _loin_mur * 0.22, 0.0), 0.0, dt, false)
 	else:
 		var libre_ := _ecarte(tr, _prise)
+		if h is Heros and mode != "jongle":
+			libre_ = _plie(h, libre_, _tige(m * Vector3(0.8, 1.0, 0.8) + Vector3(-0.02, 0.06, 0.02) + _loin_mur * 0.13, Vector3(-0.10, 1.0, 0.0) + _loin_mur * 0.42, _prise), _prise, dt)
 		if w <= 0.0: w = clampf((libre_ * Vector3(0, _prise, 0)).distance_to(m) * 14.0 - 0.1, 0.0, 1.0) * float(mode != "jongle" or _fondu < 1.0)      # (écarté : la main le suit)
 		tr = libre_
 	_tr = tr

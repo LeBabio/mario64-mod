@@ -3080,6 +3080,7 @@ func demo(partie: String) -> void:
 			for q in [Vector3(-6, 0, 8.0), Vector3(0, 0, 10.2), Vector3(6.5, 0, 7.8), Vector3(10, 0, 1.5), Vector3(8, 0, -6), Vector3(1, 0, -10)]: await cours(q, 120, 1.2)
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
+		"jaune1": await demo_jaune1()
 		"c1", "c2", "c3", "c4", "c5", "c6", "l1", "l2", "l3", "l4", "l5": await call("demo_" + partie)
 		"vert": await demo_vert()
 		"rouge": await demo_rouge()
@@ -3868,6 +3869,54 @@ func pellicule(args: Array) -> void:
 
 # le pinceau ne traverse pas Ocre : chaque mouvement est suivi image par image (voir OEUFS dans heros_modele.gd)
 func g_pinceau() -> void: await _pinceau_net("", [])
+# ni les murs, ni les meubles, ni les arbres : on se met contre eux, de face, de biais, de dos, et on fait ses gestes
+func _depasse() -> float:                          # de combien un bout du pinceau est derrière quelque chose, vu depuis Ocre
+	var pire := 0.0
+	for y in [0.80, 0.45, 0.1, -0.44]:
+		var p: Vector3 = h.modele.pinceau.global_transform * Vector3(0, y, 0)
+		var a := Vector3(h.global_position.x, clampf(p.y, h.global_position.y + 0.35, h.global_position.y + 1.15), h.global_position.z)
+		var r := h._rayon(a, p)
+		if not r.is_empty() and (absf(r.normal.y) < 0.6 or p.y > a.y): pire = maxf(pire, r.position.distance_to(p))
+	return pire
+func g_murs() -> void:
+	var total := 0; var mal := 0; var pire_ := {}; var cas := {}
+	for n in ["jardin", "bourg", "maison_ocre"]:
+		await lieu(n, "tout"); sans_ennemis(); monde.ui.visible = false
+		var murs := []
+		var graines := []
+		for o in monde.infos["objets"]: if o["genre"] in ["goutte", "caisse", "curieux", "porte"]: graines.append(Vector3(o["pos"][0], o["pos"][1], o["pos"][2]))
+		for g in graines:
+			for i in 8:
+				var a: Vector3 = _bas(g) + Vector3.UP * 0.8
+				var r := h._rayon(a, a + Vector3(cos(TAU * i / 8), 0, sin(TAU * i / 8)) * 7.0)
+				if r.is_empty() or absf(r.normal.y) > 0.25: continue
+				var nor := Vector3(r.normal.x, 0, r.normal.z).normalized()
+				var p := _bas(r.position + nor * 0.42)
+				if absf(p.y - _bas(g).y) > 0.6 or monde.eau_a(p) > p.y or murs.any(func(m): return m[0].distance_to(p) < 3.0): continue
+				murs.append([p, nor])
+		murs = murs.slice(0, 7)
+		for m in murs:
+			for q in [0.0, 0.8, 1.6, 3.14]:
+				await pose(m[0] + Vector3.UP * 0.05, atan2(-m[1].x, -m[1].z) + q); h.modele.tenue = 0.0; h.couleur = "jaune"
+				for geste in ["dos", "peint", "coup"]:
+					if geste == "peint": Input.action_press("peindre")
+					if geste == "coup": Input.action_press("coup")
+					for i in {"dos": 12, "peint": 26, "coup": 26}[geste]:
+						await images(1)
+						if i == 2: Input.action_release("coup")
+						if geste == "dos" and i < 5: continue          # (on vient de le poser là d'un coup)
+						total += 1
+						var d := _depasse()
+						if d > 0.10:
+							mal += 1
+							var cle := "%s %s cap %.1f %s mode %s pli %.1f" % [n, m[0].snapped(Vector3.ONE * 0.1), q, geste, h.modele._mode, h.modele._pli]
+							cas[cle] = cas.get(cle, 0) + 1
+						if d > pire_.get(geste, [0.0])[0]: pire_[geste] = [snappedf(d, 0.01), n, m[0].snapped(Vector3.ONE * 0.1), q]
+					Input.action_release("peindre")
+	print("      images : %d, le pinceau dépasse de plus de 10 cm : %d ; pires : %s" % [total, mal, pire_])
+	var l := cas.keys(); l.sort_custom(func(a, b): return cas[a] > cas[b])
+	for k in l.slice(0, 26): print("      cas : %3d  %s" % [cas[k], k])
+	verifie("contre les murs, le pinceau se replie", total > 2000 and mal < total * 0.03, [mal, total])
 func g_manches() -> void:                          # et toute la collection : la craie est courte, la plume est large, le stylo est gros
 	for n in ["plate", "craie", "crayon", "plume"]: await _pinceau_net(n, COURTS)
 func g_manches2() -> void:
@@ -5195,13 +5244,14 @@ func _lecon_vue(n: int, quand := "") -> void:
 	monde.histoire.premiere_lecon()
 	Jeu.vite = n == 0; Jeu.passe_dialogues = false
 	if n > 0: await images(n); return
-	for i in 1500:
+	for i in 900:
 		await images(1)
-		if monde.ui.boite.visible and quand != "fin" and i % 20 == 0: await images(60); await tape("parler", 2)
-		if monde.ui.boite.visible and quand == "fin" and i % 20 == 0 and Jeu.fait("lecon_0"): return
-		if monde.ui.boite.visible and quand == "fin" and i % 20 == 0: await images(60); await tape("parler", 2)
+		if monde.ui.boite.visible:
+			if quand == "fin" and Jeu.fait("lecon_0"): await images(20); return
+			await images(10); await tape("parler", 12); continue
 		var x = monde.lecon.ici(0) if monde.lecon else null
-		if quand == "rond" and monde.plume.vite and monde.trace.ici(monde.lecon.sol(Lecon.PLACES[0]) + Vector3(0.6 - 2.3, 0, 0)) != "": return
+		if quand == "rond" and monde.plume.vite:                # (à mi-chemin : on arrête tout)
+			await images(9); monde.plume.but = monde.plume.global_position; get_tree().paused = false; return
 		if quand == "touchee" and x and x.mode == "touchee" and x.t > 0.45: return
 func g_lecon() -> void:
 	etat("gris"); Jeu.partie["pigments"].append("jaune"); monde.charger("bourg", "clocher"); await images(10)
@@ -7929,3 +7979,27 @@ func g_charge() -> void:                                # combien de temps prend
 			var t1 := Time.get_ticks_usec()
 			await images(3)
 			print("  charger %s%s : %d ms, puis trois images en %d ms" % [n, " (préparé)" if tour else "", (t1 - t0) / 1000, (Time.get_ticks_usec() - t1) / 1000])
+
+# ------------------------------------------------------------------ la refonte, lot 1 : ce qu'on voit
+func demo_jaune1() -> void:                                  # la première leçon : les taches descendent, Plume montre, Ocre essaie
+	etat("jaune"); Jeu.partie["etapes"].erase("lecon_vue"); Jeu.partie["etapes"].erase("lecon")
+	monde.charger("bourg", "clocher"); await pret_a_filmer(); Jeu.vite = false; Jeu.passe_dialogues = false
+	monde.histoire.premiere_lecon()
+	await _lit_tout(1500)
+	var x: Objets.Tache = monde.lecon.ici(1)
+	await cours(monde.lecon.sol(Vector3(-8.4, 0, 3.4)), 300, 1.0)
+	Input.action_press("peindre")
+	for k in 400:
+		if not is_instance_valid(x) or x.mode == "touchee": break
+		var d := h.global_position - x.global_position; var b := atan2(d.x, d.z)
+		vers(x.global_position + Vector3(sin(b + 0.55), 0, cos(b + 0.55)) * 2.9)
+		await images(1)
+	Input.action_release("peindre"); va(Vector3.ZERO); await images(110)
+func _lit_tout(n: int) -> void:                          # on lit chaque bulle, puis on passe
+	var vu := 0
+	for i in n:
+		await images(1)
+		if monde.ui.boite.visible:
+			vu += 1
+			if vu > 85: await tape("parler", 2); vu = 0
+		elif not monde.histoire.scene and h.controle and i > 60: break
