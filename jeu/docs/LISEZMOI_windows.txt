@@ -6,7 +6,7 @@ clique sur "Informations complementaires", puis "Executer quand meme".
 
 MANETTE (style Xbox)
   stick gauche   courir                    stick droit    camera (clic : voir par les yeux d'Ocre)
-  A              sauter                    X ou B         pinceau (en courant : plongeon)
+  A              sauter                    X ou B         coup de pinceau
   LB ou LT       s'accroupir, attaque au sol en l'air
   RT (tenir)     peindre                   croix G / D    changer de couleur
   Y              parler, entrer, ou un conseil de Plume
@@ -86,7 +86,7 @@ LA LOUPE ET LES TABLEAUX CACHES
 - Safran, devant la Galerie, prete sa loupe. V (clic du stick droit) : ce qui est cache brille. R (RB) : viser.
 - Vise longtemps une toile blanche : son dessin revient, et on peut plonger dedans.
 - Le premier : dans le jardin, plus loin que le dernier ilot (il faut le grand elan). Son cadeau : l'avion de papier.
-  En l'air, clic gauche (X) pour plonger, et garde le bouton : tu voles. Lache : tu retombes.
+  En l'air, garde le clic gauche (X) : tu voles. Lache : tu retombes.
 - Le deuxieme : chez Mimosa, une trappe dans le plancher (il faut la loupe). La Cuisine geante, et un point de vie.
 - Le troisieme : chez Safran, un livre brille. Frappe-le, puis regarde au fond de la niche. La Bibliotheque geante :
   frappe les dos dores, des livres sortent des rayons quelques secondes. Son cadeau : la carte des secrets.

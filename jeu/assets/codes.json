@@ -1372,6 +1372,7 @@
 "froisse":"SON-325",
 "assis":"SON-326",
 "sangle":"SON-327",
+"pouf":"SON-328",
 "goutte":"SON-401",
 "vermillon":"SON-402",
 "eclat":"SON-403",
@@ -1465,6 +1466,9 @@
 "retourne":"SON-639",
 "seche":"SON-640",
 "cle":"SON-641",
+"crayon":"SON-642",
+"neige":"SON-643",
+"papier_vole":"SON-644",
 "menu":"SON-701"
 },
 "decors":{

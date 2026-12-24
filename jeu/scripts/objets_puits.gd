@@ -662,7 +662,7 @@ class Sepiole extends Node3D:
 	func frappe(genre: String, h) -> void:
 		if genre == "souffle": eclate(true)
 		elif genre == "pilon" and not sous(): _trampoline(h)
-		elif genre in ["coup", "plongeon"] and not sous() and _boing <= 0.0: _boing = 1.0; Jeu.son("boing", 1.6, 0.6)
+		elif genre == "coup" and not sous() and _boing <= 0.0: _boing = 1.0; Jeu.son("boing", 1.6, 0.6)
 	func eclate(gagne: bool) -> void:
 		if is_queued_for_deletion(): return
 		remove_from_group("frappable")

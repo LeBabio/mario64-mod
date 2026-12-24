@@ -455,7 +455,7 @@ func _apres_bleu() -> void:
 	await dit([["plume", "De l'eau ! De la vraie ! Et le ciel, tu as vu le ciel ?"], ["plume", "Le lac n'est plus du papier : on peut plonger. Le clocher à l'envers doit être ouvert, maintenant."],
 		["plume", "Et au bourg, la fontaine, le moulin... Tout ce qui est bleu a dû se remettre en route."]])
 	Jeu.faire("chapitre1")
-	await monde.ui.cartes(["Fin du premier chapitre", "Il manque encore le vert, le rouge et le violet. Et quelque part, dans tout ce blanc, il manque Garance."], true)
+	await monde.ui.cartes(["Il manque encore le vert, le rouge et le violet. Et quelque part, dans tout ce blanc, il manque Garance."], true)
 
 # ------------------------------------------------------------------ l'acte 2 : le Grand Pays
 func porte_du_nord() -> void:
@@ -515,7 +515,7 @@ func _conseil_pays() -> String:
 func _carte_pays(titre: String, seul: String) -> void:
 	if not deux_couleurs(): await monde.ui.cartes([titre, seul], true); return
 	Jeu.faire("chapitre2")
-	await monde.ui.cartes(["Fin du deuxième chapitre", "Le jaune, le bleu, le vert, le rouge. Au bourg, quelqu'un crie déjà : « Plus haut, la guirlande ! »"], true)
+	await monde.ui.cartes(["Le jaune, le bleu, le vert, le rouge. Au bourg, quelqu'un crie déjà : « Plus haut, la guirlande ! »"], true)
 
 # ------------------------------------------------------------------ Fusain, le rival
 func fusain(f: Course) -> void:                       # il propose la course
@@ -1132,7 +1132,7 @@ func feu_artifice() -> void:
 	await attend(1.0)
 	await dit([["carmin", "Voilà ! ÇA, c'est une étincelle !"], ["plume", "Ocre... Tu as vu ? Quand la dernière fusée a éclaté, là-haut. Derrière le ciel."], ["plume", "Une ombre. Comme quelqu'un qui regarde, de l'autre côté d'une toile."]])
 	Jeu.faire("chapitre3")
-	await monde.ui.cartes(["Fin du troisième chapitre", "Le rouge est revenu, et la fête avec lui. Mais derrière le ciel, quelqu'un a soupiré."], true)
+	await monde.ui.cartes(["Le rouge est revenu, et la fête avec lui. Mais derrière le ciel, quelqu'un a soupiré."], true)
 	monde.heure("jour")
 	h.placer(o, h.cap)
 	Jeu.musique(monde.air())
@@ -1258,7 +1258,7 @@ func lit(o: Dictionary) -> void:
 	if o["vers"] == "reve":
 		_debut()
 		if not FileAccess.file_exists("res://assets/niveaux/%s.json" % o["vers"]):
-			await dit([["plume", "Sa loge. Son lit est encore tiède... Elle vient de partir. (La suite du chapitre 4 est en train d'être peinte !)"]])
+			await dit([["plume", "Sa loge. Son lit est encore tiède... Elle vient de partir."]])
 			_fin()
 			return
 		if not Jeu.fait("reve"):
@@ -1494,7 +1494,7 @@ func la_chambre(c: Node3D) -> void:                      # tout en haut : le tab
 	for i in 7: get_tree().create_timer(0.5 + 0.9 * i).timeout.connect(func(): Jeu.son("cloche", 1.0, 0.5))
 	await attend(3.0)
 	await dit([["plume", "Le dernier tableau... Il est chez nous, au Jardin. Sur le chevalet, là où tout a commencé."], ["plume", "Il lui manque un coin. Tu sais lequel ? ...Moi. Le coin, c'est moi."]])
-	await monde.ui.cartes(["Fin du cinquième chapitre", "Sépia n'est plus sous le blanc. Et le dernier tableau attend son coin manquant."], true)
+	await monde.ui.cartes(["Sépia n'est plus sous le blanc. Et le dernier tableau attend son coin manquant."], true)
 	Jeu.musique(monde.air())
 	_fin()
 	monde.cam.derriere()
@@ -1582,7 +1582,7 @@ func cauchemar_fini() -> void:
 		["plume", "Garance ? On ne t'en veut pas, tu sais. Reviens !"], ["voix", "Si vous saviez tout ce que j'ai effacé. Des villes entières. Je ne me souviens même plus de leurs noms."], ["plume", "Elle a peur. Ocre, elle n'a pas été enlevée, elle n'est pas perdue. Elle a juste... peur."]])
 	Jeu.faire("chapitre4")
 	await _le_couteau()
-	await monde.ui.cartes(["Fin du quatrième chapitre", "Elle se souvient d'une ville dont elle a perdu le nom. C'est là qu'il faut aller la chercher."], true)
+	await monde.ui.cartes(["Elle se souvient d'une ville dont elle a perdu le nom. C'est là qu'il faut aller la chercher."], true)
 	Jeu.musique(monde.air())
 	_fin()
 	monde.cam.derriere()
@@ -1597,17 +1597,48 @@ func _le_couteau() -> void:                          # la petite le donne : Ocre
 	monde.ui.nouveau("Nouvel outil", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 	await dit([["plume", "Alors une goutte violette, tu peux en refaire du bleu et du rouge ? Et une verte, du jaune et du bleu ? C'est de la magie !"]])
 
-func couleur_juste(c) -> void:                       # le premier coin oublié : un peu des trois pots, et chaque chose retrouve sa couleur
-	if Jeu.fait("couleur_juste") or scene: return
-	Jeu.faire("couleur_juste")
+func coin_vu(c) -> void:                             # le premier coin oublié : Plume met sur la voie, et on cherche
+	if Jeu.fait("vu_coin") or scene: return
+	Jeu.faire("vu_coin")
+	if Jeu.fait("couleur_juste") and not Jeu.partie["coins"].is_empty(): return
 	_debut()
 	h.cap = atan2(c.global_position.x - h.global_position.x, c.global_position.z - h.global_position.z)
 	var a: Vector3 = (h.global_position - c.global_position); a.y = 0
 	a = a.normalized() if a.length() > 0.5 else Vector3.BACK
 	vol(vue(c.global_position + a * 9.5 + Vector3.UP * 6.0, c.global_position), vue(c.global_position + a.rotated(Vector3.UP, 0.5) * 8.0 + Vector3.UP * 4.5, c.global_position), 8.0)
 	await attend(0.8)
-	await dit([["plume", "Tiens... Ce coin-là est resté au crayon. Tu as pourtant toutes les couleurs, maintenant."], ["plume", "On dirait que tout le monde l'a oublié. Même le jaune. Même le bleu. Même le rouge."],
-		["plume", "Et si on mettait les trois ? Un tout petit peu de chaque... Pas pour faire une couleur. Pour laisser chaque chose se rappeler la sienne."]])
+	await dit([["plume", "Tiens... Ce coin-là est resté au crayon. Tu as pourtant toutes les couleurs, maintenant."], ["plume", "On dirait que tout le monde l'a oublié. Même le jaune. Même le bleu. Même le rouge."]])
+	if Jeu.fait("couleur_juste"):
+		h.couleur = "ocre"
+		await dit([["plume", "La couleur juste ! Celle qui rappelle à chaque chose la sienne. C'est exactement ce qu'il lui faut."]])
+	else:
+		h.couleur = "jaune"
+		await dit([["plume", "Alors il les faut peut-être les trois. En même temps, au même endroit."], ["plume", "Pose du jaune par terre, pour voir. Et par-dessus, le mélange des deux autres."]])
+	h.remplir_pots()
+	_fin()
+	monde.cam.derriere()
+
+func trouve_juste(p: Vector3, dessus: String, dessous: String) -> void:      # les trois couleurs l'une sur l'autre : chaque chose retrouve la sienne
+	if Jeu.fait("couleur_juste") or scene or monde.occupe: return
+	Jeu.faire("couleur_juste")
+	_debut()
+	var a := Vector3(sin(h.cap), 0, cos(h.cap))
+	h.cap = atan2(p.x - h.global_position.x, p.z - h.global_position.z) if p.distance_to(h.global_position) > 0.6 else h.cap
+	h.modele.geste = "surpris"
+	vol(vue(p - a * 4.2 + a.cross(Vector3.UP) * 2.4 + Vector3.UP * 3.0, p), vue(p - a * 2.6 + a.cross(Vector3.UP) * 2.9 + Vector3.UP * 2.0, p + Vector3.UP * 0.4), 4.0)
+	Jeu.son("retrouve", 0.8)
+	for i in 4:                                             # le tourbillon grandit : le jaune, le bleu et le rouge s'en vont ensemble
+		var u: Dictionary = h._rayon(p + Vector3.UP, p + Vector3.DOWN * 1.5)
+		Remous.sur(monde, p, u.normal if not u.is_empty() else Vector3.UP, Jeu.POTS, "ocre", 1.2 + 0.7 * i)
+		monde.trace.poser(p, "ocre", 1.1 + 0.6 * i)
+		for k in 5: Remous.fleur(monde, p + Vector3(cos(k * 1.26 + i), 0, sin(k * 1.26 + i)) * (0.8 + 0.6 * i), k)
+		await attend(0.42)
+	await attend(0.7)
+	var noms := {"jaune": "du jaune", "bleu": "du bleu", "rouge": "du rouge", "vert": "du vert", "orange": "de l'orange", "violet": "du violet"}
+	h.modele.geste = ""
+	await dit([["plume", "Attends, attends. Tu as mis %s sur %s... et ça n'a pas fait une couleur." % [noms.get(dessus, "une couleur"), noms.get(dessous, "le mélange des deux autres")]],
+		["plume", "Regarde par terre ! C'est redevenu comme avant. L'herbe a repris son vert, la pierre son gris, les fleurs un peu de tout."],
+		["plume", "Les trois ensemble, un peu de chaque. Ça ne recouvre rien. Ça laisse chaque chose se rappeler la sienne."]])
 	h.couleur = "ocre"
 	h.remplir_pots()
 	Jeu.son("cadeau")
@@ -1615,7 +1646,7 @@ func couleur_juste(c) -> void:                       # le premier coin oublié :
 	Formes.particules(monde.lieu, h.global_position + Vector3.UP * 1.9, Color("ffd84a"), 22, 5.0)
 	_fin()
 	monde.cam.derriere()
-	monde.ui.nouveau("Nouvelle couleur", "La couleur juste", "%s : peindre    -    au milieu de la palette" % Jeu.touche("peindre"), "Elle prend un peu des trois pots et rend à chaque chose sa vraie couleur. Colorie les coins restés au crayon.")
+	monde.ui.nouveau("Nouvelle couleur", "La couleur juste", "%s : peindre    -    au milieu de la palette" % Jeu.touche("peindre"), "Jaune, bleu et rouge ensemble : chaque chose retrouve sa vraie couleur. Au sol, une couleur sur le mélange des deux autres suffit aussi.")
 
 func premiere_seche(x) -> void:
 	if scene or Jeu.vite and Jeu.essais: return

@@ -334,7 +334,7 @@ func _dessine() -> void:
 			var p := c + Vector2([-262, -288, 262, 288][i], 0)
 			t.draw_circle(p, 11, ENCRE, true, -1, true)
 			t.draw_circle(p, 7.5, (Color("ffd84a") if i < 2 else Color("8f8a9e")) if _duel.points[0 if i < 2 else 1] > i % 2 else Color("cabda4"), true, -1, true)
-	if Engine.get_physics_frames() - _t_coin < 16 and is_instance_valid(_coin) and Jeu.fait("couleur_juste"):      # un coin oublié : combien il en reste à colorier
+	if Engine.get_physics_frames() - _t_coin < 16 and is_instance_valid(_coin) and (Jeu.fait("couleur_juste") or Jeu.fait("vu_coin")):      # un coin oublié : combien il en reste à colorier
 		var c := Vector2(l * 0.5, 66)
 		var p: float = clampf(_coin.part / _coin.ASSEZ, 0.0, 1.0)
 		t.draw_circle(c, 34, ENCRE, true, -1, true)
@@ -342,7 +342,7 @@ func _dessine() -> void:
 		for i in 48:
 			if i / 48.0 < p: t.draw_arc(c, 23, -PI / 2 + TAU * i / 48.0, -PI / 2 + TAU * (i + 1.15) / 48.0, 3, Color.from_hsv(i / 48.0, 0.62, 1.0), 11.0, true)
 		t.draw_circle(c, 15, PAPIER, true, -1, true)
-		_mot(c + Vector2(0, 58), "coin oublié" if monde.heros.couleur == "ocre" else "il faut la couleur juste", 19, true)
+		_mot(c + Vector2(0, 58), "coin oublié" if monde.heros.couleur == "ocre" else "il faut la couleur juste" if Jeu.fait("couleur_juste") else "jaune + bleu + rouge, au même endroit", 19, true)
 	if is_instance_valid(_invite) and Engine.get_physics_frames() - _t_invite < 8 and not boite.visible:
 		var p3: Vector3 = _invite.invite_en() if _invite.has_method("invite_en") else _invite.global_position + Vector3.UP * 2.45
 		if not monde.cam.oeil.is_position_behind(p3):
@@ -531,6 +531,26 @@ func rideau(but: float, duree: float) -> void:
 	tw.tween_method(func(x): voile.material.set_shader_parameter("couvre", x), 1.0 - but, but, duree).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	if but == 0.0: voile.visible = false
+
+func couvert() -> bool: return voile.visible and float(voile.material.get_shader_parameter("couvre")) > 0.6 or feuille.visible and feuille.modulate.a > 0.6
+var _vieille: TextureRect                              # la dernière image d'avant la coupe, qui s'efface
+func fondu(d := 0.45) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var i := get_viewport().get_texture().get_image()
+	if i == null or i.is_empty(): return
+	if _vieille: _vieille.queue_free()
+	_vieille = TextureRect.new()
+	_vieille.texture = ImageTexture.create_from_image(i)
+	_vieille.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vieille.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vieille.stretch_mode = TextureRect.STRETCH_SCALE
+	_vieille.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_vieille)
+	move_child(_vieille, 0)                             # (sous les textes)
+	var v := _vieille
+	var tw := v.create_tween()
+	tw.tween_property(v, "modulate:a", 0.0, d).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func(): v.queue_free(); if _vieille == v: _vieille = null)
 
 # --- les scènes : bandes noires, pages de papier, le Blanc
 func cinema(oui: bool) -> void:

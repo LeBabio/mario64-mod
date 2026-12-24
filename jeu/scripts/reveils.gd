@@ -40,6 +40,7 @@ static func scene(monde, cle: String) -> void:
 	var a := Vector3(v[0], v[1], v[2]); var b := Vector3(v[3], v[4], v[5])
 	his.vol(his.vue(a, b), his.vue(a.lerp(b, 0.12) + Vector3.UP * 0.4, b), 4.0)
 	await his.attend(0.7)
+	while monde.cam.en_route(): await monde.get_tree().process_frame      # (elle arrive d'abord, et la chose se réveille ensuite)
 	for x in l: if is_instance_valid(x): x.eveil(false)
 	Jeu.message.emit(d["dit"], 3.4)
 	await his.attend(3.3)
@@ -95,7 +96,7 @@ class Courant extends Reveil:
 		if not on: return
 		_repos = maxf(0.0, _repos - dt)
 		var h: Heros = monde.heros
-		if _repos > 0.0 or monde.occupe or monde.histoire.scene or h.etat not in ([Heros.E.AIR, Heros.E.PLONGEON, Heros.E.NAGE] if o.has("entree") else [Heros.E.AIR, Heros.E.PLONGEON]): return
+		if _repos > 0.0 or monde.occupe or monde.histoire.scene or h.etat not in ([Heros.E.AIR, Heros.E.AVION, Heros.E.NAGE] if o.has("entree") else [Heros.E.AIR, Heros.E.AVION]): return
 		var p := h.global_position + Vector3.UP * 0.7
 		var s := c.get_closest_offset(p)
 		if s < float(o.get("entree", long() - 3.0)) and en(s).distance_to(p) < r: h.prendre_vent(self, s)      # (« entree » : on n'y monte qu'au début)

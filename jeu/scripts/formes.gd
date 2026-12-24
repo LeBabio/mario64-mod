@@ -104,6 +104,32 @@ static func particules(parent: Node, p: Vector3, c: Color, n := 14, vitesse := 5
 	g.finished.connect(g.queue_free)
 
 
+# un petit rond de poussière, au ras du sol (il vient de s'asseoir un peu fort)
+static func poussiere(parent: Node, p: Vector3, c := Color(0.97, 0.94, 0.87), n := 11) -> void:
+	var g := CPUParticles3D.new()
+	g.mesh = boule(0.17, 10)
+	g.mesh.material = matiere(c, 0.75, false)
+	g.amount = n
+	g.lifetime = 0.55
+	g.one_shot = true
+	g.explosiveness = 1.0
+	g.direction = Vector3.RIGHT
+	g.spread = 180.0
+	g.flatness = 1.0
+	g.initial_velocity_min = 2.6
+	g.initial_velocity_max = 3.6
+	g.damping_min = 5.0
+	g.damping_max = 6.0
+	g.gravity = Vector3(0, 0.7, 0)
+	var courbe := Curve.new()
+	for q in [Vector2(0, 0.35), Vector2(0.25, 1), Vector2(1, 0)]: courbe.add_point(q)
+	g.scale_amount_curve = courbe
+	g.position = parent.global_transform.affine_inverse() * (p + Vector3.UP * 0.10) if parent is Node3D else p
+	parent.add_child(g)
+	g.reset_physics_interpolation()
+	g.emitting = true
+	g.finished.connect(g.queue_free)
+
 # une fusée de feu d'artifice : une boule d'étincelles qui s'ouvre, freine et retombe
 static func fusee(parent: Node, p: Vector3, c: Color) -> void:
 	for k in 2:

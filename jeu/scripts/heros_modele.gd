@@ -161,7 +161,7 @@ func _mine(h) -> void:
 	match h.etat:
 		Heros.E.BLESSE: s = -0.9; b = 0.8; hu = -1.0
 		Heros.E.FIGE: s = 1.3; b = 0.9
-		Heros.E.PILON, Heros.E.PLONGEON: s = 0.2; hu = 0.8; b = 0.3
+		Heros.E.PILON, Heros.E.AVION: s = 0.2; hu = 0.8; b = 0.3
 		Heros.E.AIR:
 			s = 1.0; b = 0.6 if h.figure in ["triple", "long", "haut", "plane", "vert"] else 0.0
 			if h.vy < -14.0: s = -0.5; b = 0.7; hu = -0.9
@@ -367,8 +367,8 @@ func anime(h, dt: float) -> void:
 					tour_y = q * TAU if q < 1.0 else 0.0; direct = q < 1.0
 					bx = [-2.7, -2.7] if h.vy > 0.0 else [-1.4, -1.4]; bz = [0.35, -0.35] if h.vy > 0.0 else [1.0, -1.0]; cx = [-1.1, 0.65]; gx = [1.7, 1.25]; px = [0.6, 0.8]
 				"triple":
-					var q := clampf((p - 0.04) / 0.66, 0.0, 1.0)
-					tour_x = smoothstep(0.0, 1.0, q) * TAU * 2.0; direct = q < 1.0
+					var q := clampf((p - 0.06) / 0.62, 0.0, 1.0)               # une seule pirouette, bien ronde : c'est le plus beau de ses sauts
+					tour_x = smoothstep(0.0, 1.0, q) * TAU; direct = q < 1.0
 					if q < 1.0: cx = [-1.9, -1.9]; gx = [2.1, 2.1]; bx = [-1.3, -1.3]; ax = [-1.5, -1.5]; tor.x = 0.6; tet.x = 0.3
 					else: bx = [-2.7 + 0.2 * sin(p * 14.0), -2.7 - 0.2 * sin(p * 14.0)]; bz = [0.9, -0.9]; cx = [-0.4, 0.35]; gx = [0.5, 0.7]; px = [0.6, 0.6]; cz = [0.25, -0.25]
 				"plane":
@@ -377,14 +377,20 @@ func anime(h, dt: float) -> void:
 					cx = [-0.40 + 0.26 * b, -0.15 - 0.26 * b]; gx = [0.55 + 0.2 * b, 0.75 - 0.2 * b]; px = [0.6, 0.6]
 				"vert":
 					var q := clampf(p / 0.7, 0.0, 1.0)
-					bx = [-2.7, -2.7]; bz = [0.8, -0.8]; cx = [-0.2, 0.25]; cz = [0.3, -0.3]; px = [0.7, 0.7]; tour_y = smoothstep(0.0, 1.0, q) * TAU * 2.0 if q < 1.0 else 0.0; direct = q < 1.0
+					bx = [-2.7, -2.7]; bz = [0.8, -0.8]; cx = [-0.2, 0.25]; cz = [0.3, -0.3]; px = [0.7, 0.7]; tour_y = smoothstep(0.0, 1.0, q) * TAU if q < 1.0 else 0.0; direct = q < 1.0
 				"haut":
 					bx = [-3.0, -3.0]; cx = [0.1, 0.1]; bz = [0.1, -0.1]; px = [0.8, 0.8]
-				"arriere", "cote":
-					var q := clampf(p / 0.6, 0.0, 1.0)
-					tour_x = -smoothstep(0.0, 1.0, q) * TAU; direct = q < 1.0
-					if q < 1.0: cx = [-1.2, -1.2]; gx = [1.4, 1.4]; bx = [-1.7, -1.7]; tor.x = -0.2
-					else: cx = [-0.5, -0.1]; gx = [0.7, 0.5]; bx = [-1.6, -1.6]; bz = [1.0, -1.0]
+				"arriere":                                                # le saut accroupi : un ressort. Il s'étire de tout son long, puis il s'ouvre pour descendre
+					if h.vy > 0.0:
+						var q := smoothstep(0.10, 0.45, p)
+						bx = [-3.0, -3.0]; bz = [0.16, -0.16]; ax = [-0.05, -0.05]; tor.x = lerpf(0.10, -0.16, q); tet.x = lerpf(-0.15, -0.42, q)
+						cx = [lerpf(0.15, -0.95, q), lerpf(0.15, -0.55, q)]; gx = [lerpf(0.05, 1.45, q), lerpf(0.05, 1.05, q)]; px = [0.8, 0.8]; tour_x = -0.10 * q
+					else: bx = [-1.75, -1.75]; bz = [1.05, -1.05]; ax = [-0.25, -0.25]; cx = [-0.55, -0.05]; gx = [0.75, 0.45]; px = [0.3, 0.4]; tor.x = 0.10; tet.x = 0.22
+				"cote":                                                   # le demi-tour sauté : il pivote en montant
+					var q := clampf(p / 0.36, 0.0, 1.0)
+					tour_y = PI * (1.0 - smoothstep(0.0, 1.0, q)); direct = q < 1.0
+					if h.vy > 0.0: bx = [-2.7, -1.2]; bz = [0.45, -1.0]; cx = [-1.25, 0.25]; gx = [1.55, 0.9]; px = [0.5, 0.8]; tor.z = 0.10
+					else: bx = [-1.6, -1.6]; bz = [1.0, -1.0]; cx = [-0.5, -0.1]; gx = [0.7, 0.5]
 				"long":
 					tor.x = 0.95; tet.x = -0.7; bx = [-2.6, -2.6]; bz = [0.25, -0.25]; ax = [-0.05, -0.05]; cx = [0.65, 0.95]; gx = [0.30, 0.25]; px = [0.8, 0.8]; bas_y = -0.2
 				"mur":
@@ -395,7 +401,7 @@ func anime(h, dt: float) -> void:
 					cx = [-1.8, -1.8]; gx = [2.0, 2.0]; bx = [-1.0, -1.0]; tor.x = 0.7
 			if h._colle:
 				tor.x = -0.1; bx = [-2.6, -2.6]; bz = [0.5, -0.5]; cx = [-1.1, -0.4]; gx = [1.5, 1.0]; px = [-0.3, -0.3]; tet = Vector3(-0.2, 0.7, 0); tour_x = 0.0; tour_y = 0.0; direct = false
-		E.PLONGEON:
+		E.AVION:
 			tour_x = 1.35 - clampf(h.vy, -6, 6) * 0.05; bx = [-2.95, -2.95]; ax = [0, 0]; bz = [0.12, -0.12]; cx = [0.18, -0.12]; gx = [0.15, 0.25]; px = [0.9, 0.9]; tet.x = -0.8
 		E.VENT:                                                          # à plat ventre dans le vent, les bras écartés comme des ailes
 			var b := sin(tps * 2.3)
@@ -409,11 +415,12 @@ func anime(h, dt: float) -> void:
 		E.GLISSE:
 			tour_x = 1.5; bx = [-2.95, -2.95]; ax = [0, 0]; cx = [0.1 + 0.08 * sin(h.t * 14.0), 0.1 - 0.08 * sin(h.t * 14.0)]; gx = [0.35, 0.15]; px = [0.9, 0.9]; tet.x = -1.0; bas_y = -0.28
 		E.PILON:
-			var q := clampf(h.t / 0.24, 0.0, 1.0)
-			tour_x = q * TAU; direct = q < 1.0
-			cx = [-1.75, -1.75]; gx = [1.0, 1.0]; cz = [0.2, -0.2]; tor.x = 0.15; bx = [-0.5, -0.5] if q < 1.0 else [-2.6, -2.6]; bz = [1.0, -1.0]; px = [-0.3, -0.3]
+			var q := smoothstep(0.0, Heros.PILON_TEMPS, h.t)          # il remonte les genoux et s'assoit en l'air ; les bras s'envolent quand il tombe
+			var b := sin(h.t * 22.0) * 0.12 * q
+			cx = [-1.60 * q, -1.60 * q]; gx = [1.25 * q, 1.25 * q]; cz = [0.16, -0.16]; tor.x = 0.12; tet.x = 0.10; px = [0.1, 0.1]
+			bx = [lerpf(-0.5, -2.5, q) + b, lerpf(-0.5, -2.5, q) - b]; bz = [0.95, -0.95]; ax = [-0.2, -0.2]
 		E.PILON_SOL:
-			cx = [-1.5, -1.5]; gx = [0.4, 0.4]; cz = [0.35, -0.35]; bas_y = -0.62; bx = [0.4, 0.4]; bz = [0.9, -0.9]; tet.z = 0.12 * sin(h.t * 30.0)
+			cx = [-1.5, -1.5]; gx = [0.4, 0.4]; cz = [0.35, -0.35]; bas_y = -0.62 + 0.05 * sin(PI * clampf(h.t / 0.3, 0.0, 1.0)); bx = [0.2, 0.2]; bz = [1.0, -1.0]; tet.x = 0.14 * (1.0 - smoothstep(0.0, 0.25, h.t))
 		E.CORNICHE:
 			var r := sin(tps * 2.6)
 			bx = [-2.95, -2.95]; bz = [0.12, -0.12]; ax = [-0.1, -0.1]; cx = [-0.25 + 0.12 * r, 0.1 - 0.12 * r]; gx = [0.5, 0.3]; px = [0.6, 0.6]; tet.x = -0.35; bas.z = 0.05 * r
@@ -508,7 +515,7 @@ func anime(h, dt: float) -> void:
 	if direct: rx = tour_x
 	else:
 		if absf(rx) > PI: rx = wrapf(rx, -PI, PI)
-		rx = lerpf(rx, tour_x, (1.0 - exp(-18.0 * dt)) * 0.8)
+		rx = lerpf(rx, wrapf(tour_x, -PI, PI), (1.0 - exp(-18.0 * dt)) * 0.8)      # (un salto fini vaut zéro : sinon il courait après un tour entier, et n'arrêtait plus de tourner)
 	corps.rotation = Vector3(rx, tour_y, 0)
 	if geste == "dort" or _dort: _dort = geste == "dort"; pinceau.visible = not _dort       # (on ne dort pas sur son pinceau)
 	_corps_y = lerpf(_corps_y, 0.30 if geste == "dort" else 0.8 if h.etat != E.GLISSE else 0.34, 1.0 - exp(-18.0 * dt))
@@ -523,7 +530,7 @@ func anime(h, dt: float) -> void:
 	var cible := 1.0
 	if h.etat == E.AIR: cible = 1.0 + clampf(absf(h.vy) * 0.007, 0.0, 0.13)
 	elif h.etat == E.SOL and h.t < 0.09 and h.t_sol < 0.1: cible = 0.86
-	elif h.etat == E.PILON_SOL: cible = 0.76 if h.t < 0.12 else 1.0
+	elif h.etat == E.PILON_SOL: cible = 0.90 if h.t < 0.10 else 1.0
 	_ecrase = lerpf(_ecrase, cible, 1.0 - exp(-26.0 * dt))
 	peau.scale = Vector3(1.0 / sqrt(_ecrase), _ecrase, 1.0 / sqrt(_ecrase))
 	visible = not h.cache and h.etat != E.OMBRE and (h.invincible <= 0.0 or h.etat == E.BLESSE or fmod(h.invincible, 0.16) > 0.07)

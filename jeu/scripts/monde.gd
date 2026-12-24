@@ -284,6 +284,7 @@ func charger(n: String, par := "") -> void:
 	broussaille = Broussaille.new(self)
 	lieu.add_child(broussaille)
 	ObjetsH.chien(self)
+	if not Jeu.essais: add_child(Prechauffe.new(self))
 
 func _cadre() -> Rect2:                               # le lieu vu du ciel, en carré
 	var b := AABB()
@@ -788,8 +789,7 @@ func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	for p in Jeu.pots_a_soi(): Jeu.verser(p, 14.0)
 	repousser.call_deferred()
 	Jeu.son("eclat")
-	cam.lacet = heros.cap                               # la caméra passe devant lui
-	cam.tangage = -0.12
+	cam.tourne(heros.cap, -0.12)                        # la caméra passe devant lui
 	if nouveau: Jeu.peindre(rang, e.global_position, _rayon_eclat())
 	ui.eclat(titre, nouveau, Jeu.nombre("eclats", nom), total)
 	await get_tree().create_timer(2.6).timeout

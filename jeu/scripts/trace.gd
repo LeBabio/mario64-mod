@@ -100,13 +100,22 @@ static func _code(style: int, sens: Vector3) -> float:
 	return (style * 32 + a) / 255.0
 
 # le mélange, à même le sol : du bleu posé sur du jaune donne du vert, si Ocre sait déjà le faire
+# et si les trois primaires y sont (une couleur, et le mélange des deux autres), chaque chose retrouve sa vraie couleur : « ocre »
+static func complements(a: String, b: String) -> bool: return Jeu.RECETTES.has(a) and Jeu.POTS.has(b) and not Jeu.RECETTES[a].has(b)
 static func melange(dessous: String, k: String) -> String:
-	if dessous == "" or dessous == k: return k
+	if dessous == "" or dessous == k or dessous == "ocre" or k == "ocre": return k
+	if (complements(dessous, k) or complements(k, dessous)) and Jeu.POTS.all(Jeu.a_couleur): return k if is_instance_valid(courante) and courante.sans_juste else "ocre"
 	for m in Jeu.RECETTES:
 		if not Jeu.a_couleur(m): continue
 		if dessous == m and Jeu.RECETTES[m].has(k): return m                       # (il y en a déjà dedans)
 		if Jeu.RECETTES[m].has(k) and Jeu.RECETTES[m].has(dessous): return m
 	return k
+
+# la peinture est fraîche tant qu'on tient le pinceau : ce qui vient de retrouver sa couleur la garde, jusqu'au prochain trait
+var _frais := {}
+var sans_juste := false                                # (pendant un combat où la couleur du sol compte)
+func nouveau_trait() -> void: _frais = {}
+var dessous := ""                                      # ce qu'il y avait sous le dernier coup, là où ça s'est mélangé
 
 # poser(où, quelle couleur, le rayon, quel trait, vers où il va) ; rend la couleur obtenue
 func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGHT) -> String:
@@ -120,7 +129,7 @@ func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGH
 	var q := maxi(1, roundi(rayon * 0.85 / cadre.size.x * G))
 	# ce qu'il y a déjà dessous : chaque couleur y donne son mélange
 	var trouve := {}
-	if Jeu.POTS.has(k):
+	if k != "ocre":
 		for y in range(-q, q + 1):
 			for x in range(-q, q + 1):
 				var c := g + Vector2i(x, y)
@@ -128,7 +137,8 @@ func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGH
 				var i: int = (c.y * G + c.x) * 2
 				if grille[i] > 0 and absf(grille[i + 1] / 255.0 - _h(p.y)) < 0.014:
 					var d: String = COULEURS[grille[i] - 1]
-					if not trouve.has(d) and melange(d, k) != k: trouve[d] = melange(d, k)
+					if d == "ocre" and _frais.has(i): trouve[d] = d
+					elif not trouve.has(d) and melange(d, k) != k: trouve[d] = melange(d, k)
 	if trouve.is_empty(): teinte.blend_rect(_touche(k, r, sorte), Rect2i(0, 0, r * 2 + 1, r * 2 + 1), o)
 	else: _touche_melee(k, r, sorte, o)
 	haut.fill_rect(Rect2i(o - Vector2i(3, 3), Vector2i(r * 2 + 7, r * 2 + 7)), Color(_h(p.y), _code(style, sens), 0))
@@ -142,11 +152,21 @@ func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGH
 				var ici_ := id
 				if not trouve.is_empty() and grille[i] > 0:
 					var d: String = COULEURS[grille[i] - 1]
-					if trouve.has(d): ici_ = COULEURS.find(trouve[d]) + 1; obtenu = trouve[d]
+					if d == "ocre":
+						if _frais.has(i): ici_ = 1
+					elif trouve.has(d):
+						ici_ = COULEURS.find(trouve[d]) + 1; obtenu = trouve[d]; dessous = d
+						if obtenu == "ocre": _frais[i] = true
 				grille[i] = ici_
 				grille[i + 1] = roundi(_h(p.y) * 255.0)
 	sale = true
 	return obtenu
+
+func pose_pure(p: Vector3, k: String, rayon: float) -> void:      # l'ombre d'Ocre ne se mélange pas : elle recouvre
+	var s := sans_juste
+	sans_juste = true
+	poser(p, k, rayon)
+	sans_juste = s
 
 # la même touche, point par point : là où la couleur du dessous se mélange, c'est le mélange qui se pose
 func _touche_melee(k: String, r: int, sorte: int, o: Vector2i) -> void:
@@ -165,7 +185,7 @@ func _touche_melee(k: String, r: int, sorte: int, o: Vector2i) -> void:
 				for d in donne:                             # la couleur connue la plus proche de ce point
 					var e: Color = d[0]
 					var f := absf(t.r - e.r) + absf(t.g - e.g) + absf(t.b - e.b)
-					if f < pres: pres = f; n = d[1]
+					if f < pres: pres = f; n = d[1] if d[0] != TEINTES["ocre"] or not _frais.has(((c.y * G / T) * G + c.x * G / T) * 2) else d[0]
 			var s := a if t.a > 0.01 else 1.0
 			teinte.set_pixelv(c, Color(lerpf(t.r, n.r, s), lerpf(t.g, n.g, s), lerpf(t.b, n.b, s), maxf(t.a, a)))
 

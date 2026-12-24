@@ -14,8 +14,7 @@ const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"]
 const GESTES := [
 	["Double saut", "Espace, puis Espace en retombant", "A, puis A en retombant", "Le deuxième saut monte plus haut.", "bleu"],
 	["Attaque au sol", "Maj en l'air", "LB ou LT en l'air", "Appuie sur les boutons, casse les caisses, fait vibrer l'eau de papier.", ""],
-	["Saut arrière", "Maj à l'arrêt, puis Espace", "LB à l'arrêt, puis A", "Tout droit, très haut.", ""],
-	["Plongeon", "clic gauche en courant", "X en courant", "Pour les toiles, et pour les ennemis.", ""],
+	["Grand saut", "Maj à l'arrêt, puis Espace", "LB à l'arrêt, puis A", "Accroupi, puis tout droit, très haut.", ""],
 	["Saut mural", "Espace contre un mur", "A contre un mur", "De mur en mur, on monte.", ""],
 	["Saut en longueur", "Maj en courant, puis Espace", "LB en courant, puis A", "Le grand saut par-dessus les trous.", "jaune"],
 	["Triple saut", "trois sauts de suite en courant", "trois sauts de suite en courant", "Le troisième touche presque les toits.", "don:triple:un garnement tout noir, sur les toits du bourg, saute mieux que toi"],
@@ -34,9 +33,10 @@ const GESTES := [
 	["Le compas", "en l'air, clic gauche près d'un anneau de cuivre", "en l'air, X près d'un anneau de cuivre", "On se balance. Le stick donne de l'élan, saut pour s'élancer, coup pour passer à l'anneau suivant.", "don:compas:deux fâchés, à la Fête, en ont gardé chacun une moitié"],
 	["Les grandes ailes", "planer, sans rien faire de plus", "planer, sans rien faire de plus", "Plume attend le vent : on plane presque deux fois plus loin.", "don:ailes:quelqu'un de la même feuille que Plume, très haut dans la nuit"],
 	["Changer de verre", "F (en l'air : E)", "croix vers le haut (en l'air : Y)", "La lanterne éclaire en rouge, en vert ou en bleu. Une chose colorée ne tient que dans la lumière de sa couleur.", "fait:lanterne:une vieille lanterne, à la toute fin du voyage"],
+	["La couleur juste", "peindre une couleur sur le mélange des deux autres", "peindre une couleur sur le mélange des deux autres", "Jaune, bleu et rouge au même endroit : chaque chose retrouve sa vraie couleur.", "fait:couleur_juste:les trois couleurs, au même endroit"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
-const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder", "stick droit", "souris"], ["Sauter", "A", "Espace"], ["Coup de pinceau (en courant : plongeon)", "X ou B", "clic gauche ou J"],
+const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder", "stick droit", "souris"], ["Sauter", "A", "Espace"], ["Coup de pinceau (au sol, en courant, en l'air)", "X ou B", "clic gauche ou J"],
 	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
@@ -358,7 +358,7 @@ func _ecran() -> void:
 	bouton("Réglages", func(): ouvre(_reglages), "", 400, 26)
 	bouton("Commandes", func(): ouvre(_commandes), "", 400, 26)
 	bouton("Atelier (développeur)", func(): ouvre(_atelier), "", 400, 26)
-	bouton("Quitter", func(): Jeu.sauver(); get_tree().quit(), "", 400, 26)
+	bouton("Quitter", func(): Jeu.sauver(); Jeu.ecrit_tout(); get_tree().quit(), "", 400, 26)
 	_boutons[0].grab_focus()
 
 func _process(dt: float) -> void:                      # derrière le titre, la caméra tourne doucement autour du lieu
@@ -429,7 +429,7 @@ func _choisit(i: int) -> void:                         # la difficulté d'une no
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		h.add_theme_constant_override("separation", 22)
 		_corps.add_child(h)
-		for k in 3: _carte_niveau(h, k, func(): Jeu.partie_n = i; Jeu.effacer(); Jeu.partie["niveau"] = k; _charge(i))
+		for k in 3: _carte_niveau(h, k, func(): Jeu.ecrit_tout(); Jeu.partie_n = i; Jeu.effacer(); Jeu.partie["niveau"] = k; _charge(i))
 		bas()
 		_choix = 1, 1)
 
@@ -500,7 +500,7 @@ func _pause() -> void:
 	bouton("Recommencer ce lieu" if ici else ("Retourner au bourg" if retour_ == "bourg" else "Retourner à la Galerie"), func(): ferme(); monde.aller(retour_), "Rien de ce que tu as trouvé ne se perd")
 	bouton("Atelier (développeur)", func(): ouvre(_atelier), "Se déplacer partout, tout débloquer, voir les collisions")
 	bouton("Écran titre", au_titre, "La partie est enregistrée")
-	bouton("Quitter le jeu", func(): Jeu.sauver(); get_tree().quit(), "La partie est enregistrée")
+	bouton("Quitter le jeu", func(): Jeu.sauver(); Jeu.ecrit_tout(); get_tree().quit(), "La partie est enregistrée")
 	description()
 
 func au_titre() -> void:

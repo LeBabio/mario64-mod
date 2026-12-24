@@ -81,6 +81,8 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
 - Menus et boutique : `papeterie.gd` (boîtes et couleurs qui suivent les pigments trouvés ; images `outils/papeterie.py`, `outils/icones.gd`), `cabine.gd` (Ocre essaie avant d'acheter), `pinceaux.gd` (la collection).
 - Ce qui attend ceux qui reviennent : `oublis.gd` (coins oubliés, grosses gouttes sèches : places et phrases) et `objets_oublis.gd` (les objets, le stylo en relief). Chercher une place libre : `godot -- --places <lieu>`.
 - Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, `vallee.py`, `collines.py`, `mine.py`, `fete.py`, `coulisses.py`, `reve.py`, `maisons.py` (intérieurs), `iles.py`, `cuisine.py`, `bibliotheque.py`, `livre.py`, `grandpays.py` (briques communes : `pays.py`), puis `lods.gd`. Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
+- **La place de chaque chose** (demande du joueur) : rien ne se pose au hasard. Pas d'objet dans un autre, pas de banc tourné vers un mur ni loin de tout, pas d'arbre ni de pot de fleurs au
+  milieu d'un chemin ; les routes se suivent, mènent quelque part et n'ont ni creux ni bosse sans raison ; chaque chose est dans un endroit qui lui va. À vérifier pour chaque lieu nouveau ou modifié.
 - Couleurs : tout s'écrit en **couleurs d'écran** (le moteur affiche ALBEDO tel quel) ; jamais de `srgb_to_linear` ni de `pow(…, 2.2)`.
 - Personnages **mignons et enfantins** (demande du joueur). Après un changement de `personnages.py` : `lods.gd -- persos`.
 - Vocabulaire : éclat de couleur, goutte, perle (l'argent, unique), tache, gomme, pantin.

@@ -145,7 +145,7 @@ static func lum(c: int) -> Array:
 	return [Color(0.86, 0.70, 1.0), 0.28, Color(0.66, 0.62, 1.0), 0.62, Color(0.60, 0.44, 0.72), 0.0]
 
 # ---------------------------------------------------------------- le passage
-const EN_AIR := [Heros.E.AIR, Heros.E.PLONGEON, Heros.E.PILON]
+const EN_AIR := [Heros.E.AIR, Heros.E.AVION, Heros.E.PILON]
 func _physics_process(dt: float) -> void:
 	var h: Heros = monde.heros
 	var p := h.global_position

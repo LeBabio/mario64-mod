@@ -119,7 +119,7 @@ class Coin extends Node3D:
 		for p in pts: if monde.trace.ici(p) == "ocre": n += 1
 		part = float(n) / pts.size()
 		monde.ui.coin(self)
-		if not Jeu.fait("couleur_juste") and not Jeu.essais and h.is_on_floor() and h.controle and not monde.occupe and not monde.histoire.scene: monde.histoire.couleur_juste.call_deferred(self)
+		if not Jeu.fait("vu_coin") and not Jeu.essais and h.is_on_floor() and h.controle and not monde.occupe and not monde.histoire.scene: monde.histoire.coin_vu.call_deferred(self)
 		if part >= ASSEZ: retrouve()
 	func retrouve() -> void:
 		if fini: return

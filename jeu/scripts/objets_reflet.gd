@@ -140,7 +140,7 @@ class Cloche extends StaticBody3D:
 		var h: Heros = monde.heros                           # un plongeon, ou la tête : ça sonne aussi
 		if not dort and _coup > 0.8 and not Jeu.fait("midi"):
 			var d := h.global_position + Vector3.UP * 0.8 - (global_position + Vector3.UP * 2.7)
-			if absf(d.y) < 1.6 and Vector2(d.x, d.z).length() < 1.3 and h.etat in [Heros.E.AIR, Heros.E.PLONGEON]: sonne()
+			if absf(d.y) < 1.6 and Vector2(d.x, d.z).length() < 1.3 and h.etat in [Heros.E.AIR, Heros.E.AVION]: sonne()
 
 # ---------------------------------------------------------------- Aube et Brune. Celle de l'autre monde suit Ocre sous ses pieds, comme un reflet
 class Jumelle extends Objets.Pantin:

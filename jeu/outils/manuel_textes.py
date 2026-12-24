@@ -205,7 +205,7 @@ ECLATS = dict(
         ("Plonger au fond du lac, au milieu.", "bleu (nager)"),
         ("Se faire monter par une aube de la roue du moulin, puis sauter sur le balcon.", "bleu (la roue tourne)"),
         ("Ramasser les 8 perles vertes du bourg.", "vert"),
-        ("Rebondir sur un store, monter sur le toit d'une maison de la place : l'éclat flotte au-dessus du faîte.", "store, saut arrière ou triple saut"),
+        ("Rebondir sur un store, monter sur le toit d'une maison de la place : l'éclat flotte au-dessus du faîte.", "store, grand saut accroupi ou triple saut"),
         ("Trouver les cinq petits pantins cachés de Miel, puis lui parler.", "jaune"),
         ("Peindre le bourgeon derrière la Galerie, rebondir sur le toit, monter au sommet du dôme.", "vert"),
         ("Au chapitre 3, brûler les cinq murs de papier. L'éclat apparaît sur la place.", "rouge"),
@@ -320,7 +320,7 @@ ECLATS = dict(
     ],
     iles=[
         ("Écraser le bouton, suivre les nuages, puis le puits d'air jusqu'au sommet.", ""),
-        ("Du bord du sommet, plonger et voler en avion jusqu'à l'île lointaine.", "avion de papier"),
+        ("Du bord du sommet, sauter et voler en avion jusqu'à l'île lointaine.", "avion de papier"),
     ],
     cuisine=[
         ("Le grille-pain envoie sur l'étagère, puis de boîte en boîte jusqu'au bocal : l'éclat est dedans.", ""),
@@ -414,7 +414,7 @@ LIEUX = dict(
 
 # le déroulé : (étape, lieu, ce qu'on fait, ce qu'on gagne, éclats au moins)
 ETAPES = [
-    ("La veille", "Jardin", "Rapporter les trois pots à Garance.", "Attaque au sol, saut arrière, saut mural, plongeon : tout de suite là.", 0),
+    ("La veille", "Jardin", "Rapporter les trois pots à Garance.", "Coup de pinceau, attaque au sol, grand saut accroupi, saut mural : tout de suite là.", 0),
     ("La Nuit Blanche", "Jardin", "Tout est effacé, Garance a disparu. Plume se déplie.", "Plume, qui conseille.", 0),
     ("Le bourg sans couleur", "Bourg, clocher", "Monter dans le clocher, rallumer la Lanterne.", "Le JAUNE : éblouir les taches, saut en longueur. Les perles deviennent visibles.", 0),
     ("La Galerie", "Bourg", "Parler à Safran.", "La Galerie s'ouvre, la loupe, la boutique de Mimosa.", 0),

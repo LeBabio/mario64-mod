@@ -46,7 +46,7 @@ const COYOTE := 0.10
 const TAMPON := 0.14
 const ENCHAINE := 0.24                 # délai au sol pour enchaîner double et triple saut
 
-enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT, COMPAS }
+enum E { SOL, AIR, AVION, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT, COMPAS }
 
 var etat := E.AIR
 var t := 0.0                           # temps passé dans l'état
@@ -80,9 +80,8 @@ var _glisse_bleu := 0.0
 var invincible := 0.0
 var avion := false                     # sur Plume, pliée en avion de papier
 var penche_avion := 0.0
-var _deja_vole := false
-var _plonges := 0                      # combien de plongeons depuis qu'on a quitté le sol : un seul donne de l'élan
-var _sonne := 0.0                      # il vient de se cogner : pas de nouveau plongeon tout de suite
+var _sonne := 0.0                      # il vient de se cogner : l'avion ne repart pas tout de suite
+var _garde_coup := 0.0                 # depuis combien de temps on garde le bouton du pinceau (l'avion, le compas)
 var plane := false                     # accroché à Plume
 var ombre: Node3D                      # la flaque d'ombre où il se couche
 var _forme := CapsuleShape3D.new()
@@ -210,6 +209,7 @@ func _peindre(_dt: float) -> void:
 		return
 	if appui:
 		_trait = Vector3.INF
+		niveau.trace.nouveau_trait()
 		if chose:
 			if couleur != chose.couleur and not (couleur == "orange" and chose.couleur in ["rouge", "jaune"]): Jeu.message.emit(chose.refus(), 2.0); Jeu.son("menu", 0.5)
 			elif depense(COUT_MAISON):
@@ -248,9 +248,7 @@ func _peindre(_dt: float) -> void:
 		if Duel.en_cours.dedans(global_position): Duel.en_cours.colorie(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 1.15 * Pinceaux.large())
 		return
 	var obtenu: String = niveau.trace.poser(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 0.95 * Pinceaux.large(), Pinceaux.trait_(), avant())
-	if obtenu != couleur and not Jeu.fait("vu_melange_sol"):
-		Jeu.faire("vu_melange_sol")
-		Jeu.message.emit("%s sur %s : au sol aussi, ça fait %s !" % [_du(couleur), _du(_autre(obtenu, couleur)).to_lower(), _du(obtenu).to_lower()], 3.2)
+	if obtenu != couleur: melange_vu(global_position + avant() * 0.35, couleur, obtenu)
 	if randf() < 0.5: Formes.particules(get_parent(), modele.pointe(), couleur_vive(), 4, 2.6, 0.07, 0.35)
 	Jeu.son("peinture", randf_range(0.9, 1.15), 0.5)
 # le stylo en relief : en retombant, il dessine une planche sous les pieds ; dessus, il dessine la suivante devant
@@ -274,6 +272,19 @@ func _relief() -> bool:                                  # faux : il n'y a rien 
 	niveau.lieu.add_child(ObjetsO.Relief.new(Vector3(ou.x, y, ou.z), cap, couleur_vive()))
 	Jeu.son("peinture", randf_range(1.2, 1.5), 0.6)
 	return true
+
+# deux couleurs viennent de se mélanger par terre : un petit tourbillon ; et si les trois y sont, la couleur juste
+var _t_remous := -999
+func melange_vu(p: Vector3, k: String, obtenu: String) -> void:
+	if Engine.get_physics_frames() - _t_remous > 22:
+		_t_remous = Engine.get_physics_frames()
+		var r := _rayon(p + Vector3.UP * 0.7, p + Vector3.DOWN * 0.9)
+		if not r.is_empty(): Remous.sur(niveau, r.position, r.normal, Jeu.POTS if obtenu == "ocre" else Jeu.RECETTES[obtenu], obtenu)
+	if obtenu == "ocre":
+		if not Jeu.fait("couleur_juste") and not niveau.occupe and not niveau.histoire.scene: niveau.histoire.trouve_juste.call_deferred(p, k, niveau.trace.dessous)
+	elif not Jeu.fait("vu_melange_sol"):
+		Jeu.faire("vu_melange_sol")
+		Jeu.message.emit("%s sur %s : au sol aussi, ça fait %s !" % [_du(k), _du(_autre(obtenu, k)).to_lower(), _du(obtenu).to_lower()], 3.2)
 
 static func _du(k: String) -> String: return "De l'orange" if k == "orange" else "Du " + k
 static func _autre(m: String, k: String) -> String:
@@ -332,9 +343,8 @@ func _va(e: int) -> void:
 	etat = e
 	if e != E.AIR: plane = false
 	if e != E.COMPAS and anneau: _decroche()                  # (blessé, emporté, figé : il lâche)
-	if e != E.AIR and e != E.PLONGEON: _deja_vole = false; _plonges = 0
-	if e == E.PLONGEON: _touches.clear()
-	avion = false
+	if e == E.AVION: _touches.clear()
+	avion = e == E.AVION
 	_souffle = minf(_souffle, 0.0)
 	t = 0.0
 
@@ -355,13 +365,14 @@ func _physics_process(dt: float) -> void:
 	_mur_t = maxf(0.0, _mur_t - dt)
 	_raide = maxf(0.0, _raide - dt)
 	_sonne = maxf(0.0, _sonne - dt)
+	_garde_coup = _garde_coup + dt if _tenu("coup") and not _appui("coup") else 0.0
 	ebloui = maxf(0.0, ebloui - dt)
 	_passe = maxf(0.0, _passe - dt)
 	if Jeu.triche["vol"] and controle: _vole_libre(dt); return
 	collision_mask = 17 if etat == E.OMBRE or _passe > 0.0 else 25
 	var dir := _voulu()
 	var vise := dir
-	if cam and cam.face != null and etat in [E.AIR, E.PLONGEON, E.COMPAS]: dir = cam.face.u * dir.dot(cam.face.u)       # (devant un dessin : à gauche, à droite)
+	if cam and cam.face != null and etat in [E.AIR, E.AVION, E.COMPAS]: dir = cam.face.u * dir.dot(cam.face.u)       # (devant un dessin : à gauche, à droite)
 	if cam and cam.premiere and controle and etat == E.SOL and (v < 0.6 or _appui("coup")): cap = wrapf(cam.lacet + PI, -PI, PI)      # il se tourne vers ce qu'on regarde
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
 	if etat == E.AIR and figure == "long" and vy < 0.0 and eau > -INF and global_position.y < eau + 0.05 and _ricochets < 3 and Jeu.geste("ricochet"): _ricoche(eau)
@@ -376,7 +387,7 @@ func _physics_process(dt: float) -> void:
 		E.SOL: _sol(dt, dir)
 		E.BAS: _bas(dt, dir)
 		E.AIR: _air(dt, dir)
-		E.PLONGEON: _plongeon(dt, dir)
+		E.AVION: _vole(dt, dir)
 		E.GLISSE: _glisse(dt, dir)
 		E.PILON: _pilon(dt)
 		E.PILON_SOL: _pilon_sol()
@@ -483,12 +494,6 @@ func _sol(dt: float, dir: Vector3) -> void:
 		_va(E.BAS)
 		return
 	if _appui("coup"):
-		if v > 5.6:
-			_saute(6.0, avant() * minf(v + 3.2, 11.5), "", false)
-			_va(E.PLONGEON)
-			_plonges = 1
-			Jeu.son("elan")
-			return
 		_donner_un_coup()
 	if v > 0.5 and is_on_wall() and _sur_lierre(dir): return
 	_pas += v * dt
@@ -589,7 +594,7 @@ func _ombre_debut() -> void:
 	_fait = 0.0
 	Jeu.son("ombre")
 	Formes.particules(get_parent(), global_position, Color("5a3a9a"), 14, 4.0, 0.12)
-	if niveau: niveau.trace.poser(global_position, "violet", 0.8)
+	if niveau: niveau.trace.pose_pure(global_position, "violet", 0.8)
 
 func _ombre_fin() -> void:
 	_forme.height = 1.5
@@ -624,7 +629,7 @@ func _ombre(dt: float, dir: Vector3) -> void:
 	if _fait > 0.6:
 		_fait = 0.0
 		Jeu.payer("violet", 0.6 * COUT_OMBRE)                  # (l'ombre ne s'arrête jamais faute de peinture)
-		if niveau: niveau.trace.poser(global_position, "violet", 0.75)
+		if niveau: niveau.trace.pose_pure(global_position, "violet", 0.75)
 		Jeu.son("peinture", 0.7, 0.35)
 	_avance(avant() * v + Vector3(0, -3.0, 0))
 	if not is_on_floor():
@@ -681,14 +686,14 @@ func _air(dt: float, dir: Vector3) -> void:
 		vh = Vector3.ZERO
 		Jeu.son("elan", 1.3)
 		return
-	if _appui("coup") and cible_anneau: _accroche(cible_anneau); return
-	if _appui("coup") and _sonne <= 0.0:
+	if cible_anneau and (_appui("coup") or _tenu("coup") and _garde_coup < 0.35): _accroche(cible_anneau); return      # (un rien trop tôt : il l'attrape quand même)
+	if _appui("coup"): _donner_un_coup()                 # en l'air aussi, le clic donne un coup de pinceau, et rien d'autre
+	if _garde_coup > 0.16 and _garde_coup < t + 0.03 and vy < 1.0 and _sonne <= 0.0 and Jeu.geste("avion") and not sans_vent() and not _pres_du_sol():
 		if dir.length() > 0.2: cap = atan2(dir.x, dir.z)
-		vh = avant() * clampf(vh.length() + 2.8, 8.0, 11.5)
-		if not _deja_vole and _plonges == 0: vy = maxf(vy, 4.0)            # (après un vol, ou un premier plongeon, plonger ne fait plus remonter)
-		_plonges += 1
-		_va(E.PLONGEON)
-		Jeu.son("elan")
+		vh = avant() * maxf(vh.length(), 7.5)
+		coup = 0.0
+		_va(E.AVION)
+		Jeu.son("avion")
 		return
 	if vy < 7.5 and dir.length() > 0.2 and _sur_lierre(dir): return
 	_planer(dt, dir)
@@ -776,7 +781,7 @@ func pendu() -> Vector3: return _cd * sin(_ca) - Vector3.UP * cos(_ca)
 func _vise_anneau(dt: float, dir: Vector3) -> void:
 	_c_repos = maxf(0.0, _c_repos - dt)
 	cible_anneau = null
-	if etat not in [E.AIR, E.PLONGEON, E.VENT, E.COMPAS] or not controle or not Jeu.geste("compas"): return
+	if etat not in [E.AIR, E.AVION, E.VENT, E.COMPAS] or not controle or not Jeu.geste("compas"): return
 	var m := global_position + Vector3.UP * (0.8 + COMPAS_BRAS)
 	var vers := dir if dir.length() > 0.25 else avant()
 	var mieux := INF
@@ -1003,29 +1008,22 @@ func _atterrit() -> void:
 
 const AVION_V := 11.6                  # l'avion de papier : il file, et descend d'un mètre tous les trois mètres
 const AVION_CHUTE := 3.8
-func _plongeon(dt: float, dir: Vector3) -> void:
-	vy = maxf(vy - 30.0 * dt, -CHUTE_MAX)
-	if cible_anneau and (_appui("coup") or t < 0.3 and _tenu("coup")): _accroche(cible_anneau); return      # (un rien trop tôt : il l'attrape quand même)
-	if Jeu.geste("avion") and not sans_vent() and _tenu("coup") and vy < 1.0 and t > 0.10:
-		if not avion:
-			avion = true
-			_deja_vole = true
-			Jeu.son("avion")
-		vy = maxf(vy, move_toward(vy + 30.0 * dt, -AVION_CHUTE, 70.0 * dt))
-		var tour_ := clampf(angle_difference(atan2(vh.x, vh.z), atan2(dir.x, dir.z)), -1, 1) if dir.length() > 0.3 else 0.0
-		penche_avion = tour_
-		vh = vh.rotated(Vector3.UP, tour_ * 0.7 * dt)
-		vh = vh.normalized() * move_toward(vh.length(), AVION_V, 12.0 * dt)
-	elif avion:                          # on lâche : Plume se déplie, et on retombe en gardant la main
+func _vole(dt: float, dir: Vector3) -> void:
+	if cible_anneau and _appui("coup"): _accroche(cible_anneau); return
+	if not _tenu("coup") or sans_vent():      # on lâche : Plume se déplie, et on retombe en gardant la main
 		vh *= 0.55
 		figure = "tombe"; rang = 0
 		_va(E.AIR)
 		Jeu.son("plane", 1.2, 0.6)
 		return
-	vh = vh.rotated(Vector3.UP, clampf(angle_difference(atan2(vh.x, vh.z), atan2(dir.x, dir.z)), -1, 1) * 1.6 * dt if dir.length() > 0.3 else 0.0)
+	vy = move_toward(vy, -AVION_CHUTE, 70.0 * dt)
+	var tour_ := clampf(angle_difference(atan2(vh.x, vh.z), atan2(dir.x, dir.z)), -1, 1) if dir.length() > 0.3 else 0.0
+	penche_avion = tour_
+	vh = vh.normalized() * move_toward(vh.length(), AVION_V, 12.0 * dt)
+	vh = vh.rotated(Vector3.UP, tour_ * 2.3 * dt)
 	cap = atan2(vh.x, vh.z)
-	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.5, 1.25, "plongeon")
-	if etat != E.PLONGEON: return
+	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.5, 1.25, "coup")
+	if etat != E.AVION: return
 	var a := vh
 	_avance(vh + Vector3(0, vy, 0))
 	if is_on_floor():
@@ -1033,20 +1031,19 @@ func _plongeon(dt: float, dir: Vector3) -> void:
 		_va(E.GLISSE)
 		Jeu.son("chute", 1.3, 0.6)
 	elif is_on_wall() and a.normalized().dot(get_wall_normal()) < -0.6:
-		_saute(5.0 if _plonges <= 1 and vy > -14.0 else 1.0, get_wall_normal() * 4.5, "tombe", false)      # (il rebondit, une fois : un mur n'est pas une échelle)
-		_sonne = 0.4
-		_deja_vole = true
+		_saute(1.0, get_wall_normal() * 4.5, "tombe", false)      # (il rebondit : un mur n'est pas une échelle)
+		_sonne = 0.5
 		Jeu.son("chute", 0.7)
 
 func _glisse(dt: float, dir: Vector3) -> void:
 	v = move_toward(v, 0.0, 14.0 * dt)
 	if dir.length() > 0.3: cap = rotate_toward(cap, atan2(dir.x, dir.z), 1.4 * dt)
-	if _tampon > 0.0 or _appui("coup"):
+	if _tampon > 0.0:
 		rang = 0
 		_saute(9.6, avant() * maxf(v, 4.4), "roulade", false)
 		Jeu.son("saut")
 		return
-	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.4, 1.0, "plongeon")
+	frapper(global_position + avant() * 0.7 + Vector3.UP * 0.4, 1.0, "coup")
 	_avance(avant() * v + Vector3(0, -3.0, 0))
 	if v < 0.8:
 		t_sol = 9.0
@@ -1055,21 +1052,18 @@ func _glisse(dt: float, dir: Vector3) -> void:
 		vh = avant() * v; vy = 0.0; figure = "tombe"
 		_va(E.AIR)
 
+const PILON_TEMPS := 0.26                # il remonte les genoux, il a l'air d'attendre, et il se laisse tomber assis
+const PILON_V := 21.0
 func _pilon(dt: float) -> void:
-	if t < 0.24: vy = 2.2 * (1.0 - t / 0.24)
-	else: vy = -30.0
-	if t > 0.24 and _appui("coup"):                 # on en sort par un plongeon
-		vh = avant() * 7.6; vy = 4.4
-		_va(E.PLONGEON)
-		return
+	if t < PILON_TEMPS: vy = 1.9 * (1.0 - t / PILON_TEMPS)
+	else: vy = maxf(vy - 80.0 * dt, -PILON_V)
 	_avance(Vector3(0, vy, 0))
-	if t > 0.24:
+	if t > PILON_TEMPS:
 		frapper(global_position, 1.3, "pilon")
 		if is_on_floor():
-			Jeu.son("pilon")
-			Formes.particules(get_parent(), global_position, Color(0.89, 0.30, 0.19), 16, 6.5, 0.13)
-			Formes.particules(get_parent(), global_position, Color(0.95, 0.76, 0.20), 12, 5.0, 0.11)
-			if cam: cam.secoue(0.35)
+			Jeu.son("pouf", randf_range(0.95, 1.06))
+			Formes.poussiere(get_parent(), global_position)
+			if cam: cam.secoue(0.05)
 			frapper(global_position, 2.3, "pilon")
 			impact.emit(global_position)
 			v = 0.0
@@ -1211,13 +1205,13 @@ func _donner_un_coup() -> void:
 func _coup(dt: float) -> void:
 	if coup <= 0.0: return
 	coup = maxf(0.0, coup - dt)
-	if etat not in [E.SOL, E.BAS]: coup = 0.0
+	if etat not in [E.SOL, E.BAS, E.AIR]: coup = 0.0
 	elif coup > 0.1: frapper(global_position + avant() * 1.05 + Vector3.UP * 0.6, 1.25, "coup")
 
 func frapper(p: Vector3, r: float, genre: String) -> void:
 	for o in get_tree().get_nodes_in_group("frappable"):
 		if _touches.has(o) or (o.coeur() if o.has_method("coeur") else o.global_position).distance_to(p) > r + o.rayon: continue      # (coeur : là où ça se tape, pour ce qui est très grand)
-		if genre in ["coup", "plongeon"]: _touches[o] = true
+		if genre == "coup": _touches[o] = true
 		o.frappe(genre, self)
 
 func rebond() -> void:                                    # sur la tête d'un ennemi
@@ -1225,7 +1219,7 @@ func rebond() -> void:                                    # sur la tête d'un en
 	rang = 0
 
 func blesser(depuis: Vector3, force := 1) -> bool:
-	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or etat in [E.FIGE, E.PLONGEON, E.PILON, E.OMBRE]: return false
+	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or etat in [E.FIGE, E.AVION, E.PILON, E.OMBRE]: return false
 	force = [1, force, force + int(force > 1)][Jeu.niveau()]          # (les gros coups, à partir des Coulisses, valent deux)
 	vie = maxi(0, vie - force)
 	_calme = 0.0

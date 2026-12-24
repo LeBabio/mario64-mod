@@ -19,6 +19,13 @@ var _recul := 7.2
 var _secousse := 0.0
 var _recentre := 0.0
 var _danse := 0.0
+var _tourne := 0.0             # elle vient se placer (devant lui, quand il trouve un éclat), sans sauter
+var _tourne_l := 0.0
+var _tourne_t := 0.0
+func tourne(l: float, tang: float, d := 0.9) -> void:
+	if Jeu.vite: lacet = l; tangage = tang; return
+	_tourne = d; _tourne_l = l; _tourne_t = tang; _recentre = 0.0
+var _doux := 14.0              # la vivacité d'un recentrage
 var premiere := false          # la vue à la première personne
 var zoom := 0.0
 var _main: Node3D              # le pinceau qu'on voit alors dans sa main
@@ -168,13 +175,47 @@ func _process(dt: float) -> void:
 	if haut_ != _en_haut:
 		_en_haut = haut_
 		if fixe == null and recul_dessus > 15.0: _bascule = 1.0; _avant_ = a
-	if fixe != null or premiere: _bascule = 0.0
+	var fixe_ := fixe != null
+	if fixe_ != _fixee:
+		_fixee = fixe_
+		_bascule = 0.0
+		if glisse and not Jeu.vite and not premiere: _passe_a(a)
+	elif premiere or fixe_ and not _long: _bascule = 0.0
 	if _bascule > 0.0:
-		_bascule = maxf(0.0, _bascule - dt / 0.7)
+		_bascule = maxf(0.0, _bascule - dt / (_duree if _long else 0.7))
 		var k := smoothstep(0.0, 1.0, 1.0 - _bascule)
 		var b := global_transform
-		global_transform = _avant_.interpolate_with(b, k)
+		if _long:                                      # la tête reste droite : on tourne le lacet et le tangage, pas le roulis
+			var ea := _avant_.basis.get_euler(); var eb := b.basis.get_euler()
+			var o := _avant_.origin.lerp(b.origin, k) + Vector3.UP * _arc * 4.0 * k * (1.0 - k)
+			global_transform = Transform3D(Basis.from_euler(Vector3(lerp_angle(ea.x, eb.x, k), lerp_angle(ea.y, eb.y, k), lerp_angle(ea.z, eb.z, k))), o)
+		else: global_transform = _avant_.interpolate_with(b, k)
+	else: _long = false
 	_a_l_envers(dt)
+
+# Au début et à la fin d'une scène, l'œil glisse d'une vue à l'autre : tout droit, ou par-dessus ce qui gêne. S'il n'y a pas de chemin, l'ancienne image s'efface doucement.
+# (Les plans d'une même scène, eux, s'enchaînent comme au cinéma.)
+var glisse := true
+var _fixee := false
+var _long := false
+var _duree := 0.7
+var _arc := 0.0
+func en_route() -> bool: return _bascule > 0.12 and _long
+func _voit(p: Vector3, q: Vector3) -> bool: return cible._rayon(p, q).is_empty()
+func _passe_a(a: Transform3D) -> void:
+	var ui = cible.niveau.ui
+	if ui.couvert(): return                                # (derrière le rideau, personne n'a rien vu)
+	var b := global_transform
+	var d := a.origin.distance_to(b.origin)
+	if d < 0.05 and a.basis.is_equal_approx(b.basis): return
+	if d < 75.0:
+		for h in ([0.0, d * 0.10, d * 0.28] if not cible.niveau.infos.get("interieur", false) else [0.0]):
+			var m: Vector3 = (a.origin + b.origin) * 0.5 + Vector3.UP * h
+			if not _voit(a.origin, m) or not _voit(m, b.origin): continue
+			_long = true; _bascule = 1.0; _avant_ = a; _arc = h
+			_duree = clampf(0.55 + d * 0.020, 0.6, 1.7)
+			return
+	ui.fondu()
 
 func _bouge(dt: float) -> void:
 	if fixe != null:
@@ -204,13 +245,17 @@ func _bouge(dt: float) -> void:
 		lacet = wrapf(lacet, -PI, PI)
 		_yeux(dt)
 		return
-	if Input.is_action_just_pressed("recentrer") and cible.controle: _recentre = 0.35
+	if Input.is_action_just_pressed("recentrer") and cible.controle: _recentre = 0.35; _doux = 14.0; _tourne = 0.0
 	var p := cible.get_global_transform_interpolated().origin
 	var der := cible.cap + PI
-	if _recentre > 0.0:
+	if _tourne > 0.0:
+		_tourne -= dt
+		lacet = lerp_angle(lacet, _tourne_l, 1.0 - exp(-6.5 * dt))
+		tangage = lerpf(tangage, _tourne_t, 1.0 - exp(-6.5 * dt))
+	elif _recentre > 0.0:
 		_recentre -= dt
-		lacet = lerp_angle(lacet, der, 1.0 - exp(-14.0 * dt))
-		tangage = lerpf(tangage, -0.32, 1.0 - exp(-14.0 * dt))
+		lacet = lerp_angle(lacet, der, 1.0 - exp(-_doux * dt))
+		tangage = lerpf(tangage, -0.32, 1.0 - exp(-_doux * dt))
 	elif cible.etat == Heros.E.GRIMPE and _repos > 0.5: lacet = lerp_angle(lacet, der, 1.0 - exp(-2.2 * dt))
 	elif _repos > 0.7:
 		var vit := Vector2(cible.velocity.x, cible.velocity.z).length()
@@ -359,4 +404,4 @@ func _devant_le_mur(de: Vector3, a: Vector3) -> Vector3:
 	if cible.etat == Heros.E.OMBRE: return a
 	return de + (a - de).normalized() * _avance_libre(de, a - de, 0.30)
 
-func derriere_doux() -> void: _recentre = 0.6
+func derriere_doux() -> void: _tourne = 0.0; _recentre = 1.0; _doux = 6.0

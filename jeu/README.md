@@ -68,7 +68,7 @@ couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes :
 | Courir / caméra | sticks | ZQSD ou flèches / souris |
 | Sauter ; encore, en retombant : double saut (avec le bleu) ; trois de suite en courant : triple saut (offert par Fusain) | A | Espace |
 | Voir par les yeux d'Ocre | clic du stick droit | V |
-| Pinceau ; en courant ou en l'air : plongeon | X ou B | clic gauche ou J |
+| Coup de pinceau (au sol, en courant, en l'air) | X ou B | clic gauche ou J |
 | Peindre (tenir) ; devant une maison du bourg : la repeindre | RT | clic droit ou K |
 | Changer de couleur | croix gauche/droite ou L3 | C ou Tab |
 | S'accroupir ; en l'air : attaque au sol | LB ou LT | Maj |
@@ -77,7 +77,7 @@ couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes :
 | Caméra derrière | RB | R |
 | Pause | Start | Échap |
 
-Accroupi puis saut : saut arrière. En courant, accroupi puis saut : saut en longueur (avec le jaune). Demi-tour puis saut : salto de
+Accroupi puis saut : grand saut, tout droit. En courant, accroupi puis saut : saut en longueur (avec le jaune). Demi-tour puis saut : saut retourné, de
 côté. Contre un mur : saut mural. Juste après une attaque au sol : grand saut.
 
 ## Fabriquer

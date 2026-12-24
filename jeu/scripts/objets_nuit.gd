@@ -212,7 +212,7 @@ class Figure extends Node3D:
 			if ici: monde.cam.face = self
 			elif monde.cam.face == self: monde.cam.face = null
 		# le dessin est à plat : en l'air, on reste doucement dans son plan
-		if ici and not sol and h.etat in [Heros.E.AIR, Heros.E.PLONGEON]:
+		if ici and not sol and h.etat in [Heros.E.AIR, Heros.E.AVION]:
 			h.vh -= nor * h.vh.dot(nor) * (1.0 - exp(-7.0 * dt))
 			h.global_position -= nor * clampf(d * (1.0 - exp(-5.0 * dt)), -6.0 * dt, 6.0 * dt)
 	func _exit_tree() -> void:

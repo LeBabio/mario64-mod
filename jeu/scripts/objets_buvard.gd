@@ -296,7 +296,9 @@ class Tampon extends CharacterBody3D:
 	var ventre := 0.0                        # dans la scène : il se penche, on voit l'écriture
 	var _vu_haut := false
 	func _init(w, d: Dictionary) -> void: monde = w; o = d
-	func _exit_tree() -> void: _camera(false)
+	func _exit_tree() -> void:
+		_camera(false)
+		if is_instance_valid(monde) and is_instance_valid(monde.trace): monde.trace.sans_juste = false
 	func _camera(haut: bool) -> void:            # pendant le combat, la caméra monte : on voit toute la place, et ce qu'on y a peint
 		if haut == _vu_haut or monde == null or monde.cam == null: return
 		_vu_haut = haut
@@ -549,6 +551,7 @@ class Tampon extends CharacterBody3D:
 			if _gorge > 0.45: _gorge = 0.0; _boit()
 		bulle.ouverte = montre or (mode in ["cherche", "vise", "roule", "souffle", "beurk"] and not scene)
 		_camera(en_cours() and mode != "touche" and not scene)
+		monde.trace.sans_juste = en_cours()                      # (ici, on lui sert des couleurs : elles ne s'effacent pas l'une l'autre)
 		vy = maxf(vy - 26.0 * dt, -25.0)
 		if is_on_floor() and vy < 0.0: vy = -1.0
 		if mode != "ami" or siege == null:

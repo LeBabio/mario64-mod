@@ -358,7 +358,7 @@ class Tache extends CharacterBody3D:
 		age += dt
 		var vit := 1.3
 		ebloui = maxf(0.0, ebloui - dt)
-		if mode != "rode" and monde.trace.ici(global_position + Vector3(sin(cap), 0, cos(cap)) * 0.5) == "jaune":
+		if mode != "rode" and monde.trace.ici(global_position + Vector3(sin(cap), 0, cos(cap)) * 0.5) in ["jaune", "orange"]:
 			if ebloui <= 0.0: Jeu.son("menu", 0.5, 0.5)
 			ebloui = 1.2
 		if ebloui > 0.0: mode = "rode"; t = 1.0

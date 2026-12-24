@@ -392,7 +392,7 @@ class Mouton extends Node3D:
 			if suite.size() > 1 and not Jeu.fait("moutons"): Jeu.message.emit("%d moutons... et pied à terre ! On recommence." % suite.size(), 1.8)
 			suite.clear()
 		var q := h.global_position - global_position
-		if Vector2(q.x, q.z).length() < 1.75 and q.y > 0.1 and q.y < 1.25 and h.vy <= 0.5 and h.etat in [Heros.E.AIR, Heros.E.PILON, Heros.E.PLONGEON]:
+		if Vector2(q.x, q.z).length() < 1.75 and q.y > 0.1 and q.y < 1.25 and h.vy <= 0.5 and h.etat in [Heros.E.AIR, Heros.E.PILON, Heros.E.AVION]:
 			h.vh *= 0.55
 			h.global_position.y = global_position.y + 1.25
 			h.etat = Heros.E.AIR
@@ -424,7 +424,7 @@ class Coussin extends Node3D:                  # un gros oreiller : il renvoie
 		m.scale.y = 0.42 * (1.0 - 0.55 * tasse * absf(cos(tasse * 8.0)))
 		var h: Heros = monde.heros
 		var q := h.global_position - global_position
-		if Vector2(q.x, q.z).length() < float(o.get("r", 1.6)) * 0.95 and q.y > -0.1 and q.y < 1.1 and h.vy <= 0.5 and h.etat in [Heros.E.AIR, Heros.E.SOL, Heros.E.PILON, Heros.E.PLONGEON, Heros.E.GLISSE]:
+		if Vector2(q.x, q.z).length() < float(o.get("r", 1.6)) * 0.95 and q.y > -0.1 and q.y < 1.1 and h.vy <= 0.5 and h.etat in [Heros.E.AIR, Heros.E.SOL, Heros.E.PILON, Heros.E.AVION, Heros.E.GLISSE]:
 			h.vh *= 0.6
 			h.global_position.y = global_position.y + 1.1
 			h.etat = Heros.E.AIR

@@ -33,10 +33,10 @@ On peut en dépenser environ 260 : 103 chez Mimosa, 154 dans les six chantiers.
 | **Vert** | jaune + bleu : dans les Collines, deux sources qui coulent dans le même bassin | pousse : un tapis de feuilles qui fait rebondir ; un lierre sur une treille ; les bourgeons s'ouvrent |
 | **Orange** | rouge + jaune : à la Fête, une roue peinte par quartiers, qu'on lance très vite | une étincelle lancée, au sol ou en l'air : elle allume de loin |
 | **Violet** | bleu + rouge : aux Coulisses, deux voiles qu'on fait glisser l'un sur l'autre | ombre : on se couche dans la sienne, on marche sur celles des autres, on lit les mots cachés |
-| **La couleur juste** | un peu des trois pots : devant le premier coin oublié, une fois le violet appris | elle rend à chaque chose sa vraie couleur (au milieu de la palette) |
+| **La couleur juste** | un peu des trois pots : **les trois primaires l'une sur l'autre, par terre** (ou une primaire et le mélange des deux autres : du violet sur du jaune...). On la découvre comme ça, puis elle reste au milieu de la palette | elle rend à chaque chose sa vraie couleur (au milieu de la palette) |
 
 Bouton pinceau tenu (RT, clic droit ou K) : une traînée derrière Ocre (0,6 par mètre). Devant une maison : elle prend la couleur, pour toujours (6). Le croisillon, C ou Tab
-change de couleur. Ce qu'on peint reste dans le décor. **Une couleur posée sur une autre se mélange**, si l'on connaît la recette : du bleu sur du jaune fait du vert.
+change de couleur. Ce qu'on peint reste dans le décor. **Une couleur posée sur une autre se mélange**, si l'on connaît la recette : du bleu sur du jaune fait du vert. **Les trois ensemble rendent au sol sa vraie couleur**, dans un petit tourbillon. L'orange lancé contre un mur ou par terre laisse une flaque orange.
 
 ## Les coins oubliés
 Après le violet, il reste dans quinze lieux de un à quatre coins qui sont **restés au crayon** (36 en tout). On les colorie avec la couleur juste : la bonne teinte vient toute seule, il n'y a rien à
@@ -107,7 +107,7 @@ Chacun a son modèle, son trait au sol et parfois une zone plus large (`scripts/
 Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et on plonge.
 
 ## Les gestes, les outils
-- **Au début**, Ocre a un seul saut, le saut arrière, le saut mural, le plongeon et l'attaque au sol.
+- **Au début**, Ocre a un seul saut, le grand saut accroupi, le saut mural et l'attaque au sol. Le clic gauche donne toujours un coup de pinceau : au sol, en courant, en l'air.
 - Des **gestes** arrivent avec les couleurs : le saut en longueur (jaune), le **double saut** et la nage (bleu), rebondir et grimper (vert), planer (rouge), l'étincelle (orange), les ombres (violet).
 - Le **triple saut** est offert par Fusain, après la course sur les toits.
 - Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché), le **couteau à palette** (la petite, à la fin du Rêve), le **grand souffle** (Outremer, au Puits), le **compas** (Carmin et Vermeil, après leur fête), les **grandes ailes** (Rémige, dans la Nuit étoilée). À venir : l'éponge, le pochoir.

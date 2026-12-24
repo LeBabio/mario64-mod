@@ -83,13 +83,36 @@ class Etincelle extends Node3D:
 		for t in get_tree().get_nodes_in_group("frappable"):
 			if t is Duel and t.mode == "joue" and t.centre().distance_to(b) < 0.9: t.frappe("etincelle", monde.heros); _eclate(); return
 			if t is Objets.Tache and t.global_position.distance_to(b) < 0.9: t.frappe("etincelle", monde.heros); _eclate(); return
-		if age > 2.2 or not monde.heros._rayon(a, b).is_empty(): _eclate(); return
+		if monde.eau_a(b) > b.y: global_position = b; Jeu.son("plouf", 1.5, 0.5); _eclate(false); return      # dans l'eau, elle s'éteint
+		var r: Dictionary = monde.heros._rayon(a, b)
+		if not r.is_empty(): global_position = r.position + r.normal * 0.12; _eclate(); return
+		if age > 2.2: _eclate(); return
 		global_position = b
-	func _eclate() -> void:
+	func _eclate(flaque := true) -> void:
 		if Duel.en_cours: Duel.en_cours.colorie(global_position, "orange", 1.7)
+		elif flaque: _flaque()
 		Formes.particules(monde.lieu, global_position, Color("ff9a3a"), 22, 6.0, 0.12)
 		Jeu.son("feu", 1.3, 0.6)
 		queue_free()
+	func _flaque() -> void:                                      # elle éclabousse le sol : une vraie flaque, qui reste (contre un mur, elle coule au pied)
+		var r: Dictionary = monde.heros._rayon(global_position + Vector3.UP * 0.1, global_position + Vector3.DOWN * 7.0)
+		if r.is_empty() or r.normal.y < 0.45 or monde.eau_a(r.position) > r.position.y: return
+		var p: Vector3 = r.position
+		var tr: Trace = monde.trace
+		var h: Heros = monde.heros
+		tr.nouveau_trait()
+		var gouttes := []                                          # des éclaboussures tout autour
+		for i in 5: gouttes.append([p + Vector3(cos(TAU * i / 5.0 + p.x), 0, sin(TAU * i / 5.0 + p.x)) * randf_range(1.75, 2.3), randf_range(0.28, 0.5)])
+		var verse := func(k: int):
+			var o := tr.poser(p, "orange", [0.7, 1.15, 1.55][k])
+			if o != "orange": h.melange_vu(p, "orange", o)
+			if k == 1: for g in gouttes: tr.poser(g[0], "orange", g[1])
+		verse.call(0)
+		var tw := tr.create_tween()                                # elle s'étale en trois fois
+		for k in [1, 2]: tw.tween_interval(0.07); tw.tween_callback(verse.bind(k))
+		Jeu.son("flaque", randf_range(0.92, 1.08))
+		if global_position.y - p.y > 0.8: for i in 6: Formes.particules(monde.lieu, global_position.lerp(p, i / 6.0), Color("f58a2a"), 3, 1.2, 0.09, 0.5)
+		Formes.particules(monde.lieu, p + Vector3.UP * 0.1, Color("f58a2a"), 18, 5.0, 0.13, 0.7)
 
 # ---------------------------------------------------------------- la treille : peinte en vert, le lierre pousse et on l'escalade
 class Lierre extends Peignable:
@@ -172,7 +195,7 @@ class Bourgeon extends Peignable:
 		if not vif: return
 		var h: Heros = monde.heros
 		var d := h.global_position - global_position
-		if Vector2(d.x, d.z).length() < 1.45 and d.y > 0.0 and d.y < 0.95 and h.vy <= 0.5 and h.etat in [Heros.E.AIR, Heros.E.SOL, Heros.E.PILON, Heros.E.PLONGEON, Heros.E.GLISSE]:
+		if Vector2(d.x, d.z).length() < 1.45 and d.y > 0.0 and d.y < 0.95 and h.vy <= 0.5 and h.etat in [Heros.E.AIR, Heros.E.SOL, Heros.E.PILON, Heros.E.AVION, Heros.E.GLISSE]:
 			h.vh *= 0.5
 			h.global_position.y = global_position.y + 0.95
 			h.etat = Heros.E.AIR

@@ -15,8 +15,8 @@ static func creer(o: Dictionary, monde) -> Node3D:
 
 # les cadeaux : ce qu'ils donnent, et ce que Plume en dit
 const DONS := {
-	"avion": {"nom": "L'avion de papier", "touches": ["clic gauche en l'air, et garder", "X en l'air, et garder"], "quoi": "Plonge, puis garde le bouton : Plume se plie en avion et t'emporte très loin.",
-		"dit": [["plume", "Oh ! Un pliage de Garance ! Regarde : on rabat les ailes, on marque le pli..."], ["plume", "Je sais me plier en avion ! Plonge du bord de l'île, et garde le bouton. Je te porterai loin, très loin !"]]},
+	"avion": {"nom": "L'avion de papier", "touches": ["clic gauche en l'air, et garder", "X en l'air, et garder"], "quoi": "Saute, puis garde le bouton du pinceau : Plume se plie en avion et t'emporte très loin.",
+		"dit": [["plume", "Oh ! Un pliage de Garance ! Regarde : on rabat les ailes, on marque le pli..."], ["plume", "Je sais me plier en avion ! Saute du bord de l'île, et garde le bouton du pinceau. Je te porterai loin, très loin !"]]},
 	"ricochet": {"nom": "Le ricochet", "touches": ["un saut en longueur, au-dessus d'un lac", "un saut en longueur, au-dessus d'un lac"], "quoi": "Dans tous les lacs, un saut en longueur rebondit trois fois sur l'eau.",
 		"dit": [["plume", "Trois bonds sur l'eau, comme un galet plat ! Ça marche dans tous les lacs, tu crois ?"], ["plume", "La Vallée ! La cascade des Collines ! La mer des îles ! Oh, il faut qu'on essaie."]]},
 	"souffle": {"nom": "Le grand souffle", "touches": ["clic gauche, sous l'eau", "X, sous l'eau"], "quoi": "Ocre part comme une torpille : plus fort que les courants, et de quoi ouvrir les grosses huîtres des autres lacs.",

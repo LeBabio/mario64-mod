@@ -151,7 +151,6 @@ class Vapeur extends Reveils.Geyser:
 		super()
 		add_to_group("nuages")                  # (le même bouton que les nuages)
 		add_to_group("poussees")
-		air.lifetime = haut / 9.0
 	func cle() -> String: return o.get("toujours", "")
 	func eveil(vite: bool) -> void:
 		super(vite)

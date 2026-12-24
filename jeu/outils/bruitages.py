@@ -50,6 +50,7 @@ SONS = {
     "crayon": ("a pencil sketching quickly on thick paper, soft light scratching strokes, close, calm", 2.2, 2, -24, 0.6),
     "neige": ("one very soft high glass bell shimmer, like a single snowflake landing, distant, dreamy, quiet", 2.0, 2, -24, 0.7),
     "papier_vole": ("a small sheet of paper fluttering and tumbling in the wind, light soft flaps, no gust", 6.5, 1, -22, 0.6),
+    "pouf": ("a small child plopping down to sit on a thick soft cushion on grass, one gentle round muffled thump, cozy, short", 0.5, 3, -19, 0.6),
     "assis": ("sitting down on a wooden bench, tiny soft wood creak and cloth settling, cozy, short", 0.6, 2, -23, 0.6),
     "sangle": ("a small leather strap being buckled, quick soft leather slide and one tiny brass click", 0.7, 1, -18, 0.6),
     "retrouve": ("three colors of paint swirling together into a warm glowing bloom, soft liquid swirl then a bright tender harp sparkle", 1.8, 1, -17, 0.5),

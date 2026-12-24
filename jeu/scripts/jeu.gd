@@ -37,10 +37,11 @@ const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan",
 const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles", "m_grandpays", "m_cuisine", "m_biblio", "m_livre", "m_sepia", "m_dernier", "m_page", "m_fin", "m_reflet", "m_puits", "m_combat", "m_nuit_etoilee"]
 const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles", "a_grandpays", "a_cuisine", "a_biblio", "a_livre", "a_sepia", "a_reflet", "a_puits", "a_sous", "a_nuit_etoilee"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
-const REPLI := {"petite_etoile": "miroir", "lampe_souffle": "tic", "retourne": "porte", "eau_monte": "plouf", "eau_descend": "plouf", "conque": "miroir", "conque_felee": "miroir", "coquille": "pilon", "chaine": "porte", "encre": "splotch", "outremer": "miroir", "outremer_dort": "vent", "outremer_a": "elan", "atchoum": "plouf", "souffle": "elan", "bonde": "porte", "toc": "pilon", "traverse": "plouf", "rond": "miroir", "verre": "goutte", "vitrail": "miroir", "lampe": "miroir", "phare": "projecteur", "cloche": "miroir", "manivelle": "porte", "taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
+const REPLI := {"pouf": "pilon", "petite_etoile": "miroir", "lampe_souffle": "tic", "retourne": "porte", "eau_monte": "plouf", "eau_descend": "plouf", "conque": "miroir", "conque_felee": "miroir", "coquille": "pilon", "chaine": "porte", "encre": "splotch", "outremer": "miroir", "outremer_dort": "vent", "outremer_a": "elan", "atchoum": "plouf", "souffle": "elan", "bonde": "porte", "toc": "pilon", "traverse": "plouf", "rond": "miroir", "verre": "goutte", "vitrail": "miroir", "lampe": "miroir", "phare": "projecteur", "cloche": "miroir", "manivelle": "porte", "taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
 	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "depliage": "livre", "grande_page": "pages", "gratte": "copeaux", "toupie": "boing", "grelot": "tic", "source": "plouf", "remous": "nage", "roue": "engrenage", "voile": "feuille", "chien": "parle", "miaou": "parle", "ronron": "tic", "gorgee": "goutte", "hoquet": "goutte", "beurk": "splotch", "grince": "porte", "compas": "miroir", "etoile": "goutte", "trait_or": "miroir", "constellation": "pigment", "pli": "feuille", "embarque": "feuille", "mouchette": "boing", "grande_aile": "elan", "froisse": "feuille", "seche": "toc", "flaque": "splotch", "assis": "tic", "sangle": "levier", "retrouve": "cadeau", "cle": "porte", "crayon": "frotte", "neige": "miroir", "papier_vole": "froisse"}
 var _onde: Tween
+var essai_sauve := false               # (l'essai de la sauvegarde, et lui seul, écrit vraiment)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -145,7 +146,7 @@ func _lit(f: String) -> Dictionary:
 func charger() -> void:
 	var v := _lit("user://partie.json")                     # (l'ancienne sauvegarde unique devient la partie 1)
 	if v.has("reglages"):
-		if fiche(1).is_empty() and v.get("partie", {}).has("etapes"): _ecrit(_fichier(1), v["partie"])
+		if fiche(1).is_empty() and v.get("partie", {}).has("etapes"): _ecrit(_fichier(1), JSON.stringify(v["partie"]))
 		reglages.merge(v["reglages"], true)
 		DirAccess.rename_absolute("user://partie.json", "user://partie_ancienne.json")
 	var r := _lit(REGLAGES)
@@ -153,6 +154,7 @@ func charger() -> void:
 	partie_n = clampi(int(r.get("partie", 1)), 1, 3)
 	ouvrir(partie_n)
 func fiche(i: int) -> Dictionary:                        # une partie, telle qu'elle est écrite (vide si elle n'a pas commencé)
+	ecrit_tout()
 	var d := _lit(_fichier(i))
 	if not d.get("etapes", {}).has("accueil"): return {}
 	if not d.has("version"): _rajeunit(d)
@@ -169,13 +171,39 @@ func ouvrir(i: int) -> void:
 	partie = VIDE.duplicate(true)
 	partie.merge(fiche(i), true)
 func supprimer(i: int) -> void:
+	ecrit_tout()
 	Trace.oublier(i)
 	if FileAccess.file_exists(_fichier(i)): DirAccess.remove_absolute(_fichier(i))
 	if i == partie_n: Trace.fermer(); partie = VIDE.duplicate(true)
-func _ecrit(f: String, d: Dictionary) -> void:
-	var h := FileAccess.open(f, FileAccess.WRITE)
-	if h: h.store_string(JSON.stringify(d))
+# Écrire un fichier peut figer l'image (surtout sous Windows), et une seule scène demande parfois dix sauvegardes : « sauver » lève un drapeau,
+# et on écrit au plus deux fois par seconde, dans un fil à part. « ecrit_tout » : tout de suite (en quittant, en changeant de partie).
+static func _ecrit(f: String, texte: String) -> void:
+	var h := FileAccess.open(f + ".neuf", FileAccess.WRITE)
+	if h == null: return
+	h.store_string(texte)
+	h.close()
+	DirAccess.rename_absolute(f + ".neuf", f)              # (coupé en plein milieu, l'ancien fichier est encore entier)
+var _a_ecrire := false
+var _fil := -1
+var _depuis_ecrit := 9.0
+func _lance_ecriture() -> void:
+	_a_ecrire = false
+	_depuis_ecrit = 0.0
+	var l := [[REGLAGES, JSON.stringify({"reglages": reglages, "partie": partie_n})]]
+	if fait("accueil"): l.append([_fichier(partie_n), JSON.stringify(partie)])
+	_fil = WorkerThreadPool.add_task(func(): for x in l: _ecrit(x[0], x[1]))
+func _attend_fil() -> void:
+	if _fil >= 0: WorkerThreadPool.wait_for_task_completion(_fil)
+	_fil = -1
+func ecrit_tout() -> void:
+	_attend_fil()
+	if _a_ecrire: _lance_ecriture(); _attend_fil()
+func _notification(q: int) -> void:
+	if q in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE, NOTIFICATION_CRASH, NOTIFICATION_APPLICATION_FOCUS_OUT]: ecrit_tout()
 func _process(dt: float) -> void:
+	_depuis_ecrit += dt
+	if _fil >= 0 and WorkerThreadPool.is_task_completed(_fil): _attend_fil()
+	if _a_ecrire and _fil < 0 and _depuis_ecrit > 0.5: _lance_ecriture()
 	if fait("accueil") and not get_tree().paused: partie["temps"] = float(partie.get("temps", 0.0)) + minf(dt, 0.1)
 func regler_image() -> void:
 	if essais: return
@@ -188,11 +216,11 @@ func regler_image() -> void:
 
 func perles_trouvees() -> int: return partie["perles"].values().reduce(func(a, l): return a + l.size(), 0)
 func sauver() -> void:
-	if essais: return
-	if fait("accueil"): _ecrit(_fichier(partie_n), partie)
-	_ecrit(REGLAGES, {"reglages": reglages, "partie": partie_n})
+	if essais and not essai_sauve: return
+	_a_ecrire = true
 
 func effacer() -> void:
+	ecrit_tout()
 	Trace.oublier(partie_n)
 	Trace.fermer()
 	partie = VIDE.duplicate(true)
