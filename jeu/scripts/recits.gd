@@ -120,6 +120,10 @@ const TOUS := [
 		["", "Le tampon du bureau de Garance. Il a si soif qu'il boit tout ce qu'on peint, et qu'il ne sent plus les coups."],
 		["tampon", "La nuit du blanc, il a essayé de tout boire, pour sauver la ville. S'il en reste si peu, si on peut le gratter, c'est grâce à lui."],
 		["tampon&chapitre5", "Il porte sur le ventre une lettre que Garance n'a jamais envoyée. Les gens de Sépia montent la lire avec un miroir, et un bout de pain."]]},
+	{"k": "marine", "nom": "Marine", "corps": "marine", "taille": 0.62, "vu": "marine_vue", "l": [
+		["", "La première chose que Garance ait peinte ici : une mer. Trop grande pour la corbeille. Alors on a posé un lac par-dessus, et on l'a oubliée."],
+		["", "Elle a peur du noir. Le bleu brillait un peu, alors elle l'a pris dans ses bras, et elle ne l'a plus lâché."],
+		["marine_amie", "Trois ronds de lumière, et elle a vu où elle habitait. Elle a rendu le bleu elle-même. Le lac entier est devenu de l'eau, et l'eau, c'est elle."]]},
 	{"k": "roi", "nom": "Le Roi des taches", "corps": "roi", "vu": "roi_vu", "l": [
 		["", "Il s'est assis sur la source du vert, et il ne veut plus bouger. Il a une couronne, et cinq pattes."],
 		["roi", "C'est le tout premier chien que Garance ait dessiné. Elle l'a barré de deux traits. Depuis, il se couronne tout seul."],

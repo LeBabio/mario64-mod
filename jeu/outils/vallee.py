@@ -243,7 +243,7 @@ def vallee(sol):
     yo = 7.2 + 5.4
     ob("miroir", OBS[0] + 5.75 * math.sin(a), OBS[1] + 5.75 * math.cos(a), y=yo, id=2, pret="rayon_vallee", refus="Il est froid comme la pierre. Il lui faudrait du soleil. Il y en a, derrière l'observatoire...")
     ob("porte", OBS[0], OBS[1] + 7.2, y=7.2, angle=0, nu=True, vers="maison_observatoire", cle="pigment:bleu", texte="Ça ne s'ouvre pas. Il y a une étiquette : « Rien à compter aujourd'hui. Le ciel est tout blanc. Revenez quand il sera bleu. »")      # chez Cobalt (scripts/observatoire.gd)
-    ob("pigment", 0, -50.5, 1.5, couleur="bleu", condition="miroirs", sauf="pigment:bleu")
+    ob("gardienne", 0, 19.0, y=Y_EAU)                                                 # Marine, sous le lac de papier : elle serre le bleu (scripts/objets_marine.gd)
     ob("croquis", 0.0, 0.0, y=1.7, id=9)                                              # au pied du clocher, dedans
     ob("croquis", -65.0, 1.0, 1.1, id=10)                                             # derrière le belvédère
     ob("croquis", -31.0, -9.0, 1.0, id=11)                                            # une petite grève, à l'ouest du lac
@@ -275,6 +275,8 @@ def vallee(sol):
         ob("perle", x, z, y=y)
     for (x, z) in ((9, 60), (-15, 62), (26, 44), (-43, 28), (-15, -48)):
         ob("tache", x, z, 0.2)
+    for (x, z) in ((30.5, 22.5), (-34.0, 13.0), (31.5, -19.0)):                 # elles dormaient sous le papier du lac : l'eau les a poussées sur la rive
+        ob("tache", x, z, 0.2, encre="orange", si="pigment:bleu")
     ob("punaise", 14, -52, 0.2)
     for (x, z) in ((0, 58), (9.0, -45.6)):
         ob("gomme", x, z, 1.0)

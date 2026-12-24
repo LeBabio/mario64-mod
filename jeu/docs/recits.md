@@ -1,7 +1,7 @@
 # Les histoires de chacun
 
 Le fil de chaque habitant, de chaque ennemi, de chaque grande figure. **Ce document raconte tout, sauf la fin du jeu** (elle est dans `histoire.md`).
-Les textes : `scripts/recits.gd`. Ce qu'on voit dans le monde : `scripts/objets_recits.gd`. Le carnet, page **Histoires**, les écrit au fur et à mesure (40 pages).
+Les textes : `scripts/recits.gd`. Ce qu'on voit dans le monde : `scripts/objets_recits.gd`. Le carnet, page **Histoires**, les écrit au fur et à mesure (41 pages).
 
 ## La règle
 Une histoire n'est pas une liste de choses à ramasser. Elle a **un manque** (un goût, un nom, une ombre), **un geste** qui sert à quelque chose, et **quelqu'un qui change**.
@@ -40,6 +40,7 @@ Un ennemi est un morceau de dessin qui n'a plus de place. Chaque sorte a son his
 
 | Qui | Son histoire |
 |---|---|
+| **Marine** (lac de la Vallée) | La gardienne du bleu. La première chose que Garance ait peinte : une mer, trop grande pour la corbeille. Un lac de papier a été posé par-dessus. Elle a peur du noir, et le bleu brillait : elle le serre dans ses bras. Ocre ne la frappe pas, il lui fait **de la lumière**, trois ronds jaunes autour d'elle. Elle rend le bleu, le papier devient de l'eau, et l'eau, c'est elle. Elle reste dans le lac, et elle nage avec nous. |
 | **Le Roi des taches** (Collines) | Le premier chien que Garance ait dessiné : cinq pattes, et deux traits pour le barrer. Il s'est couronné tout seul. Une fois calmé, il demande un nom. **Choix** : Filou, Cinq-Pattes, ou Barbouille. Il suit alors Ocre, et montre du museau ce qui est caché. |
 | **Fusain** (bourg, Mine, Coulisses) | Tout noir, jamais fini. Trois rencontres : la course, le duel, la poursuite. **Choix** : ses joues. |
 | **Le cauchemar** (Rêve) | Une gomme grande comme une maison. On ne la bat pas, on court. Au matin, il en reste une toute petite, au bord du lit. **Choix** : elle reste, ou elle revient demander le matin. |

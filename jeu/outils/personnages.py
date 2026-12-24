@@ -1296,6 +1296,46 @@ def outremer():
     p.ecrire()
 
 
+def marine():
+    """La première mer que Garance a essayé de peindre : une vague d'encre, ronde comme un phoque, une grande boucle d'écume sur la tête. En jeu, une fois et demie plus grande."""
+    os_ = {"corps": (None, (0, 0.20, 0), (0, 0.95, 0)), "haut": ("corps", (0, 0.95, 0), (0, 2.10, 0)), "crete": ("haut", (-0.30, 1.95, -0.15), (0.10, 2.80, -0.05)), "boucle": ("crete", (0.30, 2.78, 0.0), (0.92, 2.30, 0.10)),
+           "queue": ("corps", (0, -0.10, 0), (0, -0.85, 0)), "bout": ("queue", (0, -0.90, 0), (0, -1.40, 0))}
+    for (c, s) in (("G", 1), ("D", -1)):
+        os_["aile" + c] = ("corps", (s * 0.94, 0.62, 0.20), (s * 1.34, 0.42, 0.50))
+        os_["main" + c] = ("aile" + c, (s * 1.32, 0.42, 0.50), (s * 1.70, 0.36, 0.70))
+        os_["meche" + c] = ("haut", (s * 1.00, 1.62, -0.12), (s * 1.34, 1.84, -0.12))
+    p = Perso("marine", os_, haut=2.9)
+    z = ((-2.05, -1.80, -1.35), (2.05, 3.35, 1.45))
+    H = ["corps", "haut", "queue"]
+    b = fondre(0.30, oeuf((0, 1.42, 0), (1.14, 0.84, 0.98)), oeuf((0, 0.45, -0.02), (1.04, 0.86, 0.92)), boudin((0, 0.05, -0.04), (0, -0.98, -0.06), 0.76, 0.19))
+    p.piece("corps", "2f6fc6", b, H, 0.036, 6800, 0.30, zone=z)
+    dedans = oeuf((0, 0.02, 0.82), (0.74, 0.80, 0.72))
+    ventre = garder(gonfler(b, 0.007), dedans)
+    p.piece("ventre", "c8ebfd", ventre, H, 0.028, 2300, 0.30, zone=z, trait=0)
+    # quatre vagues sur le ventre, comme on en dessine quand on est pressé
+    plis = [garder(gonfler(b, 0.016), garder(gonfler(dedans, -0.05), lambda q, y=y: np.abs(q[:, 1] - y - 0.050 * np.sin(q[:, 0] * 10.0)) - 0.020)) for y in (0.42, 0.16, -0.10, -0.36)]
+    p.piece("plis", "6fb6ee", unir(*plis), H, 0.018, 2200, 0.30, zone=z, trait=0)
+    # la crête : la vague monte d'un côté, passe par-dessus la tête et retombe en boucle de l'autre
+    c_ = [(-0.72, 1.55, -0.22), (-0.66, 2.10, -0.20), (-0.34, 2.60, -0.14), (0.14, 2.82, -0.06), (0.60, 2.74, 0.02), (0.92, 2.46, 0.08), (0.95, 2.16, 0.12), (0.74, 2.05, 0.14), (0.62, 2.18, 0.14)]
+    vague = fondre(0.12, chemin(c_, [0.34, 0.50, 0.48, 0.42, 0.33, 0.24, 0.165, 0.12, 0.08]), oeuf((-0.05, 2.12, -0.16), (0.62, 0.36, 0.50)))
+    p.piece("crete", "4796e2", ronger(vague, oeuf((0, 1.42, 0), (1.09, 0.79, 0.93))), ["crete", "boucle", "haut"], 0.028, 3400, 0.24, zone=z)
+    # l'écume : des bulles le long de la crête, plus petites au bout
+    ec = [((-1.14, 1.78, -0.20), .13), ((-1.16, 2.06, -0.18), .16), ((-1.04, 2.38, -0.16), .175), ((-0.80, 2.70, -0.14), .19), ((-0.50, 2.98, -0.12), .19), ((-0.12, 3.14, -0.08), .195), ((0.28, 3.16, -0.04), .18), ((0.62, 3.05, 0.00), .165),
+          ((0.92, 2.84, 0.04), .15), ((1.13, 2.58, 0.08), .13), ((1.17, 2.30, 0.12), .11), ((1.05, 2.06, 0.14), .095), ((0.86, 1.93, 0.15), .075), ((-0.92, 2.28, 0.14), .11), ((-0.66, 2.66, 0.18), .12), ((-0.26, 2.92, 0.22), .12), ((0.18, 2.98, 0.24), .115), ((0.56, 2.86, 0.25), .10), ((0.84, 2.62, 0.24), .085)]
+    p.piece("ecume", "ffffff", fondre(0.07, *[boule(q, r) for (q, r) in ec]), ["crete", "boucle"], 0.024, 3000, 0.20, zone=z)
+    for (c, s) in (("G", 1), ("D", -1)):
+        n = fondre(0.10, boudin((s * 0.86, 0.66, 0.16), (s * 1.34, 0.44, 0.48), 0.29, 0.23), oeuf((s * 1.52, 0.40, 0.62), (0.34, 0.13, 0.27), rot(0, s * -30, s * -8)))
+        p.piece("aile", "4796e2", n, ["aile" + c, "main" + c], 0.026, 1300, 0.16, zone=z)
+        p.piece("doigts", "ffffff", fondre(0.03, *[boule((s * (1.72 + 0.06 * (1 - abs(k)) - 0.05 * k), 0.38, 0.72 - 0.17 * k), 0.085) for k in (-1, 0, 1)]), ["main" + c], 0.018, 600, 0.10, zone=z)
+        # deux petites vagues sur les côtés de la tête
+        w = chemin([(s * 0.98, 1.46, -0.14), (s * 1.20, 1.62, -0.14), (s * 1.38, 1.82, -0.13), (s * 1.52, 1.82, -0.12), (s * 1.53, 1.69, -0.12)], [0.26, 0.21, 0.14, 0.095, 0.055])
+        p.piece("meche", "4796e2", w, ["meche" + c], 0.024, 700, 0.12, zone=z)
+    q_ = fondre(0.08, boudin((0, -0.84, -0.05), (0, -1.22, -0.05), 0.19, 0.12), oeuf((0.38, -1.38, -0.05), (0.44, 0.16, 0.10), rot(0, 0, 24)), oeuf((-0.38, -1.38, -0.05), (0.44, 0.16, 0.10), rot(0, 0, -24)))
+    p.piece("queue", "4796e2", q_, ["queue", "bout"], 0.028, 1500, 0.16, zone=z)
+    frimousse(p, "visage", "2f6fc6", b, (0, 1.34), 1.86, 1.02, ["haut", "corps"], 44, 30, 0.014)
+    p.ecrire()
+
+
 def sepiole():
     """Une toute petite seiche : un bonnet rond à pois, deux grands yeux, une jupe de tentacules."""
     os_ = {"corps": (None, (0, 0.30, 0), (0, 0.55, 0)), "haut": ("corps", (0, 0.50, 0), (0, 0.80, 0))}
@@ -1474,7 +1514,7 @@ def recits():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles, recits=recits)
+TOUS = dict(ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, marine=marine, coquilles=coquilles, recits=recits)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

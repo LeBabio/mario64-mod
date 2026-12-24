@@ -41,7 +41,7 @@ const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder",
 	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
-const SUITE := 22                      # (à partir de ce moment-là, l'onglet « la suite »)
+const SUITE := 23                      # (à partir de ce moment-là, l'onglet « la suite »)
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
@@ -50,6 +50,7 @@ const MOMENTS := [
 	["Tout en haut du clocher, la grosse tache dort", "clocher", [], [], 0, [1.6, 23.6, -6.6]],
 	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
 	["La Galerie est ouverte", "galerie", ["lecon_vue", "lecon", "safran_vu", "galerie", "mimosa", "boutique"], [], 4],
+	["La Vallée : les trois miroirs sont réveillés", "vallee", ["vallee_vue", "ombre_du_lac", "lampions_vallee", "tain_vallee", "rayon_vallee"], [], 5, [1.0, 1.4, 34.0]],
 	["Un cadenas sur la porte du nord", "bourg", ["chapitre1"], ["bleu"], 8],
 	["Fusain, le rival, attend au bourg", "bourg", ["cadenas"], [], 8],
 	["Le coup de pinceau est appris", "bourg", ["fusain_vu", "fusain_parle", "fusain1", "don_coup"], [], 8],
@@ -1175,7 +1176,7 @@ func moment(i: int, ou := "") -> void:                # un moment de l'histoire 
 	for k in i + 1:
 		for e in MOMENTS[k][2]: Jeu.partie["etapes"][e] = 1
 		for c in MOMENTS[k][3]: if not Jeu.partie["pigments"].has(c): Jeu.partie["pigments"].append(c)
-	if i >= 5: for m in 3: Jeu.noter("miroirs", "vallee", m)
+	if Jeu.pigment("bleu") or MOMENTS[i][1] == "vallee": for m in 3: Jeu.noter("miroirs", "vallee", m)
 	donne_eclats(MOMENTS[i][4])
 	monde.heros.remplir()
 	monde.heros.remplir_pots()

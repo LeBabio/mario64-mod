@@ -603,16 +603,17 @@ func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Val
 	sans_ennemis()
 	await pose(Vector3(0, 1.0, 22)); await images(30)
 	verifie("le lac est en papier", h.etat == Heros.E.SOL, [h.global_position, h.etat])
+	await scene_finie()
+	for k in ObjetsG.PRETS: Jeu.faire(k)            # (les trois petites aventures : g_lampions, g_copieuses, g_rayon)
 	for x in monde.lieu.get_children().filter(func(q): return q is Objets.Miroir):
 		await pose(x.global_position + Vector3.UP * 0.4)
 		await tape("saut", 14); await tape("bas"); await images(50)
 	verifie("les trois miroirs", Jeu.nombre("miroirs", "vallee") == 3)
-	for x in monde.lieu.get_children():
-		if x is Objets.Pigment:
-			verifie("le pigment bleu apparaît", x.actif, x.global_position)
-			var sol := h._rayon(x.global_position, x.global_position + Vector3.DOWN * 5.0)
-			verifie("un sol sous le pigment", not sol.is_empty())
-			h.placer(x.global_position - Vector3.UP * 0.6, 0.0)
+	await scene_finie(); await images(20)
+	var ma := ObjetsD.marine(monde)                 # (le combat lui-même : g_marine)
+	await pose(ma.global_position + (ma.global_position * Vector3(1, 0, 1)).normalized() * 6.0 + Vector3.UP * 0.4); await images(40); await scene_finie(); await images(10)
+	verifie("Marine garde le bleu", ma.en_cours(), ma.mode)
+	ma.coups = 2; ma._va("coincee"); ma._sort(ma.global_position); await images(4); ma.au_cercle("jaune"); await images(200)
 	await images(10); await scene_finie(); await images(330)
 	verifie("le bleu est revenu", Jeu.pigment("bleu") and Jeu._pal[1] == 1.0 and Jeu.fait("chapitre1"), Jeu._pal)
 	verifie("fin du chapitre : on joue encore", h.controle and not monde.ui.feuille.visible and monde.cam.fixe == null)
@@ -3095,7 +3096,7 @@ func demo(partie: String) -> void:
 			Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
 			monde.charger("galerie"); await images(6); await cours(Vector3(0, 0, 1), 140, 0.6); va(Vector3.ZERO); await images(50)
 		"jaune1": await demo_jaune1()
-		"n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "lan1", "lan2", "lan3", "lan4", "lan5", "lan6", "val1", "val2", "val3", "val4", "val5", "val6": await call("demo_" + partie)
+		"n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "lan1", "lan2", "lan3", "lan4", "lan5", "lan6", "val1", "val2", "val3", "mar1", "mar2", "mar3", "mar4": await call("demo_" + partie)
 		"c1", "c2", "c3", "c4", "c5", "c6", "l1", "l2", "l3", "l4", "l5": await call("demo_" + partie)
 		"vert": await demo_vert()
 		"rouge": await demo_rouge()
@@ -3141,16 +3142,10 @@ func demo(partie: String) -> void:
 					_place(x.global_position + Vector3.UP * 0.4, PI, 0.4, -0.3); await images(40)
 					await tape("saut", 14); await tape("bas"); await images(100)
 			printerr("miroirs : ", Jeu.partie["miroirs"], " ", h.global_position)
-			var pg: Node3D
-			for x in monde.lieu.get_children(): if x is Objets.Pigment: pg = x
-			_place(pg.global_position + Vector3(0, -0.8, 6.0), PI, 0.3, -0.15); await images(40)
-			va(PAS * 0.6); await images(10)
-			for i in 260:
-				vers(pg.global_position, 0.6) if is_instance_valid(pg) else va(Vector3.ZERO)
-				await images(1)
-				if monde.histoire.scene: break
-			va(Vector3.ZERO)
-			printerr("bleu : ", monde.histoire.scene, " ", h.global_position, " ", pg.global_position if is_instance_valid(pg) else "pris")
+			while monde.histoire.scene: await images(1)
+			var ma := ObjetsD.marine(monde)
+			_place(ma.global_position + Vector3(0, 0.6, 6.0), PI, PI, -0.2); await images(30); await fin_scene()
+			for i in 3: await _joue_marine(ma, 2400); await images(100)
 			while monde.histoire.scene: await images(1)
 			_place(Vector3(14, 3, 30), PI, 0.2, -0.3); va(PAS); await images(130); va(Vector3.ZERO)
 
@@ -4171,6 +4166,16 @@ func captures(args: Array) -> void:
 		"rv_j": func(): await _vue_reveil(1.0, 0.1, Vector3(1.5, 1.35, 1.15)),
 		"vis_peint": func(): await _vue_visage("peint"), "vis_coup": func(): await _vue_visage("coup"), "vis_mal": func(): await _vue_visage("mal"), "vis_vie": func(): await _vue_visage("vie"),
 		"vis_cadeau": func(): await _vue_visage("cadeau"), "vis_assis": func(): await _vue_visage("assis"), "vis_nage": func(): await _vue_visage("nage"),
+		"marine_a": func(): await _marine_pose("bleu", [["calme", 0.45, 0.0], ["content", 0.0, 2.4], ["surpris", -0.6, 4.8], ["triste", PI, 7.2]]),
+		"marine_b": func(): await _marine_pose("jaune", [["calme", 0.45, 0.0], ["fonce", 0.0, 2.4], ["peur", -0.6, 4.8], ["emerveille", 1.4, 7.2]]),
+		"mar_rode": func(): await _marine_vue("rode"),
+		"mar_attend": func(): await _marine_vue("attend"),
+		"mar_gonfle": func(): await _marine_vue("gonfle"),
+		"mar_dehors": func(): await _marine_vue("dehors"),
+		"mar_pli": func(): await _marine_vue("pli"),
+		"mar_haut": func(): await _marine_vue("haut"),
+		"mar_lum": func(): await _marine_vue("lum"),
+		"mar_amie": func(): await _marine_vue("amie"),
 		"hud_quarts": func(): await lieu("jardin", "gris"); h.vie = 1; h.quarts = 2; Jeu.compte_change.emit(); await images(20),
 		"trait_debut": func(): await lieu("jardin", "jaune"); sans_ennemis(); await pose(Vector3(0, 0.4, 6), PI); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(70); Input.action_release("peindre"); va(Vector3.ZERO); await images(20),
 		"trait_fin": func(): await lieu("jardin", "tout"); sans_ennemis(); await pose(Vector3(0, 0.4, 6), PI); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(70); Input.action_release("peindre"); va(Vector3.ZERO); await images(20),
@@ -8709,3 +8714,231 @@ func g_visage() -> void:
 	monde.histoire._fin(); await images(40); verifie("la scène finie, c'est oublié", _mine_ici() != "triste" and h.modele.mines.ici["larme"] == 0.0, h.modele.mines.ici["larme"])
 	await lieu("vallee", "bleu"); sans_ennemis(); await pose_nage(Vector3(0, -3.0, 20.0)); await images(30); verifie("sous l'eau, il gonfle les joues", _mine_ici() == "apnee" and h.modele.mines.ici["gonfle"] > 0.8, _mine_ici())
 	for m in Mines.MINES: for k in Mines.MINES[m]: if k != "yeux" and not Mines.NEUTRE.has(k): verifie("trait inconnu : " + k, false)
+
+func _marine_pose(q: String, l: Array) -> void:              # Marine toute seule, sous toutes ses faces
+	await lieu("jardin", q); sans_ennemis(); monde.ui.visible = false; h.visible = false; monde.plume.visible = false
+	var p := Vector3(0, 40, 0)
+	for x in l:
+		var c := Corps.new("marine", true); monde.lieu.add_child(c)
+		c.global_position = p + Vector3((x[2] - 3.6) * 1.75, 0, 0); c.rotation.y = x[1]; c.regle("doux", 0.35)
+		for k in Mines.MINES[x[0]]: c.mine(k, Mines.MINES[x[0]][k])
+	_oeil(p + Vector3(0, 1.6, 10.5), p + Vector3(0, 0.75, 0)); await images(12)
+
+func _marine_vue(quoi: String) -> void:                       # Marine dans son lac, figée à un moment choisi
+	await lieu("vallee", ("bleu" if quoi == "amie" else "jaune") + "/vallee_vue,ombre_du_lac,marine_vue"); sans_ennemis()
+	if quoi not in ["rode", "amie"]:
+		for i in 3: Jeu.noter("miroirs", "vallee", i)
+		await lieu_ici("vallee"); sans_ennemis()
+	monde.ui.visible = false
+	var m := ObjetsD.marine(monde)
+	var p := Vector3(0, -0.6, 19)
+	if quoi != "amie": m.mode = "scene"
+	if quoi == "amie":
+		m.set_physics_process(false); m.corps.visible = true
+		m.global_position = Vector3(2.0, -1.9, 19.0); m.cap = 0.2; for i in 60: m.tete = "rit"; m._anime(0.05, h)
+		await pose_nage(Vector3(-1.0, -1.0, 21.5), 2.4); await images(20)
+		_oeil(Vector3(5.5, 1.7, 26.0), Vector3(0.8, -0.2, 19.6)); await images(4); return
+	await pose(p + Vector3(-1.6, 0.2, 5.2), PI); await images(20)
+	m.set_physics_process(false); m.set_process(false)
+	m.global_position = p; m.cap = 0.15
+	if quoi == "rode": m.ombre = 0.42; m.ouverts = 0.0; m.mode = "rode"
+	else: m.ombre = 0.95; m.ouverts = 1.0; m.mode = "attend"
+	if quoi in ["dehors", "pli", "haut"]:
+		m.mode = "coincee"; m._trou = m.TROU; m._bosse = Vector2(2.5, 0.28); m.hauteur = m.DEHORS; m.t = 3.0
+		m.bras = -1.0 if quoi == "pli" else 1.0; m.tete = "decide" if quoi == "pli" else "inquiet"
+		if quoi == "haut": m._fenetres = [m._place(1.1, 17.0), m._place(-0.9, 17.0)]
+		for i in 80: m._anime(0.03, h)
+	if quoi == "gonfle": m.mode = "gonfle"; m._bosse = Vector2(3.2, 1.2)
+	m._ecrit()
+	if quoi == "pli":
+		var w := ObjetsD.Pli.new(monde); monde.lieu.add_child(w); w.global_position = p; w.r = 4.2; w._physics_process(0.0); w.set_physics_process(false)
+	if quoi == "haut":
+		for i in 40: monde.trace.poser(p + Vector3(cos(i * 0.12) * 2.9, 0, sin(i * 0.12) * 2.9), "jaune", 0.8)
+		m._camera(true); m.set_process(true); monde.cam.lacet = 0.0; await images(60); return
+	match quoi:
+		"lum": _oeil(Vector3(22, 17, 42), Vector3(1, 0, 8))
+		"rode": _oeil(p + Vector3(3.5, 6.0, 12.0), p + Vector3(0, 0, 1.5))
+		"attend": _oeil(p + Vector3(4.5, 11.0, 13.0), p + Vector3(0, 0, 0.6))
+		_: _oeil(p + Vector3(5.4, 3.0, 11.0), p + Vector3(-0.4, 1.5, 0.6))
+	await images(12)
+
+# --- Marine, la gardienne du bleu : le robot la combat comme un joueur, avec les touches
+var _m_avant := ""
+var trace_ := false
+func _joue_marine(m, maxi := 3600, peint := true) -> Array:         # jusqu'au prochain rond de lumière ; [images, vie perdue, plis sautés]
+	var c0: int = m.coups
+	var vie := h.vie
+	var sauts := 0
+	var n := 0
+	var sens := 1.0
+	while n < maxi and m.coups == c0 and m.en_cours():
+		n += 1
+		if trace_ and (n % 30 == 0 or m.mode != _m_avant): print("   %4d %s t=%.1f d=%.1f jaune=%.1f etat=%d" % [n, m.mode, m.t, Vector2(h.global_position.x - m.global_position.x, h.global_position.z - m.global_position.z).length(), float(Jeu.partie["pots"]["jaune"]), h.etat]); _m_avant = m.mode
+		var p: Vector3 = m.global_position
+		var d := (h.global_position - p) * Vector3(1, 0, 1)
+		var a := atan2(d.x, d.z)
+		var but := h.global_position
+		var pinceau := false
+		if m.mode == "coincee" and m.t > 0.25 and peint:
+			var r := 2.75
+			if d.length() > 4.2: but = p + d.normalized() * r
+			else:
+				but = p + Vector3(sin(a + 0.62 * sens), 0, cos(a + 0.62 * sens)) * r
+				pinceau = absf(d.length() - r) < 0.9
+		else:
+			var g := h.global_position
+			var ag := atan2(g.x, g.z)
+			var l := []                                   # une goutte tombée tout près ? on la prend
+			for x in get_tree().get_nodes_in_group("gouttes"): if x.global_position.distance_to(g) < 7.0 and x.global_position.y < 1.5 and Vector2(x.global_position.x, x.global_position.z).length() < 27.0 and Vector2(x.global_position.x, x.global_position.z).length() > 10.5: l.append(x)
+			l.sort_custom(func(u, w): return u.global_position.distance_to(g) < w.global_position.distance_to(g))
+			if not l.is_empty() and m.mode != "gonfle" and float(Jeu.partie["pots"]["jaune"]) < Jeu.pot_plein() - 1.0: but = l[0].global_position
+			elif m.mode == "gonfle": but = g + (d.normalized() * 4.0 if d.length() < 3.8 else Vector3.ZERO)
+			else: but = Vector3(sin(ag + 0.35 * sens) * 19.0, g.y, cos(ag + 0.35 * sens) * 19.0)
+		if Input.is_action_pressed("peindre") != pinceau:
+			if pinceau: Input.action_press("peindre")
+			else: Input.action_release("peindre")
+		if (but - h.global_position).length() > 0.3: vers(but)
+		else: va(Vector3.ZERO)
+		for x in monde.lieu.get_children():
+			if x is ObjetsD.Pli and not x._touche:
+				var e: float = Vector2(h.global_position.x - x.global_position.x, h.global_position.z - x.global_position.z).length() - x.r
+				if e > 0.0 and e < 1.25 and h.is_on_floor() and x.haut() > 0.2: Input.action_press("saut"); sauts += 1
+		await images(1)
+		if not h.is_on_floor() and h.vy < 9.5: Input.action_release("saut")
+	Input.action_release("peindre"); Input.action_release("saut"); va(Vector3.ZERO)
+	return [n, vie - h.vie, sauts]
+func g_marine() -> void:
+	await lieu("vallee", "jaune/lecon_vue,lecon,safran_vu,galerie,mimosa,vallee_vue"); sans_ennemis()
+	var m := ObjetsD.marine(monde)
+	verifie("elle est là, sous le papier, et elle ne se montre pas", m != null and m.mode == "rode" and not m.corps.visible)
+	verifie("pas de pigment qui attend ailleurs", objet(Objets.Pigment) == null)
+	await pose(Vector3(0, 0.0, 24)); await images(120)
+	verifie("une grande ombre s'écarte, Plume l'a vue", Jeu.fait("ombre_du_lac"), [m.global_position, m.ombre])
+	await scene_finie(); await images(150)
+	verifie("elle garde ses distances", m.global_position.distance_to(h.global_position) > 7.0 and m.mode == "rode", m.global_position.distance_to(h.global_position))
+	verifie("l'objectif : les miroirs", "miroirs" in monde.histoire.objectif(), monde.histoire.objectif())
+	for i in 3: Jeu.noter("miroirs", "vallee", i) if i < 2 else null
+	for x in ObjetsG.PRETS: Jeu.faire(x)
+	await pose(Vector3(0, 3.0, 44), PI); await images(20)
+	for x in get_tree().get_nodes_in_group("miroirs"): if x.id == 2: x.frappe("pilon", h)
+	await images(4); verifie("le troisième miroir : une scène", monde.histoire.scene)
+	await scene_finie(); await images(20)
+	verifie("les trois lumières entrent dans le lac", m.mode == "attend" and m._jets.size() == 3 and m.ombre > 0.8 and m.ouverts == 1.0, [m.mode, m._jets.size(), m.ombre])
+	verifie("l'objectif : le lac", "lac de papier" in monde.histoire.objectif(), monde.histoire.objectif())
+	await pose(m.global_position + (m.global_position * Vector3(1, 0, 1)).normalized() * 7.0 + Vector3.UP * 0.4); await images(40)
+	verifie("on marche au-dessus d'elle : elle se réveille", monde.histoire.scene or Jeu.fait("marine_vue"), [m.mode, m.global_position, h.global_position])
+	await scene_finie(); await images(10)
+	verifie("le combat commence", m.en_cours() and Jeu.fait("marine_vue") and h.controle and monde.cam.dessus != null, [m.mode, h.controle])
+	verifie("l'objectif : les ronds", "ronds de lumière" in monde.histoire.objectif(), monde.histoire.objectif())
+	# si on ne fait rien, elle replonge, et elle recommence
+	var r: Array = await _joue_marine(m, 1500, false)
+	verifie("sans un rond, elle replonge et elle revient", m.coups == 0 and m._rate >= 1, [m._rate, r])
+	h.remplir(); h.remplir_pots(); h.invincible = 0.0
+	# on quitte le lac : elle retourne au fond, sans rien oublier
+	for n in 3:
+		h.remplir()
+		var pot := float(Jeu.partie["pots"]["jaune"])
+		trace_ = true
+		r = await _joue_marine(m)
+		print("  rond %d : %.1f s, %d de vie, %d plis sautés, jaune %.1f -> %.1f" % [n + 1, r[0] / 60.0, r[1], r[2], pot, float(Jeu.partie["pots"]["jaune"])])
+		verifie("rond %d fermé autour d'elle" % (n + 1), m.coups == n + 1 and m.mode == "touchee", [m.mode, m.coups, r])
+		if n == 0:
+			await images(200)
+			h.placer(Vector3(0, 2.0, 40), PI); await images(200)
+			verifie("on s'en va : elle attend, au fond", m.mode == "attend" and m.coups == 1 and monde.cam.dessus == null and not m.corps.visible, [m.mode, m.coups])
+			await lieu_ici("vallee"); sans_ennemis(); m = ObjetsD.marine(monde)
+			verifie("quand on revient, le rond de lumière est toujours là", m.coups == 1 and m._fenetres.size() == 1 and m.mode == "attend", [m.coups, m._fenetres.size()])
+			await pose(m.global_position + (m.global_position * Vector3(1, 0, 1)).normalized() * 7.0 + Vector3.UP * 0.4); await images(40); await scene_finie(); await images(10)
+			verifie("et on reprend", m.en_cours() and m.coups == 1, m.mode)
+	verifie("elle n'a pas trop fait mal", h.vie > 0)
+	await images(170); verifie("trois ronds : la scène", monde.histoire.scene)
+	await scene_finie(3000); await images(40)
+	verifie("le bleu est revenu", Jeu.pigment("bleu") and Jeu.fait("chapitre1") and Jeu.fait("marine_amie"))
+	verifie("le papier est de l'eau, et on nage", monde.papier.is_empty() and h.etat == Heros.E.NAGE and h.controle, [h.etat, h.global_position])
+	verifie("Marine nage avec nous", m.mode == "amie" and m.corps.visible and not m.bleu.visible and m.global_position.distance_to(h.global_position) < 9.0, [m.mode, m.global_position, h.global_position])
+	verifie("la peinture du lac est partie", monde.trace.ici(Vector3(0, -0.6, 21)) == "")
+	await images(120); await pose_nage(m.global_position + Vector3(0, 1.0, 3.2), PI); await images(30)
+	var nd: int = monde.ui.dialogues
+	await tape("parler", 3); await images(6); verifie("on lui parle", monde.ui.dialogues > nd, [m.global_position, h.global_position, h.etat]); await scene_finie()
+	await lieu_ici("vallee"); await images(30); m = ObjetsD.marine(monde)
+	verifie("quand on revient, elle est chez elle", m.mode == "amie" and m.corps.visible and objet(Objets.Pigment) == null, m.mode)
+	await images(300); verifie("elle reste dans son lac", Vector2(m.global_position.x, m.global_position.z).length() < 24.5 and m.global_position.y < 3.5, m.global_position)
+
+func _marine_demo(coups := 0, plus := []) -> ObjetsD.Marine:          # la Vallée, juste avant elle (ou pendant)
+	await _gris("vallee", ["galerie", "lecon", "lecon_vue", "vallee_vue", "ombre_du_lac"] + plus); Jeu.partie["pigments"] = ["jaune"]
+	for i in 3: Jeu.noter("miroirs", "vallee", i)
+	if coups: Jeu.partie["etapes"]["marine_coups"] = coups
+	monde.charger("vallee"); await images(20); sans_ennemis()
+	return ObjetsD.marine(monde)
+func demo_mar1() -> void:                                      # le troisième miroir : la lumière descend dans le lac, et quelqu'un attend dessous
+	var m := await _marine_demo(); m._va("scene"); m._regle("clair", 0.0)
+	for q in m._jets: q[0].queue_free()
+	m._jets = []; m.ombre = 0.0; m._ecrit()
+	_place(Vector3(2.0, 1.6, 36), PI, PI, -0.2); await images(30)
+	monde.histoire.marine_lumieres(); await images(4); await fin_scene(); await images(10)
+	await cours(m.global_position + Vector3(0.5, 0, 2.0), 260, 1.0); va(Vector3.ZERO)
+	await images(6); await fin_scene(); await images(20)
+func demo_mar2() -> void:                                      # le combat : le premier rond, puis le deuxième
+	var m := await _marine_demo(0, ["marine_vue"])
+	_place(m.global_position + Vector3(0, 0.6, 6.0), PI, PI, -0.2); await images(30); await fin_scene()
+	await _joue_marine(m, 2400); await images(200); await _joue_marine(m, 2400); await images(160)
+func demo_mar3() -> void:                                      # le troisième rond : le jour entre dans le lac
+	var m := await _marine_demo(2, ["marine_vue"])
+	_place(m.global_position + Vector3(0, 0.6, 6.0), PI, PI, -0.2); await images(30); await fin_scene()
+	await _joue_marine(m, 2400); await images(160)
+	await fin_scene(); await images(30)
+func demo_mar4() -> void:                                      # avant les miroirs : une ombre timide ; après : elle nage avec nous
+	await _gris("vallee", ["galerie", "lecon", "lecon_vue", "vallee_vue"]); Jeu.partie["pigments"] = ["jaune"]; monde.charger("vallee"); await images(20); sans_ennemis()
+	_place(Vector3(0, 0.6, 29), PI, PI, -0.25); await images(40)
+	await cours(Vector3(0.4, 0, 17), 200, 0.6); va(Vector3.ZERO); await images(30); await fin_scene(); await images(20)
+	await cours(Vector3(9.0, 0, 16), 200, 0.6); va(Vector3.ZERO); await images(60)
+
+func g_orange() -> void:                                       # les taches orange : elles éclatent, elles soufflent ; le bleu les bat
+	await lieu("vallee", "jaune/lecon_vue,vallee_vue"); await images(4)
+	var enc := func(k): return get_tree().get_nodes_in_group("taches").filter(func(x): return x.encre == k)
+	verifie("sans le bleu, pas une orange", enc.call("orange").is_empty() and enc.call("violet").size() >= 3, enc.call("violet").size())
+	await lieu("vallee", "bleu/tache_guerie"); await images(20)
+	var or_: Array = enc.call("orange")
+	verifie("avec le bleu, trois orange sur la rive", or_.size() == 3, or_.map(func(x): return x.global_position))
+	for o in or_: h.placer(o.global_position + Vector3(0, 0.5, 9.0 * signf(o.global_position.z)), 0.0); await images(30)
+	verifie("elles sont posées par terre, pas dans l'eau", or_.all(func(x): return x.is_on_floor() and x.global_position.y > -0.5), or_.map(func(x): return x.global_position))
+	sans_ennemis()
+	var c := _bas(Vector3(0, 0, 50))
+	# on reste à côté : elle gonfle, elle éclate, ça fait mal
+	h.remplir(); var vp := h.vie; h.placer(c + Vector3(0, 0.1, 0), PI); h.invincible = 0.0
+	var x := Objets.Tache.new(monde, "orange"); x.position = c + Vector3(0, 0.2, -4.0); monde.lieu.add_child(x); await images(4)
+	x.mode = "court"; x.t = 0.0
+	await attend(func(): return x.mode == "meche", 200); verifie("tout près, elle gonfle et elle grésille", x.mode == "meche", [x.mode, x.global_position.distance_to(h.global_position)])
+	verifie("elle ne fait pas mal avant d'éclater", h.vie == vp, h.vie)
+	await attend(func(): return x.mode == "essoufflee", 80); await images(2)
+	verifie("elle éclate, et on s'y brûle", x.mode == "essoufflee" and h.vie == vp - 1, [x.mode, h.vie])
+	verifie("la première fois, on nous dit comment faire", Jeu.fait("vu_orange"))
+	# le jaune ne lui fait rien ; le bleu, oui
+	h.placer(c + Vector3(0, 0.1, 5.0), PI); h.invincible = 5.0
+	monde.trace.nouveau_trait(); monde.trace.poser(x.global_position, "jaune", 1.0); await images(8)
+	verifie("le jaune ne lui fait rien", x.mode == "essoufflee", x.mode)
+	monde.trace.poser(x.global_position, "bleu", 1.0); await images(3)
+	verifie("du bleu sous elle : elle tremble", x.mode == "touchee", [x.mode, monde.trace.ici(x.global_position)])
+	await images(70); verifie("et elle éclate de lumière", not is_instance_valid(x))
+	# on recule à temps
+	monde.trace.effacer(c, 12.0); h.remplir(); h.placer(c + Vector3(0, 0.1, 0), PI); h.invincible = 0.0
+	x = Objets.Tache.new(monde, "orange"); x.position = c + Vector3(0, 0.2, -4.0); monde.lieu.add_child(x); await images(4); x.mode = "court"; x.t = 0.0
+	await attend(func(): return x.mode == "meche", 200)
+	for i in 52: va(Vector3(0, 0, 1)); await images(1)
+	va(Vector3.ZERO); await images(6)
+	verifie("on recule à temps : rien", x.mode == "essoufflee" and h.vie == vp, [x.mode, h.vie, x.global_position.distance_to(h.global_position)])
+	# un trait tracé d'avance
+	x.queue_free(); await images(2); monde.trace.effacer(c, 12.0); monde.trace.nouveau_trait()
+	for i in 9: monde.trace.poser(c + Vector3(-2.0 + 0.5 * i, 0, 0), "bleu", 0.9)
+	h.placer(c + Vector3(0, 0.1, 4.0), PI); x = Objets.Tache.new(monde, "orange"); x.position = c + Vector3(0, 0.2, -4.0); monde.lieu.add_child(x); await images(4); x.mode = "court"; x.t = 0.0
+	var vu := false
+	for i in 200:
+		await images(1)
+		if not is_instance_valid(x) or x.mode == "touchee": vu = true; break
+		if x.mode == "meche": break
+	verifie("elle n'ose pas franchir un trait bleu, ou elle s'y éteint", vu or x._barree > 0.0 or x.global_position.z < c.z, [vu, x.mode if is_instance_valid(x) else "partie"])
+	if is_instance_valid(x): x.queue_free()
+	# l'eau l'éteint
+	x = Objets.Tache.new(monde, "orange"); x.position = Vector3(14, 0.4, 13); monde.lieu.add_child(x); h.placer(Vector3(30.5, 2.6, 21.0), 0.0); h.invincible = 5.0
+	var g := [false]; x.guerie.connect(func(): g[0] = true)
+	await images(120); verifie("l'eau du lac l'éteint", g[0] and not is_instance_valid(x))

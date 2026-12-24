@@ -7,7 +7,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"perle": return Perle.new(monde, o)
 		"plume_perdue": return PlumePerdue.new(monde)
 		"eclat": return Eclat.new(monde, o)
-		"tache": return Tache.new(monde)
+		"tache": return Tache.new(monde, o.get("encre", "violet"))
 		"gomme": return Gomme.new(monde)
 		"pantin": return Pantin.new(monde, o)
 		"duel": return Duel.new(monde) if Jeu.fait("fusain1") and Jeu.pigment("rouge") else null
@@ -56,6 +56,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = Observatoire.creer(o, monde)
 	if x == null: x = ObjetsF.creer(o, monde)
 	if x == null: x = ObjetsG.creer(o, monde)
+	if x == null: x = ObjetsD.creer(o, monde)
 	if x == null and o["genre"] not in Chantiers.GENRES: x = null
 	elif x == null: return Chantiers.creer(o, monde)
 	if x: return x
@@ -386,6 +387,9 @@ class Tache extends CharacterBody3D:
 	const COULEURS := {"violet": Color("9a6ae0"), "orange": Color("f58a2a"), "rouge": Color("ec4a34"), "vert": Color("5fbf4a"), "bleu": Color("3fa0ea"), "jaune": Color("ffc928")}
 	const TREMBLE := 0.9               # touchée par sa couleur contraire, elle tremble, puis elle éclate de lumière
 	const SONNEE := 3.5
+	const MECHE := 0.85                # une orange : tout près de nous, elle gonfle et grésille...
+	const SOUFFLE := 2.5               # ... elle éclate en étincelles, à cette distance...
+	const ESSOUFFLEE := 3.2            # ... puis elle reprend son souffle : c'est là qu'on la peint
 	var monde
 	var encre := "violet"
 	var rayon := 0.5
@@ -466,6 +470,12 @@ class Tache extends CharacterBody3D:
 			"sonnee":
 				vit = 0.0
 				if t > SONNEE: mode = "rode"; t = 0.0; vy = 5.0
+			"meche":
+				vit = 0.0
+				if t >= MECHE: _etincelles()
+			"essoufflee":
+				vit = 0.0
+				if t > ESSOUFFLEE: mode = "rode"; t = 0.0; vy = 4.0; Jeu.son("feu", 1.6, 0.25)
 			"rode" when sage:
 				vit = 0.0
 				cap = rotate_toward(cap, atan2(plat.x, plat.z), 2.0 * dt)
@@ -489,6 +499,7 @@ class Tache extends CharacterBody3D:
 				if plat.length() > 13.0 or absf(d.y) > 6.0 or h.etat == Heros.E.OMBRE or global_position.distance_to(depart) > 22.0:
 					mode = "rode"
 					t = 0.0
+				elif encre == "orange" and plat.length() < 2.1 and absf(d.y) < 1.8: mode = "meche"; t = 0.0; Jeu.son("gresille", 1.0, 0.6)
 		# devant un trait de lumière, elle longe, elle cherche un passage ; s'il n'y en a pas, elle trépigne
 		_barree = maxf(0.0, _barree - dt)
 		if vit > 0.0 and _barre(cap):
@@ -524,14 +535,26 @@ class Tache extends CharacterBody3D:
 			peau.regle("clignote", 0.55 * k * (0.5 + 0.5 * sin(t * (14.0 + 26.0 * k))))
 		elif mode == "sonnee":
 			corps.scale = Vector3(1.22, 0.66 + 0.05 * sin(age * 6.0), 1.22)
+		elif mode == "meche":                # elle gonfle, de plus en plus vite
+			var k := t / MECHE
+			corps.scale = Vector3.ONE * (1.0 + 0.42 * k * k + 0.05 * sin(t * 45.0))
+			corps.position.x = 0.03 * sin(t * 90.0)
+			peau.regle("lueur", 0.9 * k * k)
+			if fmod(t, 0.09) < dt: Formes.particules(monde.lieu, global_position + Vector3.UP * (0.9 + 0.4 * k), Color("ffb24a"), 2, 2.5, 0.06, 0.4)
+		elif mode == "essoufflee":           # toute petite, toute grise : elle souffle
+			var k := 1.0 - smoothstep(ESSOUFFLEE - 0.7, ESSOUFFLEE, t)
+			corps.scale = Vector3.ONE * (1.0 - 0.34 * k) * Vector3(1.0 + 0.05 * sin(t * 9.0), 1.0 - 0.09 * sin(t * 9.0), 1.0 + 0.05 * sin(t * 9.0))
+			peau.regle("lueur", 0.0)
+			if fmod(t, 0.5) < dt: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.8, Color("b9b2ab"), 2, 0.7, 0.09, 0.8)
 		elif peur > 0.0: corps.position.x = sin(age * 38.0) * 0.03
 		etoiles.visible = mode == "sonnee"
 		etoiles.rotation.y += 4.0 * dt
 		peau.vit(dt)
-		peau.mine("humeur", -1.0 if mode in ["touchee", "sonnee"] or _barree > 0.0 else {"rode": 0.1, "vu": -0.8, "court": 1.0}[mode])
+		peau.mine("humeur", -1.0 if mode in ["touchee", "sonnee", "essoufflee"] or _barree > 0.0 else {"rode": 0.1, "vu": -0.8, "court": 1.0, "meche": 1.0}[mode])
 		peau.os["pointe"].rotation = Vector3(0.35 * sin(age * 6.0), 0, 0.3 * sin(age * 4.3))
 		peau.os["haut"].rotation = Vector3(0, 0, 0.10 * sin(age * 5.0 + 1.0))
 		if global_position.y < monde.fond or monde.eau_a(global_position) > global_position.y + 0.3:
+			if encre == "orange" and Jeu.a_couleur("bleu") and global_position.y > monde.fond: Jeu.son("feu", 1.8, 0.4); guerit(); return      # l'eau éteint une orange
 			_part(false)
 			return
 		# la rencontre
@@ -539,14 +562,29 @@ class Tache extends CharacterBody3D:
 			if h.vy < -0.5 and d.y > 0.35 * gros and h.etat == Heros.E.AIR:
 				h.rebond()
 				sonne()
-			elif mode in ["touchee", "sonnee"]: pass
+			elif mode in ["touchee", "sonnee", "meche", "essoufflee"]: pass
 			elif h.blesser(global_position):
 				poussee = -plat.normalized() * 6.0
 				mode = "rode"
 				t = 0.0
+	func _etincelles() -> void:                  # une orange éclate : qui est trop près s'y brûle ; les autres taches aussi
+		mode = "essoufflee"; t = 0.0
+		var p := global_position + Vector3.UP * 0.5
+		Jeu.son("feu", 0.8, 0.8); Jeu.son("splotch", 0.7, 0.6)
+		Lueur.sur(monde, global_position, COULEURS["orange"])
+		Formes.particules(monde.lieu, p, Color("ff9a3a"), 34, 9.0, 0.13, 0.5, true)
+		Formes.particules(monde.lieu, p, Color("ffe08a"), 16, 6.0, 0.08, 0.45)
+		var h: Heros = monde.heros
+		var d := h.global_position - global_position
+		if Vector2(d.x, d.z).length() < SOUFFLE and absf(d.y) < 1.7 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE]: h.blesser(global_position)
+		for x in get_tree().get_nodes_in_group("taches"): if x != self and x.encre != "orange" and x.global_position.distance_to(global_position) < SOUFFLE + 0.6: x.sonne((x.global_position - global_position).normalized() * 7.0)
+		if not Jeu.fait("vu_orange"):
+			Jeu.faire("vu_orange")
+			Jeu.message.emit("Une tache orange ! Elle éclate quand on s'approche. Recule, puis peins du bleu sous elle pendant qu'elle souffle.", 5.0)
 	func sonne(d := Vector3.ZERO) -> void:       # un coup, un saut sur la tête : elle voit des étoiles. Elle n'est pas guérie pour autant
 		if mode == "touchee": return
 		mode = "sonnee"; t = 0.0
+		peau.regle("lueur", 0.0)
 		poussee = d
 		Jeu.son("boing", 1.35, 0.6)
 		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, COULEURS[encre] if Jeu.a_couleur(contraire()) else Color("8f8a86"), 10, 5.0, 0.10)
@@ -1202,17 +1240,19 @@ class Pigment extends Node3D:                # une goutte de lumière, dans son 
 		monde = w
 		couleur = o["couleur"]
 		cond = o.get("condition", "")
-	func _ready() -> void:
-		m = Formes.noeud(self)
-		var c: Color = Histoire.TEINTES[couleur]
-		var mat := Formes.matiere(c, 0.9)
+	static func goutte(parent: Node3D, k: String, e := 1.0) -> MeshInstance3D:
+		var mat := Formes.matiere(Histoire.TEINTES[k], 0.9)
 		mat.set_shader_parameter("vivant", 2.0)              # (il garde sa couleur, même quand le monde n'en a plus aucune)
 		mat.set_shader_parameter("brillant", 1.0)
 		var p := []
 		for i in 15:
 			var a := PI * i / 14.0
 			p.append(Vector2(0.62 * sin(a) * (1.0 - 0.5 * i / 14.0), -0.6 * cos(a) + 0.5 * pow(i / 14.0, 3)))
-		Formes.pose(m, Formes.tour(p, 22), mat)
+		return Formes.pose(parent, Formes.tour(p, 22), mat, Vector3.ZERO, Vector3.ONE * e)
+	func _ready() -> void:
+		m = Formes.noeud(self)
+		var c: Color = Histoire.TEINTES[couleur]
+		goutte(m, couleur)
 		var or_ := Formes.matiere(Color("f4d27a"), 0.3)
 		or_.set_shader_parameter("vivant", 2.0)
 		for k in 2:
@@ -1505,7 +1545,8 @@ class Miroir extends Node3D:
 		_eveille()
 		Formes.particules(monde.lieu, global_position, Color("8fe0f2"), 26, 8.0)
 		var n := Jeu.nombre("miroirs", monde.nom)
-		Jeu.message.emit("Un miroir s'éveille ! %d / 3" % n, 2.0)
+		if n >= 3 and monde.nom == "vallee" and not Jeu.pigment("bleu"): monde.histoire.marine_lumieres.call_deferred()
+		else: Jeu.message.emit("Un miroir s'éveille ! %d / 3" % n, 2.0)
 
 # ---------------------------------------------------------------- caisses, arbres
 class Caisse extends StaticBody3D:

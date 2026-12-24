@@ -227,11 +227,12 @@ func _passe_a(a: Transform3D) -> void:
 			return
 	ui.fondu()
 
+func _entier() -> void: cible.modele.peau.pres(0.0); cible.modele.pinceau.pres(0.0)      # (une scène commence pendant que l'œil était collé à lui : il redevient entier)
 func _bouge(dt: float) -> void:
 	if fixe != null:
 		if oeil.projection == Camera3D.PROJECTION_PERSPECTIVE: oeil.near = 0.08      # (les cartes, elles, coupent les plafonds)
 		if premiere: changer_vue(false)
-		cible.cache = false
+		if cible: cible.cache = false; _entier()
 		global_transform = fixe
 		oeil.transform = Transform3D.IDENTITY
 		return
@@ -363,7 +364,7 @@ func _plongee(dt: float) -> void:
 	oeil.position = Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.5
 	oeil.fov = 58.0
 	oeil.near = 5.5                                     # (ce qui pend du plafond, juste devant l'œil, ne se voit pas)
-	cible.cache = false
+	cible.cache = false; _entier()
 	_pivot = _haut + Vector3.UP * 1.45
 
 # de face, à plat : toute la constellation si elle tient dans l'image, sinon elle suit Ocre

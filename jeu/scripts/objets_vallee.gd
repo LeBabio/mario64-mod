@@ -18,6 +18,7 @@ static func gueries() -> int: return COPIEUSES if pret(1) else range(COPIEUSES).
 static func objectif() -> String:
 	var n := Jeu.nombre("miroirs", "vallee")
 	if n == 0 and not Jeu.fait("vallee_vue"): return "Retrouver le bleu dans la Vallée du Miroir"
+	if n >= 3: return "Marcher sur le lac de papier" if not Jeu.fait("marine_vue") else "Faire trois ronds de lumière autour de Marine (%d / 3)" % int(Jeu.partie["etapes"].get("marine_coups", 0))
 	return "Réveiller les trois miroirs de la Vallée (%d / 3)" % n
 static func conseil(hi) -> String:
 	var monde = hi.monde
@@ -27,7 +28,11 @@ static func conseil(hi) -> String:
 		if Jeu.a("miroirs", "vallee", i): continue
 		var ou: Vector3 = [Vector3(-28, 0, 54), Vector3(-58, 0, -8), Vector3(0, 0, -64)][i]
 		l.append([Vector2(p.x - ou.x, p.z - ou.z).length(), i])
-	if l.is_empty(): return ""
+	if l.is_empty():
+		if not Jeu.fait("marine_vue"): return "Le bleu est sous le lac de papier, dans les bras de quelqu'un ! Il faut marcher dessus."
+		return ["Marine a peur du noir. Attends qu'elle sorte la tête, et ferme un rond de jaune tout autour d'elle.",
+			"Tu n'as plus de jaune ? Quand elle crève le papier, il y a des gouttes qui sautent partout. Ramasse-les !",
+			"Quand elle lève les bras, elle va taper sur la feuille : un pli court vers toi. Saute par-dessus !"][hi.suite("marine_c", 3)]
 	l.sort_custom(func(a, b): return a[0] < b[0])
 	var i: int = l[0][1] if l[0][0] < 34.0 else l[hi.suite("miroirs", l.size())][1]      # (tout près : le conseil de l'endroit ; sinon, chacun son tour)
 	if pret(i): return ["Le miroir du grand arbre est prêt ! Grimpe de plateau en plateau, et tape dessus : saute, puis accroupis-toi en l'air.",

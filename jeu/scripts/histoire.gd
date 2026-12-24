@@ -3,7 +3,7 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"cobalt": "Cobalt, astronome de jour", "mouchette": "Mouchette, éteignoir", "remige": "Rémige", "pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "grain": "Grain", "bulle": "Bulle", "ficelle": "Ficelle", "noyau": "Noyau", "mousse": "Mousse", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
+	"cobalt": "Cobalt, astronome de jour", "mouchette": "Mouchette, éteignoir", "remige": "Rémige", "pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "grain": "Grain", "bulle": "Bulle", "ficelle": "Ficelle", "noyau": "Noyau", "mousse": "Mousse", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "marine": "Marine", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
 const TOTAL := 115                  # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "cobalt": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
@@ -480,16 +480,190 @@ func arrivee_vallee() -> void:                            # on découvre le lieu
 	_fin()
 	monde.cam.derriere()
 
+# --- la gardienne du bleu : Marine, sous le lac de papier (scripts/objets_marine.gd)
+func ombre_du_lac(m: Node3D) -> void:                      # la première fois qu'on marche sur le papier : quelque chose s'écarte
+	_debut()
+	h.figer()
+	var p: Vector3 = m.global_position
+	var e := (h.global_position - p) * Vector3(1, 0, 1)
+	var n := e.normalized()
+	monde.plume.saute_a(h.global_position + Vector3(1.2, 2.2, 0.6))
+	plan(h.global_position + n * 6.5 + Vector3(0, 7.5, 0), p.lerp(h.global_position, 0.6))
+	await attend(1.6)
+	await dit([["plume", "Attends. Sous le papier, là... Tu as vu ?", "curieux"], ["plume", "C'était grand. Et ça s'est écarté. Je crois qu'on lui fait peur.", "inquiet"]])
+	h.liberer()
+	_fin()
+	monde.cam.derriere()
+
+func marine_lumieres() -> void:                            # le troisième miroir : la lumière descend dans le lac, et on voit qui est là
+	var m := ObjetsD.marine(monde)
+	if m == null: return
+	_debut()
+	h.figer()
+	Jeu.couper_musique(1.2)
+	Jeu.message.emit("Les trois miroirs sont réveillés !", 2.6)
+	await attend(1.3)
+	m._va("scene")
+	m.global_position = m._vers_libre(Vector3(4.0, 0, 18.0))
+	m.cap = 0.5
+	m.ombre = 0.0; m.ouverts = 0.0
+	var p: Vector3 = m.global_position
+	vol(vue(Vector3(40, 30, 62), Vector3(-4, 4, -6)), vue(Vector3(22, 17, 42), Vector3(1, 0, 8)), 6.0)
+	Jeu.son("pigment", 0.8, 0.6)
+	var w := create_tween()
+	w.tween_method(m.lumieres, 0.0, 1.0, 0.05 if Jeu.vite else 3.2)
+	await attend(4.6)
+	w = create_tween()
+	w.tween_method(func(k: float): m.ombre = 0.95 * k, 0.0, 1.0, 0.05 if Jeu.vite else 1.6)
+	Jeu.son("outremer", 1.4, 0.7)
+	vol(monde.cam.fixe, vue(p + Vector3(3.6, 9.0, 10.0), p + Vector3(0, 0, 1.6)), 2.6)
+	await dit([["plume", "La lumière traverse le papier ! Regarde ! On voit jusqu'au fond... jusqu'à...", "emerveille"]])
+	w = create_tween()
+	w.tween_method(func(k: float): m.ouverts = k, 0.0, 1.0, 0.05 if Jeu.vite else 0.5)
+	await attend(0.9)
+	await dit([["plume", "...Il y a quelqu'un, là-dessous. Quelqu'un de très grand.", "surpris"], ["plume", "Et ça brille, dans ses bras. C'est... c'est BLEU ! Elle a le bleu !"],
+		["plume", "Viens. On va marcher sur le lac. Tout doucement.", "decide"]])
+	Jeu.sauver()
+	h.liberer()
+	_fin()
+	monde.cam.derriere()
+	Jeu.musique(monde.air())
+	m._va("attend")
+
+func marine_defi(m: Node3D) -> void:
+	_debut()
+	h.figer()
+	Jeu.couper_musique(0.5)
+	var deja: bool = Jeu.fait("marine_vue")
+	var p: Vector3 = m._vers_libre(m.global_position)
+	m.global_position = p
+	var n := (Vector3(p.x, 0, p.z)).normalized()               # vers la rive : Ocre et la caméra sont de ce côté, le clocher derrière elle
+	var cote := n.cross(Vector3.UP)
+	h.placer(p + n * 4.6 + cote * 0.8 + Vector3.UP * 0.1, atan2(-n.x, -n.z)); h.figer()
+	m.cap = atan2(n.x, n.z)
+	monde.plume.saute_a(h.global_position + Vector3.UP * 2.2)
+	plan(p + n * 11.5 - cote * 4.6 + Vector3.UP * 3.6, p + n * 1.2 + Vector3.UP * 1.3)
+	monde.cam.secoue(0.2)
+	Jeu.son("pas_papier", 0.5)
+	var w := create_tween()
+	w.tween_method(func(k: float): m._bosse = Vector2(1.4 + 1.9 * k, 1.35 * k), 0.0, 1.0, 0.05 if Jeu.vite else (1.5 if not deja else 0.9))
+	await w.finished
+	m._sort(Vector3(9, 0, 0)); m._va("scene"); m.bras = 1.0; m.tete = "inquiet"
+	w = create_tween()
+	w.tween_property(m, "hauteur", m.DEHORS, 0.05 if Jeu.vite else 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await attend(1.0)
+	if not deja:
+		await dit([["marine", "Non ! N'approchez pas ! C'est à moi !", "surpris"], ["marine", "C'est mon bleu. Avec lui, je suis presque une mer.", "inquiet"],
+			["plume", "Une mer ? Dans un lac ?", "curieux"]])
+		m.tete = "triste"
+		await dit([["marine", "C'est moi qu'elle a peinte la première. J'étais trop grande pour la corbeille. Alors elle a posé un lac par-dessus, et elle ne m'a plus jamais regardée.", "triste"],
+			["marine", "Il fait noir, là-dessous. Il fait toujours noir. Je n'ai que lui, pour y voir un peu."]])
+		m.tete = "inquiet"
+		monde.plume.saute_a(p + n * 5.4 + cote * 2.9 + Vector3.UP * 1.7)
+		plan(p + n * 9.4 + cote * 4.2 + Vector3.UP * 3.2, p + n * 1.6 + cote * 0.5 + Vector3.UP * 1.3)
+		await dit([["plume", "Elle a peur du noir, Ocre. Et toi, tu as du jaune plein ton pinceau.", "pensif"],
+			["plume", "Fais-lui de la lumière ! Un grand rond, tout autour d'elle, pendant qu'elle a la tête dehors. Là où tu fermes le rond, le jour entrera !", "decide"]])
+		m.tete = "decide"
+		await dit([["marine", "Je ne veux pas de votre lumière ! Allez-vous-en !"]])
+		Jeu.faire("marine_vue")
+	else: await dit([["marine", "Encore vous ? Laissez-moi mon bleu !"]])
+	h.liberer()
+	h.remplir()
+	h.remplir_pots()
+	monde.cam.lacet = atan2(n.x, n.z)
+	_fin()
+	Jeu.musique("combat")
+	m.commence()
+	m._va("plonge")
+
+func marine_battue(m: Node3D) -> void:                     # trois ronds : le jour entre dans le lac, et elle voit enfin où elle habite
+	_debut()
+	Jeu.couper_musique(0.8)
+	h.figer()
+	await monde.ui.rideau(1.0, 0.4)
+	var p := Vector3(0, ObjetsD.EAU, 18.5)
+	for x in get_tree().get_nodes_in_group("gouttes"): if x.vole or absf(x.global_position.y - ObjetsD.EAU) < 1.2: x.queue_free()
+	m._va("scene"); m._camera(false)
+	m._fenetres = [Vector3(p.x, p.z, 3.4), m._place(1.25), m._place(-1.15)]
+	m.global_position = p; m._trou = m.TROU; m._bosse = Vector2(2.5, 0.28); m.hauteur = m.DEHORS; m.cap = 0.25; m.bras = 1.0; m.tete = "surpris"; m.ouverts = 1.0
+	h.placer(p + Vector3(-1.7, 0.1, 4.9), PI - 0.3); h.figer()
+	h.modele.geste = ""
+	monde.plume.saute_a(p + Vector3(-3.4, 2.0, 5.6))
+	plan(p + Vector3(5.4, 2.5, 11.6), p + Vector3(-0.6, 1.7, 0))
+	await attend(0.4)
+	await monde.ui.rideau(0.0, 0.5)
+	m.bras = 1.0
+	await dit([["marine", "Attendez. Attendez ! ...Il y a de la lumière, en bas.", "curieux"]])
+	m.tete = "emerveille"
+	m.bras = -0.5
+	await dit([["marine", "Il y a un jardin. Il y a des herbes. Et un escalier ! Et un clocher, la tête en bas, avec une cloche dedans...", "emerveille"],
+		["marine", "...C'est chez moi, ça ?"], ["plume", "Tu ne l'avais jamais vu ?", "surpris"]])
+	m.tete = "triste"
+	m.bras = 1.0
+	await dit([["marine", "Il faisait noir. Je croyais qu'elle m'avait cachée. Qu'elle avait honte de moi.", "triste"],
+		["plume", "Cachée ? Moi, quand je cache un truc, je le mets sous un pot. Je ne lui peins pas un escalier.", "pensif"],
+		["plume", "Des herbes, un clocher, une cloche... Elle ne t'a pas cachée. Elle t'a fait une maison.", "content"]])
+	m.tete = "emerveille"
+	plan(p + Vector3(2.8, 2.1, 7.6), p + Vector3(-0.2, 1.7, 0))
+	await attend(1.0)
+	await dit([["marine", "...Une maison."]])
+	m.tete = "leger"
+	await dit([["marine", "Je le serrais si fort qu'il n'y avait plus que moi de bleu. Le ciel est tout blanc, là-haut. Je n'avais pas vu.", "pensif"],
+		["marine", "Tiens, petit pinceau. Rends-le à tout le monde. Il m'en restera bien un peu.", "content"]])
+	m.tete = "content"
+	m.bras = 0.0
+	plan(p + Vector3(5.0, 2.7, 10.4), p + Vector3(-0.8, 1.6, 1.6))
+	var g: Vector3 = m.bleu.global_position                  # il sort de ses bras, et il vole jusqu'à Ocre
+	var v := Formes.noeud(monde.lieu)
+	v.global_position = g
+	Objets.Pigment.goutte(v, "bleu", 0.9)
+	m.bleu.visible = false
+	Jeu.son("miroir", 0.9)
+	var fin_ := h.global_position + Vector3.UP * 2.1
+	var w := create_tween()
+	w.tween_method(func(k: float):
+		v.global_position = g.lerp(fin_, k) + Vector3.UP * 1.4 * sin(PI * k)
+		v.rotation.y = 5.0 * k, 0.0, 1.0, 0.05 if Jeu.vite else 1.7).set_trans(Tween.TRANS_SINE)
+	await w.finished
+	if is_instance_valid(v): v.queue_free()
+	Jeu.partie["etapes"].erase("marine_coups")
+	Jeu.faire("marine_amie")
+	h.liberer()
+	await pigment("bleu", fin_)
+
+func marine_amie(m: Node3D) -> void:
+	_debut()
+	var l := [[["marine", "Tu viens nager ? C'est chez moi, ici. Il y a un escalier !", "content"], ["marine", "Je n'ai pas de pieds. Mais je l'aime beaucoup, mon escalier."]],
+		[["marine", "J'ai fait sonner la cloche à l'envers. Ça fait « gnod ».", "rit"]],
+		[["marine", "La nuit, maintenant, je regarde par les trois ronds. On voit des étoiles. Ou alors c'est toi qui as fait des taches.", "content"]],
+		[["marine", "Dis, une vraie mer, c'est grand comment ?", "curieux"], ["plume", "Il paraît qu'on n'en voit pas le bout."], ["marine", "Pas le bout ? ...Et elle n'a pas peur, toute seule ?"]]]
+	if Jeu.fait("don_souffle"): l.append([["marine", "Il y a un poisson qui dort sur mon toit. Il est encore plus grand que moi. Je crois qu'on va bien s'entendre.", "rit"]])
+	await dit(l[suite("marine", l.size())])
+	_fin()
+	monde.cam.derriere()
+
 func _apres_bleu() -> void:
 	var c := Vector3(0, 0, 0)
-	vol(vue(Vector3(30, 26, 82), c + Vector3(0, 4, 10)), vue(Vector3(20, 9, 52), c + Vector3(0, 5, 0)), 7.0)
+	var m := ObjetsD.marine(monde)
+	vol(vue(Vector3(30, 26, 82), c + Vector3(0, 4, 10)), vue(Vector3(15, 6.5, 45), c + Vector3(0, 3.5, 6)), 7.0)
 	h.controle = false
 	await attend(1.0)
-	monde.eaux_vraies()
+	monde.eaux_vraies()                                  # le papier devient de l'eau, sous ses pieds
 	Jeu.son("plouf", 0.6)
-	await attend(5.0)
-	plan(h.global_position + Vector3(2.6, 1.9, 3.8), h.global_position + Vector3(0.2, 1.2, 0))
-	await dit([["plume", "De l'eau ! De la vraie ! Et le ciel, tu as vu le ciel ?", "emerveille"], ["plume", "Le lac n'est plus du papier : on peut plonger. Le clocher à l'envers doit être ouvert, maintenant.", "rit"],
+	if m:
+		m.devient_amie()
+		monde.trace.effacer(Vector3(0, -0.6, 0), 30.5)
+		h.placer(Vector3(-1.5, -1.4, 23.5), PI)
+	await attend(2.0)
+	if m and not Jeu.vite: m.bondit(Vector3(-13.0, -2.6, 19.0), Vector3(9.0, -2.6, 20.0), 2.1)
+	await attend(3.0)
+	if m:
+		m.global_position = h.global_position + Vector3(2.6, -1.5, -3.2)
+		plan(h.global_position + Vector3(4.2, 2.6, 6.4), h.global_position + Vector3(0.9, 0.9, -1.0))
+		m.tete = "rit"
+		await dit([["marine", "Regarde ! REGARDE ! Je suis de l'eau ! De la vraie !", "rit"], ["marine", "Et toi, tu nages ! Tu nages dans moi ! C'est très chatouilleux !", "emerveille"]])
+	else: plan(h.global_position + Vector3(2.6, 1.9, 3.8), h.global_position + Vector3(0.2, 1.2, 0))
+	await dit([["plume", "De l'eau ! De la vraie ! Et le ciel, tu as vu le ciel ?", "emerveille"], ["plume", "On peut plonger, maintenant. Le clocher à l'envers doit être ouvert !", "rit"],
 		["plume", "Et au bourg, la fontaine, le moulin... Tout ce qui est bleu a dû se remettre en route."]])
 	Jeu.faire("chapitre1")
 	Habitants.donner({"vie": 1}, monde)                 # (le premier des trois grands moments qui rendent plus solide)

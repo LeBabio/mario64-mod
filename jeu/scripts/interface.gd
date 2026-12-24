@@ -753,6 +753,7 @@ func choix(qui: String, question: String, reponses: Array) -> int:      # une qu
 func _qui(q: String) -> Corps:
 	if q == "plume": return monde.plume.corps
 	for x in monde.lieu.get_children(): if (x is Objets.Pantin or x is ObjetsU.Outremer) and x.qui == q: return x.corps
+	if q == "marine" and ObjetsD.marine(monde): return ObjetsD.marine(monde).corps
 	for x in get_tree().get_nodes_in_group("parleurs"): if x.qui == q: return x.corps            # (les brouillons, le chien : scripts/objets_recits.gd)
 	return null
 
@@ -767,7 +768,7 @@ func _page() -> void:
 	monde.heros.modele.montre(p[2] if p.size() > 2 else Mines.ecoute(p[1]), 60.0)       # (ce qu'Ocre en pense se lit sur son visage)
 	var c := _qui(p[0])
 	if c: c.parle = p[1].length() / 48.0
-	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "grain": 1.4, "bulle": 1.65, "ficelle": 1.5, "noyau": 1.75, "mousse": 1.55, "safran": 0.75, "fusain": 0.8, "outremer": 0.45, "cobalt": 0.95, "mouchette": 1.9, "remige": 0.7}.get(p[0], 1.0))
+	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "grain": 1.4, "bulle": 1.65, "ficelle": 1.5, "noyau": 1.75, "mousse": 1.55, "safran": 0.75, "fusain": 0.8, "outremer": 0.45, "marine": 0.62, "cobalt": 0.95, "mouchette": 1.9, "remige": 0.7}.get(p[0], 1.0))
 
 func _suite() -> void:
 	if boite_texte.visible_characters >= 0 and boite_texte.visible_characters < boite_texte.text.length():
