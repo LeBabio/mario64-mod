@@ -47,3 +47,5 @@ th { text-align: left; font: 700 7.4pt Grand, Inter; color: #6b4a2e; border-bott
 .colonnes { columns: 2; column-gap: 3mm; } .colonnes p, .colonnes h4 { break-inside: avoid; }
 
 .ensemble { break-inside: avoid; }
+.sommaire { grid-template-columns: 1fr 2.1fr 1fr; } .lieux_ > div { columns: 2; column-gap: 8mm; } .lieux_ p { break-inside: avoid; }
+.serree td { padding: .5mm 1.2mm; line-height: 1.28; }

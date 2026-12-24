@@ -192,7 +192,7 @@ def numeros(cat, lettre):
 def sortes():
     """genre d'objet -> code J-... : dans l'ordre des lettres, puis des genres ci-dessus."""
     r, k = {}, 0
-    for g in ["goutte", "lumiere", "arbre", "decor"] + [g for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS) for l in d.values() for g in l.split()]:
+    for g in ["goutte", "lumiere", "arbre", "decor"] + [g for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS, NUIT) for l in d.values() for g in l.split()]:
         k += 1
         r[g] = "J-%d" % k
     return r

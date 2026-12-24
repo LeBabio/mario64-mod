@@ -1389,6 +1389,42 @@
 "miroir_ocre":[
 "J-151",
 "le miroir d'Ocre"
+],
+"etoile_tombee":[
+"J-152",
+"étoile tombée"
+],
+"tableau_tourne":[
+"J-153",
+"le tableau retourné"
+],
+"oculaire":[
+"J-154",
+"l'oculaire du télescope"
+],
+"anneau":[
+"J-155",
+"anneau de cuivre"
+],
+"figure_ciel":[
+"J-156",
+"constellation"
+],
+"riviere_lait":[
+"J-157",
+"la rivière de lait"
+],
+"lampes_cobalt":[
+"J-158",
+"les neuf lampes"
+],
+"plafond_etoiles":[
+"J-159",
+"les trois crochets"
+],
+"lit_mouchette":[
+"J-160",
+"le tiroir"
 ]
 },
 "sons":{
