@@ -112,13 +112,14 @@ class Courant extends Reveil:
 		age += dt
 		force = move_toward(force, 1.0, dt * 0.7)
 		var l := long()
+		var oeil: Vector3 = monde.cam.oeil.global_position
 		for i in N:
 			var g := _graines[i]
 			var s := fposmod(g.x * l + age * v * (0.85 + 0.3 * g.z), l)
 			var d := vers(s)
 			var cote := d.cross(Vector3.UP).normalized()
 			var a := g.y + s * 0.10 + age * 0.8
-			var e := smoothstep(0.0, 4.0, s) * smoothstep(0.0, 4.0, l - s) * force
+			var e := smoothstep(0.0, 4.0, s) * smoothstep(0.0, 4.0, l - s) * force * smoothstep(3.0, 7.5, en(s).distance_to(oeil))      # (trop près de l'œil, un trait devient une lame)
 			mm.set_instance_transform(i, Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.98 else Vector3.BACK) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(e, e * (0.6 + 0.8 * g.z), e) + Vector3.ONE * 0.001), en(s) + (cote * cos(a) + d.cross(cote) * sin(a)) * r * 0.8 * g.z))
 
 # ---------------------------------------------------------------- l'air qui pousse vers le haut, tout seul

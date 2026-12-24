@@ -46,7 +46,7 @@ const COYOTE := 0.10
 const TAMPON := 0.14
 const ENCHAINE := 0.24                 # délai au sol pour enchaîner double et triple saut
 
-enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT }
+enum E { SOL, AIR, PLONGEON, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT, COMPAS }
 
 var etat := E.AIR
 var t := 0.0                           # temps passé dans l'état
@@ -133,6 +133,7 @@ func placer(p: Vector3, angle: float) -> void:
 	cap = angle
 	v = 0.0; vy = 0.0; vh = Vector3.ZERO
 	velocity = Vector3.ZERO
+	anneau = null; cible_anneau = null
 	_sur = p
 	_sur_couche = Couches.ici_static
 	_va(E.AIR)
@@ -323,6 +324,7 @@ func _va(e: int) -> void:
 	if etat == E.OMBRE and e != E.OMBRE: _ombre_fin()
 	etat = e
 	if e != E.AIR: plane = false
+	if e != E.COMPAS and anneau: _decroche()                  # (blessé, emporté, figé : il lâche)
 	if e != E.AIR and e != E.PLONGEON: _deja_vole = false
 	avion = false
 	_souffle = minf(_souffle, 0.0)
@@ -352,7 +354,7 @@ func _physics_process(dt: float) -> void:
 	if cam and cam.premiere and controle and etat == E.SOL and (v < 0.6 or _appui("coup")): cap = wrapf(cam.lacet + PI, -PI, PI)      # il se tourne vers ce qu'on regarde
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
 	if etat == E.AIR and figure == "long" and vy < 0.0 and eau > -INF and global_position.y < eau + 0.05 and _ricochets < 3 and Jeu.geste("ricochet"): _ricoche(eau)
-	elif eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE, E.VENT]:       # (en train de sauter hors de l'eau : on le laisse partir)
+	elif eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE, E.VENT, E.COMPAS]:       # (en train de sauter hors de l'eau : on le laisse partir)
 		if vy < -6.0:
 			Jeu.son("plouf")
 			Formes.particules(get_parent(), Vector3(global_position.x, eau, global_position.z), Color(0.75, 0.92, 0.95), 18, 6.0)
@@ -374,6 +376,8 @@ func _physics_process(dt: float) -> void:
 		E.GRIMPE: _grimpe(dt, dir)
 		E.OMBRE: _ombre(dt, dir)
 		E.VENT: _vent(dt)
+		E.COMPAS: _balance(dt, dir)
+	_vise_anneau(dt, dir)
 	_coup(dt)
 	_t_sec = maxf(0.0, _t_sec - dt)
 	_peindre(dt)
@@ -664,6 +668,7 @@ func _air(dt: float, dir: Vector3) -> void:
 		vh = Vector3.ZERO
 		Jeu.son("elan", 1.3)
 		return
+	if _appui("coup") and cible_anneau: _accroche(cible_anneau); return
 	if _appui("coup"):
 		if dir.length() > 0.2: cap = atan2(dir.x, dir.z)
 		vh = avant() * clampf(vh.length() + 2.8, 8.0, 11.5)
@@ -721,6 +726,7 @@ func _vent(dt: float) -> void:
 	if not is_instance_valid(vent): _va(E.AIR); figure = "tombe"; return
 	if _tampon > 0.0 and t > 0.25: _tampon = 0.0; Jeu.son("saut2"); _quitte_vent(SAUT_1, 1.1); return
 	if _appui("bas"): _quitte_vent(0.0, 0.3); return
+	if _appui("coup") and cible_anneau: vent.quitte(); _accroche(cible_anneau); return
 	_vent_s += vent.v * minf(1.0, 0.35 + t) * dt
 	if _vent_s >= vent.long(): _quitte_vent(4.0); return
 	_vent_d = _vent_d.lerp(Vector3.ZERO, 1.0 - exp(-3.5 * dt))
@@ -731,6 +737,135 @@ func _vent(dt: float) -> void:
 	velocity = ((but - global_position) / dt).limit_length(vent.v * 2.2)
 	move_and_slide()
 	if global_position.distance_to(but) > 2.5: _quitte_vent(2.0, 0.2)        # (un mur l'a arrêté)
+
+# --- le compas, cadeau de Carmin et de Vermeil : planté dans un anneau de cuivre, on se balance, et on s'élance (scripts/compas.gd)
+# Ocre pend au bout : l'anneau, le compas et son corps sont sur une seule ligne. _ca : l'angle (0, tout en bas ; positif, devant), _cw : sa vitesse.
+const COMPAS_PRISE := 7.6              # d'où il peut le lancer
+const COMPAS_L := 3.05                 # de l'anneau au milieu du corps, une fois accroché
+const COMPAS_BRAS := 0.92              # du milieu du corps aux mains
+const COMPAS_G := 25.0
+const COMPAS_POUSSE := 3.4             # l'élan que donne le stick
+const COMPAS_SAUT := 8.8
+var anneau: Node3D
+var cible_anneau: Node3D               # celui qu'il attraperait maintenant
+var _ca := 0.0
+var _cw := 0.0
+var _cl := COMPAS_L
+var _cd := Vector3.FORWARD             # l'axe du balancement
+var _c_cote := Vector3.ZERO
+var _cp := Vector3.ZERO
+var _cv := Vector3.ZERO                # (l'anneau peut bouger)
+var _c_quitte: Node3D
+var _c_repos := 0.0
+func pendu() -> Vector3: return _cd * sin(_ca) - Vector3.UP * cos(_ca)
+
+func _vise_anneau(dt: float, dir: Vector3) -> void:
+	_c_repos = maxf(0.0, _c_repos - dt)
+	cible_anneau = null
+	if etat not in [E.AIR, E.PLONGEON, E.VENT, E.COMPAS] or not controle or not Jeu.geste("compas"): return
+	var m := global_position + Vector3.UP * (0.8 + COMPAS_BRAS)
+	var vers := dir if dir.length() > 0.25 else avant()
+	var mieux := INF
+	for a in get_tree().get_nodes_in_group("anneaux"):
+		if a == anneau or a == _c_quitte and _c_repos > 0.0 or not a.libre(): continue
+		var d: Vector3 = a.point() - m
+		var n := d.length()
+		if n > COMPAS_PRISE or d.y < -1.6: continue
+		var plat := Vector3(d.x, 0, d.z)
+		var face := plat.normalized().dot(vers) if plat.length() > 0.8 else 1.0
+		if face < -0.1: continue
+		var s := n * (1.7 - 0.7 * face)
+		if s < mieux and _rayon(m, m + d * maxf(0.0, 1.0 - 0.55 / maxf(n, 0.56))).is_empty(): mieux = s; cible_anneau = a
+
+func _accroche(a: Node3D) -> void:
+	var p: Vector3 = a.point()
+	var rel := global_position + Vector3.UP * 0.8 - p
+	var plat := Vector3(rel.x, 0, rel.z)
+	var va := Vector3(velocity.x, 0, velocity.z)
+	if anneau and is_instance_valid(anneau): anneau.lache(self)
+	if a.plan != Vector3.ZERO:                                # à plat, comme un dessin
+		_cd = a.plan.cross(Vector3.UP).normalized()
+		var s := va.dot(_cd) - plat.dot(_cd) * 1.5
+		if s < 0.0: _cd = -_cd
+	else:
+		var d := -plat * 1.4 + va * 0.5
+		_cd = d.normalized() if d.length() > 0.8 else avant()
+	_cl = maxf(1.4, rel.length())
+	_ca = atan2(rel.dot(_cd), -rel.y)
+	_c_cote = plat - _cd * plat.dot(_cd)
+	var tangent := _cd * cos(_ca) + Vector3.UP * sin(_ca)
+	_cw = clampf(maxf(velocity.dot(tangent), 2.4) / _cl, -3.0, 3.0)
+	anneau = a
+	_cp = p
+	_cv = Vector3.ZERO
+	_va(E.COMPAS)
+	figure = "compas"; rang = 0; plane = false; _coupable = false; _coyote = 0.0; _tampon = 0.0
+	a.prend(self)
+	Jeu.partie["etapes"]["n_compas"] = int(Jeu.partie["etapes"].get("n_compas", 0)) + 1
+	Jeu.son("compas", randf_range(0.95, 1.08))
+
+func _decroche() -> void:
+	if is_instance_valid(anneau): anneau.lache(self)
+	_c_quitte = anneau
+	_c_repos = 0.45
+	anneau = null
+
+func _balance(dt: float, dir: Vector3) -> void:
+	if not is_instance_valid(anneau) or not anneau.libre():
+		vh = Vector3(velocity.x, 0, velocity.z); vy = velocity.y; figure = "tombe"
+		_decroche(); _va(E.AIR); return
+	var p: Vector3 = anneau.point()
+	_cv = _cv.lerp((p - _cp) / dt, 0.5)
+	_cp = p
+	if _tampon > 0.0 and t > 0.07: _elance(dir); return
+	if _appui("bas"):
+		vh = Vector3(velocity.x, 0, velocity.z) * 0.6; vy = minf(velocity.y, 0.0); figure = "tombe"
+		_decroche(); _va(E.AIR); Jeu.son("elan", 1.3, 0.6)
+		return
+	if _appui("coup"):
+		if cible_anneau: _accroche(cible_anneau); return
+		Jeu.son("menu", 0.6, 0.6)
+	# le stick : dans le sens du balancement, il donne de l'élan ; de côté, il fait tourner doucement
+	var k := dir.dot(_cd)
+	if anneau.plan == Vector3.ZERO and dir.length() > 0.2:
+		var but := dir.normalized() * (1.0 if k > -0.25 else -1.0)
+		var e := _cd.signed_angle_to(but, Vector3.UP)
+		_cd = _cd.rotated(Vector3.UP, clampf(e, -1.7 * dt, 1.7 * dt))
+	elif k < -0.4 and _cw < 0.0 and _ca < 0.4: _cd = -_cd; _ca = -_ca; _cw = -_cw; k = -k      # il se retourne
+	_cw += k * COMPAS_POUSSE * (1.0 if k * _cw > -0.05 else 0.7) * dt
+	_cw -= COMPAS_G * pesanteur / _cl * sin(_ca) * dt
+	_cw *= exp(-(0.14 if dir.length() > 0.2 else 0.42) * dt)
+	var l := move_toward(_cl, COMPAS_L, 15.0 * dt)
+	_cw = clampf(_cw * minf(1.2, _cl / l), -3.35, 3.35)
+	_cl = l
+	_ca += _cw * dt
+	if absf(_ca) > 1.36 and _ca * _cw > 0.0: _ca = signf(_ca) * 1.36; _cw = 0.0
+	_c_cote = _c_cote.lerp(Vector3.ZERO, 1.0 - exp(-4.0 * dt))
+	cap = lerp_angle(cap, atan2(_cd.x, _cd.z), 1.0 - exp(-12.0 * dt))
+	var ou := p + pendu() * _cl + _c_cote - Vector3.UP * 0.8
+	velocity = ((ou - global_position) / dt).limit_length(26.0)
+	var v_ := velocity
+	move_and_slide()
+	if is_on_floor() and t > 0.2:                             # les pieds touchent le sol : il se pose en courant
+		vh = Vector3(v_.x, 0, v_.z).limit_length(V_MAX); vy = -1.0; figure = "compas"
+		_decroche(); _atterrit(); return
+	var ecart := global_position - ou
+	if ecart.length() > 0.06 and get_slide_collision_count() > 0:      # un mur : il rebondit
+		var rel := global_position + Vector3.UP * 0.8 - p - _c_cote
+		_ca = clampf(atan2(rel.dot(_cd), -rel.y), -1.36, 1.36)
+		if t > 0.12 and _cw * v_.dot(_cd) > 0.0: _cw *= -0.35
+		if ecart.length() > 1.3 and t > 0.4: vh = Vector3.ZERO; vy = 0.0; figure = "tombe"; _decroche(); _va(E.AIR)
+	else: velocity = (_cd * cos(_ca) + Vector3.UP * sin(_ca)) * _cw * _cl + _cv
+
+func _elance(dir: Vector3) -> void:
+	var vit := (_cd * cos(_ca) + Vector3.UP * sin(_ca)) * _cw * _cl + _cv
+	vh = Vector3(vit.x, 0, vit.z) * 1.08
+	vh = (vh + dir * 1.8).limit_length(maxf(V_MAX * 1.25, _cv.length() + V_MAX))
+	_decroche()
+	if vh.length() > 1.0: cap = atan2(vh.x, vh.z)
+	var haut := COMPAS_SAUT + clampf(vit.y, -1.0, 9.0) * 0.62
+	_saute(haut, vh, "triple" if haut > 12.0 else "double", false)
+	Jeu.son("saut3" if haut > 12.0 else "saut2")
 
 # --- Plume se déplie : on plane, et l'air chaud fait monter
 func _planer(dt: float, dir: Vector3) -> void:
@@ -853,6 +988,7 @@ const AVION_V := 11.6                  # l'avion de papier : il file, et descend
 const AVION_CHUTE := 3.8
 func _plongeon(dt: float, dir: Vector3) -> void:
 	vy = maxf(vy - 30.0 * dt, -CHUTE_MAX)
+	if cible_anneau and (_appui("coup") or t < 0.3 and _tenu("coup")): _accroche(cible_anneau); return      # (un rien trop tôt : il l'attrape quand même)
 	if Jeu.geste("avion") and not sans_vent() and _tenu("coup") and vy < 1.0 and t > 0.10:
 		if not avion:
 			avion = true

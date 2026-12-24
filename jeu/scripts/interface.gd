@@ -349,6 +349,8 @@ func _dessine() -> void:
 			var p: Vector2 = monde.cam.oeil.unproject_position(p3)
 			_mot(p, Jeu.touche("parler") + " : " + _verbe, 24, true)
 
+	elif Engine.get_process_frames() - _t_geste < 3 and not boite.visible and not monde.occupe:
+		if not monde.cam.oeil.is_position_behind(_geste[0]): _mot(monde.cam.oeil.unproject_position(_geste[0]), Jeu.touche(_geste[1]) + " : " + _geste[2], 22, true)
 	elif Engine.get_physics_frames() - _t_mur < 8 and not boite.visible and not monde.occupe:
 		var p3 := _mur + Vector3.UP * 1.3
 		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche("peindre") + " : " + _mur_texte, 22, true)
@@ -425,6 +427,12 @@ func invite(q: Node3D, verbe := "parler") -> void:
 	_verbe = verbe
 	_invite = q
 	_t_invite = Engine.get_physics_frames()
+
+var _geste := []                                     # [où, quelle touche, quel mot] : un geste, plutôt que « parler »
+var _t_geste := -99
+func invite_geste(p: Vector3, touche: String, mot: String) -> void:
+	_geste = [p, touche, mot]
+	_t_geste = Engine.get_process_frames()
 
 func dire(s: String, duree: float) -> void:
 	texte_centre.text = s

@@ -3471,6 +3471,13 @@ func captures(args: Array) -> void:
 		"carnet_perles": func(): await _menu_vue("bourg", "bleu", func():
 			for n in ["jardin", "bourg", "vallee"]: Jeu.faire("ici_" + n)
 			Jeu.partie["perles"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [8, 9]}; Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(5)),
+		"compas": func(): await _vue_compas(26),
+		"compas1": func(): await _vue_compas(58),
+		"compas2": func(): await _vue_compas(76),
+		"compas3": func(): await _vue_compas(-30),
+		"compas4": func(): await _vue_compas(-52),
+		"compas5": func(): await _vue_compas(-4),
+		"compas6": func(): await _vue_compas(-100),
 		"livre_page": func():
 			await lieu("livre", "livre0"); sans_ennemis(); Jeu.vite = false; monde.ui.visible = false
 			for p in get_tree().get_nodes_in_group("livre_pages"): p.ouvre(1)
@@ -6716,3 +6723,74 @@ func demo_b3() -> void:
 	await images(60)
 	if is_instance_valid(b): await cours(b.global_position, 80, 1.2); await tape("coup", 6)
 	await images(70)
+
+# ---------------------------------------------------------------- le compas (scripts/compas.gd) et la Nuit étoilée (docs/nuit.md)
+func anneau_en(p: Vector3, plus := {}) -> Node3D: return monde._poser({"genre": "anneau", "pos": [p.x, p.y, p.z], "support": "ballon"}.merged(plus))
+func saute_coup(dir: Vector3, course := 14, haut := 9) -> void:       # courir, sauter, et planter le compas en l'air
+	va(dir); await images(course)
+	Input.action_press("saut"); await images(haut); Input.action_release("saut"); await tape("coup", 2)
+func _vue_compas(n: int) -> void:
+	await lieu("iles", "tout+e"); sans_ennemis(); Jeu.faire("don_compas"); monde.ui.visible = n < 0
+	anneau_en(Vector3(10.6, 5.6, 0)); anneau_en(Vector3(19.4, 6.2, 0), {"couleur": "4f86c8"}); anneau_en(Vector3(28.4, 7.0, 0), {"couleur": "f2b63c"})
+	anneau_en(Vector3(3.0, 5.0, 3.6), {"support": "potence", "haut": 5.0}); anneau_en(Vector3(-3.0, 4.6, -3.0), {"support": "chaine", "haut": 5.0})
+	await pose(Vector3(1.2, 0.2, 0), PI / 2)
+	if n < 0:
+		monde.cam.derriere(); await images(20)
+		if n == -100:
+			var l := []; _pres_cam(monde, l); for x in l: print("PRES ", x)
+		if n > -100: await saute_coup(Vector3.RIGHT, 22); await images(-n)
+		return
+	await saute_coup(Vector3.RIGHT, 22); await images(n)
+	var p := h.global_position + Vector3.UP * 1.6
+	monde.cam.fixe = Transform3D(Basis.IDENTITY, p + Vector3(-2.2, 1.0, 7.5)).looking_at(p + Vector3(1.0, 0.8, 0)); await images(2)
+func g_compas() -> void:
+	await lieu("iles", "tout+e"); sans_ennemis(); Jeu.faire("don_compas")
+	var a := anneau_en(Vector3(10.6, 5.6, 0)); var b := anneau_en(Vector3(19.4, 6.2, 0)); var c := anneau_en(Vector3(28.4, 7.0, 0))
+	await pose(Vector3(1.2, 0.2, 0), PI / 2)
+	verifie("de l'île, pas d'anneau visé tant qu'on est au sol", h.cible_anneau == null)
+	await saute_coup(Vector3.RIGHT, 22)
+	verifie("un saut, un coup : le compas s'accroche", h.etat == Heros.E.COMPAS and h.anneau == a, [h.etat, h.global_position])
+	var ma := 0.0; var bas := 99.0
+	for k in 150:
+		await images(1); ma = maxf(ma, h._ca); bas = minf(bas, h.global_position.y)
+		if h._ca > 0.62 and h._cw < 1.6: break
+	verifie("on se balance vers l'avant", ma > 0.55 and h.etat == Heros.E.COMPAS, "angle %.2f, plus bas %.1f" % [ma, bas])
+	await tape("coup", 2); await images(2)
+	verifie("encore un coup : l'anneau suivant", h.anneau == b, [h.global_position, h.etat])
+	for k in 150:
+		await images(1)
+		if h._ca > 0.55 and h._cw > 0.2: break
+	var y0 := h.global_position
+	await tape("saut", 2)
+	verifie("on s'élance", h.etat == Heros.E.AIR and h.vy > 8.0, "vy %.1f, vh %.1f" % [h.vy, h.vh.length()])
+	var haut := 0.0
+	for k in 60:
+		await images(1); haut = maxf(haut, h.global_position.y - y0.y)
+		if h.cible_anneau == c: await tape("coup", 2); break
+	verifie("et on attrape le troisième au vol", h.anneau == c, "monté de %.1f, en %s" % [haut, h.global_position])
+	# sans élan : le stick suffit à en prendre
+	await images(1); va(Vector3.ZERO); await images(500)
+	var repos: float = absf(h._ca); var fort := 0.0
+	for k in 420: va(Vector3.RIGHT * signf(h._cw * h._cd.x + 0.001)); await images(1); fort = maxf(fort, absf(h._ca))
+	verifie("au repos, il pend ; le stick redonne de l'élan", repos < 0.25 and fort > 0.9, "repos %.2f, élan %.2f" % [repos, fort])
+	await tape("bas", 2); va(Vector3.ZERO); await images(2)
+	verifie("accroupi : il se laisse tomber", h.etat == Heros.E.AIR and h.anneau == null)
+	await images(420)
+	verifie("une chute : il revient sur l'île", h.global_position.length() < 7.0, h.global_position)
+	# sans le compas, un coup en l'air reste un plongeon
+	Jeu.partie["etapes"].erase("don_compas"); await pose(Vector3(1.2, 0.2, 0), PI / 2); await saute_coup(Vector3.RIGHT, 22); await images(3)
+	verifie("sans le compas : le plongeon", h.etat == Heros.E.PLONGEON, h.etat)
+	Jeu.faire("don_compas")
+	# un anneau qui se promène, et un mur
+	for x in [a, b, c]: x.queue_free()
+	var d := anneau_en(Vector3(9.6, 5.4, 0), {"va": [0, 0, 9.0], "duree": 5.0})
+	await pose(Vector3(1.2, 0.2, 0), PI / 2); d.age = 0.0; await saute_coup(Vector3.RIGHT, 22); va(Vector3.ZERO); await images(140)
+	verifie("l'anneau qui se promène l'emmène", h.anneau == d and absf(h.global_position.z - d.point().z) < 3.4, [h.global_position, d.point()])
+
+func _pres_cam(n: Node, l: Array) -> void:
+	for x in n.get_children():
+		if x is VisualInstance3D and x.is_visible_in_tree():
+			var b: AABB = x.global_transform * x.get_aabb()
+			var c: Vector3 = monde.cam.oeil.global_position
+			if b.grow(0.5).has_point(c) and b.size.length() < 60: l.append("%s %s %s %s" % [x.get_path(), x.get_parent().get_script().resource_path if x.get_parent().get_script() else "", b.position, b.size])
+		_pres_cam(x, l)

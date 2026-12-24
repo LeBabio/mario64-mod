@@ -68,6 +68,7 @@ func _ready() -> void:
 	peau.sk.add_child(pinceau)
 	ruban.top_level = true
 	add_child(ruban)
+	add_child(compas)
 	habille()
 
 # les tenues achetées au marché : on échange des teintes
@@ -164,6 +165,7 @@ func _mine(h) -> void:
 			s = 1.0; b = 0.6 if h.figure in ["triple", "long", "haut", "plane", "vert"] else 0.0
 			if h.vy < -14.0: s = -0.5; b = 0.7; hu = -0.9
 		Heros.E.NAGE: s = 0.3
+		Heros.E.COMPAS: s = 1.2; b = 0.55; r = Vector2(0, 0.3)
 	if h.coup > 0.0: hu = 0.8; s = 0.4; b = 0.35
 	elif h.peint: hu = 0.35; s = 0.9; r = Vector2(0, -0.45)
 	if _bord: s = -0.7; b = 0.6; hu = -1.0; r = Vector2(0, -0.8)
@@ -176,6 +178,15 @@ func _mine(h) -> void:
 	if geste == "dort": peau.clin = -0.07; peau.mine("ouvert", 0.0)
 
 # --- la cinématique inverse : la main c va en « cible », le coude pointe vers « coude » (repère du squelette)
+var compas := Compas.new()
+func _au_compas(h, tour_x: float, dt: float) -> void:   # les deux mains au bout de la jambe à la mine
+	var pris: bool = h.etat == Heros.E.COMPAS and is_instance_valid(h.anneau)
+	if not pris: compas.suit(false, Vector3.ZERO, Vector3.ZERO, Vector3.UP, dt); return
+	var b := Basis(Vector3.RIGHT, tour_x)
+	for i in 2: _tend(i, Vector3(0, 0.8, 0) + b * Vector3(0.045 - 0.09 * i, h.COMPAS_BRAS, 0.10), b * Vector3(1.0 - 2.0 * i, 0.2, 0.3), 1.0)
+	var m := (_main_ou(0) + _main_ou(1)) * 0.5
+	compas.suit(true, h.anneau.point(), peau.global_transform * m, -h._cd - Vector3.UP * 0.2, dt)
+
 func gratte() -> void:
 	_gratte = GRATTE
 	tenue = 0.0
@@ -388,6 +399,12 @@ func anime(h, dt: float) -> void:
 		E.VENT:                                                          # à plat ventre dans le vent, les bras écartés comme des ailes
 			var b := sin(tps * 2.3)
 			tour_x = 1.30 - clampf(h.vy, -8, 8) * 0.06; bx = [-0.5, -0.5]; bz = [1.55 + 0.12 * b, -1.55 + 0.12 * b]; ax = [-0.05, -0.05]; cx = [0.12 + 0.10 * b, 0.12 - 0.10 * b]; gx = [0.2, 0.3]; px = [0.9, 0.9]; tet.x = -0.85; tor.z = 0.12 * b
+		E.COMPAS:                                                        # pendu au compas : le corps est dans la ligne, les jambes suivent l'élan
+			var w: float = clampf(h._cw * 0.30, -1.0, 1.0)
+			tour_x = -h._ca; direct = true
+			bx = [-2.95, -2.95]; bz = [0.10, -0.10]; ax = [-0.15, -0.15]
+			cx = [-0.35 - 0.75 * w, 0.10 - 0.80 * w]; gx = [0.55 + 0.5 * maxf(0.0, -w), 0.85 + 0.4 * maxf(0.0, -w)]; px = [0.5, 0.7]; cz = [0.06, -0.06]
+			tor = Vector3(0.10 - 0.18 * w, 0, 0); tet.x = -0.25 + 0.30 * w + 0.35 * h._ca; vif_jambes = 14.0
 		E.GLISSE:
 			tour_x = 1.5; bx = [-2.95, -2.95]; ax = [0, 0]; cx = [0.1 + 0.08 * sin(h.t * 14.0), 0.1 - 0.08 * sin(h.t * 14.0)]; gx = [0.35, 0.15]; px = [0.9, 0.9]; tet.x = -1.0; bas_y = -0.28
 		E.PILON:
@@ -496,6 +513,7 @@ func anime(h, dt: float) -> void:
 	corps.decale = Vector3(0, _corps_y - 0.8 + saute_y, 0)
 	_souple(h, vel, acc, dt)
 	_tient(h, mode, q_coup, dt)
+	_au_compas(h, tour_x, dt)
 	_pose_couteau(dt)
 	_mine(h)
 	peau.vit(dt)
