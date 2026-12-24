@@ -3676,6 +3676,7 @@ func captures(args: Array) -> void:
 		"nuits3": func(): await _vue_sorti(3, Vector3(-6.5, 3.6, 5.5), Vector3(-1.0, 1.4, 0)),
 		"nuits4": func(): await _vue_sorti(4, Vector3(1.4, 1.4, 4.2), Vector3(0.6, 0.8, 0)),
 		"nuits5": func(): await _vue_sorti(2, Vector3(-36, 6.0, -7.0), Vector3(-31, 4.0, 1.0)),
+		"nuits6": func(): await _vue_nuit(0); var m: Node3D = get_tree().get_first_node_in_group("mouchette"); _oeil(m.global_position + Vector3(0.9, 0.7, 2.4), m.global_position + Vector3(0, 0.35, 0)); await images(20),
 		"nuit0": func(): await _vue_nuit(0),
 		"nuit1": func(): await _vue_nuit(1),
 		"nuit2": func(): await _vue_nuit(2),

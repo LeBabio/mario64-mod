@@ -78,12 +78,12 @@ class Courant extends Reveil:
 		mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		var q := SphereMesh.new()                          # de longs traits de vent, effilés, comme au pinceau
-		q.radius = 0.085; q.height = 3.8; q.radial_segments = 8; q.rings = 10
+		q.radius = 0.085 if monde.nom != "nuit" else 0.045; q.height = 3.8; q.radial_segments = 8; q.rings = 10
 		mm.mesh = q
 		mm.instance_count = N
 		var n := MultiMeshInstance3D.new()
 		n.multimesh = mm
-		var m := Formes.matiere(Color("e4f6ff"), 0.5)
+		var m := Formes.matiere(Color("e4f6ff") if monde.nom != "nuit" else Color("9fc4ff"), 0.5, monde.nom != "nuit")
 		m.set_shader_parameter("vivant", 1.0)
 		n.material_override = m
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

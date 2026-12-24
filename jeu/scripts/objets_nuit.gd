@@ -516,22 +516,26 @@ class Chat extends Sorti:
 				else: R += t
 			R += Papier.quatre(Vector3(a0, y0 - 1.7, -w0 * 0.55), Vector3(a1, y1 - 1.7, -w1 * 0.55), Vector3(a1, y1 - 1.7, w1 * 0.55), Vector3(a0, y0 - 1.7, w0 * 0.55))
 		var corps := Papier.maille(P)
-		Papier.pose(self, P, "ffb45a", 0.10); Papier.pose(self, Q, "f29a3f", 0.10); Papier.pose(self, R, "e98a35", 0.10)
+		Papier.pose(self, P, "ffb45a", 0.30); Papier.pose(self, Q, "f8a548", 0.30); Papier.pose(self, R, "ee9038", 0.30)
+		for s in [-1.0, 1.0]:                                           # la hanche et l'épaule : de grands plis, sur les côtés
+			for l in [[4.4, 9.8, 0.0, 6.0], [31.6, 26.4, 3.0, 30.2]]:
+				var a0: float = l[0]; var a1: float = l[1]; var y: float = l[2]; var m: float = (a0 + a1) / 2.0
+				var w := 1.05 + 0.55 * sin(PI * (m - 4.4) / 27.0)
+				var h0 := Vector3(a0, dos(clampf(a0, 4.4, 31.4)) + 0.05, s * w); var h1 := Vector3(a1, dos(a1) + 0.05, s * w); var g := Vector3(m, dos(m) - 1.0, s * (w + 0.75))
+				var p0 := Vector3(l[3] - 1.5, y + 0.03, s * (w + 0.35)); var p1 := Vector3(l[3] + 0.9, y + 0.03, s * (w + 0.35)); var b := Vector3(lerpf(m, a1, 0.7), dos(m) - 2.0, s * w * 0.6)
+				Papier.pose(self, [[h0, h1, g]], "ffc67a", 0.30); Papier.pose(self, [[h0, g, p0], [g, p1, p0]], "f8a548", 0.30); Papier.pose(self, [[h1, b, g], [g, b, p1]], "ee9038", 0.30)
+				Papier.pose(self, [[p0, p1, Vector3(l[3] - 0.3, y + 0.5, s * (w + 0.95))], [p0, Vector3(l[3] - 0.3, y + 0.5, s * (w + 0.95)), Vector3(l[3] - 0.3, y + 0.03, s * (w + 1.3))]], "fff3e0", 0.30)
 		for i in 4:                                                    # des rayures, pliées sur le dos
 			var a := 9.0 + 5.2 * i
 			var w := 1.05 + 0.55 * sin(PI * (a - 4.4) / 27.0)
 			Papier.pose(self, [[Vector3(a, dos(a) + 0.03, -w), Vector3(a + 0.9, dos(a + 0.9) + 0.03, -w), Vector3(a + 0.45, dos(a + 0.45) + 0.03, w * 0.5)]], "d9702a", 0.05)
-		for l in [[4.6, 0.0], [31.0, 3.0]]:                              # les pattes, posées sur les deux îles
-			for s in [-1.0, 1.0]:
-				var a: float = l[0]; var y := dos(a)
-				Papier.pose(self, [[Vector3(a - 0.8, y - 0.1, s * 1.05), Vector3(a + 1.0, y - 0.2, s * 1.05), Vector3(a - 0.2, l[1] + 0.04, s * 1.7)], [Vector3(a - 0.2, l[1] + 0.04, s * 1.7), Vector3(a + 1.0, y - 0.2, s * 1.05), Vector3(a + 0.1, l[1] + 0.04, s * 2.2)]], "ffc67a", 0.10)
 		tete = Formes.noeud(self, Vector3(32.4, dos(31.4) + 1.35, 3.1))
 		var T := Vector3(0, 0.95, 0); var J := Vector3(0, -0.95, 0.25)
 		var G := Vector3(-1.35, 0.25, 0); var D := Vector3(1.35, 0.25, 0); var N_ := Vector3(0, 0.0, 0.95)
-		Papier.pose(tete, [[G, T, N_], [T, D, N_]], "ffc67a"); Papier.pose(tete, [[G, N_, J], [N_, D, J]], "fff3e0")
-		Papier.pose(tete, [[G, J, Vector3(0, 0, -0.9)], [J, D, Vector3(0, 0, -0.9)], [D, T, Vector3(0, 0, -0.9)], [T, G, Vector3(0, 0, -0.9)]], "e98a35")
+		Papier.pose(tete, [[G, T, N_], [T, D, N_]], "ffc67a", 0.30); Papier.pose(tete, [[G, N_, J], [N_, D, J]], "fff3e0", 0.35)
+		Papier.pose(tete, [[G, J, Vector3(0, 0, -0.9)], [J, D, Vector3(0, 0, -0.9)], [D, T, Vector3(0, 0, -0.9)], [T, G, Vector3(0, 0, -0.9)]], "ee9038", 0.30)
 		for s in [-1.0, 1.0]:
-			Papier.pose(tete, [[Vector3(s * 1.30, 0.28, 0), Vector3(s * 0.35, 0.80, 0.1), Vector3(s * 1.20, 1.60, 0.05)]], "f29a3f")
+			Papier.pose(tete, [[Vector3(s * 1.30, 0.28, 0), Vector3(s * 0.35, 0.80, 0.1), Vector3(s * 1.20, 1.60, 0.05)]], "f8a548", 0.30)
 			Papier.pose(tete, [[Vector3(s * 1.12, 0.44, 0.06), Vector3(s * 0.62, 0.72, 0.14), Vector3(s * 1.10, 1.26, 0.10)]], "ff9fb0", 0.2)
 			var o := Formes.pose(tete, Formes.gelule(0.05, 0.42), Formes.matiere(Color("4a2a18"), 0.0, false), Vector3(s * 0.55, 0.22, 0.60), Vector3.ONE, Vector3(0, s * 0.6, PI / 2 + s * 0.20))      # il dort à moitié
 			o.material_override.set_shader_parameter("vivant", 1.0)
@@ -546,7 +550,7 @@ class Chat extends Sorti:
 				var a0 := TAU * k / 4; var a1 := TAU * (k + 1) / 4
 				tr += Papier.quatre(Vector3(cos(a0) * w, 0, sin(a0) * w), Vector3(cos(a1) * w, 0, sin(a1) * w), Vector3(cos(a1) * w2, 1.1, sin(a1) * w2), Vector3(cos(a0) * w2, 1.1, sin(a0) * w2))
 			if i == 6: tr = tr.map(func(t): return t.map(func(v): return Vector3(v.x * (1.0 - v.y / 1.1), v.y, v.z * (1.0 - v.y / 1.1))))
-			Papier.pose(g, tr, "ffb45a" if i % 2 else "f29a3f" if i < 6 else "fff3e0")
+			Papier.pose(g, tr, "ffb45a" if i % 2 else "f8a548" if i < 6 else "fff3e0", 0.30)
 			queue.append(g)
 			p = g
 		# on marche dessus : une dalle un peu plus épaisse que le papier
@@ -619,10 +623,13 @@ class Petit extends Sorti:
 			T += [[x0, x1, Vector3(0, 0.36, 0)], [x1, x0, Vector3(0, -0.34, 0)]]
 		Papier.pose(tete, T, "fff6e4", 0.25)
 		var B := []
-		for i in 7:
+		for i in 7:                                                   # un béret : une galette, un peu de travers, et sa petite queue
 			var a0 := TAU * i / 7; var a1 := TAU * (i + 1) / 7
-			B.append([Vector3(sin(a0) * 0.50, 0.12, cos(a0) * 0.50 - 0.05), Vector3(sin(a1) * 0.50, 0.12, cos(a1) * 0.50 - 0.05), Vector3(-0.08, 0.46, -0.06)])
+			var x0 := Vector3(sin(a0), 0, cos(a0)); var x1 := Vector3(sin(a1), 0, cos(a1))
+			B += Papier.quatre(x0 * 0.36 + Vector3(0, 0.10, 0), x1 * 0.36 + Vector3(0, 0.10, 0), x1 * 0.60 + Vector3(-0.06, 0.24, -0.04), x0 * 0.60 + Vector3(-0.06, 0.24, -0.04))
+			B.append([x0 * 0.60 + Vector3(-0.06, 0.24, -0.04), x1 * 0.60 + Vector3(-0.06, 0.24, -0.04), Vector3(-0.08, 0.36, -0.06)])
 		var be := Papier.pose(tete, B, "8fb0ff", 0.25)
+		Formes.pose(be, Formes.cylindre(0.025, 0.018, 0.12, 6), Formes.matiere(Color("8fb0ff"), 0.2), Vector3(-0.08, 0.41, -0.06))
 		be.rotation = Vector3(-0.10, 0, 0.16)
 		for s in [-1.0, 1.0]:
 			Formes.pose(tete, Formes.boule(0.045, 10), Formes.matiere(Color("2a2a5a"), 0.0, false), Vector3(s * 0.13, 0.0, 0.335), Vector3(1, 1.5, 0.6))
@@ -710,9 +717,9 @@ class Mouchette extends Node3D:
 	func _ready() -> void:
 		add_to_group("mouchette")
 		corps = Formes.noeud(self)
-		var laiton := Formes.matiere(Color("e0b04a"), 0.10); var clair := Formes.matiere(Color("ffe08a"), 0.18); var noir := Formes.matiere(Color("33304a"), 0.0, false)
+		var laiton := Formes.matiere(Color("f0bb4e"), 0.28); var clair := Formes.matiere(Color("ffe59a"), 0.32); var noir := Formes.matiere(Color("33304a"), 0.0, false)
 		for m in [laiton, clair, noir]: m.set_shader_parameter("vivant", 1.0)
-		chapeau = Formes.noeud(corps, Vector3(0, 0.16, 0))
+		chapeau = Formes.noeud(corps, Vector3(0, 0.23, 0))
 		Formes.pose(chapeau, Formes.tour([Vector2(0.44, 0.0), Vector2(0.47, 0.05), Vector2(0.44, 0.11), Vector2(0.36, 0.20), Vector2(0.27, 0.46), Vector2(0.17, 0.76), Vector2(0.09, 0.98), Vector2(0.0, 1.03)], 24), laiton)
 		Formes.pose(chapeau, Formes.boule(0.10, 12), clair, Vector3(0, 1.08, 0))
 		var t := TorusMesh.new()
