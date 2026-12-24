@@ -29,7 +29,7 @@ Un ennemi est un morceau de dessin qui n'a plus de place. Chaque sorte a son his
 | La sorte | Ce qu'ils sont | Celui qu'on aide | Ce qu'on fait | On reçoit |
 |---|---|---|---|---|
 | **Les taches** | Des brouillons tombés de la corbeille : elles sont vexées. | **Pâté** (bourg) devait être un chat roux. | On l'aide à descendre de l'arbre, puis on la peint en orange. | Les oreilles de chat |
-| **Les gommes** | Les doutes de Garance. Elles effacent ce qui dépasse, et tout dépasse. | **Mie** (Grand Pays) ne veut plus effacer. | Sur une feuille noircie, une gomme dessine : on marche de point en point, elle glisse derrière. | 6 perles |
+| **Les gommes** | Les doutes de Garance (on ne l'apprend qu'à la fin du Rêve). Elles effacent ce qui dépasse, et tout dépasse. | **Mie** (Grand Pays) ne veut plus effacer. | Sur une feuille noircie, une gomme dessine : on marche de point en point, elle glisse derrière. | 6 perles |
 | **Les taille-crayons** | Ils ne savent que tailler. | **Copeau** (Grand Pays) a honte : tout ce qu'il touche rapetisse. | On le fait foncer sur un vieux crayon qui n'écrit plus, trois fois, un côté après l'autre. | Un chapeau copeau, et un escalier |
 | **Les punaises** | Elles tenaient les dessins au mur. Il n'y a plus de dessins. | **Pique** (Fête) a perdu son affiche. | On poursuit l'affiche, qui se fatigue à chaque envol. | 6 perles |
 | **Les cocottes** | Des pages qui se sont pliées pour aller voir ailleurs. | **Huit-Plis** (Livre) sent quelque chose d'écrit à l'intérieur d'elle. | **Choix** : la déplier, la laisser, ou lire à travers avec la lanterne. | 3 perles |

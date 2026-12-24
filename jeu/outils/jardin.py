@@ -261,7 +261,8 @@ def jardin(peindre):
     for i, (x, z, y, r) in enumerate(ILOTS):
         pose("ilot%d" % i, ilot(r), x, z, 40 * i, y)
     # le pont des îlots : quand on a trouvé leur éclat, il se lève du vide
-    pas = [(34.6, 26.1, H(34.6, 26.1), 0.0)] + [tuple(q) for q in ILOTS[:4]]
+    # (le premier bout se pose sur la berge : à la hauteur du point le plus haut sous ses deux premiers mètres)
+    pas = [(34.6, 26.1, max(H(34.6 + 0.75 * s - 0.66 * t, 26.1 + 0.66 * s + 0.75 * t) for s in (0.0, 0.5, 1.0, 1.5, 2.0) for t in (-0.9, 0.0, 0.9)), 0.0)] + [tuple(q) for q in ILOTS[:4]]
     for k in range(4):
         (xa, za, ya, ra), (xb, zb, yb, rb) = pas[k], pas[k + 1]
         n = math.hypot(xb - xa, zb - za)

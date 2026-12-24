@@ -547,6 +547,74 @@ func blanc(a: float, d: float) -> void:
 	await tw.finished
 	feuille.visible = a > 0.0
 
+# les pages du carnet : le crayon trace, la couleur s'étale (outils/pages.py). [image, légende] ; avec une deuxième légende, la couleur s'en va entre les deux
+var _dessin: TextureRect
+var _legende: Label
+func pages(liste: Array) -> void:
+	if _dessin == null:
+		_dessin = TextureRect.new()
+		_dessin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_dessin.offset_top = 10.0; _dessin.offset_bottom = -118.0
+		_dessin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_dessin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_dessin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dessin.material = ShaderMaterial.new()
+		_dessin.material.shader = preload("res://shaders/page.gdshader")
+		feuille.add_child(_dessin)
+		_legende = _etiquette(feuille, 34, ENCRE, 0)
+		_legende.add_theme_font_override("font", preload("res://assets/polices/patrick-hand-latin-400-normal.woff2"))
+		_legende.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		_legende.offset_left = 130.0; _legende.offset_right = -130.0; _legende.offset_top = -124.0; _legende.offset_bottom = -20.0
+		_legende.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_legende.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_legende.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	feuille.visible = true
+	feuille.modulate.a = 1.0
+	feuille_texte.text = ""
+	_dessin.visible = true; _legende.visible = true
+	for x in liste:
+		var deja: bool = x.size() > 2
+		_dessin.texture = load("res://assets/recits/page_%s_t.webp" % x[0])
+		_dessin.material.set_shader_parameter("couleur", load("res://assets/recits/page_%s_c.webp" % x[0]))
+		_dessin.material.set_shader_parameter("dessin", 1.0 if deja else 0.0)
+		_dessin.material.set_shader_parameter("lavis", 1.0 if deja else 0.0)
+		_dessin.material.set_shader_parameter("parti", 0.0)
+		_legende.text = x[1]
+		_legende.modulate.a = 0.0
+		_passe = false
+		if deja:
+			await _anime(func(k): _dessin.modulate.a = k; _legende.modulate.a = k, 0.8)
+			await _anime(func(k): pass, 0.8)
+			Jeu.son("neige", 0.8)
+			await _anime(func(k): _dessin.material.set_shader_parameter("parti", k), 3.4)
+			await _anime(func(k): pass, 0.6)
+			await _anime(func(k): _legende.modulate.a = 1.0 - k, 0.4)
+			_legende.text = x[2]
+			await _anime(func(k): _legende.modulate.a = k, 0.6)
+		else:
+			_dessin.modulate.a = 1.0
+			Jeu.son("crayon")
+			await _anime(func(k): _dessin.material.set_shader_parameter("dessin", k); _legende.modulate.a = clampf(k * 2.0 - 0.8, 0.0, 1.0), 2.0)
+			await _anime(func(k): _dessin.material.set_shader_parameter("lavis", 1.0 - pow(1.0 - k, 1.7)), 1.9)
+		_passe = false                                       # (la première pression finit le dessin, la suivante tourne la page)
+		await _anime(func(k): pass, 3.4 if auto > 0.0 else 0.6 + (x[-1] as String).length() * 0.042)
+		_passe = false
+		await _anime(func(k): _dessin.modulate.a = 1.0 - k; _legende.modulate.a = 1.0 - k, 0.45)
+	_dessin.visible = false; _legende.visible = false
+	if monde.occupe or voile.visible: feuille.visible = false
+	elif not Jeu.fait("accueil"):
+		voile.material.set_shader_parameter("couvre", 1.0)
+		voile.visible = true
+		feuille.visible = false
+func _anime(f: Callable, d: float) -> void:                   # de 0 à 1, sauf si on est pressé
+	var t := 0.0
+	d = 0.05 if Jeu.vite else d
+	while t < d and not _passe:
+		f.call(t / d)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	f.call(1.0)
+
 func cartes(textes: Array, ferme := false) -> void:
 	feuille.visible = true
 	feuille.modulate.a = 1.0
@@ -625,6 +693,8 @@ func choix(qui: String, question: String, reponses: Array) -> int:      # une qu
 	var bs := []
 	for i in reponses.size():
 		var b := _bouton(reponses[i], func(): fini[0] = i, l)
+		b.custom_minimum_size.x = 620
+		Menus.tient(b, 580.0, 23)
 		b.focus_entered.connect(func(): _reponse = i)
 		bs.append(b)
 	await get_tree().create_timer(0.35).timeout
@@ -736,7 +806,9 @@ const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plu
 	["chapeau:casquette", "La casquette du père d'Indigo", 0, 1, "Un tour parfait, et pas une bouée de manquée"], ["chapeau:papier", "Chapeau de papier", 0, 1, "Huit cocottes, huit plis"]]
 const RAYONS := [["Utile", ["palette", "pot", "brosse", "aimant", "grelot"]], ["Pinceaux", ["pinceau:", "pinceau:plate", "pinceau:craie", "pinceau:crayon", "pinceau:plume", "pinceau:eventail", "pinceau:fusain", "pinceau:or", "pinceau:stylo"]],
 	["Tenues", ["beret:2f5fb8", "beret:4f8f3a", "beret:3a3540", "chapeau:papier", "chapeau:chat", "chapeau:copeau", "chapeau:casquette", "blouse:7a4fb0", "blouse:e08a2c", "blouse:arc"]]]
-func ouvrir_boutique() -> void: menus.ouvre(_etaler)
+func ouvrir_boutique() -> void:
+	Jeu.faire("vu_affaires")
+	menus.ouvre(_etaler)
 func _etaler() -> void: menus.etal(true)
 
 func acheter(i: int) -> bool:

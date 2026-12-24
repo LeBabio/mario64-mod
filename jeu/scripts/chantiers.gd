@@ -771,8 +771,7 @@ class Lit extends Node3D:                        # une sieste : on se réveille 
 		var his = monde.histoire
 		var h: Heros = monde.heros
 		his._debut()
-		h.placer(to_global(Vector3(0, 0.62, 0.0)), global_rotation.y)
-		h.set_physics_process(false)
+		h.placer(to_global(Vector3(0, 0.66, 0.25)), global_rotation.y)
 		h.modele.geste = "dort"
 		his.plan(to_global(Vector3(2.4, 2.6, 2.6)), to_global(Vector3(0, 0.6, 0)))
 		await his.attend(1.6)
@@ -781,7 +780,6 @@ class Lit extends Node3D:                        # une sieste : on se réveille 
 		if Jeu.partie.get("heure", "") == "nuit": Jeu.partie["heure"] = ""      # (on a dormi jusqu'au matin)
 		await his.attend(0.6)
 		h.modele.geste = ""
-		h.set_physics_process(true)
 		h.placer(to_global(Vector3(1.35, 0.3, 0.4)), global_rotation.y + PI / 2)
 		await monde.ui.rideau(0.0, 0.8)
 		his._fin()

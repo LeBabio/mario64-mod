@@ -62,14 +62,11 @@ class Reveil extends Node3D:
 
 # ---------------------------------------------------------------- un courant d'air : on saute dedans, il emporte ; saut pour en sortir
 class Courant extends Reveil:
-	const N := 46
 	var c := Curve3D.new()
 	var v := 13.0
 	var r := 2.0
-	var mm: MultiMesh
-	var age := 0.0
+	var air: Vent
 	var force := 0.0
-	var _graines: Array[Vector3] = []
 	var _repos := 0.0
 	func construit() -> void:
 		position = Vector3.ZERO
@@ -79,20 +76,11 @@ class Courant extends Reveil:
 			var t: Vector3 = (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]) / 6.0
 			c.add_point(p[i], -t, t)
 		c.bake_interval = 0.5
-		mm = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		var q := SphereMesh.new()                          # de longs traits de vent, effilés, comme au pinceau
-		q.radius = 0.085 if monde.nom != "nuit" else 0.045; q.height = 3.8; q.radial_segments = 8; q.rings = 10
-		mm.mesh = q
-		mm.instance_count = N
-		var n := MultiMeshInstance3D.new()
-		n.multimesh = mm
-		var m := Formes.matiere(Color("e4f6ff") if monde.nom != "nuit" else Color("9fc4ff"), 0.5, monde.nom != "nuit")
-		m.set_shader_parameter("vivant", 1.0)
-		n.material_override = m
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(n)
-		for i in N: _graines.append(Vector3(randf(), randf() * TAU, 0.35 + 0.65 * sqrt(randf())))
+		var nuit: bool = monde.nom == "nuit"
+		air = Vent.courant(en, long(), r, 7 if nuit else 9, 0.5 if nuit else 0.8, hash(o["pts"]))
+		air.regle({"vitesse": v, "large": 0.06 if nuit else 0.13})
+		if nuit: air.regle({"clair": Color("dfeaff"), "bord": Color("7f9fe8")})
+		add_child(air)
 		visible = false
 	func eveil(vite: bool) -> void:
 		on = true
@@ -113,53 +101,32 @@ class Courant extends Reveil:
 		if s < float(o.get("entree", long() - 3.0)) and en(s).distance_to(p) < r: h.prendre_vent(self, s)      # (« entree » : on n'y monte qu'au début)
 	func _process(dt: float) -> void:
 		if not on: return
-		age += dt
 		force = move_toward(force, 1.0, dt * 0.7)
-		var l := long()
-		var oeil: Vector3 = monde.cam.oeil.global_position
-		for i in N:
-			var g := _graines[i]
-			var s := fposmod(g.x * l + age * v * (0.85 + 0.3 * g.z), l)
-			var d := vers(s)
-			var cote := d.cross(Vector3.UP).normalized()
-			var a := g.y + s * 0.10 + age * 0.8
-			var e := smoothstep(0.0, 4.0, s) * smoothstep(0.0, 4.0, l - s) * force * smoothstep(3.0, 7.5, en(s).distance_to(oeil))      # (trop près de l'œil, un trait devient une lame)
-			mm.set_instance_transform(i, Transform3D(Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.98 else Vector3.BACK) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3(e, e * (0.6 + 0.8 * g.z), e) + Vector3.ONE * 0.001), en(s) + (cote * cos(a) + d.cross(cote) * sin(a)) * r * 0.8 * g.z))
+		var dedans: bool = monde.heros.etat == Heros.E.VENT      # (quand il nous porte, on le voit de plus près)
+		air.regle({"force": force, "pres": Vector2(0.8, 2.2) if dedans else Vector2(1.6, 4.5)})
 
 # ---------------------------------------------------------------- l'air qui pousse vers le haut, tout seul
 class Geyser extends Reveil:
 	var haut := 10.0
 	var r := 1.6
-	var air: CPUParticles3D
+	var air: Vent
+	var force := 0.0
 	func construit() -> void:
 		haut = float(o["haut"]); r = float(o.get("r", 1.6))
-		air = CPUParticles3D.new()
-		var q := SphereMesh.new()
-		q.radius = 0.075; q.height = 1.7; q.radial_segments = 8; q.rings = 8
-		var m := Formes.matiere(Color("e4f6ff"), 0.5)
-		m.set_shader_parameter("vivant", 1.0)
-		q.material = m
-		air.mesh = q
-		air.amount = int(10 + haut * 1.6)
-		air.lifetime = haut / 9.0
-		air.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		air.emission_sphere_radius = r * 0.75
-		air.direction = Vector3.UP
-		air.spread = 1.0
-		air.gravity = Vector3.ZERO
-		air.initial_velocity_min = 8.0
-		air.initial_velocity_max = 10.0
-		air.emitting = false
+		air = Vent.colonne(haut + 0.5, r, 9, hash(o.get("code", haut)))
+		air.regle({"vitesse": 9.0, "pas": 8.0, "trait": 5.5, "large": 0.11, "pres": Vector2(1.0, 3.0)})
 		air.visible = false
 		add_child(air)
 	func eveil(vite: bool) -> void:
 		on = true
 		air.visible = true
-		air.emitting = true
+		force = 1.0 if vite else 0.0
 		add_to_group("poussees")
 		if not vite: Jeu.son("vent")
-	func _physics_process(_dt: float) -> void:            # debout dedans, il s'envole
+	func _physics_process(dt: float) -> void:             # debout dedans, il s'envole
 		if not on: return
+		if force < 1.0: force = move_toward(force, 1.0, dt * 0.8)
+		air.regle({"force": force})
 		var h: Heros = monde.heros
 		if h.controle and h.etat in [Heros.E.SOL, Heros.E.BAS, Heros.E.NAGE] and pousse(h.global_position) > 3.0: h.souleve()
 	func pousse(p: Vector3) -> float:

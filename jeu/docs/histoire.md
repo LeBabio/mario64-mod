@@ -13,6 +13,12 @@ Il restait un tableau à faire, le dernier, « le plus beau ». Garance l'a comm
 À force d'effacer, le **Blanc** est devenu plus fort que les couleurs. Une nuit, il a débordé de la toile, et il a coulé
 sur le monde entier. Au matin, tout était redevenu croquis : les maisons, le ciel, l'eau, les gens. Garance avait disparu.
 
+**Ce qu'on en montre, et quand** *(demande du joueur : garder le mystère)*. Au début, on ne voit que ceci : la petite lampe du chevalet
+s'éteint, un flocon blanc tombe, puis des milliers, et les couleurs s'en vont par le haut. Personne ne sait pourquoi. Plume a « entendu quelqu'un
+souffler la lampe ». Les habitants disent « le Blanc », comme on dirait « l'orage ». Les gommes sont des inconnues. Des indices traînent (le grand portrait,
+le Roi des taches, la voix des Coulisses). La réponse vient à la fin du Rêve (chapitre 4), avec la page dessinée du blanc qui déborde, et c'est Garance qui la donne :
+« La lampe, c'est moi qui l'ai soufflée. » Avant ce moment, aucun texte du jeu ne dit que c'est elle.
+
 ## Ceux qui restent
 - **Ocre**, l'apprenti (toi). Le seul qui ait gardé ses couleurs. Personne ne sait pourquoi.
 - **Plume**, un oiseau plié dans un coin de papier déchiré du dernier tableau. Il parle beaucoup et vole mal.

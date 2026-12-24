@@ -1369,6 +1369,9 @@
 "gratte":"SON-322",
 "souffle":"SON-323",
 "compas":"SON-324",
+"froisse":"SON-325",
+"assis":"SON-326",
+"sangle":"SON-327",
 "goutte":"SON-401",
 "vermillon":"SON-402",
 "eclat":"SON-403",
@@ -1394,6 +1397,8 @@
 "trait_or":"SON-423",
 "constellation":"SON-424",
 "petite_etoile":"SON-425",
+"flaque":"SON-426",
+"retrouve":"SON-427",
 "splotch":"SON-501",
 "gomme":"SON-502",
 "boing":"SON-503",
@@ -1458,6 +1463,8 @@
 "embarque":"SON-637",
 "lampe_souffle":"SON-638",
 "retourne":"SON-639",
+"seche":"SON-640",
+"cle":"SON-641",
 "menu":"SON-701"
 },
 "decors":{

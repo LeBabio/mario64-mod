@@ -247,80 +247,8 @@ func explique_pale() -> void:                            # la première fois qu'
 	await dit([["plume", "Tu as vu ? On a rapporté presque toutes les couleurs, et pourtant, ici, tout est pâle. On dirait une aquarelle qui a pris la pluie."],
 		["plume", "Les éclats, c'est la vraie peinture. Trouve-les tous, et cet endroit ne déteindra plus jamais. Le carnet compte ce qu'il manque."]])
 
-func ouverture() -> void:
-	_debut()
-	Jeu.musique("jardin")
-	await monde.ui.cartes(["Il y a longtemps, Maître Garance a peint une toile si grande qu'on pouvait marcher dedans.",
-		"Elle y a peint un bourg, un lac, des collines, et des pantins de bois pour y vivre.", "Et pour ne pas être seule, elle avait un apprenti : toi, Ocre."])
-	vol(vue(Vector3(34, 20, 34), Vector3(0, 2, 0)), vue(Vector3(9, 5, -8), Vector3(-4, 2, -24)), 7.0)
-	await monde.ui.rideau(0.0, 1.0)
-	Jeu.message.emit("Le Jardin de l'Atelier", 3.5)
-	await attend(6.4)
-	var g: Node3D = monde.trouve("garance")
-	if g:
-		var p := g.global_position
-		vol(vue(p + Vector3(3.4, 1.9, 4.6), p + Vector3(-0.7, 1.3, 0)), vue(p + Vector3(1.9, 1.6, 3.4), p + Vector3(-0.3, 1.3, 0)), 5.0)
-	await attend(1.2)
-	await dit([["garance", "Un peu plus de blanc, là... Non. Oh, c'est raté. On recommence."], ["garance", "Ocre ? Tu es réveillé ? Viens donc me voir !"]])
-	Jeu.faire("accueil")
-	_fin()
-	monde.cam.derriere()
-
-func nuit() -> void:
-	_debut()
-	await dit([["garance", "Rouge, jaune, bleu... Avec ces trois-là, on peut tout faire. Merci, Ocre."], ["garance", "Il ne manque plus rien. Alors pourquoi est-ce que je n'arrive pas à finir ?"], ["garance", "File te coucher. Demain, tu verras le plus beau tableau du monde. Je te le promets."]])
-	await monde.ui.rideau(1.0, 0.9)
-	Jeu.musique("nuit")
-	monde.heure("nuit")
-	var g: Node3D = monde.trouve("garance")
-	var c := Vector3(-6.5, 2.2, -26.5)
-	h.placer(Vector3(3.0, 0.3, 3.0), 0.6)
-	h.modele.geste = "dort"
-	if g: g.tourne = PI + 0.25
-	plan(Vector3(-1.5, 2.4, -19.5), c)
-	await monde.ui.rideau(0.0, 1.2)
-	vol(monde.cam.fixe, vue(Vector3(-3.6, 2.1, -22.4), c), 9.0)
-	await attend(1.0)
-	await dit([["garance", "Trop sombre. J'efface."], ["garance", "Trop clair. J'efface."], ["garance", "...J'efface. J'efface. J'efface..."]])
-	# le Blanc déborde
-	Jeu.couper_musique(0.6)
-	Jeu.son("vent")
-	monde.cam.secoue(0.6)
-	await attend(0.8)
-	if g: g.surprise()
-	vol(vue(Vector3(-3.6, 2.1, -22.4), c), vue(Vector3(16, 12, 14), Vector3(-4, 1, -14)), 3.2)
-	await attend(1.0)
-	Jeu.partie["etapes"]["nuit"] = 1
-	Jeu.onde(c, [0.0, 0.0, 0.0, 0.0, 0.0], 5.0)
-	monde.jour_doux(4.0)
-	Jeu.son("eclat", 0.5)
-	await attend(4.6)
-	await monde.ui.blanc(1.0, 1.4)
-	Jeu.sauver()
-	monde.charger("jardin")
-	h.placer(Vector3(3.0, 0.3, 3.0), 0.6)
-	h.modele.geste = "dort"
-	await monde.ui.cartes(["Au matin, il n'y avait plus une seule couleur."])
-	Jeu.musique("gris")
-	plan(Vector3(5.4, 2.0, 6.4), Vector3(3.0, 0.4, 3.0))
-	vol(monde.cam.fixe, vue(Vector3(6.6, 3.4, 9.5), Vector3(1.0, 1.2, 0)), 7.0)
-	await monde.ui.blanc(0.0, 2.0)
-	await attend(1.2)
-	h.modele.geste = "surpris"
-	await attend(1.8)
-	Jeu.faire("plume")
-	monde.plume.visible = true
-	monde.plume.saute_a(Vector3(-5, 9, -18))
-	monde.plume.but = Vector3(4.4, 1.75, 4.4)
-	await attend(1.8)
-	h.modele.geste = ""
-	plan(Vector3(5.8, 1.9, 1.7), Vector3(3.6, 1.3, 3.6))
-	await dit([["plume", "Aïe ! Oh ! Tu bouges ! Tu as des couleurs ! Ne bouge pas. Enfin, si, bouge, c'est bien."], ["plume", "Moi, c'est Plume. Je suis un coin du dernier tableau. Quand tout s'est effacé, je me suis déchiré, et je me suis plié en oiseau. C'est ce qui m'est venu."],
-		["plume", "Garance n'est plus là. Le Blanc a coulé de sa toile et il a tout recouvert : le jardin, le bourg, tout."], ["plume", "Mais les couleurs ne sont pas mortes. Elles se sont cassées en éclats et cachées un peu partout. Toi, tu as encore ton pinceau..."],
-		["plume", "Sur le chevalet, il reste la toile du bourg. Saute dedans ! C'est comme ça qu'on voyage, ici."]])
-	_fin()
-	monde.cam.derriere()
-	Jeu.message.emit("%s sans personne devant toi : demander à Plume" % Jeu.touche("parler"), 4.0)
+func ouverture() -> void: await Ouverture.veille(self)        # (ouverture.gd : les pages du carnet, la veille, la nuit, Plume)
+func nuit() -> void: await Ouverture.nuit(self)
 
 # la première visite d'un lieu
 func _scene_de(n: String) -> String:                     # la scène qui attend à l'arrivée dans ce lieu, s'il y en a une
@@ -1645,7 +1573,12 @@ func cauchemar_fini() -> void:
 	var r: Array = monde.infos["vues"]["blanc"]
 	vol(vue(_v(r[0]), _v(r[1])), vue(_v(r[2]), _v(r[3])), 9.0)
 	await attend(2.4)
-	await dit([["plume", "Le grand blanc. C'était ça... Une toile. Une toile vide."], ["voix", "Dans ma tête, il est parfait."], ["voix", "Et chaque fois que je pose le pinceau, il l'est un peu moins. Alors j'efface. J'efface, et j'efface..."],
+	await dit([["plume", "Le grand blanc. C'était ça... Une toile. Une toile vide."], ["voix", "Dans ma tête, il est parfait."], ["voix", "Et chaque fois que je pose le pinceau, il l'est un peu moins. Alors j'efface. J'efface, et j'efface..."]])
+	# la réponse qu'on cherche depuis le premier matin
+	await monde.ui.blanc(1.0, 1.4)
+	await monde.ui.pages([["blanche", "Cette nuit-là, à force d'effacer, le blanc a débordé de la toile. Il a coulé sur le jardin, sur le bourg, sur tout."]])
+	await monde.ui.blanc(0.0, 1.4)
+	await dit([["voix", "La lampe, c'est moi qui l'ai soufflée. Je ne voulais plus voir."],
 		["plume", "Garance ? On ne t'en veut pas, tu sais. Reviens !"], ["voix", "Si vous saviez tout ce que j'ai effacé. Des villes entières. Je ne me souviens même plus de leurs noms."], ["plume", "Elle a peur. Ocre, elle n'a pas été enlevée, elle n'est pas perdue. Elle a juste... peur."]])
 	Jeu.faire("chapitre4")
 	await _le_couteau()

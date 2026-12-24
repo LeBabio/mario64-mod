@@ -89,8 +89,8 @@ const TOUS := [
 		["pate_vu", "Elle s'entraîne quand même : elle grimpe aux arbres. Personne ne lui a dit comment on redescend."],
 		["pate", "Un peu d'orange, et la voilà : des oreilles, des rayures, une queue. Pâté est un chat. Un chat rond, mais un chat."]]},
 	{"k": "gommes", "nom": "Les gommes", "corps": "gomme", "vu": "vu_gomme", "l": [
-		["", "Les doutes de Garance. Elles effacent tout ce qui dépasse. Et tout dépasse."],
-		["cauchemar", "La nuit, les doutes grossissent. Le matin, ils tiennent dans une poche."]]},
+		["", "Elles effacent tout ce qui dépasse. Et tout dépasse. Avant cette nuit-là, personne n'en avait jamais vu une seule."],
+		["cauchemar", "C'étaient les doutes de Garance. La nuit, ils grossissent. Le matin, ils tiennent dans une poche."]]},
 	{"k": "mie", "nom": "Mie", "corps": "gomme", "taille": 0.95, "vu": "mie_vue", "l": [
 		["", "Une gomme qui ne veut plus effacer. Elle marche les mains dans le dos, pour ne rien toucher."],
 		["mie", "Sur une feuille noircie au fusain, une gomme peut dessiner. Elle a fait la lune. Personne ne lui avait dit qu'elle avait le droit."]]},
@@ -150,8 +150,8 @@ const TOUS := [
 		["don_ailes", "Rémige, l'oiseau de la Nuit étoilée, a été pliée dans la même feuille que Plume. Elle est grande comme une maison. Depuis, Plume se tient plus droit."]]},
 	{"k": "garance", "nom": "Garance", "corps": "garance", "vu": "mission", "l": [
 		["", "Elle a peint une toile si grande qu'on peut marcher dedans. Il ne manquait qu'un tableau, le dernier, le plus beau."],
-		["nuit", "Elle l'a commencé, effacé, recommencé. Une nuit, le Blanc a débordé. Au matin, elle n'était plus là."],
-		["chapitre4", "Personne ne l'a enlevée. Elle s'est cachée, quelque part dans ses propres tableaux."],
+		["nuit", "Quelqu'un a soufflé la lampe. Au matin, il n'y avait plus une couleur, et elle n'était plus là. Personne ne sait pourquoi."],
+		["chapitre4", "Son dernier tableau, elle l'a commencé, effacé, recommencé. Une nuit, le blanc a débordé de la toile. Personne ne l'a enlevée. Elle s'est cachée, quelque part dans ses propres tableaux."],
 		["chapitre6", "On l'a retrouvée. La suite, tu la connais : tu y étais."]]},
 ]
 

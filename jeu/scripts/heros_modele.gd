@@ -31,6 +31,7 @@ var geste := ""             # une pose demandée par l'histoire : "dort", "salue
 var _r := {}                # un ressort par os
 var _ecrase := 1.0
 var _bas_y := -0.28
+var _dort := false
 var _corps_y := 0.8
 # le pinceau
 const JAMBE := 0.62         # ses jambes sont courtes : le bassin descend d'autant moins
@@ -175,7 +176,7 @@ func _mine(h) -> void:
 		"triste": s = -0.8; hu = -1.0; r = Vector2(0, -0.5)
 	peau.mine("sourire", s); peau.mine("humeur", hu); peau.mine("regard", r)
 	if peau.parle <= 0.0: peau.mine("bouche", b)
-	if geste == "dort": peau.clin = -0.07; peau.mine("ouvert", 0.0)
+	peau.dort = geste == "dort"
 
 # --- la cinématique inverse : la main c va en « cible », le coude pointe vers « coude » (repère du squelette)
 var compas := Compas.new()
@@ -509,7 +510,8 @@ func anime(h, dt: float) -> void:
 		if absf(rx) > PI: rx = wrapf(rx, -PI, PI)
 		rx = lerpf(rx, tour_x, (1.0 - exp(-18.0 * dt)) * 0.8)
 	corps.rotation = Vector3(rx, tour_y, 0)
-	_corps_y = lerpf(_corps_y, 0.8 if h.etat != E.GLISSE else 0.34, 1.0 - exp(-18.0 * dt))
+	if geste == "dort" or _dort: _dort = geste == "dort"; pinceau.visible = not _dort       # (on ne dort pas sur son pinceau)
+	_corps_y = lerpf(_corps_y, 0.30 if geste == "dort" else 0.8 if h.etat != E.GLISSE else 0.34, 1.0 - exp(-18.0 * dt))
 	corps.decale = Vector3(0, _corps_y - 0.8 + saute_y, 0)
 	_souple(h, vel, acc, dt)
 	_tient(h, mode, q_coup, dt)

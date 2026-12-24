@@ -92,6 +92,13 @@ var _choix := 0
 var _boutons: Array[Button] = []
 var _desc: Label
 var _racine: Control                # la boîte où l'on pose les boutons
+# une page a toujours la même taille, quoi qu'on y lise : le titre en haut, le contenu au milieu, l'explication et « Retour » en bas
+const PETITE := Vector2(860, 644)
+const GRANDE := Vector2(1190, 690)
+var _format := PETITE
+var _tete: VBoxContainer
+var _corps: VBoxContainer
+var _pied: VBoxContainer
 var _titre: Control
 var _angle := 0.0
 var _bas := false                   # (le clic qui ferme ne doit pas compter deux fois)
@@ -122,15 +129,35 @@ func refait() -> void:                                 # la même page, à jour
 		c.queue_free()
 	_boutons = []
 	_onglets = 0
-	_racine = ui.menu_boutons
+	_visibles = []
+	_format = PETITE
+	_tete = _boite(6); _corps = _boite(8); _pied = _boite(6)
+	_corps.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_corps.alignment = BoxContainer.ALIGNMENT_CENTER
+	_racine = _corps
 	_desc = null
 	_page.call()
 	_range_cabine()
 	if not _boutons.is_empty(): _boutons[clampi(_choix, 0, _boutons.size() - 1)].grab_focus()
+	if _format == GRANDE: _corps.alignment = BoxContainer.ALIGNMENT_BEGIN      # (d'un onglet à l'autre, tout commence à la même hauteur)
+	ui.menu.custom_minimum_size = _format
 	ui.menu.reset_size()
 	for i in 2:                                         # (les textes qui passent à la ligne ne connaissent leur hauteur qu'à l'image suivante)
 		await get_tree().process_frame
 		ui.menu.reset_size()
+
+func _boite(ecart: int) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", ecart)
+	ui.menu_boutons.add_child(v)
+	return v
+
+# un texte qui doit tenir dans sa case : on écrit plus petit, la case ne bouge pas
+static func tient(c: Control, large: float, taille: int, mini_ := 12) -> void:
+	var f: Font = c.get_theme_font("font")
+	while taille > mini_ and f.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > large: taille -= 1
+	c.add_theme_font_size_override("font_size", taille)
+	c.clip_text = true
 
 func retour() -> void:
 	Jeu.son("menu", 0.8)
@@ -167,16 +194,22 @@ func entree(e: InputEvent) -> bool:                    # vrai : on s'en est serv
 		var s := 0
 		if e is InputEventJoypadButton and e.pressed: s = {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}.get(e.button_index, 0)
 		if e is InputEventKey and e.pressed: s = {KEY_PAGEUP: -1, KEY_PAGEDOWN: 1, KEY_Q: -1, KEY_E: 1}.get(e.physical_keycode, 0)
-		if s != 0: _onglet = posmod(_onglet + s, _onglets); _choix = 0; Jeu.son("menu"); refait(); return true
+		if s != 0: _onglet = _visibles[posmod(_visibles.find(_onglet) + s, _visibles.size())]; _choix = 0; Jeu.son("menu"); refait(); return true
 	return false
 
 # ------------------------------------------------------------------ les briques
 func titre(s: String, sous := "") -> void:
-	var t: Label = ui._etiquette(ui.menu_boutons, 31, ENCRE, 0)
+	var t: Label = ui._etiquette(_tete, 31, ENCRE, 0)
 	t.text = s
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Papeterie.titre(t)
-	if sous != "": texte(sous, 24)
+	if sous == "": return
+	var l := texte(sous, 22, ENCRE, _tete)                # deux lignes, toujours : la page ne bouge pas quand l'objectif change
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(_format.x - 130, 58)
+	l.add_theme_constant_override("line_spacing", -4)
 
 func texte(s: String, taille := 21, c := ENCRE, ou: Node = null, droite := false) -> Label:
 	var l: Label = ui._etiquette(ou if ou else _racine, taille, c, 0)
@@ -188,8 +221,8 @@ func texte(s: String, taille := 21, c := ENCRE, ou: Node = null, droite := false
 
 func bouton(s: String, f: Callable, desc := "", large := 520.0, taille := 23) -> Button:
 	var b: Button = ui._bouton(s, f, _racine)
-	b.custom_minimum_size = Vector2(large, 44 if taille > 20 else 34)
-	b.add_theme_font_size_override("font_size", taille)
+	b.custom_minimum_size = Vector2(large, 44 if taille > 20 else 34 if taille > 16 else 28)
+	tient(b, large - 40.0, taille)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var i := _boutons.size()
 	b.focus_entered.connect(func(): _choix = i; if _desc and is_instance_valid(_desc): _desc.text = desc)
@@ -199,27 +232,55 @@ func bouton(s: String, f: Callable, desc := "", large := 520.0, taille := 23) ->
 
 func reglage(nom: String, valeur: String, change: Callable, desc := "") -> void:      # gauche et droite changent la valeur, le bouton passe à la suivante
 	var f := func(s: int): change.call(s); Jeu.son("menu"); refait()
-	var b := bouton("%s   ‹  %s  ›" % [nom, valeur], func(): f.call(1), desc, 620, 22)
+	var b := bouton("", func(): f.call(1), desc, 720, 22)    # le nom à gauche ; à droite, la valeur, toujours à la même place
+	b.set_meta("nom", nom); b.set_meta("valeur", valeur)
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 26; h.offset_right = -20
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	for q in [[nom, 0, 22], ["‹", 24, 26], [valeur, 210, 22], ["›", 24, 26]]:
+		var l: Label = ui._etiquette(h, q[2], ENCRE, 0)
+		l.text = q[0]
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if q[1] == 0: l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		else:
+			l.custom_minimum_size.x = q[1]
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if q[1] > 100: tient(l, q[1], q[2])
 	b.gui_input.connect(func(e: InputEvent):
 		for q in [["ui_left", -1], ["ui_right", 1]]:
 			if e.is_action_pressed(q[0]): b.accept_event(); f.call(q[1]); return)
 
-func description() -> void:                            # une ligne, en bas, qui explique le bouton choisi
-	_desc = texte("", 21, Color("5a4a48"), ui.menu_boutons)
+func description() -> void:                            # deux lignes, en bas, qui expliquent le bouton choisi
+	_desc = texte("", 20, Color("5a4a48"), _pied)
+	_pied.move_child(_desc, 0)
 	_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_desc.custom_minimum_size.y = 30
+	_desc.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_desc.custom_minimum_size = Vector2(_format.x - 150, 50 if _format != GRANDE else 34)
+	_desc.add_theme_constant_override("line_spacing", -4)
 
-func onglets(noms: Array) -> void:
+func bas(s := "Retour", f := Callable()) -> Button:    # le dernier bouton, toujours au même endroit
+	_racine = _pied
+	var b := bouton(s, f if f.is_valid() else retour, "", 300, 21)
+	_racine = _corps
+	return b
+
+var _visibles := []                                    # les onglets qu'on voit (le carnet gagne ses pages une à une)
+func onglets(noms: Array, visibles := []) -> void:
 	_onglets = noms.size()
+	_visibles = visibles if not visibles.is_empty() else range(noms.size())
 	var l := HBoxContainer.new()
 	l.alignment = BoxContainer.ALIGNMENT_CENTER
-	l.add_theme_constant_override("separation", 6)
-	ui.menu_boutons.add_child(l)
+	l.add_theme_constant_override("separation", 5)
+	_tete.add_child(l)
 	texte("LB  ‹ " if Jeu.manette else "Page haut  ‹ ", 17, Papeterie.pale(), l).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	for i in noms.size():
+	for i in _visibles:
 		var b: Button = ui._bouton(noms[i], func(): _onglet = i; _choix = 0; refait(), l)
-		b.custom_minimum_size = Vector2(130 if noms.size() < 8 else 116, 36)
-		b.add_theme_font_size_override("font_size", 19)
+		b.custom_minimum_size = Vector2(130 if _visibles.size() < 7 else 112, 36)
+		tient(b, b.custom_minimum_size.x - 26.0, 19)
 		b.focus_mode = Control.FOCUS_NONE
 		Papeterie.onglet(b, i == _onglet, i)
 	texte(" ›  RB" if Jeu.manette else " ›  Page bas", 17, Papeterie.pale(), l).size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -230,14 +291,15 @@ func grille(colonnes: int, h := 12, v := 6) -> GridContainer:
 	g.add_theme_constant_override("h_separation", h)
 	g.add_theme_constant_override("v_separation", v)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	ui.menu_boutons.add_child(g)
+	_corps.add_child(g)
 	return g
 
 func confirme(question: String, oui: String, f: Callable, note := "") -> void:
 	ouvre(func():
+		_format = Vector2(720, 330)
 		titre(question, note)
-		bouton("Non, on ne touche à rien", retour)
-		bouton(oui, f))
+		bouton("Non, on ne touche à rien", retour, "", 460)
+		bouton(oui, f, "", 460))
 
 # ------------------------------------------------------------------ l'écran titre
 func ouvre_titre() -> void:
@@ -300,6 +362,7 @@ func _ecran() -> void:
 	_boutons[0].grab_focus()
 
 func _process(dt: float) -> void:                      # derrière le titre, la caméra tourne doucement autour du lieu
+	_guette(dt)
 	if not ui._titre_ouvert or Jeu.essais and not Jeu.fait("vue_titre"): return
 	_angle += 0.05 * dt
 	var i: Dictionary = monde.infos
@@ -354,28 +417,64 @@ func _nouvelle() -> void:
 		if Jeu.fiche(i).is_empty(): _choisit(i); return
 	ouvre(func():
 		titre("Les trois parties sont prises", "Laquelle recommencer à zéro ?")
-		bouton("Aucune : retour", retour)
-		for i in [1, 2, 3]: bouton("Partie %d   -   %s" % [i, resume(Jeu.fiche(i))], func(): confirme("Effacer la partie %d ?" % i, "Oui, tout recommencer", func(): _choisit(i)), "", 760, 21))
+		for i in [1, 2, 3]: bouton("Partie %d   -   %s" % [i, resume(Jeu.fiche(i))], func(): confirme("Effacer la partie %d ?" % i, "Oui, tout recommencer", func(): _choisit(i)), "", 740, 21)
+		bas("Aucune : retour")
+		_choix = 3)
 
 func _choisit(i: int) -> void:                         # la difficulté d'une nouvelle partie
 	ouvre(func():
+		_format = Vector2(1000, 560)
 		titre("Comment veux-tu jouer ?", "Tu pourras changer quand tu veux, dans les réglages.")
-		for k in 3: bouton(Jeu.NIVEAUX[k][0], func(): Jeu.partie_n = i; Jeu.effacer(); Jeu.partie["niveau"] = k; _charge(i), Jeu.NIVEAUX[k][1], 460, 26)
-		bouton("Retour", retour, "", 300, 21)
-		description()
-		_boutons[1].grab_focus())
+		var h := HBoxContainer.new()
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.add_theme_constant_override("separation", 22)
+		_corps.add_child(h)
+		for k in 3: _carte_niveau(h, k, func(): Jeu.partie_n = i; Jeu.effacer(); Jeu.partie["niveau"] = k; _charge(i))
+		bas()
+		_choix = 1, 1)
+
+const DESSINS_NIVEAU := ["i_p_crayon", "i_p_", "i_p_plume"]
+func _carte_niveau(ou: Control, k: int, f: Callable) -> void:      # trois cartes de la même taille, tout est écrit dessus
+	var b := Button.new()
+	var i := _boutons.size()
+	b.custom_minimum_size = Vector2(280, 292)
+	Papeterie.carte(b)
+	b.pressed.connect(func(): Jeu.son("menu"); f.call())
+	b.focus_entered.connect(func(): _choix = i)
+	b.mouse_entered.connect(func(): b.grab_focus())
+	b.set_meta("nom", Jeu.NIVEAUX[k][0])
+	ou.add_child(b)
+	_boutons.append(b)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
+	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var p := TextureRect.new()
+	p.texture = Papeterie.im(DESSINS_NIVEAU[k])
+	p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	p.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	p.custom_minimum_size.y = 104
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(p)
+	for q in [[Jeu.NIVEAUX[k][0], 27, ROUGE], [Jeu.NIVEAUX[k][1], 19, ENCRE]]:
+		var l := texte(q[0], q[1], q[2], v)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.add_theme_constant_override("line_spacing", -3)
 func _parties() -> void:
 	titre("Mes parties")
 	for i in [1, 2, 3]:
 		var f: Dictionary = Jeu.fiche(i)
-		if f.is_empty(): bouton("Partie %d   -   vide" % i, func(): _choisit(i), "Commencer une partie ici", 760, 21)
-		else: bouton("Partie %d   -   %s" % [i, resume(f)], func(): _charge(i), "Reprendre cette partie", 760, 21)
+		if f.is_empty(): bouton("Partie %d   -   vide" % i, func(): _choisit(i), "Commencer une partie ici", 740, 21)
+		else: bouton("Partie %d   -   %s" % [i, resume(f)], func(): _charge(i), "Reprendre cette partie", 740, 21)
 	for i in [1, 2, 3]:
 		if not Jeu.fiche(i).is_empty(): bouton("Effacer la partie %d" % i, func(): confirme("Effacer la partie %d ?" % i, "Oui, l'effacer pour toujours", func():
 			Jeu.supprimer(i)
 			if Jeu.partie_n == i: monde.charger("jardin"); Jeu.couleurs()
 			retour()), "Elle ne pourra pas revenir", 420, 18)
-	bouton("Retour", retour, "", 420, 21)
+	bas()
 	description()
 
 # ------------------------------------------------------------------ la pause
@@ -385,6 +484,7 @@ func pause() -> void:
 	_va(_pause)
 
 func affaires() -> void:                               # le miroir, chez Ocre
+	Jeu.faire("vu_affaires")
 	_pile = []
 	_onglet = 7
 	_va(_carnet)
@@ -392,7 +492,7 @@ func affaires() -> void:                               # le miroir, chez Ocre
 func _pause() -> void:
 	titre("Pause  -  %s" % monde.infos["titre"], monde.histoire.objectif())
 	bouton("Reprendre", ferme)
-	bouton("Le carnet", func(): ouvre(_carnet), "Les éclats, les croquis, les gestes appris, et ce qu'on t'a demandé")
+	bouton("Le carnet", func(): ouvre(_carnet), "Ce que tu as trouvé, ce que tu as appris, et ceux que tu as rencontrés")
 	bouton("Réglages", func(): ouvre(_reglages), "La caméra, l'image, le son")
 	bouton("Commandes", func(): ouvre(_commandes), "Toutes les touches")
 	var ici: bool = monde.nom in ["jardin", "bourg"]
@@ -413,8 +513,18 @@ func au_titre() -> void:
 
 # ------------------------------------------------------------------ le carnet
 func _carnet() -> void:
+	_format = GRANDE
 	titre("Le carnet d'Ocre")
-	onglets(["Éclats", "Histoires", "Croquis", "Gestes", "Promesses", "Carte", "Perles", "Affaires"])
+	var ici := pages_ouvertes()
+	if not ici.has(_onglet): _onglet = 0
+	onglets(PAGES, ici)
+	var lues: Array = Jeu.partie.get("pages_lues", [])
+	for i in ici.size():                                  # un point rouge : une page toute neuve
+		if ici[i] == _onglet and not lues.has(_onglet): lues.append(_onglet)
+		if lues.has(ici[i]) or ici[i] in [0, 1, 3]: continue
+		var p := texte("•", 30, Color("e2492f"), _tete.get_child(1).get_child(i + 1))
+		p.position = Vector2(4, -12)
+	Jeu.partie["pages_lues"] = lues
 	match _onglet:
 		0: _c_eclats()
 		1: _c_histoires()
@@ -424,7 +534,33 @@ func _carnet() -> void:
 		5: _c_carte()
 		6: _c_perles()
 		7: etal(false)
-	bouton("Retour", retour, "", 300, 21)
+	bas()
+
+# les pages du carnet : elles viennent quand on en a besoin pour la première fois
+const PAGES := ["Éclats", "Histoires", "Croquis", "Gestes", "Promesses", "Carte", "Perles", "Affaires"]
+const PAGE_DIT := {2: "les croquis perdus de Garance", 4: "ce que tu as promis", 5: "la carte de Sienne", 6: "les perles", 7: "tes affaires"}
+func pages_ouvertes() -> Array:
+	var p: Dictionary = Jeu.partie
+	var l := [0, 1]
+	if ObjetsB.croquis_trouves() > 0: l.append(2)
+	l.append(3)
+	if not _promesses().is_empty(): l.append(4)
+	if Jeu.geste("carte"): l.append(5)
+	if Jeu.fait("vu_perle") or int(p["bocal"]) > 0: l.append(6)
+	if Jeu.fait("vu_affaires") or not p["achats"].is_empty(): l.append(7)
+	return l
+var _guet := 0.0
+func _guette(dt: float) -> void:                       # « une page de plus dans ton carnet »
+	_guet -= dt
+	if _guet > 0.0: return
+	_guet = 1.0
+	if Jeu.vite or ui._titre_ouvert or ouvert() or monde.occupe or monde.histoire.scene or not monde.heros.controle: return
+	var su: Array = Jeu.partie.get("pages", [])
+	for i in pages_ouvertes():
+		if su.has(i): continue
+		su.append(i)
+		Jeu.partie["pages"] = su
+		if PAGE_DIT.has(i): Jeu.message.emit("Une page de plus dans ton carnet : %s" % PAGE_DIT[i], 3.2); return
 
 static var _noms := {}
 static func eclats_de(n: String) -> Array:             # [[numéro, nom]] : lus une fois dans le fichier du lieu
@@ -437,35 +573,82 @@ static func eclats_de(n: String) -> Array:             # [[numéro, nom]] : lus 
 	return _noms[n]
 
 func _reste_coins(n: String) -> int: return Oublis.COINS.get(n, []).size() - Oublis.coins_faits(n)
-func _c_eclats() -> void:
+func _c_eclats() -> void:                             # à gauche les lieux, à droite ce qu'on a trouvé dans celui qu'on regarde
 	texte("%d éclats sur %d" % [Jeu.total_eclats(), Histoire.TOTAL], 24, ROUGE)
-	if Jeu.fait("galerie"): texte(GrandPortrait.dit_carnet() + ("   " + Chantiers.dit_carnet() if Jeu.fait("vu_chantier") else ""), 17, Color("5a4a48"))
-	var g := grille(2, 34, 5)
+	var sous := texte(GrandPortrait.dit_carnet() + ("   " + Chantiers.dit_carnet() if Jeu.fait("vu_chantier") else "") if Jeu.fait("galerie") else "", 17, Color("5a4a48"))
+	sous.custom_minimum_size.y = 22
+	var d := _volets(2, 470, 386)
+	var nom := _dans(d, 27, ROUGE)
+	var combien := _dans(d, 19, ENCRE)
+	var ba := Papeterie.Barre.new()                    # la part de ses couleurs que ce lieu a retrouvée
+	ba.custom_minimum_size = Vector2(330, 15)
+	ba.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	d.add_child(ba)
+	var part := _dans(d, 17, Color("5a4a48"))
+	part.custom_minimum_size.y = 26
+	var g := grille(1, 0, 1)
+	g.reparent(d)
 	for q in LIEUX:
 		if q[0] in ["clocher", "galerie", "dernier_page"] or q[0].begins_with("maison"): continue
 		var vu: bool = Jeu.fait("ici_" + q[0]) or Jeu.nombre("eclats", q[0]) > 0
-		var b := VBoxContainer.new()
-		b.add_theme_constant_override("separation", 0)
-		b.custom_minimum_size.x = 500
-		g.add_child(b)
 		var l := eclats_de(q[0])
-		texte("%s   %d / %d" % [q[1], Jeu.nombre("eclats", q[0]), l.size()] if vu else "Un lieu inconnu", 21, ROUGE if vu else Color("a89c92"), b)
-		if not vu: continue
-		if Jeu.a_repeindre(q[0]):                        # la part de ses couleurs que ce lieu a retrouvée
-			var h := HBoxContainer.new()
-			h.add_theme_constant_override("separation", 10)
-			b.add_child(h)
-			var ba := Papeterie.Barre.new()
-			ba.part = Jeu.part_couleurs(q[0]); ba.avant = ba.part
-			ba.custom_minimum_size = Vector2(200, 13)
-			ba.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(ba)
-			texte("Toutes ses couleurs !" if ba.part >= 1.0 else "%d %% de ses couleurs%s" % [roundi(ba.part * 100.0 - 0.49), "  (il reste %s à peindre)" % ("un coin" if _reste_coins(q[0]) == 1 else "%d coins" % _reste_coins(q[0])) if Jeu.a_couleur("violet") and Jeu.nombre("eclats", q[0]) >= l.size() else ""], 16, Papeterie.vert() if ba.part >= 1.0 else Color("5a4a48"), h)
-		var s := []
-		for e in l: s.append(e[1] if Jeu.a("eclats", q[0], e[0]) else "? ? ?")
-		var t := texte(", ".join(s), 17, ENCRE, b)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.custom_minimum_size.x = 500
+		var n: int = Jeu.nombre("eclats", q[0])
+		var b := _ligne(q[1] if vu else "? ? ?", "%d / %d" % [n, l.size()] if vu else "", 286, vu, vu and n >= l.size())
+		if q[0] == monde.nom and _choix == 0: _choix = _boutons.size() - 1
+		b.focus_entered.connect(func():
+			nom.text = q[1] if vu else "Un lieu inconnu"
+			combien.text = "%d éclat%s sur %d" % [n, "s" if n > 1 else "", l.size()] if vu else "Tu n'y es pas encore allé."
+			var a_peindre: bool = vu and Jeu.a_repeindre(q[0])
+			ba.modulate.a = 1.0 if a_peindre else 0.0
+			ba.part = Jeu.part_couleurs(q[0]) if a_peindre else 0.0; ba.avant = ba.part; ba.queue_redraw()
+			var reste := _reste_coins(q[0])
+			part.text = "" if not a_peindre else ("Toutes ses couleurs !" if ba.part >= 1.0 else "%d %% de ses couleurs%s" % [roundi(ba.part * 100.0 - 0.49), "   (il reste %s à peindre)" % ("un coin" if reste == 1 else "%d coins" % reste) if Jeu.a_couleur("violet") and n >= l.size() else ""])
+			for x in g.get_children(): g.remove_child(x); x.queue_free()
+			for e in (l if vu else []):
+				var a: bool = Jeu.a("eclats", q[0], e[0])
+				texte(e[1] if a else "? ? ?", 19, ENCRE if a else Color("a89c92"), g).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER)
+
+# une page en deux volets : la grille des noms à gauche, un volet qui ne change jamais de taille à droite
+func _volets(colonnes: int, large: float, haut: float) -> VBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 30)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	_corps.add_child(h)
+	var g := GridContainer.new()
+	g.columns = colonnes
+	g.add_theme_constant_override("h_separation", 7)
+	g.add_theme_constant_override("v_separation", 5)
+	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(g)
+	var d := VBoxContainer.new()
+	d.custom_minimum_size = Vector2(large, haut)
+	d.add_theme_constant_override("separation", 4)
+	h.add_child(d)
+	_gauche = g
+	return d
+var _gauche: GridContainer
+func _dans(d: Control, taille: int, c: Color) -> Label:  # un texte du volet de droite : centré, il passe à la ligne
+	var l := texte("", taille, c, d)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = d.custom_minimum_size.x
+	l.add_theme_constant_override("line_spacing", -2)
+	return l
+func _ligne(s: String, compte: String, large: float, vu: bool, fini := false) -> Button:      # un nom à gauche, un nombre à droite
+	_racine = _gauche
+	var b := bouton(s, func(): pass, "", large, 17)
+	_racine = _corps
+	b.custom_minimum_size.y = 33
+	if compte != "":
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tient(b, large - 92.0, 17)
+		var l := texte(compte, 17, Papeterie.vert() if fini else ROUGE, b, true)
+		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		l.offset_right = -14
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not vu: b.modulate = Color(1, 1, 1, 0.5)
+	return b
 
 static var _infos := {}
 static func infos_de(n: String) -> Dictionary:
@@ -484,7 +667,7 @@ func _c_perles() -> void:                             # ce qui reste à trouver,
 		if Jeu.fait("ici_" + q[0]): _ligne_perles(g, q[1], l, true, q[0])
 	if Jeu.fait("ici_bourg"): _ligne_perles(g, "Dans les maisons du bourg", maisons.keys().map(func(k): return [k, maisons[k]]), Jeu.fait("ici_bourg"))
 	var coins := Oublis.coins_en_tout()
-	texte("Au bout de la ligne : les coins oubliés, à colorier avec la couleur juste. %d sur %d dans le monde.%s" % (coins + [("  Gouttes sèches ouvertes : %d sur %d." % Oublis.seches_en_tout() if Jeu.fait("don_couteau") else "") + ("  Grosses huîtres : %d sur %d." % [Oublis.huitres(), Oublis.HUITRES.size()] if Jeu.fait("don_souffle") else "")]) if Jeu.a_couleur("violet") else "Une perle grise : il te manque encore sa couleur. Et il y en a d'autres, là où tu n'es pas encore allé.", 18, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texte("Au bout de la ligne : les coins oubliés, à colorier avec la couleur juste. %d sur %d dans le monde.%s" % (coins + [("  Gouttes sèches ouvertes : %d sur %d." % Oublis.seches_en_tout() if Jeu.fait("don_couteau") else "") + ("  Grosses huîtres : %d sur %d." % [Oublis.huitres(), Oublis.HUITRES.size()] if Jeu.fait("don_souffle") else "")]) if Jeu.a_couleur("violet") else "Une perle grise : il te manque encore sa couleur. Et il y en a d'autres, là où tu n'es pas encore allé.", 18, Color("5a4a48"), _corps).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 func _ligne_perles(g: Control, nom: String, l: Array, vu: bool, cle := "") -> void:
 	var b := HBoxContainer.new()
 	b.custom_minimum_size = Vector2(500, 32)
@@ -532,12 +715,13 @@ const INDICES := {"chapeau:papier": "Il faudra le plier soi-même. Huit plis.", 
 func etal(boutique: bool) -> void:
 	var porte: Dictionary = Jeu.partie["porte"]
 	if boutique:
+		_format = GRANDE
 		titre("Chez Mimosa")
 		onglets(ui.RAYONS.map(func(q): return q[0]))
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 26)
-	ui.menu_boutons.add_child(h)
+	_corps.add_child(h)
 	# à gauche : Ocre, et la fiche de ce qu'on regarde
 	var g := VBoxContainer.new()
 	g.custom_minimum_size.x = 268
@@ -562,8 +746,9 @@ func etal(boutique: bool) -> void:
 	d.add_child(b)
 	var l := texte("Elle ne prend que les perles." if boutique else "Ce que tu as, et ce que tu portes.", 18, Papeterie.pale(), b)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_perle(b, 30)
-	texte(str(int(Jeu.partie["bocal"])), 27, ENCRE, b)
+	if boutique:
+		_perle(b, 30)
+		texte(str(int(Jeu.partie["bocal"])), 27, ENCRE, b)
 	var cles: Array = ui.RAYONS[_onglet][1] if boutique else ui.RAYONS[1][1] + ui.RAYONS[2][1].filter(func(k): return Jeu.partie["achats"].has(k))
 	var c := GridContainer.new()
 	c.columns = (5 if cles.size() > 8 else 4) if boutique else 6      # (deux rangées au plus : une troisième sortirait de l'écran)
@@ -572,7 +757,7 @@ func etal(boutique: bool) -> void:
 	d.add_child(c)
 	if boutique: d.custom_minimum_size = Vector2(4 * 150 + 36, 2 * 186 + 60)
 	for k in cles: _carte_etal(c, k, boutique, porte)
-	if boutique: bouton("Au revoir, Mimosa !", ui.fermer_menu, "", 380, 22); _boutons[-1].focus_entered.connect(func(): _montre_etal("", boutique))
+	if boutique: bas("Au revoir, Mimosa !", ui.fermer_menu).focus_entered.connect(func(): _montre_etal("", boutique))
 
 func _perle(ou: Control, t: float) -> void:
 	var p := TextureRect.new()
@@ -583,15 +768,15 @@ func _perle(ou: Control, t: float) -> void:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ou.add_child(p)
 
-func _etat_etal(k: String) -> Dictionary:              # à soi ? porté ? à trouver ? son prix
+func _etat_etal(k: String, boutique := true) -> Dictionary:      # à soi ? porté ? à trouver ? son prix (le prix, c'est chez Mimosa : dans le carnet, ce qu'on n'a pas est « à trouver »)
 	var x := _objet_etal(k)
 	var n := int(Jeu.partie["achats"].get(k, 0))
 	var t := k.split(":")
 	var a: bool = n >= int(x[3])
-	return {"x": x, "n": n, "tenue": t.size() > 1, "a": a, "porte": t.size() > 1 and a and Jeu.partie["porte"].get(t[0], "") == t[1], "cache": not a and int(x[2]) == 0, "prix": int(x[2]) * (n + 1)}
+	return {"x": x, "n": n, "tenue": t.size() > 1, "a": a, "porte": t.size() > 1 and a and Jeu.partie["porte"].get(t[0], "") == t[1], "cache": not a and (int(x[2]) == 0 or not boutique), "vendu": int(x[2]) > 0, "prix": int(x[2]) * (n + 1)}
 
 func _carte_etal(ou: Control, k: String, boutique: bool, _porte: Dictionary) -> void:
-	var e := _etat_etal(k)
+	var e := _etat_etal(k, boutique)
 	var x: Array = e["x"]
 	var b := Button.new()
 	var i := _boutons.size()
@@ -633,6 +818,7 @@ func _carte_etal(ou: Control, k: String, boutique: bool, _porte: Dictionary) -> 
 	b.focus_entered.connect(func(): _choix = i; _montre_etal(k, boutique))
 	b.mouse_entered.connect(func(): b.grab_focus())
 	b.pressed.connect(func():
+		if e["cache"]: Jeu.son("menu", 0.5); _refuse(b); return
 		var j: int = ui.ETAL.find_custom(func(q): return q[0] == k)
 		var avant: bool = e["a"]
 		var fait: bool = ui.acheter(j) if j >= 0 else ui.acheter_rien(k)
@@ -650,12 +836,12 @@ func _montre_etal(k: String, boutique: bool) -> void:
 	if k == "":
 		_fiche[0].text = ""; _fiche[1].text = "Les perles restent invisibles tant que tu ne connais pas leur couleur."; _fiche[2].text = ""
 		cabine.montre(porte); return
-	var e := _etat_etal(k)
+	var e := _etat_etal(k, boutique)
 	var x: Array = e["x"]
 	_fiche[0].text = "? ? ?" if e["cache"] else x[1]
-	_fiche[1].text = Pinceaux.TOUS[k.get_slice(":", 1)].get("indice", "") if e["cache"] and k.begins_with("pinceau:") else (INDICES.get(k, "Il se mérite, celui-là.") if e["cache"] else x[4])
+	_fiche[1].text = "On en vend peut-être quelque part, au bourg..." if e["cache"] and e["vendu"] else Pinceaux.TOUS[k.get_slice(":", 1)].get("indice", "") if e["cache"] and k.begins_with("pinceau:") else (INDICES.get(k, "Il se mérite, celui-là.") if e["cache"] else x[4])
 	_fiche[2].text = ""
-	if e["cache"]: _fiche[2].text = "Celui-là ne s'achète pas."
+	if e["cache"]: _fiche[2].text = "" if e["vendu"] else "Celui-là ne s'achète pas."
 	elif not e["a"]:
 		var manque: int = e["prix"] - int(Jeu.partie["bocal"])
 		_fiche[2].text = "Il te manque %d perle%s." % [manque, "s" if manque > 1 else ""] if manque > 0 else "Il l'essaie... Tu le prends ?" if e["tenue"] else "Tu as de quoi le prendre."
@@ -678,7 +864,7 @@ func _c_histoires() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 26)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	ui.menu_boutons.add_child(h)
+	_corps.add_child(h)
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 5)
@@ -686,17 +872,17 @@ func _c_histoires() -> void:
 	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(g)
 	var d := VBoxContainer.new()
-	d.custom_minimum_size = Vector2(440, 470)
+	d.custom_minimum_size = Vector2(400, 440)
 	d.add_theme_constant_override("separation", 3)
 	h.add_child(d)
-	_figure = Cabine.Figurine.new()
+	_figure = Cabine.Figurine.new(Vector2i(200, 196))
 	_figure.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	d.add_child(_figure)
 	var nom := texte("", 25, ROUGE, d)
 	nom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var corps := texte("", 18, ENCRE, d)
 	corps.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	corps.custom_minimum_size.x = 440
+	corps.custom_minimum_size.x = 400
 	corps.add_theme_constant_override("line_spacing", -2)
 	var neuves := Recits.neuves(monde)
 	var pilote: Button = null
@@ -704,7 +890,7 @@ func _c_histoires() -> void:
 		var vu := Recits.connue(f, monde)
 		_racine = g
 		var b := bouton("? ? ?" if not vu else Recits.nom(f), func(): pass, "", 164, 16)
-		_racine = ui.menu_boutons
+		_racine = _corps
 		b.custom_minimum_size.y = 30
 		b.clip_text = true
 		b.set_meta("recit", f["k"])
@@ -750,24 +936,21 @@ static func a_geste(g: Array) -> bool:
 	if g[4].begins_with("fait:"): return Jeu.fait(g[4].get_slice(":", 1))
 	if g[4].begins_with("couteau_blanc:"): return Jeu.fait("couteau_blanc")
 	return g[4] == "" or Jeu.couleurs_a_soi().has(g[4])
-func _c_gestes() -> void:
-	var plein: bool = GESTES.filter(a_geste).size() > 18      # (beaucoup de lignes : on écrit plus petit)
-	var g := grille(3, 24, 0 if plein else 2)
-	var indices := []                                 # ce qui manque : un indice, une seule fois
+func _c_gestes() -> void:                             # à gauche les gestes, à droite comment on fait
+	texte("Ce qu'Ocre sait faire : %d gestes.  Les autres viendront avec les couleurs, et avec les gens." % GESTES.filter(a_geste).size(), 20)
+	var d := _volets(3, 430, 396)
+	d.alignment = BoxContainer.ALIGNMENT_CENTER
+	d.add_theme_constant_override("separation", 14)
+	var nom := _dans(d, 31, ROUGE)
+	var touches := _dans(d, 23, ENCRE)
+	var quoi := _dans(d, 20, Color("5a4a48"))
 	for q in GESTES:
-		if a_geste(q):
-			texte(q[0], 17 if plein else 19, ROUGE, g)
-			texte(q[2] if Jeu.manette else q[1], 15 if plein else 17, ENCRE, g)
-			texte(q[3], 15 if plein else 17, Color("5a4a48"), g)
-			continue
-		var i: String = q[4].get_slice(":", q[4].get_slice_count(":") - 1) if ":" in q[4] else Jeu.bouche(q[4]) + " manque à ta palette"
-		if not indices.has(i): indices.append(i)
-	if indices.is_empty(): return
-	var reste := indices.size() - 4                    # (quatre pistes à la fois : on ne se perd pas dans une liste)
-	var t := texte("Il te reste des gestes à trouver :  " + "  -  ".join(indices.slice(0, 4)) + (".  Et %d autre%s, plus loin." % [reste, "s" if reste > 1 else ""] if reste > 0 else "."), 17, Color("8d8078"), ui.menu_boutons)
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size.x = 960
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var a := a_geste(q)
+		_ligne(q[0] if a else "? ? ?", "", 200, a).focus_entered.connect(func():
+			nom.text = q[0] if a else "? ? ?"
+			touches.text = (q[2] if Jeu.manette else q[1]) if a else ""
+			var i: String = q[4].get_slice(":", q[4].get_slice_count(":") - 1) if ":" in q[4] else Jeu.bouche(q[4]) + " manque à ta palette"
+			quoi.text = q[3] if a else i.left(1).to_upper() + i.substr(1) + ".")
 
 var _lieu_carte := ""
 func _c_carte() -> void:                               # la carte de Sienne : d'abord l'endroit où l'on est
@@ -781,7 +964,7 @@ func _c_carte() -> void:                               # la carte de Sienne : d'
 	var g := HBoxContainer.new()
 	g.alignment = BoxContainer.ALIGNMENT_CENTER
 	g.add_theme_constant_override("separation", 26)
-	ui.menu_boutons.add_child(g)
+	_corps.add_child(g)
 	g.add_child(Carte.new(monde, _lieu_carte))
 	var v := VBoxContainer.new()
 	v.custom_minimum_size.x = 250
@@ -801,26 +984,27 @@ func _c_carte() -> void:                               # la carte de Sienne : d'
 		b.gui_input.connect(func(e: InputEvent):
 			for q in [["ui_left", -1], ["ui_right", 1]]:
 				if e.is_action_pressed(q[0]): b.accept_event(); _lieu_carte = l[posmod(i + q[1], l.size())]; Jeu.son("menu"); refait(); return)
-		_racine = ui.menu_boutons
+		_racine = _corps
 
-func _c_promesses() -> void:
-	var n := 0
-	var g := grille(1, 0, 10)
+func _promesses() -> Array:                            # [ce qu'on lit, la couleur, le détail]
+	var l := []
 	for q in Habitants.QUETES:
 		if not Jeu.fait("vu_" + q): continue
-		n += 1
 		var fini: bool = Jeu.fait("q_" + q)
 		var d: Dictionary = Habitants.QUETES[q]
-		texte("%s  -  %s : %d / %d%s" % [Histoire.NOMS[q], d["quoi"], Habitants.trouves(q), d["nb"], "   (promesse tenue)" if fini else ("   (à lui rapporter)" if Habitants.trouves(q) >= int(d["nb"]) else "")], 21, Papeterie.vert() if fini else ROUGE, g)
-		if not fini:
-			var t := texte(d["debut"][1], 18, ENCRE, g)
-			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			t.custom_minimum_size.x = 900
-	if Jeu.partie["etapes"].has("ici_bourg") and not Jeu.fait("miel") and Jeu.pigment("jaune") and Jeu.fait("nuit"): n += 1; texte("Miel  -  les amis cachés : %d / 5" % monde.histoire.enfants(), 21, ROUGE, g)
+		l.append(["%s  -  %s : %d / %d%s" % [Histoire.NOMS[q], d["quoi"], Habitants.trouves(q), d["nb"], "   (promesse tenue)" if fini else ("   (à lui rapporter)" if Habitants.trouves(q) >= int(d["nb"]) else "")], Papeterie.vert() if fini else ROUGE, "" if fini else d["debut"][1]])
+	if Jeu.partie["etapes"].has("ici_bourg") and not Jeu.fait("miel") and Jeu.pigment("jaune") and Jeu.fait("nuit"): l.append(["Miel  -  les amis cachés : %d / 5" % monde.histoire.enfants(), ROUGE, ""])
 	if Jeu.fait("cadre_puits") and not Jeu.fait("vu_puits"):
-		n += 1
-		texte("Le vieux puits  -  " + ("recoller le tableau, tout au fond" if Jeu.fait("a_coin") else "le ballon, à donner à Miel" if Jeu.fait("a_ballon") else "un ballon de Vermeil, contre la moitié de tableau de Miel" if Jeu.fait("veut_ballon") else "une toile à qui il manque la moitié"), 21, ROUGE, g)
-	if n == 0: texte("Personne ne t'a encore rien demandé. Quand leur couleur revient, les habitants se réveillent, et ils ont tous perdu quelque chose.", 21)
+		l.append(["Le vieux puits  -  " + ("recoller le tableau, tout au fond" if Jeu.fait("a_coin") else "le ballon, à donner à Miel" if Jeu.fait("a_ballon") else "un ballon de Vermeil, contre la moitié de tableau de Miel" if Jeu.fait("veut_ballon") else "une toile à qui il manque la moitié"), ROUGE, ""])
+	return l
+func _c_promesses() -> void:
+	var g := grille(1, 0, 8)
+	for q in _promesses():
+		texte(q[0], 20, q[1], g)
+		if q[2] == "": continue
+		var t := texte(q[2], 17, ENCRE, g)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = 960
 
 # ------------------------------------------------------------------ les réglages
 const FINESSES := [0.5, 0.65, 0.8, 1.0]
@@ -828,6 +1012,7 @@ const CADENCES := [30, 60, 120, 0]
 func _reglages() -> void:
 	var r: Dictionary = Jeu.reglages
 	var pc := func(x) -> String: return "%d %%" % roundi(float(x) * 100)
+	_format = Vector2(960, 560)
 	titre("Réglages")
 	onglets(["La partie", "L'image", "Le son"])
 	match _onglet:
@@ -845,7 +1030,7 @@ func _reglages() -> void:
 		2:
 			reglage("Musique", pc.call(r["musique"]), func(s): r["musique"] = clampf(r["musique"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
 			reglage("Bruitages", pc.call(r["sons"]), func(s): r["sons"] = clampf(r["sons"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
-	bouton("Retour", retour, "", 300)
+	bas()
 	description()
 
 func _rang(l: Array, x) -> int:
@@ -853,20 +1038,22 @@ func _rang(l: Array, x) -> int:
 	return l.size() - 1
 
 func _commandes() -> void:
+	_format = GRANDE
 	titre("Commandes")
 	var g := grille(3, 40, 4)
 	for t in ["", "Manette", "Clavier et souris"]: texte(t, 21, ROUGE, g)
 	for q in COMMANDES:
 		texte(q[0], 20, ENCRE, g); texte(q[1], 20, Color("5a4a48"), g); texte(q[2], 20, Color("5a4a48"), g)
-	bouton("Retour", retour, "", 300)
+	bas()
 
 # ------------------------------------------------------------------ l'atelier : tout ce qu'il faut pour essayer le jeu
 func _petit(g: Control, s: String, f: Callable, desc := "", large := 330.0, taille := 18) -> void:
 	_racine = g
 	bouton(s, f, desc, large, taille)
-	_racine = ui.menu_boutons
+	_racine = _corps
 
 func _atelier() -> void:
+	_format = GRANDE
 	titre("Atelier du développeur")
 	onglets(["Lieux", "Histoire", "Donner", "Pouvoirs", "Aller voir"])
 	var t: Dictionary = Jeu.triche
@@ -909,12 +1096,12 @@ func _atelier() -> void:
 			_petit(g, "Ennemis : %s" % ("partis" if t["paix"] else "là"), func(): bascule.call("paix"); _rafraichis())
 			_petit(g, "Recharger ce lieu", _rafraichis, "Tout revient à sa place")
 		4:
-			texte("Chaque appui emmène à la suivante   (F4 : le prochain éclat)", 19, Color("5a4a48"), ui.menu_boutons).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			ui.menu_boutons.move_child(ui.menu_boutons.get_child(-1), g.get_index())
+			texte("Chaque appui emmène à la suivante   (F4 : le prochain éclat)", 19, Color("5a4a48"), _corps).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_corps.move_child(_corps.get_child(-1), g.get_index())
 			for q in [["Éclat suivant", "eclats"], ["Croquis suivant", "croquis"], ["Objet perdu suivant", "trouvailles"], ["Habitant suivant", "pantins"], ["Chose à peindre suivante", "peignables"], ["Perle suivante", "perles"], ["Ennemi suivant", "ennemis"]]:
 				_petit(g, q[0], func(): ferme(); suivant(q[1]))
 			_petit(g, "Le début du lieu", func(): ferme(); monde.heros.placer(Vector3(monde.infos["arrivee"][0], monde.infos["arrivee"][1] + 0.3, monde.infos["arrivee"][2]), 0.0))
-	bouton("Retour", retour, "", 300, 21)
+	bas()
 	description()
 
 func _rafraichis() -> void:                           # le lieu se recharge sans bouger Ocre

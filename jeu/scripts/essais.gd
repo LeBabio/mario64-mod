@@ -895,25 +895,71 @@ func g_quetes() -> void:
 	verifie("les choix sont gardés", Jeu.partie["choix"].has("basile") and Jeu.partie["choix"].has("azur"), Jeu.partie["choix"])
 var _lettres := []
 
+# une page garde sa taille, d'un onglet à l'autre et d'un bouton à l'autre, et tous ses textes tiennent dans leur case
+func _cases_fixes(m: Menus) -> Array:
+	var faux := []
+	for i in (m._visibles if m._onglets > 0 else [0]):
+		if m._onglets > 0: m._onglet = i
+		m.refait(); for k in 4: await get_tree().process_frame
+		for b in m._boutons:
+			b.grab_focus(); await get_tree().process_frame
+			if (monde.ui.menu.size - m._format).length() > 1.0: faux.append([i, b.text + b.get_meta("nom", ""), monde.ui.menu.size, m._format]); break
+			if b.text != "" and b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x > b.size.x - 12.0: faux.append([i, "déborde", b.text])
+	return faux
+# les menus au tout début, au milieu et à la toute fin : les mêmes cases
+func g_menus2() -> void:
+	var m: Menus = monde.ui.menus
+	await lieu("jardin", "gris"); sans_ennemis(); await images(10)
+	Jeu.vite = false
+	verifie("au début, le carnet n'a que ses premières pages", m.pages_ouvertes() == [0, 1, 3], m.pages_ouvertes())
+	Jeu.partie["pages"] = [0, 1, 3]; Jeu.partie["croquis"] = [0]
+	var dit := []
+	var ecoute := func(s, _d): dit.append(s)
+	Jeu.message.connect(ecoute)
+	await images(140)
+	Jeu.message.disconnect(ecoute)
+	verifie("une page de plus s'annonce", dit.any(func(x): return "carnet" in x) and m.pages_ouvertes() == [0, 1, 2, 3], dit)
+	Jeu.vite = true
+	for q in ["gris", "bleu", "tout", "tout+e"]:
+		await lieu("bourg", q); sans_ennemis(); await images(6)
+		if q == "tout+e":
+			for n in Menus.LIEUX: Jeu.faire("ici_" + n[0])
+			for n in Habitants.QUETES: Jeu.faire("vu_" + n)
+			for f in Recits.TOUS: for e in f["l"]: if e[0] != "": Jeu.faire(e[0])
+			for g in Menus.GESTES: if ":" in g[4]: Jeu.faire(("don_" if g[4].begins_with("don:") else "") + g[4].get_slice(":", 1))
+			Jeu.faire("couteau_blanc"); Jeu.faire("vu_perle"); Jeu.faire("vu_affaires"); Jeu.partie["croquis"] = range(ObjetsB.CROQUIS.size())
+		for p in [["carnet", m._carnet], ["pause", m._pause], ["réglages", m._reglages], ["boutique", monde.ui._etaler], ["parties", m._parties]]:
+			m._pile = []; m._onglet = 0; m._va(p[1])
+			var faux := await _cases_fixes(m)
+			verifie("%s, %s : les cases ne bougent pas" % [q, p[0]], faux.is_empty(), faux)
+			m._page = Callable()
+		m.ouvre(m._pause); m._choisit(1)
+		var f2 := await _cases_fixes(m)
+		verifie("%s, difficulté : les cases ne bougent pas" % q, f2.is_empty() and m._boutons.size() == 4, f2)
+		m.ferme(); await images(20)
+	# le carnet ne dit pas les prix
+	await lieu("bourg", "tout"); Jeu.partie["bocal"] = 40; m.affaires(); for k in 4: await get_tree().process_frame
+	var i: int = m._boutons.find_custom(func(b): return b.get_meta("etal", "") == "pinceau:plate")
+	m._boutons[i].grab_focus(); await get_tree().process_frame
+	var ecrit: String = " ".join(m._boutons[i].find_children("*", "Label", true, false).map(func(l): return l.text))
+	verifie("un pinceau pas encore trouvé : ni son nom, ni son prix", ecrit.contains("? ? ?") and not ecrit.contains("6") and not m._fiche[2].text.contains("perle"), [ecrit, m._fiche[2].text])
+	m._boutons[i].pressed.emit(); await get_tree().process_frame
+	verifie("et le carnet ne vend rien", int(Jeu.partie["bocal"]) == 40 and not Jeu.partie["achats"].has("pinceau:plate"))
+	m.ferme(); await images(20)
+
 # les menus : chaque page s'ouvre, chaque bouton répond, « retour » ramène, l'atelier fait ce qu'il dit
 func g_menus() -> void:
 	await lieu("bourg", "tout"); sans_ennemis(); await images(10)
 	var m: Menus = monde.ui.menus
 	var appuie := func(debut: String) -> bool:
-		for b in m._boutons: if is_instance_valid(b) and b.text.begins_with(debut): b.pressed.emit(); return true
+		for b in m._boutons: if is_instance_valid(b) and (b.text + b.get_meta("nom", "")).begins_with(debut): b.pressed.emit(); return true
 		return false
 	monde.ui.ouvrir_menu()
 	verifie("la pause s'ouvre", m.ouvert() and get_tree().paused and m._boutons.size() == 8, m._boutons.size())
 	for p in ["Le carnet", "Réglages", "Commandes", "Atelier"]:
 		appuie.call(p)
-		var n: int = maxi(1, m._onglets)
-		var haut := 0.0
-		for i in n:
-			m._onglet = i; m.refait(); for k in 4: await get_tree().process_frame
-			haut = maxf(haut, monde.ui.menu.size.y)
-			if monde.ui.menu.size.x > 1270: print("   trop large : ", p, i, monde.ui.menu.size)
-			if monde.ui.menu.size.y > 716: print("   trop haut : ", p, i, monde.ui.menu.size)
-		verifie("page « %s » : %d onglet(s), elle tient à l'écran" % [p, n], haut <= 716.0 and m._boutons.size() > 0, haut)
+		var faux := await _cases_fixes(m)
+		verifie("page « %s » : %d onglet(s), toujours la même taille" % [p, m._visibles.size()], faux.is_empty() and m._boutons.size() > 0, faux)
 		m.retour()
 		verifie("« retour » ramène à la pause", m.ouvert() and m._boutons.size() == 8)
 	m.retour(); await get_tree().create_timer(0.2, true).timeout
@@ -1533,7 +1579,7 @@ func g_difficulte() -> void:
 	Jeu.partie["niveau"] = 0; verifie("plus de temps, ennemis plus lents", Jeu.large() > 1.2 and Jeu.allure() < 0.9)
 	Jeu.partie["niveau"] = 1; verifie("et la partie normale ne bouge pas", Jeu.large() == 1.0 and Jeu.allure() == 1.0)
 	monde.ui.menus.ouvre(monde.ui.menus._reglages); await images(4)
-	verifie("la difficulté est dans les réglages", monde.ui.menus._boutons[0].text.contains("À la peinture"), monde.ui.menus._boutons[0].text)
+	verifie("la difficulté est dans les réglages", monde.ui.menus._boutons[0].get_meta("valeur") == "À la peinture", monde.ui.menus._boutons[0].get_meta("valeur"))
 	monde.ui.menus._boutons[0].pressed.emit(); await images(4); verifie("et elle change", Jeu.niveau() == 2)
 	await monde.ui.fermer_menu()
 
@@ -2783,6 +2829,14 @@ func demo(partie: String) -> void:
 			await monde.histoire.ouverture()
 			for x in ["mission", "pot_rouge", "pot_jaune", "pot_bleu"]: Jeu.partie["etapes"][x] = 1
 			await demo("nuit")
+		"ouv1":                                       # le début, morceau par morceau
+			Jeu.partie = Jeu.VIDE.duplicate(true)
+			monde.charger("jardin")
+			await monde.histoire.ouverture()
+		"ouv2": etat("veille"); monde.charger("jardin"); await images(4); await monde.histoire.nuit()
+		"ouv3":
+			etat("veille"); Jeu.partie["etapes"]["nuit"] = 1; Jeu.couleurs(); monde.histoire._debut(); monde.ui.feuille.visible = true
+			await Ouverture.matin(monde.histoire)
 		"peinture":                                   # le nouveau bourg, et tout ce qu'on fait avec un pinceau
 			etat("veille"); monde.charger("jardin"); _place(Vector3(0, 0.3, 14), PI, 0.35, -0.2); await images(24)
 			await cours(Vector3(2.5, 0, -14), 200, 0.8); va(Vector3.ZERO); await images(16)
@@ -3431,7 +3485,7 @@ func _menu_vue(l: String, q: String, f: Callable) -> void:
 func _boutique(q: String, page: int, carte: int) -> void:      # l'étal, sur un rayon, une carte choisie (page 6 : les affaires, dans le carnet)
 	await lieu("bourg", q); Jeu.partie["bocal"] = 9; Jeu.partie["achats"] = {"beret:2f5fb8": 1, "pinceau:plate": 1, "palette": 1}; Jeu.partie["porte"] = {"beret": "2f5fb8", "pinceau": "plate"}
 	h.couleur = "jaune"; h.modele.habille(); await images(4)
-	if page == 6: monde.ui.menus.ouvre(monde.ui.menus._carnet)
+	if page == 7: monde.ui.menus.ouvre(monde.ui.menus._carnet)
 	else: monde.ui.ouvrir_boutique()
 	_page_menu(page)
 	monde.ui.menus._boutons[carte].grab_focus()
@@ -3471,15 +3525,15 @@ func captures(args: Array) -> void:
 		"titre0": func(): await _menu_vue("jardin", "neuf", func(): monde.ui.titre()),
 		"titre1": func(): await _menu_vue("bourg", "bleu", func(): monde.ui.titre()),
 		"carnet0": func(): await _menu_vue("bourg", "tout", func(): Menus.donne_eclats(23); monde.ui.menus.ouvre(monde.ui.menus._carnet)),
-		"carnet1": func(): await _menu_vue("bourg", "tout", func(): Jeu.partie["croquis"] = [0, 2, 3, 6, 7, 9]; monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(1)),
-		"carnet2": func(): await _menu_vue("bourg", "bleu", func(): monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(2)),
+		"carnet1": func(): await _menu_vue("bourg", "tout", func(): Jeu.partie["croquis"] = [0, 2, 3, 6, 7, 9]; monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(2)),
+		"carnet2": func(): await _menu_vue("bourg", "bleu", func(): monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(3)),
 		"carte1": func(): await _menu_vue("grandpays", "tout", func():
 			for i in [0, 1, 3]: Jeu.faire("t_sienne_%d" % i)
-			monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(4)),
-		"carte2": func(): await _menu_vue("bourg", "tout+e", func(): monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(4)),
+			Jeu.faire("don_carte"); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(5)),
+		"carte2": func(): await _menu_vue("bourg", "tout+e", func(): Jeu.faire("don_carte"); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(5)),
 		"carnet_perles": func(): await _menu_vue("bourg", "bleu", func():
 			for n in ["jardin", "bourg", "vallee"]: Jeu.faire("ici_" + n)
-			Jeu.partie["perles"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [8, 9]}; Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(5)),
+			Jeu.partie["perles"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [8, 9]}; Jeu.partie["bocal"] = 7; Jeu.faire("vu_perle"); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(6)),
 		"compas": func(): await _vue_compas(26),
 		"compas1": func(): await _vue_compas(58),
 		"compas2": func(): await _vue_compas(76),
@@ -3541,6 +3595,9 @@ func captures(args: Array) -> void:
 		"fusain_e": func(): await _fusain_vue(38, 40); await images(26),
 		"fusain_f": func(): await _fusain_vue(43, 43); monde.histoire.fusain_suivi(get_tree().get_nodes_in_group("rival")[-1]); await images(170),
 		"rendu_carnet": func(): await _rendu_carnet(),
+		"dort_profil": func(): await lieu("jardin", "veille"); monde.heure("nuit"); Ouverture._couche(monde, h); _oeil(Ouverture.LIT + Vector3(0.6, 0.62, 2.9), Ouverture.LIT + Vector3(-0.4, 0.3, -5.0)); await images(70),
+		"sieste": func(): await lieu("maison_ocre", "tout"); h.placer(Vector3(-4.55, 0.66, -2.60), 0.0); h.modele.geste = "dort"; _oeil(Vector3(-2.15, 2.6, -0.25), Vector3(-4.55, 0.6, -2.85)); await images(60),
+		"dort_dessus": func(): await lieu("jardin", "veille"); Ouverture._couche(monde, h); _oeil(Ouverture.LIT + Vector3(1.6, 1.9, 1.7), Ouverture.LIT + Vector3(0, 0.1, 0)); await images(70),
 		"difficulte": func(): await lieu("jardin", "gris"); monde.ui.menus._choisit(1); await images(30),
 		"rendu_eclat": func(): await lieu("fete", "tout+4"); sans_ennemis(); await pose(Vector3(3, 1, 30)); monde.cam.derriere(); Jeu.partie["eclats"]["fete"] = range(5); monde.ui.eclat("Le tour de la grande roue", true, 5, 7); await images(110),
 		"blouse_arc": func(): await lieu("bourg", "tout+99"); sans_ennemis(); Jeu.partie["porte"]["blouse"] = "arc"; await pose(Vector3(2, 0.4, 20), 0.4); h.modele.habille(); monde.ui.visible = false; await images(30); _oeil(h.global_position + Vector3(1.2, 1.3, 3.0), h.global_position + Vector3(0, 0.7, 0)); await images(4),
@@ -3615,7 +3672,7 @@ func captures(args: Array) -> void:
 		"boutique1": func(): await _boutique("bleu", 1, 2),
 		"boutique2": func(): await _boutique("tout", 2, 4),
 		"boutique3": func(): await _boutique("tout", 1, 5),
-		"affaires": func(): await _boutique("tout", 6, 3),
+		"affaires": func(): await _boutique("tout", 7, 3),
 		"ciel": func(): await lieu("bourg", "tout"); _oeil(Vector3(0, 88, 46), Vector3(0, 0, 2)); await images(10),
 		"place": func(): await lieu("bourg", "tout"); _oeil(Vector3(5, 2.6, 15.5), Vector3(-5, 3.6, -6)); await images(10),
 		"place2": func(): await lieu("bourg", "tout"); _oeil(Vector3(-9, 2.2, -7), Vector3(10, 3.4, 6)); await images(10),

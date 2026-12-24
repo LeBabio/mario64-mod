@@ -3,7 +3,7 @@ extends Control
 # La carte d'un lieu : une aquarelle vue du ciel (outils/peindre_cartes.py), Ocre, les éclats, les points de vue, les chemins vers les autres lieux.
 
 const ENCRE := Color("20182c")
-const COTE := 500.0
+const COTE := 478.0
 static var _bruit: NoiseTexture2D
 static var _lus := {}
 var monde

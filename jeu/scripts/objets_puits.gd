@@ -536,53 +536,25 @@ class Bonde extends StaticBody3D:
 
 # ---------------------------------------------------------------- un courant sous l'eau : il pousse de a vers b, plus fort qu'Ocre ne nage
 class CourantEau extends Node3D:
-	const N := 34
 	var monde
 	var o: Dictionary
 	var a := Vector3.ZERO
 	var b := Vector3.ZERO
 	var r := 5.0
 	var v := 9.5
-	var mm: MultiMesh
-	var age := 0.0
-	var _g: Array[Vector3] = []
 	func _ready() -> void:
 		add_to_group("courants_eau")
 		position = Vector3.ZERO
 		a = Vector3(o["a"][0], o["a"][1], o["a"][2]); b = Vector3(o["b"][0], o["b"][1], o["b"][2])
 		r = float(o["r"]); v = float(o["v"])
-		mm = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		var q := SphereMesh.new()
-		q.radius = 0.05; q.height = 3.0; q.radial_segments = 6; q.rings = 8
-		mm.mesh = q
-		mm.instance_count = N
-		var n := MultiMeshInstance3D.new()
-		n.multimesh = mm
-		var m := Formes.matiere(Color("c8f0ff"), 0.7, false)
-		m.set_shader_parameter("vivant", 1.0)
-		n.material_override = m
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(n)
-		for i in N: _g.append(Vector3(randf(), randf() * TAU, 0.25 + 0.70 * sqrt(randf())))
+		var x := Vent.courant(func(s: float) -> Vector3: return a.lerp(b, s / a.distance_to(b)), a.distance_to(b), r - 0.6, 26, 0.0, hash(o["a"]))
+		x.regle({"vitesse": v, "pas": 7.0, "trait": 4.5, "large": 0.045, "force": 0.8, "clair": Color("e8fbff"), "bord": Color("8fd0ea"), "pres": Vector2(1.0, 3.0)})
+		add_child(x)
 	func pousse_eau(p: Vector3) -> Vector3:
 		var d := b - a
 		var k := (p - a).dot(d) / d.length_squared()
 		if k < 0.0 or k > 1.0 or (a + d * k).distance_to(p) > r: return Vector3.ZERO
 		return d.normalized() * v * smoothstep(0.0, 0.08, k) * smoothstep(1.0, 0.86, k)
-	func _process(dt: float) -> void:
-		if a.distance_to(monde.heros.global_position) > 70.0: return
-		age += dt
-		var d := b - a
-		var l := d.length()
-		var n := d / l
-		var c := n.cross(Vector3.UP).normalized(); var e := c.cross(n)
-		var base := Basis.looking_at(n, Vector3.UP) * Basis(Vector3.RIGHT, PI / 2)
-		for i in N:
-			var g := _g[i]
-			var s := fposmod(g.x * l + age * v * (0.9 + 0.4 * g.z), l)
-			var w := smoothstep(0.0, 2.0, s) * smoothstep(0.0, 2.0, l - s)
-			mm.set_instance_transform(i, Transform3D(base * Basis.from_scale(Vector3(w, w, w) + Vector3.ONE * 0.001), a + n * s + (c * cos(g.y + age * 0.5) + e * sin(g.y + age * 0.5)) * g.z * (r - 1.0)))
 
 # ---------------------------------------------------------------- un nuage d'encre : il pique, puis se défait
 class Encre extends Node3D:

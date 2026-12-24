@@ -1,0 +1,328 @@
+class_name Ouverture
+# Le début du jeu : les pages du carnet, la veille, la Nuit Blanche, et Plume. Personne ne dit ce qui s'est passé : on ne le sait pas encore (docs/histoire.md).
+const CHEVALET := Vector3(-6.5, 2.2, -26.5)
+const LIT := Vector3(3.0, 0.45, 3.0)
+const CAP := 1.92                                        # couché de profil : la tête à gauche, les pieds à droite
+
+static func veille(his) -> void:
+	var monde = his.monde
+	his._debut()
+	Jeu.musique("jardin")
+	await monde.ui.pages([["toile", "Il était une fois une peintre. Ses toiles étaient si grandes qu'on pouvait marcher dedans."],
+		["bourg", "Dans la plus grande, elle avait peint un bourg, un lac, des collines, et des pantins de bois pour y vivre."],
+		["apprenti", "Et comme on ne peint pas bien toute seule, elle avait un apprenti. Un tout petit : toi, Ocre."]])
+	his.vol(his.vue(Vector3(34, 20, 34), Vector3(0, 2, 0)), his.vue(Vector3(9, 5, -8), Vector3(-4, 2, -24)), 7.0)
+	await monde.ui.rideau(0.0, 1.0)
+	Jeu.message.emit("Le Jardin de l'Atelier", 3.5)
+	await his.attend(6.4)
+	var g: Node3D = monde.trouve("garance")
+	if g:
+		var p := g.global_position
+		his.vol(his.vue(p + Vector3(3.4, 1.9, 4.6), p + Vector3(-0.7, 1.3, 0)), his.vue(p + Vector3(1.9, 1.6, 3.4), p + Vector3(-0.3, 1.3, 0)), 5.0)
+	await his.attend(1.2)
+	await his.dit([["garance", "Plus à gauche... Non. Un peu plus haut. Presque. Presque !"], ["garance", "Ocre ? Tu es réveillé ? Viens donc me voir !"]])
+	Jeu.faire("accueil")
+	his._fin()
+	monde.cam.derriere()
+
+# ------------------------------------------------------------------ la nuit
+class Lampe extends Node3D:                        # la petite lampe à huile, au pied du chevalet
+	var feu: ShaderMaterial
+	var l := OmniLight3D.new()
+	var force := 1.0
+	var age := 0.0
+	func _ready() -> void:
+		var laiton := Formes.matiere(Color("d9a53a"))
+		Formes.pose(self, Formes.cylindre(0.13, 0.17, 0.07, 16), laiton, Vector3(0, 0.035, 0))
+		Formes.pose(self, Formes.cylindre(0.10, 0.10, 0.24, 16), Formes.matiere(Color("ffe6a0"), 0.95, false), Vector3(0, 0.19, 0))
+		Formes.pose(self, Formes.cylindre(0.05, 0.13, 0.08, 16), laiton, Vector3(0, 0.35, 0))
+		feu = ShaderMaterial.new()
+		feu.shader = preload("res://shaders/halo.gdshader")
+		var q := QuadMesh.new(); q.size = Vector2(3.4, 3.4)
+		Formes.pose(self, q, feu, Vector3(0, 0.24, 0))
+		l.light_color = Color(1.0, 0.72, 0.36); l.omni_range = 9.0; l.position.y = 0.9
+		add_child(l)
+	func _process(dt: float) -> void:
+		age += dt
+		var f := force * (0.92 + 0.05 * sin(age * 9.0) + 0.03 * sin(age * 23.0))
+		feu.set_shader_parameter("force", 0.55 * f)
+		l.light_energy = 1.5 * f
+	func souffle() -> void:
+		Jeu.son("lampe_souffle")
+		var tw := create_tween()
+		tw.tween_property(self, "force", 1.5, 0.12); tw.tween_property(self, "force", 0.0, 0.35)
+
+static func flocons(monde, centre: Vector3, n: int, large: float) -> CPUParticles3D:      # il neige du blanc
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new(); q.size = Vector2(0.17, 0.17)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.disable_fog = true
+	var d := GradientTexture2D.new()
+	d.gradient = Gradient.new()
+	d.gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0]); d.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0)])
+	d.fill = GradientTexture2D.FILL_RADIAL; d.fill_from = Vector2(0.5, 0.5); d.fill_to = Vector2(1.0, 0.5)
+	m.albedo_texture = d
+	q.material = m
+	p.mesh = q
+	p.amount = n; p.lifetime = 7.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(large, 0.4, large)
+	p.direction = Vector3.DOWN; p.spread = 12.0; p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 1.1; p.initial_velocity_max = 1.9
+	p.tangential_accel_min = -0.25; p.tangential_accel_max = 0.25
+	p.scale_amount_min = 0.5; p.scale_amount_max = 1.6
+	p.position = centre + Vector3.UP * 9.0
+	p.emitting = false
+	monde.lieu.add_child(p)
+	return p
+
+static func nuit(his) -> void:
+	var monde = his.monde
+	var h = monde.heros
+	his._debut()
+	var g: Node3D = monde.trouve("garance")
+	h.placer(Vector3(-3.5, 0.35, -23.0), -1.0)
+	h.modele.tenue = 90.0
+	if g: g.tourne = 1.25
+	his.vol(his.vue(Vector3(-2.7, 1.5, -18.0), Vector3(-4.7, 1.62, -25.5)), his.vue(Vector3(-3.5, 1.4, -19.2), Vector3(-4.75, 1.62, -25.5)), 14.0)
+	await his.dit([["garance", "Rouge, jaune, bleu... Avec ces trois-là, on peut tout faire. Merci, Ocre."], ["garance", "Il ne manque presque rien, sur cette toile. Un tout petit rien. C'est toujours le plus long."],
+		["garance", "File te coucher. Demain, tu verras le plus beau tableau du monde. Je te le promets."]])
+	await monde.ui.rideau(1.0, 0.9)
+	Jeu.musique("nuit")
+	monde.heure("nuit")
+	if g: g.tourne = PI + 0.25
+	_couche(monde, h)
+	var lampe := Lampe.new()
+	monde.lieu.add_child(lampe)
+	lampe.global_position = Vector3(-4.35, 0.42, -24.9)
+	# tout le jardin dort, sauf une petite lampe
+	his.vol(his.vue(Vector3(12, 15, 4), Vector3(-3.5, 2.0, -23)), his.vue(Vector3(1.2, 4.4, -13.5), Vector3(-5.6, 1.7, -25.2)), 8.5)
+	await monde.ui.rideau(0.0, 1.8)
+	await his.attend(7.2)
+	# Ocre dort à la belle étoile ; là-bas, tout au fond, la lampe
+	his.vol(his.vue(LIT + Vector3(1.2, 0.85, 4.0), LIT + Vector3(-1.3, 1.35, -5.0)), his.vue(LIT + Vector3(0.6, 0.62, 2.9), LIT + Vector3(-1.1, 1.05, -5.0)), 9.0)
+	await his.attend(2.8)
+	lampe.souffle()                                       # quelqu'un l'a soufflée
+	var ch: Node3D = null
+	for x in monde.lieu.get_children(): if x is Objets.Chevalet: ch = x
+	if ch: ch.create_tween().tween_method(func(k): ch.mat.set_shader_parameter("jour", k), 0.85, 0.0, 0.45)
+	if g: g.visible = false
+	Jeu.couper_musique(1.2)
+	Jeu.ambiance("")
+	await his.attend(2.4)
+	# un flocon, tout seul
+	Jeu.son("neige")
+	var seul := flocons(monde, LIT, 1, 0.01)
+	seul.queue_free()
+	var un := MeshInstance3D.new()
+	un.mesh = (seul.mesh as QuadMesh).duplicate()
+	(un.mesh as QuadMesh).size = Vector2(0.10, 0.10)
+	var mm: StandardMaterial3D = (un.mesh as QuadMesh).material.duplicate()
+	mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	(un.mesh as QuadMesh).material = mm
+	monde.lieu.add_child(un)
+	var nez: Vector3 = _nez(h)
+	var tw: Tween = un.create_tween()
+	tw.tween_method(func(k: float): un.global_position = nez + Vector3(0.28 * sin(k * 9.0) * (1.0 - k), 2.3 * (1.0 - k) + 0.03, 0.20 * cos(k * 7.0) * (1.0 - k)), 0.0, 1.0, 0.05 if Jeu.vite else 3.4)
+	await tw.finished
+	await his.attend(0.35)
+	un.queue_free()
+	_reveille(h)
+	h.modele.peau.clin = 0.0
+	# et puis des milliers : la couleur s'en va, d'en haut jusqu'en bas
+	var neige := flocons(monde, LIT, 700, 26.0)
+	neige.emitting = true
+	Jeu.son("vent", 0.6, 0.45)
+	Jeu.partie["etapes"]["nuit"] = 1
+	Jeu.onde(Vector3(4.0, 74.0, -30.0), [0.0, 0.0, 0.0, 0.0, 0.0], 8.5)
+	monde.jour_doux(8.0)
+	_tourne(his, h, 8.4)
+	await his.attend(5.6)
+	Jeu.son("neige", 0.8)
+	h.modele.geste = ""
+	await his.attend(1.4)
+	h.modele.geste = "surpris"
+	await his.attend(1.0)
+	await monde.ui.blanc(1.0, 1.6)
+	Jeu.sauver()
+	await matin(his)
+
+static func _tourne(his, h, d: float) -> void:            # la caméra tourne autour de lui, tout bas ; derrière, le monde pâlit
+	if his._vol: his._vol.kill()
+	his._vol = his.create_tween()
+	his._vol.tween_method(func(k: float):
+		var a := lerpf(0.55, 2.9, k)
+		var r := lerpf(3.1, 4.6, k)
+		var c: Vector3 = h.global_position + Vector3(sin(a) * r, lerpf(0.75, 1.5, k), cos(a) * r)
+		his.monde.cam.fixe = his.vue(c, h.global_position + Vector3(0, lerpf(1.5, 1.35, k), 0)), 0.0, 1.0, 0.05 if Jeu.vite else d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+static func _couche(monde, h) -> void:                    # une paillasse, un oreiller : il dort dehors, pour voir les étoiles
+	var n := Node3D.new()
+	monde.lieu.add_child(n)
+	n.global_position = LIT - Vector3(0, 0.15, 0)
+	n.rotation.y = CAP
+	var p := Formes.matiere(Color("7fb0d8")); var c := Formes.matiere(Color("f6ecd6"))
+	var pin := Corps.new("pinceau", true)                   # son pinceau, posé à côté
+	n.add_child(pin)
+	pin.add_to_group("pinceau_pose")
+	pin.transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2) * Basis(Vector3(0, 0, 1), 0.2), Vector3(0.62, 0.0, 0.1))
+	Formes.pose(n, Formes.gelule(0.5, 2.0), p, Vector3(0, 0.03, -0.10), Vector3(1.0, 1.0, 0.20), Vector3(PI / 2, 0, 0))
+	Formes.pose(n, Formes.boule(0.36), c, Vector3(0, 0.13, -0.72), Vector3(1.15, 0.42, 0.75))
+	Objets.Toile.planche(n, Vector3(1.0, 0.24, 2.0), Vector3(0, 0.0, -0.10))
+	h.placer(LIT + Vector3.UP * 0.06, CAP)
+	h.modele.geste = "dort"
+
+static func _reveille(h) -> void:                         # il se lève d'un bond, son pinceau à la main
+	for x in h.get_tree().get_nodes_in_group("pinceau_pose"): x.queue_free()
+	h.modele.geste = "surpris"
+
+static func _nez(h) -> Vector3:                           # le bout du nez d'Ocre, où qu'il soit
+	var sk: Skeleton3D = h.modele.peau.sk
+	return sk.global_transform * sk.get_bone_global_pose(h.modele.peau.os["tete"].i) * Vector3(0, 0.16, 0.34)
+
+# ------------------------------------------------------------------ le matin, et un bout de papier dans le vent
+static func matin(his) -> void:
+	var monde = his.monde
+	var h = monde.heros
+	monde.charger("jardin")
+	_couche(monde, h)
+	await monde.ui.pages([["apprenti", "Au matin, il n'y avait plus une seule couleur.", "Sauf toi."]])
+	Jeu.musique("gris")
+	var gens: Array = monde.get_tree().get_nodes_in_group("ennemis")      # (personne ne se promène derrière)
+	for x in gens: x.visible = false
+	var f := Feuillet.new()
+	monde.lieu.add_child(f)
+	f.global_position = Vector3(-5.2, 4.3, -26.6)
+	var a: Transform3D = his.vue(LIT + Vector3(1.9, 1.25, 4.3), LIT + Vector3(-2.2, 1.9, -9.0))
+	his.plan(a.origin, a.origin - a.basis.z)
+	await monde.ui.blanc(0.0, 2.2)
+	await his.attend(0.8)
+	# il se décroche du chevalet, là-bas, il fait le tour du jardin, et il finit sur le nez d'Ocre
+	Jeu.son("papier_vole")
+	var nez := _nez(h)
+	var c := Curve3D.new()
+	var pts := [Vector3(-5.2, 4.3, -26.6), Vector3(-7.4, 6.6, -21.0), Vector3(-3.4, 5.4, -14.0), Vector3(2.6, 1.7, -9.0), Vector3(5.4, 2.6, -4.6), Vector3(3.6, 4.2, -1.2), Vector3(1.3, 3.4, 0.6), Vector3(3.4, 2.5, 1.6), Vector3(2.0, 1.7, 2.6), nez + Vector3(0.45, 0.42, -0.1), nez]
+	for i in pts.size():
+		var t: Vector3 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]) * 0.18
+		c.add_point(pts[i], -t, t)
+	var L := c.get_baked_length()
+	var d := 7.6
+	his._vol = his.create_tween()
+	his._vol.tween_method(func(k: float):                       # un seul plan : la caméra le suit des yeux, puis descend vers Ocre
+		var q := smoothstep(0.40, 1.0, k)
+		var de := a.origin.lerp(LIT + Vector3(0.35, 0.95, 2.35), q)
+		var au := (a.origin - a.basis.z * 14.0).lerp(f.global_position, 0.55 * smoothstep(0.0, 0.25, k)).lerp(nez + Vector3(0, 0.12, 0), smoothstep(0.62, 0.95, k))
+		monde.cam.fixe = his.vue(de, au), 0.0, 1.0, 0.05 if Jeu.vite else d)
+	var tw: Tween = f.create_tween()
+	tw.tween_method(func(k: float): f.vole(c.sample_baked(k * L), k), 0.0, 1.0, 0.05 if Jeu.vite else d - 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	# il ronfle : la feuille monte, la feuille descend
+	f.pose_sur(h)
+	for i in 2:
+		Jeu.son("froisse", 1.3, 0.5)
+		await his.attend(1.15)
+	Jeu.son("atchoum", 1.25)
+	await his.attend(0.55)
+	f.lache()
+	_reveille(h)
+	h.modele.peau.clin = 0.0
+	monde.cam.secoue(0.15)
+	var la := LIT + Vector3(1.35, 1.35, -0.35)
+	var o: Vector3 = f.global_position
+	tw = f.create_tween()
+	tw.tween_method(func(k: float): f.vole(o.lerp(la, k) + Vector3.UP * sin(k * PI) * 0.7, 0.5), 0.0, 1.0, 0.05 if Jeu.vite else 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	his.vol(monde.cam.fixe, his.vue(LIT + Vector3(3.3, 1.55, 2.2), LIT + Vector3(0.62, 1.22, -0.1)), 1.6)
+	await tw.finished
+	await his.attend(0.5)
+	# un pli, deux plis... et un oiseau
+	await f.plie()
+	Jeu.faire("plume")
+	monde.plume.visible = true
+	monde.plume.saute_a(f.global_position)
+	monde.plume.but = la + Vector3(0, 0.25, 0)
+	monde.plume.corps.scale = Vector3.ONE * 0.35
+	monde.plume.rotation.y = f.rotation.y
+	Formes.particules(monde.lieu, la, Color("fbf6ea"), 16, 3.4, 0.07, 0.6)
+	Jeu.son("pli", 1.25)
+	f.queue_free()
+	await his.attend(0.9)
+	h.modele.geste = ""
+	await his.dit([["plume", "Hé ! On n'éternue pas sur les gens ! J'en ai plein les plis !"], ["plume", "Oh ! Tu bouges ! Et tu as des COULEURS ! Tourne-toi, pour voir ? Il n'y a que toi. J'ai fait tout le tour du jardin, il n'y a que toi !"],
+		["plume", "Moi, c'est Plume. Hier, j'étais un coin de tableau. J'ai entendu quelqu'un souffler la lampe. Et puis plus rien. Un silence... comme quand il neige."],
+		["plume", "Quand j'ai voulu crier, j'étais tout seul, tout déchiré. Alors je me suis plié en oiseau. C'est ce qui m'est venu."],
+		["plume", "Garance ? Je l'ai appelée toute la matinée. Il n'y a personne. Rien que la toile du bourg, sur le chevalet."],
+		["plume", "On y va ? On saute dedans, tête la première : c'est comme ça qu'on voyage, ici. Quelqu'un, là-bas, a peut-être vu quelque chose !"]])
+	his._fin()
+	for x in gens: if is_instance_valid(x): x.visible = true
+	monde.cam.derriere()
+	Jeu.message.emit("%s sans personne devant toi : demander à Plume" % Jeu.touche("parler"), 4.0)
+
+# un coin de papier déchiré : il vole, il se pose, et il se plie, avec de vrais plis
+class Feuillet extends Node3D:
+	const A := Vector3(0, 0, 0.62)                          # le coin de la feuille : ce sera le bec
+	const BORD := [Vector3(0, 0, -0.50), Vector3(0.10, 0, -0.38), Vector3(0.19, 0, -0.45), Vector3(0.33, 0, -0.28), Vector3(0.45, 0, -0.33), Vector3(0.70, 0, -0.08)]      # la déchirure, du milieu au bout
+	var im := ImmediateMesh.new()
+	var un := 0.25                                          # premier pli : en deux
+	var deux := 0.0                                         # deuxième pli : les ailes
+	var libre := true
+	var age := 0.0
+	var _h = null
+	func _init() -> void:
+		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		var m := MeshInstance3D.new()
+		m.mesh = im
+		m.material_override = Formes.matiere(Color("fffaf0"), 0.8)
+		m.material_override.set_shader_parameter("vivant", 1.0)
+		add_child(m)
+		scale = Vector3.ONE * 0.85
+	func _ready() -> void: _trace()
+	func _trace() -> void:
+		im.clear_surfaces()
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for s in [-1.0, 1.0]:
+			var p := []
+			var b1 := Basis(Vector3.BACK, s * un)
+			for q in BORD: p.append(b1 * Vector3(q.x * s, q.y, q.z))
+			var axe: Vector3 = (p[2] - A).normalized()             # la charnière de l'aile
+			var b2 := Basis(axe, -s * deux) if deux > 0.0 else Basis.IDENTITY
+			for i in range(3, 6): p[i] = A + b2 * (p[i] - A)
+			for i in 5:
+				for t in [[A, p[i], p[i + 1]], [A, p[i + 1], p[i]]]:
+					var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
+					for v in t: im.surface_set_normal(n); im.surface_add_vertex(v + n * 0.006)
+		im.surface_end()
+	func _process(dt: float) -> void:
+		age += dt
+		if _h != null:                                       # posée sur le visage : elle suit son souffle
+			var n: Vector3 = Ouverture._nez(_h)
+			var r := 0.5 + 0.5 * sin(age * 5.4)
+			global_position = n + Vector3.UP * (0.05 + 0.07 * r)
+			rotation = Vector3(0.10 * r, rotation.y, 0.12 * sin(age * 5.4 + 1.0))
+			un = 0.18 - 0.30 * r
+			_trace()
+	func vole(p: Vector3, k: float) -> void:                 # elle plane, elle bascule, elle repart
+		global_position = p
+		rotation = Vector3(0.9 * sin(age * 2.7), age * 1.5, 1.0 * sin(age * 2.1 + 1.0)) * (1.0 - smoothstep(0.90, 1.0, k) if k > 0.6 else 1.0)
+		un = 0.25 + 0.35 * sin(age * 7.0)
+		_trace()
+	func pose_sur(h) -> void: _h = h; age = -PI / 10.8
+	func lache() -> void: _h = null
+	func plie() -> void:
+		var v := 0.05 if Jeu.vite else 1.0
+		var tw := create_tween()
+		tw.tween_property(self, "rotation", Vector3(-0.15, 0.9, 0), 0.4 * v)
+		tw.parallel().tween_method(_un, un, 0.0, 0.3 * v)
+		for i in 3: tw.tween_property(self, "rotation:z", [0.22, -0.22, 0.0][i], 0.10 * v)      # elle se secoue
+		tw.tween_callback(func(): Jeu.son("pli", 0.9))
+		create_tween().tween_property(self, "scale", Vector3.ONE * 0.62, 1.2 * v)
+		tw.tween_method(_un, 0.0, 1.45, 0.34 * v).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.16 * v)
+		tw.tween_callback(func(): Jeu.son("pli", 1.1))
+		tw.tween_method(_deux, 0.0, 1.62, 0.34 * v).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.12 * v)
+		for i in 4: tw.tween_method(_deux, [1.62, 1.0, 1.9, 1.0][i], [1.0, 1.9, 1.0, 1.7][i], 0.09 * v)      # un coup d'aile, pour voir
+		await tw.finished
+	func _un(x: float) -> void: un = x; _trace()
+	func _deux(x: float) -> void: deux = x; _trace()

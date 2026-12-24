@@ -112,6 +112,8 @@ func fait(args: Array) -> void:
 			"matiere": await _matiere(x[1])
 			"donnees": _donnees()
 			"situ": await _situ(x[1])
+			"icone": await _icone()
+			"page": await _page(x[1])
 	print("catalogue fini")
 
 func _prepare(n: String) -> void:
@@ -246,3 +248,75 @@ func _figures(q: String) -> void:                      # « 0/3 » : un tiers de
 		await e.images(4)
 		await _seule([c], "%s/f_%s.png" % [dossier, noms[i]], 0.45, 0.16)
 		c.queue_free()
+
+func _icone() -> void:                                 # Ocre tout seul, sur du vide : la tête de l'icône du jeu (outils/icone.py)
+	await _prepare("bourg")
+	var c := Cabine.new(monde, Vector2i(1024, 1024))
+	monde.ui.add_child(c)
+	c.size = Vector2(1024, 1024)
+	c._vue.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	c.ocre.cap = 0.42
+	c.montre({})
+	for x in c.ocre.get_children():
+		if x is MeshInstance3D: x.visible = false          # (sans son estrade)
+		if x is Camera3D:
+			x.fov = 21.0
+			x.position = Vector3(0.0, 1.42, 4.3)
+			x.basis = Basis.looking_at(Vector3(0.0, 1.20, 0) - x.position)
+	await e.images(50)
+	var im: Image = c._vue.get_texture().get_image()
+	im.convert(Image.FORMAT_RGBA8)
+	im.save_png("%s/icone_ocre.png" % dossier)
+	c.queue_free()
+
+# les images du début (outils/pages.py en fait des dessins) : « toile », « bourg », « apprenti », « blanche ». Le dossier contient grande.png, la peinture de la grande toile
+func _page(n: String) -> void:
+	await e.lieu("bourg" if n == "bourg" else "jardin", "tout" if n == "bourg" else "veille")
+	monde.ui.visible = false; monde.plume.visible = false
+	for x in monde.lieu.find_children("*", "Node3D", true, false):
+		if (x.get("code") is String and RegEx.create_from_string("^[A-Z]+-[GECSN]").search(x.code)) or x.is_in_group("gouttes") or x.is_in_group("perles") or x.is_in_group("eclats") or x.is_in_group("croquis") or x.is_in_group("seches"): x.visible = false
+	var g: Node3D = monde.trouve("garance")
+	var h: Heros = monde.heros
+	h.visible = false
+	match n:
+		"toile":                                        # une toile grande comme une maison, et elle, toute petite, devant
+			var c := Formes.noeud(monde.lieu, Vector3(-1.0, 11.0, -4.0))
+			c.rotation = Vector3(-0.05, 0.16, 0)
+			for x in monde.lieu.get_children():
+				if x.has_meta("decor") and x.global_position.length() > 9.0 and x.get_meta("decor") != "terrain" and not (x.get_meta("decor") as String).begins_with("terrain"): x.visible = false
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.albedo_texture = ImageTexture.create_from_image(Image.load_from_file("%s/../grande.png" % dossier))
+			var q := QuadMesh.new(); q.size = Vector2(28, 19)
+			Formes.pose(c, q, m, Vector3(0, 0, 0.08))
+			var bois := Formes.matiere(Color("a8703c"))
+			for s in [-1, 1]:
+				Formes.pose(c, Formes.boite(Vector3(0.7, 20.4, 0.7)), bois, Vector3(s * 14.3, 0, 0)); Formes.pose(c, Formes.boite(Vector3(29.2, 0.7, 0.7)), bois, Vector3(0, s * 9.8, 0))
+				Formes.pose(c, Formes.boite(Vector3(0.6, 26.0, 0.6)), bois, Vector3(s * 9, -1, -2.4), Vector3.ONE, Vector3(-0.14, 0, s * 0.10))
+			g.global_position = Vector3(-4.2, 0.35, 3.4); g.tourne = PI + 0.25
+			g.scale = Vector3.ONE * 1.5
+			for q2 in [[-6.4, 3.6, "e2553d"], [-6.9, 4.4, "2f86e0"], [-6.2, 4.9, "ffcf33"]]:      # ses pots
+				var p := Corps.new("etal_pot", true)
+				monde.lieu.add_child(p); p.global_position = Vector3(q2[0], 0.75, q2[1]); p.scale = Vector3.ONE * 1.1
+			e._oeil(Vector3(-9.0, 1.9, 20.0), Vector3(-0.8, 8.4, -4.0))
+		"bourg": e._oeil(Vector3(8.6, 5.6, 14.6), Vector3(-1.6, 4.0, -6.0))
+		"apprenti", "blanche":
+			h.visible = true
+			h.placer(Vector3(-3.5, 0.35, -23.0), -1.0); h.controle = false; h.modele.tenue = 90.0
+			g.global_position = Vector3(-5.3, 0.35, -23.2); g.tourne = 1.25
+			g.corps.parle = 9.0
+			if n == "blanche":                               # la nuit où... (la page du Rêve)
+				h.visible = false; g.corps.parle = 0.0; g.tourne = PI - 0.35; monde.heure("nuit")
+			e._oeil(Vector3(-3.1, 1.45, -18.4), Vector3(-4.75, 1.62, -25.5))
+	await e.images(50)
+	await e._photo("%s/page_%s.png" % [dossier, n])
+	if n == "apprenti":                                   # et lui tout seul : il gardera ses couleurs
+		monde.lieu.visible = false
+		monde.env.background_mode = Environment.BG_COLOR; monde.env.background_color = Color(0, 1, 0)
+		await e.images(3)
+		await e._photo("%s/page_ocre.png" % dossier)
+	if n == "blanche":
+		for x in monde.lieu.get_children(): if x is Node3D and x != g: x.visible = false
+		monde.env.background_mode = Environment.BG_COLOR; monde.env.background_color = Color(0, 1, 0)
+		await e.images(3)
+		await e._photo("%s/page_seule.png" % dossier)

@@ -1152,7 +1152,8 @@ class Passage extends Node3D:                 # une zone qui mène ailleurs dès
 
 class Chevalet extends Node3D:                # le dernier tableau, dans la nuit d'avant : encore presque vide
 	func _init(_o) -> void: pass
-	func _ready() -> void: Toile.chevalet(self, "vide", 3.6, 2.7)
+	var mat: ShaderMaterial
+	func _ready() -> void: mat = Toile.chevalet(self, "vide", 3.6, 2.7)
 
 class Cadre extends Node3D:                   # un tableau voilé de la Galerie
 	var monde

@@ -49,6 +49,7 @@ var visage: ShaderMaterial
 var poils: ShaderMaterial          # la touffe d'un pinceau : elle prend la couleur choisie
 var vivant := false
 var clin := 2.0
+var dort := false                  # les yeux fermés pour de bon
 var parle := 0.0
 var haut := 1.5
 var _age := 0.0
@@ -200,7 +201,7 @@ func vit(dt: float) -> void:
 	clin -= dt
 	if clin < -0.14: clin = randf_range(1.6, 4.5)
 	if visage == null: return
-	visage.set_shader_parameter("ouvert", 1.0 if clin > 0.0 else absf(clin + 0.07) / 0.07)
+	visage.set_shader_parameter("ouvert", 0.0 if dort else 1.0 if clin > 0.0 else absf(clin + 0.07) / 0.07)
 	if parle > 0.0:
 		parle -= dt
 		visage.set_shader_parameter("bouche", clampf(0.35 + 0.65 * sin(_age * 23.0) * sin(_age * 13.7), 0.0, 1.0) if parle > 0.0 else 0.0)
