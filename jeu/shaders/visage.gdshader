@@ -23,6 +23,7 @@ uniform float bouche = 0.0;
 uniform float humeur = 0.0;                    // -1 inquiet, 1 fâché
 uniform float joues = 1.0;
 uniform float pres = 0.0;
+uniform vec3 teinte : source_color = vec3(1.0);         // la peau d'un buvard : ce qu'il a bu
 uniform float efface = 0.0;                    // 1 : pas encore de visage (Sépia)
 varying vec3 pm;
 varying float crayon;
@@ -34,7 +35,8 @@ float arc(vec2 p, float l, float haut, float courbe, float ep) { return max(abs(
 void fragment() {
 	if (pres > 0.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) < pres) discard;      // (tout près de la caméra : on voit à travers)
 	vec2 q = vec2((UV.x - 0.5) * taille.x, (0.5 - UV.y) * taille.y);
-	vec3 c = COLOR.rgb;
+	vec3 peau = COLOR.rgb * teinte;
+	vec3 c = peau;
 	float s = q.x < 0.0 ? -1.0 : 1.0;
 	vec2 m = vec2(abs(q.x), q.y);
 	// les joues : deux pastilles roses, douces au bord
@@ -98,8 +100,8 @@ void fragment() {
 		c = mix(c, int_, net(in_));
 	} else c = mix(c, cil, net(max(abs(k.y - haut) - 0.0044, abs(k.x) - l)));
 	if (croc > 0.5) c = mix(c, vec3(1.0, 0.98, 0.94), net(max(abs(k.x - l * 0.52) - 0.010 * (1.0 - clamp((haut - k.y) / 0.026, 0.0, 1.0)), max(k.y - haut, haut - 0.024 - k.y))));
-	c = mix(c, COLOR.rgb, efface);
-	vec2 sa = vivant > 0.5 ? vec2(1.0, 0.0) : vivant < -0.5 ? vec2(0.0) : couleur_ici(COLOR.rgb, pm);
+	c = mix(c, peau, efface);
+	vec2 sa = vivant > 0.5 ? vec2(1.0, 0.0) : vivant < -0.5 ? vec2(0.0) : couleur_ici(peau, pm);
 	crayon = 1.0 - sa.x;
 	ALBEDO = mix(au_crayon(c, 0.0), c, sa.x);
 	ROUGHNESS = 1.0;

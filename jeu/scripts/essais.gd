@@ -101,8 +101,9 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 		Jeu.partie["pigments"] = Jeu.ROUE.duplicate()
 		for x in ["vu_perle", "galerie", "chapitre1", "chapitre3", "ombre_vue", "reve", "chapitre4", "don_couteau", "lutrin", "livre", "couteau_blanc"] + (["gratter"] if np > 6 else []) + range(1, mini(np, 6) + 1).map(func(i): return "page_livre_%d" % i): Jeu.partie["etapes"][x] = 1
 	if q == "tout": Jeu.partie["pigments"] = Jeu.ROUE.duplicate(); Jeu.partie["etapes"]["vu_perle"] = 1; Jeu.partie["etapes"]["don_triple"] = 1
-	if q.begins_with("sepia"):                           # « sepia » : on y est déjà passé ; « sepia/tilleul,horloge » : avec ces étapes
+	if q.begins_with("sepia"):                           # « sepia » : on y est déjà passé ; « sepia/tilleul,horloge » : avec ces étapes ; « soif » : le Grand Buvard n'a pas encore bu
 		etat("livre7")
+		if "soif" not in q: Jeu.partie["etapes"]["tampon"] = 1; Jeu.partie["etapes"]["tampon_vu"] = 1
 		for x in ["sepia", "don_couches"] + Array(q.get_slice("/", 1).split(",")) if "/" in q else ["sepia", "don_couches"]: Jeu.partie["etapes"][x] = 1
 	if q.begins_with("fin"):                             # « fin » : la lanterne est allumée ; « fin/verre_rouge,phare_rouge » : avec ces étapes
 		etat("sepia/tilleul,horloge,chapitre5")
@@ -146,7 +147,7 @@ func au_sol(maxi := 240) -> void:
 		await images(1)
 		if h.etat in [Heros.E.SOL, Heros.E.BAS, Heros.E.CORNICHE]: return
 func sans_ennemis() -> void:
-	for g in ["taches", "punaises"]:
+	for g in ["taches", "punaises", "buvards"]:
 		for t in get_tree().get_nodes_in_group(g): t.queue_free()
 
 # court vers p (en 2D) ; saute quand il est à moins de "saut" mètres du bord donné
@@ -6574,3 +6575,108 @@ func g_sous() -> void:                                    # quand l'œil passe s
 	await lieu("vallee", "tout"); await pose_nage(Vector3(-14, -4.6, 12)); await images(30)
 	await lieu_garde("bourg"); await images(20)
 	verifie("changer de lieu depuis le fond : on repart de l'air libre", monde.sous.k == 0.0 and monde.env.fog_depth_end > 300.0, [monde.sous.k, monde.env.fog_depth_end])
+
+# --- le Grand Buvard : un joueur automatique peint ce que montre la bulle, se met derrière, et esquive
+func _sert(t: Node3D, k: String, n := 60) -> void:            # il tourne autour en peignant
+	h.couleur = k
+	Input.action_press("peindre")
+	for i in n:
+		if t.mode in ["plein", "brun", "vise", "roule"]: break
+		var d: Vector3 = h.global_position - t.depart; d.y = 0
+		var u: Vector3 = Vector3(d.z, 0, -d.x).normalized() + d.normalized() * clampf((5.0 - d.length()) * 0.6, -1.0, 1.0)
+		va(u.normalized())
+		await images(1)
+	Input.action_release("peindre")
+func _joue_tampon(t: Node3D, mise: Array, couteau := false) -> Array:      # rend [images, coups pris]
+	var pris := 0; var vie := h.vie; var i := 0; var k := 0
+	while i < 5400 and t.coups < mise.size() and t.mode != "ami":
+		if h.vie < vie: pris += vie - h.vie
+		h.vie = maxi(h.vie, 5); vie = h.vie
+		match t.mode:
+			"cherche", "souffle":
+				var veut: Array = t.veut.filter(func(p): return int(t.bu.get(p, 0)) < t.BESOIN)
+				if not veut.is_empty(): await _sert(t, veut[k % veut.size()], 24); k += 1; i += 24
+			"vise", "roule":                                  # il s'écarte du chemin, au dernier moment
+				var u: Vector3 = t.dir.cross(Vector3.UP).normalized()
+				if u.dot(h.global_position - t.global_position) < 0.0: u = -u
+				va(u if absf((h.global_position - t.global_position).cross(t.dir).y) < 2.4 and (t.mode == "roule" or t.t > 0.4) else Vector3.ZERO)
+			"plein":
+				vers(t.global_position)
+				if h.global_position.distance_to(t.global_position) < 3.0 and i % 12 == 0: Input.action_press("coup")
+				else: Input.action_release("coup")
+			"brun":
+				if h.global_position.distance_to(t.global_position) > 3.0: vers(t.global_position)
+				else:
+					va(Vector3.ZERO); if not couteau: return [i, pris]
+					await tape("gratter", 2)
+			_: va(Vector3.ZERO)
+		await images(1); i += 1
+	va(Vector3.ZERO); Input.action_release("coup"); Input.action_release("peindre")
+	return [i, pris]
+func g_tampon() -> void:
+	await lieu("sepia", "sepia/soif,vu_bosse,couche_1,couche_2,couche_3"); await images(20); await scene_finie(); sans_ennemis()
+	var t: Node3D = get_tree().get_first_node_in_group("tampon")
+	verifie("il dort sur la place haute", t.mode == "dort" and t.global_position.y > 21.0, t.global_position)
+	for x in ["porte_nord", "grandpays", "collines", "mine", "roi", "chapitre2", "blanc_bourg", "bourg_sauve", "fete"]: Jeu.partie["etapes"][x] = 1
+	await couche(2); await pose(Vector3(4.4, 22.6, -76.6), PI)
+	for x in get_tree().get_nodes_in_group("frappable"): if x is ObjetsS.Manivelle: x.frappe("coup", h)
+	verifie("les manivelles sont bloquées", not Jeu.partie["etapes"].has("heure_2"))
+	await images(40); vers(t.global_position); await images(30); va(Vector3.ZERO); await scene_finie(); await images(20)
+	verifie("il se réveille, et tout redevient blanc", Jeu.fait("tampon_vu") and t.en_cours() and monde.couches.ici == 3, t.mode)
+	verifie("l'objectif", "Grand Buvard" in monde.histoire.objectif(), monde.histoire.objectif())
+	# une mauvaise couleur : il recrache
+	for i in 700:
+		h.vie = 9; h.invincible = 9.0
+		monde.trace.poser(t.global_position, "vert" if t.veut == ["rouge"] else "rouge" if t.veut != ["rouge"] else "bleu", 2.0)
+		await images(1)
+		if t.mode == "beurk": break
+	verifie("la mauvaise couleur : beurk", t.mode == "beurk" and t.coups == 0, [t.mode, t.veut])
+	await images(150); h.invincible = 0.0; h.remplir(); h.remplir_pots()
+	for n in 3:
+		h.remplir()
+		var r: Array = await _joue_tampon(t, range(n + 1), n < 2)
+		print("  manche %d : %.1f s, %d de vie, pots %s" % [n + 1, r[0] / 60.0, r[1], Jeu.partie["pots"].values().map(func(q): return int(q))])
+		if n < 2:
+			verifie("manche %d gagnée" % (n + 1), t.coups == n + 1, [t.mode, t.bu, r])
+			await images(130)
+	verifie("les trois couleurs : il est tout brun", t.mode == "brun", [t.mode, t.veut, t.bu])
+	t.frappe("coup", h); verifie("tout brun, il ne sent pas le pinceau", t.mode == "brun")
+	await pose(t.global_position + Vector3(0, 0.3, 2.6), PI); await tape("gratter", 3); await images(4)
+	verifie("le couteau le sépare", Jeu.fait("tampon"), t.mode)
+	var pot := Jeu.pot_plein()
+	await images(60); await scene_finie(); await images(80)
+	verifie("un ami, sur son coin de place", t.mode == "ami" and h.controle and t.siege != null and t.global_position.distance_to(t.depart) > 4.0, t.global_position)
+	verifie("des pots plus grands", Jeu.pot_plein() > pot or int(Jeu.partie["cadeaux"].get("pot", 0)) >= 1, [pot, Jeu.pot_plein()])
+	verifie("on n'a pas changé de couche en route", monde.couches.ici == 3)
+	await pose(t.global_position + Vector3(0, 3.0, 0)); await images(60)
+	verifie("on s'assoit dessus", h.etat == Heros.E.SOL and h.global_position.y > t.global_position.y + 1.0, h.global_position - t.global_position)
+	await pose(t.global_position + Vector3(-1.7, 0.4, 1.7), 0.0); await images(10); await tape("parler", 3); await images(20); await scene_finie()
+	await images(40); verifie("on lui parle", h.controle)
+	await couche(2); await images(40)
+	for x in get_tree().get_nodes_in_group("frappable"): if x is ObjetsS.Manivelle: x.frappe("coup", h)
+	verifie("les manivelles tournent", Jeu.partie["etapes"].has("heure_2"), Jeu.partie["etapes"].keys().filter(func(q): return "heure" in q))
+	await lieu_ici("sepia"); await images(20)
+	t = get_tree().get_first_node_in_group("tampon")
+	verifie("quand on revient, il est toujours là", t.mode == "ami" and t.siege != null and t.global_position.y > 19.0, t.global_position)
+func g_buvard() -> void:
+	await lieu("sepia", "sepia"); await images(20); await scene_finie(); sans_ennemis(); await images(3)
+	var c := Vector3(0, 0.3, 84.0)
+	h.remplir(); h.remplir_pots(); Jeu.partie["pots"]["bleu"] = 30.0; Jeu.partie["pots"]["rouge"] = 20.0
+	var b: Node3D = ObjetsE.Buvard.new(monde); b.position = c + Vector3(0, 0, -3.0); monde.lieu.add_child(b)
+	await pose(c, PI); var vie := h.vie; var j := float(Jeu.partie["pots"]["jaune"])
+	for i in 400:
+		await images(1)
+		if b.mode == "plein": break
+	verifie("il boit dans le pot le plus plein, sans faire mal", b.mode == "plein" and h.vie == vie and float(Jeu.partie["pots"]["jaune"]) < j - 10.0, [b.mode, Jeu.partie["pots"], h.vie])
+	await images(40); var bas := float(Jeu.partie["pots"]["jaune"])
+	b.frappe("coup", h); await images(4)
+	verifie("on l'éclate : tout revient", not is_instance_valid(b) and float(Jeu.partie["pots"]["jaune"]) > bas + 10.0, Jeu.partie["pots"])
+	b = ObjetsE.Buvard.new(monde); b.position = c + Vector3(0, 0, -9.0); monde.lieu.add_child(b)
+	await pose(c + Vector3(0, 0, 8.0), PI); await images(5)
+	monde.trace.poser(c + Vector3(0, 0, -6.6), "bleu", 1.4); await images(2)
+	for i in 420:
+		await images(1)
+		if b.mode == "plein": break
+	verifie("il préfère la peinture par terre", b.mode == "plein" and b.couleur == "bleu", [b.mode, b.couleur, b.global_position])
+	await pose(b.global_position + Vector3(0, 2.2, 0)); await images(30)
+	verifie("on lui saute dessus", not is_instance_valid(b))

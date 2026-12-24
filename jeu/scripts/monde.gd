@@ -394,7 +394,7 @@ func _oubli(x: Node3D, lettre: String, k: int) -> void:
 	x.set_meta("code", "%s-%s%d" % [Reperes.prefixe(nom), lettre, k + 1])
 	lieu.add_child(x)
 
-const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise", "sepiole", "oursin"]
+const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise", "sepiole", "oursin", "buvard"]
 func _poser(o: Dictionary) -> Node3D:
 	if o["genre"] in ENNEMIS and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
 	if Jeu.triche["paix"] and o["genre"] in ENNEMIS: return null

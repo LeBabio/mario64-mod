@@ -113,6 +113,13 @@ const TOUS := [
 		["", "Elles vivent dans le puits. Quand elles ont peur, elles lâchent leur encre. Et elles ont peur de tout."],
 		["bonde_puits", "À sec, elles font la crêpe et attendent que ça passe. Outremer dit que c'est une sagesse."]]},
 	# ---- les grandes figures
+	{"k": "buvards", "nom": "Les buvards", "corps": "buvard", "vu": "vu_buvard", "l": [
+		["", "Des feuilles de buvard, échappées d'un bureau. Ils ne font pas mal : ils ont soif. Ils boivent dans les pots, et ils deviennent tout ronds."],
+		["tampon", "Ils ont perdu leur tampon, et ils le cherchent partout. Il était sur la place haute de Sépia. Deux d'entre eux l'ont déjà retrouvé."]]},
+	{"k": "tampon", "nom": "Le Grand Buvard", "corps": "tampon", "vu": "tampon_vu", "l": [
+		["", "Le tampon du bureau de Garance. Il a si soif qu'il boit tout ce qu'on peint, et qu'il ne sent plus les coups."],
+		["tampon", "La nuit du blanc, il a essayé de tout boire, pour sauver la ville. S'il en reste si peu, si on peut le gratter, c'est grâce à lui."],
+		["tampon&chapitre5", "Il porte sur le ventre une lettre que Garance n'a jamais envoyée. Les gens de Sépia montent la lire avec un miroir, et un bout de pain."]]},
 	{"k": "roi", "nom": "Le Roi des taches", "corps": "roi", "vu": "roi_vu", "l": [
 		["", "Il s'est assis sur la source du vert, et il ne veut plus bouger. Il a une couronne, et cinq pattes."],
 		["roi", "C'est le tout premier chien que Garance ait dessiné. Elle l'a barré de deux traits. Depuis, il se couronne tout seul."],

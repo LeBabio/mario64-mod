@@ -277,6 +277,9 @@ def dernier():
     # --- des gommes : ce sont ses doutes
     for (x, y, z) in ((3.0, 2.0, 26.0), (P2[0] + 3.5, 8.0, 3.0), (X + 2.0, Y, -24.5), (X - 2.5, Y, -48.0), (P5[0] + 1.5, 17.0, -58.6), (P6[0] - 4.0, P6[1], P6[2] + 7.5), (-36.0, 7.4, 29.0)):
         ob("gomme", x, z, y=y + 0.8)
+    # --- et deux buvards, qui attendent qu'on peigne enfin quelque chose
+    for (x, y, z) in ((P2[0] - 3.4, 8.0, 9.6), (P6[0] + 4.6, P6[1], P6[2] + 6.4)):
+        ob("buvard", x, z, y=y + 0.2)
     # --- des gouttes
     for (x, y, z, r, nb) in ((0, 0, 60, 5.0, 8), (P2[0], 8.0, 7.0, 4.6, 8), (P6[0], P6[1], P6[2], 5.6, 10), (-39.0, 7.4, 31.6, 3.4, 5)):
         W.rond(x, z, r, nb, y=y)
@@ -515,7 +518,7 @@ def dernier_crayon():
     ecrit(W, BO[0] - 3.6, 50, BO[2] + 1.8, -70, "« Chez nous, tout en haut. C'est de là qu'on voit le mieux. »", "« Il y a des maisons, une place, un clocher. Mais personne dedans. Je ne sais pas dessiner les gens. »", "« Si. J'en ai fait un, une fois. Le tout premier. »")
     # --- des taille-crayons, bien sûr
     ob("taillecrayon", BO[0], BO[2] + 1.5, y=50.1)
-    ob("tache", 3.0, 17.6, y=YC + 0.2)
+    ob("buvard", 3.0, 17.6, y=YC + 0.2)
     ob("tache", TX - 5.6, TZ + 1.0, y=TY + 0.2)
     # --- quand un éclat est pris, un courant d'air dessine un raccourci
     E = "eclat:dernier_crayon:%d"

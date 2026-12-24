@@ -469,6 +469,7 @@ class Roi extends CharacterBody3D:
 						mode = "dort"; t = 0.0; coups = 0
 						global_position = depart
 						Jeu.message.emit("Le Roi des taches se recouche en grognant...", 3.0)
+						Jeu.musique(monde.air())
 				elif t > maxf(0.55, 1.0 - 0.15 * coups):
 					mode = "bond"
 					t = 0.0

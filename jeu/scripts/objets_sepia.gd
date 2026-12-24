@@ -162,6 +162,11 @@ class Manivelle extends Node3D:
 	func frappe(_genre: String, _h) -> void:
 		if reste > 0.0 or monde.histoire.scene or not visible: return
 		if Jeu.fait("horloge"): Jeu.son("toc"); return
+		if not Jeu.fait("tampon") and get_tree().get_first_node_in_group("tampon"):
+			reste = 0.6
+			Jeu.son("coince")
+			Jeu.message.emit("Quelque chose de très lourd est assis sur la place : la manivelle ne tourne pas.", 3.0)
+			return
 		reste = 0.45
 		_but -= TAU / 6.0
 		var c := int(o["id"])

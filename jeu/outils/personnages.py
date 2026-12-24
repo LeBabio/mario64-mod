@@ -869,6 +869,71 @@ def taillecrayon():
     p.ecrire()
 
 
+def buvard():
+    """Une feuille de papier buvard : un coussin tout doux, un coin plié, deux petits pieds. Il prend la couleur de ce qu'il boit."""
+    p = Perso("buvard", {"corps": (None, (0, 0.08, 0), (0, 0.40, 0)), "haut": ("corps", (0, 0.42, 0), (0, 0.95, 0)), "coin": ("haut", (0.26, 0.84, 0), (0.40, 0.98, 0.10)),
+                         "brasG": ("corps", (0.36, 0.42, 0.02), (0.52, 0.30, 0.08)), "brasD": ("corps", (-0.36, 0.42, 0.02), (-0.52, 0.30, 0.08)),
+                         "piedG": ("corps", (0.17, 0.12, 0.02), (0.18, 0.03, 0.16)), "piedD": ("corps", (-0.17, 0.12, 0.02), (-0.18, 0.03, 0.16))}, haut=1.1)
+    z = ((-1.0, -.2, -1.0), (1.0, 1.5, 1.0))
+    H = ["corps", "haut"]
+    b = boite((0, 0.555, 0), (0.395, 0.435, 0.150), 0.140)
+    b = fondre(0.05, b, oeuf((0, 0.50, 0.03), (0.33, 0.33, 0.185)))
+    coupe = lambda q: (q[:, 0] + q[:, 1] - 1.165) * 0.707                                                      # le coin plié
+    f = onduler(garder(b, coupe), 0.006, 13, 4)
+    p.piece("papier", "ffffff", f, H, 0.017, 2400, 0.12, zone=z, matiere="teinte")
+    p.piece("coin", "d9d2de", garder(boite((0.285, 0.880, 0.158), (0.115, 0.115, 0.024), 0.020), lambda q: (q[:, 0] + q[:, 1] - 1.160) * 0.707), ["coin", "haut"], 0.012, 420, 0.05, zone=z, matiere="teinte")
+    # le bord dentelé d'une feuille arrachée du bloc
+    dents = [boule((x, 0.985 - 0.008 * abs(k - 2), 0.0), 0.040) for k, x in enumerate(np.linspace(-0.30, 0.06, 5))]
+    p.piece("dents", "ffffff", unir(*dents), ["haut"], 0.013, 600, 0.05, zone=z, matiere="teinte")
+    for (c, s) in (("G", 1), ("D", -1)):
+        p.piece("bras", "ffffff", fondre(0.03, boudin((s * 0.36, 0.42, 0.03), (s * 0.48, 0.33, 0.07), 0.050, 0.050), boule((s * 0.50, 0.315, 0.08), 0.070)), ["bras" + c], 0.014, 380, zone=z, matiere="teinte")
+        p.piece("pied", "b86a7e", garder(oeuf((s * 0.180, 0.066, 0.065), (0.125, 0.080, 0.165)), lambda q: 0.004 - q[:, 1]), ["pied" + c], 0.015, 400, zone=z)
+    frimousse(p, "visage", "ffffff", b, (0, 0.60), 0.62, 0.42, H, 24, 20, 0.009)
+    p.ecrire()
+
+
+def tampon():
+    """Le Grand Buvard : un tampon de bureau à bascule. Une demi-lune de bois, un buvard tendu dessous, un gros bouton de laiton."""
+    C = (0, 1.0, 0)
+    p = Perso("tampon", {"corps": (None, C, (0, 1.4, 0)), "bouton": ("corps", (0, 1.08, 0), (0, 1.6, 0)), "coinG": ("corps", (1.03, 0.98, 0), (1.26, 1.18, 0)), "coinD": ("corps", (-1.03, 0.98, 0), (-1.26, 1.18, 0)),
+                         "brasG": ("corps", (0.80, 0.74, 0.36), (0.98, 0.50, 0.52)), "brasD": ("corps", (-0.80, 0.74, 0.36), (-0.98, 0.50, 0.52))}, haut=1.7)
+    z = ((-1.6, -.2, -1.0), (1.6, 2.0, 1.0))
+    K = ["corps"]
+    ray = lambda q: np.hypot(q[:, 0], q[:, 1] - 1.0)
+    disque = lambda r, e, haut=1.0: lambda q: np.maximum(np.maximum(ray(q) - r, np.abs(q[:, 2]) - e), q[:, 1] - haut)
+    # deux joues de bois, et l'âme entre les deux
+    bois = lambda q: disque(0.985, 0.330)(q) - 0.035
+    veine = lambda q: bois(q) - 0.006 * np.sin(26 * q[:, 1] + 5 * np.sin(2.3 * q[:, 0]) + 3 * q[:, 2])
+    p.piece("bois", "c98a4c", veine, K, 0.028, 3000, 0.1, zone=z)
+    jonc = lambda q: np.hypot(ray(q) - 0.875, np.abs(q[:, 2]) - 0.372) - 0.026
+    p.piece("filet", "8a5233", garder(jonc, lambda q: q[:, 1] - 0.97), K, 0.018, 1700, 0.1, zone=z, trait=0)
+    # le buvard : une bande qui fait tout le tour du ventre, et rebique aux deux bouts
+    bande = lambda q: np.maximum(np.maximum(np.abs(ray(q) - 1.048) - 0.030, np.abs(q[:, 2]) - 0.430), q[:, 1] - 0.965) - 0.012
+    p.piece("papier", "ffffff", bande, K, 0.024, 3000, 0.1, zone=z, matiere="teinte")
+    for (c, s) in (("G", 1), ("D", -1)):
+        rebique = [(s * (1.045 + 0.02 * np.sin(a * 0.5) + 0.155 * (1 - np.cos(a))), 0.945 + 0.155 * np.sin(a)) for a in np.linspace(0, 2.5, 13)]
+        langue = lambda q, r_=rebique: np.maximum(chemin([(x, y, 0) for (x, y) in r_], [0.040] * len(r_))(q * np.array([1, 1, 0])), np.abs(q[:, 2]) - 0.415) - 0.008
+        p.piece("coin", "e9e3ee", langue, ["coin" + c, "corps"], 0.022, 1000, 0.05, zone=z, matiere="teinte")
+        p.piece("bras", "c98a4c", fondre(0.05, boudin((s * 0.78, 0.76, 0.36), (s * 0.93, 0.56, 0.49), 0.070, 0.074), boule((s * 0.96, 0.52, 0.52), 0.112)), ["bras" + c], 0.020, 520, zone=z)
+    # ce qu'il a bu et n'a jamais rendu : des lignes d'écriture à l'envers, sur le papier
+    lignes = []
+    for i, zz in enumerate((-0.27, -0.09, 0.09, 0.27)):
+        for (a0, a1) in (((-2.75, -2.05), (-1.9, -1.35), (-1.15, -0.45)) if i % 2 else ((-2.6, -1.8), (-1.6, -0.75), (-0.62, -0.36))):
+            a = np.linspace(a0, a1, int(18 * (a1 - a0) / 0.5))
+            lignes.append(chemin([(1.092 * np.cos(x), 1.0 + 1.092 * np.sin(x), zz + 0.036 * np.sin(x * 34 + i)) for x in a], [0.0105] * len(a)))
+    p.piece("ecriture", "5a6ab8", unir(*lignes), K, 0.013, 5200, 0.05, zone=z, trait=0)
+    # le plateau, ses deux vis, et le bouton
+    p.piece("plateau", "8a5233", boite((0, 1.045, 0), (1.035, 0.055, 0.420), 0.045), K, 0.024, 1100, 0.05, zone=z)
+    p.piece("socle", "ffcf4a", tour([(1.085, 0.250), (1.115, 0.235), (1.140, 0.130), (1.200, 0.095), (1.260, 0.105)]), ["bouton"], 0.016, 900, 0.05, zone=z, matiere="metal")
+    p.piece("bouton", "f2553d", fondre(0.03, oeuf((0, 1.400, 0), (0.235, 0.185, 0.235)), boudin((0, 1.23, 0), (0, 1.30, 0), 0.105, 0.130)), ["bouton"], 0.018, 1100, 0.05, zone=z)
+    p.piece("vis", "ffcf4a", symetrique(oeuf((0.72, 1.105, 0), (0.085, 0.040, 0.085))), K, 0.014, 420, 0.05, zone=z, matiere="metal")
+    # une grande moustache de copeaux, roulée aux deux bouts
+    p.piece("moustache", "7a4526", symetrique(fondre(0.02, chemin([(0.02, 0.500, 0.385), (0.10, 0.462, 0.415), (0.21, 0.440, 0.425), (0.32, 0.455, 0.420), (0.40, 0.505, 0.405), (0.415, 0.565, 0.398), (0.375, 0.590, 0.398), (0.345, 0.560, 0.400)],
+                                                                 [0.040, 0.062, 0.062, 0.048, 0.034, 0.026, 0.021, 0.017]))), K, 0.012, 1500, 0.05, zone=z)
+    frimousse(p, "visage", "c98a4c", bois, (0, 0.640), 1.16, 0.60, K, 30, 20, 0.014)
+    p.ecrire()
+
+
 def punaise():
     """Une punaise à dessin : un gros chapeau rond tout rouge, une pointe d'acier dessus, et de petits souliers."""
     p = Perso("punaise", {"corps": (None, (0, 0.10, 0), (0, 0.45, 0)), "haut": ("corps", (0, 0.45, 0), (0, 0.74, 0)), "pique": ("haut", (0, 0.76, 0), (0, 1.2, 0)),
@@ -1263,7 +1328,7 @@ def recits():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles, recits=recits)
+TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles, recits=recits)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

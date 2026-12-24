@@ -3,7 +3,7 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas"}
+	"pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
 const TOTAL := 110                  # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
@@ -91,6 +91,7 @@ func parler(qui: String) -> void:
 				if not Jeu.vite: monde.ui.ouvrir_boutique()
 		"miel": await _miel()
 		"roi": await _roi()
+		"tampon": await _tampon()
 		"pistache": await _pistache()
 		"carmin": await _carmin()
 		"vermeil": await _vermeil()
@@ -170,6 +171,7 @@ func objectif() -> String:
 		var k: int = range(1, 7).filter(func(i): return Jeu.fait("page_livre_%d" % i)).size()
 		return "Tourner les pages du livre de Garance (%d / 6)" % k if k < 6 else "Lire le nom de la ville, en haut de la tour blanche"
 	if not Jeu.fait("sepia"): return "Sauter dans la toile de Sépia, à la dernière page du livre"
+	if Jeu.fait("tampon_vu") and not Jeu.fait("tampon"): return "Donner à boire au Grand Buvard, sur la place haute de Sépia"
 	if not Jeu.fait("horloge"): return "Trouver pourquoi l'horloge de la tour s'est arrêtée" if Jeu.fait("vu_horloge") else "Traverser Sépia, de couche en couche, jusqu'à la tour qui penche"
 	if not Jeu.fait("chapitre5"): return "Monter dans la chambre de Garance, en haut de la tour"
 	return monde.finale.objectif()
@@ -661,6 +663,7 @@ func fusain_duel(f: Duel) -> void:
 	_fin()
 	f.pose_arene()
 	f.commence()
+	Jeu.musique("combat")
 	await monde.ui.rideau(0.0, 0.4)
 	if not Jeu.fait("duel_aide"):
 		Jeu.faire("duel_aide")
@@ -688,6 +691,7 @@ func fusain_manche(f: Duel, gagne: bool) -> void:       # la craie est usée : o
 	await monde.ui.rideau(1.0, 0.4)
 	if not is_instance_valid(f): scene = false; return
 	f.arrete()
+	Jeu.musique(monde.air())
 	h.placer(f.place + Vector3(-1.5, 0.2, 1.0), 0.0)
 	h.cap = atan2(f.place.x - h.global_position.x, f.place.z - h.global_position.z)
 	h.controle = true
@@ -871,6 +875,7 @@ func roi_defi(r: Node3D) -> void:
 	if Jeu.couleurs_a_soi().has("jaune"): h.couleur = "jaune"
 	h.remplir()
 	h.remplir_pots()
+	Jeu.musique("combat")
 	r.commence()
 
 func roi_battu(r: Node3D) -> void:
@@ -897,6 +902,74 @@ func roi_battu(r: Node3D) -> void:
 	_fin()
 	monde.cam.derriere()
 	Jeu.musique(monde.air())
+
+# --- le Grand Buvard (chapitre 5)
+func tampon_defi(t: Node3D) -> void:
+	_debut()
+	monde.couches.met(3)                               # (sur le blanc, tout ce qu'on peint se voit)
+	Jeu.couper_musique(0.4)
+	var p: Vector3 = t.global_position
+	var c: Vector3 = t.depart
+	h.placer(c + Vector3(0, 0.3, 6.4), PI)
+	plan(p + Vector3(3.2, 1.5, 8.6), p + Vector3(0, 1.7, 0))
+	await attend(0.5)
+	if not Jeu.fait("tampon_vu"):
+		await dit([["tampon", "...Soif."], ["tampon", "SOIF ! Qui est là ? Tu as de la couleur sur toi. Je la SENS."],
+			["plume", "Un tampon buvard ! Garance en avait un sur son bureau, pour sécher ses lettres. Mais pas si... si GRAND."],
+			["tampon", "J'ai bu tout le blanc que j'ai pu. TOUT. Et plus j'en bois, plus j'ai soif. Donne-moi de la couleur !"]])
+		plan(p + Vector3(-1.6, 2.6, 8.4), p + Vector3(0, 2.6, 0))
+		t.bulle.montre([Jeu.POTS[0]])
+		await dit([["plume", "Tape dessus, ça ne lui fait rien : il est bien trop sec. Regarde plutôt la bulle au-dessus de sa tête. C'est la couleur qu'il veut."],
+			["plume", "Peins-la par terre, et laisse-le rouler dessus. Et quand il sera plein... boum !"]])
+		Jeu.faire("tampon_vu")
+	else: await dit([["tampon", "SOIF !"]])
+	_fin()
+	monde.cam.derriere()
+	h.remplir()
+	h.remplir_pots()
+	Jeu.musique("combat")
+	t.commence()
+
+func tampon_battu(t: Node3D) -> void:
+	_debut()
+	Jeu.couper_musique(0.5)
+	await attend(1.6)
+	var p: Vector3 = t.global_position
+	t.cap = 0.0
+	h.placer(p + Vector3(0.4, 0.3, 4.4), PI)
+	plan(p + Vector3(3.4, 1.7, 6.4), p + Vector3(0, 1.3, 1.0))
+	t._ami()
+	await dit([["tampon", "...Hic. Oh. OH ! C'est fini. Je n'ai plus soif !"],
+		["tampon", "La nuit où elle a versé le blanc, j'étais sur son bureau. J'ai voulu l'arrêter. C'est mon métier, de boire ce qui déborde."],
+		["tampon", "J'ai bu, j'ai bu, j'ai bu. Mais il y en avait plus que moi. Et après, je ne savais plus m'arrêter."],
+		["plume", "Alors c'est pour ça ! C'est pour ça que le blanc est si mince, ici. C'est pour ça qu'on peut le gratter ! C'est toi qui as bu le reste !"],
+		["tampon", "Ah bon ? ...Ça a servi, alors."]])
+	plan(p + Vector3(0.9, 1.2, 3.9), p + Vector3(0, 0.75, 0))
+	await dit([["plume", "Attends... Il y a de l'écriture, sur ton ventre."],
+		["tampon", "C'est une lettre. Elle l'a séchée sur moi, ce soir-là. Mais elle est à l'envers. Je n'ai jamais pu la lire."],
+		["plume", "À l'envers ? Facile ! Je me plie là, et là... et moi aussi, je suis à l'envers. Alors :"],
+		["plume", "« Chère Sépia. Ce soir, j'éteins tes lampes. Ce n'est pas ta faute. C'est moi qui ne sais pas finir. »"],
+		["plume", "« Un jour, je reviendrai les rallumer. Gardez-moi un peu de pain. »"]])
+	Jeu.son("murmure", 1.0, 0.5)
+	await attend(0.8)
+	plan(p + Vector3(3.4, 1.7, 6.4), p + Vector3(0, 1.3, 1.0))
+	await dit([["tampon", "...Elle ne l'a jamais envoyée ?"], ["plume", "Non. Il n'y a que toi qui l'as."],
+		["tampon", "Alors je reste là. Comme ça, ceux qui savent lire à l'envers pourront la lire."],
+		["tampon", "Tiens, petit pinceau. Un coin de mon papier. Au fond de tes pots, il gardera tout ce qui déborde."]])
+	Habitants.donner({"pot": 1}, monde)
+	await monde.ui.rideau(1.0, 0.7)
+	t.s_installe()
+	h.placer(t.depart + Vector3(1.4, 0.3, 6.6), -2.6)
+	_fin()
+	monde.cam.derriere()
+	await monde.ui.rideau(0.0, 0.7)
+	monde.cam.derriere()
+	Jeu.musique(monde.air())
+
+func _tampon() -> void:
+	if Jeu.fait("garance_rentree") or Jeu.fait("chapitre6"): await dit([["tampon", "Elle est venue. Elle a relu sa lettre, avec un miroir. Elle a ri, et puis elle s'est mouchée dans mon coin gauche."], ["tampon", "Et elle a ajouté un mot. À l'endroit, cette fois : « Me voilà. »"]])
+	elif Jeu.fait("chapitre5"): await dit([["tampon", "Muscade est montée lire la lettre. Elle avait apporté un miroir, et un bout de pain."], ["tampon", "Elle a pleuré sur moi. Ce n'est pas grave : j'ai tout bu."]])
+	else: await dit([[["tampon", "Assieds-toi, si tu veux. Je me balance tout seul."], ["tampon", "Les manivelles de l'horloge ? Elles tournent, maintenant ! Pardon. J'étais assis sur le mécanisme."]][randi() % 2]])
 
 func _roi() -> void:
 	if not Jeu.pigment("vert"): await dit([["roi", "Ton vert ? Fais-le toi-même ! Du jaune sur le soleil, du bleu sur la goutte. Je te regarde."]])
@@ -1499,6 +1572,11 @@ func _conseil_sepia() -> String:
 	if p.z > -34.0 and p.y < 16.0: return "Il faut passer par les toits. La première maison, au nord du canal : dans l'esquisse, sa charpente est ouverte, on y grimpe comme à une échelle."
 	if p.z > -40.0: return "D'un toit à l'autre ! Il y en a un qui n'existe que dans la peinture. Et tout au bout, le blanc a coulé par-dessus le mur : c'est notre pont."
 	if p.z > -74.0: return "Chaque pierre du ravin n'existe que dans une couche. Saute d'abord, et gratte en l'air ! Pour la dernière, il faut gratter deux fois."
+	if Jeu.fait("tampon_vu") and not Jeu.fait("tampon"):
+		var n := int(Jeu.partie["etapes"].get("tampon_coups", 0))
+		return ["Regarde sa bulle : c'est ce qu'il veut boire. Peins-en par terre, mets-toi derrière, et laisse-le rouler dessus. Quand il hoquette, tape !",
+			"Deux gouttes dans la bulle ? Peins l'une et l'autre, ou le mélange des deux. Dans son ventre, ça revient au même. Attention, il charge deux fois de suite, maintenant.",
+			"Il veut les trois couleurs. Et les trois ensemble, ça fait du brun ! Quand il sera tout brun, colle-toi à lui, et sors le couteau (%s)." % Jeu.touche("gratter")][clampi(n, 0, 2)]
 	if not Jeu.fait("horloge"):
 		Jeu.faire("vu_horloge")
 		return "Regarde l'horloge dans les trois couches. Dans le blanc, ses aiguilles sont prises : elles ne bougeront plus. Les deux autres ont une manivelle. Mets-les à la même heure !"

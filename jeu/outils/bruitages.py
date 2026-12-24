@@ -39,6 +39,10 @@ SONS = {
     "outremer_a": ("huge gentle creature taking a deep surprised breath in, rising, cute, just before a sneeze", 1.4, 1, -17, 0.6),
     "atchoum": ("huge gentle creature sneezing, giant wet cartoon sneeze with a big splash of water", 2.0, 1, -12, 0.6),
     "souffle": ("fast torpedo swim dash under water, powerful bubbling whoosh", 0.8, 2, -17, 0.6),
+    "gorgee": ("cute cartoon creature gulping a big drink in one go, wet slurp and swallow", 0.9, 2, -18, 0.6),
+    "hoquet": ("small cute cartoon creature with a single funny hiccup, round and wet", 0.5, 3, -18, 0.6),
+    "beurk": ("big cartoon creature disgusted, bubbling gargle then about to spit, comical", 0.9, 1, -17, 0.6),
+    "grince": ("old wooden rocking chair tilting back slowly, one long comical wooden creak", 0.8, 2, -18, 0.6),
     "saut": ("light cartoon character jump, soft cloth whoosh with a tiny springy lift", 0.5, 3, -20, 0.5),
     "saut2": ("cartoon character second jump, brighter cloth whoosh with a springy lift", 0.5, 2, -19, 0.5),
     "saut3": ("cartoon character big triple jump, joyful airy whoosh rising with a spin", 0.8, 2, -18, 0.5),
@@ -143,6 +147,7 @@ AMBIANCES = {
 
 # les musiques : une minute chacune, le début et la fin fondus l'un dans l'autre
 MUSIQUES = {
+    "m_combat": "instrumental, playful boss fight in a cozy storybook adventure, bouncy tuba and bassoon stomping, fast pizzicato strings, clarinet and accordion trading a mischievous melody, tight hand drums, tambourine and woodblocks, energetic and funny, never scary, 138 bpm, steady loop, no vocals",
     "m_grandpays": "instrumental, wide open world exploration theme, warm acoustic guitar and mandolin, hopeful flute and clarinet melody, light strings, gentle hand drums and shaker, feeling of leaving the village for a big adventure on foot, sunny, cozy storybook adventure game, 100 bpm, steady loop",
     "m_puits": "instrumental, a deep round old well full of clear blue water and sleeping shells, slow plucked harp, celesta and marimba bubbles over soft cello and warm low clarinet, a childlike lullaby melody that goes down then climbs back up, tender, curious and a little sad then hopeful, cozy storybook adventure game exploration music, 80 bpm, steady loop, no vocals",
     "m_reflet": "instrumental, a still mirror lake between dawn and dusk, harp and glass marimba playing a simple melody answered upside down by a soft flute, warm strings pad, wonder, stillness and a little mischief, cozy storybook adventure game exploration music, 88 bpm, steady loop, no vocals",

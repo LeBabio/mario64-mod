@@ -13,6 +13,8 @@ const VISAGES := {
 	"gomme": {"taille": Vector2(0.70, 0.42), "oeil": Vector2(0.150, 0.010), "grand": Vector2(0.044, 0.064), "cil": Color("6b2440"), "sourcil": Color("b84560"), "genre": 1, "rose": Color("ff5f86"), "bouche_y": -0.082, "bouche_l": 0.040, "humeur": 0.4},
 	"taillecrayon": {"taille": Vector2(0.72, 0.30), "oeil": Vector2(0.150, 0.012), "grand": Vector2(0.070, 0.092), "iris": Color("2a4a8a"), "cil": Color("5a3410"), "sourcil": Color("a8641a"), "rose": Color("ff8a5c"), "bouche_y": -0.40, "bouche_l": 0.001, "joues": 0.9, "humeur": 0.3},
 	"punaise": {"taille": Vector2(0.70, 0.40), "oeil": Vector2(0.132, 0.030), "grand": Vector2(0.072, 0.092), "iris": Color("5a1f3a"), "cil": Color("6b1430"), "sourcil": Color("a82740"), "rose": Color("ffb0a0"), "joues": 0.9, "bouche_y": -0.098, "bouche_l": 0.040, "humeur": 0.4},
+	"buvard": {"taille": Vector2(0.62, 0.42), "oeil": Vector2(0.124, 0.030), "grand": Vector2(0.066, 0.084), "iris": Color("5a2f4a"), "cil": Color("6b3048"), "sourcil": Color("a8607a"), "genre": 2, "rose": Color("ff8fa8"), "joues": 0.9, "bouche_y": -0.092, "bouche_l": 0.034, "humeur": 0.0},
+	"tampon": {"taille": Vector2(1.16, 0.60), "oeil": Vector2(0.250, 0.055), "grand": Vector2(0.092, 0.112), "iris": Color("3a2418"), "cil": Color("5a3216"), "sourcil": Color("f6ddb0"), "genre": 2, "rose": Color("ff8a5c"), "joues": 0.9, "bouche_y": -0.225, "bouche_l": 0.060, "humeur": 0.0},
 	"outremer": {"taille": Vector2(1.04, 0.60), "oeil": Vector2(0.235, 0.075), "grand": Vector2(0.098, 0.125), "iris": Color("1c2a6e"), "cil": Color("1c2a5e"), "genre": 2, "rose": Color("ff9fb4"), "joues": 0.9, "bouche_y": -0.105, "bouche_l": 0.085, "humeur": 0.0, "sourcil": Color("2a3f96")},
 	"sepiole": {"taille": Vector2(0.52, 0.34), "oeil": Vector2(0.108, 0.034), "grand": Vector2(0.072, 0.086), "iris": Color("6a1f56"), "cil": Color("6b1f4a"), "genre": 2, "rose": Color("ff6f8f"), "joues": 0.9, "bouche_y": -0.075, "bouche_l": 0.022, "humeur": 0.25},
 	"oursin": {"taille": Vector2(0.36, 0.22), "oeil": Vector2(0.066, 0.010), "grand": Vector2(0.030, 0.040), "iris": Color("241642"), "cil": Color("2a1f5e"), "genre": 1, "rose": Color("c89cff"), "bouche_y": -0.040, "bouche_l": 0.018, "humeur": 0.8},
@@ -152,7 +154,7 @@ func _ready() -> void:
 					"feuilles": mat.set_shader_parameter("feuillage", 1.0)
 					"encre": mat.set_shader_parameter("encre", 1.0)
 					"cheveux": mat.set_shader_parameter("meches", 1.0)
-				if d["matieres"][i] == "teinte": mat.set_shader_parameter("teinte", teinte)
+				if d["matieres"][i] == "teinte": mat.set_shader_parameter("teinte", teinte); teintees.append(mat)
 				if d["matieres"][i] != "lampe": mat.next_pass = trait_
 				if d["matieres"][i] == "feuilles" and (nom.begins_with("arbre") or nom.begins_with("buisson")):      # le vent : le trait suit les feuilles
 					mat.set_shader_parameter("vent", 1.0)
@@ -182,6 +184,13 @@ func pres(v: float) -> void:                 # trop près de la caméra : on voi
 		if m.next_pass is ShaderMaterial:
 			if v > 0.0 and not m.next_pass.resource_local_to_scene: m.next_pass = m.next_pass.duplicate(); m.next_pass.resource_local_to_scene = true      # (le trait est partagé par tout le monde)
 			m.next_pass.set_shader_parameter("pres", v)
+func teint(c: Color) -> void:                 # la peau et les pièces « teinte » changent de couleur (un buvard, et ce qu'il a bu)
+	if c == teinte and _teint: return
+	teinte = c; _teint = true
+	if visage: visage.set_shader_parameter("teinte", Vector3(c.r, c.g, c.b))
+	for m in teintees: m.set_shader_parameter("teinte", c)
+var _teint := false
+var teintees: Array[ShaderMaterial] = []
 func mine(k: String, v) -> void:
 	if visage: visage.set_shader_parameter(k, v)
 

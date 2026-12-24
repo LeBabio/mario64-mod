@@ -135,7 +135,10 @@ func _process(dt: float) -> void:
 func _physics_process(_dt: float) -> void:
 	var h: Heros = monde.heros
 	if not h.controle or monde.occupe or monde.histoire.scene or h.etat in [Heros.E.FIGE, Heros.E.BLESSE, Heros.E.VENT, Heros.E.OMBRE]: return
-	if Input.is_action_just_pressed("gratter") or Input.is_action_just_pressed("parler") and not h.is_on_floor() and h.etat != Heros.E.NAGE: gratte()
+	if Input.is_action_just_pressed("gratter") or Input.is_action_just_pressed("parler") and not h.is_on_floor() and h.etat != Heros.E.NAGE:
+		var b: Node = get_tree().get_first_node_in_group("tampon")
+		if b and b.attend_le_couteau() and b.separe(): return
+		gratte()
 
 # ---------------------------------------------------------------- « il y a un mur, là-dessous »
 const ESSAIS := [Vector3.ZERO, Vector3(0, 0.3, 0), Vector3(0, 0.65, 0), Vector3(0, 1.0, 0)]

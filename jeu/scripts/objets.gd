@@ -49,6 +49,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsR.creer(o, monde)
 	if x == null: x = ObjetsH.creer(o, monde)
 	if x == null: x = ObjetsU.creer(o, monde)
+	if x == null: x = ObjetsE.creer(o, monde)
 	if x == null and o["genre"] not in Chantiers.GENRES: x = null
 	elif x == null: return Chantiers.creer(o, monde)
 	if x: return x
