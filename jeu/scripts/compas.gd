@@ -101,6 +101,7 @@ class Anneau extends Node3D:
 	var _vu := 0.0
 	var _choc := 0.0
 	var _porte: Node3D
+	var _toile: Node3D                   # (le cerf-volant)
 	func _ready() -> void:
 		add_to_group("anneaux")
 		if o.has("plan"): plan = Vector3(o["plan"][0], 0, o["plan"][1]).normalized()
@@ -149,6 +150,23 @@ class Anneau extends Node3D:
 				var c := Color(str(o.get("couleur", "ec4a3c")))
 				Formes.pose(_porte, Formes.tour([Vector2(0.0, 0.0), Vector2(0.10, 0.02), Vector2(0.07, 0.10), Vector2(0.30, 0.34), Vector2(0.62, 0.78), Vector2(0.80, 1.28), Vector2(0.72, 1.74), Vector2(0.42, 2.08), Vector2(0.0, 2.20)], 22), Formes.matiere(c, 0.12), Vector3(0, 1.45, 0))
 				Formes.pose(_porte, Formes.boule(0.11, 10), Formes.matiere(Color("fffaf0"), 0.4, false), Vector3(-0.34, 3.05, 0.60), Vector3(1.0, 1.6, 0.5))
+			"cerfvolant":                 # il tire sur son fil, face au vent du large
+				var c := Color(str(o.get("couleur", "e2503c")))
+				_barre(_porte, Vector3(0, 0.40, 0), Vector3(0, 3.2, 0), 0.016, Formes.matiere(Color("fff6e4")))
+				_toile = Formes.noeud(_porte, Vector3(0, 4.6, 0))
+				var clair := Formes.matiere(c.lerp(Color("fff6e0"), 0.62), 0.10, false); var vif := Formes.matiere(c, 0.10, false); var bois := Formes.matiere(Color("a9743f"))
+				for q in 4:
+					var st := SurfaceTool.new()
+					st.begin(Mesh.PRIMITIVE_TRIANGLES)
+					var s := 1.0 if q % 2 == 0 else -1.0
+					var p := [Vector3(0, 0, 0.16), Vector3(s * 0.95, 0, -0.08), Vector3(0, 0.95 if q < 2 else -1.45, 0)]
+					var n: Vector3 = (p[1] - p[0]).cross(p[2] - p[0]).normalized()
+					for f in [[0, 1, 2, n], [0, 2, 1, -n]]:
+						for i in 3: st.set_normal(f[3]); st.add_vertex(p[f[i]])
+					Formes.pose(_toile, st.commit(), vif if q in [0, 3] else clair)
+				_barre(_toile, Vector3(0, 0.95, 0.10), Vector3(0, -1.45, 0.10), 0.022, bois)
+				_barre(_toile, Vector3(-0.95, 0, 0.0), Vector3(0.95, 0, 0.0), 0.018, bois)
+				for i in 5: _barre(_toile, Vector3(0.10 * sin(i * 2.0), -1.45 - 0.42 * i, -0.24 * i), Vector3(0.10 * sin(i * 2.0 + 2.0), -1.45 - 0.42 * (i + 1), -0.24 * (i + 1)), 0.012, Formes.matiere(Color("fff6e4"))); Formes.pose(_toile, Formes.boule(0.12, 8), vif if i % 2 else clair, Vector3(0.10 * sin(i * 2.0 + 2.0), -1.45 - 0.42 * (i + 1), -0.24 * (i + 1)), Vector3(1.5, 0.55, 0.5))
 	static func _barre(p: Node3D, a: Vector3, b: Vector3, r: float, m: Material) -> void:
 		var d := b - a
 		var n := Formes.pose(p, Formes.gelule(r, d.length() + 2.0 * r), m, (a + b) / 2)
@@ -173,6 +191,7 @@ class Anneau extends Node3D:
 		mat.set_shader_parameter("lueur", 0.08 + 0.55 * _vu + 0.15 * _vu * sin(age * 9.0))
 		rond.scale = Vector3.ONE * (1.0 + 0.16 * _vu + 0.05 * _vu * sin(age * 9.0))
 		var bal := 0.05 * sin(age * 1.7)
+		if _toile: _toile.rotation = Vector3(-0.42 + 0.10 * sin(age * 1.1), 0.22 * sin(age * 0.6), 0.20 * cos(age * 0.75) + 0.06 * sin(age * 2.6)); _toile.position = Vector3(0.25 * sin(age * 0.6), 4.6, 0)
 		rond.rotation = Vector3(PI / 2 + bal + 0.5 * _choc * sin(_choc * 22.0), rond.rotation.y, 0)
 		if vise and not tenu and Jeu.geste("compas") and int(Jeu.partie["etapes"].get("n_compas", 0)) < 12: monde.ui.invite_geste(point() + Vector3.UP * 0.75, "coup", "le compas")
 

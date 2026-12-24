@@ -193,6 +193,12 @@ def fete(sol):
         ob("goutte", x + 0.9, z, y=y + 0.7)
     W.chemins["vol"] = [list(p) for p in vol]
     ob("eclat", vol[2][0] + 1.2, vol[2][2] + 1.0, y=vol[2][1] + 1.4, id=4, nom="De ballon en ballon")
+    # les anneaux de cuivre : pendus à des ballons de Vermeil, du stand de Carmin jusqu'au-dessus du manège
+    A = [(9.0, 4.9, 35.0), (15.5, 6.0, 31.5), (18.5, 7.3, 24.5), (16.0, 8.7, 17.5), (10.0, 10.0, 13.0), (3.2, 11.8, 9.4)]
+    for k, (x, y, z) in enumerate(A):
+        ob("anneau", x, z, y=y, support="ballon", couleur=("e2574c", "f2b63c", "4f86c8", "6fb552", "e98a7c", "8a5fb0")[k], suite=k)
+    ob("etoile_tombee", 0.0, 2.6, y=10.9, id="fete")
+    W.chemins["anneaux"] = [[5.5, 0.1, 37.0]] + [list(p) for p in A] + [[0.0, 10.4, 2.6]]
     # les trois lampions du feu d'artifice
     for k, (x, z) in enumerate(((-10.5, 22), (10.5, 22), (0, -19.5))):
         ob("brasero", x, z, id=k, haut=7.0, r=1.7)

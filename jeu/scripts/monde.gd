@@ -590,6 +590,7 @@ func _jour() -> Array:
 				1: return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]
 				3: return [Color(1.0, 0.98, 0.94), 0.36, Color(0.84, 0.87, 1.0), 0.56, Color(0.80, 0.84, 0.93), 0.0]
 			return [Color(1.0, 0.78, 0.50), 0.44, Color(0.96, 0.82, 0.84), 0.58, Color(0.97, 0.76, 0.52), 0.0]
+		"observatoire": return Observatoire.lum(Observatoire.ombre())
 		"puits": return [Color(0.92, 0.96, 1.0), 0.22, Color(0.74, 0.86, 1.0), 0.70, Color(0.22, 0.40, 0.56), 0.0]      # un peu de jour, tout en haut
 		"blanc": return [Color(1.0, 0.98, 0.94), 0.36, Color(0.84, 0.87, 1.0), 0.56, Color(0.86, 0.885, 0.95), 0.0]
 		"crayon": return [Color(1.0, 0.98, 0.94), 0.30, Color(0.95, 0.92, 0.94), 0.66, Color(0.92, 0.87, 0.76), 0.0]

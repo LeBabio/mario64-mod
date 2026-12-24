@@ -254,6 +254,13 @@ def mine():
         pose("pays", "cristal", x, z, x * 40, H(x, z) - 0.1, h=h, c="b48cf0", graine=int(x) % 4)
     ob("lumiere", 30, 48, 4.0, couleur="c9a0ff", portee=15.0, force=8.0)
     W.rond(29.0, 50.0, 4.2, 7)
+    # les anneaux de cuivre : on tourne au-dessus du gouffre jusqu'à une corniche, tout en haut de la paroi (scripts/compas.gd)
+    A = [(-7.0, 5.0, 10.5), (0.5, 6.2, 12.0), (7.5, 7.4, 9.5), (10.5, 8.6, 2.5), (7.5, 9.9, -4.5), (0.0, 11.2, -7.5), (-7.6, 12.6, -5.2), (-12.8, 13.4, 0.6)]
+    for k, (x, y, z) in enumerate(A):
+        ob("anneau", x, z, y=y, support="chaine", haut=round(23 * math.sqrt(1 - (x / 24) ** 2 - ((z - 4) / 21) ** 2) - y - 0.6, 2), suite=k)
+    pose("pays", "rocher_plat", -19.2, 4.6, 30, 11.0, r=3.1, h=2.4, graine=1)
+    ob("etoile_tombee", -19.0, 4.6, y=11.0 + 1.5, id="mine")
+    W.chemins["anneaux"] = [[-13.5, 0.2, 11.5]] + [list(p) for p in A] + [[-19.2, 11.0, 4.6]]
     # les nacelles du gouffre : une devant, une derrière
     ob("nacelle", -7.0, 11.6, y=0.5, vers=[14.0, 0.0, 0.0], duree=9.0, r=1.7, teinte="4f86c8")
     ob("nacelle", 7.0, -1.6, y=0.5, vers=[-14.0, 0.0, 0.0], duree=9.0, r=1.7, teinte="d8924a")

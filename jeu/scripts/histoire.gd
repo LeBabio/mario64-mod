@@ -6,7 +6,7 @@ const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "
 	"cobalt": "Cobalt, astronome de jour", "mouchette": "Mouchette, éteignoir", "remige": "Rémige", "pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
 const TOTAL := 110                  # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
-const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
+const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "cobalt": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
 const PLURIEL := {"jaune": "jaunes", "bleu": "bleues", "rouge": "rouges", "vert": "vertes", "orange": "orange", "violet": "violettes"}
 const TEINTES := {"jaune": Color("f4b81f"), "bleu": Color("2f7fd0"), "vert": Color("5fa53c"), "rouge": Color("e2492f"), "violet": Color("8a63d2"), "orange": Color("f08a2c")}
@@ -197,6 +197,7 @@ func conseil() -> void:
 	elif monde.nom == "nuit": s = Nuit.conseil(monde)
 	elif monde.nom == "bourg" and Jeu.fait("galerie") and GrandPortrait.attend() and suite("portrait", 2) == 0: s = "Le grand portrait, devant la Galerie... Tu ne trouves pas qu'il a bougé ? Allons voir de plus près !"
 	elif Puits.fil(monde) != "" and suite("fil_puits", 2) == 0: s = Puits.fil(monde)      # (une fois sur deux : l'histoire d'abord)
+	elif Nuit.fil(monde) != "" and suite("fil_nuit", 2) == 0: s = Nuit.fil(monde)
 	elif monde.nom == "jardin" and not Jeu.fait("bourg"): s = "Le chevalet ! La toile du bourg est encore bonne. Cours et saute dedans, tête la première !"
 	elif not Jeu.pigment("jaune"):
 		s = "La Lanterne est tout en haut du clocher, au nord-est de la place. On entre par la porte du bas."
@@ -485,7 +486,7 @@ func cadeau(k: String) -> void:                      # un cadeau : on le montre 
 	await attend(1.8)
 	h.liberer()
 	if d["dit"].size(): await dit(d["dit"])
-	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Nouveau geste" if k == "triple" else "Un cadeau d'Outremer" if k == "souffle" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
+	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Nouveau geste" if k == "triple" else "Un cadeau d'Outremer" if k == "souffle" else "De Carmin et Vermeil" if k == "compas" else "Un cadeau de Rémige" if k == "ailes" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 
 func _apres_jaune() -> void:
 	await monde.ui.rideau(1.0, 0.8)

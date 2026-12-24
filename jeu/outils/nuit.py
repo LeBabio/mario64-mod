@@ -291,7 +291,7 @@ def nuit():
     vent = lisse_pts([tuple(G0), tuple(A2 + U0 * 11 + V(0, 5.4, 0)), tuple(G1 + V(-1.0, 3.6, 1.2)), tuple(G1 + V(6.5, 6.4, -3.6)), tuple((G1 + C) / 2 + V(3.0, 5.6, 1.0)), tuple(C + V(-3.4, 3.4, 6.2)), tuple(C + V(-1.6, 2.2, 1.0))], 4)
     ob("courant", (0, 0, 0), cle="nuit_c0", v=12.5, r=2.3, pts=[[round(float(q), 2) for q in p] for p in vent])
     # de la lune à l'arrivée : une étoile filante
-    glisse = lisse_pts([tuple(LUNE + V(10.5, 5.0, 4.6)), tuple(LUNE + V(17, 0, 14)), tuple(LUNE + V(12, -16, 30)), tuple(LUNE + V(-4, -30, 38)), (-7.0, 8.0, -7.0), (-1.4, 2.4, -0.6)], 5)
+    glisse = lisse_pts([tuple(LUNE + V(4.6, FOND_L + 1.9, 3.4)), tuple(LUNE + V(12, -1.0, 12)), tuple(LUNE + V(12, -16, 30)), tuple(LUNE + V(-4, -30, 38)), (-7.0, 8.0, -7.0), (-1.4, 2.4, -0.6)], 5)
     ob("courant", (0, 0, 0), cle="nuit_lune", v=16.0, r=2.4, pts=[[round(float(q), 2) for q in p] for p in glisse])
     for (x, z) in ((-1.4, -2.0), (0.6, -4.0), (3.2, -5.4)):
         ob("goutte", A + V(x, 0.7, z))

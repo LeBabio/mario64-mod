@@ -268,6 +268,7 @@ static func croque(h) -> bool:                          # plus un seul point de 
 # ================================================================ Carmin et Vermeil : le bouquet
 static func _choix(his, qui: String, q: String, l: Array) -> int: return await his.monde.ui.choix(qui, q, l)
 static func vermeil(his) -> bool:                       # à la Fête, après le grand bouquet
+	if his.monde.nom == "fete" and Jeu.fait("bouquet") and await Nuit.compas(his): return true
 	if not Jeu.fait("chapitre3") or his.monde.nom != "fete" or Jeu.fait("bouquet") or Jeu.fait("bouquet_dit") and not Jeu.fait("bouquet_carmin"): return false
 	if not Jeu.fait("bouquet_vu"):
 		await his.dit([["vermeil", "Approchez, approch... Ah, c'est toi. Dis donc. Le bouquet, l'autre soir."], ["vermeil", "Il y avait vingt ballons, sur mon stand. Il en reste quatre. Tu veux savoir où sont les autres ? BOUM. Voilà où ils sont."],
@@ -285,6 +286,7 @@ static func vermeil(his) -> bool:                       # à la Fête, après le
 	Jeu.faire("bouquet_secret")
 	return true
 static func carmin(his) -> bool:
+	if his.monde.nom == "fete" and Jeu.fait("bouquet") and await Nuit.compas(his): return true
 	if his.monde.nom != "fete" or not Jeu.fait("bouquet_dit") or Jeu.fait("bouquet"): return false
 	if not Jeu.fait("bouquet_carmin"):
 		var r: int = await _choix(his, "carmin", "Il t'envoie, c'est ça ? Il a dit quoi, l'autre moulin à paroles ?", ["Que c'était trop fort", "Que c'était très beau"])
@@ -318,6 +320,8 @@ static func _nuit_de_fete(his, f: int) -> void:
 	else: await his.dit([["vermeil", "..."], ["plume", "Il ne dit rien. C'est la première fois !"], ["carmin", "On les entend monter. Tu entends ? Moi, je n'avais jamais entendu le ciel."]])
 	Habitants.donner({"perles": 6}, his.monde)
 	his._fin()
+	his.monde.cam.derriere()
+	await Nuit.compas(his)
 
 # ================================================================ le Roi des taches : un nom, et un compagnon
 static func roi(his) -> bool:
@@ -616,4 +620,5 @@ static func parle(qui: String, his) -> bool:
 		"lilas": return await lilas(his)
 		"indigo": return await indigo(his)
 		"pistache": return await pistache(his)
+		"cobalt": return await Nuit.cobalt(his)
 	return false

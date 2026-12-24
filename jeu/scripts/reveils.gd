@@ -20,6 +20,10 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	x.o = o
 	return x
 
+# sans la scène : tout ce qui attendait cette clé se remet en marche
+static func reveille(monde, cle: String) -> void:
+	for x in monde.get_tree().get_nodes_in_group("reveils"): if x.cle() == cle and not x.on: x.eveil(false)
+
 # après la danse de l'éclat : la caméra montre ce qui vient de se réveiller
 static func scene(monde, cle: String) -> void:
 	var l: Array = monde.get_tree().get_nodes_in_group("reveils").filter(func(x): return x.cle() == cle)

@@ -623,6 +623,19 @@ def grandpays(sol):
     ob("eclat", -3.4, 91.0, 1.4, id=6, nom="La carte de Sienne", condition="q_sienne")
     ob("eclat", xa, za, y=7.0 + 1.3, id=7, nom="L'aiguille du large")
     W.chemins["aiguille"] = [[xa, 7.0, za]]
+    # les anneaux de cuivre : des cerfs-volants les tiennent, du plus grand crayon jusqu'au-dessus de l'aiguille du large
+    c9 = haut[9]
+    n9 = np.array([xa - c9[0], za - c9[2]]) / math.hypot(xa - c9[0], za - c9[2])
+    m9 = np.array([-n9[1], n9[0]])
+    A = []
+    for k, (q, cote, dy) in enumerate(((6.4, 0.0, 4.3), (13.6, 1.8, 5.0), (20.6, -0.6, 5.6), (27.8, 1.4, 6.2), (34.6, -0.6, 6.8))):
+        p = np.array([c9[0], c9[2]]) + n9 * q + m9 * cote
+        A.append((round(float(p[0]), 3), round(c9[1] + dy, 3), round(float(p[1]), 3)))
+        mu = dict(va=[0.0, 2.4, 0.0], duree=5.0) if k in (1, 3) else {}
+        ob("anneau", A[-1][0], A[-1][2], y=A[-1][1], support="cerfvolant", couleur=COULEURS[(k * 3 + 1) % 8], angle=round(math.degrees(math.atan2(n9[0], n9[1])), 1), suite=k, **mu)
+    p = np.array([c9[0], c9[2]]) + n9 * 41.4
+    ob("etoile_tombee", float(p[0]), float(p[1]), y=c9[1] + 7.0, id="grandpays")
+    W.chemins["anneaux"] = [[c9[0], c9[1], c9[2]]] + [list(a) for a in A] + [[round(float(p[0]), 3), c9[1] + 6.4, round(float(p[1]), 3)]]
     # ---- ce que chaque éclat remet en marche
     E = "eclat:grandpays:%d"
     a9 = haut[9]

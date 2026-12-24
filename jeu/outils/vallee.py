@@ -238,6 +238,7 @@ def vallee(sol):
     a = math.radians(-20)
     yo = 7.2 + 5.4
     ob("miroir", OBS[0] + 5.75 * math.sin(a), OBS[1] + 5.75 * math.cos(a), y=yo, id=2)
+    ob("porte", OBS[0], OBS[1] + 7.2, y=7.2, angle=0, nu=True, vers="maison_observatoire", cle="pigment:bleu", texte="Ça ne s'ouvre pas. Il y a une étiquette : « Rien à compter aujourd'hui. Le ciel est tout blanc. Revenez quand il sera bleu. »")      # chez Cobalt (scripts/observatoire.gd)
     ob("pigment", 0, -50.5, 1.5, couleur="bleu", condition="miroirs", sauf="pigment:bleu")
     ob("croquis", 0.0, 0.0, y=1.7, id=9)                                              # au pied du clocher, dedans
     ob("croquis", -65.0, 1.0, 1.1, id=10)                                             # derrière le belvédère
@@ -271,7 +272,7 @@ def vallee(sol):
     for (x, z) in ((9, 60), (-15, 64), (26, 44), (-46, 22), (-15, -48)):
         ob("tache", x, z, 0.2)
     ob("punaise", 14, -52, 0.2)
-    for (x, z) in ((0, 58), (0, -55.5)):
+    for (x, z) in ((0, 58), (8.5, -50.0)):
         ob("gomme", x, z, 1.0)
     W.file([(0, 76), (2, 66), (-3, 54), (0, 43)], 8)
     W.file([(-10, 56), (-20, 55)], 3)
@@ -289,7 +290,7 @@ def vallee(sol):
     poser_phare(W, "bleu", -62, 32, 90)
     ob("indigo_lac", -24.9, 24.9, angle=135, si="indigo_part", bateau=[-21.4, 21.4, 135])      # Indigo a amené son bateau (scripts/objets_recits.gd)
     y0 = W.H(0, 76)
-    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(puits=[-11.0, -3.6, 16.0, 205], reflet=[0.0, 0.9, 40.0, 180])),
+    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(maison_observatoire=[0.0, 7.5, OBS[1] + 9.6, 0], puits=[-11.0, -3.6, 16.0, 205], reflet=[0.0, 0.9, 40.0, 180])),
              (lambda x, z: np.hypot(x, z) < 80, 80, 26000))
 
 

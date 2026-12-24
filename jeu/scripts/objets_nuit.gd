@@ -404,10 +404,12 @@ class Passeur extends Sorti:
 		age += dt
 		if not route:
 			if monde.histoire.scene or monde.occupe: return
+			var la: Vector3 = monde.heros.global_position            # parti sans lui ? Il revient l'attendre du bon côté
+			if quai().distance_to(la) > 30.0 and c.sample_baked(c.get_baked_length() if bout == 0 else 0.0).distance_to(la) < 22.0: pose_la()
 			global_position = quai() + flotte()
 			var h: Heros = monde.heros
 			var d := h.global_position - global_position
-			if h.controle and h.is_on_floor() and absf(d.y) < 3.0 and Vector2(d.x, d.z).length() < 4.2:
+			if h.controle and h.is_on_floor() and absf(d.y) < 3.0 and Vector2(d.x, d.z).length() < 4.8:
 				monde.ui.invite(self, verbe)
 				if h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): part()
 			return

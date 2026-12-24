@@ -6876,3 +6876,206 @@ func g_nuit1() -> void: await _constellation(1)
 func g_nuit2() -> void: await _constellation(2)
 func g_nuit3() -> void: await _constellation(3)
 func g_nuit4() -> void: await _constellation(4)
+# tout le voyage, une fois le ciel relié : le vent du Moulin, le Bateau, le dos du Chat, l'Oiseau, la lune, et le retour
+func g_nuit_voyage() -> void:
+	await lieu("nuit", "tout"); sans_ennemis(); monde.histoire.arrivee("nuit"); await images(6)
+	verifie("nuit : l'arrivée se raconte", monde.histoire.scene, ""); await scene_finie(3000)
+	verifie("nuit : après l'arrivée, on joue", Jeu.fait("nuit_vue") and h.controle and h.is_on_floor(), h.global_position)
+	var I := func(k): return ObjetsN.ile(monde, k)
+	await cours(I.call(0).lerp(I.call(1), 0.50) , 200, 0.8)
+	var ok_ := await saute_vers(I.call(1) + (I.call(0) - I.call(1)).normalized() * 1.4)
+	verifie("nuit : on saute jusqu'au bout d'île", ok_ and h.global_position.distance_to(I.call(1)) < 3.4, h.global_position)
+	Jeu.faire("don_compas"); Jeu.faire("don_ailes")
+	for i in 4: Jeu.faire("nuit_c%d" % i); Jeu.faire("nuit_m%d" % i)
+	monde.charger("nuit"); await images(6)
+	# le vent
+	await pose(I.call(1) + Vector3(0, 0.1, 0), 0.0); await images(30)
+	var v: Node3D = monde.lieu.get_children().filter(func(x): return x.has_method("en") and x.get("o") and x.o.get("cle", "") == "nuit_c0")[0]
+	var d0: Vector3 = v.en(1.0); d0.y = h.global_position.y
+	await cours(d0 - (d0 - I.call(1)).normalized() * 0.4, 120, 0.4); va(Vector3.ZERO)
+	Input.action_press("saut"); await images(14); Input.action_release("saut")
+	for k in 700:
+		await images(1)
+		if h.is_on_floor(): break
+	verifie("nuit : le vent du Moulin monte à la rive", h.global_position.distance_to(I.call(3)) < 8.5, h.global_position - I.call(3))
+	# le bateau
+	var b: Node3D = monde.lieu.get_children().filter(func(x): return x is ObjetsN.Bateau)[0]
+	var q: Array = monde.infos["chemins"]["quais"][0]
+	await suit_chemin([Nuit.depose(monde, 1), b.depose(0), Vector3(q[0], q[1], q[2])], 0.8, 400); await images(20)
+	verifie("nuit : on est à quai", h.is_on_floor() and h.global_position.distance_to(b.global_position) < 5.2, h.global_position - b.global_position)
+	await tape("parler", 2)
+	var haut := 999.0
+	for k in 2400:
+		await images(1); haut = minf(haut, h.global_position.y - monde.fond)
+		if not b.route: break
+	await images(60)
+	verifie("nuit : le Bateau nous mène chez le Chat", h.controle and h.is_on_floor() and h.global_position.distance_to(I.call(4)) < 8.0, h.global_position - I.call(4))
+	# le dos du Chat
+	var f := ObjetsN.figure(monde, 2)
+	var c: Node3D = monde.lieu.get_children().filter(func(x): return x is ObjetsN.Chat)[0]
+	var pts := [f.ou(2.0, 0.2, 3.0), f.ou(3.6, 0.2)]
+	for a in range(6, 31, 4): pts.append(f.ou(a, c.dos(a) + 0.1))
+	pts.append(f.ou(33.5, 3.1))
+	var r := await suit_chemin(pts, 0.7, 260); await images(30)
+	verifie("nuit : on marche sur le dos du Chat", r and h.is_on_floor() and h.global_position.distance_to(I.call(5)) < 5.0, h.global_position - I.call(5))
+	# l'Oiseau
+	var o: Node3D = monde.lieu.get_children().filter(func(x): return x is ObjetsN.Oiseau)[0]
+	await pose(o.depose(0), 0.0); await images(30)
+	verifie("nuit : on est près de l'Oiseau", h.is_on_floor() and h.global_position.distance_to(o.global_position) < 5.0, h.global_position - o.global_position)
+	await tape("parler", 2)
+	for k in 2400:
+		await images(1)
+		if not o.route: break
+	await images(30); await scene_finie(3000)
+	verifie("nuit : l'Oiseau nous mène à la lune", Jeu.fait("nuit_lune") and h.is_on_floor() and h.global_position.distance_to(Nuit.lune(monde)) < 9.0, h.global_position - Nuit.lune(monde))
+	# le retour
+	await images(20)
+	var w: Node3D = monde.lieu.get_children().filter(func(x): return x.has_method("en") and x.get("o") and x.o.get("cle", "") == "nuit_lune")[0]
+	verifie("nuit : un vent s'est levé sur la lune", w.on, w.on)
+	var e0: Vector3 = w.en(2.0)
+	print("   le vent part de ", e0 - Nuit.lune(monde))
+	for essai in 3:
+		await cours(Vector3(e0.x, 0, e0.z), 260, 0.6)
+		va(Vector3.ZERO); Input.action_press("saut"); await images(14); Input.action_release("saut")
+		for k in 900:
+			await images(1)
+			if h.is_on_floor(): break
+		if h.global_position.distance_to(I.call(0)) < 12.0: break
+	verifie("nuit : le vent de la lune ramène à l'arrivée", h.global_position.distance_to(I.call(0)) < 8.0, h.global_position - I.call(0))
+
+# les hauteurs d'un lieu, en grille : SONDE="mine,x0,z0,x1,z1,pas[,y de départ]" outils/essais.sh … sonde (sol / plafond au-dessus)
+func g_sonde() -> void:
+	for q in OS.get_environment("SONDE").split(";", false):
+		var l := q.split(",")
+		await lieu(l[0], "tout+e")
+		await images(4)
+		var e: PhysicsDirectSpaceState3D = monde.get_world_3d().direct_space_state
+		var x0 := float(l[1]); var z0 := float(l[2]); var x1 := float(l[3]); var z1 := float(l[4]); var pas := float(l[5])
+		var haut := float(l[6]) if l.size() > 6 else 60.0
+		var s := "%s  z\\x " % l[0]
+		var x := x0
+		while x <= x1: s += "%7.0f" % x; x += pas
+		print(s)
+		var z := z0
+		while z <= z1:
+			s = "%12.0f " % z; x = x0
+			while x <= x1:
+				var a := e.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, haut, z), Vector3(x, -40, z), 1))
+				s += "%7.1f" % a["position"].y if a else "      ."
+				x += pas
+			print(s)
+			z += pas
+
+# ---------------------------------------------------------------- les étoiles tombées : le robot fait tout le parcours d'anneaux, sans tricher
+func va_anneau(a: Node3D, maxi := 900) -> int:
+	for k in maxi:
+		if h.anneau == a: return k
+		if h.is_on_floor() and h.etat != Heros.E.COMPAS: return -1
+		var d: Vector3 = a.point() - (h.global_position + Vector3.UP * 1.7)
+		var w := Vector3(d.x, 0, d.z).normalized()
+		if h.cible_anneau == a and (h.etat != Heros.E.COMPAS or h.t > 0.12): va(w); await tape("coup", 2); continue
+		await _pousse(w)
+	return -1
+func _pousse(w: Vector3) -> void:                                    # un instant de plus vers w : de l'élan, ou le grand saut au bon moment
+	if h.etat == Heros.E.COMPAS:
+		var v := h.velocity.dot(w)
+		if h.t > 0.1 and v > 1.0 and h.pendu().dot(w) > 0.50: va(w); await tape("saut", 2); return
+		va(w * (signf(v) if absf(v) > 0.4 else 1.0))
+	else: va(w)
+	await images(1)
+func parcours_anneaux(n: String) -> void:
+	await lieu(n, "tout+e"); sans_ennemis(); Jeu.faire("don_compas"); Jeu.partie["etapes"]["n_compas"] = 20
+	await images(4)
+	var l: Array = monde.lieu.get_children().filter(func(x): return x is Compas.Anneau)
+	l.sort_custom(func(a, b): return a.o["suite"] < b.o["suite"])
+	var c: Array = monde.infos["chemins"]["anneaux"]
+	var e: Node3D = Observatoire.objet(monde, Observatoire.Tombee)
+	verifie("%s : les anneaux sont là, et l'étoile au bout" % n, l.size() == c.size() - 2 and e != null, l.size())
+	if e == null: return
+	var but := e.global_position
+	var t0 := Engine.get_physics_frames(); var rates := []
+	for essai in 6:
+		var p := Vector3(c[0][0], c[0][1], c[0][2])
+		var a: Vector3 = l[0].point()
+		var w := Vector3(a.x - p.x, 0, a.z - p.z).normalized()
+		await pose(p + Vector3.UP * 0.2, atan2(w.x, w.z)); await images(20)
+		va(w); await images(8)
+		Input.action_press("saut"); await images(12); Input.action_release("saut")
+		var ok := true
+		for j in l.size():
+			if await va_anneau(l[j]) < 0: ok = false; rates.append([j, h.global_position.snappedf(0.1)]); break
+		if ok:
+			for k in 700:
+				if Jeu.fait("tombee_" + n) or h.is_on_floor() and k > 30: break
+				var d := but - h.global_position
+				if h.etat != Heros.E.COMPAS and h.vy < 1.0: Input.action_press("saut")
+				await _pousse(Vector3(d.x, 0, d.z).normalized())
+			Input.action_release("saut")
+			if not Jeu.fait("tombee_" + n): rates.append(["étoile", h.global_position.snappedf(0.1)])
+		va(Vector3.ZERO)
+		if Jeu.fait("tombee_" + n): break
+		for k in 300: await images(1); if h.is_on_floor(): break
+	verifie("%s : l'étoile tombée, d'anneau en anneau" % n, Jeu.fait("tombee_" + n), "%.1f s, ratés : %s" % [(Engine.get_physics_frames() - t0) / 60.0, rates])
+	for k in 500: await images(1); if h.is_on_floor() or h.etat == Heros.E.NAGE: break
+	verifie("%s : et on retombe sur ses pieds" % n, h.global_position.y > monde.fond, h.global_position)
+func g_tombee_mine() -> void: await parcours_anneaux("mine")
+func g_tombee_fete() -> void: await parcours_anneaux("fete")
+func g_tombee_pays() -> void: await parcours_anneaux("grandpays")
+
+# ---------------------------------------------------------------- Cobalt : le compas offert, les trois étoiles au plafond, le tableau retourné, Mouchette
+func g_cobalt() -> void:
+	await lieu("vallee", "jaune"); sans_ennemis()
+	var porte: Node3D = monde.lieu.get_children().filter(func(x): return x is Objets.Porte)[0]
+	await pose(porte.global_position + Vector3(0, 0.2, 1.2), PI); await images(20)
+	await tape("parler", 2); await images(30); await scene_finie(600)
+	verifie("sans bleu, l'observatoire reste fermé", monde.nom == "vallee")
+	await lieu("vallee", "bleu"); sans_ennemis()
+	porte = monde.lieu.get_children().filter(func(x): return x is Objets.Porte)[0]
+	await pose(porte.global_position + Vector3(0, 0.2, 1.2), PI); await images(20)
+	verifie("Plume remarque la lumière", "observatoire" in Nuit.fil(monde), Nuit.fil(monde))
+	await tape("parler", 2)
+	for k in 300: await images(1); if monde.nom == "maison_observatoire" and not monde.occupe: break
+	verifie("avec le bleu, on entre chez Cobalt", monde.nom == "maison_observatoire", monde.nom)
+	await images(30)
+	var c: Node3D = monde.trouve("cobalt")
+	verifie("Cobalt est chez lui", c != null)
+	await monde.histoire.parler("cobalt"); await scene_finie(3000)
+	verifie("on se rencontre", Jeu.fait("cobalt_vu") and not monde.histoire.scene)
+	await monde.histoire.parler("cobalt"); await scene_finie(600)
+	# la nuit de Carmin et de Vermeil : le compas
+	await lieu("fete", "tout/bouquet,bouquet_vu,bouquet_dit"); sans_ennemis(); Jeu.partie["etapes"].erase("don_compas")
+	verifie("Plume voit Carmin faire signe", "Carmin" in Nuit.fil(monde), Nuit.fil(monde))
+	await monde.histoire.parler("carmin"); await scene_finie(3000)
+	verifie("Carmin et Vermeil offrent le compas", Jeu.fait("don_compas"))
+	# trois étoiles, une par une
+	var lum := []
+	for i in 3:
+		var l: String = Observatoire.LIEUX[i]
+		await lieu("maison_observatoire", "tout/cobalt_vu,don_compas" + ",".join([""] + Observatoire.LIEUX.slice(0, i).map(func(x): return "tombee_%s,pendue_%s" % [x, x])) + ",tombee_" + l)
+		await images(30)
+		lum.append(monde.soleil.light_energy)
+		verifie("étoile %d : Plume dit où aller" % (i + 1), "étoile dans la poche" in Nuit.fil(monde), Nuit.fil(monde))
+		await monde.histoire.parler("cobalt"); await scene_finie(4000)
+		verifie("étoile %d : au plafond" % (i + 1), Jeu.fait("pendue_" + l) and Observatoire.pendues() == i + 1)
+		await images(150)
+		var vives: int = Observatoire.objet(monde, Observatoire.Lampes).verres.filter(func(x): return x[2] > 0.5).size()
+		verifie("étoile %d : trois lampes de moins" % (i + 1), vives == 6 - 3 * i, vives)
+	verifie("la pièce s'assombrit à chaque étoile", lum[0] > lum[1] and lum[1] > lum[2], lum)
+	verifie("le tableau est retourné", Jeu.fait("nuit_ouverte") and Observatoire.objet(monde, Observatoire.Tourne).toile != null)
+	var t: Node3D = Observatoire.objet(monde, Observatoire.Tourne)
+	await pose(t.to_global(Vector3(0, 0.2, 2.2)), atan2(-t.global_basis.z.x, -t.global_basis.z.z)); await images(20)
+	va(-t.global_basis.z)
+	for k in 200: await images(1); if monde.nom == "nuit": break
+	va(Vector3.ZERO)
+	verifie("et on saute dedans", monde.nom == "nuit", monde.nom)
+	# le ciel relié, et la petite dans le tiroir
+	await lieu("maison_observatoire", "tout/cobalt_vu,don_compas,nuit_ouverte,nuit_vue,mouchette_part,nuit_c0,nuit_c1,nuit_c2,nuit_c3,nuit_c4," + ",".join(Observatoire.LIEUX.map(func(x): return "tombee_%s,pendue_%s" % [x, x])))
+	await images(20)
+	var b: int = Jeu.partie["bocal"]
+	await monde.histoire.parler("cobalt"); await scene_finie(4000)
+	verifie("Cobalt et Mouchette dorment enfin", Jeu.fait("cobalt_fini") and Jeu.partie["bocal"] == b + 6)
+	await monde.histoire.parler("cobalt"); await scene_finie(600)
+	await pose(Vector3(0, 0.2, 4.6), 0.0); await images(20)
+	await tape("parler", 2)
+	for k in 300: await images(1); if monde.nom == "vallee" and not monde.occupe: break
+	verifie("on ressort dans la Vallée", monde.nom == "vallee" and h.global_position.distance_to(Vector3(0, 7.4, -54.4)) < 3.0, h.global_position)

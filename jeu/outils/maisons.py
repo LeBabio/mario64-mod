@@ -264,9 +264,10 @@ def escabeau(n=3, l=0.8, m=0.40, c=BOIS):
 
 # ------------------------------------------------------------------------------------------------ la pièce
 class Salle:
-    def __init__(self, nom, mur, bas, plinthe=SOMBRE, sol=("c98f56", "bd8049"), poutres=True, retourne=False):
+    def __init__(self, nom, mur, bas, plinthe=SOMBRE, sol=("c98f56", "bd8049"), poutres=True, rond=0.0, haut=H, vers="bourg"):
         self.nom, self.P, self.S, self.fins, self.O, self.CH, self.mobiles = "maison_" + nom, [], [], [], [], {}, []
-        pl = plan_rond(A, Z, 2.4)
+        self.rond, H = rond, haut                            # (rond : le rayon, pour une tour)
+        pl = (lambda x, z: np.hypot(x, z) - rond) if rond else plan_rond(A, Z, 2.4)
         a = np.linspace(0, 2 * math.pi, 73)
         # le contour : un rectangle aux coins très ronds
         self.bord = np.array([self._rayon(pl, t) for t in a])
@@ -297,7 +298,8 @@ class Salle:
                 k = nappe("uni", c, f, 144, 1, True)
             self.P.append(k)
         self.plateau(0.0, sol, 1)
-        self.plateau(H, ("f3e6cf", "eee0c6") if poutres else sol, -1)
+        if not rond:
+            self.plateau(H, ("f3e6cf", "eee0c6") if poutres else sol, -1)
         if poutres:
             for x in (-3.6, 0.0, 3.6):
                 self.P.append(P_("bois", SOMBRE, boite((x, H - 0.06, 0), (0.15, 0.17, Z - 0.05), 0.05), (x - 0.3, H - 0.4, -Z - 0.1), (x + 0.3, H + 0.2, Z + 0.1), 0.10, 200))
@@ -313,7 +315,7 @@ class Salle:
         self.fins.append((v + V(0, H, 0), np.tile(V(0, 1, 0), (n + 1, 1)), t))
         # la porte, vue de dedans
         self.mur(B.porte(bois="5b86a8")[:-1], 0, 180, 0.0)
-        self.O.append(dict(genre="porte", nu=True, pos=[0.0, 0.0, round(self.z_mur(0), 3)], angle=180, vers="bourg"))
+        self.O.append(dict(genre="porte", nu=True, pos=[0.0, 0.0, round(self.z_mur(0), 3)], angle=180, vers=vers))
 
     @staticmethod
     def _rayon(pl, t):
@@ -324,16 +326,16 @@ class Salle:
         return d[0] * lo, d[1] * lo
 
     def z_mur(self, x):
-        return Z
+        return math.sqrt(self.rond ** 2 - x * x) if self.rond else Z
 
     def plateau(self, y, teintes, sens):
         """Un plancher de larges lames, coupées au ras du mur."""
         lots = {}
-        larg = 0.55
-        n = int(2 * A / larg) + 2
+        larg, L_ = 0.55, self.rond or A
+        n = int(2 * L_ / larg) + 2
         for i in range(n):
-            x0, x1 = -A - 0.2 + i * larg, -A - 0.2 + (i + 1) * larg - 0.015
-            q = [np.interp(np.clip(abs(x), 0, A), *self._profil()) for x in (x0, x1)]
+            x0, x1 = -L_ - 0.2 + i * larg, -L_ - 0.2 + (i + 1) * larg - 0.015
+            q = [np.interp(np.clip(abs(x), 0, L_), *self._profil()) for x in (x0, x1)]
             z = max(q)
             if z <= 0.05:
                 continue
@@ -349,7 +351,7 @@ class Salle:
     def _profil(self):
         """La demi-largeur du sol (en z) pour chaque x : là où la ligne x = q coupe le contour."""
         a, b = self.bord, np.roll(self.bord, -1, axis=0)
-        X = np.linspace(0, A, 60)
+        X = np.linspace(0, self.rond or A, 60)
         out = []
         for q in np.clip(X, 0, np.abs(a[:, 0]).max() - 1e-3):
             k = (np.minimum(a[:, 0], b[:, 0]) <= q) & (np.maximum(a[:, 0], b[:, 0]) >= q)
@@ -365,8 +367,8 @@ class Salle:
 
     def mur(self, P, u, a, y):
         """Accroche au mur nord (a = 0), ouest (90), est (-90) ou sud (180), à u du milieu. Rien ne se voit de dehors."""
-        d = {0: V(u, y, -Z), 90: V(-A, y, -u), -90: V(A, y, u), 180: V(-u, y, Z)}[a]
-        dehors = {0: V(0, 0, -1), 90: V(-1, 0, 0), -90: V(1, 0, 0), 180: V(0, 0, 1)}[a]
+        d = ry(a) @ V(u, y, -(self.z_mur(u) if self.rond or a % 180 == 0 else A))
+        dehors = ry(a) @ V(0, 0, -1)
         for k in P:
             q = k.place(tuple(d), ry(a))
             q.t = q.t[(q.n[q.t].mean(1) @ dehors) < -0.12]
@@ -389,7 +391,9 @@ class Salle:
         self.ob("lumiere", x, z, H - y - 0.5, couleur="ffd9a0", portee=8.0, force=2.2)
 
     def fini(self, titre, **plus):
-        ecrire(self.nom, self.P, self.S, dict(plus, titre=titre, arrivee=[0.0, 0.2, Z - 1.5, 180], musique="bourg", objets=self.O, carte=[-A - 0.5, -A - 0.5, A + 0.5, A + 0.5], chemins=self.CH, poupee=True), mobiles=self.mobiles, fins=self.fins)
+        Z_ = self.rond or Z
+        plus.setdefault("musique", "bourg")
+        ecrire(self.nom, self.P, self.S, dict(plus, titre=titre, arrivee=[0.0, 0.2, Z_ - 1.5, 180], objets=self.O, carte=[-A - 0.5, -A - 0.5, A + 0.5, A + 0.5] if not self.rond else [-Z_ - 0.5, -Z_ - 0.5, Z_ + 0.5, Z_ + 0.5], chemins=self.CH, poupee=True), mobiles=self.mobiles, fins=self.fins)
 
 
 def fenetres(s, *L, volet="4f8f86"):
@@ -666,9 +670,91 @@ def ocre():
     s.fini("Chez Ocre")
 
 
-FAIRE = dict(ocre=ocre, boulangerie=boulangerie, cave=cave, enfants=enfants, pecheur=pecheur, tailleur=tailleur, biblio=biblio, envers=envers)
+def lunette():
+    """Le grand télescope de laiton, sur son pied de bois, pointé vers la fente de la coupole."""
+    P = [P_("bois", SOMBRE, unir(*[boudin((0, 1.9, 0), (1.15 * math.sin(a), 0.05, 1.15 * math.cos(a)), 0.11, 0.085) for a in (0.5, 2.6, 4.7)], tour([(1.7, 0.22), (1.8, 0.27), (2.05, 0.24)])), (-1.5, -0.1, -1.5), (1.5, 2.2, 1.5), 0.07, 900)]
+    d = V(0, 0.62, -0.785)
+    o = V(0, 2.25, 0)
+    q = lambda k: tuple(o + d * k)
+    P += [P_("uni", "e0a838", unir(boudin(q(-1.25), q(1.0), 0.24, 0.26), boudin(q(0.8), q(2.6), 0.33, 0.36)), (-0.6, 0.9, -2.6), (0.6, 4.5, 1.6), 0.06, 1500),
+          P_("uni", "b8792c", unir(*[boudin(q(k), q(k + 0.10), r) for (k, r) in ((-1.30, 0.17), (-1.0, 0.285), (0.75, 0.375), (2.5, 0.415))], boudin(q(-1.6), q(-1.2), 0.11)), (-0.6, 0.9, -2.6), (0.6, 4.5, 1.8), 0.05, 1400),
+          P_("verre", "9fdcf4", oeuf(q(2.58), (0.34, 0.34, 0.10), rot(-38, 0, 0)), (-0.5, 3.2, -2.6), (0.5, 4.5, -1.5), 0.06, 240)]
+    return P, [maille(unir(boudin((0, 0, 0), (0, 2.0, 0), 0.62, 0.3), boudin(q(-1.3), q(2.6), 0.36)), (-0.8, -0.1, -2.6), (0.8, 4.5, 1.6), 0.18, 400)]
+
+
+def veilleuse(c="ffd98a", h=0.62):
+    """Une petite lampe à poser. Cobalt en a neuf."""
+    return [P_("uni", "8a5fb0", tour([(0.0, 0.17), (0.05, 0.16), (0.09, 0.05), (h * 0.62, 0.04)]), (-0.25, -0.05, -0.25), (0.25, h, 0.25), 0.035, 260), P_("verre", c, oeuf((0, h * 0.86, 0), (0.17, 0.19, 0.17)), (-0.25, h * 0.4, -0.25), (0.25, h * 1.3, 0.25), 0.04, 260)], []
+
+
+def observatoire():
+    """Chez Cobalt, l'astronome de jour (la Vallée) : une tour ronde sous une coupole qu'il a repeinte en plein jour. Les objets : scripts/objets_nuit.gd."""
+    R, Y = 6.4, 4.4
+    s = Salle("observatoire", "cfe3f2", "4a6f9c", plinthe="2f4a78", sol=("b98a5e", "ab7c52"), poutres=False, rond=R, haut=Y, vers="vallee")
+    CIEL, haut = "8fcdf0", 4.6
+
+    def dome(k=1.0, a0=0.0, a1=1.0, v0=0.0, v1=1.0):
+        return lambda u, v: (R * k * np.cos((v0 + (v1 - v0) * v) * math.pi / 2) * np.sin((a0 + (a1 - a0) * u) * 2 * math.pi), Y + haut * k * np.sin((v0 + (v1 - v0) * v) * math.pi / 2), -R * k * np.cos((v0 + (v1 - v0) * v) * math.pi / 2) * np.cos((a0 + (a1 - a0) * u) * 2 * math.pi))
+
+    def dedans(tex, c, f, nu, nv):                          # (on ne le voit que de dedans)
+        k = nappe(tex, c, f, nu, nv)
+        m = V(0, Y, 0) - k.v
+        return nappe(tex, c, f, nu, nv, True) if (k.n * m).sum() < 0 else k
+    s.P.append(dedans("crepi", CIEL, dome(), 72, 14))
+    s.P.append(dedans("verre", "cfeeff", dome(0.992, -0.022, 0.022, 0.10, 0.86), 4, 16))                         # la fente : le vrai ciel
+    for q in (-1, 1):
+        s.P.append(dedans("uni", CREME, dome(0.988, q * 0.024 - 0.0035, q * 0.024 + 0.0035, 0.09, 0.87), 2, 16))
+    for (a, v, l) in ((0.13, 0.30, 0.055), (0.86, 0.42, 0.05), (0.30, 0.22, 0.05), (0.70, 0.24, 0.06), (0.52, 0.45, 0.06)):     # des nuages peints
+        for (da, dv, r) in ((-0.55, 0.0, 0.6), (0.0, 0.10, 0.85), (0.55, 0.02, 0.62), (0.0, -0.16, 0.7)):
+            c = np.array([a + da * l, v + dv * l * 3])
+            f = lambda u, w, c=c, r=r, l=l: dome(0.985)(c[0] + r * l * w * np.cos(u * 2 * math.pi) / 1.3, c[1] + r * l * 2.1 * w * np.sin(u * 2 * math.pi))
+            s.P.append(dedans("uni", "fbfdff", f, 14, 2))
+    f = lambda u, w: dome(0.984)(0.115 + 0.040 * w * np.cos(u * 2 * math.pi), 0.56 + 0.075 * w * np.sin(u * 2 * math.pi) * (1 + 0.16 * np.cos(u * 2 * math.pi * 9)))
+    s.P.append(dedans("uni", "ffd34d", f, 54, 2))                                                                # et un soleil
+    # la corniche, entre le mur et la coupole
+    s.P.append(P_("uni", "e6b23c", anneau((0, Y, 0), R - 0.02, 0.10), (-R - 0.3, Y - 0.3, -R - 0.3), (R + 0.3, Y + 0.3, R + 0.3), 0.10, 1800))
+    # le télescope, au milieu, et l'estrade ronde sous lui
+    s.pose(solide("bois", "8a5233", tour([(-0.05, 2.15), (0.14, 2.15), (0.20, 2.05), (0.21, 0.0)]), (-2.4, -0.1, -2.4), (2.4, 0.3, 2.4), 0.09, 700), 0.0, -1.6)
+    s.pose(lunette(), 0.0, -1.6, 0, 0.18)
+    # les meubles, le long du mur courbe : (angle, depuis le nord, vers l'est)
+    def bord(m, a, r=R - 0.05, y=0.0):
+        s.pose(m, r * math.sin(math.radians(a)), -r * math.cos(math.radians(a)), -a, y)
+    bord(etagere(2.0, 2.7, n=4, graine=41, c="6a4a86"), -52, R - 0.42)
+    bord(etagere(1.7, 1.5, n=2, graine=42, c="6a4a86"), -86, R - 0.36)
+    bord(lit(1.15, 2.1, "3f6fd6", "6a4a86"), 52, R - 1.45)
+    bord(commode(1.0, 0.72, "6a4a86"), 118, R - 0.32)
+    bord(commode(1.3, 0.95, "8fb7dc"), 26, R - 0.32)
+    # son bureau, devant à gauche : des nuages dessinés, épinglés, comptés
+    s.pose(table(1.05, c="8a4f2f"), -3.4, 1.7)
+    s.pose(tabouret("e6b23c"), -2.3, 2.5)
+    s.pose(([P_("uni", "fffaf0", unir(boite((0, 0.01, 0), (0.34, 0.012, 0.24), 0.01, ry(12)), boite((0.35, 0.02, 0.22), (0.26, 0.012, 0.2), 0.01, ry(-20))), (-0.6, -0.05, -0.6), (0.8, 0.08, 0.7), 0.03, 160),
+             P_("uni", "8fcdf0", unir(*[oeuf((x, 0.03, z), (0.09, 0.012, 0.06)) for (x, z) in ((-0.10, 0.02), (0.0, -0.03), (0.09, 0.02), (0.36, 0.22))]), (-0.4, 0, -0.3), (0.6, 0.08, 0.5), 0.02, 200)], []), -3.6, 1.6, 0, 0.88)
+    for k, (a, y, l) in enumerate(((-26, 2.5, 0.9), (-114, 2.4, 0.8), (26, 2.7, 0.8), (118, 2.2, 0.9))):
+        nuage = [P_("uni", "fbfdff", unir(*[oeuf((x * l, z * l, 0.045), (q * l, q * 0.72 * l, 0.02)) for (x, z, q) in ((-0.20, -0.04, 0.16), (0.0, 0.03, 0.21), (0.21, -0.03, 0.15))]), (-l, -l, 0), (l, l, 0.09), 0.025, 260)]
+        s.mur(tableau(l, l * 0.72, ("9fd4f2", "7fbfe8", "ffd9a0", "a9c8f0")[k], OR, nuage)[0], 0, -a, y)
+    s.tapis(0.6, 2.9, 2.2, "3f6fd6", "ffe08a", "3f6fd6")
+    s.pose(plante(0.9, "e6b23c", 7), 3.4, 4.3)
+    # ses neuf lampes (elles s'éteignent : scripts/objets_nuit.gd)
+    lampes = [(-3.0, 0.88, 1.2), (-4.8, 0.0, 3.0), (-2.2, 0.0, 5.0), (2.3, 0.0, 5.0), (4.9, 0.0, 2.9), (5.75 * math.sin(math.radians(118)), 0.72, -5.75 * math.cos(math.radians(118))), (5.85 * math.sin(math.radians(31)), 0.95, -5.85 * math.cos(math.radians(31))), (-1.9, 0.0, -5.3), (5.8 * math.sin(math.radians(-86)), 1.5, -5.8 * math.cos(math.radians(-86)))]
+    s.ob("lampes_cobalt", 0, 0, 0, pts=[[round(c, 3) for c in p] for p in lampes])
+    s.ob("lumiere", 0.0, 1.0, 3.4, couleur="ffe6b0", portee=11.0, force=2.0, condition="!nuit_ouverte")
+    s.ob("lumiere", -3.2, 1.4, 1.9, couleur="ffd98a", portee=5.0, force=1.6, condition="!nuit_ouverte")
+    # les trois crochets du plafond, et les étoiles qu'on y pend
+    s.ob("plafond_etoiles", 0, 0, 0, pts=[[-2.5, 4.2, 0.6], [2.4, 4.5, 0.2], [0.3, 5.1, 2.0]])
+    s.ob("pantin", 1.7, 0.7, qui="cobalt", angle=-14)
+    s.ob("tableau_tourne", 6.12, 0.0, 0.0, vers="nuit", l=1.7, h=1.2, centre=1.45, angle=-90)
+    s.ob("lit_mouchette", 0, 0, 0, pos_=[round(5.8 * math.sin(math.radians(22)), 3), 0.95, round(-5.8 * math.cos(math.radians(22)), 3)])
+    s.ob("oculaire", 0.0, -0.5, 0.2)
+    s.ob("curieux", -3.4, 1.7, 1.0, texte=["« Nuage 4012 : a ressemblé à un mouton, puis à un autre mouton. »", "« Nuage 4013 : ne ressemblait à rien. Mon préféré. »"])
+    s.ob("curieux", 5.9 * math.sin(math.radians(-52)), -5.4 * math.cos(math.radians(-52)), 1.4, texte=["Un gros registre du ciel. Les pages « jour » sont pleines jusque dans les marges.", "Les pages « nuit » sont collées ensemble. Avec beaucoup de colle."])
+    for (x, y, z) in ((-4.6, 0.7, -0.6), (3.9, 0.7, 3.4), (-0.6, 0.7, 4.0)):
+        s.ob("goutte", x, z, y)
+    s.fini("L'observatoire", ambiance="observatoire", arrivees={"nuit": [4.0, 0.2, 0.3, -90]})
+
+
+FAIRE = dict(observatoire=observatoire, ocre=ocre, boulangerie=boulangerie, cave=cave, enfants=enfants, pecheur=pecheur, tailleur=tailleur, biblio=biblio, envers=envers)
 if __name__ == "__main__":
-    L = [x for x in sys.argv[1:] if x in FAIRE] or list(FAIRE)
+    L = [x for x in [q.replace("maison_", "") for q in sys.argv[1:]] if x in FAIRE] or list(FAIRE)
     with ProcessPoolExecutor(4) as ex:
         for f in [ex.submit(FAIRE[x]) for x in L]:
             f.result()

@@ -471,8 +471,8 @@ def pantin(nom, teinte, forme, extra):
         p.piece("main", BOIS, mitaine(s, x + 0.022, 0.375, 0.062), ["avbras" + c], 0.009, 480)
         p.piece("jambe", BOIS2, boudin((s * 0.095, 0.27, 0), (s * 0.097, 0.10, 0), 0.060, 0.054), ["cuisse" + c, "tibia" + c], 0.010, 320)
         p.piece("pied", forme.get("pieds", "b5713a"), garder(fondre(0.04, oeuf((s * 0.105, 0.062, 0.050), (0.085, 0.070, 0.128)), boule((s * 0.097, 0.09, -0.005), 0.066)), lambda q: 0.004 - q[:, 1]), ["tibia" + c], 0.010, 480)
-    for (n_, co, f, o) in extra(p):
-        p.piece(n_, co, f, o, 0.0105, 1200, 0.05)
+    for (n_, co, f, o, *q) in extra(p):
+        p.piece(n_, co, f, o, 0.0105, 1200, 0.05, *q)
     p.ecrire()
 
 
@@ -671,6 +671,25 @@ def pantins():
         yield "col", "fff3df", garder(gonfler(p.habit, 0.020), lambda q: 0.635 + 0.10 * np.abs(q[:, 0]) - q[:, 1]), C
         yield "taches", "fff6ea", garder(gonfler(p.habit, 0.006), lambda q: np.min([np.linalg.norm((q - V(x, y, z)) / V(1, 0.75, 1), axis=1) for (x, y, z) in ((0.12, 0.33, 0.22), (-0.09, 0.42, 0.20), (0.03, 0.24, 0.25), (-0.17, 0.27, 0.19))], 0) - 0.042), J
 
+    def astronome(p):
+        """Cobalt : un chapeau pointu qui penche, avec une petite lampe au bout (il a peur du noir), et des soleils partout où l'on attendait des étoiles."""
+        B = "f3f6ff"
+        yield "cheveux", B, fondre(0.03, symetrique(oeuf((0.255, 1.03, -0.05), (0.095, 0.125, 0.125))), symetrique(oeuf((0.300, 0.965, -0.02), (0.060, 0.070, 0.075))), oeuf((0, 1.00, -0.235), (0.21, 0.13, 0.095))), T
+        axe = [(0.0, 1.20, -0.02), (0.0, 1.38, -0.03), (0.035, 1.54, -0.05), (0.115, 1.66, -0.06), (0.215, 1.70, -0.05)]
+        cone = fondre(0.02, chemin(axe, [0.262, 0.190, 0.122, 0.070, 0.040]), oeuf((0, 1.185, -0.02), (0.400, 0.030, 0.390), rot(-6, 0, 0)))
+        cone = ronger(cone, oeuf((0, 1.02, 0), (0.285, 0.170, 0.275)))
+        yield "chapeau", "2f56b4", cone, T
+        yield "ruban", "ffcb3d", garder(gonfler(cone, 0.010), lambda q: np.maximum(np.abs(q[:, 1] - 1.255) - 0.024, np.hypot(q[:, 0], q[:, 2] + 0.02) - 0.30)), T
+        yield "lampe", "fff0b0", boule((0.252, 1.705, -0.045), 0.054), T, "lampe"
+        yield "soleils", "ffcb3d", garder(gonfler(cone, 0.007), lambda q: np.min([np.linalg.norm(q - V(*c), axis=1) - r for (c, r) in (((-0.09, 1.36, 0.155), 0.042), ((0.115, 1.42, 0.09), 0.034), ((0.0, 1.50, 0.10), 0.030), ((-0.18, 1.34, -0.07), 0.036))], 0)), T
+        yield "moustache", B, symetrique(chemin([(0.0, 0.945, 0.302), (0.075, 0.925, 0.296), (0.135, 0.930, 0.268), (0.175, 0.965, 0.238)], [0.026, 0.036, 0.026, 0.009])), T
+        yield "barbe", B, fondre(0.03, *[chemin([(x, 0.872, 0.245 - abs(x) * 0.5), (x * 0.8, 0.775, 0.262 - abs(x) * 0.4), (x * 0.35, 0.665 + abs(x) * 0.4, 0.240)], [0.050, 0.046, 0.014]) for x in (-0.095, 0.0, 0.095)]), T
+        yield "lunettes", "ffcb3d", unir(symetrique(anneau((0.108, 1.018, 0.300), 0.080, 0.0115, rot(90, 16, 0))), boudin((-0.032, 1.026, 0.318), (0.032, 1.026, 0.318), 0.010), symetrique(boudin((0.182, 1.026, 0.276), (0.275, 1.04, 0.06), 0.009))), T
+        yield "ourlet", "ffcb3d", garder(gonfler(p.habit, 0.012), lambda q: np.abs(q[:, 1] - 0.165) - 0.020), J
+        yield "plastron", "9fd4f2", devant(gonfler(p.habit, 0.012), 0.062, 0.19, 0.66), J
+        yield "astres", "ffcb3d", garder(gonfler(p.habit, 0.017), lambda q: np.min([np.linalg.norm(q - V(*c), axis=1) - r for (c, r) in (((0.16, 0.32, 0.19), 0.040), ((-0.17, 0.42, 0.13), 0.034), ((-0.13, 0.24, 0.23), 0.028), ((0.20, 0.50, 0.03), 0.032), ((0.0, 0.52, 0.19), 0.030))], 0)), J
+
+    pantin("cobalt", "3f6fd6", dict(large=1.02, robe=True, manches=True, pieds="6a4a3a"), astronome)
     pantin("aube", "ffc46b", dict(large=0.94, robe=True, manches=True, pieds="e2664a"), jumelle(1, "f59a5a", "ffe27a", "ff8fa8"))
     pantin("brune", "7a78dc", dict(large=0.94, robe=True, manches=True, pieds="4a3a86"), jumelle(-1, "3f3a78", "f2ecff", "b79cf5"))
     pantin("muscade", "c8764a", dict(large=1.08, robe=True, manches=True, pieds="6b4128"), fourniere)
