@@ -55,6 +55,8 @@ SONS = {
     "sangle": ("a small leather strap being buckled, quick soft leather slide and one tiny brass click", 0.7, 1, -18, 0.6),
     "retrouve": ("three colors of paint swirling together into a warm glowing bloom, soft liquid swirl then a bright tender harp sparkle", 1.8, 1, -17, 0.5),
     "cle": ("an old brass key turning in a big wooden door lock, two soft clicks and a gentle clunk", 1.0, 1, -17, 0.6),
+    "ting": ("small brass hotel reception bell rung once with one finger, bright short ting", 1.0, 1, -20, 0.7),
+    # (applaudit, accordeon, note : outils/petits_sons.py, calculés)
     "mur": ("shoes kicking off a stone wall, short scuff and push", 0.5, 2, -20, 0.6),
     "pas": ("single soft footstep of a small leather boot on a dirt path", 0.5, 4, -27, 0.7),
     "pas_herbe": ("single soft footstep of a small boot in short grass", 0.5, 4, -27, 0.7),

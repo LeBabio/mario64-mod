@@ -99,6 +99,8 @@ class Curieux extends Node3D:
 		monde.ui.invite(self, "regarder")
 		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
 			var qui: String = o.get("qui", "")
+			if o.has("son"): Jeu.son(o["son"])
+			if o.has("soin"): h.soigne(int(o["soin"]))
 			monde.histoire.dit(o["texte"].map(func(t): return [qui if Jeu.fait("plume") else "", t]))
 
 # ---------------------------------------------------------------- le store d'une boutique : une toile bien tendue, on rebondit jusqu'au toit

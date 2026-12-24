@@ -288,6 +288,10 @@ def reflet(sol):
     W.terrain(pas=0.9, mur=88, vide=-0.7)
 
     ob("sortie", 6.8, 55.2, vers="vallee", angle=200)
+    for c in (M, S):                                       # les deux maisons disent la même chose
+        p, a, _ = B.seuil(xm, 1.0, zm, 62, **mais)
+        ob("porte", p[0], p[2], y=p[1], angle=a, nu=True, texte="Une voix : « Elle est sortie. » On demande qui. « Ben, l'autre. »", **c)
+        ob("porte", MIDI[0], MIDI[1] + 3.28, y=0.6, angle=0, nu=True, texte="Il n'y a pas de poignée. Un petit mot, dans la serrure : « Elle est de l'autre côté. »", **c)
     ob("eclat", 0.0, 21.5, y=1.25 + 1.4, id=0, nom="Le premier plongeon", **S)
     ob("eclat", ih[0] + 1.0, ih[2] + 0.6, y=ih[1] + 1.3, id=1, nom="L'île haute", **S)
     ob("eclat", E[6][0], E[6][2], y=E[6][1] + 1.3, id=2, nom="L'escalier des deux mondes", **S)

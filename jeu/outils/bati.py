@@ -390,5 +390,12 @@ def devanture(a=2.8, b=2.5, h=3.0, toit="pignon", ht=3.0, etages=1, boutique=Non
     return dict(px=px, zp=z(px, PERRON + 0.6), zs=z(0, STORE + 0.6), ls=round(a * 1.72, 2))
 
 
+def seuil(x, y, z, a, /, **k):
+    """La porte d'une maison posée en (x, y, z), tournée de a : sa place et son angle ; et l'endroit où l'on se tient quand on en sort."""
+    m = devanture(**k)
+    p, q = V(x, y, z) + ry(a) @ V(m["px"], PERRON, m["zp"]), V(x, y, z) + ry(a) @ V(m["px"], 0, m["zp"] + 2.1)
+    return [round(float(c), 3) for c in p], round(a % 360, 1), [round(float(c), 3) for c in q]
+
+
 def _fonce(c, k):
     return "%02x%02x%02x" % tuple(int(min(255, int(c[i:i + 2], 16) * k)) for i in (0, 2, 4))

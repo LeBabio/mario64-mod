@@ -11,9 +11,10 @@ import sys
 
 import numpy as np
 
+import bati as B
 from bati import Piece, maille, smax
 from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
-from pays import Pays, monte, points_plateaux, solide, poser_phare, tour_phare
+from pays import Pays, monte, points_plateaux, porte, solide, poser_phare, tour_phare
 from sculpture import V, boite, boule, boudin, fondre, tour, unir
 
 D = 104.0
@@ -297,6 +298,11 @@ def collines(sol):
     b = {k: BUTTE[k] for k in ("y0", "y1", "depart", "tours", "r0", "pas")}
     ob("colline", BUTTE["x"], BUTTE["z"], y=0.0, r_bas=12.2, reperes=[55, 185, 250, 340], **b)
     poser_phare(W, "vert", -36, -64, 40)
+    p, a, _ = B.seuil(FERME[0], 3.6, FERME[1], 200, a=3.4, b=2.8, h=3.0, ht=3.3)
+    porte(W, p[0], p[2], p[1], a, vers="maison_ferme")
+    p, a, _ = B.seuil(FERME[0] - 6.6, 3.6, FERME[1] - 1.8, 160, a=2.0, b=2.0, h=3.6, ht=3.0, toit="cone")
+    porte(W, p[0], p[2], p[1], a, texte="Le poulailler. Ça gratte, ça caquette... On frappe. « Pas encore ! » répond une voix. « Je ne suis pas tout à fait décidée. »")
+    porte(W, FERME[0] + 13 + 3.24 * math.sin(math.radians(35)), FERME[1] - 9 + 3.24 * math.cos(math.radians(35)), 3.6, 35, texte="Un mot : « Je suis au moulin. » Dessous, d'une autre encre : « L'autre. »")
     W.ecrire(dict(titre="Les Collines", arrivee=[0, H(0, 86) + 0.4, 87.0], arrivees=dict(grandpays=[81.0, H(81, 15) + 0.4, 15.0, 270]), rayon=250, rayon_eclat=30, musique="collines", roche="e6b48a"),
              (lambda x, z: np.hypot(x, z) < 91, 90, 30000))
 

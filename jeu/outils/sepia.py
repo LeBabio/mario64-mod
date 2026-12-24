@@ -499,6 +499,8 @@ MODELES = [
     dict(a=3.0, b=2.5, h=5.7, ht=3.0, etages=2, boutique="b8503a", graine=25),
     dict(a=2.4, b=2.4, h=3.3, ht=4.4, toit="cone", chem=None, graine=26),
 ]
+DITS = ("La porte est peinte sur le mur. Un joli travail. La poignée est même un peu usée, aux bons endroits.", "« Fermé pour cause de peinture fraîche. » La peinture a trois cents ans.", "On frappe. Ça fait un bruit de toile.",
+        "Un écriteau : « Ne pas gratter. » Quelqu'un a gratté le « Ne pas ».", "Fermé. Mais dans l'esquisse, personne n'avait encore pensé à la porte. Ni au mur.")
 MURS = ("ecd3a4", "e2bd8c", "f0dfba", "d9ae86", "e8c69a", "eed8b4")
 TUILES = ("a8573a", "8a4a34", "b8683f", "9a5a3c")
 MAISONS = [                                                # x, z, vers où elle regarde, le modèle
@@ -578,12 +580,15 @@ def sepia(sol):
     met("pont_leve", 0, zr, 0, 0.0, c=(2,), l=6.5)
     W.sans += [(x, 64.6, 7.0) for x in (-10, 0, 10)]
     # ---- les maisons : dessinées, puis bâties
+    PORTES = []
     for i, (x, z, vx, vz, m) in enumerate(MAISONS):
         k = dict(MODELES[m])
         a = _vers(vx - x, vz - z)
         y = H(x, z)
         k |= dict(mur=MURS[i % 6], tuile=TUILES[i % 4], volet=("8a5a38", "7a6a4a", "9a5a3c")[i % 3], fleur=("d98a4a", "e8c06a")[i % 2])
         met("maison", x, z, a, y, 4.6, c=(2, 3), mod="bati", **k)
+        p, ap, _ = B.seuil(x, y, z, a, **{q: v for q, v in k.items() if q not in ("mur", "tuile", "volet", "fleur", "colombage")})
+        PORTES.append(dict(x=p[0], z=p[2], y=p[1], angle=ap, couches=[2, 3], texte=DITS[i % 5]))
         grimpe = (x, z) == (9.0, 18.2)                     # (celle où l'on trouve un portrait)
         met("charpente", x, z, a, y, c=(1,), a=k["a"], b=k["b"], h=k["h"], ht=min(3.0, k["ht"]), etages=k.get("etages", 1), monte=grimpe)
     # ---- le porche : bouché par la peinture, ou par sa porte ; dans l'esquisse, on passe
@@ -610,6 +615,8 @@ def sepia(sol):
     met("grand_arbre", xt, zt, 0, yt, 3.0, c=(2,), mod="pays", quand="tilleul", h=TRONC[0], r=TRONC[1], evite=pl, couronne=6.0, feuille="8fae4a")
     W.chemins["tilleul"] = points_plateaux(*TRONC, pl, xt, yt, zt)
     ob("pousse", xt, zt, id=0, couches=[1])
+    for q in PORTES:
+        ob("porte", q.pop("x"), q.pop("z"), nu=True, **q)
     # ---- le canal
     x0, x1, zc0, zc1 = CANAL
     n = 7

@@ -75,12 +75,24 @@ def etagere(l=2.4, h=2.6, prof=0.55, n=4, plein="livres", c=BOIS, graine=0, dos=
     return P, [pave(None, (-l / 2, -0.2, 0.0), (l / 2, h, prof))]
 
 
+def nappe_ronde(r, h, c, tombe=0.30):
+    """Une vraie nappe : un rond de tissu, et ses plis tout autour."""
+    plis = lambda u: np.sin(u * 2 * math.pi * 11)
+    haut = lambda u, v: ((r + 0.045) * v * np.cos(u * 2 * math.pi), np.full(np.shape(u), h + 0.022), (r + 0.045) * v * np.sin(u * 2 * math.pi))
+    def bord(u, v):
+        q = r + 0.045 + 0.05 * v * (1 + plis(u))
+        return q * np.cos(u * 2 * math.pi), h + 0.022 - tombe * v - 0.035 * v * plis(u), q * np.sin(u * 2 * math.pi)
+    d = nappe("uni", c, haut, 44, 2)
+    P = [d if d.n[len(d.n) // 2][1] > 0 else nappe("uni", c, haut, 44, 2, True)]
+    return P + [nappe("uni", c, bord, 88, 3, e) for e in (False, True)]
+
+
 def table(r=0.95, h=0.86, c=BOIS, nappe_=None):
     f = lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - r, np.abs(p[:, 1] - h + 0.05) - 0.05) - 0.012
     pied = tour([(0, 0.36), (0.08, 0.32), (0.16, 0.10), (h * 0.7, 0.09), (h - 0.08, 0.30)])
     P = [P_("bois", c, unir(f, pied), (-r - 0.1, -0.1, -r - 0.1), (r + 0.1, h + 0.1, r + 0.1), 0.055, 900)]
     if nappe_:
-        P.append(P_("uni", nappe_, lambda p: np.abs(np.maximum(np.hypot(p[:, 0], p[:, 2]) - r - 0.05 - 0.035 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 12) * np.clip((h - p[:, 1]) * 4, 0, 1), np.maximum(p[:, 1] - h - 0.02, h - 0.34 - p[:, 1]))) - 0.02, (-r - 0.2, h - 0.4, -r - 0.2), (r + 0.2, h + 0.1, r + 0.2), 0.05, 1200))
+        P += nappe_ronde(r, h, nappe_)
     return P, [maille(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 2]) - r, np.abs(p[:, 1] - h / 2) - h / 2), (-r - 0.2, -0.2, -r - 0.2), (r + 0.2, h + 0.2, r + 0.2), 0.14, 160)]
 
 
@@ -264,7 +276,7 @@ def escabeau(n=3, l=0.8, m=0.40, c=BOIS):
     """De grosses marches de bois, à monter à pied ou d'un saut."""
     P, S = [], []
     for k in range(n):
-        q = solide("bois", (c, "cf9355")[k % 2], boite((0, m * (k + 1) / 2, -0.5 * k), (l / 2, m * (k + 1) / 2, 0.26), 0.06), (-l, -0.1, -0.5 * k - 0.4), (l, m * (k + 1) + 0.1, -0.5 * k + 0.4), 0.075, 260)
+        q = solide("bois", (c, "cf9355")[k % 2], boite((0, m * (k + 1) / 2, -0.5 * k), (l / 2, m * (k + 1) / 2, 0.26), 0.07), (-l, -0.1, -0.5 * k - 0.4), (l, m * (k + 1) + 0.1, -0.5 * k + 0.4), 0.06, 420)
         P += q[0]
         S += q[1]
     return P, S
@@ -339,7 +351,12 @@ class Salle:
 
     def plateau(self, y, teintes, sens):
         """Un plancher de larges lames, coupées au ras du mur."""
-        lots = {}
+        n = len(self.bord) - 1                               # le dessous des lames : pas de jour entre elles
+        v = np.concatenate([[[0, y - 0.03 * sens, 0]], np.column_stack([self.bord[:-1, 0], np.full(n, y - 0.03 * sens), self.bord[:-1, 1]])])
+        t = np.array([[0, 1 + i, 1 + (i + 1) % n] for i in range(n)])
+        if np.cross(v[2] - v[1], v[1] - v[0])[1] * sens < 0:
+            t = t[:, ::-1]
+        self.P.append(Piece("uni", "5a3d2a" if sens > 0 else "b9a583", v, np.tile(V(0, sens, 0), (n + 1, 1)), t))
         larg, L_ = 0.55, self.rond or A
         n = int(2 * L_ / larg) + 2
         for i in range(n):
@@ -378,13 +395,28 @@ class Salle:
 
     def mur(self, P, u, a, y):
         """Accroche au mur nord (a = 0), ouest (90), est (-90) ou sud (180), à u du milieu. Rien ne se voit de dehors."""
-        d = ry(a) @ V(u, y, -(self.z_mur(u) if self.rond or a % 180 == 0 else A))
+        z, b = self._contre(u, a)                            # (le mur est courbe : on se tourne comme lui, et on s'avance pour que les bords ne rentrent pas dedans)
+        c, s = math.cos(math.radians(b)), math.sin(math.radians(b))
+        X = np.concatenate([k.v[:, 0] for k in P])
+        recul = max(0.0, *[(self._contre(u + x * c, a)[0] - (z - x * s)) for x in (X.min(), X.max()) if abs(u + x * c) < (self.rond or min(A, Z)) - 0.6] or [0.0])
+        a, d = a + b, ry(a) @ (V(u, y, z) + ry(b) @ V(0, 0, min(0.16, recul)))
         dehors = ry(a) @ V(0, 0, -1)
         for k in P:
             q = k.place(tuple(d), ry(a))
             q.t = q.t[(q.n[q.t].mean(1) @ dehors) < -0.12]
             if len(q.t):
                 self.P.append(q)
+
+    def _contre(self, u, a):
+        """Le mur du côté a, à u du milieu : sa place (z < 0, dans le repère de ce côté) et comment il est tourné."""
+        q = np.column_stack([self.bord[:, 0], np.zeros(len(self.bord)), self.bord[:, 1]]) @ ry(a)
+        m, n = q[:-1], q[1:]
+        k = np.where((np.minimum(m[:, 0], n[:, 0]) <= u) & (np.maximum(m[:, 0], n[:, 0]) >= u) & (m[:, 2] + n[:, 2] < 0) & (np.abs(n[:, 0] - m[:, 0]) > 1e-6))[0]
+        if not len(k):
+            return -(self.rond or (Z if a % 180 == 0 else A)), 0.0
+        m, n = m[k[0]], n[k[0]]
+        d = (n - m) * np.sign(n[0] - m[0])
+        return m[2] + (n[2] - m[2]) * (u - m[0]) / (n[0] - m[0]), math.degrees(math.atan2(-d[2], d[0]))
 
     def ob(self, genre, x, z, y=0.0, **k):
         self.O.append(dict(genre=genre, pos=[round(float(x), 3), round(float(y), 3), round(float(z), 3)], **k))
@@ -404,7 +436,7 @@ class Salle:
     def fini(self, titre, **plus):
         Z_ = self.rond or Z
         plus.setdefault("musique", "bourg")
-        ecrire(self.nom, self.P, self.S, dict(plus, sieges=self.sieges, titre=titre, arrivee=[0.0, 0.2, Z_ - 1.5, 180], objets=self.O, carte=[-A - 0.5, -A - 0.5, A + 0.5, A + 0.5] if not self.rond else [-Z_ - 0.5, -Z_ - 0.5, Z_ + 0.5, Z_ + 0.5], chemins=self.CH, poupee=True), mobiles=self.mobiles, fins=self.fins)
+        ecrire(self.nom, self.P, self.S, dict(plus, dehors=self.O[0]["vers"], sieges=self.sieges, titre=titre, arrivee=[0.0, 0.2, Z_ - 1.5, 180], objets=self.O, carte=[-A - 0.5, -A - 0.5, A + 0.5, A + 0.5] if not self.rond else [-Z_ - 0.5, -Z_ - 0.5, Z_ + 0.5, Z_ + 0.5], chemins=self.CH, poupee=True), mobiles=self.mobiles, fins=self.fins)
 
 
 def fenetres(s, *L, volet="4f8f86"):

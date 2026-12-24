@@ -6,12 +6,16 @@ extends RefCounted
 static var _nom := ""
 static var _tache := -1
 static var _boite := {}
+static var _vu := 0                    # la dernière fois qu'on a demandé celui-là
 
 static func prepare(n: String) -> void:
-	if n == _nom or n == "": return
+	if n == "": return
+	if n == _nom: _vu = Time.get_ticks_msec(); return
+	if _nom != "" and Time.get_ticks_msec() - _vu < 500: return                    # (un passage et une porte tout près : le premier demandé garde sa place)
 	if _tache != -1 and not WorkerThreadPool.is_task_completed(_tache): return     # (un autre est en route : au prochain pas)
 	oublie()
 	_nom = n
+	_vu = Time.get_ticks_msec()
 	_boite = {}
 	_tache = WorkerThreadPool.add_task(_fait.bind(n, _boite))
 

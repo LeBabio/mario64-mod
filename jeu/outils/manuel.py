@@ -27,7 +27,7 @@ SORTIE = os.path.join(JEU, "docs", "manuel.pdf")
 D = json.load(open(os.path.join(PHOTOS, "donnees.json")))
 TITRES = dict((a, b) for a, b in D["titres"])
 TITRES.update(dernier="Le Grand Essai", dernier_nuit="L'Essai de la nuit", dernier_crayon="L'Essai au crayon", dernier_page="La première page")
-FIN = ["dernier", "dernier_nuit", "dernier_crayon", "dernier_page"]
+FIN = ["dernier", "dernier_nuit", "dernier_crayon", "dernier_page", "maison_atelier"]
 AVANT = [n for n in LIEUX if n not in FIN]
 COUL = dict(E="#b87a00", P="#c2377f", C="#6b5b3a", O="#3c8a2e", A="#2b7fa8", G="#2b7fa8", H="#c2621b", N="#c0392b", I="#4d8a3c", S="#2461b0", M="#7a3fb8", B="#4a4552")
 FOND = dict(Q="#bfe3ea", E="#ffe28a", P="#ffc0e0", C="#fff6e0", O="#c5efb0", A="#cbe9ff", G="#a9d6f5", H="#ffd0a0", N="#ffb3a6", I="#dcf5cf", S="#b9dcff", M="#e0c6ff", B="#ffffff")
@@ -543,7 +543,7 @@ def schema():
     for n in AVANT:
         for o in L[n]["objets"]:
             v = o.get("vers")
-            if isinstance(v, str) and v in SCHEMA and court(o.get("code", "?-?"))[0] == "S":
+            if isinstance(v, str) and v in SCHEMA and n in SCHEMA and court(o.get("code", "?-?"))[0] == "S":
                 vus.setdefault(tuple(sorted((n, v))), []).append(o)
     for (a, b), l in vus.items():
         g = {o["genre"] for o in l}

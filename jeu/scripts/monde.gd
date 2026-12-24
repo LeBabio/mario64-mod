@@ -284,7 +284,7 @@ func charger(n: String, par := "") -> void:
 	plume.visible = Jeu.fait("plume")
 	plume.saute_a(heros.global_position + Vector3(1, 2, 0))
 	cam.derriere()
-	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else "bourg"
+	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else infos.get("dehors", "bourg")
 	Jeu.sauver()
 	Jeu.compte_change.emit()
 	broussaille = Broussaille.new(self)

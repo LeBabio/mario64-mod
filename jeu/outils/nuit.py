@@ -250,6 +250,7 @@ def nuit():
                ((D[0] + 2.0, D[1], D[2] - 3.4), 20, dict(a=1.8, b=1.5, h=2.2, ht=2.2, mur="9fd0dc", tuile="3f4fa8", volet="f0c45a", fleur="f0c45a", bois="5a4a86", chem=(0.7, -0.4), lucarne=False, graine=5))]
     for (p, a, k) in maisons:
         N.bati("maison", *B.maison(**k)[:2], p, a)
+    seuils = [B.seuil(*p, a, **k)[:2] for (p, a, k) in maisons]
     N.bati("quai", *quai(), QUAI_C - dirh(-58) * 0.6 + V(0, 0.02, 0), 90 + 58 - 180 + 0)
     N.bati("quai", *quai(), QUAI_D - dirh(28) * 0.6 + V(0, 0.02, 0), 90 - 28 - 180)
     N.bati("nid", *nid(), F + V(0.2, 0, 0.6), 0)
@@ -271,6 +272,8 @@ def nuit():
     def ob(genre, p, **k):
         O.append(dict(genre=genre, pos=[round(float(q), 3) for q in p], **k))
     ob("sortie", A + V(0, 0, 4.9), vers="maison_observatoire")
+    for (p, a), t in zip(seuils, ("Chut. Il est très tard, et ça fait très longtemps qu'il est très tard. Tout le monde dort.", "Une voix toute ensommeillée : « Encore cinq minutes... » Elle a dit la même chose à la peinture, quand elle séchait.", "Un mot sur la porte : « Réveillez-moi quand il fera jour. » Personne n'a osé lui dire.")):
+        ob("porte", p, angle=a, nu=True, texte=t)
     T, N_, s = lit_riviere()
     ob("riviere_lait", (0, 0, 0), pts=[[round(float(c), 2) for c in p] for p in RIVIERE])
     for k, c in enumerate(CONST):

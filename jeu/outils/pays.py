@@ -150,6 +150,8 @@ class Pays:
     def ecrire(self, infos, herbe=None):
         N = self.N
         infos = dict(fond=-60, angle=180, roche="e2b98c", maillages=[], eaux=[], herbes=[], carte=[-self.D, -self.D, self.D, self.D], chemins=self.chemins) | infos
+        if getattr(self, "arr", None):
+            infos["arrivees"] = self.arr | infos.get("arrivees", {})
         if herbe:
             infos["herbes"] = BG.herbes(N, self.sans, self.haut, self.masques, *herbe)
         infos |= dict(objets=self.O, batis=N.batis, taille=N.n, eclats=len({o["id"] for o in self.O if o["genre"] == "eclat"}))
@@ -344,6 +346,15 @@ def phare(h=12.0, c="e2564a"):
 VERRES = {"rouge": (1, "e2564a"), "vert": (2, "4fae5a"), "bleu": (4, "4a86d8")}
 
 
+def porte(W, x, z, y, a, recul=2.0, **k):
+    """Une porte sculptée avec son mur ; si elle mène quelque part, l'endroit où l'on se retrouve en ressortant."""
+    W.ob("porte", x, z, y=y, angle=round(a % 360, 1), nu=True, **k)
+    if "vers" in k:
+        W.arr = getattr(W, "arr", None) or {}
+        qx, qz = x + recul * math.sin(math.radians(a)), z + recul * math.cos(math.radians(a))
+        W.arr[k["vers"]] = [round(float(qx), 3), round(float(W.H(qx, qz)) + 0.35, 3), round(float(qz), 3), round(a % 360, 1)]
+
+
 def tour_phare(W, couleur, x, z, a0, h=12.0):                     # (avant W.batir)
     W.plan.append(("pays", "phare", dict(h=h, c=VERRES[couleur][1]), x, z, a0, W.H(x, z) - 0.1, {}))
 
@@ -355,6 +366,7 @@ def poser_phare(W, couleur, x, z, a0, h=12.0):                    # (après W.bo
     si = dict(si="lanterne")
     P = lambda a, r: (x + r * math.sin(math.radians(a)), z + r * math.cos(math.radians(a)))
     W.ob("phare", x, z, y=y0 + h - 0.1, couleur=couleur)
+    porte(W, *P(a0, 2.72), y0 - 0.1, a0, vers="maison_phare", cle="phare_" + couleur, texte="Le vieux phare. Tant que sa lampe dort, sa porte dort aussi.")
     vx, vz = P(a0, 6.6)
     W.ob("verre", vx, vz, couleur=couleur, **si)
     V_ = lambda a, r, y, t=(1.2, 0.16, 1.2), rond=True, tour_=0.0, **k: W.ob("vitrail", *P(a, r), y=y0 + y, c=bit, taille=[round(float(q), 3) for q in t], rond=rond, angle=round(a + tour_, 1), **(si | k))

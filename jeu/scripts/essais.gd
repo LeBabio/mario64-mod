@@ -1162,7 +1162,7 @@ func g_parties() -> void:
 func g_maisons() -> void:
 	await lieu("bourg", "jaune"); sans_ennemis(); await images(10)
 	var portes: Array = monde.infos["objets"].filter(func(o): return o["genre"] == "porte" and o.has("nu"))
-	verifie("seize portes sculptées", portes.size() == 16, portes.size())
+	verifie("seize portes de maison, et celle du moulin", portes.size() == 17, portes.size())
 	for n in ["boulangerie", "enfants", "pecheur", "tailleur", "biblio", "envers"]:
 		if monde.nom != "bourg": await lieu("bourg", "jaune"); sans_ennemis()
 		var o: Dictionary = portes.filter(func(x): return x.get("vers", "") == "maison_" + n)[0]
@@ -1191,13 +1191,80 @@ func g_maisons() -> void:
 		await scene_finie()
 		await pose(Vector3(0, 0.2, 3.9), 0.0); await images(10); await tape("parler"); await images(120)
 		verifie("%s : on ressort devant la porte" % n, monde.nom == "bourg" and h.global_position.distance_to(p) < 3.6, [monde.nom, h.global_position - p])
-	var ferme: Dictionary = portes.filter(func(x): return not x.has("vers"))[0]
+	if monde.nom != "bourg": await lieu("bourg", "jaune"); sans_ennemis()
+	var ferme: Dictionary = portes.filter(func(x): return x.get("vers", "") == "maison_serre")[0]
 	var q := Vector3(ferme["pos"][0], ferme["pos"][1], ferme["pos"][2])
 	var g := Vector3(sin(deg_to_rad(ferme["angle"])), 0, cos(deg_to_rad(ferme["angle"])))
 	await pose(q + g * 1.0 + Vector3.UP * 0.2, atan2(-g.x, -g.z)); await images(10)
 	var nd: int = monde.ui.dialogues
 	await tape("parler"); await images(5)
 	verifie("à une porte fermée, quelqu'un répond", monde.ui.dialogues == nd + 1); await scene_finie()
+
+func g_timide() -> void: await _portes([1])
+# toutes les autres portes : elles s'ouvrent quand il faut, on entre, on est debout sur le plancher, on ressort devant
+const PORTES := [["bourg", "tout/blanc_bourg,bourg_sauve,porte_nord", "fleurs auberge facteur lanternes"], ["bourg", "tout/blanc_bourg,bourg_sauve,porte_nord", "serre musique freres"], ["bourg", "tout/blanc_bourg,bourg_sauve,porte_nord,rendu_0,rendu_1,rendu_2,rendu_3,rendu_4", "cabane theatre moulin"], ["jardin", "tout/chapitre6,garance_rentree", "vent atelier"], ["collines", "tout/phare_vert", "ferme phare"], ["vallee", "tout/phare_bleu", "phare"], ["fete", "tout/phare_rouge", "phare"]]
+func _cherche_porte(vers: String) -> Dictionary: return monde.infos["objets"].filter(func(o): return o["genre"] == "porte" and o.get("vers", "") == "maison_" + vers)[0]
+func _devant_porte(o: Dictionary, r := 1.1, dos := false) -> void:
+	var f := Vector3(sin(deg_to_rad(o["angle"])), 0, cos(deg_to_rad(o["angle"])))
+	await pose(Vector3(o["pos"][0], o["pos"][1], o["pos"][2]) + f * r + Vector3.UP * 0.4, atan2(f.x, f.z) if dos else atan2(-f.x, -f.z)); await images(20)
+func _passe_porte(cible: String) -> bool:                      # on appuie, et on attend d'être de l'autre côté
+	await tape("parler")
+	for k in 200:
+		await images(2)
+		if monde.histoire.scene: await scene_finie()
+		if monde.nom == cible and not monde.occupe and h.controle: return true
+	return false
+func g_portes() -> void: await _portes([0, 1])
+func g_portes2() -> void: await _portes([2, 3])
+func g_portes3() -> void: await _portes([4, 5, 6])
+func _portes(l: Array) -> void:
+	for i in l:
+		var q: Array = PORTES[i]
+		for n in q[2].split(" "):
+			await lieu(q[0], q[1]); sans_ennemis()
+			var o := _cherche_porte(n)
+			await _devant_porte(o)
+			verifie("%s, %s : on se tient devant la porte" % [q[0], n], h.etat == Heros.E.SOL and absf(h.global_position.y - o["pos"][1]) < 0.9, [h.global_position, o["pos"]])
+			verifie("%s, %s : on entre" % [q[0], n], await _passe_porte("maison_" + n), monde.nom)
+			if monde.nom != "maison_" + n: continue
+			await images(10)
+			verifie("%s : debout sur le plancher, face à la pièce" % n, absf(h.global_position.y) < 0.15 and h.etat == Heros.E.SOL and h.avant().dot(-Vector3(h.global_position.x, 0, h.global_position.z).normalized()) > 0.7, [h.global_position, h.avant()])
+			verifie("%s : des choses à regarder" % n, monde.infos["objets"].filter(func(x): return x["genre"] == "curieux").size() >= 2)
+			var s: Dictionary = monde.infos["objets"].filter(func(x): return x["genre"] == "porte" and x["vers"] == q[0])[0]
+			await _devant_porte(s)
+			verifie("%s : on ressort" % n, await _passe_porte(q[0]), monde.nom)
+			await images(10)
+			var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+			if n != "atelier": verifie("%s : juste devant la porte, dehors" % n, h.global_position.distance_to(p) < 3.2 and h.etat == Heros.E.SOL, h.global_position - p)
+	if 1 in l:                                             # celles qui attendent quelque chose
+		await lieu("bourg", "jaune"); sans_ennemis()
+		for n in ["serre", "freres", "moulin", "cabane", "theatre"]:
+			await _devant_porte(_cherche_porte(n)); var nd: int = monde.ui.dialogues
+			await tape("parler"); await images(5)
+			verifie("%s : fermée pour l'instant, mais quelqu'un répond" % n, monde.nom == "bourg" and monde.ui.dialogues == nd + 1); await scene_finie()
+		var t := _cherche_porte("timide")                          # la timide : de face, non ; de dos, oui ; et la fois d'après, elle nous connaît
+		await _devant_porte(t); await tape("parler"); await images(5); await scene_finie()
+		verifie("la maison timide : de face, elle reste fermée", monde.nom == "bourg")
+		await _devant_porte(t, 1.1, true); await images(80)
+		verifie("de dos, on entre à reculons", await _passe_porte("maison_timide"), monde.nom)
+		await _devant_porte(monde.infos["objets"].filter(func(x): return x["genre"] == "porte")[0]); verifie("on ressort de la maison timide", await _passe_porte("bourg"), monde.nom)
+		await images(20); await _devant_porte(t); verifie("la fois d'après, elle nous connaît", await _passe_porte("maison_timide"), monde.nom)
+	if 3 in l:
+		await lieu("jardin", "tout"); sans_ennemis(); await _devant_porte(_cherche_porte("atelier")); await tape("parler"); await images(5); await scene_finie()
+		verifie("chez Garance : fermé à clé avant la fin", monde.nom == "jardin")
+	if 6 in l:                                             # un seul dedans pour trois phares : on entre par l'un, on sort par l'autre
+		await lieu("vallee", "tout/phare_bleu,phare_vert"); sans_ennemis(); await _devant_porte(_cherche_porte("phare")); await _passe_porte("maison_phare")
+		var portes: Array = monde.infos["objets"].filter(func(x): return x["genre"] == "porte")
+		await _devant_porte(portes.filter(func(x): return x["vers"] == "fete")[0]); await tape("parler"); await images(5); await scene_finie()
+		verifie("la porte d'un phare éteint reste fermée", monde.nom == "maison_phare")
+		await _devant_porte(portes.filter(func(x): return x["vers"] == "collines")[0]); verifie("de la Vallée aux Collines, par le dedans des phares", await _passe_porte("collines"), monde.nom)
+		var c := _cherche_porte("phare"); await images(10)
+		verifie("on arrive au pied du phare des Collines", h.global_position.distance_to(Vector3(c["pos"][0], c["pos"][1], c["pos"][2])) < 3.2, h.global_position)
+	for n in ["soin"] if 0 in l else []:                   # la soupe d'Ambre réchauffe
+		await lieu("maison_lanternes", "tout"); h.vie = 2; h.forces = 0
+		await pose(Vector3(0, 0.2, -2.4), PI); await images(10); await tape("parler"); await images(5); await scene_finie()
+		await tape("parler"); await images(5); await scene_finie()
+		verifie("deux bols de soupe : un point de vie", h.vie >= 3 or h.forces >= 2, [h.vie, h.forces])
 
 # peindre : la traînée, ce que chaque couleur fait, la palette, le bocal, la boutique, les maisons
 # les coins oubliés, les grosses gouttes sèches, et les pinceaux à trouver

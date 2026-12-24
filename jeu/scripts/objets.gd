@@ -1108,8 +1108,10 @@ class Decor extends StaticBody3D:
 		corps.rotation = Vector3(_p.y, position.x * 1.7, -_p.x)
 		if _p.length() < 0.002 and _pv.length() < 0.02: corps.rotation = Vector3(0, position.x * 1.7, 0); set_process(false)
 
-class Porte extends StaticBody3D:             # vers : elle mène quelque part ; sinon, elle reste fermée
+class Porte extends StaticBody3D:             # vers : elle mène quelque part ; sinon, elle reste fermée. timide : elle ne s'ouvre que si on lui tourne le dos
+	const DEHORS := ["bourg", "vallee", "jardin", "collines", "fete"]
 	var monde
+	var _dos := 0.0
 	var o: Dictionary
 	func _init(w, d: Dictionary) -> void:
 		monde = w
@@ -1119,13 +1121,27 @@ class Porte extends StaticBody3D:             # vers : elle mène quelque part ;
 		var c := Corps.new("porte")
 		add_child(c)
 		c.scale = Vector3.ONE * float(o.get("taille", 1.0))
-	func _physics_process(_dt: float) -> void:
+	func _physics_process(dt: float) -> void:
 		var d := to_local(monde.heros.global_position)
-		if absf(d.x) > 1.3 or absf(d.y) > 1.2 or d.z > 2.0 or d.z < -0.3 or monde.occupe or monde.histoire.scene: return
 		var ouverte: bool = o.has("vers") and (not o.has("cle") or monde.vrai(o["cle"]))
-		monde.ui.invite(self, ("sortir" if o["vers"] in ["bourg", "vallee"] and monde.infos.get("interieur", false) else "entrer") if ouverte else ("frapper à la porte" if o.has("nu") else "regarder"))
+		if ouverte and d.length() < 5.0 and not monde.occupe: Avance.prepare(o["vers"])          # (la pièce se prépare pendant qu'on approche)
+		if absf(d.x) > 1.3 or absf(d.y) > 1.2 or d.z > 2.0 or d.z < -0.3 or monde.occupe or monde.histoire.scene: _dos = 0.0; return
+		var timide: bool = ouverte and o.has("timide") and not Jeu.fait(o["timide"])
+		if timide:
+			var avant := _dos
+			_dos = _dos + dt if monde.heros.avant().dot(global_basis.z) > 0.4 else 0.0
+			if avant < 0.8 and _dos >= 0.8: Jeu.son("grince", 1.1, 0.8)
+			ouverte = _dos >= 0.8
+			if ouverte: monde.ui.invite(self, "entrer à reculons, sans regarder")
+			elif _dos > 0.0: return
+		if not (ouverte and timide): monde.ui.invite(self, ("sortir" if o["vers"] in DEHORS and monde.infos.get("interieur", false) else "entrer") if ouverte else ("frapper à la porte" if o.has("nu") else "regarder"))
 		if monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
 			if ouverte:
+				if o.has("timide"): Jeu.faire(o["timide"])
+				if o.has("serrure") and not Jeu.fait(o["serrure"]):                # la première fois : la clé est sur la porte
+					Jeu.faire(o["serrure"])
+					Jeu.son("cle")
+					await monde.histoire.dit([["plume", "Fermé à clé, comme tou... Attends. La clé est sur la porte."], ["plume", "Il y a un petit mot, avec : « Pour Ocre. Entre quand tu veux. »"]])
 				Jeu.son("porte")
 				monde.aller(o["vers"])
 			else:

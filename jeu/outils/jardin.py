@@ -250,8 +250,9 @@ def jardin(peindre):
         if r:
             sans.append((x, z, r))
     # l'atelier : une grande maison à colombages et sa tourelle
-    pose("atelier", B.maison(a=3.7, b=2.9, h=3.3, ht=3.5, colombage=True, mur="f6ead2", tuile="d9694a", volet="4f8f86", fleur="f2b63c", graine=3), 5.2, -31.0, 0, 0.0, 4.6)
-    pose("tourelle", B.maison(a=2.1, b=2.1, h=5.4, ht=4.0, toit="cone", etages=2, mur="f4c4a2", tuile="6f7fc0", volet="5a78b8", fleur="e8566c", chem=None, graine=4), 10.3, -31.6, 0, 0.0, 2.9)
+    MA, MT = dict(a=3.7, b=2.9, h=3.3, ht=3.5, graine=3), dict(a=2.1, b=2.1, h=5.4, ht=4.0, toit="cone", etages=2, graine=4)
+    pose("atelier", B.maison(colombage=True, mur="f6ead2", tuile="d9694a", volet="4f8f86", fleur="f2b63c", **MA), 5.2, -31.0, 0, 0.0, 4.6)
+    pose("tourelle", B.maison(mur="f4c4a2", tuile="6f7fc0", volet="5a78b8", fleur="e8566c", chem=None, **MT), 10.3, -31.6, 0, 0.0, 2.9)
     pose("estrade", estrade(), -6.5, -26.25, 0, 0.0, 3.6)
     pose("cheminee", cheminee(), 29, -9, 0, 0.0, 5.0)
     pose("tour", tour_du_vent(), *TOUR, 0, 0.0, 6.2)
@@ -374,7 +375,17 @@ def jardin(peindre):
         n += 1
     CH = dict(ombres=chemins_ombres, tour=[[round(TOUR[0] + 4.5 * math.sin(math.radians(a)), 3), y, round(TOUR[1] + 4.5 * math.cos(math.radians(a)), 3), q] for (a, y, q) in CHEMIN_TOUR] + [[TOUR[0], 15.0, TOUR[1], 1]],
               ilots=[[x, y, z] for (x, z, y, _) in ILOTS], colonnes=[[x, y, z] for (x, z, y) in COLONNES], terrasses=[[16.3 + 2.6 * k, y, 8.5] for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0))])
-    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=dict(bourg=[-6.5, 0.6, -23.3, 0], dernier=[22.4, H(22.4, 20.6) + 0.5, 20.6, 227], iles=[CACHE[0] - 0.95, CACHE[2] + 0.4, CACHE[1] - 0.85, 228]), chemins=CH, musique="jardin", maillages=[],
+    # les portes : la tour du vent s'ouvre après la Nuit Blanche ; l'atelier, seulement quand Garance est rentrée
+    arr = {}
+    for k, (x, z, m, txt) in enumerate(((5.2, -31.0, MA, "Fermé à clé. La clé est dans la poche de Garance. Et Garance... on ne sait pas."), (10.3, -31.6, MT, "La porte de la tourelle. Fermée, elle aussi. Garance disait : « Un atelier, c'est comme un brouillon : on ne montre pas. »"))):
+        p, a, q = B.seuil(x, 0.0, z, 0, **m)
+        O.append(dict(genre="porte", pos=p, angle=a, nu=True, vers="maison_atelier", cle="chapitre6", serrure="cle_garance", qui="plume", texte=txt))
+        if k == 0:
+            arr["maison_atelier"] = [q[0], q[1] + 0.35, q[2], a]
+    s_, c_ = math.sin(math.radians(PORTE_TOUR)), math.cos(math.radians(PORTE_TOUR))
+    O.append(dict(genre="porte", pos=[round(TOUR[0] + 3.30 * s_, 3), B.PERRON, round(TOUR[1] + 3.30 * c_, 3)], angle=PORTE_TOUR, nu=True, vers="maison_vent", cle="nuit", texte="La tour du vent. Il y a un mot sur la porte : « Plus tard, Ocre. D'abord les pots ! » Garance écrit ses mots à l'avance."))
+    arr["maison_vent"] = [round(TOUR[0] + 5.4 * s_, 3), round(H(TOUR[0] + 5.4 * s_, TOUR[1] + 5.4 * c_) + 0.35, 3), round(TOUR[1] + 5.4 * c_, 3), PORTE_TOUR]
+    infos = dict(titre="Le Jardin de l'Atelier", arrivee=[0.0, 0.4, 17.0], angle=180, fond=-25, rayon=160, rayon_eclat=24, arrivees=arr | dict(bourg=[-6.5, 0.6, -23.3, 0], dernier=[22.4, H(22.4, 20.6) + 0.5, 20.6, 227], iles=[CACHE[0] - 0.95, CACHE[2] + 0.4, CACHE[1] - 0.85, 228]), chemins=CH, musique="jardin", maillages=[],
                  eaux=[[-28.5, 11, -9.5, 30, -0.7]], ambiance_eau=True, carte=[-D, -D, D, D], objets=O, eclats=len({o["id"] for o in O if o["genre"] == "eclat"}))
     infos["herbes"] = BG.herbes(N, sans, haut, masques, lambda x, z: np.hypot(x, z) < rebord(np.arctan2(z, x)) - 0.7, 47, 13000)
     infos |= dict(batis=N.batis, taille=N.n)

@@ -75,12 +75,12 @@ MAISONS = [
 
 
 # les maisons où l'on entre : numéro -> le lieu (voir outils/maisons.py). Aux autres, on frappe, et quelqu'un répond... ou pas.
-DEDANS = {0: "boulangerie", 1: "enfants", 3: "pecheur", 4: "tailleur", 5: "biblio", 14: "ocre", 15: "envers"}         # (14 : fermée tant que « chantier_maison » n'est pas fait)
-FERMEES = {2: ("La marchande de légumes est au marché. Il y a un mot : « Servez-vous, mais pas les poireaux. »", ""), 6: ("Une voix : « C'est complet ! » Puis, plus bas : « Il n'y a personne, mais c'est complet. »", ""),
-           7: ("Une voix : « J'ouvre dès que j'ai fini mon puzzle. Il est tout blanc. J'en ai pour un moment. »", ""), 8: ("Ça sent la soupe. Personne ne vient ouvrir : on ne dérange pas une soupe.", ""),
-           9: ("Un mot sur la porte : « Partis chercher du vert. »", ""), 10: ("Quelqu'un joue de l'accordéon, très mal. Il vaut mieux ne pas l'interrompre, il recommencerait au début.", ""),
-           11: ("« Qui est là ? — ... — Très bien, entrez pas. »", ""), 12: ("La porte est peinte sur le mur. Non, attends... Non. Elle est vraie, mais elle est timide.", "plume"),
-           13: ("Une toute petite voix : « Les parents sont pas là, j'ai pas le droit d'ouvrir, au revoir. »", ""), 14: ("Il y a un trou de serrure en forme d'étoile. Je n'ai jamais vu une clé pareille.", "plume")}
+DEDANS = {0: "boulangerie", 1: "enfants", 3: "pecheur", 4: "tailleur", 5: "biblio", 14: "ocre", 15: "envers",
+          2: "fleurs", 6: "auberge", 7: "facteur", 8: "lanternes", 9: "serre", 10: "musique", 11: "freres", 12: "timide", 13: "cabane"}
+CLES = {14: dict(cle="chantier_maison"), 9: dict(cle="pigment:vert"), 11: dict(cle="pigment:rouge"), 12: dict(timide="porte_timide"), 13: dict(cle="rendu_0&rendu_1&rendu_2&rendu_3&rendu_4")}      # ce qu'il faut pour que la porte s'ouvre
+FERMEES = {9: ("Un mot sur la porte : « Partis chercher du vert. »", ""), 11: ("Deux voix : « Qui est là ? — ... — C'est ouvert ! — C'est fermé ! » Il faudrait d'abord que l'un des deux voie rouge.", ""),
+           12: ("Elle est vraie, mais elle est timide. Dès qu'on la regarde, elle se referme. Et si on lui tournait le dos ?", "plume"),
+           13: ("Une toute petite voix : « C'est la cabane de la bande. On n'ouvre pas tant qu'il manque quelqu'un ! »", ""), 14: ("Il y a un trou de serrure en forme d'étoile. Je n'ai jamais vu une clé pareille.", "plume")}
 GRIS = "Pas un bruit. Derrière la porte, on ne voit que des traits de crayon."
 
 
@@ -264,11 +264,11 @@ def moulin():
     P = [P_("crepi", "f6ead2", fut, (-3.8, -1.6, -3.8), (3.8, 10.8, 3.8), 0.14, 1500), P_("bois", "a8683c", unir(bal, cons), (-4.4, 5.7, -4.4), (4.4, 7.9, 4.4), 0.08, 2000)]
     v, n, t = maille(ft, (-3.6, 9.6, -3.6), (3.6, 15.2, 3.6), 0.11, 1800)
     P.append(Piece("tuile", "c4553d", v, n, t, T.uv(v)))
-    P.append(P_("pierre", "c9bda9", tour([(-1.5, 3.6), (0.2, 3.52), (0.8, 3.38), (0.9, 3.2)]), (-3.8, -1.6, -3.8), (3.8, 1.1, 3.8), 0.12, 700))
+    P.append(P_("pierre", "c9bda9", lambda p: smax(tour([(-1.5, 3.6), (0.2, 3.52), (0.8, 3.38), (0.9, 3.2)])(p), -boite((0, 0.9, -3.6), (0.72, 1.0, 0.9), 0.02)(p), 0.03), (-3.8, -1.6, -3.8), (3.8, 1.1, 3.8), 0.10, 900))
     P.append(P_("bois", "6b3f22", boudin((2.5, 2.9, 0), (7.1, 2.9, 0), 0.24), (2, 2.4, -0.5), (7.6, 3.4, 0.5), 0.09, 260))
     P.append(P_("bois", "84512f", unir(boudin((7.15, -3, -1.0), (7.15, 3.1, 0), 0.20), boudin((7.15, -3, 1.0), (7.15, 3.1, 0), 0.20)), (6.7, -3, -1.4), (7.6, 3.5, 1.4), 0.09, 400))
     for (a, y) in ((180, 0.0),):
-        P += [k.place(V(*ry(a) @ V(0, 0, 3.24)), ry(a)) for k in B.porte(bois="5f8f5a")]
+        P += [k.place(V(*ry(a) @ V(0, 0, 3.46)), ry(a)) for k in B.porte(bois="5f8f5a")]
     for (a, y) in ((120, 1.1), (240, 1.1), (0, 4.4), (180, 4.4), (270, 5.2)):
         P += [k.place(V(*ry(a) @ V(0, y, 3.25 - 0.068 * (y + 0.6))), ry(a)) for k in B.fenetre(volet="5f8f5a", teinte_fleur="f2b63c")]
     P += [k.place(V(*ry(250) @ V(0, 7.7, 2.75)), ry(250)) for k in B.porte(l=1.05, h=1.75, bois="5f8f5a")[:4]]
@@ -951,7 +951,8 @@ def bourg(peindre):
     cx, cz = [math.sin(math.radians(315)) * q for q in (3.5,)][0], math.cos(math.radians(315)) * 3.5
     ob("porte", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, vers="clocher", taille=0.95)
     tx, tz = math.sin(math.radians(at)) * 3.3, math.cos(math.radians(at)) * 3.3
-    ob("porte", THEATRE[0] + tx, THEATRE[1] + tz, y=yt, angle=round(at, 1), taille=0.95, texte="Le théâtre. « Relâche jusqu'au retour des ombres. » Bon.")
+    ob("porte", THEATRE[0] + tx, THEATRE[1] + tz, y=yt, angle=round(at, 1), taille=0.95, vers="maison_theatre", cle="pigment:violet", texte="Le théâtre. « Relâche jusqu'au retour des ombres. » Bon.")
+    ob("porte", MOULIN[0], MOULIN[1] - 3.46, y=ym, angle=180, nu=True, vers="maison_moulin", cle="pigment:bleu", texte="Une voix, tout au fond : « La roue attend l'eau, la meule attend la roue, et moi j'attends la meule. Revenez avec de l'eau ! »", gris=GRIS)
     # le chapitre 3 : la fête se prépare, les murs de papier, la montgolfière
     for (a0, a1) in ((38, 118), (156, 207), (232, 300)):      # (les poteaux entre les rues ; une rue passe sous chaque guirlande, bien au-dessus des têtes)
         (ax, az), (bx, bz) = pol(a0, 13.6), pol(a1, 13.6)
@@ -999,12 +1000,15 @@ def bourg(peindre):
         plus = dict(vers="maison_" + DEDANS[i]) if i in DEDANS else {}
         if i in FERMEES:
             plus |= dict(texte=FERMEES[i][0], qui=FERMEES[i][1], gris=GRIS)
-        if i == 14:
-            plus["cle"] = "chantier_maison"
+        plus |= CLES.get(i, {})
         ob("porte", x + q[0], z + q[2], y=h + B.PERRON, angle=round((a + 180) % 360, 1), nu=True, **plus)
         if i in DEDANS:
             q = R @ V(m["px"], 0, m["zp"] + 2.1)
             arr["maison_" + DEDANS[i]] = [round(x + q[0], 3), round(max(h, H(x + q[0], z + q[2])) + 0.35, 3), round(z + q[2], 3), round((a + 180) % 360, 1)]
+        if i == 0:                                           # (et celles du théâtre et du moulin)
+            for n, (cx_, cz_), a_, r_ in (("theatre", THEATRE, at, 5.2), ("moulin", MOULIN, 180, 5.0)):
+                px_, pz_ = cx_ + r_ * math.sin(math.radians(a_)), cz_ + r_ * math.cos(math.radians(a_))
+                arr["maison_" + n] = [round(px_, 3), round(H(px_, pz_) + 0.35, 3), round(pz_, 3), round(a_, 1)]
         if k.get("boutique"):
             q = R @ V(0, 0, m["zs"])
             ob("store", x + q[0], z + q[2], y=h + B.STORE, angle=round((a + 180) % 360, 1), l=m["ls"], prof=1.75)

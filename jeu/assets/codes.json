@@ -12,6 +12,21 @@
 "maison_enfants":"MEN",
 "maison_envers":"MEV",
 "maison_ocre":"MOC",
+"maison_fleurs":"MFL",
+"maison_auberge":"MAU",
+"maison_facteur":"MFA",
+"maison_lanternes":"MLA",
+"maison_serre":"MSE",
+"maison_musique":"MMU",
+"maison_freres":"MFR",
+"maison_timide":"MTI",
+"maison_cabane":"MCB",
+"maison_theatre":"THE",
+"maison_moulin":"MOU",
+"maison_vent":"VEN",
+"maison_atelier":"ATE",
+"maison_ferme":"FER",
+"maison_phare":"PHA",
 "vallee":"VAL",
 "maison_observatoire":"OBS",
 "reflet":"REF",
@@ -93,6 +108,81 @@
 -9.26,
 -8.17,
 16.37
+],
+"maison_fleurs":[
+-7.45,
+-6.7,
+14.9
+],
+"maison_auberge":[
+-7.12,
+-6.7,
+14.9
+],
+"maison_facteur":[
+-7.9,
+-7.6,
+15.8
+],
+"maison_lanternes":[
+-7.35,
+-6.5,
+14.7
+],
+"maison_serre":[
+-7.35,
+-6.1,
+14.7
+],
+"maison_musique":[
+-7.9,
+-7.6,
+15.8
+],
+"maison_freres":[
+-7.85,
+-7.2,
+15.4
+],
+"maison_timide":[
+-6.51,
+-6.02,
+13.02
+],
+"maison_cabane":[
+-8.6,
+-6.9,
+15.3
+],
+"maison_theatre":[
+-8.45,
+-8.1,
+18.7
+],
+"maison_moulin":[
+-7.56,
+-5.5,
+13.5
+],
+"maison_vent":[
+-6.2,
+-6.0,
+13.6
+],
+"maison_atelier":[
+-9.5,
+-8.0,
+17.0
+],
+"maison_ferme":[
+-7.45,
+-6.7,
+14.9
+],
+"maison_phare":[
+-7.33,
+-6.08,
+14.66
 ],
 "vallee":[
 -92.0,
@@ -1469,6 +1559,10 @@
 "crayon":"SON-642",
 "neige":"SON-643",
 "papier_vole":"SON-644",
+"ting":"SON-645",
+"applaudit":"SON-646",
+"accordeon":"SON-647",
+"note":"SON-648",
 "menu":"SON-701"
 },
 "decors":{
@@ -1545,6 +1639,7 @@
 "echafaudage":"échafaudage",
 "enceinte":"enceinte",
 "encrier":"encrier",
+"engrenage":"engrenage",
 "entree_mine":"entrée de la Mine",
 "escalier":"escalier",
 "estrade":"estrade",
@@ -1627,6 +1722,13 @@
 "lutrin":"lutrin",
 "machoire":"mâchoire de la baleine",
 "maison":"maison",
+"maison_atelier0":"maison atelier, morceau 1",
+"maison_atelier1":"maison atelier, morceau 2",
+"maison_atelier2":"maison atelier, morceau 3",
+"maison_atelier3":"maison atelier, morceau 4",
+"maison_auberge0":"maison auberge, morceau 1",
+"maison_auberge1":"maison auberge, morceau 2",
+"maison_auberge2":"maison auberge, morceau 3",
 "maison_biblio0":"chez Safran, morceau 1",
 "maison_biblio1":"chez Safran, morceau 2",
 "maison_biblio2":"chez Safran, morceau 3",
@@ -1634,6 +1736,11 @@
 "maison_blanche":"maison blanche",
 "maison_boulangerie0":"boulangerie, morceau 1",
 "maison_boulangerie1":"boulangerie, morceau 2",
+"maison_boulangerie2":"boulangerie, morceau 3",
+"maison_cabane0":"maison cabane, morceau 1",
+"maison_cabane1":"maison cabane, morceau 2",
+"maison_cabane2":"maison cabane, morceau 3",
+"maison_cabane3":"maison cabane, morceau 4",
 "maison_cave0":"cave, morceau 1",
 "maison_cave1":"cave, morceau 2",
 "maison_cave2":"cave, morceau 3",
@@ -1644,6 +1751,29 @@
 "maison_enfants2":"chez les enfants, morceau 3",
 "maison_envers0":"maison à l'envers, morceau 1",
 "maison_envers1":"maison à l'envers, morceau 2",
+"maison_facteur0":"maison facteur, morceau 1",
+"maison_facteur1":"maison facteur, morceau 2",
+"maison_facteur2":"maison facteur, morceau 3",
+"maison_ferme0":"maison ferme, morceau 1",
+"maison_ferme1":"maison ferme, morceau 2",
+"maison_fleurs0":"maison fleurs, morceau 1",
+"maison_fleurs1":"maison fleurs, morceau 2",
+"maison_fleurs2":"maison fleurs, morceau 3",
+"maison_fleurs3":"maison fleurs, morceau 4",
+"maison_freres0":"maison freres, morceau 1",
+"maison_freres1":"maison freres, morceau 2",
+"maison_freres2":"maison freres, morceau 3",
+"maison_lanternes0":"maison lanternes, morceau 1",
+"maison_lanternes1":"maison lanternes, morceau 2",
+"maison_lanternes2":"maison lanternes, morceau 3",
+"maison_lanternes3":"maison lanternes, morceau 4",
+"maison_lanternes4":"maison lanternes, morceau 5",
+"maison_lanternes5":"maison lanternes, morceau 6",
+"maison_moulin0":"maison moulin, morceau 1",
+"maison_moulin1":"maison moulin, morceau 2",
+"maison_musique0":"maison musique, morceau 1",
+"maison_musique1":"maison musique, morceau 2",
+"maison_musique2":"maison musique, morceau 3",
 "maison_observatoire0":"la pièce (mur, coupole, meubles)",
 "maison_observatoire1":"la pièce, suite",
 "maison_observatoire2":"maison observatoire, morceau 3",
@@ -1654,9 +1784,22 @@
 "maison_ocre2":"chez Ocre, morceau 3",
 "maison_pecheur0":"chez Indigo, morceau 1",
 "maison_pecheur1":"chez Indigo, morceau 2",
+"maison_phare0":"maison phare, morceau 1",
+"maison_phare1":"maison phare, morceau 2",
+"maison_serre0":"maison serre, morceau 1",
+"maison_serre1":"maison serre, morceau 2",
 "maison_tailleur0":"chez Lilas, morceau 1",
 "maison_tailleur1":"chez Lilas, morceau 2",
 "maison_tailleur2":"chez Lilas, morceau 3",
+"maison_theatre0":"maison theatre, morceau 1",
+"maison_theatre1":"maison theatre, morceau 2",
+"maison_theatre2":"maison theatre, morceau 3",
+"maison_theatre3":"maison theatre, morceau 4",
+"maison_timide0":"maison timide, morceau 1",
+"maison_vent0":"maison vent, morceau 1",
+"maison_vent1":"maison vent, morceau 2",
+"maison_vent2":"maison vent, morceau 3",
+"maison_vent3":"maison vent, morceau 4",
 "malle":"malle",
 "mannequin":"mannequin",
 "marche":"marche",
