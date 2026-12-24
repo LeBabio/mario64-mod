@@ -11,11 +11,11 @@ const ETAPES := [
 		["safran", "Tiens ! Mimosa est revenue. Et Basile, derrière elle, qui sent déjà les brioches."],
 		["safran", "C'est par eux que Garance a commencé. Elle avait un gros rhume, ce jour-là. Elle a tout peint : la croûte, le beurre, la petite vapeur..."],
 		["safran", "...et elle a oublié le goût. Elle n'a jamais osé le dire à Mimosa. Alors chut."]]},
-	{"n": 12, "qui": ["azur", "indigo"], "nom": "Les deux bleus", "donne": {"vie": 1}, "dit": [
+	{"n": 12, "qui": ["azur", "indigo"], "nom": "Les deux bleus", "donne": {"perles": 4}, "dit": [
 		["safran", "Les deux bleus ! Ce matin-là, il ne restait qu'un fond de pot."],
 		["safran", "Indigo a eu tout le foncé. Azur, elle l'a peint avec l'eau du pinceau. C'est pour ça qu'il est si clair, et qu'il ne pense qu'à la mer."],
 		["safran", "Elle riait ! Elle disait : « Quand on n'a plus assez de peinture, on a des idées. »"]]},
-	{"n": 22, "qui": ["carmin", "vermeil"], "nom": "Un seul pot de rouge", "donne": {"pot": 1}, "dit": [
+	{"n": 22, "qui": ["carmin", "vermeil"], "nom": "Un seul pot de rouge", "donne": {"medium": 1}, "dit": [
 		["safran", "Carmin et Vermeil. Le même soir, avec le même pot de rouge."],
 		["safran", "Tout le feu d'un côté, tout le rire de l'autre. Ils se chamaillaient avant même d'être secs !"],
 		["safran", "Garance aurait pu les refaire. Elle a dit : « Non, laisse. C'est vivant. »"]]},
@@ -28,7 +28,7 @@ const ETAPES := [
 		["safran", "Il a une oreille un peu à côté, tu vois ? Moi, c'est mon préféré. Elle, elle disait qu'il était raté."],
 		["plume", "Et Miel, il a dit quoi ?"],
 		["safran", "« C'est moi ! » Et il est reparti jouer."]]},
-	{"n": 60, "qui": ["lilas", "prune", "pistache"], "nom": "L'œil de Lilas", "donne": {"pot": 1}, "dit": [
+	{"n": 60, "qui": ["lilas", "prune", "pistache"], "nom": "L'œil de Lilas", "donne": {"medium": 1}, "dit": [
 		["safran", "Lilas est resté debout toute une nuit. Garance recommençait son œil gauche. Encore, et encore, et encore."],
 		["safran", "Au matin, il dormait debout. Depuis, il s'endort partout, le pauvre."],
 		["plume", "Et l'œil ? Elle a gardé lequel ?"],
@@ -38,7 +38,7 @@ const ETAPES := [
 		["safran", "C'est moi. Trente ans que je l'époussette, et je croyais que ma place était restée vide."],
 		["safran", "Il y a un mot, tout petit, en bas. « Sans lui, on ne verrait que la poussière. »"],
 		["safran", "...J'ai quelque chose dans l'œil. De la poussière, sûrement."]]},
-	{"n": 90, "qui": ["fusain", "tache"], "nom": "Ce qui n'était pas fini", "donne": {"vie": 1}, "dit": [
+	{"n": 90, "qui": ["fusain", "tache"], "nom": "Ce qui n'était pas fini", "donne": {"perles": 8}, "dit": [
 		["safran", "Ce trait noir, tout au bord... Je croyais que c'était une salissure. J'ai frotté dessus pendant des années !"],
 		["plume", "C'est Fusain ! Il est sur le portrait. Il y est depuis le début !"],
 		["safran", "Et devant lui, il y a un brouillon tombé de la corbeille. Elle ne les avait pas oubliés, tu vois."],
@@ -172,7 +172,7 @@ func _souvenir(i: int) -> void:
 		Jeu.son("cadeau")
 		await his.dit([["plume", "Il y a quelque chose, au pied du chevalet. Sa palette ! Il y a ton nom dessus."]])
 		monde.heros.remplir_pots()
-		monde.ui.nouveau("Le dernier souvenir", "La palette de Garance", "tout le temps", "Tes pots de peinture ne se vident plus jamais.")
+		monde.ui.nouveau("Le dernier souvenir", "La palette de Garance", "tout le temps", "Tes bocaux de peinture ne se vident plus jamais.")
 	else: Habitants.donner(e["donne"], monde)
 	Jeu.sauver()
 

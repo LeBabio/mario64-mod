@@ -305,7 +305,7 @@ class Seche extends StaticBody3D:
 				Jeu.son("plouf", 1.1)
 				tw.tween_property(m, "scale", Vector3(1.5, 0.03, 1.5), 0.40).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 				for q in 3: Formes.particules(monde.lieu, p, Color(["58ace8", "8fd0ff", "e4f6ff"][q]), 18, 5.0 + 1.5 * q, 0.10, 0.8)
-				Jeu.verser("bleu", 12.0)
+				Jeu.verser("bleu", 6.0)
 			_:                                                       # le jaune : de la lumière, d'un coup
 				Jeu.son("eclat", 1.6)
 				tw.tween_property(m, "scale", Vector3.ONE * 0.05, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
@@ -315,7 +315,7 @@ class Seche extends StaticBody3D:
 				l.global_position = p + Vector3.UP
 				l.create_tween().tween_property(l, "light_energy", 0.0, 1.6)
 				for q in 3: Formes.particules(monde.lieu, p, Color(["ffd34d", "fff0b8", "ffffff"][q]), 16, 6.0 + q, 0.09, 0.9)
-				Jeu.verser("jaune", 12.0)
+				Jeu.verser("jaune", 6.0)
 		tw.tween_property(m, "scale", Vector3(0.01, 0.01, 0.01), 1.2 if quoi == "bleu" else 0.1)
 		tw.tween_callback(c.queue_free)
 	func _donne() -> void:

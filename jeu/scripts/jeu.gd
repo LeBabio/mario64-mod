@@ -6,9 +6,11 @@ signal compte_change
 
 const REGLAGES := "user://reglages.json"
 var partie_n := 1                  # la partie ouverte (il y en a trois)
-const VIDE := {"niveau": 1, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "version": 2, "recits": {}}
+const VERSION := 3                 # 3 : la vie, les bocaux et la peinture ont changé ; une partie plus ancienne recommence (l'ancien fichier est gardé à côté)
+const VIDE := {"niveau": 1, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "maisons_su": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "version": VERSION, "recits": {}, "bancs": {}}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]              # les couleurs du monde (une valeur chacune dans les shaders)
 const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la palette : trois primaires, et entre deux, leur mélange
+const CONTRAIRES := {"violet": "jaune", "jaune": "violet", "orange": "bleu", "bleu": "orange", "rouge": "vert", "vert": "rouge"}      # chaque encre, et la couleur qui lui manque
 const RECETTES := {"vert": ["jaune", "bleu"], "violet": ["bleu", "rouge"], "orange": ["rouge", "jaune"]}
 var partie := VIDE.duplicate(true)
 var reglages := {"dessin": 1.0, "sensibilite": 1.0, "suivi": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9, "plein": false, "finesse": 1.0, "cadence": 60, "retournement": 1.0}
@@ -17,7 +19,7 @@ var manette := false
 # --- la difficulté, propre à chaque partie, et qu'on change quand on veut (Réglages)
 const NIVEAUX := [["Au crayon", "Tout se gomme : tomber ne fait pas mal, Ocre se soigne tout seul, on a plus de temps."],
 	["À la peinture", "L'aventure comme elle est prévue."],
-	["À l'encre", "Rien ne s'efface : deux fois moins de vie, des ennemis plus vifs, moins de temps."]]
+	["À l'encre", "Rien ne s'efface : deux points de vie pour commencer, des ennemis plus vifs, moins de temps."]]
 func niveau() -> int: return clampi(int(partie.get("niveau", 1)), 0, 2)
 func allure() -> float: return [0.82, 1.0, 1.16][niveau()]              # la vitesse des ennemis
 func large() -> float: return [1.5, 1.0, 0.85][niveau()]                # le temps des épreuves
@@ -157,14 +159,13 @@ func fiche(i: int) -> Dictionary:                        # une partie, telle qu'
 	ecrit_tout()
 	var d := _lit(_fichier(i))
 	if not d.get("etapes", {}).has("accueil"): return {}
-	if not d.has("version"): _rajeunit(d)
+	if int(d.get("version", 1)) < VERSION:                # une partie d'avant la refonte : on la range à côté, et on recommence
+		DirAccess.rename_absolute(_fichier(i), _fichier(i).replace(".json", "_avant.json"))
+		Trace.oublier(i)
+		rangees = true
+		return {}
 	return VIDE.duplicate(true).merged(d, true)
-func _rajeunit(d: Dictionary) -> void:                    # une partie d'avant les perles : l'orange s'apprend à la Fête, et le bocal ne garde plus de gouttes
-	d["version"] = 2
-	var k: Array = d.get("pigments", [])
-	if d["etapes"].has("chapitre3") and not k.has("orange"): k.append("orange")
-	if d["etapes"].has("chapitre4"): d["etapes"]["don_couteau"] = 1
-	d["bocal"] = mini(30, int(int(d.get("bocal", 0)) / 6.0))
+var rangees := false                                      # (l'écran titre le dit une fois)
 func ouvrir(i: int) -> void:
 	ecrit_tout()                                          # (d'abord celle qu'on quitte, tant que c'est encore elle)
 	Trace.fermer()
@@ -325,7 +326,7 @@ func faire(e: String) -> void:
 	sauver()
 	compte_change.emit()
 # les gestes qui s'apprennent en route : chaque couleur retrouvée en donne un
-const GESTES := {"long": "jaune", "double": "bleu"}      # (le triple saut : c'est Fusain qui le montre, au bout de la course)
+const GESTES := {"long": "jaune"}
 func geste(g: String) -> bool: return partie["pigments"].has(GESTES[g]) if GESTES.has(g) else fait("don_" + g)      # (les autres : un cadeau trouvé quelque part)
 func pigment(k: String) -> bool: return partie["pigments"].has(k) or not fait("nuit")
 
@@ -347,7 +348,11 @@ func pressent(k: String) -> bool:                # un mélange qu'on ne connaît
 	return RECETTES.has(k) and not a_couleur(k) and RECETTES[k].all(a_couleur)
 func bouche(k: String) -> String: return ("l'" if k == "orange" else "le ") + k
 func pots_a_soi() -> Array: return POTS.filter(func(k): return fait("nuit") and partie["pigments"].has(k))
-func pot_plein() -> float: return 40.0 + 15.0 * (int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)) + partie["croquis"].size() / 4)      # (la boutique, les habitants, et un cran tous les quatre croquis)
+# un bocal : 20 mètres de trait au début, 60 à la fin. Huit agrandissements : quatre grands combats, deux habitants, deux chez Mimosa
+const BOCAL := 12.0
+const BOCAL_PLUS := 3.0
+func bocal_n() -> int: return mini(8, int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)))
+func pot_plein() -> float: return BOCAL + BOCAL_PLUS * bocal_n()
 func peut_payer(k: String, x: float) -> bool: return triche["peinture"] or GrandPortrait.sans_fin() or MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
 func payer(k: String, x: float) -> void:
 	if triche["peinture"] or GrandPortrait.sans_fin(): return
@@ -355,7 +360,7 @@ func payer(k: String, x: float) -> void:
 func verser(p: String, x: float) -> bool:       # faux : le pot est déjà plein
 	var avant := float(partie["pots"][p])
 	partie["pots"][p] = minf(pot_plein(), avant + x)
-	return avant < pot_plein() - 0.5
+	return avant < pot_plein() - 0.2
 
 func palette() -> Array:
 	return PIGMENTS.map(func(k): return 1.0 if pigment(k) else 0.0)

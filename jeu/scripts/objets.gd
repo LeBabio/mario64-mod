@@ -5,6 +5,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	match o["genre"]:
 		"goutte": return Goutte.new(monde)
 		"perle": return Perle.new(monde, o)
+		"plume_perdue": return PlumePerdue.new(monde)
 		"eclat": return Eclat.new(monde, o)
 		"tache": return Tache.new(monde)
 		"gomme": return Gomme.new(monde)
@@ -69,6 +70,9 @@ class Goutte extends Node3D:
 	var vraie := "gris"                # sa couleur
 	var teinte := "gris"               # celle qu'on voit
 	var repousse := false              # dans un coin repeint par un éclat, ou près de sa source, elle revient
+	var combien := 3.0                 # ce qu'elle verse dans un bocal
+	var perdue := 0.0                  # de la peinture qu'on vient de renverser : elle sèche au bout de quelques secondes
+	var _touche := false               # on est dessus, mais elle ne sert à rien : elle reste là
 	var m: MeshInstance3D
 	var dort := false                  # (elle est de l'autre côté du Reflet)
 	var saute := Vector3.ZERO          # lancée par un ennemi ou une caisse
@@ -119,13 +123,28 @@ class Goutte extends Node3D:
 			if global_position.y < monde.fond: queue_free()
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
 		if dort: return
+		if perdue > 0.0:
+			perdue -= dt
+			m.visible = perdue > 2.4 or fmod(perdue, 0.24) < 0.15
+			if perdue <= 0.0:
+				Formes.particules(get_parent(), global_position, TEINTES[teinte], 5, 1.6, 0.05, 0.3)
+				queue_free()
+				return
 		if absf(d.y) < 1.25 and Vector2(d.x, d.z).length() < 0.85 and (not vole or saute.y < 2.0):
+			if not monde.goutte(teinte, global_position, combien):      # le bocal est plein, ou on ne connaît pas sa couleur
+				if not _touche:
+					_touche = true
+					monde.laissee(teinte)
+					m.scale = Vector3(1.35, 0.6, 1.35)
+					create_tween().tween_property(m, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+				return
 			Jeu.son("goutte", 1.0 + 0.02 * (monde.gouttes % 5))
-			monde.goutte(teinte, global_position)
 			Formes.particules(get_parent(), global_position, TEINTES[teinte], 7, 3.5, 0.07, 0.4)
 			if repousse and not vole: _dort()
 			else: queue_free()
-		elif not vole and Jeu.partie["achats"].has("aimant") and d.length() < 4.5:      # le foulard aimanté les attire
+			return
+		_touche = false
+		if not vole and Jeu.partie["achats"].has("aimant") and d.length() < 4.5 and monde.goutte_utile(teinte):      # le foulard aimanté les attire
 			global_position += d.normalized() * dt * (11.0 - 2.0 * d.length())
 	func _dort() -> void:                      # la zone est vivante : une autre pousse à la même place
 		var p := position
@@ -138,16 +157,32 @@ class Goutte extends Node3D:
 		create_tween().tween_property(m, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		set_physics_process(true)
 
+# des gouttes qui jaillissent (une caisse, un ennemi) : de la peinture qui sert, et une fois de temps en temps une goutte mélangée, qui soigne
 static func jeter_gouttes(monde, p: Vector3, n: int, k := "") -> void:
+	var miens: Array = Jeu.pots_a_soi()
+	var mel: Array = Jeu.couleurs_a_soi().filter(func(q): return Jeu.RECETTES.has(q))
 	for i in n:
-		var g := Goutte.new(monde)
-		g.vole = true
-		g.vraie = Jeu.POTS[randi() % 3] if k == "primaire" else k if k != "" else ["jaune", "bleu", "rouge", "vert", "jaune", "bleu", "orange", "violet"][randi() % 8]
-		var a := TAU * i / n + randf() * 0.5
-		g.saute = Vector3(cos(a) * 2.4, 7.5, sin(a) * 2.4)
-		g.position = p
-		monde.lieu.add_child(g)
-		g.teinter()
+		var c: String = k
+		if k == "": c = mel.pick_random() if not mel.is_empty() and randf() < 0.10 else miens.pick_random() if not miens.is_empty() else Jeu.POTS.pick_random()
+		_lancer(monde, p, c, TAU * i / n + randf() * 0.5, 2.4)
+static func _lancer(monde, p: Vector3, c: String, a: float, loin: float) -> Goutte:
+	var g := Goutte.new(monde)
+	g.vole = true
+	g.vraie = c
+	g.saute = Vector3(cos(a) * loin, 7.5, sin(a) * loin)
+	g.position = p
+	monde.lieu.add_child(g)
+	g.teinter()
+	return g
+# ce qu'un choc a renversé : la même couleur, la même quantité, quelques secondes pour tout reprendre
+const PERDUE := 8.0
+static func renverser(monde, p: Vector3, c: String, q: float) -> void:
+	var n := clampi(ceili(q / 2.0), 1, 6)
+	for i in n:
+		var g := _lancer(monde, p, c, TAU * i / n + randf() * 0.4, 3.2)
+		g.combien = q / n
+		g.perdue = PERDUE * Jeu.large()
+		g.scale = Vector3.ONE * clampf(pow(g.combien / 3.0, 0.34), 0.6, 1.1)
 
 # une goutte mélangée qui se sépare : deux filets de peinture partent vers les pots
 class Separee extends Node3D:
@@ -171,6 +206,44 @@ class Separee extends Node3D:
 		global_position = monde.heros.global_position + Vector3(cos(a) * r * cote, 0.8 + 1.1 * t, sin(a) * r)
 		m.scale = Vector3.ONE * (1.2 - 0.7 * t)
 		if t >= 1.0: Formes.particules(monde.lieu, global_position, c, 5, 2.0, 0.05, 0.3); queue_free()
+
+# ---------------------------------------------------------------- la plume perdue : une plume de papier qui flotte. Attrapée en l'air, elle donne un saut de plus, une fois
+class PlumePerdue extends Node3D:
+	const REVIENT := 4.0
+	var monde
+	var c: Corps
+	var age := randf() * 6.0
+	var loin := 0.0                          # le temps qu'il lui reste avant de revenir
+	func _init(w) -> void: monde = w
+	func _ready() -> void:
+		add_to_group("plumes_perdues")
+		c = Corps.new("plume_perdue", true)
+		c.scale = Vector3.ONE * 1.25
+		add_child(c)
+		c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	func _process(dt: float) -> void:
+		age += dt
+		c.position = Vector3(0.10 * sin(age * 1.1), 0.12 * sin(age * 1.9), 0)
+		c.rotation = Vector3(0.18 * sin(age * 1.3), age * 0.9, 0.42 + 0.22 * sin(age * 1.7))
+		if fmod(age, 0.7) < dt and loin <= 0.0 and global_position.distance_to(monde.heros.global_position) < 26.0: Formes.particules(monde.lieu, global_position + Vector3.DOWN * 0.3, Color("fffaf0"), 1, 0.5, 0.05, 1.0)
+	func _physics_process(dt: float) -> void:
+		if loin > 0.0:
+			loin -= dt
+			if loin <= 0.0:
+				c.visible = true
+				c.scale = Vector3.ONE * 0.05
+				create_tween().tween_property(c, "scale", Vector3.ONE * 1.25, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			return
+		var h: Heros = monde.heros
+		if h.etat != Heros.E.AIR or h.plume_perdue or (h.global_position + Vector3.UP * 0.7).distance_to(global_position) > 1.35: return
+		h.plume_perdue = true
+		loin = REVIENT
+		c.visible = false
+		Jeu.son("feuille", 1.3, 0.8)
+		Formes.particules(monde.lieu, global_position, Color("fffaf0"), 12, 3.0, 0.09, 0.7)
+		if not Jeu.fait("vu_plume_perdue"):
+			Jeu.faire("vu_plume_perdue")
+			Jeu.message.emit("Une plume perdue ! %s, encore : un saut de plus, une seule fois." % Jeu.touche("saut"), 4.5)
 
 # ---------------------------------------------------------------- les perles : l'argent. Uniques, et invisibles tant qu'on ne connaît pas leur couleur
 class Perle extends Node3D:
@@ -315,11 +388,15 @@ class Eclat extends Node3D:
 
 # ---------------------------------------------------------------- la tache d'encre : elle rôde, bondit, éclate en couleur
 class Tache extends CharacterBody3D:
-	const COULEURS := [Color("d8402b"), Color("1f8a8c"), Color("f2c233"), Color("7a62c9"), Color("6eb23a")]
+	const COULEURS := {"violet": Color("9a6ae0"), "orange": Color("f58a2a"), "rouge": Color("ec4a34"), "vert": Color("5fbf4a"), "bleu": Color("3fa0ea"), "jaune": Color("ffc928")}
+	const TREMBLE := 0.9               # touchée par sa couleur contraire, elle tremble, puis elle éclate de lumière
+	const SONNEE := 3.5
 	var monde
+	var encre := "violet"
 	var rayon := 0.5
 	var corps: Node3D
 	var peau: Corps
+	var etoiles: Node3D
 	var depart := Vector3.ZERO
 	var cap := 0.0
 	var vy := 0.0
@@ -327,8 +404,9 @@ class Tache extends CharacterBody3D:
 	var mode := "rode"
 	var t := 0.0
 	var poussee := Vector3.ZERO
-	var ebloui := 0.0                  # sur la peinture jaune, elle ne voit plus rien
-	func _init(w) -> void: monde = w
+	var _barree := 0.0                 # devant un trait qu'elle n'ose pas franchir
+	var _cote := 1.0
+	func _init(w, k := "violet") -> void: monde = w; encre = k
 	func _ready() -> void:
 		add_to_group("frappable")
 		add_to_group("taches")
@@ -349,6 +427,20 @@ class Tache extends CharacterBody3D:
 		peau = Corps.new("tache", true)
 		corps.add_child(peau)
 		peau.scale = Vector3.ONE * 0.98
+		etoiles = Objets.etourdi(self, 1.25)
+		teindre()
+	func teindre(fete := false) -> void:      # son encre ne se voit que le jour où l'on a de quoi la battre
+		var su := Jeu.a_couleur(contraire())
+		peau.regle("vivant", 1.0 if su else -1.0)
+		if fete and su: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, COULEURS[encre], 14, 4.0, 0.09)
+	func contraire() -> String: return Jeu.CONTRAIRES[encre]
+	func _touchee(p := global_position, r := 0.28) -> bool:           # du frais, de la couleur contraire, sous elle
+		for q in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
+			if monde.trace.fraiche(p + q) == contraire(): return true
+		return false
+	func _barre(a: float, d := 0.95) -> bool:      # y a-t-il, de ce côté, un trait qu'elle ne franchit pas ?
+		var av := Vector3(sin(a), 0, cos(a))
+		return monde.trace.fraiche(global_position + av * d) == contraire() or _touchee(global_position + av * 0.35, 0.42)
 	func _physics_process(dt: float) -> void:
 		var h: Heros = monde.heros
 		var d := h.global_position - global_position
@@ -357,19 +449,24 @@ class Tache extends CharacterBody3D:
 		t += dt
 		age += dt
 		var vit := 1.3
-		ebloui = maxf(0.0, ebloui - dt)
-		if mode != "rode" and monde.trace.ici(global_position + Vector3(sin(cap), 0, cos(cap)) * 0.5) in ["jaune", "orange"]:
-			if ebloui <= 0.0: Jeu.son("menu", 0.5, 0.5)
-			ebloui = 1.2
-		if ebloui > 0.0: mode = "rode"; t = 1.0
+		var peur := 0.0
+		if mode != "touchee" and is_on_floor() and _touchee():
+			mode = "touchee"; t = 0.0
+			Jeu.son("miroir", 1.5, 0.5)
+			Formes.particules(monde.lieu, global_position + Vector3.UP * 0.4, COULEURS[contraire()], 10, 3.0, 0.08, 0.5)
 		match mode:
+			"touchee":
+				vit = 0.0
+				if t >= TREMBLE: guerit(); return
+			"sonnee":
+				vit = 0.0
+				if t > SONNEE: mode = "rode"; t = 0.0; vy = 5.0
 			"rode":
 				if t > 2.5:
 					t = 0.0
 					var r := depart - global_position
 					cap = atan2(r.x, r.z) if Vector2(r.x, r.z).length() > 5.0 else randf() * TAU
-				if ebloui > 0.0: vit = 0.0; cap += sin(age * 9.0) * 4.0 * dt
-				elif plat.length() < 8.5 and absf(d.y) < 3.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE]:
+				if plat.length() < 8.5 and absf(d.y) < 3.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE]:
 					mode = "vu"
 					t = 0.0
 					vy = 6.0
@@ -384,6 +481,19 @@ class Tache extends CharacterBody3D:
 				if plat.length() > 13.0 or absf(d.y) > 6.0 or h.etat == Heros.E.OMBRE or global_position.distance_to(depart) > 22.0:
 					mode = "rode"
 					t = 0.0
+		# devant un trait de lumière, elle longe, elle cherche un passage ; s'il n'y en a pas, elle trépigne
+		_barree = maxf(0.0, _barree - dt)
+		if vit > 0.0 and _barre(cap):
+			peur = 1.0
+			if _barree <= 0.0: _cote = 1.0 if randf() < 0.5 else -1.0; Jeu.son("menu", 0.45, 0.35)
+			_barree = 0.6
+			var libre := false
+			for i in range(1, 9):
+				var e := 0.38 * i * _cote
+				if not _barre(cap + e): cap += e; libre = true; break
+				if not _barre(cap - e): cap -= e; _cote = -_cote; libre = true; break
+			vit = vit * 0.55 if libre else 0.0
+			if not libre and mode == "court": cap = atan2(plat.x, plat.z)
 		var av := Vector3(sin(cap), 0, cos(cap))
 		if is_on_floor() and h._rayon(global_position + av * 0.9 + Vector3.UP * 0.5, global_position + av * 0.9 + Vector3.DOWN * 1.4).is_empty():
 			vit = 0.0                       # pas de saut dans le vide
@@ -397,34 +507,99 @@ class Tache extends CharacterBody3D:
 		var o := sin(age * (11.0 if mode == "court" else 5.0))
 		corps.scale = Vector3(1.0 - 0.07 * o, 1.0 + 0.10 * o, 1.0 - 0.07 * o)
 		corps.rotation.x = 0.16 if mode == "court" else 0.0
+		corps.position = Vector3.ZERO
+		if mode == "touchee":                # elle gonfle, elle tremble, la lumière passe au travers
+			var k := t / TREMBLE
+			corps.position = Vector3(sin(t * 71.0), 0, cos(t * 83.0)) * 0.05 * (0.5 + k)
+			corps.scale = Vector3.ONE * (1.0 + 0.28 * k * k + 0.05 * sin(t * 40.0))
+			peau.regle("lueur", 1.6 * k)
+			peau.regle("clignote", 0.55 * k * (0.5 + 0.5 * sin(t * (14.0 + 26.0 * k))))
+		elif mode == "sonnee":
+			corps.scale = Vector3(1.22, 0.66 + 0.05 * sin(age * 6.0), 1.22)
+		elif peur > 0.0: corps.position.x = sin(age * 38.0) * 0.03
+		etoiles.visible = mode == "sonnee"
+		etoiles.rotation.y += 4.0 * dt
 		peau.vit(dt)
-		peau.mine("humeur", {"rode": 0.1, "vu": -0.8, "court": 1.0}[mode])
+		peau.mine("humeur", -1.0 if mode in ["touchee", "sonnee"] or _barree > 0.0 else {"rode": 0.1, "vu": -0.8, "court": 1.0}[mode])
 		peau.os["pointe"].rotation = Vector3(0.35 * sin(age * 6.0), 0, 0.3 * sin(age * 4.3))
 		peau.os["haut"].rotation = Vector3(0, 0, 0.10 * sin(age * 5.0 + 1.0))
 		if global_position.y < monde.fond or monde.eau_a(global_position) > global_position.y + 0.3:
-			eclate(false)
+			_part(false)
 			return
 		# la rencontre
 		if plat.length() < 0.95 and d.y < 1.15 and d.y > -1.3 and h.etat not in [Heros.E.FIGE, Heros.E.CORNICHE, Heros.E.OMBRE]:
 			if h.vy < -0.5 and d.y > 0.35 and h.etat == Heros.E.AIR:
 				h.rebond()
-				eclate(true)
-			elif ebloui > 0.0: pass                  # elle n'y voit plus rien : elle ne fait plus de mal
+				sonne()
+			elif mode in ["touchee", "sonnee"]: pass
 			elif h.blesser(global_position):
 				poussee = -plat.normalized() * 6.0
 				mode = "rode"
 				t = 0.0
-	func frappe(_genre: String, _h) -> void: eclate(true)
-	func eclate(gagne: bool) -> void:
+	func sonne(d := Vector3.ZERO) -> void:       # un coup, un saut sur la tête : elle voit des étoiles. Elle n'est pas guérie pour autant
+		if mode == "touchee": return
+		mode = "sonnee"; t = 0.0
+		poussee = d
+		Jeu.son("boing", 1.35, 0.6)
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, COULEURS[encre] if Jeu.a_couleur(contraire()) else Color("8f8a86"), 10, 5.0, 0.10)
+	func frappe(_genre: String, h) -> void:
+		var r: Vector3 = global_position - h.global_position
+		sonne(Vector3(r.x, 0, r.z).normalized() * 9.0)
+	func eclate(_gagne := true) -> void: guerit()
+	func guerit() -> void:                       # elle éclate de lumière : la couleur qui lui manquait est entrée
+		if is_queued_for_deletion(): return
+		var c: Color = COULEURS[contraire()]
+		Jeu.son("eclat", 1.35, 0.5)
+		Lueur.sur(monde, global_position, c)
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, c, 26, 7.5, 0.14)
+		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.6, Color("fffbe8"), 14, 4.5, 0.09, 0.9)
+		if Jeu.a_couleur(contraire()):
+			var p := contraire() if Jeu.POTS.has(contraire()) else ""
+			Objets.jeter_gouttes(monde, global_position + Vector3.UP * 0.7, 2, p)
+			Objets.jeter_gouttes(monde, global_position + Vector3.UP * 0.9, 1)
+			if not Jeu.fait("tache_guerie"): Jeu.faire("tache_guerie")
+		_part(true)
+	func _part(gagne: bool) -> void:
 		if is_queued_for_deletion(): return
 		remove_from_group("frappable")
-		Jeu.son("splotch", randf_range(0.9, 1.15))
-		var c: Color = COULEURS[randi() % COULEURS.size()]
-		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.4, c, 22, 7.0, 0.14)
-		if gagne:
-			Objets.flaque(monde, global_position, c)
-			Objets.jeter_gouttes(monde, global_position + Vector3.UP * 0.7, 2)
+		Jeu.son("splotch", randf_range(0.9, 1.15), 0.7 if gagne else 1.0)
+		if not gagne: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.4, COULEURS[encre], 22, 7.0, 0.14)
 		queue_free()
+
+# trois petites étoiles qui tournent au-dessus d'une tête
+static func etourdi(sur: Node3D, y: float, r := 0.55) -> Node3D:
+	var n := Formes.noeud(sur, Vector3(0, y, 0))
+	var m := Formes.matiere(Color("ffd34d"), 0.5)
+	m.set_shader_parameter("vivant", 2.0)
+	for i in 3: Formes.pose(n, Formes.boule(0.09, 6), m, Vector3(cos(TAU * i / 3) * r, 0, sin(TAU * i / 3) * r))
+	n.visible = false
+	return n
+
+# un éclat de lumière : une boule claire qui grandit et s'efface, un anneau au sol, et une vraie lumière
+class Lueur extends Node3D:
+	static func sur(monde, p: Vector3, c: Color, r := 2.4) -> void:
+		var n := Node3D.new()
+		monde.lieu.add_child(n)
+		n.global_position = p
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_color = Color(c.lightened(0.45), 0.85)
+		var b := Formes.pose(n, Formes.boule(1.0, 16), m, Vector3(0, 0.5, 0), Vector3.ONE * 0.2)
+		var an := TorusMesh.new(); an.inner_radius = 0.86; an.outer_radius = 1.0; an.rings = 36; an.ring_segments = 4
+		var m2: StandardMaterial3D = m.duplicate()
+		var a := Formes.pose(n, an, m2, Vector3(0, 0.08, 0), Vector3(0.2, 0.2, 0.2))
+		for x in [b, a]: x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var l := OmniLight3D.new(); l.light_color = c.lightened(0.3); l.light_energy = 3.0; l.omni_range = r * 3.0; l.position.y = 0.8
+		n.add_child(l)
+		var w := n.create_tween().set_parallel()
+		w.tween_property(b, "scale", Vector3.ONE * r * 0.55, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		w.tween_property(a, "scale", Vector3(r, 0.2, r), 0.50).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		w.tween_property(m, "albedo_color:a", 0.0, 0.34)
+		w.tween_property(m2, "albedo_color:a", 0.0, 0.52)
+		w.tween_property(l, "light_energy", 0.0, 0.55)
+		w.chain().tween_callback(n.queue_free)
 
 # une flaque de couleur qui reste au sol
 static func flaque(monde, p: Vector3, c: Color) -> void:
@@ -499,11 +674,7 @@ class Gomme extends CharacterBody3D:
 		for x in cible.get_children(): x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		cible.visible = false
 		# sonnée : trois petites étoiles tournent au-dessus d'elle
-		etoiles = Formes.noeud(self, Vector3(0, 1.15, 0))
-		var jaune := Formes.matiere(Color("ffd34d"), 0.5)
-		jaune.set_shader_parameter("vivant", 1.0)
-		for i in 3: Formes.pose(etoiles, Formes.boule(0.09, 6), jaune, Vector3(cos(TAU * i / 3) * 0.55, 0, sin(TAU * i / 3) * 0.55))
-		etoiles.visible = false
+		etoiles = Objets.etourdi(self, 1.15)
 	func _va(m: String) -> void:
 		mode = m
 		t = 0.0

@@ -5,6 +5,7 @@ extends SceneTree
 const N := 256
 const VUES := {                    # nom du fichier : [modèle, teinte, rotation, zoom, décalage]
 	"palette": ["etal_palette", "", Vector3(-0.35, 0.35, 0.12), 1.0, Vector2(0.02, 0.0)], "pot": ["etal_pot", "", Vector3(0.22, 0.35, 0.10), 1.05, Vector2.ZERO], "brosse": ["etal_brosse", "2f9fd8", Vector3(0.1, 0.25, 0), 0.98, Vector2.ZERO],
+	"medium": ["etal_medium", "", Vector3(0.20, 0.35, 0.10), 1.05, Vector2.ZERO],
 	"aimant": ["etal_aimant", "", Vector3(0.18, -0.15, 0), 0.92, Vector2(0, -0.04)], "grelot": ["etal_grelot", "", Vector3(0.12, 0.45, 0.12), 1.12, Vector2(0, 0.0)],
 	"beret_2f5fb8": ["etal_beret", "2f5fb8", Vector3(0.30, 0.25, 0), 1.05, Vector2(0, 0.06)], "beret_4f8f3a": ["etal_beret", "4f8f3a", Vector3(0.30, 0.25, 0), 1.05, Vector2(0, 0.06)], "beret_3a3540": ["etal_beret", "4a4452", Vector3(0.30, 0.25, 0), 1.05, Vector2(0, 0.06)],
 	"beret_": ["etal_beret", "f2553d", Vector3(0.30, 0.25, 0), 1.05, Vector2(0, 0.06)], "blouse_": ["etal_blouse", "2ba3ac", Vector3(0.12, 0.25, 0), 1.08, Vector2(0, -0.03)],

@@ -178,6 +178,18 @@ carte_haut={
 "type": "sampler2D",
 "value": "res://assets/textures/carte_vide.png"
 }
+carte_temps={
+"type": "sampler2D",
+"value": "res://assets/textures/carte_vide.png"
+}
+trace_heure={
+"type": "float",
+"value": 0.0
+}
+sombre={
+"type": "float",
+"value": 0.0
+}
 carte_cadre={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

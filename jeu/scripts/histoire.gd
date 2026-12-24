@@ -28,7 +28,7 @@ func croquis(i: int) -> void:                         # un croquis perdu : on le
 		monde.heros.remplir_pots()
 		Jeu.compte_change.emit()
 		Jeu.son("eclat", 1.2)
-		Jeu.message.emit("%d croquis : tes pots de peinture grandissent !" % ObjetsB.croquis_trouves(), 3.5)
+		Jeu.message.emit("%d croquis : Garance y montre comment tenir un pinceau. Ton trait s'élargit !" % ObjetsB.croquis_trouves(), 3.5)
 
 # ------------------------------------------------------------------ parler à quelqu'un
 func parler(qui: String) -> void:
@@ -172,7 +172,8 @@ func objectif() -> String:
 	return monde.finale.objectif()
 
 func _objectif_pays() -> String:                         # l'acte 2 : deux couleurs à trouver, dans l'ordre qu'on veut
-	if not Jeu.fait("porte_nord"): return "Rentrer à Bourg-Palette"
+	if not Jeu.fait("cadenas") and not Jeu.fait("porte_nord"): return "Rentrer à Bourg-Palette"
+	if not Jeu.fait("porte_nord"): return "Donner un coup de pinceau au cadenas de la porte du nord" if Jeu.geste("coup") else "Trouver qui a dessiné un cadenas sur la porte du nord"
 	if not Jeu.fait("grandpays"): return "Passer la porte du nord, entre la Galerie et le théâtre"
 	var v := "Suivre la forêt des crayons, à l'ouest, jusqu'aux Collines" if not Jeu.fait("collines") else ("Trouver qui a pris le vert, au nord des Collines" if not Jeu.fait("roi") else "Fabriquer du vert : peindre les deux sources du bassin, derrière le Roi")
 	var g := "Trouver l'entrée de la Mine, sous la montagne pliée, à l'est" if not Jeu.fait("mine") else ("Remettre en marche les soufflets de la forge (%d / 3)" % soufflets() if not Jeu.fait("soufflets") else "Ramasser le pigment rouge, devant la forge")
@@ -258,7 +259,7 @@ func _scene_de(n: String) -> String:                     # la scène qui attend 
 	if n == "galerie" and Jeu.fait("chapitre4") and not Jeu.fait("lutrin"): return "le_lutrin"
 	if n != "bourg" or Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve"): return ""
 	if deux_couleurs() and not Jeu.fait("blanc_bourg"): return "retour_du_blanc"
-	return "porte_du_nord" if Jeu.fait("chapitre1") and not Jeu.fait("porte_nord") else ""
+	return "le_cadenas" if Jeu.fait("chapitre1") and not Jeu.fait("cadenas") and not Jeu.fait("porte_nord") else ""
 func a_une_arrivee(n: String) -> bool: return _scene_de(n) != ""
 func arrivee(n: String) -> void:
 	var s := _scene_de(n)
@@ -319,7 +320,7 @@ func pigment(k: String, p: Vector3) -> void:
 	if k in Jeu.POTS: _gouttes_de.call_deferred(k)
 	else: monde.ui.gestes_de.call_deferred(k)
 	await dit([["plume", {"jaune": "Une couleur primaire ! Il y en a trois : le jaune, le bleu, le rouge. Personne ne peut les fabriquer, il faut les trouver. Ton pinceau ! Il a une couleur ! Garde « %s » appuyé en marchant, et tu peins le chemin. Le jaune, c'est de la lumière : les taches n'y voient plus rien, dessus. Et devant une maison, tu la repeins tout entière !" % Jeu.touche("peindre"),
-		"bleu": "Le bleu, une autre primaire ! Un deuxième pot ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite. Et tu rebondis comme une vague : saute, et saute encore juste en te posant, tu iras plus haut !",
+		"bleu": "Le bleu, une autre primaire ! Un deuxième bocal ! Ça glisse comme de l'eau : peins devant toi en courant, et tu iras bien plus vite.",
 		"rouge": "Le rouge, la dernière primaire ! Ça brûle le papier et ça allume les braséros. Au-dessus, l'air chaud monte : saute, garde le saut appuyé, tiens bien le ruban, et je t'emmène !"}.get(k, "Une nouvelle couleur sur ta palette !")]])
 	var futurs: Array = Jeu.RECETTES.keys().filter(Jeu.pressent)
 	if k != "jaune" and not futurs.is_empty(): await dit([["plume", "Oh ! Regarde ta palette : il y a un « ? » entre %s." % " et entre ".join(futurs.map(func(m): return "%s et %s" % [Jeu.bouche(Jeu.RECETTES[m][0]), Jeu.bouche(Jeu.RECETTES[m][1])]))],
@@ -405,11 +406,10 @@ func cadeau(k: String) -> void:                      # un cadeau : on le montre 
 	Jeu.son("cadeau")
 	h.figer()
 	Formes.particules(monde.lieu, h.global_position + Vector3.UP * 2.0, Color("ffd84a"), 22, 5.0)
-	if d.has("vie"): Jeu.partie["cadeaux"]["vie"] = int(Jeu.partie["cadeaux"].get("vie", 0)) + 1; h.remplir(); Jeu.compte_change.emit()
 	await attend(1.8)
 	h.liberer()
 	if d["dit"].size(): await dit(d["dit"])
-	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Nouveau geste" if k == "triple" else "Un cadeau d'Outremer" if k == "souffle" else "De Carmin et Vermeil" if k == "compas" else "Un cadeau de Rémige" if k == "ailes" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
+	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Nouveau geste" if k == "coup" else "Un cadeau d'Outremer" if k == "souffle" else "De Carmin et Vermeil" if k == "compas" else "Un cadeau de Rémige" if k == "ailes" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 
 func _apres_jaune() -> void:
 	await monde.ui.rideau(1.0, 0.8)
@@ -450,10 +450,12 @@ func _apres_bleu() -> void:
 	await dit([["plume", "De l'eau ! De la vraie ! Et le ciel, tu as vu le ciel ?"], ["plume", "Le lac n'est plus du papier : on peut plonger. Le clocher à l'envers doit être ouvert, maintenant."],
 		["plume", "Et au bourg, la fontaine, le moulin... Tout ce qui est bleu a dû se remettre en route."]])
 	Jeu.faire("chapitre1")
+	Habitants.donner({"vie": 1}, monde)                 # (le premier des trois grands moments qui rendent plus solide)
+	await attend(1.6)
 	await monde.ui.cartes(["Il manque encore le vert, le rouge et le violet. Et quelque part, dans tout ce blanc, il manque Garance."], true)
 
 # ------------------------------------------------------------------ l'acte 2 : le Grand Pays
-func porte_du_nord() -> void:
+func le_cadenas() -> void:
 	_debut()
 	var g := Vector3(-30.4, 0.7, -48.2)
 	monde.plume.saute_a(h.global_position + Vector3(1.6, 2.4, 1.0))
@@ -464,6 +466,33 @@ func porte_du_nord() -> void:
 	vol(vue(Vector3(-15, 7.5, -20), g + Vector3(0, 3.6, 0)), vue(Vector3(-24.6, 3.0, -35.4), g + Vector3(0, 3.0, 0)), 5.0)
 	await attend(2.2)
 	await dit([["mimosa", "La porte du nord ! Elle a craqué ! Elle n'avait pas bougé depuis la Nuit Blanche !"]])
+	Jeu.faire("cadenas")
+	monde.poser_genre("cadenas")
+	var fk := fusain_objet()
+	vol(monde.cam.fixe, vue(g + Vector3(3.0, 2.2, 5.6), g + Vector3(0, 1.9, 0.4)), 1.8)
+	Jeu.son("frotte", 0.7, 0.7)
+	await attend(1.9)
+	await dit([["plume", "Eh ! Il y a un cadenas ! Hier, il n'y était pas !"], ["plume", "...C'est un DESSIN de cadenas. Au charbon. Et ça tient quand même."]])
+	if fk:
+		var p: Vector3 = fk.global_position
+		vol(vue(p + Vector3(-3.6, 2.4, 6.0), p + Vector3(0, 1.1, 0)), vue(p + Vector3(-2.2, 1.7, 4.2), p + Vector3(0, 1.0, 0)), 3.0)
+		await attend(1.2)
+		await dit([["mimosa", "Il y a un garnement tout noir sur la place, depuis ce matin. Il a touché à mes brioches. Elles ont des traces de doigts."], ["plume", "Du charbon sur la porte, du charbon sur les brioches... Je crois qu'on a trouvé notre serrurier."]])
+	_fin()
+	monde.cam.derriere()
+func fusain_objet() -> Node3D:
+	monde.poser_genre("fusain")
+	for x in monde.lieu.get_children(): if x is Course: return x
+	return null
+
+# le cadenas vient de tomber en poussière sous le pinceau
+func porte_du_nord() -> void:
+	_debut()
+	var g := Vector3(-30.4, 0.7, -48.2)
+	plan(g + Vector3(4.2, 2.6, 7.4), g + Vector3(0, 2.4, 0))
+	await attend(0.7)
+	await dit([["plume", "Tac ! Plus de cadenas !"]])
+	vol(monde.cam.fixe, vue(Vector3(-24.6, 3.0, -35.4), g + Vector3(0, 3.0, 0)), 1.6)
 	monde.poser_genre("panorama")
 	Jeu.faire("porte_nord")
 	Jeu.son("porte", 0.55)
@@ -495,6 +524,9 @@ func arrivee_grandpays() -> void:
 	monde.cam.derriere()
 
 func _conseil_pays() -> String:
+	if Jeu.fait("cadenas") and not Jeu.fait("porte_nord"):
+		if Jeu.geste("coup"): return "Le cadenas ! Tu sais lever ton pinceau, maintenant. Va lui dire bonjour, à la porte du nord !"
+		return "Du charbon sur la porte, et des traces noires sur la place... Il y a quelqu'un, là-bas, près du marché. Allons lui parler."
 	if not Jeu.fait("porte_nord"): return "Il y a eu un courant d'air, tout à l'heure. Un vrai, avec de l'herbe dedans. Ça venait du bourg. Rentrons voir !"
 	if not Jeu.fait("grandpays"): return "La porte du nord est ouverte ! Elle est entre la Galerie et le théâtre. Allez, viens, viens, viens !" if monde.nom != "grandpays" else "Regarde-moi tout ça !"
 	if monde.nom == "collines" and not Jeu.pigment("vert"): return _conseil_vert()
@@ -524,6 +556,8 @@ func fusain(f: Course) -> void:                       # il propose la course
 		await dit([["fusain", "Alors c'est toi. Le brouillon qui met de la couleur partout."], ["plume", "Eh ! Et toi, alors ? Tu es tout noir, et tu bouges ! Quelle couleur il te manque ?"],
 			["fusain", "Aucune. Je n'en ai jamais eu. Elle a dit « plus tard », et puis elle a pris une autre feuille."], ["fusain", "Moi, c'est Fusain. Je trace mon chemin tout seul : une planche, je saute dessus, j'en trace une autre."],
 			["fusain", "Et derrière moi, ça s'efface. Personne n'a jamais suivi jusqu'au bout."]])
+		if not Jeu.fait("porte_nord"): await dit([["plume", "Et le cadenas, sur la porte ? C'est toi ?"], ["fusain", "Il est réussi, hein ? Pas de trou pour la clé. Pas de clé non plus."],
+			["fusain", "Derrière, c'est grand. Les brouillons s'y perdent. Suis-moi jusqu'en haut, et je te montre comment ça s'efface."]])
 		Jeu.faire("fusain_parle")
 	else: await dit([["fusain", ["Encore toi. Tu veux retomber ?", "Tiens. Le brouillon.", "J'ai retaillé mon bâton. Tu viens ?"][f.ratees % 3]]])
 	var r: int = await monde.ui.choix("fusain", "Alors ? Tu me suis, ou tu regardes ?", ["Je te suis !", "Plus tard"])
@@ -538,6 +572,10 @@ func fusain_perdu(f: Course) -> void:                 # on est tombé : on repar
 	_debut()
 	Jeu.son("parle", 0.8)
 	await dit([["fusain", ["Les brouillons, ça tombe toujours.", "Tu regardes tes pieds. Regarde où tu vas.", "Saute avant le bord, pas après !", "Bon... je vais tracer un peu plus épais. Juste un peu."][mini(f.ratees - 1, 3)]]])
+	Jeu.partie["etapes"]["fusain_chutes"] = int(Jeu.partie["etapes"].get("fusain_chutes", 0)) + 1
+	if int(Jeu.partie["etapes"]["fusain_chutes"]) >= 4 and not Jeu.geste("coup"):      # (la porte ne doit bloquer personne : il finit par le montrer quand même)
+		await _le_coup([["fusain", "Bon. Arrête de tomber, ça fait du bruit, et je n'ai pas toute la journée."], ["fusain", "Donne ton pinceau. Non, garde-le. Regarde."]])
+		await dit([["fusain", "La course, elle, n'est pas finie. J'ai quelque chose pour toi, là-haut. Si tu arrives."]])
 	var r: int = await monde.ui.choix("fusain", "On arrête là ?", ["Encore !" if f.depart == 0 else "Encore ! (depuis le toit)", "J'arrête"])
 	await monde.ui.rideau(1.0, 0.4)
 	if r == 0:
@@ -562,13 +600,17 @@ func fusain_suivi(f: Course) -> void:                 # il ne s'y attendait pas
 	await dit([["fusain", "..."], ["fusain", "Tu cours de travers. Tu sautes de travers. Et tu es là quand même."], ["plume", "Il est fâché, ou il est content ?"],
 		["fusain", "Tiens. J'ai trouvé ça dans une gouttière. C'est plein de couleurs, moi, ça ne me sert à rien."]])
 	for e in get_tree().get_nodes_in_group("eclats"): if e.condition == "fusain1": e.global_position = c + Vector3(-0.7, 1.3, -0.75); e.reset_physics_interpolation()
-	await dit([["fusain", "Et tes sauts... Un, deux, et tu t'arrêtes. Il en manque un. C'est agaçant à regarder."], ["plume", "Un troisième ? Ça existe ?"], ["fusain", "En courant. Un. Deux. Et là, tu pousses. Ne me remercie pas."]])
-	await cadeau("triple")
+	if not Jeu.geste("coup"): await _le_coup([["fusain", "Et ton pinceau... Tu le traînes par terre, comme un balai. C'est agaçant à regarder."], ["plume", "Il peint très bien, par terre !"]])
 	await dit([["fusain", "On se reverra. Et ce jour-là, je n'attendrai pas."]])
 	f.disparait()
 	await attend(0.9)
 	_fin()
 	monde.cam.derriere()
+
+func _le_coup(l: Array) -> void:                     # la leçon de Fusain
+	await dit(l + [["fusain", "Un pinceau, ça se lève. Le poignet, pas le bras. Et là : tac. Ça marque un mur, une porte, une tête. Ne me remercie pas."]])
+	await cadeau("coup")
+	if not Jeu.fait("porte_nord"): await dit([["fusain", "Le cadenas, c'est du charbon. Un bon coup, et ça tombe en poussière. Voilà. Maintenant, tu sais tout ce que je sais."], ["fusain", "Presque tout."]])
 
 # --- la deuxième rencontre : le duel de pinceaux, au-dessus du gouffre de la Mine
 func fusain_duel(f: Duel) -> void:
@@ -653,6 +695,7 @@ func fusain_duel_gagne(f: Duel) -> void:
 		h.modele.tenue = 2.4
 		await attend(1.2)
 		await dit([["fusain", "Et ne le perds pas."]])
+		Habitants.donner({"pot": 1}, monde)
 	_fin()
 	monde.cam.derriere()
 	Jeu.sauver()
@@ -748,6 +791,7 @@ func fusain_loge(f: Poursuite) -> void:                # au bout, il y a la loge
 	for e in get_tree().get_nodes_in_group("eclats"): if e.condition == "fusain3": e.global_position = c + Vector3(2.6, 1.4, 1.7); e.reset_physics_interpolation()
 	Jeu.son("cadeau")
 	await dit([["fusain", "Je passerai peut-être au bourg. Ne remplis pas tout d'ici là."]])
+	Habitants.donner({"pot": 1}, monde)
 	f.disparait()
 	await attend(0.9)
 	_fin()
@@ -826,6 +870,7 @@ func roi_battu(r: Node3D) -> void:
 		await attend(3.2)
 		await dit([["roi", "Il n'y a jamais eu de vert dans le sol, tu sais. Il y avait du jaune d'un côté, du bleu de l'autre."], ["roi", "Et là où ils se rencontraient... Mais les deux sources sont à sec."],
 			["plume", "Deux pierres gravées : un soleil, et une goutte d'eau. Ocre, tu as justement du jaune et du bleu !"]])
+	Habitants.donner({"pot": 1}, monde)
 	_fin()
 	monde.cam.derriere()
 	Jeu.musique(monde.air())
@@ -890,7 +935,7 @@ func tampon_battu(t: Node3D) -> void:
 	plan(p + Vector3(3.4, 1.9, 8.2), p + Vector3(-0.4, 1.1, 1.0))
 	await dit([["tampon", "...Elle ne l'a jamais envoyée ?"], ["plume", "Non. Il n'y a que toi qui l'as."],
 		["tampon", "Alors je reste là. Comme ça, ceux qui savent lire à l'envers pourront la lire."],
-		["tampon", "Tiens, petit pinceau. Un coin de mon papier. Au fond de tes pots, il gardera tout ce qui déborde."]])
+		["tampon", "Tiens, petit pinceau. Un coin de mon papier. Autour de tes bocaux, il gardera tout ce qui déborde."]])
 	Habitants.donner({"pot": 1}, monde)
 	await monde.ui.rideau(1.0, 0.7)
 	t.s_installe()
@@ -1080,6 +1125,7 @@ func papier_brule() -> void:
 	await monde.ui.rideau(0.0, 0.6)
 	await dit([["carmin", "Il a reculé ! Tu l'as fait reculer ! Ha !"], ["carmin", "La montgolfière est sauvée. J'y vais la première, je chauffe les manèges. Rejoins-moi : elle est près de l'arcade, à l'entrée du bourg !"],
 		["plume", "Tu sais ce que je me demande ? Il est arrivé juste quand tout le monde riait. Comme s'il avait peur que ce soit réussi."]])
+	Habitants.donner({"vie": 1}, monde)                 # (le deuxième)
 	_fin()
 	monde.cam.derriere()
 
@@ -1609,6 +1655,8 @@ func cauchemar_fini() -> void:
 		["plume", "Garance ? On ne t'en veut pas, tu sais. Reviens !"], ["voix", "Si vous saviez tout ce que j'ai effacé. Des villes entières. Je ne me souviens même plus de leurs noms."], ["plume", "Elle a peur. Ocre, elle n'a pas été enlevée, elle n'est pas perdue. Elle a juste... peur."]])
 	Jeu.faire("chapitre4")
 	await _le_couteau()
+	Habitants.donner({"vie": 1}, monde)                 # (le troisième)
+	await attend(1.6)
 	await monde.ui.cartes(["Elle se souvient d'une ville dont elle a perdu le nom. C'est là qu'il faut aller la chercher."], true)
 	Jeu.musique(monde.air())
 	_fin()

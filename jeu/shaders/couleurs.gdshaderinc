@@ -24,6 +24,9 @@ global uniform vec4 peinture7;
 // ce qu'Ocre a peint au sol, vu du ciel : la couleur et sa force ; la hauteur où elle est posée ; le cadre du lieu
 global uniform sampler2D carte_teinte : filter_linear, repeat_disable;
 global uniform sampler2D carte_haut : filter_nearest, repeat_disable;
+global uniform sampler2D carte_temps : filter_nearest, repeat_disable;      // quand la peinture sera sèche, case par case
+global uniform float trace_heure;
+global uniform float sombre;          // un endroit noir (une cave, un fond de mine) : la peinture jaune y éclaire (0 à 1)
 global uniform vec4 carte_cadre;
 global uniform vec4 blanc;          // ce que le Blanc a repris : direction (x, z), à partir d'où, force
 global uniform vec4 couche;         // Sépia : la couche d'avant, celle d'après (1 l'esquisse, 2 la peinture, 3 le blanc ; 0 : ailleurs), le rayon du cercle, l'avancée
@@ -227,6 +230,32 @@ void trait_de(int code, vec2 p, float a, inout float f, inout vec3 c) {
 		c *= 0.80 + 0.34 * smoothstep(0.05, 0.60, l);
 	}
 }
+// ce qui reste de fraîcheur à la peinture : 1, puis elle ternit pendant ses dernières secondes, et elle est sèche
+float frais_a(vec2 u) {
+	ivec2 t = textureSize(carte_temps, 0);
+	vec2 p = u * vec2(t) - 0.5, f = fract(p);
+	ivec2 i = ivec2(floor(p)), m = t - 1;
+	vec4 r = vec4(texelFetch(carte_temps, clamp(i, ivec2(0), m), 0).r, texelFetch(carte_temps, clamp(i + ivec2(1, 0), ivec2(0), m), 0).r,
+		texelFetch(carte_temps, clamp(i + ivec2(0, 1), ivec2(0), m), 0).r, texelFetch(carte_temps, clamp(i + ivec2(1, 1), ivec2(0), m), 0).r);
+	r = clamp((r - trace_heure) / 5.0, 0.0, 1.0);
+	return mix(mix(r.x, r.y, f.x), mix(r.z, r.w, f.x), f.y);
+}
+// dans le noir, la peinture jaune fraîche éclaire ce qui l'entoure
+float lueur_jaune(vec3 pm) {
+	if (sombre <= 0.0 || carte_cadre.z <= carte_cadre.x) return 0.0;
+	vec2 l = carte_cadre.zw - carte_cadre.xy;
+	float q = 0.0;
+	for (int i = 0; i < 13; i++) {
+		float a = float(i) * 2.39996, r = 3.4 * sqrt(float(i) / 13.0);
+		vec2 u = (pm.xz + vec2(cos(a), sin(a)) * r - carte_cadre.xy) / l;
+		vec4 t = textureLod(carte_teinte, u, 0.0);
+		if (t.a < 0.3 || t.r < 0.85 || t.g < 0.60 || t.b > 0.45) continue;
+		float y = textureLod(carte_haut, u, 0.0).r * 100.0 - 30.0;
+		q += clamp((texelFetch(carte_temps, ivec2(u * vec2(textureSize(carte_temps, 0))), 0).r - trace_heure) / 5.0, 0.0, 1.0)
+			* smoothstep(4.2, 0.4, abs(pm.y - y)) * (1.0 - 0.75 * r / 3.4);
+	}
+	return sombre * min(1.0, q * 0.30);
+}
 // la peinture d'Ocre. Une couleur grise dans la carte, c'est l'ocre : elle rend aux choses leur vraie couleur.
 void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 	if (carte_cadre.z <= carte_cadre.x || n.y < 0.25) return;
@@ -250,9 +279,16 @@ void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 	vec3 coul = t.rgb * (0.90 + 0.22 * bruit(pm.xz * vec2(2.0, 7.0))) * (1.0 - 0.26 * bord);
 	int code = int(hs.g * 255.0 + 0.5);
 	if (code >= 32) trait_de(code, pm.xz, t.a, f, coul);
-	c = mix(c, mix(coul, coul * (0.45 + 1.1 * dot(c, vec3(0.35, 0.5, 0.15))), 0.35), f * k * 0.90);
+	// fraîche, elle brille et luit ; sèche, elle est mate, un peu usée, et on voit le sol au travers
+	float fr = frais_a(u);
+	fr *= 0.86 + 0.14 * sin(TIME * 7.0 + pm.x + pm.z) * step(fr, 0.98) + 0.14 * step(0.98, fr);
+	float w = bruit(pm.xz * 1.5 + vec2(TIME * 0.10, -TIME * 0.07)) * 0.65 + bruit(pm.xz * 3.7 - vec2(TIME * 0.08, 0.0)) * 0.35;
+	float reflet = smoothstep(0.045, 0.012, abs(w - 0.56)) + 0.55 * smoothstep(0.62, 0.80, w);
+	vec3 sec = mix(coul, vec3(dot(coul, vec3(0.35, 0.5, 0.15))), 0.16) * (0.93 + 0.10 * bruit(pm.xz * 14.0));
+	coul = mix(sec, coul * 1.05 + vec3(0.42) * reflet, fr);
+	c = mix(c, mix(coul, coul * (0.45 + 1.1 * dot(c, vec3(0.35, 0.5, 0.15))), mix(0.62, 0.30, fr)), f * k * mix(0.74, 0.94, fr));
 	s.x = max(s.x, f);
-	s.y += f * k * 0.16 * step(0.55, t.g) * step(t.b, 0.4);      // le jaune éclaire un peu
+	s.y += f * k * fr * (0.10 + 0.34 * step(0.55, t.g) * step(t.b, 0.4)) * (0.90 + 0.10 * sin(TIME * 2.6 + pm.x * 0.6));      // le jaune éclaire
 }
 // le même objet, au crayon sur du papier
 vec3 au_crayon(vec3 c, float trait) {

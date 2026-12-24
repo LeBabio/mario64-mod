@@ -237,6 +237,15 @@ def etal():
     p.piece("etiquette", "fff3df", garder(garder(tour([(-0.40, 0.29), (-0.30, 0.345), (0.03, 0.345)]), lambda q: np.maximum(np.abs(q[:, 0]) - 0.17, np.abs(q[:, 1] + 0.17) - 0.10)), lambda q: -q[:, 2]), O, 0.010, 400, zone=z)
     p.piece("goutte", "2f7fd1", fondre(0.02, oeuf((0, -0.185, 0.345), (0.045, 0.045, 0.012)), chemin([(0, -0.17, 0.345), (0, -0.10, 0.345)], [0.030, 0.004])), O, 0.006, 260, zone=z, trait=0.3)
     p.ecrire()
+    # l'huile lente : un flacon ventru, un bouchon de liège, une goutte d'or sur l'étiquette
+    p = neuf("medium")
+    p.piece("verre", "e6f3f0", tour([(-0.46, 0.20), (-0.43, 0.27), (-0.26, 0.315), (-0.04, 0.27), (0.10, 0.13), (0.17, 0.105), (0.30, 0.105), (0.33, 0.13)]), O, 0.013, 1200, zone=z)
+    p.piece("huile", "f0a52a", garder(tour([(-0.43, 0.22), (-0.40, 0.277), (-0.26, 0.327), (-0.06, 0.288), (-0.055, 0.24)]), lambda q: q[:, 1] + 0.075 - 0.014 * np.sin(q[:, 0] * 14)), O, 0.012, 900, zone=z)
+    p.piece("bouchon", "c98a52", tour([(0.27, 0.085), (0.34, 0.110), (0.46, 0.125), (0.48, 0.105)]), O, 0.010, 500, zone=z)
+    p.piece("ficelle", "e2492f", unir(anneau((0, 0.215, 0), 0.112, 0.020), anneau((0, 0.180, 0), 0.114, 0.020)), O, 0.008, 700, zone=z)
+    p.piece("etiquette", "fff3df", garder(garder(tour([(-0.42, 0.285), (-0.26, 0.335), (-0.06, 0.295)]), lambda q: np.maximum(np.abs(q[:, 0]) - 0.16, np.abs(q[:, 1] + 0.25) - 0.10)), lambda q: -q[:, 2]), O, 0.010, 400, zone=z)
+    p.piece("goutte", "f2b61c", fondre(0.02, oeuf((0, -0.265, 0.337), (0.046, 0.046, 0.012)), chemin([(0, -0.25, 0.337), (0, -0.175, 0.330)], [0.030, 0.004])), O, 0.006, 260, zone=z, trait=0.3)
+    p.ecrire()
     # des poils plus longs : une grosse touffe et sa virole
     p = neuf("brosse")
     R = rot(0, 0, -38)
@@ -292,6 +301,25 @@ def etal():
     # une perle dans sa coquille, et un coeur (un point de vie)
     p = neuf("perle")
     p.piece("perle", "f4effa", boule((0, 0, 0), 0.42), O, 0.016, 900, matiere="metal", zone=z)
+    p.ecrire()
+
+
+# ------------------------------------------------------------------------------------------------ la plume perdue : on l'attrape en l'air, elle donne un saut de plus
+def plume_perdue():
+    p = Perso("plume_perdue", {"os": (None, (0, 0, 0), (0, 1, 0))}, haut=1)
+    z = ((-.6, -.8, -.5), (.6, .8, .5))
+    axe = lambda y: 0.10 * (y + 0.1) ** 2 * 2.2 - 0.03                       # la tige est un peu courbe
+    creux_ = lambda q: 0.10 * np.sin(q[:, 1] * 2.2) + 0.42 * np.abs(q[:, 0] - axe(q[:, 1]))      # une feuille pliée en deux, dans le sens de la longueur
+
+    def barbes(q, k=0.0):
+        x, y = q[:, 0] - axe(q[:, 1]), q[:, 1]
+        l = np.interp(y, [-0.36, -0.26, -0.05, 0.22, 0.44, 0.58, 0.66], [0.02, 0.13, 0.225, 0.215, 0.145, 0.065, 0.004])
+        fente = np.maximum(0, np.sin((y - 0.75 * np.abs(x)) * 21 + np.where(x > 0, 0.0, 1.4))) ** 10
+        return np.maximum(np.maximum(np.abs(x) - l * np.where(x > 0, 1.0, 0.86) * (1 - 0.30 * fente) - k, np.abs(q[:, 2] - creux_(q)) * 0.86 - 0.014 - k), np.maximum(-0.36 - y, y - 0.66)) * 0.75
+    p.piece("papier", "fffaf0", barbes, ["os"], 0.010, 2200, zone=z)
+    ligne = lambda q: np.abs(((q[:, 1] - 0.75 * np.abs(q[:, 0] - axe(q[:, 1]))) * 9) % 1 - 0.5) / 9 - 0.0045
+    p.piece("plis", "cfc6b4", garder(lambda q: barbes(q, 0.0022), ligne), ["os"], 0.008, 1500, zone=z, trait=0)
+    p.piece("tige", "b9ab92", chemin([(axe(y), y, 0.10 * np.sin(y * 2.2) - 0.004) for y in np.linspace(-0.66, 0.56, 15)], list(np.linspace(0.021, 0.005, 15))), ["os"], 0.007, 700, zone=z)
     p.ecrire()
 
 
@@ -1375,7 +1403,7 @@ def recits():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, collection=collection, etal=etal, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles, recits=recits)
+TOUS = dict(ocre=ocre, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles, recits=recits)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

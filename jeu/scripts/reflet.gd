@@ -182,7 +182,6 @@ func traverse() -> void:
 	ici_static = ici
 	h.global_position = Vector3(h.global_position.x, 0.03, h.global_position.z) + d
 	h._saute(vite, h.vh * (0.8 if ricochet else 0.45), "haut", false)
-	h.rang = 0
 	h.reset_physics_interpolation()
 	libre = false
 	_saut = 9.0

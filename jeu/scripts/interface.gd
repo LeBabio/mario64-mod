@@ -174,27 +174,19 @@ func _vie_et_pots(t: Control) -> void:
 	var h: Heros = monde.heros
 	var np := h.vie_pleine()
 	var k := 1.0 + 0.10 * _bat
-	var pas := minf(33.0, 430.0 / np)
-	# les pastilles : cinq d'ocre, puis une de chaque couleur retrouvée, puis celles qu'on a gagnées
-	var teintes: Array = range(5).map(func(_i): return Color("e2762e")) + Jeu.couleurs_a_soi().map(func(q): return Objets.Goutte.TEINTES[q])
+	var pas := 33.0
 	_boite(Vector2(20, 18), Vector2(28 + np * pas, 50), ENCRE, 25)
 	_boite(Vector2(25, 23), Vector2(18 + np * pas, 40), Color("d9a56c"), 20)
 	for i in np:
 		var p := Vector2(51 + i * pas, 43)
-		var c: Color = teintes[i] if i < teintes.size() else Color("f2c86a")
+		var c := Color("e2762e")
 		t.draw_circle(p, 13.5 * (k if i == h.vie - 1 else 1.0), ENCRE, true, -1, true)
 		t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), Color("f7ecd6"), true, -1, true)
 		if i < h.vie:
 			t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), c if h.vie > 1 or Time.get_ticks_msec() % 600 < 380 else Color("e23a2a"), true, -1, true)
 			t.draw_circle(p + Vector2(-3, -4), 3, Color(1, 1, 1, 0.65), true, -1, true)
-		elif i == h.vie and h.forces > 0: _part(t, p, 10.5, h.forces / 4.0, c.lightened(0.35))
-	if h.vie >= np and h.forces > 0:                     # la réserve : trois petites pastilles d'avance
-		for i in 3:
-			var p := Vector2(66 + np * pas + i * 21, 43)
-			t.draw_circle(p, 9.0, ENCRE, true, -1, true)
-			t.draw_circle(p, 6.5, Color("cdbfa6"), true, -1, true)
-			_part(t, p, 6.5, clampf(h.forces / 4.0 - i, 0.0, 1.0), Color("ff9d7a"))
-	# les pots, tous sur la même ligne ; ceux qui servent à la couleur choisie ont un contour clair
+	# les bocaux, tous sur la même ligne : ils grandissent pour de vrai (un trait par goutte) ; ceux qui servent à la couleur choisie ont un contour clair
+	var hb := 1.75 * Jeu.pot_plein() + 9.0               # (30 au début, 72 à la fin)
 	var miens: Array = Jeu.pots_a_soi()
 	var sert: Dictionary = Jeu.MELANGES.get(h.couleur, {})
 	for i in miens.size():
@@ -202,21 +194,24 @@ func _vie_et_pots(t: Control) -> void:
 		var plein: float = clampf(float(Jeu.partie["pots"][pot]) / Jeu.pot_plein(), 0.0, 1.0)
 		var o := Vector2(28.0 + 48.0 * i, 80.0)
 		var c: Color = Histoire.TEINTES[pot]
-		if sert.has(pot): _boite(o - Vector2(4, 8), Vector2(44, 60), PAPIER, 14)
-		_boite(o, Vector2(36, 48), ENCRE, 10)
-		_boite(o + Vector2(4, 8), Vector2(28, 36), Color("eef3ee"), 6)
-		if plein > 0.02: _boite(o + Vector2(4, 8 + 36.0 * (1.0 - plein)), Vector2(28, 36.0 * plein), c, mini(6, int(18.0 * plein)))
+		var e := 0.0                                      # ce qu'on vient de renverser : la place vide clignote, le temps qu'on le ramasse
+		if _renverse.has(pot): e = maxf(0.0, 1.0 - (Time.get_ticks_msec() - _renverse[pot][1]) / 1400.0)
+		o.x += sin(e * 40.0) * 3.0 * e
+		if sert.has(pot): _boite(o - Vector2(4, 8), Vector2(44, hb + 24), PAPIER, 14)
+		_boite(o, Vector2(36, hb + 12), ENCRE, 10)
+		_boite(o + Vector2(4, 8), Vector2(28, hb), Color("eef3ee"), 6)
+		if e > 0.0: _boite(o + Vector2(4, 8 + hb * (1.0 - minf(1.0, plein + _renverse[pot][0] / Jeu.pot_plein()))), Vector2(28, hb * minf(plein + _renverse[pot][0] / Jeu.pot_plein(), 1.0)), Color(c.lightened(0.45), e), 6)
+		if plein > 0.02: _boite(o + Vector2(4, 8 + hb * (1.0 - plein)), Vector2(28, hb * plein), c, mini(6, int(0.5 * hb * plein)))
+		for j in range(1, int(Jeu.pot_plein() / 3.0)):
+			var y := 8.0 + hb * (1.0 - 3.0 * j / Jeu.pot_plein())
+			t.draw_line(o + Vector2(24, y), o + Vector2(32, y), Color(ENCRE, 0.45), 1.6, true)
 		_boite(o + Vector2(3, -4), Vector2(30, 10), ENCRE, 4)
 		_boite(o + Vector2(6, -1.5), Vector2(24, 5), c.darkened(0.12), 2)
-		t.draw_line(o + Vector2(10, 14), o + Vector2(10, 32), Color(1, 1, 1, 0.55), 3.0, true)
-	if Jeu.fait("nuit"): _roue(t, Vector2(80, 202 if not miens.is_empty() else 142), h.couleur, h.couleur_vive())
+		t.draw_line(o + Vector2(10, 14), o + Vector2(10, hb - 2), Color(1, 1, 1, 0.55), 3.0, true)
+	if Jeu.fait("nuit"): _roue(t, Vector2(80, 166 + hb if not miens.is_empty() else 142), h.couleur, h.couleur_vive())
 
-func _part(t: Control, p: Vector2, r: float, f: float, c: Color) -> void:      # une part de camembert
-	if f <= 0.01: return
-	if f >= 0.99: t.draw_circle(p, r, c, true, -1, true); return
-	var q := PackedVector2Array([p])
-	for j in 13: q.append(p + Vector2(0, -r).rotated(TAU * f * j / 12.0))
-	t.draw_colored_polygon(q, c)
+var _renverse := {}                                      # bocal -> [ce qui est tombé, quand]
+func bocal_renverse(pot: String, q: float) -> void: _renverse[pot] = [q, Time.get_ticks_msec()]
 
 # la palette : trois couleurs primaires, et entre deux, leur mélange. Un « ? » bat quand on a les deux couleurs, mais pas encore la recette
 func _roue(t: Control, c: Vector2, choisie: String, vive: Color) -> void:
@@ -353,7 +348,7 @@ func _dessine() -> void:
 		if not monde.cam.oeil.is_position_behind(_geste[0]): _mot(monde.cam.oeil.unproject_position(_geste[0]), Jeu.touche(_geste[1]) + " : " + _geste[2], 22, true)
 	elif Engine.get_physics_frames() - _t_mur < 8 and not boite.visible and not monde.occupe:
 		var p3 := _mur + Vector3.UP * 1.3
-		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche("peindre") + " : " + _mur_texte, 22, true)
+		if not monde.cam.oeil.is_position_behind(p3): _mot(monde.cam.oeil.unproject_position(p3), Jeu.touche(_mur_touche) + " : " + _mur_texte, 22, true)
 
 var _duel
 func duel(x) -> void: _duel = x
@@ -389,8 +384,10 @@ func souvenir(mot: String, sous: String) -> void:      # ce que Garance avait é
 var _mur := Vector3.ZERO
 var _t_mur := -1000
 var _mur_texte := ""
-func invite_mur(p: Vector3, texte := "repeindre la maison") -> void:
+var _mur_touche := "coup"
+func invite_mur(p: Vector3, texte := "repeindre la maison", touche := "coup") -> void:
 	_mur = p
+	_mur_touche = touche
 	_mur_texte = texte
 	_t_mur = Engine.get_physics_frames()
 
@@ -829,8 +826,8 @@ func ouvrir_menu() -> void: menus.pause()
 func fermer_menu() -> void: await menus.ferme()
 
 # --- la boutique de Mimosa : elle ne prend que les perles. [nom, titre, prix, combien, ce que ça fait]
-const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plus sur ta planchette"], ["pot", "Des pots plus grands", 4, 3, "Chaque pot garde plus de peinture"],
-	["brosse", "Des poils plus longs", 8, 1, "Tous tes pinceaux peignent une fois et demie plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
+const ETAL := [["pot", "Des bocaux plus grands", 5, 2, "Chaque bocal garde cinq mètres de trait de plus"], ["medium", "L'huile lente", 6, 2, "Ta peinture sèche moins vite : son pouvoir dure plus longtemps"],
+	["brosse", "Des poils plus longs", 8, 1, "Tous tes pinceaux peignent un quart plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
 	["grelot", "Le grelot à perles", 6, 1, "Il tinte près d'une perle : plus c'est vite, plus c'est près"],
 	["beret:2f5fb8", "Béret de minuit", 3, 1, "Bleu comme juste avant les étoiles"], ["beret:4f8f3a", "Béret des bois", 3, 1, "On dirait un petit buisson"], ["beret:3a3540", "Béret d'encre", 3, 1, "Les taches le regardent avec respect"],
 	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Elle a déjà joué trois pièces"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Elle sent encore la barbe à papa"], ["blouse:arc", "Blouse arc-en-ciel", 0, 1, "Cinq lieux ont retrouvé toutes leurs couleurs"],
@@ -838,7 +835,7 @@ const ETAL := [["palette", "Un point de vie de plus", 5, 3, "Une pastille de plu
 	["pinceau:eventail", "L'éventail", 0, 1, ""], ["pinceau:fusain", "Le bâton de Fusain", 0, 1, ""], ["pinceau:or", "Le pinceau de Garance", 0, 1, ""], ["pinceau:stylo", "Le stylo en relief", 0, 1, ""],
 	["chapeau:chat", "Les oreilles de chat", 0, 1, "Celles que Pâté s'était faites pour s'entraîner"], ["chapeau:copeau", "Le copeau enroulé", 0, 1, "Il sent le crayon neuf"],
 	["chapeau:casquette", "La casquette du père d'Indigo", 0, 1, "Un tour parfait, et pas une bouée de manquée"], ["chapeau:papier", "Chapeau de papier", 0, 1, "Huit cocottes, huit plis"]]
-const RAYONS := [["Utile", ["palette", "pot", "brosse", "aimant", "grelot"]], ["Pinceaux", ["pinceau:", "pinceau:plate", "pinceau:craie", "pinceau:crayon", "pinceau:plume", "pinceau:eventail", "pinceau:fusain", "pinceau:or", "pinceau:stylo"]],
+const RAYONS := [["Utile", ["pot", "medium", "brosse", "aimant", "grelot"]], ["Pinceaux", ["pinceau:", "pinceau:plate", "pinceau:craie", "pinceau:crayon", "pinceau:plume", "pinceau:eventail", "pinceau:fusain", "pinceau:or", "pinceau:stylo"]],
 	["Tenues", ["beret:2f5fb8", "beret:4f8f3a", "beret:3a3540", "chapeau:papier", "chapeau:chat", "chapeau:copeau", "chapeau:casquette", "blouse:7a4fb0", "blouse:e08a2c", "blouse:arc"]]]
 func ouvrir_boutique() -> void:
 	Jeu.faire("vu_affaires")
@@ -861,7 +858,6 @@ func acheter(i: int) -> bool:
 		Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) - x[2] * (n + 1)
 		Jeu.partie["achats"][x[0]] = n + 1
 		if tenue.size() > 1: Jeu.partie["porte"][tenue[0]] = tenue[1]
-		if x[0] == "palette": monde.heros.remplir()
 		if x[0] == "pot": monde.heros.remplir_pots()
 		Jeu.son("vermillon")
 	monde.heros.modele.habille()

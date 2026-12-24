@@ -268,7 +268,7 @@ static func croque(h) -> bool:                          # plus un seul point de 
 	if int(Jeu.partie["cadeaux"].get("brioche", 0)) < 1: return false
 	Jeu.partie["cadeaux"]["brioche"] = 0
 	Jeu.faire("brioche_mangee")
-	h.vie = mini(4, h.vie_pleine()); h.invincible = maxf(h.invincible, 2.5)
+	h.vie = mini(2, h.vie_pleine()); h.invincible = maxf(h.invincible, 2.5)
 	Jeu.son("eclat", 1.1); Jeu.son("vermillon", 0.8)
 	Formes.particules(h.niveau.lieu, h.global_position + Vector3.UP, Color("ffd98a"), 34, 5.0, 0.13)
 	Jeu.message.emit("La brioche de Mimosa ! Ocre se relève.", 3.2)

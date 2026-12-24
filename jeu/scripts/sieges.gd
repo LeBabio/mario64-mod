@@ -1,7 +1,8 @@
 class_name Siege
 extends Node3D
 # Un banc, un tabouret : on s'y assoit, on balance les pieds, on se repose. Le jeu ne s'arrête pas : on se relève quand on veut.
-const REPOS := 3.0                       # une pastille de vie toutes les trois secondes
+# S'asseoir rend toute la vie, et c'est là qu'on se réveille quand on tombe (Monde.recommencer).
+const REPOS := 0.45                      # une pastille après l'autre, le temps de les voir revenir
 # ce que dit Plume quand on reste un peu (une phrase par lieu, puis les autres)
 const ICI := {
 	"jardin": ["C'est ici qu'on attendait que la peinture sèche.", "D'ici, on voit tout le jardin. Et même un peu derrière."],
@@ -43,18 +44,33 @@ func _physics_process(dt: float) -> void:
 	if not Input.is_action_just_pressed("parler"): return
 	tourne = global_rotation.y if demi > 0.0 else atan2(h.global_position.x - global_position.x, h.global_position.z - global_position.z)
 	var x := clampf(d.x, -demi + 0.34, demi - 0.34) if demi > 0.0 else 0.0
-	place = to_global(Vector3(x, haut, 0.10 if demi > 0.0 else 0.0))
-	if demi <= 0.0: place += Vector3(sin(tourne), 0, cos(tourne)) * 0.10
-	_reste = 0.0
-	h.asseoir(self)
+	_prend(h, x)
+	if monde.nom != "" and Jeu.partie["bancs"].get(monde.nom, []) != _ici():
+		Jeu.partie["bancs"][monde.nom] = _ici()
+		Jeu.sauver()
+	if not Jeu.fait("vu_banc") and Jeu.fait("nuit"): Jeu.faire("vu_banc"); Jeu.message.emit("Un banc : toute ta vie revient. Si tu tombes, c'est ici que tu te réveilleras.", 5.0)
 	var c := -1.0 if demi > 0.0 and x < 0.0 else 1.0             # la caméra d'un côté, Plume de l'autre
 	monde.plume.but = to_global(Vector3(x - 0.62 * c, haut + 0.62, -0.28)) if demi > 0.0 else place - Vector3(cos(tourne), 0, -sin(tourne)) * 0.60 + Vector3.UP * 0.75
 	monde.cam.tourne(tourne + 0.70 * c, -0.14, 1.8)
 
+func _ici() -> Array: return [snappedf(global_position.x, 0.01), snappedf(global_position.y, 0.01), snappedf(global_position.z, 0.01)]
+func _prend(h: Heros, x: float) -> void:
+	place = to_global(Vector3(x, haut, 0.10 if demi > 0.0 else 0.0))
+	if demi <= 0.0: place += Vector3(sin(tourne), 0, cos(tourne)) * 0.10
+	_reste = 0.0
+	h.asseoir(self)
+func reveille(h: Heros) -> void:                       # il était tombé : il se réveille ici, assis
+	tourne = global_rotation.y
+	h.placer(to_global(Vector3(0, haut, 0.10)), tourne)
+	_prend(h, 0.0)
+	h.t = Heros.ASSEOIR
+	monde.cam.derriere()
+	monde.plume.saute_a(to_global(Vector3(0.62, haut + 0.62, -0.28)))
+
 func _repose(h: Heros, dt: float) -> void:
 	var avant := _reste
 	_reste += dt
-	if h.vie < h.vie_pleine() and fmod(_reste, REPOS) < fmod(avant, REPOS): h.soigne(4)
+	if fmod(_reste, REPOS) < fmod(avant, REPOS): h.soigne()
 	if avant < 4.0 and _reste >= 4.0 and Jeu.fait("nuit") and not monde.occupe:
 		var l: Array = ICI.get(monde.nom, DEDANS if monde.infos.get("interieur", false) else [])
 		var n: int = _dit.get(monde.nom, 0)

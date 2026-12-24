@@ -790,7 +790,6 @@ class Outremer extends ObjetsC.Porteur:
 		for q in [["dff6ff", 40], ["ffb0c0", 14]]: Formes.particules(monde.lieu, nez() + Vector3.UP * 0.6, Color(q[0]), q[1], 11.0, 0.18)
 		h.global_position.y = maxf(h.global_position.y, nez().y - 0.2)
 		h.vh = Vector3.ZERO
-		h.rang = 0
 		h._saute(26.0, Vector3.ZERO, "haut", false)
 		if not Jeu.fait("atchoum"): Jeu.faire("atchoum")
 		await get_tree().create_timer(0.05 if Jeu.vite else 1.2).timeout
@@ -884,7 +883,6 @@ class Planche extends Outremer:
 		Jeu.son("outremer_a", 1.25, 0.8); Jeu.son("boing", 0.7, 0.7)
 		for q in 2: ObjetsU.bulles(monde, h.global_position + Vector3((q * 2 - 1) * 3.4, -1.6, 0), 14, 5.0, 0.12)
 		h.vh = Vector3.ZERO
-		h.rang = 0
 		h._saute(19.0, Vector3.ZERO, "haut", false)
 	func _anime(dt: float, h: Heros, bord: bool) -> void:
 		_rire = maxf(0.0, _rire - dt)

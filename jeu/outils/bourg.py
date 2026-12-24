@@ -969,6 +969,7 @@ def bourg(peindre):
     for (dx, dz, t_) in ((4.6, 4.4, 1.2), (-3.4, 5.0, 1.0), (6.2, -1.4, 0.9), (-6.6, 0.2, 1.1)): ob("decor", cx_ + dx, cz_ + dz, nom="buisson", taille=t_)
     # la porte du nord : fermée sur du papier, jusqu'à ce que le jaune et le bleu soient revenus
     ob("curieux", *nord(0, 1.6), portee=2.4, qui="plume", sauf="porte_nord", texte=["La porte du nord. Garance disait : « Derrière, il y a tout le reste. »", "Colle ton oreille... Rien. Pas de vent, pas d'herbe. Derrière, pour l'instant, c'est du papier."])
+    ob("cadenas", *nord(0, -0.72), y=round(float(hauteur(*nord(0, -0.72))), 3), angle=A_NORD, si="cadenas", sauf="porte_nord")      # (au charbon : c'est Fusain)
     ob("panorama", *nord(0, -17.0), y=2.9, l=44.0, h=24.75, image="panorama_grandpays", angle=A_NORD, si="porte_nord")
     ob("passage", *nord(0, -7.6), l=3.6, angle=A_NORD, vers="grandpays", si="porte_nord")
     for v in (3.4, 9.5):
@@ -1076,7 +1077,7 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     ob("eclat", -4.0, 9.6, 1.4, id=7, nom="Cinq murs de papier", condition="bourg_sauve")
     ob("eclat", 12.0, -5.0, 1.4, id=8, nom="Suis-moi si tu peux", condition="fusain1")      # (en haut du parcours de Fusain ; ici, si on l'a laissé là-haut)
     ob("grand_portrait", 10.4, -16.4, angle=318)                               # devant la Galerie, sur l'herbe : il se peint au fil des éclats
-    ob("fusain", 12.0, -5.0, y=0.0, angle=200, si="porte_nord", sauf="fusain1")
+    ob("fusain", 12.0, -5.0, y=0.0, angle=200, si="cadenas|porte_nord", sauf="fusain1")
     ob("fusain_ami", 14.0, -5.8, y=0.0, angle=230, si="fusain3", sauf="sixieme_vu&!sixieme")      # (parti se cacher : objets_recits.gd, Cachette)
     # les histoires de chacun (scripts/recits.gd)
     H = lambda x, z: round(float(hauteur(x, z)), 3)

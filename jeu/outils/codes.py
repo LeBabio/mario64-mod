@@ -42,7 +42,8 @@ NOUVEAUX = dict(H="outremer tampon", N="oursin sepiole buvard", S="dechiree gran
 PLUS = dict(H="pate mie copeau pique huitplis doute ombre_lilas cachette indigo_lac", M="colline ciel_fete")      # les histoires (scripts/recits.gd), arrivées encore après
 CHANTIERS = dict(H="visite", M="chantier ouvrage rangement mur_croquis lit_ocre miroir_ocre")         # les chantiers du bourg (scripts/chantiers.gd)
 NUIT = dict(O="etoile_tombee", S="tableau_tourne", I="oculaire", M="anneau figure_ciel riviere_lait lampes_cobalt plafond_etoiles lit_mouchette")      # le compas et la Nuit étoilée (scripts/compas.gd, objets_nuit.gd, observatoire.gd)
-LETTRE = {g: l for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS, NUIT) for l, s in d.items() for g in s.split()}
+REFONTE = dict(M="cadenas plume_perdue")      # la refonte : toujours après les autres, un code ne change jamais
+LETTRE = {g: l for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS, NUIT, REFONTE) for l, s in d.items() for g in s.split()}
 SANS = {"goutte", "lumiere", "arbre", "decor"}                 # trop nombreux : ils ont le code de leur sorte (J-..., F-...)
 
 
@@ -192,7 +193,7 @@ def numeros(cat, lettre):
 def sortes():
     """genre d'objet -> code J-... : dans l'ordre des lettres, puis des genres ci-dessus."""
     r, k = {}, 0
-    for g in ["goutte", "lumiere", "arbre", "decor"] + [g for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS, NUIT) for l in d.values() for g in l.split()]:
+    for g in ["goutte", "lumiere", "arbre", "decor"] + [g for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS, NUIT, REFONTE) for l in d.values() for g in l.split()]:
         k += 1
         r[g] = "J-%d" % k
     return r

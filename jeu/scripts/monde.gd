@@ -105,6 +105,7 @@ func _ready() -> void:
 	trace = Trace.new()
 	trace.monde = self
 	add_child(trace)
+	trace.cercle.connect(cercle_ferme)
 	sous = SousEau.new(self)
 	add_child(sous)
 	charger(Jeu.partie["lieu"] if not Jeu.essais else "jardin")
@@ -280,7 +281,7 @@ func charger(n: String, par := "") -> void:
 	heros.placer(Vector3(a[0], a[1], a[2]), deg_to_rad(a[3] if a.size() > 3 else infos["angle"]))
 	heros.visible = true
 	heros.pesanteur = float(infos.get("pesanteur", 1.0))
-	if heros.vie <= 0 or _depuis != nom: heros.remplir()
+	if heros.vie <= 0 or _depuis == "": heros.remplir()             # (changer de lieu ne soigne plus)
 	plume.visible = Jeu.fait("plume")
 	plume.saute_a(heros.global_position + Vector3(1, 2, 0))
 	cam.derriere()
@@ -676,6 +677,7 @@ func aller(vers: String, par := "") -> void:
 	Jeu.son("toile")
 	await ui.rideau(1.0, 0.75)
 	charger(vers, par)
+	if _au_banc: _reveil_au_banc()
 	await get_tree().create_timer(0.15).timeout
 	occupe = false
 	if histoire.a_une_arrivee(vers):                     # la première fois, une scène
@@ -717,28 +719,51 @@ func passer(vers: String) -> void:
 	Jeu.message.emit(infos["titre"], 2.5)
 	if pale > 0.2 and not Jeu.fait("vu_pale") and not Jeu.essais: histoire.explique_pale()
 
+# plus une seule pastille : il s'endort, et se réveille sur le dernier banc où il s'est assis dans ce lieu (à l'entrée, s'il n'y en a pas)
 func recommencer() -> void:
 	if occupe: return
-	heros.remplir()
+	_au_banc = true
 	aller(nom)
+var _au_banc := false
+func _reveil_au_banc() -> void:
+	_au_banc = false
+	heros.remplir()
+	var b: Array = Jeu.partie["bancs"].get(nom, [])
+	if b.size() < 3: return
+	var ici := Vector3(b[0], b[1], b[2])
+	for s in get_tree().get_nodes_in_group("sieges"):
+		if lieu.is_ancestor_of(s) and s.global_position.distance_to(ici) < 0.6:
+			s.reveille(heros)
+			return
 
-# Une goutte grise redonne un quart de point de vie. Une primaire remplit son pot. Une couleur mélangée soigne un point entier ;
-# et quand Ocre sait séparer les couleurs, elle remplit aussi ses deux pots. Rien ne se perd : le surplus va dans la réserve de soins.
-func goutte(k := "gris", _p := Vector3.ZERO) -> void:
-	gouttes += 1
-	if k in Jeu.POTS:
-		if not Jeu.verser(k, 4.0): heros.soigne(1)
+# Une primaire remplit son bocal ; une couleur mélangée (elles sont rares) rend une pastille de vie, et quand Ocre sait séparer les couleurs, elle remplit aussi
+# ses deux bocaux. Un bocal plein est plein, une goutte grise n'est pas encore de la peinture : si elle ne sert à rien, elle reste par terre (faux).
+func goutte(k := "gris", _p := Vector3.ZERO, q := 3.0) -> bool:
+	var prise := false
+	if k in Jeu.POTS: prise = Jeu.verser(k, q)
 	elif Jeu.RECETTES.has(k):
-		heros.soigne(4)
+		prise = heros.soigne()
 		if Jeu.fait("don_couteau"):
 			for i in 2:
-				Jeu.verser(Jeu.RECETTES[k][i], 4.0)
+				if not Jeu.verser(Jeu.RECETTES[k][i], q): continue
+				prise = true
 				lieu.add_child(Objets.Separee.new(self, Jeu.RECETTES[k][i], 1.0 - 2.0 * i))
-	else: heros.soigne(1)
+	if not prise: return false
+	gouttes += 1
 	Jeu.compte_change.emit()
+	return true
+func goutte_utile(k: String) -> bool:
+	if k in Jeu.POTS: return Jeu.partie["pots"][k] < Jeu.pot_plein() - 0.2
+	return Jeu.RECETTES.has(k) and (heros.vie < heros.vie_pleine() or Jeu.fait("don_couteau") and Jeu.RECETTES[k].any(goutte_utile))
+func laissee(k: String) -> void:                       # on marche dessus et elle reste là : la première fois, on dit pourquoi
+	var e := "vu_goutte_grise" if k == "gris" else "vu_bocal_plein" if k in Jeu.POTS else "vu_goutte_melangee"
+	if not Jeu.fait("nuit") or Jeu.fait(e) or occupe or histoire.scene: return
+	Jeu.faire(e)
+	Jeu.message.emit({"vu_goutte_grise": "Une goutte grise. Tu ne connais pas encore sa couleur : elle t'attendra.", "vu_bocal_plein": "Ton bocal est plein. La goutte t'attend là.",
+		"vu_goutte_melangee": "Une goutte mélangée : elle soigne. Garde-la pour quand tu auras mal."}[e], 4.0)
 
 # la vraie couleur de chaque goutte : près de l'eau, bleue ; près d'une lampe, jaune ; près du feu, rouge ; et ailleurs, de tout
-const PARTS := {"jaune": 0.24, "bleu": 0.22, "rouge": 0.22, "vert": 0.12, "orange": 0.10, "violet": 0.10}
+const PARTS := {"jaune": 0.31, "bleu": 0.27, "rouge": 0.26, "vert": 0.06, "orange": 0.05, "violet": 0.05}      # (les mélangées soignent : elles sont rares)
 func colorer_gouttes() -> void:
 	var l := get_tree().get_nodes_in_group("gouttes").filter(func(g): return lieu.is_ancestor_of(g) and not g.vole)
 	var reste := l.size()
@@ -821,13 +846,22 @@ func condition(c: String) -> bool:                    # quand un éclat caché a
 		"coloriage": return range(5).all(func(i): return Jeu.fait("case_livre_%d" % i))
 	return Jeu.fait(c)
 
+# le trait vient de se refermer : la couleur agit sur tout ce qu'il entoure
+func cercle_ferme(k: String, b: Dictionary) -> void:
+	if b["aire"] < 0.8: return
+	Jeu.son("eclat", 1.6, 0.35)
+	Objets.Lueur.sur(self, b["milieu"], Trace.TEINTES[k], b["rayon"] + 0.9)
+	for x in get_tree().get_nodes_in_group("cerclables"):
+		if trace.dans(b, x.global_position): x.au_cercle(k)
+	Jeu.partie["cercles"] = int(Jeu.partie.get("cercles", 0)) + 1
+
 func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	var total := int(infos["eclats"])
 	var nouveau: bool = not Jeu.a("eclats", nom, id)
 	Jeu.noter("eclats", nom, id)
 	heros.figer()
-	heros.remplir()
-	for p in Jeu.pots_a_soi(): Jeu.verser(p, 14.0)
+	heros.soigne()
+	for p in Jeu.pots_a_soi(): Jeu.verser(p, Jeu.pot_plein())      # (un éclat : une pastille, et des bocaux pleins)
 	repousser.call_deferred()
 	Jeu.son("eclat")
 	cam.tourne(heros.cap, -0.12)                        # la caméra passe devant lui

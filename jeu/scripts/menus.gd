@@ -14,12 +14,11 @@ const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"]
 	["maison_timide", "La maison timide"], ["maison_cabane", "La cabane des enfants"], ["maison_theatre", "Le théâtre du bourg"], ["maison_moulin", "Le moulin"], ["maison_vent", "Dans la tour du vent"], ["maison_ferme", "La ferme"], ["maison_phare", "Le dedans des phares"], ["maison_atelier", "Chez Garance"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
-	["Double saut", "Espace, puis Espace en retombant", "A, puis A en retombant", "Le deuxième saut monte plus haut.", "bleu"],
 	["Attaque au sol", "Maj en l'air", "LB ou LT en l'air", "Appuie sur les boutons, casse les caisses, fait vibrer l'eau de papier.", ""],
 	["Grand saut", "Maj à l'arrêt, puis Espace", "LB à l'arrêt, puis A", "Accroupi, puis tout droit, très haut.", ""],
 	["Saut mural", "Espace contre un mur", "A contre un mur", "De mur en mur, on monte.", ""],
 	["Saut en longueur", "Maj en courant, puis Espace", "LB en courant, puis A", "Le grand saut par-dessus les trous.", "jaune"],
-	["Triple saut", "trois sauts de suite en courant", "trois sauts de suite en courant", "Le troisième touche presque les toits.", "don:triple:un garnement tout noir, sur les toits du bourg, saute mieux que toi"],
+	["Le coup de pinceau", "clic gauche", "X", "Il repeint les maisons et les objets, casse les caisses, étourdit les ennemis.", "don:coup:un garnement tout noir, sur les toits du bourg, saute mieux que toi"],
 	["Nager", "Espace : remonter   Maj : plonger", "A : remonter   LB : plonger", "L'eau peinte est de la vraie eau.", "bleu"],
 	["Rebondir, grimper", "peindre en vert un bourgeon, un lierre", "peindre en vert un bourgeon, un lierre", "Ce qui est vert pousse.", "vert"],
 	["Planer", "Espace tenu en l'air", "A tenu en l'air", "Plume t'emporte, surtout au-dessus d'un air chaud.", "rouge"],
@@ -48,14 +47,15 @@ const MOMENTS := [
 	["Le bourg, sans aucune couleur", "bourg", ["bourg"], [], 0],
 	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
 	["La Galerie est ouverte", "galerie", ["safran_vu", "galerie", "mimosa", "boutique"], [], 4],
-	["La porte du nord s'ouvre", "bourg", ["chapitre1"], ["bleu"], 8],
-	["Fusain, le rival, attend au bourg", "bourg", ["porte_nord"], [], 8],
-	["Le Grand Pays", "grandpays", [], [], 8],
+	["Un cadenas sur la porte du nord", "bourg", ["chapitre1"], ["bleu"], 8],
+	["Fusain, le rival, attend au bourg", "bourg", ["cadenas"], [], 8],
+	["Le coup de pinceau est appris", "bourg", ["fusain_vu", "fusain_parle", "fusain1", "don_coup"], [], 8],
+	["Le Grand Pays", "grandpays", ["porte_nord"], [], 8],
 	["Les Collines : le vert d'abord", "collines", ["grandpays", "collines"], [], 9],
 	["Le vert est revenu", "grandpays", ["roi_vu", "roi"], ["vert"], 14],
 	["La Mine", "mine", ["mine"], [], 14],
 	["Le rouge est revenu, le Blanc aussi", "bourg", ["soufflets", "chapitre2", "blanc_bourg"], ["rouge"], 19],
-	["Fusain, le duel au-dessus du gouffre", "mine", ["fusain1", "don_triple"], [], 19],
+	["Fusain, le duel au-dessus du gouffre", "mine", ["fusain1", "don_coup"], [], 19],
 	["La Fête Foraine", "fete", ["bourg_sauve", "fete"], [], 20],
 	["Chapitre 4 : les Coulisses", "coulisses", ["brasero_fete_0", "brasero_fete_1", "brasero_fete_2", "chapitre3", "coulisses"], ["orange"], 24],
 	["Le violet, et le Rêve", "reve", ["ombre_vue"], ["violet"], 28],
@@ -916,7 +916,7 @@ func _c_histoires() -> void:
 	elif not neuves.is_empty() and _choix == 0: _choix = Recits.TOUS.find(neuves[0])
 
 func _c_croquis() -> void:
-	texte("Les croquis perdus de Garance : %d sur %d.  Tous les quatre, les pots grandissent." % [ObjetsB.croquis_trouves(), ObjetsB.CROQUIS.size()], 21)
+	texte("Les croquis perdus de Garance : %d sur %d.  Tous les quatre, ton trait s'élargit." % [ObjetsB.croquis_trouves(), ObjetsB.CROQUIS.size()], 21)
 	var g := grille(6, 14, 6)
 	for i in ObjetsB.CROQUIS.size():
 		var b := VBoxContainer.new()

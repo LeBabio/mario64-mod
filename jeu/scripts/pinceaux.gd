@@ -20,4 +20,4 @@ static func a(n: String) -> bool: return n == "" or int(Jeu.partie["achats"].get
 static func trouve(n: String) -> void: Jeu.partie["achats"]["pinceau:" + n] = 1; Jeu.partie["porte"]["pinceau"] = n
 static func modele(n: String) -> String: return "fusain_baton" if n == "fusain" else "pinceau" + ("" if n == "" else "_" + n)
 static func trait_() -> int: return TOUS[mien()]["trait"]
-static func large() -> float: return TOUS[mien()]["large"] * (1.5 if Jeu.partie["achats"].has("brosse") else 1.0)
+static func large() -> float: return TOUS[mien()]["large"] * (1.25 if Jeu.partie["achats"].has("brosse") else 1.0) * (1.0 + 0.07 * (Jeu.partie["croquis"].size() / 4))      # (Garance montre comment tenir un pinceau : quatre croquis, un cran)

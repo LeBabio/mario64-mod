@@ -27,9 +27,12 @@ class Peignable extends StaticBody3D:
 	var couleur := "vert"
 	var vif := false
 	var portee := 1.8
+	var au_sol := false                # une lumière : il suffit d'en peindre à son pied, ou de l'entourer
 	func _init(w, d: Dictionary) -> void:
 		monde = w
 		o = d
+	func au_cercle(k: String) -> void:
+		if au_sol and not vif and k == couleur: peint_en(k, global_position)
 	func cle() -> String: return "%s_%s_%d" % [o["genre"], monde.nom, int(o["id"])]
 	func _ready() -> void:
 		collision_layer = 0
@@ -37,6 +40,7 @@ class Peignable extends StaticBody3D:
 		construit()
 		if Jeu.fait(cle()): _eveille(true)
 		else: add_to_group("peignables")
+		if au_sol: add_to_group("cerclables")
 	func construit() -> void: pass
 	func eveil(_vite: bool) -> void: pass
 	func _eveille(vite: bool) -> void:

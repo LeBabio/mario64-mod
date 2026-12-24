@@ -9,8 +9,8 @@ const TOUS := [
 		"quoi": "Prends de l'élan, puis saute : elle vise le lac."},
 	{"k": "robinets", "nom": "La fontaine aux trois robinets", "qui": "azur", "couleur": "bleu", "prix": 18,
 		"mot": ["Un plan de la fontaine, tout délavé. Trois robinets y sont entourés, deux fois.", "« Elle coule, mais elle ne sait faire que du bleu. J'ai retrouvé les vieux robinets. Il manque 18 perles pour les joints. — Azur »"],
-		"fini": [["azur", "Un robinet par couleur. Approche-toi : tes pots se remplissent tout seuls."], ["azur", "Garance les avait dessinés tous les trois, tu sais. Puis elle les avait rangés, et oubliés."]],
-		"quoi": "Reste près de la fontaine : elle remplit tes pots."},
+		"fini": [["azur", "Un robinet par couleur. Approche-toi : tes bocaux se remplissent tout seuls."], ["azur", "Garance les avait dessinés tous les trois, tu sais. Puis elle les avait rangés, et oubliés."]],
+		"quoi": "Reste près de la fontaine : elle remplit tes bocaux."},
 	{"k": "tonnelle", "nom": "Le banc d'Olive", "qui": "olive", "couleur": "vert", "prix": 22, "bati": "tonnelle",
 		"mot": ["Un banc, des feuilles au-dessus, et le trait qui tremble un peu.", "« Je voudrais regarder le soir tomber. Il ne tombe jamais, ici : personne ne s'assoit pour l'attendre. 22 perles, si tu les as. — Olive »"],
 		"fini": [["olive", "Oh. Il est exactement comme je l'avais tremblé."], ["olive", "Assieds-toi un moment. Si tu attends assez, le soir vient. Et puis la nuit. Et puis, à force, le matin."]],
@@ -200,7 +200,7 @@ class Panneau extends StaticBody3D:
 			Jeu.son("fusee", 1.0, 0.7)
 			await his.attend(0.35)
 		await his.dit([["safran", "Six dessins qui n'existaient pas. Et maintenant, on s'assoit dessus, on tourne dedans, on dort dessous."], ["safran", "Garance a peint ce bourg. Mais celui-là, d'en ce moment... c'est toi qui l'as fini."]])
-		Habitants.donner({"vie": 1}, monde)
+		Habitants.donner({"medium": 1}, monde)
 
 # --------------------------------------------------------------------------- tant que rien n'est construit : quatre piquets et une ficelle
 class Terrain extends Node3D:
@@ -320,7 +320,6 @@ class Balancoire extends Node3D:
 		var u := absf(w) * L * signf(w)
 		var devant := clampf(u * cos(a) * 1.75, -8.0, 19.0)
 		var haut := clampf(6.5 + u * sin(a) * 1.75, 6.0, 17.0)
-		h.rang = 0
 		h._saute(haut, f * devant, "long", false)
 		h.vh = f * devant
 		_vole = devant > 3.0

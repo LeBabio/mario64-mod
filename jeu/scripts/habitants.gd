@@ -84,8 +84,8 @@ const QUETES := {
 	"ambre": {"nb": 5, "quoi": "lanternes", "couleur": "jaune",
 		"debut": ["La lumière est revenue ! Mais pas partout. Il me reste cinq lanternes éteintes, et ma perche est trop courte.", "Un peu de jaune dessus, et elles repartiront. Il y en a une au bout du ponton, une derrière la Galerie... Les autres, tu les verras bien. Enfin, justement, non : elles sont éteintes."],
 		"reste": ["%d sur cinq. Cherche là où il fait sombre : le ponton, la Galerie, le clocher, le théâtre, le moulin."],
-		"fin": [["Cinq ! Le bourg n'a plus un seul coin noir. Tu sais que c'est la première fois ?", "Prends ça : c'est un cœur de lanterne. Ça tient chaud quand on a peur."]],
-		"donne": {"vie": 1}},
+		"fin": [["Cinq ! Le bourg n'a plus un seul coin noir. Tu sais que c'est la première fois ?", "Prends ça : c'est un cœur de lanterne. Garde-le sur toi : il éclaire tout seul quand il fait noir."]],
+		"donne": {"coeur": 1}},
 	"azur": {"nb": 3, "quoi": "bouteilles", "couleur": "bleu",
 		"debut": ["De l'eau, de la vraie ! J'attendais ça pour envoyer mes bouteilles. Trois bouteilles à la mer, avec un message dedans !", "...Elles ont coulé. J'avais oublié les bouchons. Tu sais nager, toi ?"],
 		"reste": ["%d sur trois. Elles brillent un peu, au fond du lac. Cherche du côté des roseaux, et sous le ponton."],
@@ -96,8 +96,8 @@ const QUETES := {
 	"olive": {"nb": 5, "quoi": "moineaux", "couleur": "vert",
 		"debut": ["Je les nourris tous les jours, mes moineaux. Mais le Blanc leur a fait peur, et ils se sont posés trop haut.", "Ils sont cinq, sur les toits. Il suffit de s'approcher doucement : ils redescendront me voir."],
 		"reste": ["%d sur cinq. Regarde en l'air ! Une vieille dame ne monte pas sur les toits. Enfin, plus maintenant."],
-		"fin": [["Miette, Miette, Miette, Miette... et Miette. Ils sont tous là.", "Tu es monté sur tous ces toits pour une vieille dame ? Mange quelque chose. Tu es plus solide que tu n'en as l'air."]],
-		"donne": {"vie": 1}},
+		"fin": [["Miette, Miette, Miette, Miette... et Miette. Ils sont tous là.", "Tu es monté sur tous ces toits pour une vieille dame ? Tiens. Les moineaux ramassent tout ce qui brille. Moi, je n'en fais rien."]],
+		"donne": {"perles": 5}},
 	"cerise": {"nb": 6, "quoi": "semis", "couleur": "rouge",
 		"debut": ["Des fleurs, des fleurs, il me faut des fleurs ! J'ai semé partout, et rien ne pousse. La terre a oublié comment on fait.", "Tu as du vert, non ? Un coup de pinceau sur chaque semis, et on verra. Il y en a six dans le bourg."],
 		"reste": ["%d sur six ! Cherche la terre retournée, près des murs et au bord des chemins."],
@@ -168,8 +168,10 @@ static func parler(qui: String, his) -> void:
 
 static func donner(d: Dictionary, monde) -> void:
 	var a: Dictionary = Jeu.partie["achats"]
-	if d.has("vie"): Jeu.partie["cadeaux"]["vie"] = int(Jeu.partie["cadeaux"].get("vie", 0)) + 1; monde.heros.remplir(); monde.ui.lieu("Un point de vie de plus !", "Une pastille de plus sur la palette")
-	if d.has("pot"): Jeu.partie["cadeaux"]["pot"] = int(Jeu.partie["cadeaux"].get("pot", 0)) + 1; monde.heros.remplir_pots(); monde.ui.lieu("Des pots plus grands !", "On y met plus de peinture")
+	if d.has("vie"): Jeu.partie["cadeaux"]["vie"] = int(Jeu.partie["cadeaux"].get("vie", 0)) + 1; monde.heros.remplir(); monde.ui.lieu("Une pastille de vie de plus !", "%d, maintenant" % monde.heros.vie_pleine())
+	if d.has("pot"): Jeu.partie["cadeaux"]["pot"] = int(Jeu.partie["cadeaux"].get("pot", 0)) + 1; monde.heros.remplir_pots(); monde.ui.lieu("Des bocaux plus grands !", "%d mètres de trait, maintenant" % roundi(Jeu.pot_plein() / Heros.COUT_METRE))
+	if d.has("medium"): Jeu.partie["cadeaux"]["medium"] = int(Jeu.partie["cadeaux"].get("medium", 0)) + 1; monde.ui.lieu("Ta peinture sèche moins vite !", "Son pouvoir dure plus longtemps")
+	if d.has("coeur"): Jeu.partie["cadeaux"]["coeur"] = 1; monde.ui.lieu("Un cœur de lanterne !", "Tu portes ta propre lumière, dans le noir")
 	if d.has("perles"): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + int(d["perles"]); Jeu.faire("vu_perle"); monde.ui.perle_prise(); Jeu.message.emit("+ %d perles" % int(d["perles"]), 3.0)
 	Jeu.son("eclat", 1.2)
 	Jeu.sauver()
@@ -336,6 +338,7 @@ class Lanterne extends ObjetsC.Peignable:
 	func cle() -> String: return "t_ambre_%d" % int(o["id"])
 	func construit() -> void:
 		couleur = "jaune"
+		au_sol = true
 		portee = 1.9
 		collision_layer = 1
 		var k := CollisionShape3D.new()

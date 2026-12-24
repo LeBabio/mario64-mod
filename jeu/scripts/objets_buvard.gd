@@ -29,7 +29,7 @@ static func forme_goutte(r: float) -> Mesh:
 
 # ---------------------------------------------------------------- un petit buvard : il ne fait pas mal, il vide les pots
 class Buvard extends CharacterBody3D:
-	const GORGEE := 16.0
+	const GORGEE := 0.4                       # (une part du bocal)
 	var monde
 	var rayon := 0.6
 	var corps: Node3D
@@ -166,13 +166,13 @@ class Buvard extends CharacterBody3D:
 			elif mode in ["rode", "va"] and h.invincible <= 0.0: _boit(h)
 	func _boit(h: Heros) -> void:                # une gorgée, dans le pot le plus plein
 		var p := ""
-		for k in Jeu.POTS: if float(Jeu.partie["pots"][k]) >= 4.0 and (p == "" or float(Jeu.partie["pots"][k]) > float(Jeu.partie["pots"][p])): p = k
+		for k in Jeu.POTS: if float(Jeu.partie["pots"][k]) >= 1.5 and (p == "" or float(Jeu.partie["pots"][k]) > float(Jeu.partie["pots"][p])): p = k
 		h.invincible = 1.2
 		if p == "":
 			Jeu.son("souffle", 1.5, 0.4)
 			cap += PI
 			return
-		var n := minf(float(Jeu.partie["pots"][p]), GORGEE + (8.0 if Jeu.niveau() == 2 else 0.0))
+		var n := minf(float(Jeu.partie["pots"][p]), (GORGEE + (0.2 if Jeu.niveau() == 2 else 0.0)) * Jeu.pot_plein())
 		if not (Jeu.triche["peinture"] or GrandPortrait.sans_fin()): Jeu.partie["pots"][p] = float(Jeu.partie["pots"][p]) - n
 		pris[p] = n
 		couleur = p
@@ -181,7 +181,7 @@ class Buvard extends CharacterBody3D:
 		_plein()
 		if not Jeu.fait("vu_buvard"):
 			Jeu.faire("vu_buvard")
-			Jeu.message.emit("Un buvard ! Il boit dans tes pots. Éclate-le, et tu récupères tout.", 4.5)
+			Jeu.message.emit("Un buvard ! Il boit dans tes bocaux. Éclate-le, et tu récupères tout.", 4.5)
 	func _plein() -> void:
 		Jeu.son("gorgee", randf_range(1.15, 1.3))
 		_tasse = 0.7

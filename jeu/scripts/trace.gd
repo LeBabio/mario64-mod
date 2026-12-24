@@ -23,6 +23,15 @@ var t_haut: ImageTexture
 var sale := false
 var _touches := {}
 var _attente := 0.0
+# --- fraîche, puis sèche : la peinture reste pour toujours, mais son pouvoir ne dure qu'un moment. Repasser dessus le réveille
+const SECHE := 20.0                    # (en secondes ; l'huile lente en donne cinq de plus)
+const FAIBLIT := 5.0                   # les dernières secondes : elle ternit, on le voit venir
+var horloge := 0.0                     # le temps passé dans ce lieu
+var fin := PackedFloat32Array()        # pour chaque case, quand sa peinture sera sèche
+var t_temps: ImageTexture
+var _num := PackedInt32Array()         # le numéro du coup de brosse qui l'a peinte : pour savoir quand un trait se recoupe
+var _coup := 0
+static func duree() -> float: return (SECHE + 5.0 * int(Jeu.partie["cadeaux"].get("medium", 0)) + 5.0 * int(Jeu.partie["achats"].get("medium", 0))) * Jeu.large()
 
 func ouvrir(nom: String, c: Rect2) -> void:
 	courante = self
@@ -39,11 +48,18 @@ func ouvrir(nom: String, c: Rect2) -> void:
 		grille = PackedByteArray()
 		grille.resize(G * G * 2)                      # (couleur, hauteur)
 		_gardees[nom] = [teinte, haut, grille]
+	horloge = 0.0; _coup = 0; _a_remplir = []             # ce qu'on avait peint avant est sec
+	fin = PackedFloat32Array(); fin.resize(G * G); fin.fill(-1.0)
+	_num = PackedInt32Array(); _num.resize(G * G)
 	t_teinte = ImageTexture.create_from_image(teinte)
 	t_haut = ImageTexture.create_from_image(haut)
+	t_temps = ImageTexture.create_from_image(_image_temps())
+	RenderingServer.global_shader_parameter_set("carte_temps", t_temps)
 	RenderingServer.global_shader_parameter_set("carte_teinte", t_teinte)
 	RenderingServer.global_shader_parameter_set("carte_haut", t_haut)
 	Jeu._g("carte_cadre", Vector4(c.position.x, c.position.y, c.end.x, c.end.y))
+
+func _image_temps() -> Image: return Image.create_from_data(G, G, false, Image.FORMAT_RF, fin.to_byte_array())
 
 # --- sur le disque : l'image, les hauteurs et la grille, bien serrées
 static func _fichier(nom: String) -> String:
@@ -144,6 +160,9 @@ func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGH
 	haut.fill_rect(Rect2i(o - Vector2i(3, 3), Vector2i(r * 2 + 7, r * 2 + 7)), Color(_h(p.y), _code(style, sens), 0))
 	var id := COULEURS.find(k) + 1
 	var obtenu := k
+	var seche_a := horloge + duree()
+	_coup += 1
+	recoupe = false
 	for y in range(-q, q + 1):
 		for x in range(-q, q + 1):
 			var c := g + Vector2i(x, y)
@@ -157,8 +176,11 @@ func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGH
 					elif trouve.has(d):
 						ici_ = COULEURS.find(trouve[d]) + 1; obtenu = trouve[d]; dessous = d
 						if obtenu == "ocre": _frais[i] = true
+				if grille[i] == ici_ and fin[i >> 1] > horloge and _num[i >> 1] < _coup - 5: recoupe = true
 				grille[i] = ici_
 				grille[i + 1] = roundi(_h(p.y) * 255.0)
+				fin[i >> 1] = seche_a
+				_num[i >> 1] = _coup
 	sale = true
 	return obtenu
 
@@ -167,6 +189,83 @@ func pose_pure(p: Vector3, k: String, rayon: float) -> void:      # l'ombre d'Oc
 	sans_juste = true
 	poser(p, k, rayon)
 	sans_juste = s
+
+# ce qu'il y a de frais sous un point ("" : rien, ou de la peinture sèche), et la force qui lui reste (1, puis elle faiblit)
+func force(p: Vector3) -> float:
+	if Duel.en_cours: return 1.0
+	if cadre.size.x <= 0.0: return 0.0
+	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
+	if g.x < 0 or g.y < 0 or g.x >= G or g.y >= G: return 0.0
+	return clampf((fin[g.y * G + g.x] - horloge) / FAIBLIT, 0.0, 1.0)
+func fraiche(p: Vector3) -> String:
+	var k := ici(p)
+	return k if k != "" and force(p) > 0.0 else ""
+
+# --- le cercle : quand le trait se referme sur lui-même, l'intérieur se remplit tout seul
+const GRAND := 75.0                    # (m²) plus grand que ça, ce n'est plus un cercle, c'est une promenade
+var _pris := {}                        # les cases qui attendent leur couleur : déjà dans un cercle
+var recoupe := false                   # le dernier coup de brosse a touché un trait plus ancien, encore frais
+var _a_remplir := []                   # [dans combien de temps, où, quelle couleur]
+signal cercle(k: String, b: Dictionary)
+func boucle(p: Vector3, k: String, rayon: float) -> Dictionary:      # à appeler après poser() : ce que le trait vient d'enfermer
+	if not recoupe or k == "ocre" or cadre.size.x <= 0.0: return {}
+	var pas := cadre.size.x / G
+	var mur := PackedByteArray(); mur.resize(COULEURS.size() + 1)      # ce qui ferme : cette couleur, ou un mélange où elle est
+	for i in COULEURS.size(): mur[i + 1] = 1 if COULEURS[i] == k or Jeu.RECETTES.has(COULEURS[i]) and Jeu.RECETTES[COULEURS[i]].has(k) else 0
+	var limite := ceili(GRAND / (pas * pas))
+	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
+	var q := maxi(1, roundi(rayon * 0.85 / cadre.size.x * G)) + 1
+	var vu := {}
+	var h0 := roundi(_h(p.y) * 255.0)
+	var dedans := {}
+	for a in 24:
+		var c0 := g + Vector2i((Vector2.from_angle(TAU * a / 24) * (q + 0.4)).round())
+		if c0.x < 1 or c0.y < 1 or c0.x >= G - 1 or c0.y >= G - 1: continue
+		var i0 := c0.y * G + c0.x
+		if vu.has(i0) or _ferme(i0, mur, h0) or _pris.get(i0, 0.0) > horloge: continue
+		var file := PackedInt32Array([i0]); var n := 0
+		vu[i0] = true
+		var ouvert := false
+		while n < file.size():
+			var i := file[n]; n += 1
+			if n > limite or i % G < 1 or i % G >= G - 1 or i < G or i >= G * (G - 1): ouvert = true; break
+			for j: int in [i - 1, i + 1, i - G, i + G]:
+				if not vu.has(j) and not _ferme(j, mur, h0): vu[j] = true; file.append(j)
+		if not ouvert: for i in file: dedans[i] = true
+	if dedans.size() * pas * pas < 0.35: return {}
+	# le milieu, le rayon, et les coups de brosse qui rempliront : du bord vers le milieu
+	var m := Vector2.ZERO
+	for i in dedans: m += Vector2(i % G, i / G) + Vector2(0.5, 0.5)
+	m = m / dedans.size() / G * cadre.size + cadre.position
+	var b := {"cases": dedans, "milieu": Vector3(m.x, p.y, m.y), "rayon": sqrt(dedans.size() * pas * pas / PI), "aire": dedans.size() * pas * pas}
+	var e := maxi(1, roundi(0.75 / pas))
+	var loin := 0.1
+	var l := []
+	for i in dedans:
+		if (i % G) % e == 0 and (i / G) % e == 0 or l.is_empty():
+			var u := (Vector2(i % G, i / G) + Vector2(0.5, 0.5)) / G * cadre.size + cadre.position
+			l.append(u); loin = maxf(loin, u.distance_to(m))
+	for u in l: _a_remplir.append([0.05 + 0.40 * (1.0 - u.distance_to(m) / loin), Vector3(u.x, p.y, u.y), k])
+	for i in dedans: _pris[i] = horloge + 0.9
+	cercle.emit(k, b)
+	return b
+func _ferme(i: int, mur: PackedByteArray, h0: int) -> bool:
+	return mur[grille[i * 2]] == 1 and fin[i] > horloge and absi(grille[i * 2 + 1] - h0) < 6
+func dans(b: Dictionary, p: Vector3) -> bool:          # ce point est-il dans le cercle ?
+	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
+	return g.x >= 0 and g.y >= 0 and g.x < G and g.y < G and b["cases"].has(g.y * G + g.x) and absf(p.y - b["milieu"].y) < 3.0
+func _physics_process(dt: float) -> void:
+	horloge += dt
+	RenderingServer.global_shader_parameter_set("trace_heure", horloge)
+	for x in _a_remplir: x[0] -= dt
+	while not _a_remplir.is_empty():                   # (la liste n'est pas triée : on prend ce qui est mûr)
+		var j := _a_remplir.find_custom(func(x): return x[0] <= 0.0)
+		if j < 0: break
+		var x: Array = _a_remplir.pop_at(j)
+		var r: Dictionary = monde.heros._rayon(x[1] + Vector3.UP * 1.6, x[1] + Vector3.DOWN * 2.4)
+		if not r.is_empty() and r.normal.y > 0.4: poser(r.position, x[2], 0.92)
+	recoupe = false
+	if not _pris.is_empty() and _a_remplir.is_empty() and Engine.get_physics_frames() % 60 == 0: _pris = {}
 
 # la même touche, point par point : là où la couleur du dessous se mélange, c'est le mélange qui se pose
 func _touche_melee(k: String, r: int, sorte: int, o: Vector2i) -> void:
@@ -230,6 +329,7 @@ func _process(dt: float) -> void:
 		_attente = 0.066
 		t_teinte.update(teinte)
 		t_haut.update(haut)
+		t_temps.update(_image_temps())
 
 # --- les maisons : la couleur part du coup de pinceau et gagne toute la maison ; elle est gardée pour toujours
 func _regle(f: Dictionary, k: String, v) -> void:
@@ -240,6 +340,10 @@ func _mur(k: String) -> Vector4:
 	return Vector4(c.r, c.g, c.b, 1.0)
 
 func couleur_maison(i: int) -> String: return Jeu.partie["maisons"].get(str(i), "")
+
+# faut-il (re)peindre cette maison ? un mur d'une autre couleur, ou des couleurs trouvées depuis le dernier passage
+func maison_a_peindre(i: int, k: String) -> bool:
+	return couleur_maison(i) != k or Jeu.partie["pigments"].any(func(p): return not Jeu.partie["maisons_su"].get(str(i), []).has(p))
 
 func remettre() -> void:                               # au chargement d'un lieu
 	for i in monde.facades:
@@ -256,5 +360,6 @@ func repeindre(i: int, p: Vector3, k: String) -> void:
 	_regle(f, "mur", _mur(k))
 	_regle(f, "impact", p)
 	Jeu.partie["maisons"][str(i)] = k
+	Jeu.partie["maisons_su"][str(i)] = Jeu.partie["pigments"].duplicate()
 	Jeu.sauver()
 	create_tween().tween_method(func(r): _regle(f, "etendue", r), 0.1, 26.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

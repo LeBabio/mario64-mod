@@ -8,6 +8,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"appel": x = Appel.new()
 		"nuage": x = Nuage.new()
 		"don": x = Don.new()
+		"cadenas": x = Cadenas.new()
 	if x == null: return null
 	x.monde = monde
 	x.o = o
@@ -25,8 +26,8 @@ const DONS := {
 		"dit": [["plume", "Des anneaux de cuivre ! J'en ai vu à la Mine, à la Fête, un peu partout. Je croyais que c'était pour faire joli !"], ["plume", "Saute, plante le compas, et balance-toi. Lâche quand tu montes, pas quand tu descends !"]]},
 	"ailes": {"nom": "Les grandes ailes", "touches": ["sauter, puis garder Espace", "sauter, puis garder A"], "quoi": "Plume ouvre les ailes, et attend le vent : on plane presque deux fois plus loin, partout.",
 		"dit": [["plume", "J'ai ouvert les ailes, et j'ai... attendu. Et ça a MARCHÉ !"], ["plume", "Tous ces toits, toutes ces îles où on n'arrivait pas tout à fait. On va y arriver !"]]},
-	"triple": {"nom": "Le triple saut", "touches": ["trois sauts de suite, en courant", "trois sauts de suite, en courant"], "quoi": "Un, deux... trois ! Le troisième touche presque les toits.", "dit": []},
-	"biscuit": {"nom": "Le petit bonhomme en biscuit", "touches": ["tout le temps", "tout le temps"], "quoi": "Un point de vie de plus, pour toujours.", "vie": 1,
+	"coup": {"nom": "Le coup de pinceau", "touches": ["clic gauche", "X"], "quoi": "Il repeint les maisons et les objets, casse les caisses, et étourdit les ennemis.", "dit": []},
+	"biscuit": {"nom": "Le petit bonhomme en biscuit", "touches": ["tout le temps", "tout le temps"], "quoi": "Quand on te cogne, ton bocal se renverse deux fois moins.",
 		"dit": [["plume", "Un bonhomme en pain d'épices, avec un béret ! Garance l'a fait à ton image."], ["plume", "Mange-le. Si, si, il est là pour ça ! ...Alors ? Tu te sens plus costaud ?"]]},
 	"secrets": {"nom": "La carte des secrets", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Tes cartes montrent maintenant ce qui reste à trouver : éclats, croquis, toiles cachées et cadeaux.",
 		"dit": [["plume", "Une page arrachée... C'est l'écriture de Garance ! « Pour ne pas oublier où j'ai tout caché. »"], ["plume", "Je la glisse dans tes cartes. Maintenant, on sait où chercher !"]]},
@@ -35,6 +36,52 @@ const DONS := {
 	"carte": {"nom": "La carte de Sienne", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Elle est presque blanche. Chaque point de vue (un petit cadre, un fanion rouge) en dessine un morceau.", "dit": []},
 	"loupe": {"nom": "La loupe de Safran", "touches": ["V : regarder par ses yeux.  R : viser", "clic du stick droit : regarder.  RB : viser"], "quoi": "Ce qui est caché brille quand on le regarde. Vise longtemps ce qui n'est pas encore dessiné.", "dit": []},
 }
+
+# ---------------------------------------------------------------- le cadenas de Fusain : un gros dessin au charbon, en travers de la porte du nord
+class Cadenas extends StaticBody3D:
+	const NOIR := Color("35313c")
+	var monde
+	var o: Dictionary
+	var rayon := 1.6
+	var n: Node3D
+	var t := 0.0
+	func coeur() -> Vector3: return global_position + Vector3.UP * 1.7
+	func _ready() -> void:
+		add_to_group("frappable")
+		collision_layer = 1; collision_mask = 0
+		var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(5.0, 4.4, 0.35); c.shape = b; c.position.y = 2.2
+		add_child(c)
+		n = Formes.noeud(self)
+		var m := Formes.matiere(NOIR); m.set_shader_parameter("vivant", -1.0)
+		var g := Formes.matiere(Color("6d6878")); g.set_shader_parameter("vivant", -1.0)
+		# des chaînes en croix, faites de gros maillons un peu de travers
+		for s in [-1.0, 1.0]:
+			for i in 15:
+				if i in [6, 7, 8]: continue
+				var k: float = (i - 7) / 7.0
+				var an := TorusMesh.new(); an.inner_radius = 0.085; an.outer_radius = 0.165; an.rings = 14; an.ring_segments = 7
+				Formes.pose(n, an, m, Vector3(k * 2.55, 1.95 + s * k * 1.35, 0.10 + 0.02 * (i % 2)), Vector3(1.45, 1.0, 1.0), Vector3(PI / 2 if i % 2 else 0.35, 0, s * atan2(1.35, 2.55) if i % 2 else s * 0.49))
+		# le cadenas : le corps, l'anse, et des hachures à la place du trou de la clé
+		var anse := TorusMesh.new(); anse.inner_radius = 0.42; anse.outer_radius = 0.62; anse.rings = 28; anse.ring_segments = 9
+		Formes.pose(n, anse, m, Vector3(0, 2.42, 0.14), Vector3(1, 1, 1), Vector3(PI / 2, 0, 0))
+		Formes.pose(n, Formes.gelule(0.24, 1.30), m, Vector3(-0.42, 1.72, 0.16), Vector3(1, 1, 0.8))
+		Formes.pose(n, Formes.gelule(0.24, 1.30), m, Vector3(0.42, 1.72, 0.16), Vector3(1, 1, 0.8))
+		Formes.pose(n, Formes.boite(Vector3(1.10, 1.02, 0.34)), m, Vector3(0, 1.72, 0.16))
+		for i in 5: Formes.pose(n, Formes.boite(Vector3(0.62 - 0.08 * absf(i - 2), 0.05, 0.02)), g, Vector3(0.02 * (i % 2), 1.40 + 0.155 * i, 0.345), Vector3.ONE, Vector3(0, 0, 0.42 + 0.05 * (i % 3)))
+	func _process(dt: float) -> void:
+		if t > 0.0:
+			t = maxf(0.0, t - dt)
+			n.position = Vector3(sin(t * 60.0), 0, 0) * 0.05 * t
+	func frappe(genre: String, h) -> void:
+		if genre != "coup" and genre != "pilon": return
+		if h.couleur == "" or not Jeu.geste("coup"): t = 0.5; Jeu.son("coince", 0.8, 0.6); return
+		remove_from_group("frappable")
+		collision_layer = 0
+		Jeu.son("splotch", 0.7); Jeu.son("pilon", 0.7, 0.6)
+		for i in 9: Formes.particules(monde.lieu, global_position + Vector3(-2.2 + 0.55 * i, 1.2 + 0.4 * (i % 4), 0.2), NOIR if i % 3 else h.couleur_vive(), 16, 5.0, 0.13, 0.9)
+		n.visible = false
+		monde.histoire.porte_du_nord.call_deferred()
+		queue_free()
 
 # ---------------------------------------------------------------- une toile blanche ; à la loupe, son dessin revient, et on peut y plonger
 class Cache extends Node3D:
