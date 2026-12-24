@@ -1305,7 +1305,7 @@ func _colorie(c: Node3D) -> void:                     # comme un joueur : il cou
 	Input.action_press("peindre")
 	await images(12)
 	var rates := {}
-	for i in 60:
+	for i in 90:                                       # (le trait est plus fin qu'avant : il faut quelques passages de plus)
 		if c.fini: break
 		var but := Vector3.INF
 		for p in c.pts:
@@ -1869,7 +1869,7 @@ func g_oublis() -> void:
 			verifie("%s, goutte sèche %d : à l'écart de tout" % [n, x.i], gene.is_empty(), gene)
 		sans_ennemis()
 		for g in ["ennemis", "gommes", "taillecrayons"]: for x in get_tree().get_nodes_in_group(g): x.queue_free()
-		Jeu.faire("couleur_juste"); Jeu.triche["intouchable"] = true
+		Jeu.faire("couleur_juste"); Jeu.triche["intouchable"] = true; Jeu.partie["cadeaux"]["pot"] = 4; h.remplir_pots()      # (à ce moment du jeu, on a déjà quatre bocaux agrandis)
 		var cs := get_tree().get_nodes_in_group("coins")
 		verifie("%s : %d coins oubliés" % [n, Oublis.COINS[n].size()], cs.size() == Oublis.COINS[n].size())
 		var avant := int(Jeu.partie["bocal"])
