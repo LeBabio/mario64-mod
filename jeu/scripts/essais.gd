@@ -3290,9 +3290,10 @@ func demo_c_ruban() -> void:
 func demo_c_orange() -> void:
 	etat("tout"); monde.charger("jardin"); await pret_a_filmer()
 	_place(Vector3(0, 0.3, 15), PI, 0.0, -0.35); monde.cam.distance = 8.0; h.couleur = "orange"
-	await images(30)
-	for k in 2: await tape("peindre", 6); await images(100)
-	_place(Vector3(-25.2, 0.3, -5.5), PI, 0.35, -0.2); await images(30)
+	monde.cam.fixe = Transform3D(Basis.looking_at(Vector3(-5.6, -3.6, -4.6)), Vector3(6.2, 4.4, 14.2)); await images(24)
+	for k in 2: await tape("peindre", 6); await images(110)
+	monde.cam.fixe = null
+	_place(Vector3(-25.2, 0.3, -5.5), PI, 0.35, -0.2); monde.cam.distance = 5.5; await images(30)
 	await tape("peindre", 6); await images(120)
 func _plan(de: Vector3, vers_: Vector3, de2: Vector3, vers2: Vector3, n: int) -> void:      # l'œil va d'un point à l'autre, pendant qu'on joue
 	for i in n:
@@ -3390,12 +3391,12 @@ func demo_v(k: String) -> void:
 		"v_portes":
 			for n in ["fleurs", "auberge", "musique", "moulin", "vent"]:
 				var q: Array = ["jardin" if n == "vent" else "bourg", "tout/blanc_bourg,bourg_sauve,porte_nord"]
-				await lieu(q[0], q[1]); sans_ennemis(); await images(6)
+				etat(q[1]); h.remplir_pots(); Jeu.partie["pages"] = range(20); Jeu.faire("fusain_vu"); Jeu.message.disconnect(monde.ui.dire); monde.charger(q[0]); await images(6); sans_ennemis(); await images(6)
 				var o := _cherche_porte(n)
 				var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 				var u := Vector3(sin(deg_to_rad(o["angle"])), 0, cos(deg_to_rad(o["angle"])))
 				_place(p + u * 3.6 + Vector3.UP * 0.6, atan2(-u.x, -u.z), atan2(u.x, u.z) + 0.3, -0.12); await images(16)
-				await cours(p + u * 0.9, 100, 0.35); va(Vector3.ZERO); await images(10); await tape("parler", 2)
+				await cours(p + u * 0.9, 100, 0.35); va(Vector3.ZERO); await images(10); Jeu.message.connect(monde.ui.dire); await tape("parler", 2)
 				for i in 300:
 					if monde.nom == "maison_" + n: break
 					await images(1)
@@ -4359,7 +4360,9 @@ func captures(args: Array) -> void:
 			continue
 		elif n.begins_with("m:"):                     # vu du ciel, tout droit, pour peindre_cartes.py -> m:lieu
 			var l: String = n.substr(2)
-			await lieu(l, {"livre": "livre7", "sepia": "sepia/tilleul,horloge,chapitre5"}.get(l, "tout"))
+			etat({"livre": "livre7", "sepia": "sepia/tilleul,horloge,chapitre5"}.get(l, "tout+e"))
+			Jeu.partie["coins"][l] = range(Oublis.COINS.get(l, []).size())      # (les coins oubliés : tous repeints)
+			monde.charger(l); await images(6)
 			var c := Carte.carre(monde.infos)
 			monde.cam.fixe = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(c.get_center().x, 150, c.get_center().y))
 			var o: Camera3D = monde.cam.oeil
@@ -4368,6 +4371,7 @@ func captures(args: Array) -> void:
 			monde.ui.visible = false; h.visible = false; monde.plume.visible = false
 			for x in monde.find_children("*", "WorldEnvironment", true, false): x.environment.fog_enabled = false
 			for g in ["gouttes", "eclats", "perles_ici", "ennemis"]: for x in get_tree().get_nodes_in_group(g): x.visible = false
+			for x in monde.lieu.find_children("*", "Node3D", true, false): if x is ObjetsO.Coin or x is ObjetsO.Seche: x.visible = false
 			await images(12)
 			n = "m_" + l
 		elif n.begins_with("e:"):                     # la caméra d'un réveil -> e:lieu:éclat
