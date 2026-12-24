@@ -968,7 +968,7 @@ func _mesure_pic(nom: String, f: Callable, duree := 90) -> void:
 		print("PIC %-26s %s  normal %.0f ms, longues : %s" % [nom, ["1re", "2e "][tour], base, " ".join(pics)])
 func g_sieges() -> void:                                # s'asseoir partout où l'on peut, puis se relever
 	for n in ["jardin", "bourg", "vallee", "fete", "iles", "nuit", "reflet", "sepia/tout", "maison_ocre", "maison_boulangerie", "maison_enfants", "maison_pecheur", "maison_tailleur", "maison_envers", "maison_observatoire", "maison_cave", "maison_biblio"]:
-		await lieu(n.get_slice("/", 0), "tout"); sans_ennemis()
+		await lieu(n.get_slice("/", 0), "tout/tampon_vu,tampon"); sans_ennemis()
 		var l := get_tree().get_nodes_in_group("sieges").filter(func(x): return x.is_visible_in_tree())
 		var rates := []; h.vie = 1
 		for s in l:
@@ -2975,6 +2975,7 @@ func demo(partie: String) -> void:
 		"c_orange": await demo_c_orange()
 		"c_banc": await demo_c_banc()
 		"c_porte": await demo_c_porte()
+		"c_dedans": await demo_c_dedans()
 		"c_enfants": await demo_c_enfants()
 		"c_ruban": await demo_c_ruban()
 		"ouv2": etat("veille"); monde.charger("jardin"); await images(4); await monde.histoire.nuit()
@@ -3170,6 +3171,13 @@ func demo_c_banc() -> void:
 		await cours(s.to_global(Vector3(0.3, 0, 0.95 if s.demi > 0.0 else 0.7)), 60, 0.4); va(Vector3.ZERO); await images(20)
 		await tape("parler", 2); await images(330)
 		await tape("saut", 2); await images(60)
+func demo_c_dedans() -> void:                            # la caméra dans une petite pièce : elle reste entre les murs
+	etat("tout")
+	for n in ["maison_ocre", "maison_boulangerie"]:
+		monde.charger(n); await pret_a_filmer(); await images(30)
+		var c := h.global_position
+		for q in [Vector3(0, 0, -2.6), Vector3(1.8, 0, -3.6), Vector3(-1.8, 0, -3.6), Vector3(-1.0, 0, -1.0)]: await cours(c + q, 90, 0.5)
+		va(Vector3.ZERO); await images(20)
 func demo_c_porte() -> void:                             # la porte du nord, à l'aller et au retour, sans s'arrêter
 	etat("tout"); Jeu.faire("porte_nord"); Jeu.faire("grandpays"); monde.charger("bourg"); await pret_a_filmer(); sans_ennemis()
 	var a := deg_to_rad(25.0)
