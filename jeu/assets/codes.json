@@ -13,8 +13,10 @@
 "maison_envers":"MEV",
 "maison_ocre":"MOC",
 "vallee":"VAL",
+"maison_observatoire":"OBS",
 "reflet":"REF",
 "puits":"PUI",
+"nuit":"ETO",
 "grandpays":"PAY",
 "collines":"COL",
 "mine":"MIN",
@@ -97,6 +99,11 @@
 -92.0,
 184.0
 ],
+"maison_observatoire":[
+-7.65,
+-7.13,
+16.77
+],
 "reflet":[
 -118.0,
 -118.0,
@@ -106,6 +113,11 @@
 -50.67,
 -88.0,
 101.34
+],
+"nuit":[
+-69.0,
+-131.0,
+145.0
 ],
 "grandpays":[
 -151.0,
@@ -207,6 +219,14 @@
 "uni":[
 "T-106",
 "uni"
+],
+"touches":[
+"T-107",
+"touches de pinceau (la Nuit étoilée)"
+],
+"lune":[
+"T-108",
+"la lune"
 ],
 "sol_jardin":[
 "T-201",
@@ -425,6 +445,10 @@
 "outremer":[
 "F-127",
 "Outremer, le poisson du puits"
+],
+"pantin_cobalt":[
+"F-128",
+"Cobalt, l'astronome"
 ],
 "tache":[
 "F-201",
@@ -1300,6 +1324,7 @@
 "m_fin":"SON-120",
 "m_puits":"SON-121",
 "m_combat":"SON-122",
+"m_nuit_etoilee":"SON-123",
 "a_jardin":"SON-201",
 "a_bourg":"SON-202",
 "a_vallee":"SON-203",
@@ -1319,6 +1344,7 @@
 "a_dedans":"SON-217",
 "a_puits":"SON-218",
 "a_sous":"SON-219",
+"a_nuit_etoilee":"SON-220",
 "saut":"SON-301",
 "saut2":"SON-302",
 "saut3":"SON-303",
@@ -1342,6 +1368,7 @@
 "traverse":"SON-321",
 "gratte":"SON-322",
 "souffle":"SON-323",
+"compas":"SON-324",
 "goutte":"SON-401",
 "vermillon":"SON-402",
 "eclat":"SON-403",
@@ -1363,6 +1390,10 @@
 "source":"SON-419",
 "miroir":"SON-420",
 "vent":"SON-421",
+"etoile":"SON-422",
+"trait_or":"SON-423",
+"constellation":"SON-424",
+"petite_etoile":"SON-425",
 "splotch":"SON-501",
 "gomme":"SON-502",
 "boing":"SON-503",
@@ -1386,6 +1417,8 @@
 "hoquet":"SON-521",
 "beurk":"SON-522",
 "grince":"SON-523",
+"mouchette":"SON-524",
+"grande_aile":"SON-525",
 "porte":"SON-601",
 "trappe":"SON-602",
 "toc":"SON-603",
@@ -1421,6 +1454,10 @@
 "coquille":"SON-633",
 "chaine":"SON-634",
 "bonde":"SON-635",
+"pli":"SON-636",
+"embarque":"SON-637",
+"lampe_souffle":"SON-638",
+"retourne":"SON-639",
 "menu":"SON-701"
 },
 "decors":{
@@ -1490,6 +1527,7 @@
 "cristal":"cristal",
 "cubes":"cubes",
 "cuisiniere":"cuisinière",
+"cypres":"cyprès",
 "dalle":"dalle",
 "dessin":"dessin",
 "echafaud":"échafaudage",
@@ -1543,6 +1581,13 @@
 "ile4":"île, morceau 5",
 "ile5":"île, morceau 6",
 "ile6":"île, morceau 7",
+"ile_arrivee":"île de l'arrivée",
+"ile_bord":"îlot du bord",
+"ile_chat":"île du Chat",
+"ile_moulin":"île du Moulin",
+"ile_nid":"île du nid",
+"ile_queue":"îlot de la queue",
+"ile_rive":"île de la rive",
 "ilot":"îlot",
 "ilot0":"îlot, morceau 1",
 "ilot1":"îlot, morceau 2",
@@ -1564,7 +1609,7 @@
 "livres_table":"livres sur la table",
 "loge":"loge de Garance",
 "lointain":"colonnes au loin",
-"lune":"lune",
+"lune":"la lune",
 "lune_decor":"lune de décor",
 "lunettes":"lunettes oubliées",
 "lustre":"lustre",
@@ -1588,6 +1633,11 @@
 "maison_enfants2":"chez les enfants, morceau 3",
 "maison_envers0":"maison à l'envers, morceau 1",
 "maison_envers1":"maison à l'envers, morceau 2",
+"maison_observatoire0":"la pièce (mur, coupole, meubles)",
+"maison_observatoire1":"la pièce, suite",
+"maison_observatoire2":"maison observatoire, morceau 3",
+"maison_observatoire3":"maison observatoire, morceau 4",
+"maison_observatoire4":"maison observatoire, morceau 5",
 "maison_ocre0":"chez Ocre, morceau 1",
 "maison_ocre1":"chez Ocre, morceau 2",
 "maison_ocre2":"chez Ocre, morceau 3",
@@ -1604,6 +1654,7 @@
 "massif":"massif de fleurs",
 "mat":"mât",
 "meuble":"meuble",
+"meule":"meule",
 "montagne":"montagne pliée",
 "montgolfiere":"montgolfière",
 "mot":"phrase écrite dans la marge",
@@ -1615,7 +1666,9 @@
 "nuage":"nuage",
 "nuage_carton":"nuage en carton",
 "nuage_dessin":"nuage dessiné",
+"nuee":"nuage de peinture",
 "observatoire":"observatoire",
+"oeufs":"œufs de papier",
 "oiseau_v":"oiseau en V",
 "oreiller":"oreiller",
 "ours":"ours",
@@ -1650,7 +1703,7 @@
 "poteau":"poteau",
 "puits":"puits",
 "pupitre":"pupitre",
-"quai":"quai",
+"quai":"quai du ciel",
 "rail":"voie du petit train",
 "rails":"rails",
 "rangee":"rangée d'arbres découpés",
@@ -1719,6 +1772,7 @@
 "vantail":"battant de la porte",
 "velours":"rideau de velours",
 "voliere":"volière",
+"volute":"plante en volute",
 "wagonnet":"wagonnet"
 }
 }

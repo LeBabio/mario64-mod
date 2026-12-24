@@ -5,7 +5,7 @@ extends Control
 signal fini
 const CARTES := [["jardin", "Le Jardin de l'Atelier", "Garance, peintre\nOcre, apprenti, un peu de travers\nPlume, le coin d'un tableau"],
 	["bourg", "Bourg-Palette", "Mimosa, boulangère     Safran, gardien de la Galerie\nBasile, facteur     Ambre, allumeuse de lanternes\nOlive     Cerise, fleuriste     Miel"],
-	["vallee", "La Vallée du Miroir", "Indigo, pêcheur\nAzur, mousse"], ["puits", "Le Puits", "Outremer, debout\nUne sépiole\nGarance, six ans"], ["reflet", "Le Reflet", "Aube, le matin\nBrune, le soir\nToutes les deux, à midi"], ["collines", "Les Collines", "Pistache, jardinier\nSienne, cartographe\nLe Roi des taches"],
+	["vallee", "La Vallée du Miroir", "Indigo, pêcheur\nAzur, mousse"], ["puits", "Le Puits", "Outremer, debout\nUne sépiole\nGarance, six ans"], ["nuit", "La Nuit étoilée", "Cobalt, astronome\nMouchette, qui souffle les lampes\nRémige, de la même feuille"], ["reflet", "Le Reflet", "Aube, le matin\nBrune, le soir\nToutes les deux, à midi"], ["collines", "Les Collines", "Pistache, jardinier\nSienne, cartographe\nLe Roi des taches"],
 	["mine", "La Mine de Cristal", "Carmin, forgeronne"], ["fete", "La Fête Foraine", "Vermeil, forain\nPrune, musicienne\nTous les ballons"],
 	["coulisses", "Les Coulisses", "Fusain, qui passait par là\nLilas, tailleur\nLes brouillons sous la scène"], ["sepia", "Sépia", "Muscade, boulangère     Bistre, horloger\nCannelle, lavandière     Noisette"]]
 
@@ -79,7 +79,7 @@ func _joue() -> void:
 	await _sort(b)
 	for i in CARTES.size():
 		var q: Array = CARTES[i]
-		if q[0] in ["sepia", "puits"] and not Jeu.fait(q[0]): continue
+		if q[0] in ["sepia", "puits", "nuit"] and not Jeu.fait("nuit_vue" if q[0] == "nuit" else q[0]): continue
 		var n := Control.new()
 		add_child(n)
 		var gauche := i % 2 == 0

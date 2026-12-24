@@ -98,7 +98,7 @@ def cypres(h=6.0, graine=0, c="2f6f8a"):
         return smax((np.hypot(x, z) - R) * 0.6, np.maximum(p[:, 1] - h, 0.25 - p[:, 1]), 0.12)
     e = h * 0.36
     P = [P_("touches", c, f, (-e, 0.0, -e), (e, h + 0.2, e), h * 0.030, 1500), P_("bois", "6a4a3a", boudin((0, -0.4, 0), (0, h * 0.3, 0), 0.16 * h / 6), (-0.5, -0.5, -0.5), (0.5, h * 0.3, 0.5), 0.07, 140)]
-    return P, [maille(boudin((0, -0.4, 0), (0, h * 0.75, 0), 0.42 * h / 6), (-0.8, -0.5, -0.8), (0.8, h * 0.85, 0.8), 0.2, 120)]
+    return P, [maille(boudin((0, -0.4, 0), (0, h * 0.86, 0), 0.158 * h, 0.05 * h), (-0.25 * h, -0.6 - 0.1 * h, -0.25 * h), (0.25 * h, h, 0.25 * h), 0.035 * h, 160)]
 
 
 def escargot(h=3.4, tours=1.55, c="6f8fe0", graine=0):
@@ -119,7 +119,7 @@ def escargot(h=3.4, tours=1.55, c="6f8fe0", graine=0):
     P = [P_("uni", c, f, (-0.4, -0.4, -0.4), (e, h * 1.1, 0.4), 0.055 * h / 3.4, 900), P_("verre", "ffd98a", boule(bout, 0.17 * h / 3.4), bout - 0.4, bout + 0.4, 0.06, 160)]
     feuille = unir(*[oeuf((0.16 * s, h * y, 0.05), (0.24 * h / 3.4, 0.07, 0.13), rot(0, 0, 28 * s)) for (s, y) in ((1, 0.18), (-1, 0.27))])
     P.append(P_("uni", HERBE2, feuille, (-0.7, 0, -0.4), (0.7, h * 0.5, 0.5), 0.05, 220))
-    return P, []
+    return P, [maille(lambda p: f(p) - 0.05 * h / 3.4, (-0.4, -0.5, -0.4), (e, h * 1.1, 0.4), 0.10 * h / 3.4, 320)]
 
 
 def meule(c="f0c45a"):

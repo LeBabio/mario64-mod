@@ -701,16 +701,25 @@ def observatoire():
         m = V(0, Y, 0) - k.v
         return nappe(tex, c, f, nu, nv, True) if (k.n * m).sum() < 0 else k
     s.P.append(dedans("crepi", CIEL, dome(), 72, 14))
+
+    def sur(a, v, x, y, k):                                 # un point de la coupole, à (x, y) mètres de (a, v)
+        return dome(k)(a + x / (2 * math.pi * R * np.cos(v * math.pi / 2)), v + y / 8.4)
+
+    def rond(a, v, x, y, r, k):
+        return lambda u, w: sur(a, v, x + r * w * np.cos(u * 2 * math.pi), y + r * w * np.sin(u * 2 * math.pi), k)
     s.P.append(dedans("verre", "cfeeff", dome(0.992, -0.022, 0.022, 0.10, 0.86), 4, 16))                         # la fente : le vrai ciel
     for q in (-1, 1):
         s.P.append(dedans("uni", CREME, dome(0.988, q * 0.024 - 0.0035, q * 0.024 + 0.0035, 0.09, 0.87), 2, 16))
     for (a, v, l) in ((0.13, 0.30, 0.055), (0.86, 0.42, 0.05), (0.30, 0.22, 0.05), (0.70, 0.24, 0.06), (0.52, 0.45, 0.06)):     # des nuages peints
-        for (da, dv, r) in ((-0.55, 0.0, 0.6), (0.0, 0.10, 0.85), (0.55, 0.02, 0.62), (0.0, -0.16, 0.7)):
-            c = np.array([a + da * l, v + dv * l * 3])
-            f = lambda u, w, c=c, r=r, l=l: dome(0.985)(c[0] + r * l * w * np.cos(u * 2 * math.pi) / 1.3, c[1] + r * l * 2.1 * w * np.sin(u * 2 * math.pi))
-            s.P.append(dedans("uni", "fbfdff", f, 14, 2))
-    f = lambda u, w: dome(0.984)(0.115 + 0.040 * w * np.cos(u * 2 * math.pi), 0.56 + 0.075 * w * np.sin(u * 2 * math.pi) * (1 + 0.16 * np.cos(u * 2 * math.pi * 9)))
-    s.P.append(dedans("uni", "ffd34d", f, 54, 2))                                                                # et un soleil
+        for (c_, k_, dy) in (("b9d9f2", 0.988, -0.10), ("fbfdff", 0.984, 0.0)):                                  # (l'ombre dessous, puis le nuage)
+            for (x, y, r) in ((-1.05, 0.0, 0.42), (-0.52, 0.24, 0.58), (0.10, 0.36, 0.72), (0.70, 0.16, 0.54), (1.15, -0.02, 0.38), (0.0, -0.08, 0.50), (-0.6, -0.10, 0.36), (0.6, -0.12, 0.36)):
+                s.P.append(dedans("uni", c_, rond(a, v, x * l / 0.055, y * l / 0.055 + dy, r * l / 0.055, k_), 30, 2))
+    s.P.append(dedans("uni", "ffd34d", rond(0.115, 0.52, 0, 0, 0.62, 0.984), 44, 2))                             # et un soleil, avec ses rayons
+    for i in range(12):
+        t = i * math.pi / 6
+        L_ = 1.42 if i % 2 == 0 else 1.18
+        f = lambda u, w, t=t, L_=L_: sur(0.115, 0.52, (0.76 + (L_ - 0.76) * w) * np.cos(t) - (u - 0.5) * 0.24 * (1 - 0.72 * w) * np.sin(t), (0.76 + (L_ - 0.76) * w) * np.sin(t) + (u - 0.5) * 0.24 * (1 - 0.72 * w) * np.cos(t), 0.984)
+        s.P.append(dedans("uni", "ffd34d" if i % 2 == 0 else "ffb03a", f, 2, 3))
     # la corniche, entre le mur et la coupole
     s.P.append(P_("uni", "e6b23c", anneau((0, Y, 0), R - 0.02, 0.10), (-R - 0.3, Y - 0.3, -R - 0.3), (R + 0.3, Y + 0.3, R + 0.3), 0.10, 1800))
     # le télescope, au milieu, et l'estrade ronde sous lui
@@ -732,6 +741,13 @@ def observatoire():
     for k, (a, y, l) in enumerate(((-26, 2.5, 0.9), (-114, 2.4, 0.8), (26, 2.7, 0.8), (118, 2.2, 0.9))):
         nuage = [P_("uni", "fbfdff", unir(*[oeuf((x * l, z * l, 0.045), (q * l, q * 0.72 * l, 0.02)) for (x, z, q) in ((-0.20, -0.04, 0.16), (0.0, 0.03, 0.21), (0.21, -0.03, 0.15))]), (-l, -l, 0), (l, l, 0.09), 0.025, 260)]
         s.mur(tableau(l, l * 0.72, ("9fd4f2", "7fbfe8", "ffd9a0", "a9c8f0")[k], OR, nuage)[0], 0, -a, y)
+    # ses nuages préférés, découpés, au bout d'un fil
+    def flotte(m, x, z, a, y):
+        s.pose(([m], []), x, z, a, y)
+    for (x, z, y, e, a) in ((-3.6, -2.6, 4.7, 1.0, 20), (3.7, -2.7, 4.9, 1.15, -30), (-4.3, 1.9, 4.3, 0.85, 70), (4.4, 2.4, 4.4, 0.9, -75), (-1.3, 3.9, 5.2, 0.8, 160)):
+        toit = Y + haut * math.sqrt(max(0.0, 1 - (x * x + z * z) / (R * R)))
+        flotte(P_("uni", "fbfdff", unir(*[oeuf((q * e, w * e, 0), (r * e, r * 0.86 * e, 0.05)) for (q, w, r) in ((-0.42, 0.0, 0.20), (-0.14, 0.11, 0.27), (0.20, 0.07, 0.24), (0.45, -0.02, 0.17), (0.0, -0.05, 0.22))]), (-0.8 * e, -0.4 * e, -0.1), (0.8 * e, 0.5 * e, 0.1), 0.035, 420), x, z, a, y)
+        flotte(P_("uni", "8a6a4a", boudin((0, 0.3 * e, 0), (0, toit - y - 0.02, 0), 0.02), (-0.06, 0.2 * e, -0.06), (0.06, toit - y + 0.05, 0.06), 0.02, 60), x, z, a, y)
     s.tapis(0.6, 2.9, 2.2, "3f6fd6", "ffe08a", "3f6fd6")
     s.pose(plante(0.9, "e6b23c", 7), 3.4, 4.3)
     # ses neuf lampes (elles s'éteignent : scripts/objets_nuit.gd)

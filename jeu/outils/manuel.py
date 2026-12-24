@@ -533,7 +533,7 @@ def total_par_lieu():
 
 
 # où chaque lieu est posé sur le schéma des chemins (en mm)
-SCHEMA = dict(collines=(74, 10), mine=(150, 10), grandpays=(112, 30), fete=(28, 34), clocher=(28, 54), bourg=(88, 66), galerie=(140, 66), livre=(186, 34), sepia=(226, 34), coulisses=(186, 54), reve=(226, 54), vallee=(186, 76), reflet=(226, 76), puits=(226, 92),
+SCHEMA = dict(collines=(74, 10), mine=(150, 10), grandpays=(112, 30), fete=(28, 34), clocher=(28, 54), bourg=(88, 66), galerie=(140, 66), livre=(186, 34), sepia=(226, 34), coulisses=(186, 54), reve=(226, 54), vallee=(186, 76), reflet=(226, 76), puits=(226, 92), nuit=(226, 107), maison_observatoire=(186, 91),
               jardin=(28, 78), iles=(28, 98), maison_pecheur=(88, 134), maison_tailleur=(88, 122), maison_envers=(88, 110), maison_enfants=(140, 134), maison_boulangerie=(140, 122), maison_cave=(186, 122), cuisine=(226, 122), maison_biblio=(140, 110), maison_ocre=(88, 98), bibliotheque=(186, 106))
 
 

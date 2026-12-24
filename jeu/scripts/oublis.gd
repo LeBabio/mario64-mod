@@ -5,7 +5,7 @@ class_name Oublis
 # (Les places viennent de : godot -- --places <lieu>)
 
 # combien d'éclats par lieu (vérifié par les essais)
-const ECLATS := {"jardin": 8, "bourg": 9, "vallee": 7, "grandpays": 8, "collines": 7, "mine": 7, "fete": 7, "coulisses": 8, "reve": 6, "livre": 7, "sepia": 7, "iles": 2, "cuisine": 2, "bibliotheque": 2, "reflet": 7, "puits": 7, "dernier": 3, "dernier_nuit": 3, "dernier_crayon": 3}
+const ECLATS := {"jardin": 8, "bourg": 9, "vallee": 7, "grandpays": 8, "collines": 7, "mine": 7, "fete": 7, "coulisses": 8, "reve": 6, "livre": 7, "sepia": 7, "iles": 2, "cuisine": 2, "bibliotheque": 2, "reflet": 7, "puits": 7, "nuit": 5, "dernier": 3, "dernier_nuit": 3, "dernier_crayon": 3}
 const COINS := {
 	"jardin": [[Vector3(25, 0, -9), 4.4, "Ici, j'ai renversé mon thé. La tache avait la forme d'un chat. Je l'ai laissée."],
 		[Vector3(-24.2, 0, -21.8), 4.4, "Le premier arbre que j'ai réussi. J'avais oublié ses racines, alors j'ai mis de l'herbe par-dessus."],
@@ -38,6 +38,8 @@ const COINS := {
 	"reflet": [[Vector3(0.4, 0.99, 47), 4.4, "De ce côté-ci, il est toujours un peu trop tôt."],
 		[Vector3(35.3, 1.2, -56.7), 4.4, "Si on se penche trop, on tombe dans le soir."],
 		[Vector3(60.7, 1.72, 14.8), 4.4, "J'ai peint deux fois la même berge. Je n'ai pas réussi à choisir."]],
+	"nuit": [[Vector3(5.8, 20, -100.6), 3.8, "La nuit, les couleurs ne s'en vont pas. Elles se reposent."],
+		[Vector3(-39.6, 24, -42.2), 3.0, "Je n'arrivais pas à dormir. J'ai compté les étoiles, et puis j'en ai ajouté."]],
 	"iles": [[Vector3(1.2, 0, -0.2), 3.8, "Le ciel, c'est ce qui reste quand on a fini le sol. Alors j'ai remis du sol."]],
 	"cuisine": [[Vector3(12.5, 0, 6), 4.4, "J'ai renversé le sucre ici. Les fourmis étaient très contentes."]],
 	"bibliotheque": [[Vector3(-2.3, 0, -7.8), 4.2, "Chut. J'ai peint ce coin pendant que tout le monde lisait."]],
@@ -45,7 +47,7 @@ const COINS := {
 # LES LIEUX RENDUS : quand un lieu a tous ses éclats et tous ses coins, il retrouve toutes ses couleurs. Un arc-en-ciel y reste, trois perles,
 # et la blouse arc-en-ciel au cinquième. L'arc : [centre, rayon] ; sans rien, il est au nord, loin derrière.
 const ARCS := {"mine": [Vector3(0, -1, 4), 19.0], "coulisses": [Vector3(0, 0, -18), 26.0], "cuisine": [Vector3(0, 0, -14), 24.0], "bibliotheque": [Vector3(0, 0, -10), 18.0],
-	"iles": [Vector3(0, 30, -90), 110.0], "puits": [Vector3(0, 20, 0), 20.0], "livre": [Vector3(20, -10, -190), 120.0], "reve": [Vector3(0, -6, -190), 110.0]}
+	"iles": [Vector3(0, 30, -90), 110.0], "puits": [Vector3(0, 20, 0), 20.0], "nuit": [Vector3(0, 4, -150), 96.0], "livre": [Vector3(20, -10, -190), 120.0], "reve": [Vector3(0, -6, -190), 110.0]}
 const BLOUSE_A := 5
 static func rendus() -> int: return ECLATS.keys().filter(func(n): return Jeu.fait("rendu_lieu_" + n)).size()
 const SECHES := {

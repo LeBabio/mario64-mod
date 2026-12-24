@@ -717,7 +717,7 @@ class Mouchette extends Node3D:
 		x.rotation.y = atan2(f.nor.x, f.nor.z)
 		w.lieu.add_child(x)
 	func _ready() -> void:
-		add_to_group("mouchette")
+		if monde: add_to_group("mouchette")
 		corps = Formes.noeud(self)
 		var laiton := Formes.matiere(Color("f0bb4e"), 0.28); var clair := Formes.matiere(Color("ffe59a"), 0.32); var noir := Formes.matiere(Color("33304a"), 0.0, false)
 		for m in [laiton, clair, noir]: m.set_shader_parameter("vivant", 1.0)
@@ -738,7 +738,7 @@ class Mouchette extends Node3D:
 			paupieres.append(Formes.pose(corps, Formes.boule(0.115, 12), Formes.matiere(Color("6a62a0"), 0.0, false), Vector3(s * 0.135, 0.13, 0.315), Vector3(1.05, 0.01, 0.62)))
 			pieds.append(Formes.pose(corps, Formes.boule(0.10, 12), laiton, Vector3(s * 0.16, -0.08, 0.06), Vector3(1, 0.7, 1.4)))
 		for m in corps.get_children(): if m is MeshInstance3D and m.material_override is ShaderMaterial: m.material_override.set_shader_parameter("vivant", 1.0)
-		if Jeu.fait("mouchette_part") and monde.nom == "nuit": queue_free()
+		if monde and Jeu.fait("mouchette_part") and monde.nom == "nuit": queue_free()
 	func file() -> void:                                         # délogée : elle saute en l'air et s'en va, vexée
 		if etat == "file": return
 		etat = "file"; _t = 0.0
@@ -761,8 +761,8 @@ class Mouchette extends Node3D:
 				corps.position.y = 0.03 * sin(age * 2.0)
 				chapeau.rotation = Vector3(0.05 * sin(age * 1.3), 0, 0.06 * sin(age * 0.9))
 				for i in 2: pieds[i].position.y = -0.08 + 0.05 * sin(age * 4.0 + i * PI)
-				var h: Vector3 = monde.heros.global_position + Vector3.UP - global_position
-				var l := (global_basis.inverse() * h).normalized()
+				var h: Vector3 = monde.heros.global_position + Vector3.UP - global_position if monde else Vector3(sin(age * 0.8), 0.2, 2.0)      # (dans le carnet, elle regarde ailleurs)
+				var l := (global_basis.inverse() * h if monde else h).normalized()
 				for x in oeil: x.position = Vector3(l.x * 0.045, l.y * 0.045, 0.085)
 			"file":
 				_t += dt

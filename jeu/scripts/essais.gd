@@ -83,7 +83,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	Jeu.partie = Jeu.VIDE.duplicate(true)
 	if q.ends_with("+e"):
 		q = q.trim_suffix("+e")
-		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "grandpays", "cuisine", "bibliotheque", "reflet", "puits"]: Jeu.partie["eclats"][n] = range(9)
+		for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "grandpays", "cuisine", "bibliotheque", "reflet", "puits", "nuit"]: Jeu.partie["eclats"][n] = range(9)
 	var e := {"veille": ["accueil", "mission"], "gris": ["accueil", "mission", "nuit", "plume", "bourg"]}
 	for x in e["veille" if q == "veille" else "gris"]: Jeu.partie["etapes"][x] = 1
 	if q in ["jaune", "bleu", "tout"]: Jeu.partie["pigments"].append("jaune")
@@ -910,6 +910,7 @@ func g_menus() -> void:
 			m._onglet = i; m.refait(); for k in 4: await get_tree().process_frame
 			haut = maxf(haut, monde.ui.menu.size.y)
 			if monde.ui.menu.size.x > 1270: print("   trop large : ", p, i, monde.ui.menu.size)
+			if monde.ui.menu.size.y > 716: print("   trop haut : ", p, i, monde.ui.menu.size)
 		verifie("page « %s » : %d onglet(s), elle tient à l'écran" % [p, n], haut <= 716.0 and m._boutons.size() > 0, haut)
 		m.retour()
 		verifie("« retour » ramène à la pause", m.ouvert() and m._boutons.size() == 8)
@@ -1086,7 +1087,7 @@ func g_portrait() -> void:
 	verifie("Safran nous y emmène pour le deuxième : un point de vie", GrandPortrait.faites() == 2 and h.vie_pleine() == v + 1 and h.global_position.distance_to(p.global_position) < 4.0, [GrandPortrait.faites(), h.vie_pleine() - v])
 	verifie("il attend le prochain", not GrandPortrait.attend() and GrandPortrait.prochain() == 22)
 	Jeu.partie["pigments"] = Jeu.ROUE.duplicate()
-	for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "livre", "sepia", "grandpays", "reflet", "puits"]: Jeu.partie["eclats"][n] = range(9)
+	for n in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "livre", "sepia", "grandpays", "reflet", "puits", "nuit"]: Jeu.partie["eclats"][n] = range(9)
 	for i in 7: await p.regarde()
 	verifie("neuf souvenirs, et la place du milieu", GrandPortrait.faites() == 9 and GrandPortrait.prochain() == 0)
 	Jeu.partie["pots"]["bleu"] = 20.0; Jeu.payer("bleu", 5.0)
@@ -3453,6 +3454,12 @@ func _traits(q: String) -> void:                       # les huit traits, côte 
 	monde.ui.tableau.visible = false
 	h.placer(Vector3(9.5, 0.4, 41), PI)
 	monde.cam.fixe = Transform3D(Basis.looking_at(Vector3(0, 0, 36.3) - Vector3(0, 10.5, 44.5)), Vector3(0, 10.5, 44.5)); await images(10)
+func _gestes_tout() -> void:
+	for d in ["triple", "loupe", "avion", "carte", "couteau", "couches", "souffle", "compas", "ailes"]: Jeu.faire("don_" + d)
+	Jeu.faire("couteau_blanc"); Jeu.faire("lanterne"); monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(3)
+func _fiche(n: String) -> void:
+	monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(1)
+	for b in monde.ui.menus._boutons: if b.text.begins_with(n): b.grab_focus()
 func _page_menu(i: int) -> void: monde.ui.menus._onglet = i; monde.ui.menus.refait()
 
 func captures(args: Array) -> void:
@@ -3543,6 +3550,8 @@ func captures(args: Array) -> void:
 			monde.ui.menus.ouvre(monde.ui.menus._carnet); _page_menu(3)),
 		"reglages": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._reglages)),
 		"commandes": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._commandes)),
+		"gestes_tout": func(): await _menu_vue("bourg", "tout+e", _gestes_tout),
+		"fiche_mouchette": func(): await _menu_vue("maison_observatoire", "tout/cobalt_vu,nuit_vue,mouchette_part,nuit_ouverte,pendue_mine,cobalt_fini", _fiche.bind("Mouchette")),
 		"atelier0": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier)),
 		"atelier1": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(1)),
 		"atelier2": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(2)),
@@ -3683,6 +3692,8 @@ func captures(args: Array) -> void:
 		"nuit3": func(): await _vue_nuit(3),
 		"nuit4": func(): await _vue_nuit(4),
 		"t_puits": func(): await lieu("puits", "tout"); Jeu.faire("outremer"); monde.charger("puits", "bourg"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; await images(40); ObjetsU.niveau(monde).met(14.0); h.controle = false; h.set_physics_process(false); h.global_position = Vector3(7.0, 17.0, 4.0); await images(120); var ou = ObjetsU.outremer(monde); ou.scene_ = true; ou.rotation.y = deg_to_rad(66); ou.position.y += 2.6; _oeil(Vector3(9.4, 18.2, 3.6), Vector3(-1.6, 13.6, -1.6)); await images(20),
+		"t_nuit": func(): await lieu("nuit", "tout/nuit_vue,nuit_c0,nuit_c1"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-20, 14, 30), Vector3(4, 22, -50)); await images(60),
+		"t_maison_observatoire": func(): await lieu("maison_observatoire", "tout/cobalt_vu,nuit_ouverte,nuit_vue,pendue_mine,pendue_fete,pendue_grandpays"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-0.8, 2.2, 5.0), Vector3(0.6, 2.9, -3)); await images(60),
 		"t_reflet": func(): await lieu("reflet", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 13, 30), Vector3(-1, 3.0, -38)); await images(10),
 		"t_sepia": func(): await lieu("sepia", "sepia/tilleul,chapitre5"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(30, 40, 26), Vector3(-3, 17, -36)); await images(10),
 		"t_dernier": func(): await lieu("dernier", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(9, 7.4, 73), Vector3(-2, 6.0, 0)); await images(10),

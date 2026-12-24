@@ -55,6 +55,15 @@ SORTES = dict(
     benitier=("le grand bénitier", "Il ne s'ouvre que sous l'eau, et il se referme en rythme."),
     huitre=("huître", "Fermée à sec, ouverte sous l'eau. Il y a une perle dedans."),
     courant_eau=("courant d'eau", "Plus fort qu'un nageur. Seul le grand souffle le remonte."),
+    anneau=("anneau de cuivre", "On y plante le compas, en l'air : on se balance, et on s'élance. Il brille quand il est à portée."),
+    etoile_tombee=("étoile tombée", "Il y en a trois : à la Mine, à la Fête, au Grand Pays, au bout des anneaux de cuivre. Cobalt les attend."),
+    figure_ciel=("constellation", "Passer d'étoile en étoile avec le compas, sans se poser, trace des traits d'or. Tous reliés, le dessin se plie et prend vie."),
+    riviere_lait=("la rivière de lait", "Le Bateau, une fois plié, la descend et nous emmène."),
+    lampes_cobalt=("les neuf lampes", "Trois s'éteignent à chaque étoile pendue."),
+    plafond_etoiles=("les trois crochets", "Au plafond : une étoile tombée à chacun."),
+    tableau_tourne=("le tableau retourné", "Contre le mur, face cachée. Après la troisième étoile, c'est l'entrée de la Nuit étoilée."),
+    lit_mouchette=("le tiroir", "Quand la Nuit étoilée est finie, quelqu'un y dort."),
+    oculaire=("l'oculaire du télescope", "On y voit autre chose à mesure que l'histoire avance."),
     grosse_huitre=("grosse huître", "Une par lac. Elle ne s'ouvre qu'au grand souffle : trois perles."),
     lit=("le lit de la loge", "Écouter Garance dormir : c'est l'entrée du Rêve."),
     lutrin=("le grand livre ouvert", "L'entrée du Livre animé, à la Galerie."),
@@ -174,6 +183,7 @@ DECORS = dict(
     voliere="volière", belvedere="belvédère", rocher_plat="rocher plat", grand_arbre="grand arbre", maison_blanche="maison blanche", tour_blanche="tour blanche", rue_blanche="rue blanche", cage="cage", etoile="étoile", arcade="arcade",
     clocher="clocher", terrasse="terrasse de la tour", pont="pont", maison_biblio="chez Safran", maison_boulangerie="boulangerie", maison_cave="cave", maison_enfants="chez les enfants", maison_envers="maison à l'envers", maison_ocre="chez Ocre", maison_pecheur="chez Indigo",
     maison_tailleur="chez Lilas", charpente="charpente au crayon", nappe="nappe de blanc", bouchon="bouchon", planche="planche", ballon="ballon", cerf="cerf-volant", mannequin="mannequin", malle="malle", cristal="cristal", rails="rails",
+    ile_arrivee="île de l'arrivée", ile_bord="îlot du bord", ile_moulin="île du Moulin", ile_rive="île de la rive", ile_chat="île du Chat", ile_queue="îlot de la queue", ile_nid="île du nid", lune="la lune", cypres="cyprès", volute="plante en volute", meule="meule", nuee="nuage de peinture", oeufs="œufs de papier", quai="quai du ciel", maison_observatoire0="la pièce (mur, coupole, meubles)", maison_observatoire1="la pièce, suite",
     corniche="corniche", tourelle="tourelle", estrade="estrade", colonne="colonne", arche="arche", famille="la famille dessinée", fleur="fleur dessinée", treillage="treillage",
 )
 
@@ -227,6 +237,13 @@ ECLATS = dict(
         ("Eau haute, sur la tête d'Outremer : une attaque au sol, il éternue, et on monte jusque dans le seau.", ""),
         ("Eau basse, tirer les trois chaînes : la bonde s'ouvre. Remonter la rivière de dessous avec le grand souffle.", "grand souffle, sur place"),
         ("Ramasser les 12 perles du Puits. Cinq sont dans des huîtres.", ""),
+    ],
+    nuit=[
+        ("Relier le Moulin : cinq étoiles, d'une île à l'autre.", "compas"),
+        ("Relier le Bateau : ses étoiles filent quand on s'y accroche. Puis descendre la rivière.", "compas"),
+        ("Relier le Chat : ses étoiles clignent, il faut partir au bon moment.", "compas"),
+        ("Relier l'Oiseau : ses étoiles sont loin, on plane de l'une à l'autre.", "compas, rouge (planer)"),
+        ("Sur la lune : sept étoiles, d'une traite, sans se poser.", "compas"),
     ],
     grandpays=[
         ("La forêt des crayons : de crayon en crayon, les gommes renvoient haut, jusqu'au plus grand.", ""),
@@ -362,6 +379,12 @@ LIEUX = dict(
     puits=dict(chap="Tableau caché", quoi="Un puits de quarante mètres où tout est debout : un fût rond, des salles autour, et de l'eau qu'on fait monter et descendre. Au milieu, un poisson énorme.", entree="Au fond du vieux puits du bourg, avec le bleu : une toile déchirée. Miel a l'autre moitié, et il l'échange contre un ballon de Vermeil (à la Fête).",
                faire=["Souffler dans une conque : toute l'eau monte, ou descend, jusqu'à elle. Il y en a trois, et une fêlée.", "La première réveille Outremer. On peut monter sur sa tête, et le faire éternuer d'une attaque au sol.", "Eau basse, tirer les trois chaînes de la bonde. Outremer offre le grand souffle.", "Le grand souffle ouvre les grosses huîtres des autres lacs : une par lac."],
                secrets=["Sur le mur du fond, Garance s'est mesurée, à six ans.", "Après, Outremer nage dans le lac de la Vallée : on peut monter sur son ventre. Il ramène au Puits, si on le lui demande."]),
+    maison_observatoire=dict(chap="Tableau caché", quoi="Chez Cobalt, l'astronome de jour : une tour ronde sous une coupole qu'il a peinte en plein jour, un télescope qui n'a jamais servi, et neuf lampes.", entree="La porte de l'observatoire, au nord de la Vallée, une fois le bleu revenu.",
+               faire=["Parler à Cobalt : la Nuit Blanche a fait tomber trois étoiles.", "À la Fête, après la nuit de Carmin et de Vermeil (voir les histoires), ils offrent le compas.", "Rapporter les trois étoiles : la Fête (le plus facile), la Mine, le Grand Pays (depuis le plus grand crayon). Une histoire à chacune.", "À la troisième, Cobalt retourne le tableau."],
+               secrets=["Le télescope ne montre pas toujours la même chose.", "Un registre du ciel, une page sur un nuage : deux choses à lire.", "Après la Nuit étoilée, revenir : il y a quelqu'un dans le tiroir (6 perles)."]),
+    nuit=dict(chap="Tableau caché", quoi="Un ciel peint à grands coups de brosse : des îles, une rivière de lait, et une lune tout en haut. On y dessine en se balançant.", entree="Le tableau de Cobalt, à l'observatoire de la Vallée, quand les trois étoiles sont au plafond. Il faut le compas.",
+              faire=["Relier les étoiles sans se poser : le trait d'or reste tant qu'on ne touche pas le sol.", "Le Moulin souffle jusqu'à l'île suivante, le Bateau descend la rivière, le Chat fait un pont, l'Oiseau emmène à la lune.", "L'Oiseau, Rémige, donne les grandes ailes : on plane presque deux fois plus loin, partout."],
+              secrets=["Une petite chose en laiton est assise sur une étoile de chaque constellation. Un coup de compas l'en déloge.", "Sur la lune, on lui trouve un endroit où dormir.", "De la lune, une étoile filante ramène au début."]),
     grandpays=dict(chap="Acte 2", quoi="La table de l'atelier, vue d'en bas : une forêt de crayons, une montagne de papier plié, une règle en guise de pont, un encrier renversé, un cadre géant. On l'explore à pied.", entree="La porte du nord du bourg, avec le jaune et le bleu.",
                    faire=["Parler à Sienne au carrefour : elle donne la carte.", "À l'ouest, au bout de la forêt des crayons : les Collines.", "À l'est, sous la montagne pliée : la Mine.", "L'ordre est libre."],
                    secrets=["Un taille-crayon a avalé le crayon de couleur (forêt des crayons, celui qui a quelque chose de jaune).", "Le Grand Cadre : sa toile est blanche."]),
@@ -434,7 +457,7 @@ LIMITES = [
     "Les cartes sont de vraies photos du jeu, prises du ciel, avec toutes les couleurs. Au début d'une partie, le même lieu est au crayon.",
     "Les plafonds sont coupés sur les cartes des lieux fermés. Pour les lieux en hauteur, il y a aussi une vue de côté.",
     "Certaines choses n'ont pas de photo toute seule (un courant d'air, un passage) : la vignette les montre à leur place dans le lieu.",
-    "Pas encore faits : l'éponge, le pochoir, le compas, les croûtes de blanc dans les anciens lieux.",
+    "Pas encore faits : l'éponge, le pochoir, les croûtes de blanc dans les anciens lieux.",
 ]
 
 # les habitants qui n'ont pas de recherche
@@ -444,6 +467,7 @@ GENS = dict(
     lilas="Tailleur. Il se réveille avec le violet. Son ombre s'est décousue (voir les histoires).", miel="Joue à cache-cache : trouver ses cinq petits pantins, puis lui parler.", vermeil="À la Fête : son stand de ballons, dix à éclater à temps. Après le bouquet, il a un secret (voir les histoires).",
     petite="On la suit dans le Rêve. À la fin, elle donne le couteau à palette.", fusain="Après la poursuite, il s'installe près de la place.", aube="Du côté du matin. Elle n'a vu sa sœur que dans l'eau.", brune="Du côté du soir. La même chose, à l'envers.",
     muscade="Son visage est resté dans l'esquisse : retrouver son portrait.", cannelle="Son visage est resté dans l'esquisse : retrouver son portrait. Elle parle de la cour sans porte.", noisette="Son visage est resté dans l'esquisse. Elle parle du petit arbre de la place.",
+    cobalt="Astronome de jour, à l'observatoire de la Vallée. Il a peur du noir, et il attend trois étoiles (voir les histoires).",
     bistre="Son visage est resté dans l'esquisse. Il explique les trois cadrans de l'horloge.",
 )
 HISTOIRE_FIN = [

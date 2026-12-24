@@ -137,6 +137,13 @@ class Figurine extends SubViewportContainer:
 			modulate = Color.WHITE if connu else Color(0.10, 0.06, 0.14, 0.35)
 			_saute = 1.0 if connu else 0.0
 			return
+		if modele == "@mouchette":                        # (ni elle : elle est en laiton)
+			corps = ObjetsN.Mouchette.new()
+			_socle.add_child(corps)
+			corps.scale = Vector3.ONE * 0.80; corps.position.y = 0.10
+			modulate = Color.WHITE if connu else Color(0.10, 0.06, 0.14, 0.35)
+			_saute = 1.0 if connu else 0.0
+			return
 		corps = Corps.new(modele, true)
 		_socle.add_child(corps)
 		if couronne: ObjetsH.couronne(corps)

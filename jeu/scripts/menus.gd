@@ -7,9 +7,9 @@ const ENCRE := Color("20182c")
 static var ROUGE: Color:                                # (les petits titres : au crayon tant que le rouge manque)
 	get: return Papeterie.rouge()
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
-	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["reflet", "Le Reflet"], ["puits", "Le Puits"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["dernier", "Le dernier tableau : le Grand Essai"], ["dernier_nuit", "Le dernier tableau : la nuit"], ["dernier_crayon", "Le dernier tableau : au crayon"],
+	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["reflet", "Le Reflet"], ["puits", "Le Puits"], ["nuit", "La Nuit étoilée"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["dernier", "Le dernier tableau : le Grand Essai"], ["dernier_nuit", "Le dernier tableau : la nuit"], ["dernier_crayon", "Le dernier tableau : au crayon"],
 	["dernier_page", "Le dernier tableau : la première page"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
-	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"], ["maison_ocre", "Chez Ocre"]]
+	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"], ["maison_ocre", "Chez Ocre"], ["maison_observatoire", "L'observatoire de Cobalt"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
 	["Double saut", "Espace, puis Espace en retombant", "A, puis A en retombant", "Le deuxième saut monte plus haut.", "bleu"],
@@ -31,6 +31,8 @@ const GESTES := [
 	["Gratter le blanc", "clic gauche, devant une croûte de blanc", "X, devant une croûte de blanc", "Le couteau à palette enlève ce qui a été repeint en blanc. Dessous, rien n'est perdu.", "couteau_blanc:un livre d'enfant, à la Galerie, cache un nom sous le blanc"],
 	["Changer de couche", "F, à Sépia (ou E en l'air)", "croix vers le haut, à Sépia (ou Y en l'air)", "Un coup de couteau, et le décor change : le blanc, la peinture, l'esquisse. Les sauts restent les mêmes.", "don:couches:une ville a été peinte trois fois au même endroit"],
 	["Le grand souffle", "clic gauche, sous l'eau", "X, sous l'eau", "Ocre file comme une torpille. De quoi remonter un courant, ou ouvrir ce qui est bien fermé.", "don:souffle:quelqu'un de très grand, tout au fond d'un puits"],
+	["Le compas", "en l'air, clic gauche près d'un anneau de cuivre", "en l'air, X près d'un anneau de cuivre", "On se balance. Le stick donne de l'élan, saut pour s'élancer, coup pour passer à l'anneau suivant.", "don:compas:deux fâchés, à la Fête, en ont gardé chacun une moitié"],
+	["Les grandes ailes", "planer, sans rien faire de plus", "planer, sans rien faire de plus", "Plume attend le vent : on plane presque deux fois plus loin.", "don:ailes:quelqu'un de la même feuille que Plume, très haut dans la nuit"],
 	["Changer de verre", "F (en l'air : E)", "croix vers le haut (en l'air : Y)", "La lanterne éclaire en rouge, en vert ou en bleu. Une chose colorée ne tient que dans la lumière de sa couleur.", "fait:lanterne:une vieille lanterne, à la toute fin du voyage"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
@@ -60,6 +62,9 @@ const MOMENTS := [
 	["Le Reflet, au fond du lac de la Vallée", "reflet", [], [], 34],
 	["Le vieux puits du bourg, et sa toile déchirée", "bourg", ["cadre_puits"], [], 34],
 	["Le Puits, au fond du vieux puits", "puits", ["veut_ballon", "vermeil_ballon", "a_ballon", "a_coin", "vu_puits"], [], 34],
+	["Chez Cobalt, à l'observatoire de la Vallée", "vallee", ["bouquet_dit", "bouquet_vu", "bouquet_carmin", "bouquet", "bouquet_doux"], [], 34, [0.0, 7.4, -53.6]],
+	["Le compas : les anneaux de la Fête", "fete", ["cobalt_vu", "don_compas"], [], 34, [4.0, 0.3, 38.5]],
+	["Le tableau de Cobalt est retourné", "maison_observatoire", ["tombee_mine", "pendue_mine", "tombee_fete", "pendue_fete", "tombee_grandpays", "pendue_grandpays", "nuit_ouverte"], [], 34],
 	["Chapitre 5 : le livre de la Galerie", "galerie", [], [], 34],
 	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
 	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
@@ -675,9 +680,9 @@ func _c_histoires() -> void:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	ui.menu_boutons.add_child(h)
 	var g := GridContainer.new()
-	g.columns = 3
+	g.columns = 4
 	g.add_theme_constant_override("h_separation", 5)
-	g.add_theme_constant_override("v_separation", 3)
+	g.add_theme_constant_override("v_separation", 8)
 	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(g)
 	var d := VBoxContainer.new()
@@ -698,7 +703,7 @@ func _c_histoires() -> void:
 	for f in Recits.TOUS:
 		var vu := Recits.connue(f, monde)
 		_racine = g
-		var b := bouton("? ? ?" if not vu else Recits.nom(f), func(): pass, "", 168, 16)
+		var b := bouton("? ? ?" if not vu else Recits.nom(f), func(): pass, "", 164, 16)
 		_racine = ui.menu_boutons
 		b.custom_minimum_size.y = 30
 		b.clip_text = true
@@ -746,18 +751,20 @@ static func a_geste(g: Array) -> bool:
 	if g[4].begins_with("couteau_blanc:"): return Jeu.fait("couteau_blanc")
 	return g[4] == "" or Jeu.couleurs_a_soi().has(g[4])
 func _c_gestes() -> void:
-	var g := grille(3, 24, 2)
+	var plein: bool = GESTES.filter(a_geste).size() > 18      # (beaucoup de lignes : on écrit plus petit)
+	var g := grille(3, 24, 0 if plein else 2)
 	var indices := []                                 # ce qui manque : un indice, une seule fois
 	for q in GESTES:
 		if a_geste(q):
-			texte(q[0], 19, ROUGE, g)
-			texte(q[2] if Jeu.manette else q[1], 17, ENCRE, g)
-			texte(q[3], 17, Color("5a4a48"), g)
+			texte(q[0], 17 if plein else 19, ROUGE, g)
+			texte(q[2] if Jeu.manette else q[1], 15 if plein else 17, ENCRE, g)
+			texte(q[3], 15 if plein else 17, Color("5a4a48"), g)
 			continue
 		var i: String = q[4].get_slice(":", q[4].get_slice_count(":") - 1) if ":" in q[4] else Jeu.bouche(q[4]) + " manque à ta palette"
 		if not indices.has(i): indices.append(i)
 	if indices.is_empty(): return
-	var t := texte("Il te reste des gestes à trouver :  " + "  -  ".join(indices) + ".", 17, Color("8d8078"), ui.menu_boutons)
+	var reste := indices.size() - 4                    # (quatre pistes à la fois : on ne se perd pas dans une liste)
+	var t := texte("Il te reste des gestes à trouver :  " + "  -  ".join(indices.slice(0, 4)) + (".  Et %d autre%s, plus loin." % [reste, "s" if reste > 1 else ""] if reste > 0 else "."), 17, Color("8d8078"), ui.menu_boutons)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.x = 960
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -854,9 +861,9 @@ func _commandes() -> void:
 	bouton("Retour", retour, "", 300)
 
 # ------------------------------------------------------------------ l'atelier : tout ce qu'il faut pour essayer le jeu
-func _petit(g: Control, s: String, f: Callable, desc := "", large := 330.0) -> void:
+func _petit(g: Control, s: String, f: Callable, desc := "", large := 330.0, taille := 18) -> void:
 	_racine = g
-	bouton(s, f, desc, large, 18)
+	bouton(s, f, desc, large, taille)
 	_racine = ui.menu_boutons
 
 func _atelier() -> void:
@@ -865,12 +872,12 @@ func _atelier() -> void:
 	var t: Dictionary = Jeu.triche
 	var oui := func(k: String) -> String: return "oui" if t[k] else "non"
 	var bascule := func(k: String): t[k] = not t[k]; refait()
-	var g := grille(3, 10, 3)
+	var g := grille(3, 10, 1 if _onglet == 1 else 3)
 	match _onglet:
 		0:
 			for q in LIEUX: _petit(g, q[1], func(): _pars(q[0]), "Y aller tout de suite, avec la partie en cours")
 		1:
-			for i in MOMENTS.size(): _petit(g, MOMENTS[i][0], func(): moment(i), "Remplace la partie en cours par ce moment de l'histoire", 350)
+			for i in MOMENTS.size(): _petit(g, MOMENTS[i][0], func(): moment(i), "Remplace la partie en cours par ce moment de l'histoire", 350, 16)
 		2:
 			for k in Jeu.ROUE:
 				_petit(g, "%s %s" % ["Rendre" if Jeu.partie["pigments"].has(k) else "Donner", Jeu.bouche(k)], func():
@@ -929,7 +936,7 @@ func _pars(n: String) -> void:
 	continuer()
 
 static func donne_eclats(n: int) -> void:             # des éclats, dans l'ordre des lieux, jusqu'à n
-	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque", "reflet", "puits", "livre", "sepia", "dernier", "dernier_nuit", "dernier_crayon"]:
+	for q in ["jardin", "bourg", "vallee", "collines", "mine", "fete", "coulisses", "reve", "iles", "cuisine", "bibliotheque", "reflet", "puits", "nuit", "livre", "sepia", "dernier", "dernier_nuit", "dernier_crayon"]:
 		for e in eclats_de(q):
 			if Jeu.total_eclats() >= n: return
 			if e[1].begins_with("Les perles"): continue

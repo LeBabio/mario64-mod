@@ -596,8 +596,8 @@ static func etoile(r: float, ep: float) -> ArrayMesh:          # une étoile à 
 # --------------------------------------------------------------------------- 6. le kiosque : Prune, ses instruments, et l'air qu'on choisit
 const AIRS := [["bourg", "L'air du bourg", 118.0], ["jardin", "Le matin au Jardin", 96.0], ["vallee", "La barcarolle du lac", 88.0], ["grandpays", "La grande marche", 112.0], ["collines", "La danse des Collines", 126.0], ["mine", "Le pas des mineurs", 104.0],
 	["fete", "La ritournelle de la Fête", 132.0], ["coulisses", "Le rideau se lève", 100.0], ["reve", "La berceuse du Rêve", 76.0], ["livre", "Page après page", 108.0], ["sepia", "La valse de Sépia", 92.0], ["reflet", "Deux fois la même chanson", 84.0],
-	["puits", "Ce que chante Outremer", 72.0], ["iles", "Entre deux nuages", 104.0], ["cuisine", "La polka des casseroles", 138.0], ["biblio", "Chut", 80.0]]
-static func airs() -> Array: return AIRS.filter(func(x): return x[0] == "bourg" or Jeu.fait("ici_" + {"biblio": "bibliotheque"}.get(x[0], x[0])))
+	["puits", "Ce que chante Outremer", 72.0], ["nuit_etoilee", "Ce qui reste allumé", 112.0], ["iles", "Entre deux nuages", 104.0], ["cuisine", "La polka des casseroles", 138.0], ["biblio", "Chut", 80.0]]
+static func airs() -> Array: return AIRS.filter(func(x): return x[0] == "bourg" or Jeu.fait("ici_" + {"biblio": "bibliotheque", "nuit_etoilee": "nuit"}.get(x[0], x[0])))
 static func place_prune(monde) -> Array:                       # une fois son kiosque construit, elle n'en descend plus
 	if not Jeu.fait("chantier_kiosque"): return []
 	for x in monde.infos["objets"]:

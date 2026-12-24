@@ -135,9 +135,19 @@ const TOUS := [
 		["", "Garance l'a dessiné à six ans, sans mesurer. Il est plus long que le puits n'est large, alors il vit debout."],
 		["bonde_puits", "L'eau du puits et l'eau du lac, c'est le même chemin. Il s'est retourné trois fois dans le lac, pour le plaisir."],
 		["regate", "Un pêcheur l'attendait depuis l'enfance. Ils ne savaient pas qu'ils se manquaient."]]},
+	{"k": "cobalt", "nom": "Cobalt", "corps": "pantin_cobalt", "vu": "cobalt_vu", "l": [
+		["", "Astronome de jour. Il a compté quatre mille treize nuages, et pas une étoile : il a peur du noir. Neuf lampes, chez lui, même à midi."],
+		["pendue_mine|pendue_fete|pendue_grandpays", "Une étoile tombée pend à son plafond. Il a éteint trois lampes pour mieux la voir. Il dit que c'est pour l'huile."],
+		["nuit_ouverte", "Il a éteint la dernière. Ce n'était pas noir, c'était bleu. Bleu comme lui. Il a retourné le tableau tout seul."],
+		["cobalt_fini", "Il dort, maintenant. Il rate quatre cents nuages chaque matin, et ça lui est bien égal."]]},
+	{"k": "mouchette", "nom": "Mouchette", "corps": "@mouchette", "vu": "nuit_vue", "l": [
+		["", "Un éteignoir de laiton, avec des pieds. Elle s'assoit sur les étoiles pour les souffler. Il y en a dix mille, et elle est vexée par chacune."],
+		["mouchette_part", "Garance l'a dessinée un soir où elle voulait dormir. Et après, elle a peint tout le ciel. Mouchette n'a jamais fermé l'œil."],
+		["cobalt_fini", "Elle a trouvé un tiroir, chez quelqu'un qui a peur du noir. Une seule étoile allumée, la plus petite. « Celle-là, ça va. »"]]},
 	{"k": "plume", "nom": "Plume", "corps": "plume", "taille": 2.0, "haut": 0.6, "vu": "plume", "l": [
 		["", "Un oiseau plié dans un coin de tableau déchiré. Il parle beaucoup et vole mal."],
-		["porte_nord", "Il ne sait pas de quel tableau il vient. Il dit que ça lui est égal. Il le dit souvent."]]},
+		["porte_nord", "Il ne sait pas de quel tableau il vient. Il dit que ça lui est égal. Il le dit souvent."],
+		["don_ailes", "Rémige, l'oiseau de la Nuit étoilée, a été pliée dans la même feuille que Plume. Elle est grande comme une maison. Depuis, Plume se tient plus droit."]]},
 	{"k": "garance", "nom": "Garance", "corps": "garance", "vu": "mission", "l": [
 		["", "Elle a peint une toile si grande qu'on peut marcher dedans. Il ne manquait qu'un tableau, le dernier, le plus beau."],
 		["nuit", "Elle l'a commencé, effacé, recommencé. Une nuit, le Blanc a débordé. Au matin, elle n'était plus là."],
