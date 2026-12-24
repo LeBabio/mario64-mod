@@ -445,6 +445,28 @@ func parle_a(qui: String, d := Vector3(0, 0.3, 1.7)) -> void:
 	await images(3)
 	verifie("%s répond" % qui, monde.ui.dialogues > n, h.global_position - p.global_position)
 	await scene_finie()
+func g_marche_toile() -> void:                             # sans sauter : on marche contre une toile, Ocre saute dedans tout seul
+	for x in [["galerie", "jaune", "vallee"], ["jardin", "gris", "bourg"], ["galerie", "tout", "mine"]]:
+		await lieu(x[0], x[1])
+		if x[0] == "galerie": Jeu.partie["etapes"]["galerie"] = 1; Jeu.partie["etapes"]["mine"] = 1; await lieu_ici("galerie")
+		var t_: Node3D = null
+		for y in get_tree().get_nodes_in_group("toiles"): if y.vers == x[2]: t_ = y
+		if t_ == null: verifie("une toile vers %s" % x[2], false, x[0]); continue
+		var f: Vector3 = t_.global_transform.basis.z
+		await pose(t_.global_position + f * 3.4 + Vector3.UP * 0.4, atan2(-f.x, -f.z))
+		for i in 240:
+			va(-f); await images(1)
+			if monde.occupe or monde.nom == x[2]: break
+		va(Vector3.ZERO); await images(120)
+		verifie("marcher contre la toile suffit : %s" % x[2], monde.nom == x[2], [monde.nom, h.global_position, t_.to_local(h.global_position) if is_instance_valid(t_) else null])
+	await lieu("galerie", "tout")                                      # passer devant, ou s'arrêter au pied, ne fait rien
+	for y in get_tree().get_nodes_in_group("toiles"):
+		if y.vers != "vallee": continue
+		var f2: Vector3 = y.global_transform.basis.z
+		var c: Vector3 = y.global_transform.basis.x
+		await pose(y.global_position + f2 * 1.3 - c * 3.0 + Vector3.UP * 0.3, atan2(c.x, c.z)); await cours(y.global_position + f2 * 1.3 + c * 3.0, 200, 0.5); va(Vector3.ZERO); await images(40)
+	verifie("passer devant ne fait pas entrer", monde.nom == "galerie", monde.nom)
+
 func toile_vers(but: String) -> void:
 	var t: Node3D
 	for x in monde.lieu.get_children(): if (x is Objets.Toile and x.vers == but) or (x is Objets.Sortie and x.o["vers"] == but): t = x
@@ -2818,7 +2840,7 @@ func demo(partie: String) -> void:
 			for x in monde.lieu.get_children(): if x is Objets.Pigment: pg = x
 			_place(pg.global_position + Vector3(0, -0.8, 6.0), PI, 0.3, -0.15); await images(40)
 			va(PAS * 0.6); await images(10)
-			for i in 90:
+			for i in 260:
 				vers(pg.global_position, 0.6) if is_instance_valid(pg) else va(Vector3.ZERO)
 				await images(1)
 				if monde.histoire.scene: break

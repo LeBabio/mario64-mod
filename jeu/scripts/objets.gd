@@ -1292,6 +1292,7 @@ class Toile extends Node3D:
 	var mur := false                   # accrochée à un mur de la Galerie, sans chevalet
 	var mat: ShaderMaterial
 	var onde := 0.0
+	var pousse := 0.0                  # depuis combien de temps on marche contre elle
 	func _init(w, o: Dictionary) -> void:
 		monde = w
 		vers = o["vers"]
@@ -1325,12 +1326,22 @@ class Toile extends Node3D:
 	func _physics_process(dt: float) -> void:
 		onde = move_toward(onde, 0.0, dt * 0.7)
 		var q: Vector3 = to_local(monde.heros.global_position + Vector3.UP * 0.75)
+		_aide(q, dt)
 		if absf(q.x) < l / 2 and q.y - y < h / 2 + 0.2 and q.y - y > -h / 2 - (1.3 if mur else 0.2) and q.z < (1.0 if mur else 0.75) and q.z > -0.5 and not monde.occupe and not monde.histoire.scene and monde.heros.etat != Heros.E.SOL:
 			mat.set_shader_parameter("point", Vector2(q.x / l + 0.5, 0.5 - (q.y - y) / h))
 			onde = 1.0
 			monde.heros.visible = false
 			monde.aller(vers)
 		mat.set_shader_parameter("onde", onde)
+	func _aide(q: Vector3, dt: float) -> void:             # on marche contre la toile sans sauter : Ocre comprend, et saute tout seul
+		var h_: Heros = monde.heros
+		var devant := absf(q.x) < l / 2 - 0.1 and q.z > 0.0 and q.z < 1.35 and absf(q.y - 0.75) < 0.7
+		if not devant or h_.etat != Heros.E.SOL or not h_.controle or monde.occupe or monde.histoire.scene or -global_basis.z.normalized().dot(h_._voulu()) < 0.55: pousse = 0.0; return
+		pousse += dt
+		if pousse < (0.35 if mur else 0.02): return          # (sous un chevalet, rien n'arrête : il passerait dessous)
+		pousse = 0.0
+		h_._saute(Heros.SAUT_1, -global_basis.z.normalized() * 3.0, "saut", false)
+		Jeu.son("saut")
 
 class Sortie extends Node3D:
 	var monde
