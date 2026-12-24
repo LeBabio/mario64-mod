@@ -113,6 +113,15 @@ Sans le bleu, l'eau est du papier : on marche dessus. Avec le bleu, on nage et o
 - Des **outils** sont donnés par quelqu'un : la **loupe** (Safran), la **carte** (Sienne, au Grand Pays), l'**avion de papier** (caché), le **couteau à palette** (la petite, à la fin du Rêve), le **grand souffle** (Outremer, au Puits), le **compas** (Carmin et Vermeil, après leur fête), les **grandes ailes** (Rémige, dans la Nuit étoilée). À venir : l'éponge, le pochoir.
 - **Le compas** : en l'air, *coup* près d'un anneau de cuivre qui brille. Le stick donne de l'élan, *saut* pour s'élancer, *s'accroupir* pour se laisser tomber, *coup* encore pour passer droit à l'anneau suivant.
 
+## Les maisons, les bancs
+- **Toute porte qu'on voit répond.** Au bourg, dix-sept maisons, le théâtre et le moulin ont un intérieur (`outils/maisons.py`, `outils/chez.py`) ; ailleurs, la tour du vent, la ferme, l'observatoire et les trois
+  phares. Certaines attendent une couleur ou une promesse tenue ; celle de la **maison timide** ne s'ouvre que si on lui tourne le dos. Les autres (Sépia, le Reflet, la Nuit étoilée) disent pourquoi elles restent fermées.
+- **Les trois phares n'ont qu'un seul dedans** : une fois deux phares rallumés, on entre par l'un et on sort par l'autre.
+- L'**atelier de Garance** est fermé à clé jusqu'à la fin de l'histoire.
+- **S'asseoir** : *parler* devant un banc, une chaise, un tabouret, un fauteuil. Bouger ou sauter pour se relever.
+- **D'un lieu à l'autre, à pied** : la porte du nord du bourg donne sur le Grand Pays sans rideau ; le pays d'à côté se prépare pendant qu'on approche.
+- Dans une pièce, la caméra reste entre les murs. Les buissons et les parterres freinent Ocre, et s'écartent.
+
 ## Fusain, le rival
 - **La course** (bourg, porte du nord ouverte) : suivre ses planches avant qu'elles s'effacent.
 - **Le duel** (Mine, après le rouge) : 91 pavés, 40 secondes, deux manches gagnantes. Peindre un pavé le prend ; en faire le tour remplit l'intérieur ; un coup de pinceau l'étourdit et éclabousse.

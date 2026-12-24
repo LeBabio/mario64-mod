@@ -123,6 +123,7 @@ func prend(n: String) -> void:                         # un autre pinceau de la 
 	peau.sk.add_child(pinceau)
 	pinceau.transform = tr
 	pinceau.visible = vu
+	manche = []
 
 # un chapeau remplace le béret : celui de papier (huit cocottes attrapées dans le Livre animé) est plié ici, les autres sont sculptés
 var chapeau: BoneAttachment3D
@@ -241,7 +242,20 @@ func pointe() -> Vector3: return pinceau.global_transform * Vector3(0, POINTE, 0
 # --- le corps, en gros : des oeufs accrochés aux os (centre dans le repère de l'os, rayons). Le pinceau n'a pas le droit d'y entrer.
 const OEUFS := {"tete": [Vector3(0, 0.30, 0.01), Vector3(0.36, 0.31, 0.33)], "nuque": [Vector3(0, 0.06, 0.03), Vector3(0.37, 0.26, 0.16)], "beret": [Vector3(-0.045, 0.07, -0.03), Vector3(0.36, 0.19, 0.34)],
 	"torse": [Vector3(0, 0.17, 0.01), Vector3(0.19, 0.26, 0.20)], "piedG": [Vector3(0.01, 0.0, 0.05), Vector3(0.09, 0.075, 0.14)], "piedD": [Vector3(-0.01, 0.0, 0.05), Vector3(0.09, 0.075, 0.14)]}
-const MANCHE := [[-0.60, 0.03], [-0.45, 0.03], [-0.30, 0.03], [-0.15, 0.03], [0.0, 0.03], [0.15, 0.03], [0.30, 0.035], [0.45, 0.07], [0.58, 0.10], [0.70, 0.09], [0.82, 0.03]]      # (le long du pinceau : où, quelle épaisseur)
+var manche := []                          # le long du pinceau : où, quelle épaisseur (mesurées sur le modèle : une plume n'est pas une craie)
+static var _manches := {}
+static func mesure(n: String) -> Array:
+	if not _manches.has(n):
+		var r := {}
+		var m: Mesh = Corps.charger(n)["mesh"]
+		for s in m.get_surface_count():
+			for v in m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var k := roundi(v.y / 0.12)
+				r[k] = maxf(r.get(k, 0.0), Vector2(v.x, v.z).length())
+		var l := []
+		for k in range(r.keys().min(), r.keys().max() + 1): l.append([k * 0.12, clampf(r.get(k, 0.03) * 0.9, 0.025, 0.16)])
+		_manches[n] = l
+	return _manches[n]
 # de combien le pinceau, tenu en tr, entre dans chaque partie : {partie: [profondeur, où sur le manche, vers où le pousser]}
 func dedans(tr: Transform3D) -> Dictionary:
 	var r := {}
@@ -250,7 +264,8 @@ func dedans(tr: Transform3D) -> Dictionary:
 		var b: Transform3D = peau.sk.get_bone_global_pose(os[n].i)
 		if n == "beret": b = peau.sk.get_bone_global_pose(os["tete"].i) * Transform3D(b.basis.orthonormalized(), os["beret"].repos)
 		var inv := b.affine_inverse()
-		for q in MANCHE:
+		if manche.is_empty(): manche = mesure(Pinceaux.modele(_pinceau))
+		for q in manche:
 			var l: Vector3 = inv * (tr * Vector3(0, q[0], 0)) - OEUFS[n][0]
 			var ray: Vector3 = OEUFS[n][1] + Vector3.ONE * q[1]
 			var u := l / ray

@@ -222,10 +222,13 @@ def arche_noyee():
     return [a[0]], [a[1]]
 
 
-def dalle_pont(l, dy):
-    """Une grande dalle de pierre d'ouest en est, qui monte de dy : un morceau du pont des îlots."""
+def dalle_pont(l, dy, suit=None):
+    """Une grande dalle de pierre d'ouest en est, qui monte de dy : un morceau du pont des îlots. suit : elle épouse cette ligne (x, y)."""
     # elle se pose à plat sur l'herbe, à chaque bout, un peu au-dessus ; entre les deux, elle monte, avec un léger dos
     y = lambda x: dy * (lisse(-l / 2 + 1.0, l / 2 - 1.0, x) - 0.5) + 0.12 * np.cos(np.clip(x / (l / 2 - 0.9), -1, 1) * math.pi / 2)
+    if suit:
+        X, Y = np.array(suit, float).T
+        y = lambda x: sum(np.interp(x + d, X, Y) for d in (-0.3, -0.15, 0.0, 0.15, 0.3)) / 5
     bout = lambda p: np.hypot(np.maximum(np.abs(p[:, 0]) - l / 2 + 0.55, 0), np.maximum(np.abs(p[:, 2]) - 0.50 - 0.05 * np.cos(4.0 * p[:, 0]), 0)) - 0.55
     f = lambda p: smax(np.abs(p[:, 1] - y(p[:, 0]) + 0.15) - 0.20, bout(p), 0.09)
     a = solide("pierre", "f0dfbd", f, (-l / 2 - 0.3, -1.2, -1.4), (l / 2 + 0.3, 1.0, 1.4), 0.09, 900)
@@ -263,14 +266,19 @@ def jardin(peindre):
         pose("ilot%d" % i, ilot(r), x, z, 40 * i, y)
     # le pont des îlots : quand on a trouvé leur éclat, il se lève du vide
     # (le premier bout se pose sur la berge : à la hauteur du point le plus haut sous ses deux premiers mètres)
+    sans.extend([(35.0, 26.45, 1.1), (36.2, 27.5, 1.1)])      # (pas de fleur au travers)
     pas = [(34.6, 26.1, max(H(34.6 + 0.75 * s - 0.66 * t, 26.1 + 0.66 * s + 0.75 * t) for s in (0.0, 0.5, 1.0, 1.5, 2.0) for t in (-0.9, 0.0, 0.9)), 0.0)] + [tuple(q) for q in ILOTS[:4]]
     for k in range(4):
         (xa, za, ya, ra), (xb, zb, yb, rb) = pas[k], pas[k + 1]
         n = math.hypot(xb - xa, zb - za)
         ux, uz = (xb - xa) / n, (zb - za) / n
-        s0, s1 = max(0.0, ra - 0.7), n - rb + 0.7
+        s0, s1 = max(0.0, ra - 0.7), n - rb + (0.7 if k else 1.8)
         m, l = (s0 + s1) / 2, s1 - s0
-        N.bati("pont%d" % k, *dalle_pont(l, (yb - ya)), (xa + ux * m, (ya + yb) / 2 + 0.035, za + uz * m), math.degrees(math.atan2(-uz, ux)), mobile=dict(type="leve", cle="eclat:jardin:3", bas=6.0 + 2.0 * k, duree=1.8 + 0.5 * k, **(dict(
+        berge = None
+        if k == 0:                                           # la berge monte jusqu'au bord : la dalle la suit, puis descend sur l'îlot
+            sol = lambda s: max(H(xa + ux * s - uz * t, za + uz * s + ux * t) for t in (-1.0, -0.5, 0.0, 0.5, 1.0)) + 0.04
+            berge = [(s - m, sol(s) - (ya + yb) / 2) for s in (0.0, 1.0, 2.0, 2.8, 3.1)] + [(s1 - 0.8 - m, yb + 0.03 - (ya + yb) / 2), (s1 - m, yb + 0.03 - (ya + yb) / 2)]
+        N.bati("pont%d" % k, *dalle_pont(l, (yb - ya), berge), (xa + ux * m, (ya + yb) / 2 + 0.035, za + uz * m), math.degrees(math.atan2(-uz, ux)), mobile=dict(type="leve", cle="eclat:jardin:3", bas=6.0 + 2.0 * k, duree=1.8 + 0.5 * k, **(dict(
             vue=[30.0, 9.0, 47.0, 47.0, 0.0, 37.0], dit="Le pont des îlots se relève") if k == 0 else {})))
     for k, y in enumerate((1.0, 2.0, 2.6, 3.4, 4.6, 6.0)):
         x = 16.3 + 2.6 * k

@@ -3685,6 +3685,7 @@ func pellicule(args: Array) -> void:
 		"assis": [func(): h.modele._repos = 27.0; await images(20), 12, face, null],
 		"plane": [func(): h.placer(h.global_position + Vector3.UP * 14.0, h.cap); h._va(Heros.E.AIR); h.figure = "plane"; h.plane = true; va(PAS), 8, face, null],
 		"nage": [func(): h.placer(Vector3(0, 0, 0), h.cap), 8, cote, null],
+		"semelles": [func(): h.placer(h.global_position + Vector3.UP * 14.0, h.cap); h._va(Heros.E.AIR); h.figure = "plane"; h.plane = true; va(PAS), 8, Vector3(0.7, -1.7, 0.9), null],
 		"blesse": [func(): h.blesser(h.global_position + h.avant()), 5, cote, null],
 		"fusain": [func(): await images(40), 12, face, null],
 	}
@@ -3692,6 +3693,7 @@ func pellicule(args: Array) -> void:
 	await lieu("jardin", "tout"); sans_ennemis()
 	monde.ui.visible = false; monde.plume.visible = false
 	for x in get_tree().get_nodes_in_group("herbes"): x.visible = false
+	if OS.get_environment("PINCEAU") != "": Pinceaux.trouve(OS.get_environment("PINCEAU")); h.modele.prend(OS.get_environment("PINCEAU"))
 	get_window().size = Vector2i(560, 420)
 	for n in args.slice(1):
 		RenderingServer.render_loop_enabled = false
@@ -3718,8 +3720,18 @@ func pellicule(args: Array) -> void:
 	get_tree().quit()
 
 # le pinceau ne traverse pas Ocre : chaque mouvement est suivi image par image (voir OEUFS dans heros_modele.gd)
-func g_pinceau() -> void:
+func g_pinceau() -> void: await _pinceau_net("", [])
+func g_manches() -> void:                          # et toute la collection : la craie est courte, la plume est large, le stylo est gros
+	for n in ["plate", "craie", "crayon", "plume"]: await _pinceau_net(n, COURTS)
+func g_manches2() -> void:
+	for n in ["eventail", "fusain", "or", "stylo"]: await _pinceau_net(n, COURTS)
+const COURTS := ["repos", "marche", "course", "saut", "coup", "coup_coup", "peint", "peint_vite", "range", "plane", "assis", "baisse"]
+func _pinceau_net(pin: String, seuls: Array) -> void:
 	await lieu("jardin", "tout"); sans_ennemis()
+	if pin != "": Pinceaux.trouve(pin)
+	h.modele.prend(pin)
+	await images(3)
+	if pin != "": print("   ", pin, " ", ", ".join(h.modele.mesure(Pinceaux.modele(pin)).map(func(q): return "%.2f:%.2f" % q)))
 	var saut := func(n: int): Input.action_press("saut"); await images(n); Input.action_release("saut")
 	var gestes := {
 		"repos": [func(): pass, 60], "marche": [func(): va(PAS * 0.35), 90], "course": [func(): va(PAS), 100], "virage": [func(): va(PAS); await images(40); va(Vector3(1, 0, -0.4).normalized()), 50],
@@ -3731,6 +3743,7 @@ func g_pinceau() -> void:
 		"plane": [func(): h.placer(h.global_position + Vector3.UP * 14.0, h.cap); h._va(Heros.E.AIR); h.figure = "plane"; h.plane = true; va(PAS), 80]}
 	var pires := {}
 	for n in gestes:
+		if not seuls.is_empty() and n not in seuls: continue
 		await pose(Vector3(0, 0.2, 14), PI); h.remplir(); h.remplir_pots(); h.invincible = 0.0; h.modele.tenue = 0.0; h.modele._repos = 0.0
 		await images(40)
 		await gestes[n][0].call()
@@ -3746,7 +3759,7 @@ func g_pinceau() -> void:
 		for a in ["saut", "bas", "coup", "peindre"]: Input.action_release(a)
 		va(Vector3.ZERO)
 		var l := pires.keys().filter(func(k): return k[0] == n and pires[k][0] > 0.02).map(func(k): return "%s %.0f cm (image %d, à %.2f)" % [k[1], pires[k][0] * 100, pires[k][1], pires[k][2]])
-		verifie("le pinceau ne traverse pas Ocre : %s" % n, mal == 0, [mal, ", ".join(l)])
+		verifie("le pinceau ne traverse pas Ocre : %s %s" % [pin, n], mal == 0, [mal, ", ".join(l)])
 
 func _rang(etat: String) -> void:                  # tous les habitants, sur deux rangs
 	await lieu("bourg", etat)
