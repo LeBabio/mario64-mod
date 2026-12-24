@@ -692,8 +692,21 @@ func g_bourg() -> void:
 		for x in get_tree().get_nodes_in_group("enfants"):
 			if x.id == i: h.placer(x.global_position + Vector3(0.6, 0.3, 0), 0.0); await images(10); await scene_finie(); break
 	await images(120)
-	verifie("les cinq petits pantins", monde.histoire.enfants() == 5 and get_tree().get_nodes_in_group("enfants").is_empty(), monde.histoire.enfants())
-	await parle_a("miel")
+	var bande: Ribambelle = get_tree().get_first_node_in_group("ribambelle")
+	verifie("les cinq petits pantins suivent Ocre", Ribambelle.trouves() == 5 and bande.file.size() == 5 and get_tree().get_nodes_in_group("enfants").is_empty(), [Ribambelle.trouves(), bande.file.size()])
+	verifie("et Miel les attend", Ribambelle.rendus() == 0 and not Jeu.fait("miel"))
+	h.placer(Vector3(-14.0, 0.8, -8.0), 0.3); await images(20)
+	await cours(Vector3(-10.4, 0, 3.4), 400); await images(6)
+	var loin := 0.0
+	for x in bande.file: loin = maxf(loin, x.global_position.distance_to(h.global_position))
+	verifie("ils trottent derrière lui, l'un derrière l'autre", bande.file.size() == 5 and loin > 3.0 and loin < 9.0, loin)
+	monde.recharger(); await images(20)
+	bande = get_tree().get_first_node_in_group("ribambelle")
+	verifie("après une pause, ils suivent toujours", bande.file.size() == 5 and bande.file[4].global_position.distance_to(h.global_position) < 9.0, bande.file.size())
+	await cours(Vector3(-7.4, 0, 9.6), 400); va(Vector3.ZERO); await images(150); await scene_finie()
+	verifie("ramenés à Miel, ils jouent autour de lui", Ribambelle.rendus() == 5 and bande.ronde.size() == 5 and bande.file.is_empty(), [Ribambelle.rendus(), bande.ronde.size()])
+	await images(240)
+	for x in bande.ronde: verifie("%s est arrivé" % x.qui, x.global_position.distance_to(bande.place(x)) < 1.2, x.global_position)
 	verifie("Miel donne l'éclat", Jeu.fait("miel"))
 	for i in 7: monde.trace.repeindre(i, monde.facades[i]["pos"], "bleu")
 	await images(10)
@@ -717,8 +730,9 @@ func g_bourg() -> void:
 	for q in roue.planches: if q.global_position.y < pl.global_position.y and q.global_position.y > roue.global_position.y - 4: pl = q
 	for i in 1500:
 		if i % 30 == 0 and h.etat != Heros.E.SOL: h.placer(pl.global_position + Vector3.UP * 0.3, 0.0)
+		var avant := pl.global_position.y
 		await images(1)
-		if pl.global_position.y > roue.global_position.y - 2.0 and pl.global_position.y < roue.global_position.y: break
+		if pl.global_position.y > avant and pl.global_position.y > roue.global_position.y - 2.0 and pl.global_position.y < roue.global_position.y: break      # (celle qui monte)
 	h.placer(pl.global_position + Vector3.UP * 0.25, 0.0); await images(10)
 	var y := h.global_position.y
 	await images(150)
@@ -940,7 +954,7 @@ func g_sol() -> void:
 
 # les saccades : combien de temps prend l'image la plus longue autour de chaque moment (une première fois, puis une deuxième)
 func _mesure_pic(nom: String, f: Callable, duree := 90) -> void:
-	for tour in 2:
+	for tour in ([int(OS.get_environment("TOUR"))] if OS.has_environment("TOUR") else [0, 1]):
 		for i in 30: await get_tree().process_frame
 		var l := []; var t := Time.get_ticks_usec()
 		for i in 40: await get_tree().process_frame; var u := Time.get_ticks_usec(); l.append(u - t); t = u
@@ -2960,6 +2974,8 @@ func demo(partie: String) -> void:
 		"c_sol": await demo_c_sol()
 		"c_orange": await demo_c_orange()
 		"c_banc": await demo_c_banc()
+		"c_porte": await demo_c_porte()
+		"c_enfants": await demo_c_enfants()
 		"c_ruban": await demo_c_ruban()
 		"ouv2": etat("veille"); monde.charger("jardin"); await images(4); await monde.histoire.nuit()
 		"ouv3":
@@ -3154,6 +3170,35 @@ func demo_c_banc() -> void:
 		await cours(s.to_global(Vector3(0.3, 0, 0.95 if s.demi > 0.0 else 0.7)), 60, 0.4); va(Vector3.ZERO); await images(20)
 		await tape("parler", 2); await images(330)
 		await tape("saut", 2); await images(60)
+func demo_c_porte() -> void:                             # la porte du nord, à l'aller et au retour, sans s'arrêter
+	etat("tout"); Jeu.faire("porte_nord"); Jeu.faire("grandpays"); monde.charger("bourg"); await pret_a_filmer(); sans_ennemis()
+	var a := deg_to_rad(25.0)
+	var g := Vector3(-30.4, 0, -48.2)
+	var u := Vector3(sin(a), 0, cos(a))                 # (vers la ville)
+	_place(g + u * 12.0 + Vector3.UP * 2.0, a + PI, a, -0.16); await images(40)
+	for n in ["grandpays", "bourg"]:
+		for i in 400:
+			if monde.nom == n: break
+			va(Vector3(sin(monde.cam.lacet + PI), 0, cos(monde.cam.lacet + PI)) if n == "bourg" else -u); await images(1)
+		va(Vector3(0, 0, -1) if n == "grandpays" else u); await images(100)
+		if n == "grandpays":
+			va(Vector3.ZERO); await images(20)
+			_place(Vector3(0, h.global_position.y + 0.1, 129.0), 0.0, PI, -0.16); await images(30)
+	va(Vector3.ZERO); await images(40)
+func demo_c_enfants() -> void:                           # les amis de Miel : on les trouve, ils suivent, on les ramène
+	etat("tout"); Jeu.partie["etapes"].erase("miel")
+	for i in 5: Jeu.partie["etapes"].erase("enfant_%d" % i); Jeu.partie["etapes"].erase("rendu_%d" % i)
+	for i in 3: Jeu.faire("enfant_%d" % (i + 2))
+	Jeu.faire("enfants_perdus"); Jeu.faire("miel_demande")
+	monde.charger("bourg"); await pret_a_filmer(); sans_ennemis()
+	var p := Vector3.ZERO
+	for x in get_tree().get_nodes_in_group("enfants"): if x.id == 1: p = x.global_position
+	_place(Vector3(-13.6, 2.0, 20.4), atan2(-5.0, 4.4), atan2(5.0, -4.4), -0.3); await images(60)
+	await cours(p + Vector3(1.2, 0, -0.9), 200, 0.5); va(Vector3.ZERO)
+	await images(30)
+	for i in 6: if monde.ui.boite.visible: await images(75); await tape("parler", 2)
+	for q in [Vector3(-19.0, 0, 18.0), Vector3(-15.0, 0, 14.0), Vector3(-9.6, 0, 10.0)]: await cours(q, 300, 0.6)
+	va(Vector3.ZERO); monde.cam.lacet = 0.4; await images(260)
 func demo_c_ruban() -> void:
 	etat("tout"); monde.charger("mine"); await pret_a_filmer(); sans_ennemis()
 	Jeu.partie["etapes"].erase("ruban")
@@ -4137,7 +4182,7 @@ func g_grandpays() -> void:
 	await lieu("bourg", "jaune")
 	h.placer(Vector3(-28.8, 1.2, -44.8), PI + 0.43); await images(10)
 	await _marche(Vector3(-33.6, 0.7, -55.1), 160)
-	verifie("la porte du nord est fermée au début", monde.nom == "bourg" and h.global_position.z > -48.6, h.global_position)
+	verifie("la porte du nord est fermée au début", monde.nom == "bourg" and h.global_position.z > -49.2, h.global_position)
 	etat("bleu"); Jeu.partie["etapes"]["chapitre1"] = 1
 	monde.charger("galerie"); await images(6); await monde.aller("bourg"); await images(10); await _scene()
 	verifie("le jaune et le bleu revenus : la porte du nord s'ouvre", Jeu.fait("porte_nord") and h.controle and monde.cam.fixe == null)
@@ -4382,7 +4427,7 @@ func g_iles() -> void:
 	var nu := get_tree().get_nodes_in_group("nuages")
 	verifie("pas un nuage avant le bouton", nu.filter(func(n): return n.o.has("appel")).all(func(n): return not n.visible))
 	for i in 120: vers(I[2], 0.35 if h.global_position.distance_to(I[2]) > 0.7 else 0.0); await images(1)
-	await pilon()
+	await pilon(); await images(25)
 	verifie("une attaque au sol les appelle", nu.filter(func(n): return n.o.has("appel")).all(func(n): return n.visible))
 	var bien := true
 	for q in chemin("appel"): bien = await saute_bord(q) and bien
@@ -7430,3 +7475,14 @@ func g_retour() -> void:
 	var pp := PhysicsPointQueryParameters3D.new(); pp.position = Vector3(0.8, 4.13, 50.0); pp.collision_mask = 1
 	var q2 := PhysicsShapeQueryParameters3D.new(); var sp := SphereShape3D.new(); sp.radius = 0.2; q2.shape = sp; q2.transform.origin = pp.position; q2.collision_mask = 1
 	verifie("le panneau de l'arche du sud est solide", not monde.get_world_3d().direct_space_state.intersect_shape(q2, 1).is_empty())
+
+func g_charge() -> void:                                # combien de temps prend chaque lieu à s'ouvrir (à la main : --essais charge)
+	await lieu("jardin", "tout")
+	for tour in ([int(OS.get_environment("TOUR"))] if OS.has_environment("TOUR") else [0, 1]):
+		for n in ["bourg", "grandpays", "collines", "mine", "vallee"]:
+			if tour: Avance.prepare(n); await get_tree().create_timer(2.5).timeout
+			var t0 := Time.get_ticks_usec()
+			monde.charger(n)
+			var t1 := Time.get_ticks_usec()
+			await images(3)
+			print("  charger %s%s : %d ms, puis trois images en %d ms" % [n, " (préparé)" if tour else "", (t1 - t0) / 1000, (Time.get_ticks_usec() - t1) / 1000])

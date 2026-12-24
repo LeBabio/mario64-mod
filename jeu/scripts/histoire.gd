@@ -3,7 +3,7 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"cobalt": "Cobalt, astronome de jour", "mouchette": "Mouchette, éteignoir", "remige": "Rémige", "pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
+	"cobalt": "Cobalt, astronome de jour", "mouchette": "Mouchette, éteignoir", "remige": "Rémige", "pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "grain": "Grain", "bulle": "Bulle", "ficelle": "Ficelle", "noyau": "Noyau", "mousse": "Mousse", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
 const TOTAL := 115                  # les éclats de tout le jeu
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "cobalt": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
@@ -129,20 +129,15 @@ func maison_repeinte() -> void:
 	var n := facades()
 	if monde.nom == "bourg" and not Jeu.a("eclats", "bourg", 0): Jeu.message.emit("Maisons de la place repeintes : %d / 7" % n, 2.5)
 
-func enfants() -> int:
-	var n := 0
-	for i in 5: if Jeu.fait("enfant_%d" % i): n += 1
-	return n
-func enfant(i: int) -> void:
-	Jeu.faire("enfant_%d" % i)
-	Jeu.son("vermillon", 1.0 + 0.08 * enfants())
-	Jeu.message.emit("Trouvé !   %d / 5" % enfants(), 2.0)
-	if enfants() == 5: await dit([["enfant", "Ouf, c'est toi ! On croyait que c'était la nuit pour toujours. On retourne voir Miel !"]])
 func _miel() -> void:
 	if await Puits.miel(monde): return
-	var n := enfants()
-	if n < 5: await dit([["miel", "Quatre-vingt-dix-huit, quatre-vingt-dix-neuf, cent ! J'arrive !"], ["miel", "...Ils se cachent trop bien. Ou alors ils ont peur. Tu m'aides ? Ils sont cinq."],
-		["miel", ("J'en ai compté %d de revenus. " % n if n else "") + "Il y en a un qui aime les hauteurs, un qui adore le lac, et un qui se met toujours derrière la Galerie."]])
+	var n := Ribambelle.rendus()
+	if n < 5:
+		if not Jeu.fait("miel_demande"):
+			Jeu.faire("miel_demande")
+			await dit([["miel", "Quatre-vingt-dix-huit, quatre-vingt-dix-neuf, cent ! J'arrive !"], ["miel", "...On jouait à cache-cache quand la nuit est tombée. J'ai compté jusqu'à cent. Et après, tout le monde s'est arrêté."],
+				["miel", "Mes amis ne sont pas revenus. Ils sont cinq. Ils se cachent super bien, et personne n'est allé leur dire que c'était fini."], ["miel", "Moi, je garde le mur, au cas où. Toi, tu peux aller les chercher ? Et me les ramener ? Ils te suivront. Ils suivent tout le monde."]])
+		await dit([["miel", ("Il en manque encore %d. " % (5 - n) if n else "") + "Il y en a un qui aime les hauteurs, un qui adore le lac, et un qui se met toujours derrière la Galerie."]])
 	else:
 		await dit([["miel", "Ils sont tous là ! Tiens, on avait trouvé ça en jouant. Ça brille, mais toi, tu en as plus besoin que nous."]])
 		Jeu.faire("miel")

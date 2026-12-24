@@ -167,8 +167,7 @@ class Vapeur extends Reveils.Geyser:
 			var va := attend <= 0.0 and reste > 0.0
 			if va != on:
 				on = va
-				air.visible = true
-				air.emitting = va
+				air.visible = va
 				Jeu.son("vent" if va else "nuage", 1.0, 0.7)
 		super(dt)
 	func pousse(p: Vector3) -> float: return super(p) if on else 0.0

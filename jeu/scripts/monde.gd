@@ -154,6 +154,8 @@ func trouve(g: String) -> Node3D:
 	for x in lieu.get_children(): if x is Objets.Pantin and x.qui == g: return x
 	return null
 
+func _exit_tree() -> void: Avance.oublie()
+var _pret := {"mailles": [], "faces": {}}             # ce qui a été préparé en marchant (avance.gd)
 func charger(n: String, par := "") -> void:
 	sous.change_de_lieu()
 	if lieu:
@@ -162,7 +164,8 @@ func charger(n: String, par := "") -> void:
 	_depuis = nom if nom != n or par == "" else _depuis
 	porte = par if par != "" else _depuis
 	nom = n
-	infos = JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))
+	_pret = Avance.prend(n)
+	infos = _pret["infos"]
 	if Jeu.fait("nuit"): Jeu.partie["etapes"]["ici_" + n] = 1
 	fond = infos["fond"]
 	eaux = infos["eaux"]
@@ -170,8 +173,7 @@ func charger(n: String, par := "") -> void:
 	gouttes = 0
 	lieu = Node3D.new()
 	add_child(lieu)
-	var octets := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % n)
-	if infos.has("taille"): octets = octets.decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
+	var octets: PackedByteArray = _pret["octets"]
 	facades = {}
 	plis = []
 	lavis = {}
@@ -213,8 +215,8 @@ func charger(n: String, par := "") -> void:
 	if infos.has("collision"): _solide(_forme(octets, infos["collision"]))
 	_i_lod = 0
 	if infos.has("batis"):
-		var lods := Corps.lire_lods("res://assets/niveaux/%s_lods.bin" % n)
-		for d in infos["batis"]: _bati(d, octets, lods)
+		for d in infos["batis"]: _bati(d, octets, _pret["lods"])
+	_pret = {"mailles": [], "faces": {}}
 	for m in lavis.values(): m.set_shader_parameter("lavis", 200.0 if Jeu.fait("gratter") else 0.0)
 	_herbes(octets)
 	for w in eaux:
@@ -288,6 +290,7 @@ func charger(n: String, par := "") -> void:
 	broussaille = Broussaille.new(self)
 	lieu.add_child(broussaille)
 	ObjetsH.chien(self)
+	if n == "bourg": lieu.add_child(Ribambelle.new(self))
 	if not Jeu.essais: add_child(Prechauffe.new(self))
 
 func _cadre() -> Rect2:                               # le lieu vu du ciel, en carré
@@ -301,7 +304,7 @@ func _cadre() -> Rect2:                               # le lieu vu du ciel, en c
 func _forme(octets: PackedByteArray, c: Dictionary) -> ConcavePolygonShape3D:
 	var f := ConcavePolygonShape3D.new()
 	f.backface_collision = true
-	f.set_faces(octets.slice(int(c["debut"]), int(c["debut"]) + int(c["sommets"]) * 12).to_vector3_array())
+	f.set_faces(_pret["faces"][int(c["debut"])] if _pret["faces"].has(int(c["debut"])) else Avance.faces(octets, c))
 	return f
 
 # un bâtiment sculpté (outils/bourg.py) : un maillage par matière, et ses collisions
@@ -362,8 +365,8 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 	var corps: CollisionObject3D = n if mob else null
 	var perso := {}
 	for s in d["surfaces"]:
-		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Corps.tableaux_bati(s, octets), [], lods[_i_lod] if _i_lod < lods.size() else {})
+		var am: ArrayMesh = _pret["mailles"][_i_lod] if _i_lod < _pret["mailles"].size() else null
+		if am == null: am = Avance.maille(s, octets, lods, _i_lod)
 		_i_lod += 1
 		var mi := MeshInstance3D.new()
 		mi.mesh = am
@@ -681,6 +684,36 @@ func aller(vers: String, par := "") -> void:
 		return
 	heros.controle = true
 	await ui.rideau(0.0, 0.8)
+	Jeu.message.emit(infos["titre"], 2.5)
+	if pale > 0.2 and not Jeu.fait("vu_pale") and not Jeu.essais: histoire.explique_pale()
+
+# À pied, d'un pays à l'autre : pas de rideau. La dernière image reste à l'écran, le pays d'en face apparaît dessous, et Ocre ne s'arrête pas de marcher.
+func passer(vers: String) -> void:
+	if occupe: return
+	occupe = true
+	heros.controle = false
+	var allure_ := maxf(heros.v, 4.5)
+	var ecart := wrapf(cam.lacet - heros.cap - PI, -PI, PI)
+	var tang: float = cam.tangage
+	heros.seul = Vector3(sin(heros.cap), 0, cos(heros.cap)) * 0.8
+	await get_tree().create_timer(0.12).timeout
+	await ui.fige()
+	charger(vers)
+	heros.etat = Heros.E.SOL
+	heros.v = allure_
+	heros.seul = Vector3(sin(heros.cap), 0, cos(heros.cap)) * 0.8
+	if absf(ecart) < 0.9: cam.lacet = wrapf(cam.lacet + ecart, -PI, PI); cam.tangage = tang
+	for i in 4: await get_tree().process_frame
+	occupe = false
+	if histoire.a_une_arrivee(vers):
+		heros.seul = Vector3.ZERO
+		ui.degele(1.2)
+		await histoire.arrivee(vers)
+		return
+	ui.degele(0.9)
+	await get_tree().create_timer(0.7).timeout
+	heros.seul = Vector3.ZERO
+	if not histoire.scene: heros.controle = true
 	Jeu.message.emit(infos["titre"], 2.5)
 	if pale > 0.2 and not Jeu.fait("vu_pale") and not Jeu.essais: histoire.explique_pale()
 

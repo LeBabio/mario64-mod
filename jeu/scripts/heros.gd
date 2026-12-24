@@ -94,6 +94,7 @@ var pesanteur := 1.0                   # plus légère dans le rêve
 var cam: Node3D
 var modele: Node3D
 var cache := false                     # la caméra est trop près, ou dans ses yeux
+var seul := Vector3.ZERO               # il marche tout seul par là (le passage d'un pays à l'autre)
 var controle := true                   # faux : dialogue, menu
 var entrees_test = null                # essais automatiques : {"dir": Vector3}
 
@@ -350,6 +351,7 @@ func _va(e: int) -> void:
 	t = 0.0
 
 func _voulu() -> Vector3:
+	if seul != Vector3.ZERO: return seul
 	if entrees_test != null: return entrees_test.get("dir", Vector3.ZERO)
 	if not controle: return Vector3.ZERO
 	var s := Input.get_vector("gauche", "droite", "avant", "arriere", 0.2)

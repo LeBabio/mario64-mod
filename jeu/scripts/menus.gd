@@ -993,7 +993,7 @@ func _promesses() -> Array:                            # [ce qu'on lit, la coule
 		var fini: bool = Jeu.fait("q_" + q)
 		var d: Dictionary = Habitants.QUETES[q]
 		l.append(["%s  -  %s : %d / %d%s" % [Histoire.NOMS[q], d["quoi"], Habitants.trouves(q), d["nb"], "   (promesse tenue)" if fini else ("   (à lui rapporter)" if Habitants.trouves(q) >= int(d["nb"]) else "")], Papeterie.vert() if fini else ROUGE, "" if fini else d["debut"][1]])
-	if Jeu.partie["etapes"].has("ici_bourg") and not Jeu.fait("miel") and Jeu.pigment("jaune") and Jeu.fait("nuit"): l.append(["Miel  -  les amis cachés : %d / 5" % monde.histoire.enfants(), ROUGE, ""])
+	if Jeu.partie["etapes"].has("ici_bourg") and not Jeu.fait("miel") and Jeu.pigment("jaune") and Jeu.fait("nuit"): l.append(["Miel  -  ses amis perdus : %d trouvé%s, %d ramené%s, sur 5" % [Ribambelle.trouves(), "s" if Ribambelle.trouves() > 1 else "", Ribambelle.rendus(), "s" if Ribambelle.rendus() > 1 else ""], ROUGE, ""])
 	if Jeu.fait("cadre_puits") and not Jeu.fait("vu_puits"):
 		l.append(["Le vieux puits  -  " + ("recoller le tableau, tout au fond" if Jeu.fait("a_coin") else "le ballon, à donner à Miel" if Jeu.fait("a_ballon") else "un ballon de Vermeil, contre la moitié de tableau de Miel" if Jeu.fait("veut_ballon") else "une toile à qui il manque la moitié"), ROUGE, ""])
 	return l

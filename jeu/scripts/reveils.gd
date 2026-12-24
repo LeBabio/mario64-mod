@@ -213,18 +213,20 @@ class Draps extends Reveil:
 			add_child(n)
 			var bois := Formes.matiere(Color("a8683c"))
 			var sol: float = float(q[4])                       # la hauteur du sol, sous lui
+			var ecart: float = float(q[5]) if q.size() > 5 else 2.0      # (par-dessus une rue : les poteaux sont sur les deux bords, et des cordes tiennent la toile)
 			for s in [-1.0, 1.0]:
-				Formes.pose(n, Formes.cylindre(0.11, 0.08, q[1] - sol + 1.1, 10), bois, Vector3(s * 2.0, -(q[1] - sol) / 2 + 0.35, 0))
-				Formes.pose(n, Formes.boule(0.16, 10), Formes.matiere(Color("d9b45a")), Vector3(s * 2.0, 0.95, 0))
+				Formes.pose(n, Formes.cylindre(0.11, 0.08, q[1] - sol + 1.1, 10), bois, Vector3(s * ecart, -(q[1] - sol) / 2 + 0.35, 0))
+				Formes.pose(n, Formes.boule(0.16, 10), Formes.matiere(Color("d9b45a")), Vector3(s * ecart, 0.95, 0))
 				var c0 := CollisionShape3D.new()
 				var k := CylinderShape3D.new()
 				k.radius = 0.12; k.height = q[1] - sol + 0.6
 				c0.shape = k
-				c0.position = Vector3(s * 2.0, -(q[1] - sol) / 2 + 0.1, 0)
+				c0.position = Vector3(s * ecart, -(q[1] - sol) / 2 + 0.1, 0)
 				var fin := StaticBody3D.new()                     # (la caméra ignore les poteaux)
 				fin.collision_layer = 16; fin.collision_mask = 0
 				fin.add_child(c0)
 				n.add_child(fin)
+				if ecart > 2.1: for w in [-1.2, 1.2]: _corde(n, Vector3(s * 1.84, 0.05, w), Vector3(s * ecart, 0.30, 0), bois)
 			var toile := Formes.noeud(n)
 			var m := Formes.matiere(Color(TONS[i % TONS.size()]))
 			var st := SurfaceTool.new()                          # une toile qui fait un creux
@@ -252,6 +254,9 @@ class Draps extends Reveil:
 			draps.append([toile, cs, n])
 			i += 1
 		visible = false
+	static func _corde(n: Node3D, a: Vector3, b: Vector3, m: Material) -> void:
+		var c := Formes.pose(n, Formes.cylindre(0.025, 0.025, a.distance_to(b), 6), m, (a + b) / 2)
+		c.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
 	func eveil(vite: bool) -> void:
 		on = true
 		visible = true
@@ -279,7 +284,7 @@ class MonteCharge extends Reveil:
 		var d := Vector3(sin(deg_to_rad(float(o.get("mat", 0)))), 0, cos(deg_to_rad(float(o.get("mat", 0))))) * 1.45      # le mât, et sa poulie
 		Formes.pose(self, Formes.cylindre(0.14, 0.12, p.haut + 3.4, 10), bois, d + Vector3.UP * (p.haut + 3.4) / 2)
 		var q := Formes.pose(self, Formes.cylindre(0.10, 0.10, 1.7, 8), bois, d * 0.5 + Vector3.UP * (p.haut + 3.3))
-		q.look_at_from_position(q.position, q.position + d, Vector3.UP); q.rotate_object_local(Vector3.RIGHT, PI / 2)
+		q.quaternion = Quaternion(Vector3.UP, d.normalized())      # (la potence : du mât vers la charge)
 		Formes.pose(self, Formes.cylindre(0.26, 0.26, 0.12, 16), fer, Vector3.UP * (p.haut + 3.05), Vector3.ONE, Vector3(PI / 2, 0, float(o.get("mat", 0))))
 		var fin := StaticBody3D.new()
 		fin.collision_layer = 16; fin.collision_mask = 0

@@ -532,6 +532,19 @@ func rideau(but: float, duree: float) -> void:
 	await tw.finished
 	if but == 0.0: voile.visible = false
 
+# la dernière image reste devant, le temps d'ouvrir le lieu suivant ; puis elle s'efface
+func fige() -> void:
+	if DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw
+	fondu(-1.0)
+	await get_tree().process_frame
+func degele(d: float) -> void:
+	if not is_instance_valid(_vieille): return
+	var v := _vieille
+	var tw := v.create_tween()
+	tw.tween_property(v, "modulate:a", 0.0, d).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(v.queue_free)
+
 func couvert() -> bool: return voile.visible and float(voile.material.get_shader_parameter("couvre")) > 0.6 or feuille.visible and feuille.modulate.a > 0.6
 var _vieille: TextureRect                              # la dernière image d'avant la coupe, qui s'efface
 func fondu(d := 0.45) -> void:
@@ -547,6 +560,7 @@ func fondu(d := 0.45) -> void:
 	_vieille.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_vieille)
 	move_child(_vieille, 0)                             # (sous les textes)
+	if d < 0.0: return
 	var v := _vieille
 	var tw := v.create_tween()
 	tw.tween_property(v, "modulate:a", 0.0, d).set_trans(Tween.TRANS_SINE)
@@ -744,7 +758,7 @@ func _page() -> void:
 	boite_suite.text = " "
 	var c := _qui(p[0])
 	if c: c.parle = p[1].length() / 48.0
-	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "safran": 0.75, "fusain": 0.8, "outremer": 0.45, "cobalt": 0.95, "mouchette": 1.9, "remige": 0.7}.get(p[0], 1.0))
+	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "grain": 1.4, "bulle": 1.65, "ficelle": 1.5, "noyau": 1.75, "mousse": 1.55, "safran": 0.75, "fusain": 0.8, "outremer": 0.45, "cobalt": 0.95, "mouchette": 1.9, "remige": 0.7}.get(p[0], 1.0))
 
 func _suite() -> void:
 	if boite_texte.visible_characters >= 0 and boite_texte.visible_characters < boite_texte.text.length():

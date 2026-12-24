@@ -951,33 +951,25 @@ class Enfant extends Node3D:
 	var id: int
 	var corps := Corps.new("pantin_miel", true)
 	var age := randf() * 4.0
-	var t := -1.0
 	func _init(w, o: Dictionary) -> void:
 		monde = w
 		id = int(o["id"])
 	func _ready() -> void:
 		add_child(corps)
-		corps.scale = Vector3.ONE * 0.62
+		Ribambelle.habille(corps, id)
 		add_to_group("enfants")
 	func _physics_process(dt: float) -> void:
 		age += dt
 		corps.vit(dt)
 		var d: Vector3 = monde.heros.global_position - global_position
-		if t >= 0.0:                       # trouvé : il saute de joie, puis file rejoindre les autres
-			t += dt
-			position.y += (6.0 - 20.0 * fmod(t, 0.6)) * dt
-			rotation.y += 9.0 * dt
-			if t > 1.2:
-				Formes.particules(monde.lieu, global_position + Vector3.UP * 0.4, Color("f4c12c"), 24, 5.0)
-				queue_free()
-			return
 		corps.os["tete"].rotation = Vector3(0.35, 0.4 * sin(age * 1.6), 0)
 		corps.os["brasG"].rotation = Vector3(-2.2, 0, 0.1); corps.os["avbrasG"].rotation = Vector3(-1.5, 0, 0)
 		corps.os["brasD"].rotation = Vector3(-2.2, 0, -0.1); corps.os["avbrasD"].rotation = Vector3(-1.5, 0, 0)
 		if d.length() < 1.7 and not monde.occupe and not monde.histoire.scene:
-			t = 0.0
-			corps.mine("sourire", 1.3); corps.mine("bouche", 1.0)
-			monde.histoire.enfant(id)
+			var bande: Ribambelle = get_tree().get_first_node_in_group("ribambelle")       # trouvé : il se met dans la file (ribambelle.gd)
+			if bande == null: return
+			bande.trouve(id, global_position, atan2(d.x, d.z))
+			queue_free()
 
 # ---------------------------------------------------------------- pots de couleur et pigments
 class Pot extends Node3D:
@@ -1148,7 +1140,8 @@ class Passage extends Node3D:                 # une zone qui mène ailleurs dès
 		o = d
 	func _physics_process(_dt: float) -> void:
 		var d := to_local(monde.heros.global_position)
-		if absf(d.x) < o["l"] and absf(d.y) < 4.0 and absf(d.z) < 0.8 and not monde.occupe and not monde.histoire.scene: monde.aller(o["vers"])
+		if absf(d.x) < 34.0 and absf(d.z) < 34.0: Avance.prepare(o["vers"])         # (le pays d'à côté se prépare pendant qu'on approche)
+		if absf(d.x) < o["l"] and absf(d.y) < 4.0 and absf(d.z) < 0.8 and not monde.occupe and not monde.histoire.scene: monde.passer(o["vers"])
 
 class Chevalet extends Node3D:                # le dernier tableau, dans la nuit d'avant : encore presque vide
 	func _init(_o) -> void: pass

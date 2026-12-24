@@ -590,7 +590,7 @@ class Lumiere extends OmniLight3D:
 		if cond != "" and light_energy < force and monde.condition(cond): light_energy = minf(force, light_energy + dt)
 
 # ---------------------------------------------------------------- les soufflets de la forge : une attaque au sol les remet en marche
-class Soufflet extends Node3D:
+class Soufflet extends AnimatableBody3D:
 	var monde
 	var id := 0
 	var rayon := 1.2
@@ -610,6 +610,12 @@ class Soufflet extends Node3D:
 		for i in 4: Formes.pose(plis, Formes.tour([Vector2(0, 0), Vector2(0.92, 0), Vector2(1.16, 0.11), Vector2(0.92, 0.22), Vector2(0, 0.22)], 24), cuir, Vector3(0, 0.22 * i, 0))
 		Formes.pose(plis, Formes.cylindre(1.22, 1.22, 0.12, 26), bois, Vector3(0, 0.94, 0))
 		Formes.pose(self, Formes.cylindre(0.10, 0.22, 0.9, 10), Formes.matiere(Color("5a6a86")), Vector3(0, 0.22, 1.5), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		for q in [[1.24, 1.05, Vector3(0, 0.525, 0), 0.0], [0.24, 1.0, Vector3(0, 0.22, 1.55), PI / 2]]:      # le corps, et la buse
+			var cs := CollisionShape3D.new()
+			var k := CylinderShape3D.new()
+			k.radius = q[0]; k.height = q[1]
+			cs.shape = k; cs.position = q[2]; cs.rotation.x = q[3]
+			add_child(cs)
 		marche = Jeu.fait(cle())
 		if not marche: plis.scale.y = 0.9
 	func cle() -> String: return "soufflet_%s_%d" % [monde.nom, id]
@@ -878,6 +884,12 @@ class Guirlande extends Node3D:
 		for q in ([Vector3.ZERO, b] if o.get("mats", 2) == 2 else [Vector3.ZERO]):
 			Formes.pose(self, Formes.cylindre(0.07, 0.10, hm + 0.6, 10), bois, q + Vector3(0, hm / 2 - 0.2, 0))
 			Formes.pose(self, Formes.boule(0.17, 12), or_, q + Vector3(0, hm + 0.15, 0))
+			var fin := StaticBody3D.new()                        # (un poteau arrête Ocre ; la caméra passe à travers)
+			fin.collision_layer = 16; fin.collision_mask = 0
+			var cs := CollisionShape3D.new(); var k := CylinderShape3D.new()
+			k.radius = 0.12; k.height = hm
+			cs.shape = k; cs.position = q + Vector3(0, hm / 2, 0)
+			fin.add_child(cs); add_child(fin)
 		var n := maxi(6, roundi(b.length() / 0.75))
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)

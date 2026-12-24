@@ -382,8 +382,9 @@ def porte_nord():
     trou = arche(5.2, 5.0, -3, 3)
     pont = lambda p: smax(np.maximum(boite((0, 4.1, 0), (3.2, 2.35, 0.95), 0.10)(p), 2.2 - p[:, 1]), -trou(p), 0.08)
     P.append(P_("pierre", "f0dfbd", pont, (-3.4, 2.0, -1.2), (3.4, 6.7, 1.2), 0.11, 1300))
-    P.append(P_("uni", "d8c39c", lambda p: np.maximum(np.maximum(np.abs(trou(p)) - 0.22, np.abs(np.abs(p[:, 2]) - 0.97) - 0.10), 0.0 - p[:, 1]), (-3.2, 0, -1.2), (3.2, 5.6, 1.2), 0.08, 1500))
-    S.append(maille(lambda p: np.minimum(pont(p), np.maximum(np.maximum(np.maximum(trou(p) - 0.2, -trou(p)), np.abs(p[:, 2]) - 1.0), -0.5 - p[:, 1])), (-3.4, -0.6, -1.3), (3.4, 6.7, 1.3), 0.2, 700))
+    seuil = lambda p: np.maximum(np.abs(p[:, 0]) - 2.38, p[:, 1] - 0.45)                       # (le cadre s'arrête au sol : rien en travers du chemin)
+    P.append(P_("uni", "d8c39c", lambda p: np.maximum(np.maximum(np.maximum(np.abs(trou(p)) - 0.22, np.abs(np.abs(p[:, 2]) - 0.97) - 0.10), 0.0 - p[:, 1]), -seuil(p)), (-3.2, 0, -1.2), (3.2, 5.6, 1.2), 0.08, 1500))
+    S.append(maille(lambda p: np.minimum(pont(p), np.maximum(np.maximum(np.maximum(trou(p) - 0.2, -trou(p)), np.abs(p[:, 2]) - 1.0), np.maximum(-0.5 - p[:, 1], -seuil(p)))), (-3.4, -0.6, -1.3), (3.4, 6.7, 1.3), 0.2, 700))
     pal = lambda p: np.maximum(np.maximum(np.hypot(p[:, 0] / 1.25, p[:, 1] - 5.95) - 0.62, 0.15 - np.hypot(p[:, 0] - 0.36, p[:, 1] - 5.78)), np.abs(np.abs(p[:, 2]) - 1.0) - 0.07)      # la palette, sur les deux faces
     P.append(P_("bois", "d9a566", pal, (-1, 5.1, -1.2), (1, 6.8, 1.2), 0.05, 700))
     for i, c in enumerate(("f4c12c", "2f7fd0", "5aa83c", "e23a2a", "8a5ac8")):
@@ -800,6 +801,24 @@ def herbes(N, sans, hauteur=hauteur, masques=masques, dans=lambda x, z: bord(x, 
     return [dict(fleur=f, n=len(l), debut=N.ajoute(np.array(l), "<f4")) for (f, _, _), l in sorted(carres.items())]
 
 
+def rue(x, z):
+    """À combien on est du bord du chemin le plus proche (négatif : on marche dessus)."""
+    return min([float(dist_rue(np.float64(x), np.float64(z), p)) - w for (p, w, _) in RUES] + [math.hypot(x - COMBE[0], z - COMBE[1]) - 3.9])
+
+
+def a_cote(x, z, r, sans=(), marge=0.3):
+    """L'endroit le plus proche de (x, z) où une chose de rayon r ne dépasse pas sur le chemin, ni dans ce qui est déjà là."""
+    libre = lambda a, b: rue(a, b) >= r + marge and all(math.hypot(a - c[0], b - c[1]) > c[2] + r * 0.8 for c in sans)
+    if rue(x, z) >= r + marge:
+        return x, z
+    for q in np.arange(0.2, 9.0, 0.2):
+        for a in np.arange(0, 360, 10):
+            u, v = x + q * math.sin(math.radians(a)), z + q * math.cos(math.radians(a))
+            if libre(u, v):
+                return round(u, 2), round(v, 2)
+    return x, z
+
+
 def bourg(peindre):
     N = Niveau()
     plan = []                                                # (nom, clé de fabrique, x, z, angle, y, extras)
@@ -823,7 +842,7 @@ def bourg(peindre):
     s_, c_ = math.sin(math.radians(A_NORD)), math.cos(math.radians(A_NORD))
     nord = lambda u, v: (PORTE_N[0] + u * c_ + v * s_, PORTE_N[1] - u * s_ + v * c_)              # u : vers la droite, v : vers la ville
     for s in (-1, 1):
-        plan.append(("vantail", dict(s=s), *nord(s * 2.6, -0.45), A_NORD, yn, dict(mobile=dict(type="battant", cle="porte_nord", angle=-s * 104.0, duree=3.2))))
+        plan.append(("vantail", dict(s=s), *nord(s * 2.6, -1.20), A_NORD, yn, dict(mobile=dict(type="battant", cle="porte_nord", angle=-s * 98.0, duree=3.2))))
         sans += [(*nord(s * 4.25, 0), 2.1), (*nord(s * 8.0, 0), 1.6), (*nord(s * 11.0, 0), 1.6)]
     for (x, z, a, c1, fr, g) in ((26.0, 7.2, 200, "e2564a", ("e8662f", "e23a2a", "7fb53a"), 1), (32.0, 7.6, 172, "3f86c8", ("f4c12c", "a060c0", "e8662f"), 2), (30.5, -1.6, 350, "4a9a6e", ("7fb53a", "f4c12c", "e23a2a"), 3)):
         plan.append(("etal", dict(c1=c1, fruits=fr, graine=g), x, z, a, socle(x, z, 2.0), {}))
@@ -837,16 +856,18 @@ def bourg(peindre):
     yp = socle(*PUITS, 3.6)
     plan.append(("puits", {}, *PUITS, 20, yp, {}))
     sans.append((*PUITS, 2.7))
-    for (a, r) in ((4, 10.8), (90, 10.8), (152, 10.9), (208, 10.9), (270, 10.8)):
+    for (a, r) in ((26, 11.0), (104, 11.0), (157, 11.0), (217, 11.0), (292, 11.0)):              # (entre les rues, jamais dans leur axe)
         x, z = pol(a, r)
         plan.append(("banc", {}, x, z, a + 180, None, {}))
     x, z = pol(300, 15.5)
     for (x, z) in ((24.2, 9.6), (24.9, 10.3), (34.2, 9.0), (28.4, -2.8), (-36.0, 8.6), (-35.2, 8.9), (13.2, 14.6), (13.9, 13.9)):
+        if math.hypot(x - 29, z - 3) > 8.0: x, z = a_cote(x, z, 0.45, sans)
         plan.append(("tonneau", {}, x, z, x * 40, None, {}))
-    for i, (x, z, l) in enumerate(((-4.2, 15.0, 1.1), (4.2, 15.0, 1.1), (-7.4, -21.0, 1.3), (7.4, -21.0, 1.3), (3.8, 47.0, 1.0), (-2.6, 47.0, 1.0), (16.5, -13.5, 1.0), (24.0, -26.5, 1.1), (-24.5, -14.8, 1.1), (-16.5, 9.0, 1.0), (17.6, 5.6, 0.9), (17.6, -0.2, 0.9))):
+    for i, (x, z, l) in enumerate(((-4.2, 15.0, 1.1), (4.2, 15.0, 1.1), (-7.4, -21.0, 1.3), (7.4, -21.0, 1.3), (3.8, 47.0, 1.0), (-2.6, 47.0, 1.0), (16.5, -13.5, 1.0), (24.0, -26.5, 1.1), (-24.5, -14.8, 1.1), (-16.5, 9.0, 1.0), (17.6, 5.6, 0.9), (17.0, -4.8, 0.9))):
+        x, z = a_cote(x, z, l, sans, 0.2)
         plan.append(("massif", dict(c=("e8566c", "f4c12c", "9a70d0", "5a90e0")[i % 4], graine=i, l=l), x, z, i * 40, None, {}))
         sans.append((x, z, l + 0.2))
-    for i, (dx, dz) in enumerate(((-4.9, -1.6), (4.9, -3.6))):           # au bout de la rue du sud
+    for i, (dx, dz) in enumerate(((-4.9, -1.6), (5.2, -4.4))):           # au bout de la rue du sud
         plan.append(("massif", dict(c=("f4c12c", "e8566c")[i], graine=40 + i, l=1.0), COMBE[0] + dx, COMBE[1] + dz, 70 * i, None, {}))
         sans.append((COMBE[0] + dx, COMBE[1] + dz, 1.2))
     def haut_mur(i, dy):
@@ -883,16 +904,22 @@ def bourg(peindre):
             sans.append((x * r, z * r, 0.6))
     O[:] = [o for o in O if math.hypot(o["pos"][0] - COMBE[0], o["pos"][2] - COMBE[1]) > 7.6 and not any(math.hypot(o["pos"][0] - c[0], o["pos"][2] - c[1]) < r + 1.2 for (c, r, _) in OUVRAGES.values() if r)]      # (la combe et les chantiers restent dégagés)
     for (k, (c, r, p)) in OUVRAGES.items():                  # un panneau pour chaque chantier, et ce qu'on y construit
+        if k != "robinets": p = (*a_cote(p[0], p[1], 0.6, sans), p[2])
         ob("chantier", p[0], p[1], quoi=k, angle=p[2])
         ob("ouvrage", c[0], c[1], quoi=k, angle=round(c[2], 1), r=r)
         sans.append((p[0], p[1], 0.8))
-    for (x, z, t) in ((-13.0, 27.0, 0.9), (12.5, 31.0, 1.0), (15.2, -28.0, 1.0), (-14.5, -29.0, 1.0), (-15.6, -31.4, 0.9), (22.0, -38.0, 1.0), (36.5, 14.0, 0.95), (-43.5, 24.0, 1.1), (-25.5, 42.6, 1.0), (9.0, 45.0, 0.9), (7.2, 41.6, 0.9), (-41.0, -8.0, 1.0)):
+    for (x, z, t) in ((-13.0, 27.0, 0.9), (12.5, 31.0, 1.0), (15.2, -28.0, 1.0), (-14.5, -29.0, 1.0), (-15.6, -31.4, 0.9), (22.0, -38.0, 1.0), (36.5, 14.0, 0.95), (-43.5, 24.0, 1.1), (-25.5, 42.6, 1.0), (9.0, 45.0, 0.9), (7.2, 41.6, 0.9), (-43.6, -9.4, 1.0)):
+        x, z = a_cote(x, z, 0.7, sans)
         ob("arbre", x, z, taille=t)
         sans.append((x, z, 0.6))
     for (x, z) in ((-4.0, 26.0), (4.2, 36.0), (-2.6, 38.6), (14.6, -10.2), (22.0, -18.6), (-6.2, -17.0), (6.2, -17.0), (-15.0, -7.0), (-21.0, 14.4), (18.0, 7.2), (35.0, 2.5), (-30.0, 6.0), (9.8, 9.8), (-9.8, -9.8)):
+        if math.hypot(x, z) > 14: x, z = a_cote(x, z, 0.25, sans)
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
+        sans.append((x, z, 0.4))
     for (x, z, t) in ((8.0, 25.6, 1.0), (19.0, 14.6, 0.9), (25.4, 12.8, 1.1), (-23.5, -7.2, 0.9), (-19.6, 6.4, 1.0), (-8.4, 33.0, 1.1), (36.8, -23.0, 1.0), (27.0, -36.0, 1.0), (-8.8, -39.0, 1.2), (9.2, -39.0, 1.1), (-40.5, 33.0, 1.1), (24.5, 24.0, 1.0), (41.0, 7.2, 1.0)):
+        x, z = a_cote(x, z, 0.95 * t, sans)
         ob("decor", x, z, nom="buisson", taille=t)
+        sans.append((x, z, 0.8 * t))
     for (x, z, t) in ((-41.0, 21.0, 1.0), (-35.5, 36.5, 1.3), (-18.4, 30.5, 1.0), (-27.0, 37.0, 0.8), (44.0, -12.0, 1.4)):
         ob("decor", x, z, nom="rocher", taille=t, solide=0.6)
     # les habitants
@@ -904,6 +931,7 @@ def bourg(peindre):
     # ce qu'ils ont perdu (voir scripts/habitants.gd)
     ob("moineaux", 0.0, -13.6, nb=5)
     for i, (x, z) in enumerate(((16.0, 27.5), (-30.5, 1.5), (12.6, -16.8), (18.8, -31.0), (-28.6, -32.6), (22.0, 19.5))):
+        x, z = a_cote(x, z, 0.75, sans)
         ob("semis", x, z, id=i, si="pigment:rouge")
         sans.append((x, z, 1.1))
     for i, (x, z, y) in enumerate(((-26.0, 22.2, 0.08), (6.5, -46.5, None), (37.2, -38.2, None), (-36.8, -28.0, None), (-41.5, 9.6, None))):
@@ -925,8 +953,8 @@ def bourg(peindre):
     tx, tz = math.sin(math.radians(at)) * 3.3, math.cos(math.radians(at)) * 3.3
     ob("porte", THEATRE[0] + tx, THEATRE[1] + tz, y=yt, angle=round(at, 1), taille=0.95, texte="Le théâtre. « Relâche jusqu'au retour des ombres. » Bon.")
     # le chapitre 3 : la fête se prépare, les murs de papier, la montgolfière
-    for (a0, a1) in ((40, 130), (140, 215), (225, 320)):
-        (ax, az), (bx, bz) = pol(a0, 12.4), pol(a1, 12.4)
+    for (a0, a1) in ((38, 118), (156, 207), (232, 300)):      # (les poteaux entre les rues ; une rue passe sous chaque guirlande, bien au-dessus des têtes)
+        (ax, az), (bx, bz) = pol(a0, 13.6), pol(a1, 13.6)
         ob("guirlande", ax, az, vers=[round(bx - ax, 2), round(H(bx, bz) - H(ax, az), 2), round(bz - az, 2)], h=5.2, si="pigment:rouge&pigment:vert")
     for i, (x, z, a, l) in enumerate(((-21.5, -4.9, 73, 6.6), (-12.8, 12.5, 128, 6.0), (-27.5, 8.8, 90, 5.0), (-21.2, -21.2, 315, 5.6), (-4.6, 40.4, 90, 4.6))):
         ob("papier", x, z, -0.2, id=i, l=l, h=4.6, angle=a, si="blanc_bourg")
@@ -1015,7 +1043,7 @@ def reveils(ob, yc, yg):
        dit="Des nénuphars géants poussent sur le lac")
     ob("monte", round(x, 3), round(z, 3), y=h, cle="eclat:bourg:2", haut=round(7.7 - h, 3), mat=245.4, vue=[x - 5.0, 6.0, z - 11.0, x + 0.6, 4.6, z], dit="Le monte-sacs du moulin marche de nouveau")
     ob("geyser", 0, 0, y=3.4, cle="eclat:bourg:3", haut=11.0, r=1.7, vue=[-7.0, 4.0, 15.0, 0.0, 7.5, 0.0], dit="La fontaine jaillit : saute dedans, elle porte au-dessus des toits")
-    ob("draps", 0, 0, y=0.0, cle="eclat:bourg:4", pts=[[14.6, 5.4, 14.6, 135, 0.08], [20.0, 5.8, 1.0, 0, -0.07], [-14.5, 5.4, -15.5, 317, 0.02], [-20.0, 5.6, -4.0, 350, -0.27]], vue=[2.0, 12.0, 2.0, 16.5, 5.0, 9.0],
+    ob("draps", 0, 0, y=0.0, cle="eclat:bourg:4", pts=[[14.6, 5.4, 14.6, 135, 0.08], [20.0, 5.8, -0.4, 0, -0.07], [-14.5, 5.4, -15.5, 317, 0.02], [-20.03, 5.6, -4.22, 71.0, -0.27, 2.45]], vue=[2.0, 12.0, 2.0, 16.5, 5.0, 9.0],
        dit="On étend le linge entre les maisons : ça rebondit !")
     ob("craies", 0, 0, y=0.0, cle="eclat:bourg:5", vue=[7.0, 7.0, 22.0, -2.0, 0.5, 12.0], dit="Miel a tout marqué à la craie : ses flèches montrent les cachettes")
     ob("girouette", 0, GALERIE[1], y=13.9, cle="eclat:bourg:6", vue=[8.0, 17.0, -20.0, 0.0, 15.5, GALERIE[1]], dit="La girouette de la Galerie montre le prochain éclat du bourg")
