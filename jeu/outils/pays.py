@@ -63,8 +63,9 @@ class Pays:
         self.socles.append((x, z, r, h, flou))
         return h
 
-    def terrain(self, pas=1.0, mur=None, vide=-40, fin=None):
-        """fin = (x0, x1, z0, z1, pas) : là, la grille est plus serrée (un col étroit, un talus raide)."""
+    def terrain(self, pas=1.0, mur=None, vide=-40, fin=None, bord=None, eau=-0.8):
+        """fin = (x0, x1, z0, z1, pas) : là, la grille est plus serrée (un col étroit, un talus raide).
+        bord = b : le mur invisible suit le carré de demi-côté b, et seulement là où il y a de la terre (la mer reste ouverte)."""
         D, N = self.D, self.N
         n = int(2 * D / pas) + 1
         ax = az = np.linspace(-D, D, n)
@@ -96,6 +97,15 @@ class Pays:
             for a, b in zip(A[:-1], A[1:]):
                 p, q = [V(math.sin(u) * mur, 0, math.cos(u) * mur) for u in (a, b)]
                 coll.append(np.array([p + V(0, -40, 0), q + V(0, -40, 0), q + V(0, 90, 0), p + V(0, -40, 0), q + V(0, 90, 0), p + V(0, 90, 0)]))
+        if bord:
+            q = np.arange(-bord, bord + 0.01, 3.0)
+            for f in (lambda u: (u, -bord), lambda u: (u, bord), lambda u: (-bord, u), lambda u: (bord, u)):
+                P = [f(u) for u in q]
+                sec = np.array([self.H(*p) > eau - 0.3 for p in P])
+                for i in range(len(P) - 1):
+                    if sec[max(0, i - 3):i + 5].any():
+                        p, r = [V(x, 0, z) for (x, z) in P[i:i + 2]]
+                        coll.append(np.array([p + V(0, -40, 0), r + V(0, -40, 0), r + V(0, 90, 0), p + V(0, -40, 0), r + V(0, 90, 0), p + V(0, 90, 0)]))
         self.pose_terrain(surf, np.concatenate(coll))
 
     def pose_terrain(self, surf, coll):

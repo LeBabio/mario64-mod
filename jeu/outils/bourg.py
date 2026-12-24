@@ -1017,11 +1017,7 @@ def bourg(peindre):
         x, h, z = ph[i]
         d = math.hypot(x, z)
         return (x - x / d * 2.6, h + dy, z - z / d * 2.6)
-    plan += remparts(sans, nord, yn) + plage(sans) + [("pont_travee", dict(k=k), 0, 0, 0, 0, {}) for k in range(8)]
-    x, z = pont.ou(pont.TOUR)
-    plan.append(("pont_tour", {}, x, z, 0, float(pont.tablier(pont.TOUR)), {}))
-    for s in (-1, 1):
-        plan.append(("pont_vantail", dict(s=s), x + s * 2.15, z + 2.2, 0, float(pont.tablier(pont.TOUR)), dict(mobile=dict(type="battant", cle="porte_nord", angle=s * 96.0, duree=3.2))))
+    plan += remparts(sans, nord, yn) + plage(sans) + [(f, k, x, z, 0, y, plus) for (f, k, x, z, y, plus) in pont.morceaux()]
     for (p, q, c) in ((haut_mur(0, 3.0), haut_mur(6, 4.9), 1.0), (haut_mur(0, 3.0), haut_mur(1, 4.9), 0.9), (haut_mur(4, 4.9), haut_mur(5, 3.0), 0.9), (haut_mur(3, 2.9), haut_mur(4, 4.9), 0.8)):
         plan.append(("guirlande", dict(a=tuple(p), b=tuple(q), creux=c), 0, 0, 0, 0, {}))
     cles = {}

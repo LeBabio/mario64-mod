@@ -178,6 +178,20 @@ def vantail(s):
     return P, [maille(v, lo, hi, 0.16, 120)]
 
 
+pont_travee, pont_tour, pont_vantail = travee, tour_du_milieu, vantail                  # (leurs noms dans les lieux)
+
+
+def morceaux():
+    """Tout ce qui se bâtit : (modèle, réglages, x, z, y, ce qu'il a de plus), à sa place dans le bourg."""
+    L = [("pont_travee", dict(k=k), 0, 0, 0, {}) for k in range(8)]
+    x, z = ou(TOUR)
+    y = float(tablier(TOUR))
+    L.append(("pont_tour", {}, x, z, y, {}))
+    for s in (-1, 1):
+        L.append(("pont_vantail", dict(s=s), x + s * 2.15, z + 2.2, y, dict(mobile=dict(type="battant", cle="porte_nord", angle=s * 96.0, duree=3.2))))
+    return L
+
+
 def pavage(N, dec=(0, 0, 0)):
     """Le dallage du pont, dans un niveau (bourg.Niveau)."""
     v, n, uv, t = dalles()

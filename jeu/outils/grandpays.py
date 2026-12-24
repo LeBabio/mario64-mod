@@ -13,6 +13,8 @@ import sys
 
 import numpy as np
 
+import mer
+import pont
 from bati import Piece, maille, ry, smax
 from bourg import P_, bruit2, dist_rue, lisse, lisser_pts
 from pays import Pays, solide
@@ -32,7 +34,7 @@ def au_pied(a, r):
 
 ZP = float(RIV(X_PONT))
 RUES = [(lisser_pts(p), w) for (p, w) in (
-    ([(0, 140), (1, 122), (0, 104), (0, 88), (-4, 66), (2, 44), (X_PONT, 30), (X_PONT, ZP + 9)], 2.3),
+    ([(0, 129), (0, 124), (1, 115), (0, 104), (0, 88), (-4, 66), (2, 44), (X_PONT, 30), (X_PONT, ZP + 9)], 2.3),
     ([(X_PONT, ZP - 9), (4, -14), (-3, -34), (1, -56), (-2, -74), (0, -92)], 2.1),
     ([(0, 90), (-20, 84), (-38, 72), (-56, 66), (-74, 72), (-88, 84), (-99, 94.2), (-116, 110)], 1.9),
     ([(-2, 74), (20, 66), (44, 58), (68, 56), (88, 52), au_pied(A_MINE, 33.5)], 1.9),
@@ -44,13 +46,22 @@ def cote(x, z):
     return x + 110 - 6.0 * np.sin(z / 24.0) - 2.0 * np.sin(z / 9.0) + 70 * lisse(62, 96, z) + 70 * lisse(-92, -124, z)
 
 
+def cote_sud(x, z):
+    """Distance à la mer du sud. Au milieu, une plage, où le pont du bourg arrive ; plus loin, des falaises."""
+    return 132 + 2.5 * np.sin(x / 17.0) + 1.1 * np.sin(x / 6.3 + 1) - z
+
+
+def sable_sud(x):
+    return lisse(72, 52, np.abs(x))
+
+
 def eau(x, z):
     """Distance à l'eau : négative dedans."""
     pente = 9.0 / 25.0 * np.cos(x / 25.0 + 0.3)
     riv = np.maximum(np.abs(z - RIV(x)) / np.sqrt(1 + pente * pente) - 5.2 - 0.6 * np.sin(x / 6.0), x - LAC[0])
     a = np.arctan2(z - LAC[1], x - LAC[0])
     lac = np.hypot(x - LAC[0], z - LAC[1]) - (11.0 + 0.9 * np.sin(3 * a) + 0.5 * np.sin(5 * a + 1))
-    return np.minimum(np.minimum(riv, lac), cote(x, z))
+    return np.minimum(np.minimum(np.minimum(riv, lac), cote(x, z)), cote_sud(x, z))
 
 
 def relief(x, z):
@@ -59,21 +70,26 @@ def relief(x, z):
     y = 3.4 + 1.5 * np.sin(x / 21.0 + 0.6) * np.cos(z / 19.0) + 1.0 * np.sin(x / 11.0 - z / 14.0) + 0.12 * np.sin(x / 3.1 + z / 3.9)
     y = y + 7.5 * g(BUTTE, 8.5) + 3.2 * g(FORET, 26) + 9.5 * g(CADRE, 17) + 3.6 * g(ENCRIER, 16) + 5.0 * g((-34, -92), 11) + 4.5 * g((44, 22 + 60), 0.1) + 4.0 * g((-40, 22), 10) + 5.0 * g((40, -20), 9)
     plage = lisse(-6, -26, z) * lisse(44, 6, cote(x, z))   # la plage descend doucement
-    y = y * (1 - 0.82 * plage)
+    cs = cote_sud(x, z)
+    y = y * (1 - 0.82 * plage) * (1 - 0.74 * lisse(14, 3, cs) * sable_sud(x))
     rue = np.min([dist_rue(x, z, p) for (p, _) in RUES[:3:2]], axis=0)
     b = r - (124 + 2.5 * np.sin(3 * a + 1.0) + 1.4 * np.sin(7 * a))
     nord = lisse(-0.55, -0.92, z / np.maximum(r, 1))
     haut = (15 - 11.5 * nord) + 2.2 * np.sin(a * 9) + 1.0 * np.sin(a * 21)
-    haut = haut * np.where(z > 0, lisse(24, 62, np.abs(x)), 1.0)          # devant le bourg, le talus s'efface : c'est son mur qu'on voit
-    y = y + haut * lisse(0, 13, b) * lisse(3, 26, cote(x, z)) * lisse(2.6, 12.5, rue)
+    haut = haut * np.where(z > 0, lisse(40, 74, np.abs(x)), 1.0)          # au sud, le talus s'efface : c'est la plage, et le pont
+    y = y + haut * lisse(0, 13, b) * lisse(3, 26, cote(x, z)) * lisse(1.5, 9, cs) * lisse(2.6, 12.5, rue)
     d = eau(x, z)
-    return y * lisse(-0.6, 4.6, d) - 4.6 * lisse(0.8, -5.0, d) - 2.4 * lisse(-6, -22, cote(x, z))
+    y = y * lisse(-0.6, 4.6, d) - 4.6 * lisse(0.8, -5.0, d) - 2.4 * lisse(-6, -22, np.minimum(cote(x, z), cs))
+    w = sable_sud(x) * lisse(17, 9, cs) * (z > 90)         # la plage du sud descend tout doucement, jusque sous l'eau
+    return y * (1 - w) + np.interp(cs, (-20, -11, -5, 0, 6, 12, 17), (-7.0, -5.0, -2.5, -0.9, 0.0, 0.9, 1.9)) * w
 
 
 def masques(x, z):
     n = 0.34 * bruit2(x, z, 2.8, 1) + 0.18 * bruit2(x, z, 1.0, 2)
     terre = np.min([dist_rue(x, z, p) - w for (p, w) in RUES] + [np.hypot(x, z - 88) - 6.0, np.hypot(x - CADRE[0], z - CADRE[1] - 13) - 8.5], axis=0)
     bande = np.where(cote(x, z) < 60, np.minimum(eau(x, z) - 1.4, cote(x, z) - 1.5 - 13.0 * lisse(-8, -26, z)), eau(x, z) - 1.4)
+    cs = cote_sud(x, z)
+    bande = np.minimum(bande, cs - 1.2 - 11.0 * sable_sud(x))
     return 9 + 0 * x, terre + n, bande + n * 1.6
 
 
@@ -393,16 +409,6 @@ def plume_oie(h=24.0):
     return P, [maille(tige, (-1, -1.8, -0.7), (6.4, h * 0.5, 0.7), 0.2, 300)]
 
 
-def rempart(l=14.0, h=4.6):
-    """Un pan de mur du bourg, avec son petit toit de tuiles."""
-    f = lambda p: smax(np.maximum(np.abs(p[:, 0]) - l / 2, np.abs(p[:, 2]) - 0.62 - 0.05 * np.sin(p[:, 0] * 0.9)), np.maximum(p[:, 1] - h, -2.0 - p[:, 1]), 0.12)
-    t = lambda p: np.maximum((p[:, 1] - h - 0.75 + 0.62 * np.abs(p[:, 2])) * 0.85, np.maximum(np.maximum(h - 0.18 - p[:, 1] - 0.0 * p[:, 0], np.abs(p[:, 0]) - l / 2 - 0.1), np.abs(p[:, 2]) - 1.12))
-    e = l / 2 + 0.4
-    A, T = solide("pierre", "e9dcc3", f, (-e, -2.2, -1), (e, h + 0.2, 1), 0.17, 900, 0.3), solide("tuile", "c4553d", t, (-e, h - 0.4, -1.4), (e, h + 1, 1.4), 0.12, 700, 0.24)
-    T[0].uv = np.column_stack([T[0].v[:, 0] / 3.4, np.abs(T[0].v[:, 2]) / 3.4])
-    return [A[0], T[0]], [A[1], T[1]]
-
-
 def poteau():
     """Le poteau du carrefour : une flèche verte vers l'ouest, une rouge vers l'est, une dorée vers le nord."""
     P = [P_("bois", "8a5a38", unir(boudin((0, -0.6, 0), (0.05, 3.5, 0), 0.13, 0.10), boule((0.05, 3.62, 0), 0.17)), (-0.4, -0.8, -0.4), (0.4, 4, 0.4), 0.05, 400)]
@@ -484,13 +490,12 @@ def grandpays(sol):
         W.socle(*CADRE, 13.5, hc, 9.0)
         W.socle(ENCRIER[0], ENCRIER[1], 9.5, 6.2, 6.0)
         W.socle(0, 88, 6.0, None, 3.0)
-        W.socle(-14, 143.5, 4.2, 4.6, 3.0)                                 # (les deux maisons du bourg qu'on aperçoit derrière le mur)
-        W.socle(12, 144.0, 4.2, 4.6, 3.0)
+        W.socle(0, 125.6, 3.6, float(pont.tablier(pont.L)) - 0.02, 4.5)      # (là où le pont se pose)
         W.socle(X_PONT, ZP + 11.6, 2.4, 1.7, 3.0)
         W.socle(X_PONT, ZP - 11.6, 2.4, 1.7, 3.0)
     socles()
     if sol:
-        W.peindre(4096, lambda x, z: lisse(116, 130, np.hypot(x, z)))
+        W.peindre(4096, lambda x, z: lisse(116, 130, np.hypot(x, z)) * lisse(6, 20, cote_sud(x, z) + 14 * (1 - sable_sud(x))))
         return finir_sol()
     ob, H = W.ob, W.H
     def met(f, x, z, a=0, y=None, libre=0.0, plus=None, **k):
@@ -498,17 +503,15 @@ def grandpays(sol):
         if libre:
             W.sans.append((x, z, libre))
     g = np.random.default_rng(21)
-    # ---- la porte du bourg, au sud : le mur, et les toits derrière
-    for s in (-1, 1):
-        for k in range(3):
-            x, z = s * (10.6 + 13.4 * k), 133.0 + 1.7 * k * k * 0.6
-            met("rempart", x, z, -s * (3 + 7 * k), H(x, z) - 0.3, 7.6, l=14.2)
-    W.mets("bourg", "arcade", 0, 133.0, 0, None, 4.0)
-    for (mod, f, x, z, a, k) in (("bati", "maison", -14, 143.5, 15, dict(a=3.0, b=2.6, h=3.4, ht=3.2, mur="f6e2b8", tuile="d9694a", volet="4f8f86", fleur="e8566c", graine=3)),
-                                 ("bati", "maison", 12, 144.0, -20, dict(a=2.8, b=2.5, h=3.4, ht=3.2, mur="f3c9a0", tuile="5474b8", volet="8a5233", fleur="f2b63c", graine=5)), ("bourg", "clocher", 27, 149.0, 180, {})):
-        W.plan.append((mod, f, k, x, z, a, 4.6, {}))
-    for (x, n, k) in ((-17.4, 2, 1), (-13.8, 4, 2), (-10.2, 5, 3)):                                    # des livres contre le mur : l'escalier du chemin de ronde
-        met("pile", x, 131.3, 4 - 3 * k, H(x, 131.3) - 0.03, 2.4, n=n, graine=k + 4)
+    # ---- le pont du bourg, au sud, et la plage où il se pose
+    for (f, k, x, z, y, plus) in pont.morceaux():
+        W.plan.append(("pont", f, k, x + pont.DEC[0], z + pont.DEC[2], 0, y, plus))
+    W.sans.append((0, 128, 5.5))
+    for (x, z, y, r, k) in ((-20.6, 134.6, 0.45, 1.6, 4), (-24.4, 138.0, 1.9, 1.5, 5), (-28.6, 141.6, 3.3, 1.7, 6)):      # des rochers, de plus en plus hauts : une perle au bout
+        W.plan.append(("pays", "rocher_plat", dict(r=r, h=y + 6.5, graine=k), x, z, 47 * k, y, {}))
+    for (x, z, a, c) in ((19.0, 124.2, 62, "4a78b0"), (-37.0, 127.0, 205, "d8573f")):
+        W.plan.append(("muraille", "barque_retournee", dict(c=c), x, z, a, None, {}))
+        W.sans.append((x, z, 3.0))
     # ---- le carrefour : le poteau, Sienne et sa table
     met("poteau", -4.6, 84.2, 0, None, 1.0)
     met("table_cartes", 4.6, 91.6, 205, None, 2.2)
@@ -540,7 +543,6 @@ def grandpays(sol):
     W.mets("pays", "arche_pierre", -94.9, 90.3, 135, H(-94.9, 90.3) - 0.3, 3.4, l=6.4, h=6.4)
     ob("passage", -98.6, 93.8, 0, l=4.2, angle=135, vers="collines")
     ob("panorama", -104.5, 99.4, y=H(-99, 94) + 4.0, l=38.0, h=21.4, image="panorama_collines", angle=135)
-    ob("panorama", 0, 143.0, y=H(0, 137) + 3.2, l=26.0, h=14.6, image="panorama_bourg", angle=180)
     ob("curieux", -87.0, 80.4, portee=2.2, qui="plume", texte=["Ça sent l'herbe coupée. Enfin... l'herbe effacée. Les Collines sont juste derrière."])
     # ---- la rivière : la règle, et le pinceau qui sert de poutre
     met("regle", X_PONT, ZP, 0, 1.75, 0.0, l=24.0)
@@ -610,11 +612,13 @@ def grandpays(sol):
         W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
         W.sans.append((x, z, 1.2))
     W.batir()
-    W.terrain(2.0, mur=139.5, fin=(-114, -86, 80, 112, 0.7))
+    W.terrain(2.0, bord=147.0, fin=(-114, -86, 80, 112, 0.7))
+    pont.pavage(W.N, pont.DEC)
     W.sans.append((FORET[0], FORET[1], 26.0))
     W.bois(150, 20, 124, 9, raide=0.7)
     # ---- les passages
-    ob("passage", 0, 137.0, 0, l=3.2, angle=180, vers="bourg")
+    x, z = pont.ou(pont.TOUR - 1.4)                         # (au milieu du pont : on ne s'arrête pas)
+    ob("passage", x + pont.DEC[0], z + pont.DEC[2], y=float(pont.tablier(pont.TOUR - 1.4)), l=2.6, angle=180, vers="bourg", dec=[-v for v in pont.DEC])
     # ---- les éclats
     ym = 3.0
     ob("eclat", haut[9][0], haut[9][2], y=haut[9][1] + 1.3, id=0, nom="Le plus grand crayon")
@@ -658,7 +662,7 @@ def grandpays(sol):
     ob("courant", 0, 0, y=0.0, cle=E % 7, v=13.0, pts=[[xa + 1.6, 8.6, za - 0.6], [-120, 13, 42], [-110, 15, 40], [xb, H(xb, zb) + 2.4, zb]], vue=[-92.0, 16.0, 30.0, -116.0, 9.0, 42.0], dit="Un petit vent ramène de l'aiguille à la falaise")
     # ---- les perles
     xn, zn = au_pied(150, 24.3)
-    for (x, z, y) in ((-20.0, 133.4, H(-24, 134) - 0.3 + 5.35 + 1.0), (X_PONT, ZP, 0.1), (-99.5, 67.5, None), (xn, zn, ym + 5.3 + 1.7), (xp, zp, 1.5 + 1.0), (92.0, -100.5, None), (-121.0, -60.0, 1.3), (-34, -92, None)):
+    for (x, z, y) in ((-28.6, 141.6, 3.3 + 1.0), (X_PONT, ZP, 0.1), (-99.5, 67.5, None), (xn, zn, ym + 5.3 + 1.7), (xp, zp, 1.5 + 1.0), (92.0, -100.5, None), (-121.0, -60.0, 1.3), (-34, -92, None)):
         ob("perle", x, z, 0.0 if y is not None else 1.0, y)
     # ---- ceux qui rôdent
     for (x, z) in ((-14, 70), (18, 50), (40, 72), (-60, -36), (62, -56), (70, -62), (-86, -46), (10, -70)):
@@ -692,8 +696,8 @@ def grandpays(sol):
     W.rond(-88.5, -50, 5.0, 8)
     W.rond(LAC[0], LAC[1], 5.5, 7, y=-3.2)
     W.rond(*BUTTE, 3.4, 6)
-    W.ecrire(dict(titre="Le Grand Pays", arrivee=[0, H(0, 127) + 0.4, 127.0], fond=-30, rayon=360, rayon_eclat=40, musique="grandpays", ambiance_eau=True, retour="bourg", roche="dcc09a", eaux=[[-330, -300, 72, 120, Y_EAU]], vues=vues,
-                  arrivees=dict(bourg=[0, H(0, 127) + 0.4, 127.0, 180], collines=[-90.6, H(-90.6, 86.3) + 0.4, 86.3, 135], mine=[*[round(v, 2) for v in (au_pied(A_MINE, 42.0)[0],)], H(*au_pied(A_MINE, 42.0)) + 0.4, round(au_pied(A_MINE, 42.0)[1], 2), A_MINE])),
+    W.ecrire(dict(titre="Le Grand Pays", arrivee=[0, H(0, 123.5) + 0.4, 123.5], fond=-30, rayon=360, rayon_eclat=40, musique="grandpays", ambiance_eau=True, retour="bourg", roche="dcc09a", vues=vues,
+                  mer=dict(mer.rivage("grandpays", D, W.haut, pont.DEC), sources=[[-95, -8, 63, 20, Y_EAU]]), arrivees=dict(bourg=[0, H(0, 123.5) + 0.4, 123.5, 180], collines=[-90.6, H(-90.6, 86.3) + 0.4, 86.3, 135], mine=[*[round(v, 2) for v in (au_pied(A_MINE, 42.0)[0],)], H(*au_pied(A_MINE, 42.0)) + 0.4, round(au_pied(A_MINE, 42.0)[1], 2), A_MINE])),
              (lambda x, z: (np.hypot(x, z) < 128) & (np.hypot(x - MONT[0], z - MONT[1]) > 33) & ~((z < -100) & (np.hypot(x, z) > 112)), 128, 62000))
 
 

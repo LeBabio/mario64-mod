@@ -712,6 +712,26 @@ func aller(vers: String, par := "") -> void:
 	Jeu.message.emit(infos["titre"], 2.5)
 	if pale > 0.2 and not Jeu.fait("vu_pale") and not Jeu.essais: histoire.explique_pale()
 
+# Au milieu du pont, le même endroit existe des deux côtés, à dec l'un de l'autre : Ocre y passe sans s'arrêter, sans se tourner, et sans qu'on lui prenne la main.
+func glisser(vers: String, dec: Vector3) -> void:
+	if occupe: return
+	occupe = true
+	await ui.fige()
+	var h := heros
+	var e := [h.global_position + dec, h.cap, h.v, h.vy, h.vh, h.velocity, h.etat, h.plane]
+	var c := [cam.lacet, cam.tangage, cam._pivot + dec, cam._recul]
+	var q := plume.global_position + dec
+	charger(vers)
+	h.placer(e[0], e[1])
+	h.v = e[2]; h.vy = e[3]; h.vh = e[4]; h.velocity = e[5]; h.etat = e[6]; h.plane = e[7]
+	cam.lacet = c[0]; cam.tangage = c[1]; cam._pivot = c[2]; cam._recul = c[3]
+	plume.saute_a(q)
+	for i in 2: await get_tree().process_frame
+	occupe = false
+	ui.degele(0.3)
+	if histoire.a_une_arrivee(vers): await histoire.arrivee(vers)
+	else: Jeu.message.emit(infos["titre"], 2.5)
+
 # À pied, d'un pays à l'autre : pas de rideau. La dernière image reste à l'écran, le pays d'en face apparaît dessous, et Ocre ne s'arrête pas de marcher.
 func passer(vers: String) -> void:
 	if occupe: return
@@ -845,7 +865,7 @@ func _vers_eau(p: Vector3, w: Array) -> float:
 	return Vector3(maxf(0.0, maxf(w[0] - p.x, p.x - w[2])), minf(0.0, w[4] - p.y + 1.5), maxf(0.0, maxf(w[1] - p.z, p.z - w[3]))).length()
 
 func sources(k: String) -> Array:
-	if k == "bleu": return Array(eaux)
+	if k == "bleu": return Array(eaux) + infos.get("mer", {}).get("sources", [])
 	var l := []
 	if k not in Jeu.POTS: return l
 	for o in infos["objets"]:
