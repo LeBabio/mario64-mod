@@ -11,7 +11,7 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 
 ## Ce qu'on peut jouer
 1. **La veille** : le Jardin de l'Atelier en couleurs, Garance, et trois pots à rapporter (les premiers gestes).
-2. **La Nuit Blanche**, puis l'arrivée à **Bourg-Palette**, devenu un croquis. Ses habitants sont figés.
+2. **La Nuit Blanche**, puis l'arrivée à **Bourg-Palette**, devenu un croquis : une île, une plage, et une mer de papier. Ses habitants sont figés.
 3. **La Lanterne démontée** : il lui manque un verre (chez Ambre), de l'huile (dans la cave de Mimosa) et une mèche (sur le toit du théâtre). Puis le clocher, de corniche en engrenage : tout en haut,
    une énorme tache dort sur la Lanterne, et seule la grosse cloche peut la réveiller. C'est le pigment **jaune**, et la première leçon : le trait, puis le cercle.
 4. **La Galerie**, tout au crayon : le gardien réveillé ouvre la porte ; un tableau est ouvert, trois sont voilés. Chaque couleur trouvée n'y peint que ses propres choses.
@@ -92,6 +92,8 @@ python3 outils/jardin.py [--sol]       # le Jardin de l'Atelier
 python3 outils/interieurs.py           # la Galerie et le clocher
 python3 outils/textures_bati.py        # les matières des bâtiments
 python3 outils/vallee.py               # la Vallée du Miroir ; de même collines.py, mine.py, fete.py, coulisses.py, reve.py (briques communes : pays.py) ; dernier.py et page.py pour le dernier tableau
+python3 outils/lointains.py [lieux]    # les lieux vus de loin (après avoir refait un lieu : lui, puis « arriere » si c'est le Grand Pays)
+python3 outils/peindre_cartes.py <vues># les cartes, d'après des vues du ciel (captures m:bourg, m:grandpays...)
 python3 outils/peindre_monde.py <découpes># la grande toile de la fin, composée avec des découpes du jeu (vues s:… de essais.gd)
 godot --headless --path . -s outils/lods.gd   # après tout changement : les versions allégées, vues de loin
 python3 outils/personnages.py [nom]    # les personnages et le décor sculptés (demande scikit-image, scipy, fast_simplification)

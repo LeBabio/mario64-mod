@@ -22,6 +22,7 @@ var _terre: PackedByteArray         # à combien on est de la terre, puis du pon
 var _nt := 0
 var _blanc: ColorRect
 var _dit := 0                       # ce que Plume a déjà dit pendant cette sortie
+var sans_reflets := false           # (pour peindre les cartes)
 var las := 0.0                      # 0 frais, 1 épuisé
 
 static func de(infos: Dictionary) -> bool: return infos.has("mer")
@@ -156,7 +157,7 @@ func _teintes() -> void:
 	var v: Vector3 = monde.soleil.global_basis.z
 	var a: Color = monde.env.ambient_light_color * monde.env.ambient_light_energy
 	var b: Color = monde.soleil.light_color * monde.soleil.light_energy * PI * maxf(0.0, v.y)
-	mat.set_shader_parameter("soleil", v)
+	mat.set_shader_parameter("soleil", Vector3(1, 0, 0) if sans_reflets else v)
 	mat.set_shader_parameter("jour", Vector3(a.r + b.r, a.g + b.g, a.b + b.b))
 	mat.set_shader_parameter("soir", monde.mat_ciel.get_shader_parameter("soir"))
 	mat.set_shader_parameter("nuit", monde.mat_ciel.get_shader_parameter("nuit"))

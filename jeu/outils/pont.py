@@ -125,7 +125,7 @@ def dalles():
     for q in s:
         for u in us:
             x, z = ou(np.clip(q, 0, L), u)
-            v.append((x, float(tablier(q)) + 0.018, z))
+            v.append((x, float(tablier(q)) + 0.05, z))
             uv.append((u, q))
     k = np.arange(n * 5).reshape(n, 5)
     a, b, c, d = [w.ravel() for w in (k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[1:, :-1])]

@@ -90,6 +90,14 @@ LES HISTOIRES (nouveau)
 - Chaque habitant et chaque ennemi a la sienne. Le carnet (F1), page "Histoires", les ecrit au fur et a mesure.
 - Certaines taches, gommes, punaises n'attaquent pas : parle-leur.
 
+L'ILE ET LA MER (nouveau)
+- Le bourg est une ile. La mer n'a pas de bord : tu peux partir dans tous les sens.
+- Tant que le bleu n'est pas revenu, c'est du papier : marche dessus, et regarde ce qui se passe quand tu vas trop loin.
+- Avec le bleu, on nage. Trop loin, Ocre se fatigue et coule : il se reveille sur la plage, sans rien perdre.
+- La muraille du nord a deux bastions : monte, on voit le pont et l'autre rive.
+- La grande porte donne sur un long pont. Tout se fait a pied, sans ecran de chargement.
+- Au sud-est du Grand Pays, un col mene a la Vallee du Miroir.
+
 LE GRAND PAYS
 - Quand le bleu est revenu, rentre au bourg. Quelqu'un a dessine un cadenas sur la porte du nord, entre la Galerie et le theatre.
   Gagne la course de Fusain : il t'apprend le coup de pinceau, et le cadenas saute.

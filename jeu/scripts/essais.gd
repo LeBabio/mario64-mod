@@ -4554,6 +4554,7 @@ func captures(args: Array) -> void:
 			o.near = {"mine": 141.0, "coulisses": 138.0}.get(l, 0.1)                 # (sous terre : on coupe la voûte)
 			monde.ui.visible = false; h.visible = false; monde.plume.visible = false
 			for x in monde.find_children("*", "WorldEnvironment", true, false): x.environment.fog_enabled = false
+			for x in monde.lieu.get_children(): if x is Mer: x.sans_reflets = true
 			for g in ["gouttes", "eclats", "perles_ici", "ennemis"]: for x in get_tree().get_nodes_in_group(g): x.visible = false
 			for x in monde.lieu.find_children("*", "Node3D", true, false): if x is ObjetsO.Coin or x is ObjetsO.Seche: x.visible = false
 			await images(12)
@@ -9063,6 +9064,44 @@ func demo_ora1() -> void:                                      # une tache orang
 		if not is_instance_valid(x) or x.mode == "touchee": break
 		vers(x.global_position); await images(1)
 	Input.action_release("peindre"); va(Vector3.ZERO); await images(110)
+func _la_mer() -> Mer: return monde.lieu.get_children().filter(func(x): return x is Mer)[0]
+func demo_ile1() -> void:                                      # on découvre l'île ; puis la mer de papier, jusqu'au blanc
+	await _gris("bourg", []); Jeu.partie["etapes"].erase("bourg"); h.placer(_bas(Vector3(0.6, 2, 56)) + Vector3.UP * 0.1, PI)
+	await monde.histoire.arrivee("bourg"); await images(30)
+	var q: Array = _la_mer().plages[1]; _place(Vector3(q[0], q[1] + 0.2, q[2]), deg_to_rad(q[3]) + PI, deg_to_rad(q[3]), -0.16); await images(16)
+	var but := _au_large(q, 95.0)
+	for i in 420:
+		vers(but); await images(1)
+		if monde.occupe or monde.histoire.scene: break
+	va(Vector3.ZERO); await fin_scene(); await images(30)
+func demo_ile2() -> void:                                      # avec le bleu : la vraie mer, les vagues, la fatigue, le réveil
+	await _gris("bourg", ["lecon", "lecon_vue", "galerie", "chapitre1", "vallee_vue", "marine_vue", "marine_amie", "cadenas"]); Jeu.partie["pigments"] = ["jaune", "bleu"]
+	monde.charger("bourg"); await pret_a_filmer(); Jeu.partie["etapes"].erase("mer_coule")
+	var q: Array = _la_mer().plages[7]; _place(Vector3(q[0], q[1] + 0.2, q[2]) + Vector3(0, 0, 0), deg_to_rad(q[3]) + PI, deg_to_rad(q[3]), -0.12); await images(24)
+	var but := _au_large(q, 130.0)
+	for i in 1100:
+		vers(but); await images(1)
+		if monde.occupe or monde.histoire.scene: break
+	va(Vector3.ZERO); await fin_scene(); await images(30)
+func demo_ile3() -> void:                                      # la grande porte, le long pont, la tour qu'on passe sans s'arrêter, et le pays qui se découvre
+	await _gris("bourg", ["lecon", "lecon_vue", "galerie", "chapitre1", "vallee_vue", "marine_vue", "marine_amie", "cadenas", "porte_nord"]); Jeu.partie["pigments"] = ["jaune", "bleu"]; Jeu.partie["etapes"].erase("grandpays")
+	monde.charger("bourg"); await pret_a_filmer()
+	var a := deg_to_rad(25.0)
+	_place(Vector3(-28.4, 1.4, -43.8), a + PI, a, -0.14); await images(20)
+	await _marche(Vector3(-32.5, 0.7, -52.7))
+	for p in PONT: await _marche(Vector3(p.x, 0, p.y), 500)
+	va(Vector3(0, 0, -1)); await images(10); va(Vector3.ZERO); await fin_scene(); await images(6); monde.cam.lacet = 0.0
+	va(Vector3(0, 0, -1)); await images(230); va(Vector3.ZERO); await images(20)
+func demo_ile4() -> void:                                      # du Grand Pays à la Vallée, à pied : le col, la barre qu'on soulève
+	await lieu("grandpays", "tout"); await pret_a_filmer(); Jeu.partie["etapes"].erase("verrou_vallee")
+	for x in ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve", "vallee_vue", "marine_amie"]: Jeu.partie["etapes"][x] = 1
+	_place(_bas(Vector3(66, 6, 62)) + Vector3.UP * 0.1, PI * 0.28, PI * 0.28 + PI, -0.1); await images(16)
+	for p in [Vector3(80, 0, 71), Vector3(88.4, 0, 81.0), Vector3(99.0, 0, 94.2)]: await _marche(p, 300)
+	await images(60); await _scene(); await images(10)
+	await _marche(Vector3(60, 0, 40.4), 160); await images(10)
+	await tape("parler", 2); await images(110); await _scene()
+	for p in [Vector3(56, 0, 37.6), Vector3(45, 0, 28.6)]: await _marche(p, 300)
+	va(Vector3.ZERO); await images(30)
 func demo_gal1() -> void:                                      # la Galerie tout au crayon, et le jaune qui entre avec Ocre
 	await _gris("galerie", ["lecon", "lecon_vue", "galerie"]); Jeu.partie["pigments"] = ["jaune"]
 	monde.charger("galerie", "bourg"); await images(6); await monde.histoire.arrivee("galerie"); await images(70)

@@ -296,11 +296,15 @@ func arrivee_nuit() -> void: await Nuit.arrivee(monde)
 func arrivee_bourg() -> void:
 	_debut()
 	Jeu.faire("bourg")
-	vol(vue(Vector3(1.5, 4.0, 63), Vector3(0, 4.5, 30)), vue(Vector3(-13, 11, 52), Vector3(9, 9, -6)), 8.0)
+	monde.plume.saute_a(h.global_position + Vector3(1.2, 1.9, 0.6))
+	vol(vue(Vector3(-74, 23, 118), Vector3(2, 0, 10)), vue(Vector3(-30, 15, 97), Vector3(3, 4, 8)), 9.0)          # (du large : une île, et la mer en papier tout autour)
+	await attend(2.6)
+	await dit([["plume", "Bourg-Palette ! Une île, un pont, et la mer tout autour. D'habitude, elle bouge.", "inquiet"]])
+	vol(vue(Vector3(1.5, 4.0, 65.5), Vector3(0, 4.5, 30)), vue(Vector3(-13, 11, 52), Vector3(9, 9, -6)), 7.0)
 	monde.plume.saute_a(Vector3(3, 6, 56))
 	monde.plume.but = Vector3(-10.4, 10.7, 47.2)
-	await attend(1.6)
-	await dit([["plume", "Bourg-Palette... D'habitude, on entend le marché depuis la porte.", "inquiet"], ["plume", "Regarde, là-bas, le clocher ! La Lanterne, tout en haut, c'est la première couleur que Garance a posée : le jaune."],
+	await attend(1.0)
+	await dit([["plume", "Et on entend le marché depuis la plage. Là... rien."], ["plume", "Regarde, là-bas, le clocher ! La Lanterne, tout en haut, c'est la première couleur que Garance a posée : le jaune."],
 		["plume", "Si on la rallume, il y aura de la lumière. Et avec de la lumière, on y verra plus clair ! Enfin, tu m'as compris."],
 		["plume", "Ton pinceau aussi est tout gris. Pour l'instant, il ne sert à rien : si une tache te court après, cours plus vite qu'elle, ou saute-lui sur la tête !"],
 		["plume", "Et ramasse les gouttes grises ! Elles ont toutes une couleur, dessous, mais on ne sait plus la voir. Un jour, ça reviendra."]])

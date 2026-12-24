@@ -174,6 +174,7 @@ func inspecte(monde, nom: String, camera_ = null) -> void:
 	for s in sorties: pile.append(s)
 	for n in atteints:                                                # dans l'eau, on nage
 		var p := _lieu3(Vector2i(n.x, n.z), n.y)
+		if infos.has("mer") and p.y < infos["mer"]["y"] + 0.05: pile.append(n)       # (dans la mer aussi)
 		for e in infos["eaux"]: if p.x > e[0] and p.z > e[1] and p.x < e[2] and p.z < e[3] and p.y < e[4]: pile.append(n)
 	for s in pile: ok[s] = true
 	while pile.size() > 0:

@@ -27,4 +27,5 @@ pas de chargement, « la sensation d'être dans un monde ouvert et pas enfermé 
   Au crayon tant qu'on n'y est pas allé, puis aux couleurs trouvées.
 
 ## La Vallée à pied
-- Un col dans ses collines, une route au sud-est du Grand Pays. Il s'ouvre avec la porte du nord. Les tableaux de la Galerie deviennent des raccourcis.
+- Un col dans ses collines, une route au sud-est du Grand Pays. Au bout du couloir de roche, un portail tenu par une barre, du côté du pays : on la soulève en arrivant à pied, et il reste ouvert (`verrou_vallee`).
+- Les deux cols du Grand Pays (Collines, Vallée) **continuent au-delà du carré** : le chemin et l'échancrure vont jusqu'à la maquette du lieu (`grandpays.COLS`, `lointains.chemins`). Les tableaux de la Galerie deviennent des raccourcis.
