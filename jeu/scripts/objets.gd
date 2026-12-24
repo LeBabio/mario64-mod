@@ -74,7 +74,6 @@ class Goutte extends Node3D:
 	var repousse := false              # dans un coin repeint par un éclat, ou près de sa source, elle revient
 	var combien := 3.0                 # ce qu'elle verse dans un bocal
 	var perdue := 0.0                  # de la peinture qu'on vient de renverser : elle sèche au bout de quelques secondes
-	var _touche := false               # on est dessus, mais elle ne sert à rien : elle reste là
 	var m: MeshInstance3D
 	var dort := false                  # (elle est de l'autre côté du Reflet)
 	var saute := Vector3.ZERO          # lancée par un ennemi ou une caisse
@@ -133,19 +132,12 @@ class Goutte extends Node3D:
 				queue_free()
 				return
 		if absf(d.y) < 1.25 and Vector2(d.x, d.z).length() < 0.85 and (not vole or saute.y < 2.0):
-			if not monde.goutte(teinte, global_position, combien):      # le bocal est plein, ou on ne connaît pas sa couleur
-				if not _touche:
-					_touche = true
-					monde.laissee(teinte)
-					m.scale = Vector3(1.35, 0.6, 1.35)
-					create_tween().tween_property(m, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-				return
-			Jeu.son("goutte", 1.0 + 0.02 * (monde.gouttes % 5))
+			var sert: bool = monde.goutte(teinte, combien, perdue <= 0.0)      # (elle se ramasse toujours, même quand on a déjà tout)
+			Jeu.son("goutte", 1.0 + 0.02 * (monde.gouttes % 5), 1.0 if sert else 0.55)
 			Formes.particules(get_parent(), global_position, TEINTES[teinte], 7, 3.5, 0.07, 0.4)
 			if repousse and not vole: _dort()
 			else: queue_free()
 			return
-		_touche = false
 		if not vole and Jeu.partie["achats"].has("aimant") and d.length() < 4.5 and monde.goutte_utile(teinte):      # le foulard aimanté les attire
 			global_position += d.normalized() * dt * (11.0 - 2.0 * d.length())
 	func _dort() -> void:                      # la zone est vivante : une autre pousse à la même place
@@ -354,13 +346,14 @@ class Eclat extends Node3D:
 		lumiere.light_energy = 0.0 if deja else 1.6
 		lumiere.omni_range = 5.0
 		add_child(lumiere)
-		if condition != "":
+		if condition != "" or not Jeu.pigment("jaune"):
 			actif = false
 			visible = false
+	func pret() -> bool: return Jeu.pigment("jaune") and (condition == "" or monde.condition(condition))      # (avant la première couleur, on n'en voit aucun)
 	func apparait() -> void:
 		actif = true
 		visible = true
-		if Jeu.a("eclats", monde.nom, id): return          # déjà trouvé un autre jour : il est là, sans se faire annoncer
+		if condition == "" or Jeu.a("eclats", monde.nom, id): return          # il est là, sans se faire annoncer
 		Jeu.son("miroir")
 		Formes.particules(monde.lieu, global_position, Color("f2c233"), 24, 7.0)
 		m.scale = Vector3.ONE * 0.01
@@ -371,7 +364,7 @@ class Eclat extends Node3D:
 		m.rotation.y += dt * 1.6
 		m.position.y = sin(age * 1.8) * 0.12
 		if not actif:
-			if monde.condition(condition) and not monde.occupe and not monde.histoire.scene: apparait()
+			if pret() and not monde.occupe and not monde.histoire.scene: apparait()
 			return
 		if dort: return
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
@@ -459,6 +452,9 @@ class Tache extends CharacterBody3D:
 		age += dt
 		var vit := 1.3
 		var peur := 0.0
+		if mode in ["vu", "court"] and monde.parle():      # on se parle : elle s'écarte un peu, et elle attend
+			mode = "rode"; t = 1.0
+			if plat.length() < 5.0: cap = atan2(-plat.x, -plat.z)
 		if mode != "touchee" and is_on_floor() and _touchee():
 			mode = "touchee"; t = 0.0
 			Jeu.son("miroir", 1.5, 0.5)
@@ -478,7 +474,7 @@ class Tache extends CharacterBody3D:
 					t = 0.0
 					var r := depart - global_position
 					cap = atan2(r.x, r.z) if Vector2(r.x, r.z).length() > 5.0 else randf() * TAU
-				if plat.length() < 8.5 and absf(d.y) < 3.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE]:
+				if plat.length() < 8.5 and absf(d.y) < 3.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle():
 					mode = "vu"
 					t = 0.0
 					vy = 6.0
@@ -665,6 +661,9 @@ class Gomme extends CharacterBody3D:
 	var _tasse := 1.0
 	var _frotte := 0.0
 	func _init(w) -> void: monde = w
+	func _mange(r: float) -> void:             # elle efface la peinture sous elle ; pas au pied d'un lampion, dont la lumière l'éblouit
+		for x in get_tree().get_nodes_in_group("lampions"): if x.global_position.distance_to(global_position) < r + 1.7: return
+		monde.trace.effacer(global_position, r)
 	func _ready() -> void:
 		add_to_group("frappable")
 		add_to_group("gommes")
@@ -720,7 +719,7 @@ class Gomme extends CharacterBody3D:
 		if plat.length() > 60.0: return
 		if plat.length() < 9.0 and not Jeu.fait("vu_gomme"): Jeu.faire("vu_gomme")
 		var vers := atan2(plat.x, plat.z)
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.occupe and not monde.histoire.scene
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
 		var vit := 0.0
 		var penche := 0.0                     # couchée sur le ventre : 1
 		var tasse := 1.0
@@ -784,7 +783,7 @@ class Gomme extends CharacterBody3D:
 					_va("plat")
 					_tasse = 0.55
 					Jeu.son("gomme")
-					monde.trace.effacer(global_position, PLAT * 1.15)
+					_mange(PLAT * 1.15)
 					Formes.particules(monde.lieu, global_position + Vector3.UP * 0.2, Color("fff3df"), 18, 6.0, 0.13)
 					Formes.particules(monde.lieu, global_position + Vector3.UP * 0.2, Color("ff9fb0"), 10, 5.0, 0.11)
 					if plat.length() < 14.0: monde.cam.secoue(0.18)
@@ -820,7 +819,7 @@ class Gomme extends CharacterBody3D:
 			if _frotte <= 0.0:
 				_frotte = 0.12
 				if monde.trace.ici(global_position) != "":
-					monde.trace.effacer(global_position, 0.75)
+					_mange(0.75)
 					Formes.particules(monde.lieu, global_position + Vector3.UP * 0.1, Color("ff9fb0"), 3, 2.0, 0.07)
 					if plat.length() < 14.0: Jeu.son("frotte", randf_range(0.9, 1.1), 0.35)
 		# le corps
@@ -1207,7 +1206,7 @@ class Pigment extends Node3D:                # une goutte de lumière, dans son 
 		m = Formes.noeud(self)
 		var c: Color = Histoire.TEINTES[couleur]
 		var mat := Formes.matiere(c, 0.9)
-		mat.set_shader_parameter("vivant", 1.0)
+		mat.set_shader_parameter("vivant", 2.0)              # (il garde sa couleur, même quand le monde n'en a plus aucune)
 		mat.set_shader_parameter("brillant", 1.0)
 		var p := []
 		for i in 15:
@@ -1215,7 +1214,7 @@ class Pigment extends Node3D:                # une goutte de lumière, dans son 
 			p.append(Vector2(0.62 * sin(a) * (1.0 - 0.5 * i / 14.0), -0.6 * cos(a) + 0.5 * pow(i / 14.0, 3)))
 		Formes.pose(m, Formes.tour(p, 22), mat)
 		var or_ := Formes.matiere(Color("f4d27a"), 0.3)
-		or_.set_shader_parameter("vivant", 1.0)
+		or_.set_shader_parameter("vivant", 2.0)
 		for k in 2:
 			var t := TorusMesh.new()
 			t.inner_radius = 1.0 + 0.16 * k

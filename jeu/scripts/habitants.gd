@@ -169,7 +169,7 @@ static func parler(qui: String, his) -> void:
 static func donner(d: Dictionary, monde) -> void:
 	var a: Dictionary = Jeu.partie["achats"]
 	if d.has("vie"): Jeu.partie["cadeaux"]["vie"] = int(Jeu.partie["cadeaux"].get("vie", 0)) + 1; monde.heros.remplir(); monde.ui.lieu("Une pastille de vie de plus !", "%d, maintenant" % monde.heros.vie_pleine())
-	if d.has("pot"): Jeu.partie["cadeaux"]["pot"] = int(Jeu.partie["cadeaux"].get("pot", 0)) + 1; monde.heros.remplir_pots(); monde.ui.lieu("Des bocaux plus grands !", "%d mètres de trait, maintenant" % roundi(Jeu.pot_plein() / Heros.COUT_METRE))
+	if d.has("pot"): Jeu.partie["cadeaux"]["pot"] = int(Jeu.partie["cadeaux"].get("pot", 0)) + 1; monde.heros.remplir_pots(); monde.ui.lieu("Des bocaux plus grands !", "%d mètres de trait, maintenant" % Pinceaux.metres())
 	if d.has("medium"): Jeu.partie["cadeaux"]["medium"] = int(Jeu.partie["cadeaux"].get("medium", 0)) + 1; monde.ui.lieu("Ta peinture sèche moins vite !", "Son pouvoir dure plus longtemps")
 	if d.has("coeur"): Jeu.partie["cadeaux"]["coeur"] = 1; monde.ui.lieu("Un cœur de lanterne !", "Tu portes ta propre lumière, dans le noir")
 	if d.has("perles"): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + int(d["perles"]); Jeu.faire("vu_perle"); monde.ui.perle_prise(); Jeu.message.emit("+ %d perles" % int(d["perles"]), 3.0)

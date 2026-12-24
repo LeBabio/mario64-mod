@@ -527,12 +527,12 @@ func _carnet() -> void:
 	_format = GRANDE
 	titre("Le carnet d'Ocre")
 	var ici := pages_ouvertes()
-	if not ici.has(_onglet): _onglet = 0
+	if not ici.has(_onglet): _onglet = ici[0]
 	onglets(PAGES, ici)
 	var lues: Array = Jeu.partie.get("pages_lues", [])
 	for i in ici.size():                                  # un point rouge : une page toute neuve
 		if ici[i] == _onglet and not lues.has(_onglet): lues.append(_onglet)
-		if lues.has(ici[i]) or ici[i] in [0, 1, 3]: continue
+		if lues.has(ici[i]) or ici[i] in [1, 3]: continue
 		var p := texte("•", 30, Color("e2492f"), _tete.get_child(1).get_child(i + 1))
 		p.position = Vector2(4, -12)
 	Jeu.partie["pages_lues"] = lues
@@ -549,10 +549,10 @@ func _carnet() -> void:
 
 # les pages du carnet : elles viennent quand on en a besoin pour la première fois
 const PAGES := ["Éclats", "Histoires", "Croquis", "Gestes", "Promesses", "Carte", "Perles", "Affaires"]
-const PAGE_DIT := {2: "les croquis perdus de Garance", 4: "ce que tu as promis", 5: "la carte de Sienne", 6: "les perles", 7: "tes affaires"}
+const PAGE_DIT := {0: "les éclats de couleur", 2: "les croquis perdus de Garance", 4: "ce que tu as promis", 5: "la carte de Sienne", 6: "les perles", 7: "tes affaires"}
 func pages_ouvertes() -> Array:
 	var p: Dictionary = Jeu.partie
-	var l := [0, 1]
+	var l := [0, 1] if Jeu.total_eclats() > 0 else [1]
 	if ObjetsB.croquis_trouves() > 0: l.append(2)
 	l.append(3)
 	if not _promesses().is_empty(): l.append(4)
@@ -1065,7 +1065,7 @@ func _petit(g: Control, s: String, f: Callable, desc := "", large := 330.0, tail
 func _atelier() -> void:
 	_format = GRANDE
 	titre("Atelier du développeur")
-	onglets(["Lieux", "Histoire : le début", "Histoire : la suite", "Donner", "Pouvoirs", "Aller voir"])
+	onglets(["Lieux", "Histoire : le début", "Histoire : la suite", "Donner", "Gestes", "Pouvoirs", "Aller voir"])
 	var t: Dictionary = Jeu.triche
 	var oui := func(k: String) -> String: return "oui" if t[k] else "non"
 	var bascule := func(k: String): t[k] = not t[k]; refait()
@@ -1093,6 +1093,14 @@ func _atelier() -> void:
 			_petit(g, "Enlever les éclats de ce lieu", func(): Jeu.partie["eclats"].erase(monde.nom); _rafraichis(), "Pour les reprendre")
 			_petit(g, "Finir les quêtes trouvées", func(): for q in Habitants.QUETES: for i in int(Habitants.QUETES[q]["nb"]): Jeu.faire("t_%s_%d" % [q, i]), "Il ne reste qu'à parler à chacun")
 		4:
+			_petit(g, "Tous les gestes", func(): donne_gestes(true, true), "Et toutes les couleurs, puisque la plupart des gestes viennent avec elles", 330, 17)
+			_petit(g, "Les cadeaux seulement", func(): donne_gestes(true, false), "Tous les gestes que quelqu'un t'apprend, sans toucher aux couleurs du monde", 330, 17)
+			_petit(g, "Plus aucun geste", func(): donne_gestes(false, false), "Comme au début. Les couleurs restent", 330, 17)
+			for q in gestes_a_donner():
+				var a: bool = a_geste(q)
+				var coul: String = q[4] if not ":" in q[4] else ""
+				_petit(g, "%s : %s" % [q[0], "oui" if a else "non"], func(): regle_geste(q, not a); _rafraichis(), ("Il vient avec une couleur : ça donne ou ça reprend %s" % Jeu.bouche(coul)) if coul != "" else "%s   (%s)" % [q[3].left(90), q[2] if Jeu.manette else q[1]], 330, 16)
+		5:
 			_petit(g, "Voler partout : %s" % oui.call("vol"), func(): bascule.call("vol"), "Stick : avancer, A : monter, LB : descendre. Rien ne t'arrête.   (F3)")
 			_petit(g, "Rien ne fait mal : %s" % oui.call("intouchable"), func(): bascule.call("intouchable"))
 			_petit(g, "Peinture sans fin : %s" % oui.call("peinture"), func(): bascule.call("peinture"))
@@ -1105,7 +1113,7 @@ func _atelier() -> void:
 				_rafraichis(), "Recharge le lieu et dessine ce qui est solide")
 			_petit(g, "Ennemis : %s" % ("partis" if t["paix"] else "là"), func(): bascule.call("paix"); _rafraichis())
 			_petit(g, "Recharger ce lieu", _rafraichis, "Tout revient à sa place")
-		5:
+		6:
 			texte("Chaque appui emmène à la suivante   (F4 : le prochain éclat)", 19, Color("5a4a48"), _corps).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_corps.move_child(_corps.get_child(-1), g.get_index())
 			for q in [["Éclat suivant", "eclats"], ["Croquis suivant", "croquis"], ["Objet perdu suivant", "trouvailles"], ["Habitant suivant", "pantins"], ["Chose à peindre suivante", "peignables"], ["Perle suivante", "perles"], ["Ennemi suivant", "ennemis"]]:
@@ -1113,6 +1121,25 @@ func _atelier() -> void:
 			_petit(g, "Le début du lieu", func(): ferme(); monde.heros.placer(Vector3(monde.infos["arrivee"][0], monde.infos["arrivee"][1] + 0.3, monde.infos["arrivee"][2]), 0.0))
 	bas()
 	description()
+
+# les gestes qui s'apprennent : ceux du carnet, et les petits cadeaux qui n'y ont pas leur ligne
+static func gestes_a_donner() -> Array:
+	var l := GESTES.filter(func(q): return q[4] != "")
+	for k in ["ricochet", "biscuit", "secrets"]: l.append([ObjetsK.DONS[k]["nom"], ObjetsK.DONS[k]["touches"][0], ObjetsK.DONS[k]["touches"][1], ObjetsK.DONS[k]["quoi"], "don:%s:" % k])
+	return l
+static func regle_geste(q: Array, oui: bool) -> void:
+	if not Jeu.fait("nuit"): for e in MOMENTS[1][2]: Jeu.partie["etapes"][e] = 1
+	if not ":" in q[4]:
+		if oui and not Jeu.partie["pigments"].has(q[4]): Jeu.partie["pigments"].append(q[4])
+		elif not oui: Jeu.partie["pigments"].erase(q[4])
+		return
+	var e: String = {"don": "don_" + q[4].get_slice(":", 1), "fait": q[4].get_slice(":", 1)}.get(q[4].get_slice(":", 0), q[4].get_slice(":", 0))
+	if oui: Jeu.partie["etapes"][e] = 1
+	else: Jeu.partie["etapes"].erase(e)
+func donne_gestes(oui: bool, couleurs: bool) -> void:
+	for q in gestes_a_donner(): if couleurs or ":" in q[4]: regle_geste(q, oui)
+	if couleurs: for k in Jeu.ROUE: if not Jeu.partie["pigments"].has(k): Jeu.partie["pigments"].append(k)
+	_rafraichis()
 
 func _rafraichis() -> void:                           # le lieu se recharge sans bouger Ocre
 	var p: Vector3 = monde.heros.global_position

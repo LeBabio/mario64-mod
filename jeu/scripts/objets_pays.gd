@@ -229,7 +229,7 @@ class TailleCrayon extends CharacterBody3D:
 		var plat := Vector3(d.x, 0, d.z)
 		if plat.length() > 60.0: return
 		var vers := atan2(plat.x, plat.z)
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.occupe and not monde.histoire.scene
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
 		var hum := 0.2; var penche := 0.0; var tasse := 1.0; var pas := 0.0
 		var av := Vector3(sin(cap), 0, cos(cap))
 		match mode:
@@ -395,7 +395,7 @@ class Punaise extends CharacterBody3D:
 		if plat.length() > 60.0: return
 		t += dt
 		age += dt
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.occupe and not monde.histoire.scene
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
 		var av := Vector3(sin(cap), 0, cos(cap))
 		var hum := 0.3
 		match mode:

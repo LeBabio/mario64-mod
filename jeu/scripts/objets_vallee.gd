@@ -253,7 +253,7 @@ class Copieuse extends Objets.Tache:
 			if t >= TREMBLE: guerit(); return
 		elif mode == "sonnee":
 			if t > SONNEE: mode = "rode"; t = 0.0
-		elif plat.length() < 13.0 and absf(d.y) < 4.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE]:
+		elif plat.length() < 13.0 and absf(d.y) < 4.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle():
 			mode = "copie"
 			var n := plat.normalized()                       # le miroir est entre eux deux : ce qui va vers elle revient, ce qui passe de côté l'accompagne
 			var vh := Vector3(h.velocity.x, 0, h.velocity.z)

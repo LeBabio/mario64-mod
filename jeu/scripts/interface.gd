@@ -188,6 +188,11 @@ func _vie_et_pots(t: Control) -> void:
 		var c := Color("e2762e")
 		t.draw_circle(p, 13.5 * (k if i == h.vie - 1 else 1.0), ENCRE, true, -1, true)
 		t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), Color("f7ecd6"), true, -1, true)
+		if i == h.vie and h.quarts > 0:                       # les quarts rendus par les gouttes : une part de plus à chacune
+			var part := PackedVector2Array([p])
+			for j in 6 * h.quarts + 1: part.append(p + Vector2(0, -10.5).rotated(TAU * j / 24.0))
+			t.draw_colored_polygon(part, c)
+			for j in h.quarts + 1: t.draw_line(p, p + Vector2(0, -10.5).rotated(TAU * j / 4.0), ENCRE, 1.8, true)
 		if i < h.vie:
 			t.draw_circle(p, 10.5 * (k if i == h.vie - 1 else 1.0), c if h.vie > 1 or Time.get_ticks_msec() % 600 < 380 else Color("e23a2a"), true, -1, true)
 			t.draw_circle(p + Vector2(-3, -4), 3, Color(1, 1, 1, 0.65), true, -1, true)
@@ -313,7 +318,7 @@ func _dessine() -> void:
 	if monde.lumiere: _trois_verres(t)
 	var l := t.size.x
 	var n: int = Jeu.nombre("eclats", monde.nom)
-	if int(monde.infos["eclats"]) > 0 and Jeu.fait("nuit"): _compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")
+	if int(monde.infos["eclats"]) > 0 and Jeu.fait("nuit") and (n > 0 or Jeu.pigment("jaune")): _compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")
 	var perles := [0, 0]                                # les perles : ce qu'il y a dans la bourse, et ce lieu
 	for q in Jeu.couleurs_a_soi():
 		var x: Array = monde.perles_de(monde.infos, monde.nom, q)
@@ -832,7 +837,7 @@ func ouvrir_menu() -> void: menus.pause()
 func fermer_menu() -> void: await menus.ferme()
 
 # --- la boutique de Mimosa : elle ne prend que les perles. [nom, titre, prix, combien, ce que ça fait]
-const ETAL := [["pot", "Des bocaux plus grands", 5, 2, "Chaque bocal garde cinq mètres de trait de plus"], ["medium", "L'huile lente", 6, 2, "Ta peinture sèche moins vite : son pouvoir dure plus longtemps"],
+const ETAL := [["pot", "Des bocaux plus grands", 5, 2, "Chaque bocal garde un peu plus de peinture"], ["medium", "L'huile lente", 6, 2, "Ta peinture sèche moins vite : son pouvoir dure plus longtemps"],
 	["brosse", "Des poils plus longs", 8, 1, "Tous tes pinceaux peignent un quart plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
 	["grelot", "Le grelot à perles", 6, 1, "Il tinte près d'une perle : plus c'est vite, plus c'est près"],
 	["beret:2f5fb8", "Béret de minuit", 3, 1, "Bleu comme juste avant les étoiles"], ["beret:4f8f3a", "Béret des bois", 3, 1, "On dirait un petit buisson"], ["beret:3a3540", "Béret d'encre", 3, 1, "Les taches le regardent avec respect"],

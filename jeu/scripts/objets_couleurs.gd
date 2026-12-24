@@ -476,7 +476,7 @@ class Roi extends CharacterBody3D:
 			"dort":
 				peau.mine("ouvert", 0.0)
 				resp = 1.0 + 0.07 * sin(t * 1.6)
-				if plat.length() < 11.0 and h.etat == Heros.E.SOL and not monde.occupe and not monde.histoire.scene:
+				if plat.length() < 11.0 and h.etat == Heros.E.SOL and not monde.parle():
 					mode = "parle"
 					peau.mine("ouvert", 1.0)
 					monde.histoire.roi_defi(self)
@@ -484,7 +484,7 @@ class Roi extends CharacterBody3D:
 				if plat.length() < 14.0: cap = rotate_toward(cap, atan2(plat.x, plat.z), 3.0 * dt)
 				if mode == "ami":
 					peau.mine("sourire", 1.0)
-					if plat.length() < 3.2 and absf(d.y) < 2.0 and not monde.occupe and not monde.histoire.scene:
+					if plat.length() < 3.2 and absf(d.y) < 2.0 and not monde.parle():
 						monde.ui.invite(self)
 						if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): monde.histoire.parler("roi")
 			"vise":

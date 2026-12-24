@@ -87,7 +87,7 @@ class Buvard extends CharacterBody3D:
 		t += dt
 		age += dt
 		_regarde -= dt
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.occupe and not monde.histoire.scene
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
 		var av := Vector3(sin(cap), 0, cos(cap))
 		var vit := 0.0
 		var hum := 0.0
@@ -429,7 +429,7 @@ class Tampon extends CharacterBody3D:
 		t += dt
 		age += dt
 		peau.vit(dt)
-		var scene: bool = monde.occupe or monde.histoire.scene
+		var scene: bool = monde.parle()
 		var vh := Vector3.ZERO
 		var angle := 0.05 * sin(age * 1.7)
 		var hum := 0.0

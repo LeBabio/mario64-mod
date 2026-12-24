@@ -323,6 +323,77 @@ def plume_perdue():
     p.ecrire()
 
 
+def lit():
+    """Le lit d'Ocre, dehors : une paillasse rayée, un oreiller creusé par sa tête, et la couverture que Garance a cousue avec ses chiffons (sur lui, puis en tas quand il s'est levé)."""
+    O, SEUL = ["os"], {"os": (None, (0, 0, 0), (0, 1, 0))}
+    z = ((-1.0, -.1, -1.4), (1.0, 1.0, 1.4))
+    # le dessus d'Ocre endormi, tous les 10 cm (x de -0.5 à 0.4, z de 0 à 0.8), mesuré dans le jeu : essais.gd, capture « rv_mesure »
+    N = 0.0
+    corps = np.array([[N, N, .58, .67, .67, .66, .60, .56, N, N], [N, N, .37, .51, .55, .55, .50, .38, N, N], [N, .36, .41, .43, .48, .48, .46, .41, .33, N],
+                      [N, .49, .52, .46, .51, .51, .48, .40, .38, N], [N, .48, .49, .51, .53, .53, .51, .42, .42, N], [N, N, .34, .40, .53, .52, .50, .42, .42, N],
+                      [N, N, .39, .46, .46, .49, .49, .39, N, N], [N, N, .39, .48, .47, .50, .50, .43, N, N], [N, N, .3, .45, .44, .40, .3, N, N, N]])
+    gx, gz = np.arange(-0.85, 0.86, 0.05), np.arange(-0.10, 1.36, 0.05)
+    H = np.full((len(gz), len(gx)), 0.150)
+    for i, cz in enumerate(np.arange(9) * 0.1 + 0.05):
+        for j, cx in enumerate(np.arange(10) * 0.1 - 0.45):
+            if corps[i, j]:
+                d = np.maximum(np.abs(gx[None, :] - cx), np.abs(gz[:, None] - cz))
+                H = np.maximum(H, np.where(d < 0.085, corps[i, j] + 0.055, corps[i, j] + 0.055 - 0.95 * (d - 0.085)))      # le tissu redescend en pente autour de lui
+    for _ in range(2):
+        q = np.pad(H, 1, mode="edge")
+        H = np.maximum(H, (q[1:-1, 1:-1] * 2 + q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 6)
+    coins = lambda x, zz: np.hypot(np.maximum(np.abs(x) - 0.42, 0), np.maximum(np.abs(zz - 0.05) - 0.80, 0)) - 0.20      # le contour de la paillasse : des coins ronds
+    X, Z = np.meshgrid(gx, gz)
+    H = np.where(coins(X, Z) > -0.02, np.maximum(0.045, np.minimum(H, 0.15) - 0.9 * (coins(X, Z) + 0.02)), H)            # et il retombe jusqu'au sol
+    pente = np.sqrt(1 + np.gradient(H, 0.05, axis=0) ** 2 + np.gradient(H, 0.05, axis=1) ** 2)                           # (l'épaisseur se compte en travers du tissu, pas à la verticale)
+    def dessus(q, H=H):
+        a, b = np.clip((q[:, 0] - gx[0]) / 0.05, 0, len(gx) - 1.001), np.clip((q[:, 2] - gz[0]) / 0.05, 0, len(gz) - 1.001)
+        i, j = a.astype(int), b.astype(int)
+        u, v = a - i, b - j
+        return (H[j, i] * (1 - u) + H[j, i + 1] * u) * (1 - v) + (H[j + 1, i] * (1 - u) + H[j + 1, i + 1] * u) * v
+    # la paillasse
+    p = Perso("paillasse", SEUL, haut=0.5)
+    mat = onduler(boite((0, 0.055, 0.05), (0.62, 0.080, 1.0), 0.078), 0.006, 6, 4)
+    mat = garder(mat, lambda q: coins(q[:, 0], q[:, 2]))
+    p.piece("toile", "f3e8d2", mat, O, 0.018, 1500, zone=z)
+    p.piece("rayures", "6fa3d6", garder(gonfler(mat, 0.0035), lambda q: np.abs((q[:, 0] / 0.155 + 0.5) % 1 - 0.5) * 0.155 - 0.024), O, 0.012, 2200, zone=z, trait=0)
+    tete = oeuf((0.0, 0.42, -0.36), (0.375, 0.345, 0.40))
+    creux = lambda q: -fondre(0.05, lambda s: -oreiller_(s), tete)(q)
+    oreiller_ = oeuf((0.0, 0.175, -0.50), (0.56, 0.150, 0.40))
+    ore = onduler(creux, 0.005, 9, 2)
+    p.piece("oreiller", "fffaf0", ore, O, 0.016, 1500, zone=z)
+    p.piece("lisere", "e8a13c", garder(gonfler(ore, 0.006), lambda q: np.abs(q[:, 1] - 0.172) - 0.011), O, 0.010, 700, zone=z, trait=0)
+    p.ecrire()
+    # la couverture : des carrés de chiffons, un point de couture entre eux
+    TONS = ["ffd23f", "d9553a", "4f9d78", "f2a3b8", "3f74b8"]
+    def carres(p, tissu, repere, pas, cote=0.25, bord=0.013):
+        def case(q):
+            a = repere(q) / cote
+            return a, ((np.floor(a[:, 0]) * 2 + np.floor(a[:, 1]) * 3) % 5)
+        for k, c in enumerate(TONS):
+            def g(q, k=k):
+                a, n = case(q)
+                m = cote * (np.max(np.abs(a - np.floor(a) - 0.5), axis=1) - 0.5) + bord
+                return np.maximum(gonfler(tissu, 0.011)(q), np.where(n == k, m, 0.05))
+            p.piece("carre%d" % k, c, g, O, pas, 950, zone=z, trait=0)
+    bout = lambda q: np.hypot(np.maximum(np.abs(q[:, 0]) - 0.52, 0), np.maximum(np.abs(q[:, 2] - 0.63) - 0.38, 0)) - 0.20
+    drap = lambda q: np.maximum((np.abs(q[:, 1] - dessus(q) - 0.010 * np.sin(q[:, 0] * 11 + 3 * np.sin(q[:, 2] * 5))) / dessus(q, pente) - 0.021) * 0.9, bout(q) * 0.9)
+    p = Perso("couverture", SEUL, haut=0.6)
+    p.piece("tissu", "fff1d6", drap, O, 0.016, 2600, zone=z)
+    carres(p, drap, lambda q: q[:, [0, 2]] + (0.125, 0.0), 0.012)
+    xs = np.linspace(-0.60, 0.60, 15)
+    y = dessus(np.stack([xs, xs * 0, xs * 0 + 0.075], 1))
+    p.piece("repli", "fff1d6", chemin([(x, h + 0.030, 0.075 + 0.012 * np.sin(7 * x)) for x, h in zip(xs, y)], [0.040] * 15), O, 0.012, 800, zone=z)      # le haut, replié
+    p.ecrire()
+    p = Perso("couverture_tas", SEUL, haut=0.4)
+    plis = lambda q: 0.030 * np.sin(q[:, 0] * 13 + 4 * np.sin(q[:, 2] * 6)) + 0.022 * np.sin(q[:, 2] * 17 + q[:, 0] * 5)
+    corps_ = fondre(0.08, oeuf((-0.10, 0.17, 0.80), (0.50, 0.17, 0.30)), oeuf((0.28, 0.20, 0.72), (0.30, 0.16, 0.26)), oeuf((-0.38, 0.08, 1.02), (0.30, 0.07, 0.20)), oeuf((0.40, 0.09, 0.98), (0.24, 0.08, 0.20)))
+    tas = lambda q: (corps_(q) + plis(q)) * 0.7
+    p.piece("tissu", "fff1d6", tas, O, 0.016, 2200, zone=z)
+    carres(p, tas, lambda q: np.stack([q[:, 0] + 0.35 * q[:, 1] + 0.05 * np.sin(q[:, 2] * 8), q[:, 2] - 0.5 * q[:, 1] + 0.05 * np.sin(q[:, 0] * 7)], 1), 0.012, 0.22)
+    p.ecrire()
+
+
 # ------------------------------------------------------------------------------------------------ Fusain, le rival
 def fusain():
     """Un grand dessin au charbon : les os d'Ocre, une mèche en fumée, un long manteau effiloché, une écharpe en volutes. Tout en gris."""
@@ -1403,7 +1474,7 @@ def recits():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles, recits=recits)
+TOUS = dict(ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, coquilles=coquilles, recits=recits)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

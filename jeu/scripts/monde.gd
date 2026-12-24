@@ -756,11 +756,17 @@ func _reveil_au_banc() -> void:
 			s.reveille(heros)
 			return
 
-# Une primaire remplit son bocal ; une couleur mélangée (elles sont rares) rend une pastille de vie, et quand Ocre sait séparer les couleurs, elle remplit aussi
-# ses deux bocaux. Un bocal plein est plein, une goutte grise n'est pas encore de la peinture : si elle ne sert à rien, elle reste par terre (faux).
-func goutte(k := "gris", _p := Vector3.ZERO, q := 3.0) -> bool:
+# Une goutte se ramasse toujours. Grise ou d'une couleur à soi, elle rend un quart de pastille s'il en manque ; une primaire remplit aussi son bocal.
+# Une couleur mélangée (elles sont rares) rend toute une pastille, et quand Ocre sait séparer les couleurs, elle remplit aussi ses deux bocaux.
+# La peinture qu'un choc vient de renverser (soin faux) ne soigne pas : elle retourne seulement dans son bocal. Rend vrai si elle a servi à quelque chose.
+func goutte(k := "gris", q := 3.0, soin := true) -> bool:
 	var prise := false
-	if k in Jeu.POTS: prise = Jeu.verser(k, q)
+	if soin and not Jeu.RECETTES.has(k) and heros.soigne_quart():
+		prise = true
+		if not Jeu.fait("vu_quart") and Jeu.fait("nuit"):
+			Jeu.faire("vu_quart")
+			Jeu.message.emit("Une goutte rend un quart de vie. Quatre gouttes, et tu as une pastille toute neuve !", 3.6)
+	if k in Jeu.POTS: prise = Jeu.verser(k, q) or prise
 	elif Jeu.RECETTES.has(k):
 		prise = heros.soigne()
 		if Jeu.fait("don_couteau"):
@@ -768,19 +774,15 @@ func goutte(k := "gris", _p := Vector3.ZERO, q := 3.0) -> bool:
 				if not Jeu.verser(Jeu.RECETTES[k][i], q): continue
 				prise = true
 				lieu.add_child(Objets.Separee.new(self, Jeu.RECETTES[k][i], 1.0 - 2.0 * i))
-	if not prise: return false
 	gouttes += 1
 	Jeu.compte_change.emit()
-	return true
-func goutte_utile(k: String) -> bool:
+	return prise
+func goutte_utile(k: String) -> bool:                  # (pour le foulard aimanté : il n'attire que ce qui sert)
+	if heros.vie < heros.vie_pleine(): return true
 	if k in Jeu.POTS: return Jeu.partie["pots"][k] < Jeu.pot_plein() - 0.2
-	return Jeu.RECETTES.has(k) and (heros.vie < heros.vie_pleine() or Jeu.fait("don_couteau") and Jeu.RECETTES[k].any(goutte_utile))
-func laissee(k: String) -> void:                       # on marche dessus et elle reste là : la première fois, on dit pourquoi
-	var e := "vu_goutte_grise" if k == "gris" else "vu_bocal_plein" if k in Jeu.POTS else "vu_goutte_melangee"
-	if not Jeu.fait("nuit") or Jeu.fait(e) or occupe or histoire.scene: return
-	Jeu.faire(e)
-	Jeu.message.emit({"vu_goutte_grise": "Une goutte grise. Tu ne connais pas encore sa couleur : elle t'attendra.", "vu_bocal_plein": "Ton bocal est plein. La goutte t'attend là.",
-		"vu_goutte_melangee": "Une goutte mélangée : elle soigne. Garde-la pour quand tu auras mal."}[e], 4.0)
+	return Jeu.RECETTES.has(k) and Jeu.fait("don_couteau") and Jeu.RECETTES[k].any(goutte_utile)
+# quelqu'un parle, ou une scène se joue : personne n'attaque
+func parle() -> bool: return occupe or histoire != null and histoire.scene or ui != null and ui.boite.visible
 
 # la vraie couleur de chaque goutte : près de l'eau, bleue ; près d'une lampe, jaune ; près du feu, rouge ; et ailleurs, de tout
 const PARTS := {"jaune": 0.31, "bleu": 0.27, "rouge": 0.26, "vert": 0.06, "orange": 0.05, "violet": 0.05}      # (les mélangées soignent : elles sont rares)
@@ -892,6 +894,7 @@ func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
 	heros.liberer()
 	cam.derriere_doux()
 	if nouveau: await Reveils.scene(self, "eclat:%s:%d" % [nom, id])
+	if nouveau and not Jeu.fait("eclat_explique"): await histoire.premier_eclat()
 	if nouveau and Jeu.nombre("eclats", nom) == total:
 		Jeu.message.emit("%s : tous les éclats sont retrouvés !" % infos["titre"], 4.0)
 	if nouveau: rendu()

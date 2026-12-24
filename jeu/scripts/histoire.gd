@@ -402,11 +402,25 @@ func premiere_perle() -> void:
 	await dit([["plume", "Une perle ! Elles sont uniques, celles-là : une fois prises, elles sont à toi pour de bon."], ["plume", "Mimosa adore ça. Je parie qu'elle t'échangerait des choses contre. Elle est au marché, sur la place du bourg."]])
 	_fin()
 
+func premier_eclat() -> void:                           # à quoi ils servent : on le dit une fois, au tout premier
+	Jeu.faire("eclat_explique")
+	if Jeu.vite and Jeu.essais and Jeu.passe_dialogues: return
+	while scene or monde.occupe: await get_tree().process_frame
+	_debut()
+	await dit([["plume", "Un éclat de couleur ! C'est un morceau de la vraie peinture de Garance. Il y en a partout, cassés, éparpillés..."],
+		["plume", "Regarde autour de toi : là où tu l'as pris, tout a retrouvé ses couleurs. Le pinceau colorie ce qu'on touche. Les éclats, eux, colorient l'endroit, et pour de bon."],
+		["plume", "Il nous en faudra tout le long du chemin, même le jour où ton pinceau aura toutes ses couleurs. J'ai ajouté une page à ton carnet, pour les compter."]])
+	_fin()
+	monde.cam.derriere()
+
 func _gouttes_de(k: String) -> void:                 # après la scène, un mot sur les gouttes
 	while scene: await get_tree().process_frame
 	await attend(3.0)
 	monde.ui.gestes_de(k)
 	Jeu.message.emit("Les gouttes %s se montrent : elles remplissent ce pot. Il y en a surtout près %s." % [PLURIEL[k], {"jaune": "des lumières", "bleu": "de l'eau", "rouge": "du feu"}[k]], 4.5)
+	if Jeu.partie["pigments"].size() < 2: return
+	await attend(5.2)
+	if not scene: Jeu.message.emit("Et une couleur de plus : ton trait s'élargit un peu !", 3.0)
 
 func _loupe() -> void:                               # Safran prête sa loupe
 	await dit([["safran", "Attends, petit. Prends ma loupe. Elle appartenait à Maître Garance."], ["safran", "Avec elle, ce qu'elle a caché se met à briller. Et il paraît qu'elle a laissé, çà et là, des toiles qui ont l'air vides..."]])

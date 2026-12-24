@@ -1991,7 +1991,7 @@ func g_peinture() -> void:
 	var a := h.global_position
 	Input.action_press("peindre"); va(PAS); await images(60)
 	var d := h.global_position.distance_to(a)
-	verifie("peindre en courant vide un peu le pot, pas la vie", h.vie == 3 and absf((12.0 - pot.call("jaune")) - d * Heros.COUT_METRE) < 1.6 and pot.call("jaune") < 11.0, [d, Jeu.partie["pots"]])
+	verifie("peindre en courant vide un peu le pot, pas la vie", h.vie == 3 and absf((12.0 - pot.call("jaune")) - d * Heros.COUT_METRE * Pinceaux.cout()) < 1.6 and pot.call("jaune") < 11.0, [d, Jeu.partie["pots"]])
 	verifie("le jaune est au sol", monde.trace.ici(h.global_position - h.avant() * 0.6) == "jaune", monde.trace.ici(h.global_position))
 	verifie("à côté, rien", monde.trace.ici(h.global_position + Vector3(6, 0, 0)) == "")
 	Jeu.partie["pots"]["jaune"] = 0.2; await images(40)
@@ -2022,17 +2022,16 @@ func g_peinture() -> void:
 	var tombe: Array = monde.lieu.get_children().filter(func(x): return x is Objets.Goutte and x.perdue > 0.0)
 	var vide: String = "jaune" if pot.call("jaune") < 11.0 else "bleu"
 	verifie("par terre : la même couleur, la même quantité", tombe.all(func(x): return x.vraie == vide) and is_equal_approx(tombe.reduce(func(a, x): return a + x.combien, 0.0), 4.0), [vide, tombe.size()])
-	for x in tombe: monde.goutte(x.vraie, x.global_position, x.combien); x.queue_free()
+	for x in tombe: monde.goutte(x.vraie, x.combien, false); x.queue_free()
 	verifie("on ramasse tout : le bocal est comme avant", is_equal_approx(pot.call("jaune") + pot.call("bleu"), 24.0), Jeu.partie["pots"])
 	Objets.renverser(monde, Vector3(0, 1.0, 20.0), "jaune", 4.0); await images(20)
 	await images(int(Objets.PERDUE * 60) + 10)
 	verifie("trop tard, elle a séché", monde.lieu.get_children().filter(func(x): return x is Objets.Goutte and x.perdue > 0.0).is_empty())
-	verifie("une goutte grise : on ne connaît pas sa couleur, elle reste là", not monde.goutte("gris"))
+	h.vie = h.vie_pleine(); h.quarts = 0
 	verifie("un bocal plein est plein", not monde.goutte("bleu") and pot.call("bleu") == 12.0)
 	Jeu.partie["pots"]["bleu"] = 6.0; verifie("une goutte bleue remplit le bocal bleu", monde.goutte("bleu") and pot.call("bleu") == 9.0, Jeu.partie["pots"])
 	Jeu.partie["pots"]["jaune"] = 6.0; Jeu.partie["pots"]["bleu"] = 6.0; h.vie = 2
 	verifie("une goutte verte soigne ; sans couteau, elle ne remplit pas les bocaux", monde.goutte("vert") and h.vie == 3 and pot.call("bleu") == 6.0, [h.vie, Jeu.partie["pots"]])
-	verifie("quand on n'a pas mal, on la laisse", not monde.goutte("vert"))
 	Jeu.partie["etapes"]["don_couteau"] = 1; monde.goutte("vert"); await images(40)
 	verifie("avec le couteau, elle se sépare : du jaune et du bleu", pot.call("bleu") > 6.0 and pot.call("jaune") > 6.0, Jeu.partie["pots"])
 	Jeu.partie["etapes"].erase("don_couteau"); h.remplir_pots()
@@ -3762,6 +3761,42 @@ func saute_fin(b: Vector3) -> void:
 	va(Vector3.ZERO); await images(25)
 
 # ------------------------------------------------------------------ captures
+func _mesure_dormeur() -> void:                            # la peau d'Ocre endormi, point par point, dans le repère de son lit (pour outils/personnages.py, paillasse)
+	await lieu("jardin", "gris"); Ouverture._couche(monde, h); await images(70)
+	var sk: Skeleton3D = h.modele.peau.sk
+	var lit := Transform3D(Basis(Vector3.UP, Ouverture.CAP), Ouverture.LIT - Vector3(0, 0.15, 0)).affine_inverse()
+	var f := FileAccess.open("user://dormeur.txt", FileAccess.WRITE)
+	for m in h.modele.peau.find_children("*", "MeshInstance3D", true, false):
+		if m.skin == null or m.mesh == null or not m.is_visible_in_tree(): continue
+		var pal := []
+		for i in m.skin.get_bind_count(): pal.append(lit * sk.global_transform * sk.get_bone_global_pose(m.skin.get_bind_bone(i) if m.skin.get_bind_bone(i) >= 0 else sk.find_bone(m.skin.get_bind_name(i))) * m.skin.get_bind_pose(i))
+		for s in m.mesh.get_surface_count():
+			var a: Array = m.mesh.surface_get_arrays(s)
+			var n: int = a[Mesh.ARRAY_BONES].size() / a[Mesh.ARRAY_VERTEX].size()
+			for i in a[Mesh.ARRAY_VERTEX].size():
+				var p := Vector3.ZERO
+				for j in n: p += a[Mesh.ARRAY_WEIGHTS][i * n + j] * (pal[a[Mesh.ARRAY_BONES][i * n + j]] * a[Mesh.ARRAY_VERTEX][i])
+				f.store_line("%s %d %.4f %.4f %.4f" % [str(m.name).replace(" ", "_"), s, p.x, p.y, p.z])
+	for a in 8:
+		var q := Ouverture.LIT + Vector3(sin(a * PI / 4), 0, cos(a * PI / 4)) * 1.5
+		var r := h._rayon(q + Vector3.UP * 2, q - Vector3.UP * 2)
+		print("SOL ", a, " ", r.get("position", Vector3.ZERO).y - Ouverture.LIT.y + 0.15)
+	print("NEZ ", lit * Ouverture._nez(h), "  tete ", lit * sk.global_transform * sk.get_bone_global_pose(h.modele.peau.os["tete"].i))
+	print("ICI ", ProjectSettings.globalize_path("user://dormeur.txt"))
+
+func _vue_reveil(k: float, pose_ := -2.0, de := Vector3(0.35, 0.95, 2.35)) -> void:      # l'arrivée de Plume : le bout de papier en route, posé sur le nez, puis Ocre debout
+	await lieu("jardin", "gris"); sans_ennemis(); monde.ui.visible = false; monde.plume.visible = false
+	Ouverture._couche(monde, h); await images(50)
+	var nez := Ouverture._nez(h)
+	var f := Ouverture.Feuillet.new(); monde.lieu.add_child(f); f.fin = Ouverture.Feuillet.pose(0.0)
+	var c := Ouverture.chemin(f.fin.origin)
+	f.age = 7.1 * (k if pose_ <= -2.0 else 1.0)
+	f.vole(c.sample_baked(k * c.get_baked_length()), k)
+	if pose_ == -1.0: f.visible = false; Ouverture._reveille(h); await images(40)
+	elif pose_ >= 0.0: f.se_pose(); f.age = pose_; f._process(0.0)
+	f.set_process(false)
+	_oeil(Ouverture.LIT + de, nez + Vector3(0, 0.12, 0) if pose_ != -1.0 else Ouverture.LIT + Vector3(0.3, 0.7, 0)); await images(3)
+
 func _photo(chemin: String) -> void:
 	RenderingServer.render_loop_enabled = true           # (éteint pendant qu'on prépare la vue : sans carte graphique, chaque image coûte cher)
 	for i in 3: await get_tree().process_frame
@@ -4109,6 +4144,18 @@ func captures(args: Array) -> void:
 		"fusain_e": func(): await _fusain_vue(38, 40); await images(26),
 		"fusain_f": func(): await _fusain_vue(43, 43); monde.histoire.fusain_suivi(get_tree().get_nodes_in_group("rival")[-1]); await images(170),
 		"rendu_carnet": func(): await _rendu_carnet(),
+		"rv_mesure": func(): await _mesure_dormeur(),
+		"rv_a": func(): await _vue_reveil(0.86),
+		"rv_b": func(): await _vue_reveil(0.93),
+		"rv_c": func(): await _vue_reveil(0.97),
+		"rv_d": func(): await _vue_reveil(1.0, 0.0),
+		"rv_e": func(): await _vue_reveil(1.0, 0.6),
+		"rv_f": func(): await _vue_reveil(1.0, 0.6, Vector3(1.6, 1.2, 0.6)),
+		"rv_g": func(): await _vue_reveil(1.0, -1.0, Vector3(3.3, 1.55, 2.2)),
+		"rv_h": func(): await _vue_reveil(1.0, 0.1, Vector3(0.75, 1.75, 1.55)),
+		"rv_i": func(): await _vue_reveil(1.0, 0.6, Vector3(0.75, 1.75, 1.55)),
+		"rv_j": func(): await _vue_reveil(1.0, 0.1, Vector3(1.5, 1.35, 1.15)),
+		"rv_k": func(): await _vue_reveil(1.0, 0.6, Vector3(1.5, 1.35, 1.15)),
 		"dort_profil": func(): await lieu("jardin", "veille"); monde.heure("nuit"); Ouverture._couche(monde, h); _oeil(Ouverture.LIT + Vector3(0.6, 0.62, 2.9), Ouverture.LIT + Vector3(-0.4, 0.3, -5.0)); await images(70),
 		"sieste": func(): await lieu("maison_ocre", "tout"); h.placer(Vector3(-4.55, 0.66, -2.60), 0.0); h.modele.geste = "dort"; _oeil(Vector3(-2.15, 2.6, -0.25), Vector3(-4.55, 0.6, -2.85)); await images(60),
 		"dort_dessus": func(): await lieu("jardin", "veille"); Ouverture._couche(monde, h); _oeil(Ouverture.LIT + Vector3(1.6, 1.9, 1.7), Ouverture.LIT + Vector3(0, 0.1, 0)); await images(70),
@@ -8332,6 +8379,13 @@ func _tour_du_bois(arrets := 0) -> int:                 # un grand tour, le pinc
 		else: print("      lampion %d : %s à %.1f s, jaune %s, vitesse %.1f" % [x.id, x.allume, monde.trace.horloge, Jeu.partie.get("pots", {}).get("jaune", "?"), h.v])
 		if monde.histoire.scene: break
 	va(Vector3.ZERO)
+	if arrets == 0:
+		print("      à la fin : ", _lampions().map(func(x): return "%d %.2f %s" % [x.id, x.force, x.allume]))
+		for x in _lampions(): if not x.allume:
+			var p: Vector3 = x.global_position
+			for k in 13:
+				var q := p + (Vector3.ZERO if k == 0 else Vector3(cos(k * 1.047), 0, sin(k * 1.047)) * (0.6 if k < 7 else 1.15)); print("        ", monde.trace.ici(q), " ", monde.trace.force(q))
+			print("        autour : ", get_tree().get_nodes_in_group("ennemis").filter(func(e): return e.global_position.distance_to(p) < 14.0).map(func(e): return [e.get_script().get_global_name(), e.global_position - p]))
 	return _lampions().filter(func(x): return x.allume).size()
 func g_lampions() -> void:
 	await lieu("vallee", "jaune/galerie,lecon"); sans_ennemis()
@@ -8493,3 +8547,101 @@ func demo_val3() -> void:                                      # le rayon de sol
 		for k in q[1]: await tape("parler", 2); await images(22)
 		await images(30)
 	await fin_scene(); await images(40)
+
+
+# les neuf retours sur le premier lot (docs/retours_lot1.md)
+func _gouttes_ici(p: Vector3, k: String, n: int) -> void:
+	for i in n: var g := Objets.Goutte.new(monde); g.vraie = k; g.teinte = k; g.position = p + Vector3(0.9 * i, 0.5, 0); monde.lieu.add_child(g); g.teinter()
+func g_regles() -> void:                                  # les gouttes, le pinceau à sec, le trait qui grandit, les éclats
+	await lieu("bourg", "gris"); sans_ennemis(); await images(6)
+	var ecl := func(): return get_tree().get_nodes_in_group("eclats").filter(func(e): return e.visible)
+	verifie("avant le jaune, aucun éclat", ecl.call().is_empty() and get_tree().get_nodes_in_group("eclats").size() == 9, ecl.call().size())
+	var e0: Node3D = get_tree().get_nodes_in_group("eclats").filter(func(e): return e.condition == "")[0]
+	await pose(e0.global_position); await images(20)
+	verifie("... et passer dessus ne le prend pas", Jeu.total_eclats() == 0)
+	for x in get_tree().get_nodes_in_group("gouttes"): x.queue_free()
+	await pose(Vector3(0, 0.4, 32)); await images(8); h.vie = 2; h.quarts = 0
+	var ap := h.global_position
+	_gouttes_ici(ap + Vector3(1.5, 0, 0), "gris", 3); await images(6)
+	var reste := func(): return get_tree().get_nodes_in_group("gouttes").filter(func(x): return x.is_inside_tree() and not x.is_queued_for_deletion() and not x.dort).size()
+	verifie("trois gouttes grises par terre", reste.call() == 3, reste.call())
+	for i in 3: await cours(ap + Vector3(1.5 + 0.9 * i, 0, 0), 120, 0.3)
+	va(Vector3.ZERO); await images(10)
+	verifie("grises, on les ramasse : trois quarts de vie", h.vie == 2 and h.quarts == 3 and reste.call() == 0, [h.vie, h.quarts, reste.call()])
+	monde.goutte("gris"); verifie("la quatrième rend une pastille", h.vie == 3 and h.quarts == 0, [h.vie, h.quarts])
+	verifie("jamais au-delà", not monde.goutte("gris") and h.vie == 3 and h.quarts == 0, [h.vie, h.quarts])
+	await pose(Vector3(0, 0.4, 32)); _gouttes_ici(h.global_position, "gris", 1); await images(12)
+	verifie("pleine vie : elle disparaît quand même", reste.call() == 0 and h.vie == 3, reste.call())
+	# une couleur connue : un quart de vie, et le bocal
+	await lieu("bourg", "bleu"); sans_ennemis(); await pose(Vector3(0, 0.4, 32)); await images(6)
+	verifie("avec le jaune, les éclats sont là", ecl.call().size() >= 4, ecl.call().size())
+	h.vie = 2; h.quarts = 0; Jeu.partie["pots"]["bleu"] = 3.0; monde.goutte("bleu")
+	verifie("une goutte bleue : un quart de vie, et le bocal bleu", h.quarts == 1 and Jeu.partie["pots"]["bleu"] == 6.0, [h.quarts, Jeu.partie["pots"]])
+	# un bocal vide est vide, même en cliquant très vite
+	h.remplir_pots(); h.couleur = "jaune"; Jeu.partie["pots"]["jaune"] = 0.1
+	var posees := 0
+	va(PAS)
+	for i in 90:
+		if i % 4 == 0: Input.action_press("peindre")
+		elif i % 4 == 2: Input.action_release("peindre")
+		await images(1)
+		if h.peint: posees += 1
+	va(Vector3.ZERO); Input.action_release("peindre")
+	verifie("à sec, cliquer très vite ne peint rien", posees == 0 and monde.trace.ici(h.global_position - h.avant() * 0.6) == "", [posees, Jeu.partie["pots"]["jaune"]])
+	Jeu.partie["pots"]["jaune"] = 4.0; Input.action_press("peindre"); va(PAS); await images(14)
+	verifie("un peu remonté, il repeint", h.peint and monde.trace.ici(h.global_position - h.avant() * 0.5) == "jaune", h.peint)
+	va(Vector3.ZERO); Input.action_release("peindre")
+	# le trait : fin au début, il s'élargit, et plus large il coûte plus
+	var l := []; var c := []
+	for s in ["jaune", "bleu", "rouge", "tout"]: etat(s); l.append(Pinceaux.large()); c.append(Pinceaux.cout())
+	verifie("le trait s'élargit à chaque couleur", l[0] < 0.62 and l[1] > l[0] and l[2] > l[1] and l[3] > l[2] and l[3] <= 1.0, l)
+	verifie("et coûte un peu plus", c[1] > c[0] and c[3] > c[1] and c[3] < 1.6, c)
+	etat("jaune"); verifie("vingt mètres de trait avec un bocal du début", Pinceaux.metres() == 20, Pinceaux.metres())
+	# le premier éclat : Plume explique
+	await lieu("bourg", "jaune"); sans_ennemis(); Jeu.partie["etapes"].erase("eclat_explique"); Jeu.passe_dialogues = false
+	e0 = ecl.call()[0]; await pose(e0.global_position)
+	verifie("au premier éclat, Plume explique", await attend(func(): return monde.ui.boite.visible and Jeu.fait("eclat_explique"), 900), Jeu.total_eclats())
+	monde.ui.auto = 0.05; await scene_finie(3000); monde.ui.auto = 0.0; Jeu.passe_dialogues = true
+	verifie("puis on repart", h.controle and Jeu.total_eclats() == 1, [Jeu.total_eclats(), h.controle, monde.histoire.scene])
+
+func g_regles2() -> void:                                 # pendant qu'on parle, sous l'eau ; les musiques ; le lit et le bout de papier
+	await lieu("vallee", "tout"); sans_ennemis(); await pose_nage(Vector3(-14, -4.6, 12)); await images(4)
+	var y := h.global_position.y
+	h.controle = false; await images(150)
+	verifie("sous l'eau, quand on parle, on ne remonte pas", absf(h.global_position.y - y) < 0.35, [y, h.global_position.y]); h.controle = true
+	await lieu("bourg", "jaune/galerie,lecon"); sans_ennemis(); await pose(Vector3(0, 0.4, 32)); await images(6)
+	var t := Objets.Tache.new(monde); t.position = h.global_position + Vector3(3.0, 0.4, 0); monde.lieu.add_child(t); t.mode = "court"
+	monde.occupe = true; await images(200)
+	verifie("pendant un dialogue, la tache se détourne", h.vie == 3 and t.mode == "rode" and t.global_position.distance_to(h.global_position) > 1.2, [h.vie, t.mode])
+	h.blesser(h.global_position + Vector3(1, 0, 0)); verifie("et rien ne fait mal", h.vie == 3, h.vie)
+	monde.occupe = false; h.blesser(h.global_position + Vector3(1, 0, 0)); verifie("après, si", h.vie == 2, h.vie)
+	if is_instance_valid(t): t.queue_free()
+	# les musiques se croisent
+	Jeu.musique("bourg"); await images(150)
+	var v0 := Jeu._musique; verifie("un morceau joue, à plein volume", v0.playing and is_equal_approx(Jeu._parts[v0][0], 1.0), Jeu._parts[v0])
+	Jeu.musique("bourg"); verifie("redemandé, il continue", Jeu._musique == v0)
+	Jeu.musique("vallee"); await images(40)
+	var v1 := Jeu._musique
+	verifie("un autre arrive pendant que le premier s'en va", v1 != v0 and v0.playing and v1.playing and Jeu._parts[v0][0] < 1.0 and Jeu._parts[v0][0] > 0.0 and Jeu._parts[v1][0] > 0.0, [Jeu._parts[v0], Jeu._parts[v1]])
+	await images(140); verifie("puis il est seul", not v0.playing and v1.playing and is_equal_approx(Jeu._parts[v1][0], 1.0), [Jeu._parts[v0], Jeu._parts[v1]])
+	Jeu.couper_musique(0.5); await images(60); verifie("couper : doucement, jusqu'au silence", not v1.playing)
+	# la scène du matin : le bout de papier ne traverse rien, ni le jardin, ni Ocre qui se lève
+	await lieu("jardin", "gris"); sans_ennemis(); Ouverture._couche(monde, h); await images(40)
+	var bas := h._rayon(Ouverture.LIT + Vector3(1.6, 2, 0), Ouverture.LIT + Vector3(1.6, -2, 0))
+	verifie("le lit est posé par terre", absf(bas["position"].y - Ouverture._lit().origin.y) < 0.03, bas["position"].y - Ouverture._lit().origin.y)
+	var fin := Ouverture.Feuillet.pose(0.0)
+	for q in [["du chevalet au lit", Ouverture.chemin(fin.origin), 0.90], ["du lit au sol", Ouverture.arc(fin.origin), 1.0]]:
+		var boule := SphereShape3D.new(); boule.radius = 0.42
+		var pr := PhysicsShapeQueryParameters3D.new(); pr.shape = boule; pr.exclude = [h.get_rid()]
+		var touche := []
+		var c: Curve3D = q[1]
+		for i in range(6 if q[2] < 1.0 else 0, 121):
+			if i / 120.0 > q[2]: break
+			pr.transform = Transform3D(Basis.IDENTITY, c.sample_baked(i / 120.0 * c.get_baked_length()))
+			if not h.get_world_3d().direct_space_state.intersect_shape(pr, 1).is_empty(): touche.append(i)
+		verifie("le bout de papier, %s, ne traverse rien" % q[0], touche.is_empty(), touche)
+	var arc := Ouverture.arc(fin.origin); var loin := 9.0
+	for i in range(25, 121):
+		var p := arc.sample_baked(i / 120.0 * arc.get_baked_length()); var a := Ouverture.LIT + Vector3.UP * 0.2
+		loin = minf(loin, p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, a + Vector3.UP * 1.25)))
+	verifie("... et passe loin d'Ocre debout", loin > 0.55, loin)

@@ -33,6 +33,8 @@ var _sons := {}
 var _voix: Array[AudioStreamPlayer] = []
 var _musique: AudioStreamPlayer
 var _fond: AudioStreamPlayer              # l'ambiance du lieu, en boucle
+var _musique2: AudioStreamPlayer          # ce qui s'en va, pendant que le nouveau morceau arrive
+var _fond2: AudioStreamPlayer
 # les sons : un .ogg (outils/bruitages.py), parfois en plusieurs variantes (nom_1, nom_2...), sinon le .wav de outils/composer_sons.py
 const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan", "pinceau", "goutte", "vermillon", "eclat", "splotch", "mal", "plouf", "miroir", "toile", "menu",
 	"parle", "vent", "pigment", "porte", "tic", "feuille", "pousse", "feu"]
@@ -67,12 +69,8 @@ func _ready() -> void:
 		var v := AudioStreamPlayer.new()
 		add_child(v)
 		_voix.append(v)
-	_musique = AudioStreamPlayer.new()
-	_musique.bus = MONDE
-	add_child(_musique)
-	_fond = AudioStreamPlayer.new()
-	_fond.bus = MONDE
-	add_child(_fond)
+	_musique = _lecteur(); _musique2 = _lecteur()
+	_fond = _lecteur(); _fond2 = _lecteur()
 	_sous = AudioStreamPlayer.new()
 	add_child(_sous)
 
@@ -204,6 +202,7 @@ func _notification(q: int) -> void:
 	if q in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE, NOTIFICATION_CRASH, NOTIFICATION_APPLICATION_FOCUS_OUT]: ecrit_tout()
 func _process(dt: float) -> void:
 	_depuis_ecrit += dt
+	_fondus(dt)
 	if _fil >= 0 and WorkerThreadPool.is_task_completed(_fil): _attend_fil()
 	if _a_ecrire and _fil < 0 and _depuis_ecrit > 0.5: _lance_ecriture()
 	if fait("accueil") and not get_tree().paused: partie["temps"] = float(partie.get("temps", 0.0)) + minf(dt, 0.1)
@@ -289,10 +288,35 @@ func etouffe(k: float) -> void:
 		_sous.play()
 	elif k <= 0.0 and _sous.playing: _sous.stop()
 
+# la musique et l'ambiance ne sautent jamais d'un coup : celle d'avant s'en va pendant que l'autre arrive. Un même morceau redemandé continue sans reprendre au début
+const FONDU := 1.8
+var _parts := {}                          # lecteur -> [ce qu'on en entend (0 à 1), où il va, en combien de secondes]
+func _lecteur() -> AudioStreamPlayer:
+	var l := AudioStreamPlayer.new()
+	l.bus = MONDE
+	add_child(l)
+	_parts[l] = [0.0, 0.0, FONDU]
+	return l
+func _releve(ancien: AudioStreamPlayer, autre: AudioStreamPlayer, s: AudioStream) -> bool:      # vrai : les deux lecteurs échangent leur place
+	if ancien.playing and ancien.stream == s: _parts[ancien] = [_parts[ancien][0], 1.0, 0.8]; return false
+	var entend: bool = ancien.playing and _parts[ancien][0] > 0.05
+	_parts[ancien] = [_parts[ancien][0], 0.0, FONDU]
+	autre.stream = s
+	_parts[autre] = [0.0, 1.0, FONDU if entend else 0.35]
+	_volumes()
+	autre.play()
+	return true
+func _fondus(dt: float) -> void:
+	var bouge := false
+	for l in _parts:
+		var x: Array = _parts[l]
+		if x[0] == x[1]: continue
+		x[0] = move_toward(x[0], x[1], minf(dt, 0.05) / maxf(0.05, x[2]))      # (le temps d'un chargement ne compte pas)
+		bouge = true
+		if x[0] <= 0.0: l.stop()
+	if bouge: _volumes()
 func musique(nom: String) -> void:
-	_musique.stream = _boucle(_sons["m_" + nom][0])
-	regler_musique()
-	_musique.play()
+	if _releve(_musique, _musique2, _boucle(_sons["m_" + nom][0])): var l := _musique; _musique = _musique2; _musique2 = l
 
 func _boucle(s: AudioStream) -> AudioStream:
 	if s is AudioStreamWAV:
@@ -303,21 +327,15 @@ func _boucle(s: AudioStream) -> AudioStream:
 	return s
 
 func ambiance(nom: String) -> void:
-	if _sons.get("a_" + nom, []).is_empty(): _fond.stop(); return
-	var s := _boucle(_sons["a_" + nom][0])
-	if _fond.playing and _fond.stream == s: return
-	_fond.stream = s
-	_fond.volume_db = linear_to_db(maxf(0.001, reglages["sons"]))
-	_fond.play()
+	if _sons.get("a_" + nom, []).is_empty(): _parts[_fond] = [_parts[_fond][0], 0.0, FONDU]; return
+	if _releve(_fond, _fond2, _boucle(_sons["a_" + nom][0])): var l := _fond; _fond = _fond2; _fond2 = l
 
-func regler_musique() -> void:
-	_musique.volume_db = linear_to_db(maxf(0.001, 0.55 * reglages["musique"]))
-	_fond.volume_db = linear_to_db(maxf(0.001, reglages["sons"]))
+func regler_musique() -> void: _volumes()
+func _volumes() -> void:                  # (un quart de tour de sinus : à mi-chemin, les deux ensemble s'entendent aussi fort qu'un seul)
+	for l in [_musique, _musique2]: l.volume_db = linear_to_db(maxf(0.001, 0.55 * reglages["musique"] * sin(_parts[l][0] * PI / 2)))
+	for l in [_fond, _fond2]: l.volume_db = linear_to_db(maxf(0.001, reglages["sons"] * sin(_parts[l][0] * PI / 2)))
 
-func couper_musique(duree := 1.5) -> void:
-	var tw := create_tween()
-	tw.tween_property(_musique, "volume_db", -60.0, duree)
-	tw.tween_callback(_musique.stop)
+func couper_musique(duree := 1.5) -> void: _parts[_musique] = [_parts[_musique][0], 0.0, duree]
 
 # --- l'histoire : ce qui est fait reste fait
 func fait(e: String) -> bool: return partie["etapes"].has(e)

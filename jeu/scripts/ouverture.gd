@@ -1,7 +1,7 @@
 class_name Ouverture
 # Le début du jeu : les pages du carnet, la veille, la Nuit Blanche, et Plume. Personne ne dit ce qui s'est passé : on ne le sait pas encore (docs/histoire.md).
 const CHEVALET := Vector3(-6.5, 2.2, -26.5)
-const LIT := Vector3(3.0, 0.45, 3.0)
+const LIT := Vector3(3.0, 0.15, 3.0)
 const CAP := 1.92                                        # couché de profil : la tête à gauche, les pieds à droite
 
 static func veille(his) -> void:
@@ -158,30 +158,62 @@ static func _tourne(his, h, d: float) -> void:            # la caméra tourne au
 		var c: Vector3 = h.global_position + Vector3(sin(a) * r, lerpf(0.75, 1.5, k), cos(a) * r)
 		his.monde.cam.fixe = his.vue(c, h.global_position + Vector3(0, lerpf(1.5, 1.35, k), 0)), 0.0, 1.0, 0.05 if Jeu.vite else d).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-static func _couche(monde, h) -> void:                    # une paillasse, un oreiller : il dort dehors, pour voir les étoiles
+static func _lit() -> Transform3D: return Transform3D(Basis(Vector3.UP, CAP), LIT - Vector3(0, 0.15, 0))
+static func _couche(monde, h) -> void:                    # une paillasse, un oreiller, une couverture : il dort dehors, pour voir les étoiles
 	var n := Node3D.new()
 	monde.lieu.add_child(n)
-	n.global_position = LIT - Vector3(0, 0.15, 0)
-	n.rotation.y = CAP
-	var p := Formes.matiere(Color("7fb0d8")); var c := Formes.matiere(Color("f6ecd6"))
+	n.global_transform = _lit()
 	var pin := Corps.new("pinceau", true)                   # son pinceau, posé à côté
 	pin.a_ocre = true
 	n.add_child(pin)
 	pin.add_to_group("pinceau_pose")
-	pin.transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2) * Basis(Vector3(0, 0, 1), 0.2), Vector3(0.62, 0.0, 0.1))
-	Formes.pose(n, Formes.gelule(0.5, 2.0), p, Vector3(0, 0.03, -0.10), Vector3(1.0, 1.0, 0.20), Vector3(PI / 2, 0, 0))
-	Formes.pose(n, Formes.boule(0.36), c, Vector3(0, 0.13, -0.72), Vector3(1.15, 0.42, 0.75))
-	Objets.Toile.planche(n, Vector3(1.0, 0.24, 2.0), Vector3(0, 0.0, -0.10))
+	pin.transform = Transform3D(Basis(Vector3(1, 0, 0), PI / 2) * Basis(Vector3(0, 0, 1), 0.2), Vector3(0.98, 0.0, -0.1))
+	n.add_child(Corps.new("paillasse"))                     # (outils/personnages.py, lit : sculptés sur Ocre endormi)
+	var couv := Corps.new("couverture")
+	n.add_child(couv)
+	couv.add_to_group("couverture")
+	var tw := couv.create_tween().set_loops().set_trans(Tween.TRANS_SINE)      # elle se soulève quand il respire
+	tw.tween_property(couv, "scale:y", 1.035, 1.15)
+	tw.tween_property(couv, "scale:y", 1.0, 1.15)
+	Objets.Toile.planche(n, Vector3(1.24, 0.25, 2.0), Vector3(0, 0.0, 0.05))
 	h.placer(LIT + Vector3.UP * 0.06, CAP)
 	h.modele.geste = "dort"
 
 static func _reveille(h) -> void:                         # il se lève d'un bond, son pinceau à la main
 	for x in h.get_tree().get_nodes_in_group("pinceau_pose"): x.queue_free()
+	for c in h.get_tree().get_nodes_in_group("couverture"):      # la couverture vole au pied du lit
+		c.remove_from_group("couverture")
+		var tas := Corps.new("couverture_tas")
+		c.get_parent().add_child(tas)
+		Objets.Toile.planche(c.get_parent(), Vector3(0.9, 0.30, 0.42), Vector3(0, 0.10, 0.86))
+		tas.scale = Vector3(1.0, 0.1, 1.0)
+		var tw: Tween = tas.create_tween()
+		tw.tween_property(c, "scale", Vector3(0.9, 0.3, 0.55), 0.16)
+		tw.parallel().tween_property(c, "position", Vector3(0, 0.02, 0.45), 0.16)
+		tw.tween_callback(c.queue_free)
+		tw.tween_property(tas, "scale", Vector3(1.0, 1.15, 1.0), 0.12)
+		tw.tween_property(tas, "scale", Vector3.ONE, 0.16)
 	h.modele.geste = "surpris"
 
 static func _nez(h) -> Vector3:                           # le bout du nez d'Ocre, où qu'il soit
 	var sk: Skeleton3D = h.modele.peau.sk
 	return sk.global_transform * sk.get_bone_global_pose(h.modele.peau.os["tete"].i) * Vector3(0, 0.16, 0.34)
+
+static func chemin(fin: Vector3) -> Curve3D:              # la route du bout de papier, du chevalet jusque sur le visage d'Ocre
+	var c := Curve3D.new()
+	var pts := [Vector3(-5.2, 4.3, -26.6), Vector3(-7.4, 6.6, -21.0), Vector3(-3.4, 5.4, -14.0), Vector3(2.6, 1.7, -9.0), Vector3(5.4, 2.6, -4.6), Vector3(3.6, 4.2, -1.2), Vector3(1.3, 3.4, 0.6), Vector3(3.4, 2.5, 1.6), Vector3(2.35, 2.05, 2.75), fin + Vector3(0.10, 0.42, 0.10), fin]
+	for i in pts.size():
+		var t: Vector3 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]) * 0.18
+		c.add_point(pts[i], -t, t)
+	return c
+
+const LA := Vector3(1.45, 1.45, -0.35)                    # là où elle se plie
+static func arc(o: Vector3) -> Curve3D:                   # l'éternuement l'envoie tout droit en l'air ; elle retombe à côté, sans toucher Ocre qui se lève
+	var c := Curve3D.new()
+	c.add_point(o, Vector3.ZERO, Vector3(-0.55, 0.9, 0.2))
+	c.add_point(LIT + Vector3(0.15, 2.95, 0.05), Vector3(-1.0, 0.05, 0.15), Vector3(0.75, -0.05, -0.1))
+	c.add_point(LIT + LA, Vector3(0.10, 0.75, 0.0), Vector3.ZERO)
+	return c
 
 # ------------------------------------------------------------------ le matin, et un bout de papier dans le vent
 static func matin(his) -> void:
@@ -203,24 +235,21 @@ static func matin(his) -> void:
 	# il se décroche du chevalet, là-bas, il fait le tour du jardin, et il finit sur le nez d'Ocre
 	Jeu.son("papier_vole")
 	var nez := _nez(h)
-	var c := Curve3D.new()
-	var pts := [Vector3(-5.2, 4.3, -26.6), Vector3(-7.4, 6.6, -21.0), Vector3(-3.4, 5.4, -14.0), Vector3(2.6, 1.7, -9.0), Vector3(5.4, 2.6, -4.6), Vector3(3.6, 4.2, -1.2), Vector3(1.3, 3.4, 0.6), Vector3(3.4, 2.5, 1.6), Vector3(2.0, 1.7, 2.6), nez + Vector3(0.45, 0.42, -0.1), nez]
-	for i in pts.size():
-		var t: Vector3 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]) * 0.18
-		c.add_point(pts[i], -t, t)
+	f.fin = Feuillet.pose(0.0)
+	var c := chemin(f.fin.origin)
 	var L := c.get_baked_length()
 	var d := 7.6
 	his._vol = his.create_tween()
 	his._vol.tween_method(func(k: float):                       # un seul plan : la caméra le suit des yeux, puis descend vers Ocre
 		var q := smoothstep(0.40, 1.0, k)
-		var de := a.origin.lerp(LIT + Vector3(0.35, 0.95, 2.35), q)
+		var de := a.origin.lerp(LIT + Vector3(0.75, 1.75, 1.55), q)
 		var au := (a.origin - a.basis.z * 14.0).lerp(f.global_position, 0.55 * smoothstep(0.0, 0.25, k)).lerp(nez + Vector3(0, 0.12, 0), smoothstep(0.62, 0.95, k))
 		monde.cam.fixe = his.vue(de, au), 0.0, 1.0, 0.05 if Jeu.vite else d)
 	var tw: Tween = f.create_tween()
 	tw.tween_method(func(k: float): f.vole(c.sample_baked(k * L), k), 0.0, 1.0, 0.05 if Jeu.vite else d - 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	# il ronfle : la feuille monte, la feuille descend
-	f.pose_sur(h)
+	f.se_pose()
 	for i in 2:
 		Jeu.son("froisse", 1.3, 0.5)
 		await his.attend(1.15)
@@ -230,10 +259,10 @@ static func matin(his) -> void:
 	_reveille(h)
 	h.modele.peau.clin = 0.0
 	monde.cam.secoue(0.15)
-	var la := LIT + Vector3(1.35, 1.35, -0.35)
-	var o: Vector3 = f.global_position
+	var la := LIT + LA
+	var ca := arc(f.global_position)
 	tw = f.create_tween()
-	tw.tween_method(func(k: float): f.vole(o.lerp(la, k) + Vector3.UP * sin(k * PI) * 0.7, 0.5), 0.0, 1.0, 0.05 if Jeu.vite else 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(k: float): f.saute(ca.sample_baked(k * ca.get_baked_length()), k), 0.0, 1.0, 0.05 if Jeu.vite else 1.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	his.vol(monde.cam.fixe, his.vue(LIT + Vector3(3.3, 1.55, 2.2), LIT + Vector3(0.62, 1.22, -0.1)), 1.6)
 	await tw.finished
 	await his.attend(0.5)
@@ -269,7 +298,9 @@ class Feuillet extends Node3D:
 	var deux := 0.0                                         # deuxième pli : les ailes
 	var libre := true
 	var age := 0.0
-	var _h = null
+	var fin := Transform3D.IDENTITY                         # la place où elle va se poser
+	var _pose := false
+	var _q := Quaternion.IDENTITY
 	func _init() -> void:
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		var m := MeshInstance3D.new()
@@ -296,20 +327,32 @@ class Feuillet extends Node3D:
 		im.surface_end()
 	func _process(dt: float) -> void:
 		age += dt
-		if _h != null:                                       # posée sur le visage : elle suit son souffle
-			var n: Vector3 = Ouverture._nez(_h)
+		if _pose:                                            # posée sur le visage : elle suit son souffle
 			var r := 0.5 + 0.5 * sin(age * 5.4)
-			global_position = n + Vector3.UP * (0.05 + 0.07 * r)
-			rotation = Vector3(0.10 * r, rotation.y, 0.12 * sin(age * 5.4 + 1.0))
-			un = 0.18 - 0.30 * r
+			var x := pose(r)
+			global_position = x.origin
+			quaternion = x.basis.get_rotation_quaternion()
+			un = 0.06 - 0.16 * r
 			_trace()
+	static func pose(r: float) -> Transform3D:               # appuyée sur la frange, elle penche vers le menton ; à chaque souffle (r), le bas se soulève
+		var a := 0.40 - 0.42 * r
+		var b := Basis(Vector3.UP, 0.22) * Basis(Vector3.RIGHT, a)
+		return Ouverture._lit() * Transform3D(b, Vector3(0.06, 0.945, -0.42) + b * Vector3(0, 0, 0.30))
 	func vole(p: Vector3, k: float) -> void:                 # elle plane, elle bascule, elle repart
+		var bout := smoothstep(0.78, 0.99, k)
 		global_position = p
-		rotation = Vector3(0.9 * sin(age * 2.7), age * 1.5, 1.0 * sin(age * 2.1 + 1.0)) * (1.0 - smoothstep(0.90, 1.0, k) if k > 0.6 else 1.0)
-		un = 0.25 + 0.35 * sin(age * 7.0)
+		var q := Quaternion.from_euler(Vector3(0.9 * sin(age * 2.7), age * 1.5, 1.0 * sin(age * 2.1 + 1.0)))
+		quaternion = q.slerp(fin.basis.get_rotation_quaternion(), bout)
+		scale = Vector3.ONE * lerpf(0.85, 0.60, bout)
+		un = lerpf(0.25 + 0.35 * sin(age * 7.0), 0.06, bout)
 		_trace()
-	func pose_sur(h) -> void: _h = h; age = -PI / 10.8
-	func lache() -> void: _h = null
+	func se_pose() -> void: _pose = true; age = -PI / 10.8
+	func lache() -> void: _pose = false; _q = quaternion
+	func saute(p: Vector3, k: float) -> void:                # l'éternuement : elle part en tournant sur elle-même
+		global_position = p
+		quaternion = (_q * Quaternion(Vector3(0.75, 0.2, 0.63).normalized(), TAU * k)).slerp(Quaternion.from_euler(Vector3(-0.15, 0.9, 0)), smoothstep(0.55, 1.0, k))
+		un = 0.10 + 0.40 * sin(k * 15.0) * (1.0 - k)
+		_trace()
 	func plie() -> void:
 		var v := 0.05 if Jeu.vite else 1.0
 		var tw := create_tween()

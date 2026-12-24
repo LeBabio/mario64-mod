@@ -66,6 +66,7 @@ const COUT_METRE := 0.6                # peindre un mètre de sol
 const COUT_MAISON := 4.0
 const COUT_ETINCELLE := 4.0
 var vie := 3
+var quarts := 0                        # les quarts de la pastille suivante, déjà rendus par des gouttes
 var _calme := 0.0                      # depuis combien de temps il n'a pas été blessé
 var couleur := ""                      # la couleur active ("" : aucune, le pinceau est gris)
 var peint := false                     # il est en train de peindre
@@ -145,12 +146,19 @@ func placer(p: Vector3, angle: float) -> void:
 
 func vie_pleine() -> int:
 	return [5, 3, 2][Jeu.niveau()] + mini(3, int(Jeu.partie["cadeaux"].get("vie", 0)))
-func remplir() -> void: vie = vie_pleine()
+func remplir() -> void: vie = vie_pleine(); quarts = 0
 func soigne(n := 1) -> bool:                              # n pastilles ; faux : il n'y avait rien à soigner
 	if vie >= vie_pleine(): return false
 	vie = mini(vie_pleine(), vie + n)
+	if vie >= vie_pleine(): quarts = 0
 	Jeu.son("vermillon", 0.9, 0.6)
 	Jeu.compte_change.emit()
+	return true
+func soigne_quart() -> bool:                              # une goutte : quatre font une pastille
+	if vie >= vie_pleine(): quarts = 0; return false
+	quarts += 1
+	if quarts >= 4: quarts = 0; soigne()
+	else: Jeu.compte_change.emit()
 	return true
 func _repos(dt: float) -> void:                           # au crayon, et là seulement : à l'abri un moment, il se soigne tout seul
 	_calme += dt
@@ -205,15 +213,16 @@ func _peindre(_dt: float) -> void:
 	peint = true
 	if _trait != Vector3.INF and _trait.distance_to(global_position) < 0.42: return
 	var pas := 0.42 if _trait == Vector3.INF else minf(1.0, _trait.distance_to(global_position))
-	if not sur_toile and not depense(pas * COUT_METRE): peint = false; return
+	var prix := pas * COUT_METRE * Pinceaux.cout()
+	if not sur_toile and (_a_sec() or not depense(prix)): peint = false; _seche(prix); return
 	_trait = global_position
 	if sur_toile:                                             # la toute dernière toile : la peinture n'y manque jamais
-		GrandeToile.en_cours.peins(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, GrandeToile.LARGE * Pinceaux.large())
+		GrandeToile.en_cours.peins(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, GrandeToile.LARGE * Pinceaux.outil())
 		if randf() < 0.6: Formes.particules(get_parent(), modele.pointe(), couleur_vive(), 5, 3.0, 0.08, 0.35)
 		Jeu.son("peinture", randf_range(0.9, 1.15), 0.5)
 		return
 	if Duel.en_cours:
-		if Duel.en_cours.dedans(global_position): Duel.en_cours.colorie(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 1.15 * Pinceaux.large())
+		if Duel.en_cours.dedans(global_position): Duel.en_cours.colorie(global_position + avant() * 0.35 * minf(1.0, v / 4.0), couleur, 1.15 * Pinceaux.outil())
 		return
 	var ou := global_position + avant() * 0.35 * minf(1.0, v / 4.0)
 	var obtenu: String = niveau.trace.poser(ou, couleur, 0.95 * Pinceaux.large(), Pinceaux.trait_(), avant())
@@ -277,6 +286,18 @@ func depense(x: float) -> bool:
 		return false
 	Jeu.payer(couleur, x)
 	return true
+# le bocal vidé jusqu'au bout, le pinceau est sec : cliquer très vite n'en tire plus rien, il faut une goutte, ou lui laisser le temps de se remplir un peu
+const HUMIDE := 3.0
+var sec := {}                          # bocal -> à sec
+func _a_sec() -> bool:
+	if Jeu.triche["peinture"] or GrandPortrait.sans_fin() or Duel.en_cours: sec = {}; return false
+	for p in sec.keys(): if float(Jeu.partie["pots"][p]) >= HUMIDE: sec.erase(p)
+	if not Jeu.MELANGES[couleur].keys().any(func(p): return sec.has(p)): return false
+	if _t_sec <= 0.0: Jeu.message.emit(_manque(), 2.0); Jeu.son("menu", 0.5)
+	_t_sec = 1.5
+	return true
+func _seche(prix: float) -> void:
+	for p in Jeu.MELANGES[couleur]: if float(Jeu.partie["pots"][p]) < Jeu.MELANGES[couleur][p] * prix: sec[p] = true
 func _manque() -> String:
 	var l: Array = Jeu.MELANGES[couleur].keys().filter(func(p): return float(Jeu.partie["pots"][p]) < Jeu.MELANGES[couleur][p] * COUT_MAISON)
 	return "Plus assez de %s. %s" % [" ni de ".join(l), {} if l.size() > 2 else {"jaune": "Cherche près des lumières.", "bleu": "Cherche près de l'eau.", "rouge": "Cherche près du feu."}.get(l[0] if not l.is_empty() else "", "")]
@@ -1111,7 +1132,7 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 	_souffle -= dt
 	vh = vh.move_toward(dir * 5.4, 12.0 * dt)
 	if dir.length() > 0.1: cap = rotate_toward(cap, atan2(dir.x, dir.z), 6.0 * dt)
-	var cible := 0.9 if prof > 1.25 else 0.0
+	var cible := 0.9 if prof > 1.25 and controle else 0.0      # (pendant qu'on se parle, il reste à sa profondeur)
 	if _tenu("saut"): cible = 5.6
 	elif _tenu("bas"): cible = -5.8
 	vy = move_toward(vy, cible, 26.0 * dt)
@@ -1221,7 +1242,7 @@ func rebond() -> void:                                    # sur la tête d'un en
 	_saute(14.4 if _tenu("saut") else 9.8, vh, "saut", false)
 
 func blesser(depuis: Vector3, force := 1) -> bool:
-	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or niveau and niveau.occupe or etat in [E.FIGE, E.AVION, E.PILON, E.OMBRE]: return false
+	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or niveau and niveau.parle() or etat in [E.FIGE, E.AVION, E.PILON, E.OMBRE]: return false
 	force = force if Jeu.niveau() == 2 else 1                          # (à l'encre, les gros coups des derniers lieux valent deux)
 	vie = maxi(0, vie - force)
 	_calme = 0.0
