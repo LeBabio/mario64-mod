@@ -61,6 +61,8 @@ La Vallée du Miroir (niveau 66, `voyage_vallee.lua`, derrière la porte du nord
 
 ## Le jeu indépendant (`jeu/`)
 
+**Avant de se lancer dans une demande : en faire un résumé, et attendre que le joueur le valide** (demande du 24 décembre).
+
 Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Les six chapitres et le Grand Pays sont jouables, jusqu'à la fin et après.
 - L'histoire, les personnages et les cinq pigments : `jeu/docs/histoire.md`. S'y tenir ; ne pas révéler la fin (Ocre) dans les messages sans prévenir.
 - Les personnages et objets sont sculptés par `jeu/outils/personnages.py` ; les scènes et dialogues sont dans `jeu/scripts/histoire.gd`.
@@ -100,4 +102,4 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
 - L'eau vue de dessous (tous les lacs) : `scripts/sous_eau.gd`, `sous_l_eau()` dans `shaders/couleurs.gdshaderinc`, son étouffé par le bus « Monde » (`Jeu.etouffe`).
 - **Le manuel** (`jeu/docs/manuel.pdf`, demande du joueur) : chaque chose a un code (`VAL-E3`, `BOU-B7`, `T-103`, `F-201`, `J-68`, `SON-312`, `X-4`), le même qu'à l'écran avec F5 (F6 : une photo). Le joueur signale les problèmes avec ces codes :
   `grep` le code dans `assets/niveaux/*.json` ou `assets/codes.json`. Les codes ne changent jamais (`outils/codes.py`, mémoire dans `outils/codes.json`) ; phrases : `outils/manuel_textes.py` ; mise en page : `outils/manuel.py`, `docs/plan/manuel.css` ;
-  photos : `scripts/catalogue.gd`. Après un changement de contenu : `outils/manuel.sh <godot>`.
+  photos : `scripts/catalogue.gd`. **Ne refaire le manuel (`outils/manuel.sh <godot>`) que quand le joueur le demande explicitement** (demande du 24 décembre) ; les codes de F5, eux, suivent toujours (`codes.py`).
