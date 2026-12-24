@@ -167,8 +167,8 @@ static func parler(qui: String, his) -> void:
 
 static func donner(d: Dictionary, monde) -> void:
 	var a: Dictionary = Jeu.partie["achats"]
-	if d.has("vie"): Jeu.partie["cadeaux"]["vie"] = int(Jeu.partie["cadeaux"].get("vie", 0)) + 1; monde.heros.remplir(); monde.ui.eclat("Un point de vie de plus !", false, 0, 0)
-	if d.has("pot"): Jeu.partie["cadeaux"]["pot"] = int(Jeu.partie["cadeaux"].get("pot", 0)) + 1; monde.heros.remplir_pots(); monde.ui.eclat("Des pots plus grands !", false, 0, 0)
+	if d.has("vie"): Jeu.partie["cadeaux"]["vie"] = int(Jeu.partie["cadeaux"].get("vie", 0)) + 1; monde.heros.remplir(); monde.ui.lieu("Un point de vie de plus !", "Une pastille de plus sur la palette")
+	if d.has("pot"): Jeu.partie["cadeaux"]["pot"] = int(Jeu.partie["cadeaux"].get("pot", 0)) + 1; monde.heros.remplir_pots(); monde.ui.lieu("Des pots plus grands !", "On y met plus de peinture")
 	if d.has("perles"): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + int(d["perles"]); Jeu.faire("vu_perle"); monde.ui.perle_prise(); Jeu.message.emit("+ %d perles" % int(d["perles"]), 3.0)
 	Jeu.son("eclat", 1.2)
 	Jeu.sauver()

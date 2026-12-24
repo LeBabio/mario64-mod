@@ -292,7 +292,19 @@ class Tampon extends CharacterBody3D:
 	var _sert := 0.0
 	var _anneau: MeshInstance3D
 	var _rappel := 0.0
+	var montre := false                      # dans la scène : Plume parle de sa bulle
+	var ventre := 0.0                        # dans la scène : il se penche, on voit l'écriture
+	var _vu_haut := false
 	func _init(w, d: Dictionary) -> void: monde = w; o = d
+	func _exit_tree() -> void: _camera(false)
+	func _camera(haut: bool) -> void:            # pendant le combat, la caméra monte : on voit toute la place, et ce qu'on y a peint
+		if haut == _vu_haut or monde == null or monde.cam == null: return
+		_vu_haut = haut
+		var c = monde.cam
+		c.dessus = depart if haut else null
+		c.recul_dessus = 16.5 if haut else 14.6
+		c.suivi_dessus = 0.45 if haut else 0.24
+		c.pente_dessus = -0.72 if haut else -0.88
 	func _ready() -> void:
 		add_to_group("tampon")
 		add_to_group("frappable")
@@ -337,6 +349,7 @@ class Tampon extends CharacterBody3D:
 		mode = m
 		t = 0.0
 	func commence() -> void:
+		montre = false
 		bu = {}; faux = 0
 		_commande()
 		chaine = 0
@@ -521,21 +534,21 @@ class Tampon extends CharacterBody3D:
 				enfle = 0.0
 				hum = -1.0
 				angle = 0.9 * exp(-2.0 * t) * sin(t * 8.0)
-				if t > 1.7: _commande(); chaine = 0; _va("cherche"); Jeu.message.emit(["", "Deux couleurs, cette fois. Dans son ventre, tout se mélange.", "Il veut tout. Les trois !"][coups], 4.0)
+				if t > 1.7 and coups < 3: _commande(); chaine = 0; _va("cherche"); Jeu.message.emit(["", "Deux couleurs, cette fois. Dans son ventre, tout se mélange.", "Il veut tout. Les trois !"][coups], 4.0)
 			"ami":
 				sourire = 1.0
 				angle = 0.05 * sin(age * 1.2)
 				if siege:
 					var assis := h.is_on_floor() and plat.length() < 1.4 and d.y > 0.9
-					angle = (0.05 + 0.05 * float(assis)) * sin(age * 1.6)
+					angle = (0.05 + 0.05 * float(assis)) * sin(age * 1.6) + ventre
 					if plat.length() < 3.0 and absf(d.y) < 2.0 and not scene:
 						monde.ui.invite(self)
 						if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): monde.histoire.parler("tampon")
 		if mode == "roule" and not scene:                  # il ne boit qu'en roulant
 			_gorge += vh.length() * dt
 			if _gorge > 0.45: _gorge = 0.0; _boit()
-		bulle.ouverte = mode in ["cherche", "vise", "roule", "souffle", "beurk"] and not scene
-		if mode in ["dort", "parle"]: bulle.ouverte = false
+		bulle.ouverte = montre or (mode in ["cherche", "vise", "roule", "souffle", "beurk"] and not scene)
+		_camera(en_cours() and mode != "touche" and not scene)
 		vy = maxf(vy - 26.0 * dt, -25.0)
 		if is_on_floor() and vy < 0.0: vy = -1.0
 		if mode != "ami" or siege == null:

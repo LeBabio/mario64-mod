@@ -917,8 +917,9 @@ func tampon_defi(t: Node3D) -> void:
 		await dit([["tampon", "...Soif."], ["tampon", "SOIF ! Qui est là ? Tu as de la couleur sur toi. Je la SENS."],
 			["plume", "Un tampon buvard ! Garance en avait un sur son bureau, pour sécher ses lettres. Mais pas si... si GRAND."],
 			["tampon", "J'ai bu tout le blanc que j'ai pu. TOUT. Et plus j'en bois, plus j'ai soif. Donne-moi de la couleur !"]])
-		plan(p + Vector3(-1.6, 2.6, 8.4), p + Vector3(0, 2.6, 0))
+		plan(p + Vector3(-1.8, 2.8, 9.8), p + Vector3(0, 1.8, 0))
 		t.bulle.montre([Jeu.POTS[0]])
+		t.montre = true
 		await dit([["plume", "Tape dessus, ça ne lui fait rien : il est bien trop sec. Regarde plutôt la bulle au-dessus de sa tête. C'est la couleur qu'il veut."],
 			["plume", "Peins-la par terre, et laisse-le rouler dessus. Et quand il sera plein... boum !"]])
 		Jeu.faire("tampon_vu")
@@ -934,17 +935,22 @@ func tampon_battu(t: Node3D) -> void:
 	_debut()
 	Jeu.couper_musique(0.5)
 	await attend(1.6)
-	var p: Vector3 = t.global_position
-	t.cap = 0.0
-	h.placer(p + Vector3(0.4, 0.3, 4.4), PI)
-	plan(p + Vector3(3.4, 1.7, 6.4), p + Vector3(0, 1.3, 1.0))
+	await monde.ui.rideau(1.0, 0.35)                   # (on se retrouve au milieu de la place, pas dans un coin)
+	var p: Vector3 = t.depart
+	t.global_position = p
+	t.cap = 0.25
+	h.placer(p + Vector3(-1.5, 0.3, 4.6), PI - 0.3)
+	plan(p + Vector3(3.4, 1.9, 8.2), p + Vector3(-0.4, 1.1, 1.0))
 	t._ami()
+	await monde.ui.rideau(0.0, 0.35)
 	await dit([["tampon", "...Hic. Oh. OH ! C'est fini. Je n'ai plus soif !"],
 		["tampon", "La nuit où elle a versé le blanc, j'étais sur son bureau. J'ai voulu l'arrêter. C'est mon métier, de boire ce qui déborde."],
 		["tampon", "J'ai bu, j'ai bu, j'ai bu. Mais il y en avait plus que moi. Et après, je ne savais plus m'arrêter."],
 		["plume", "Alors c'est pour ça ! C'est pour ça que le blanc est si mince, ici. C'est pour ça qu'on peut le gratter ! C'est toi qui as bu le reste !"],
 		["tampon", "Ah bon ? ...Ça a servi, alors."]])
-	plan(p + Vector3(0.9, 1.2, 3.9), p + Vector3(0, 0.75, 0))
+	t.cap = 0.0
+	t.ventre = 0.62
+	plan(p + Vector3(4.7, 0.9, 1.5), p + Vector3(0.6, 0.35, 0))
 	await dit([["plume", "Attends... Il y a de l'écriture, sur ton ventre."],
 		["tampon", "C'est une lettre. Elle l'a séchée sur moi, ce soir-là. Mais elle est à l'envers. Je n'ai jamais pu la lire."],
 		["plume", "À l'envers ? Facile ! Je me plie là, et là... et moi aussi, je suis à l'envers. Alors :"],
@@ -952,14 +958,16 @@ func tampon_battu(t: Node3D) -> void:
 		["plume", "« Un jour, je reviendrai les rallumer. Gardez-moi un peu de pain. »"]])
 	Jeu.son("murmure", 1.0, 0.5)
 	await attend(0.8)
-	plan(p + Vector3(3.4, 1.7, 6.4), p + Vector3(0, 1.3, 1.0))
+	t.cap = 0.25
+	t.ventre = 0.0
+	plan(p + Vector3(3.4, 1.9, 8.2), p + Vector3(-0.4, 1.1, 1.0))
 	await dit([["tampon", "...Elle ne l'a jamais envoyée ?"], ["plume", "Non. Il n'y a que toi qui l'as."],
 		["tampon", "Alors je reste là. Comme ça, ceux qui savent lire à l'envers pourront la lire."],
 		["tampon", "Tiens, petit pinceau. Un coin de mon papier. Au fond de tes pots, il gardera tout ce qui déborde."]])
 	Habitants.donner({"pot": 1}, monde)
 	await monde.ui.rideau(1.0, 0.7)
 	t.s_installe()
-	h.placer(t.depart + Vector3(1.4, 0.3, 6.6), -2.6)
+	h.placer(t.global_position + Vector3(-2.3, 0.3, 2.5), 2.39)
 	_fin()
 	monde.cam.derriere()
 	await monde.ui.rideau(0.0, 0.7)

@@ -64,7 +64,7 @@ const MOMENTS := [
 	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
 	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
 	["Sépia, la ville aux trois couches", "sepia", ["couteau_blanc", "gratter", "sepia", "don_couches"], [], 41],
-	["Sépia, le Grand Buvard sur la place haute", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul"], [], 43, [0, 20.4, -73.0]],
+	["Sépia, le Grand Buvard sur la place haute", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul"], [], 43, [0.0, 22.6, -75.4]],
 	["Sépia, l'horloge est réglée : la tour", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul", "tampon_vu", "tampon", "horloge"], [], 45],
 	["Après le chapitre 5", "bourg", ["chapitre5"], [], 48],
 	["Chapitre 6 : le tableau a retrouvé son coin", "bourg", ["dernier_vu"], [], 48],
@@ -949,6 +949,7 @@ func moment(i: int, ou := "") -> void:                # un moment de l'histoire 
 	monde.heros.remplir()
 	monde.heros.remplir_pots()
 	monde.charger(ou if ou != "" else MOMENTS[i][1])
+	if ou == "" and MOMENTS[i].size() > 5: monde.heros.placer(Vector3(MOMENTS[i][5][0], MOMENTS[i][5][1], MOMENTS[i][5][2]), PI); monde.cam.derriere()      # (tout près de ce qu'on veut essayer)
 	Jeu.couleurs()
 	Jeu.sauver()
 	continuer()

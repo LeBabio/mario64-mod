@@ -9,6 +9,7 @@ var oeil := Camera3D.new()
 var dessus = null              # le milieu d'une arène : la caméra la regarde d'en haut, tout entière
 var recul_dessus := 14.6       # à quelle distance, alors
 var suivi_dessus := 0.24
+var pente_dessus := -0.88        # plus ou moins à la verticale
 var fixe = null                # captures : Transform3D imposé
 
 var _pivot := Vector3.ZERO
@@ -279,7 +280,7 @@ func _plongee(dt: float) -> void:
 	var p: Vector3 = dessus + (cible.get_global_transform_interpolated().origin - dessus) * Vector3(suivi_dessus, 0.0, suivi_dessus) + Vector3(sin(lacet), 0, cos(lacet)) * 1.1
 	_haut = p if _haut.distance_to(p) > 9.0 else _haut.lerp(p, 1.0 - exp(-4.0 * dt))
 	lacet = wrapf(lacet, -PI, PI)
-	var base := Basis.from_euler(Vector3(-0.88, lacet, 0))
+	var base := Basis.from_euler(Vector3(pente_dessus, lacet, 0))
 	_secousse = maxf(0.0, _secousse - dt * 1.3)
 	global_transform = Transform3D(base, _haut + base * Vector3(0, 0, recul_dessus))
 	oeil.position = Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.5

@@ -6686,18 +6686,24 @@ func g_buvard() -> void:
 
 # --- en images : le réveil, une manche, le brun et le couteau, l'ami ; et le petit buvard
 func _film_tampon(coups: int, extra := "") -> Node3D:
-	etat("sepia/soif,vu_bosse,couche_1,couche_2,couche_3" + extra); Jeu.noter("eclats", "sepia", 4); h.remplir_pots(); monde.charger("sepia"); await images(6); await scene_finie(); await pret_a_filmer(); monde.ui.auto = 2.0
+	etat("sepia/soif,vu_bosse,couche_1,couche_2,couche_3" + extra); Jeu.noter("eclats", "sepia", 4); h.remplir_pots(); monde.charger("sepia"); await images(6); await scene_finie(); await pret_a_filmer(); monde.ui.auto = 0.8
 	if coups > 0: Jeu.partie["etapes"]["tampon_coups"] = coups; await lieu_ici("sepia"); await images(10)
 	Jeu.vite = false; Jeu.passe_dialogues = false; monde.couches.met(3)
 	sans_ennemis()
 	return get_tree().get_first_node_in_group("tampon")
+func _reveille_tampon(t: Node3D) -> void:
+	for i in 180:
+		if t.mode != "dort": break
+		vers(t.global_position); await images(1)
+	va(Vector3.ZERO)
+	if t.mode == "dort": printerr("le tampon dort encore ", h.global_position); get_tree().quit()
 func demo_b1() -> void:
 	var t := await _film_tampon(0)
-	_place(Vector3(0.6, 22.4, -75.6), PI, 0.0, -0.12); va(Vector3(0, 0, -1)); await attend(func(): return t.mode != "dort", 120); va(Vector3.ZERO)
+	_place(Vector3(0.6, 22.4, -75.6), PI, 0.0, -0.12); await _reveille_tampon(t)
 	await images(20); await scene_finie(3000); await _joue_tampon(t, [0]); await images(60)
 func demo_b2() -> void:
 	var t := await _film_tampon(2, ",tampon_vu")
-	_place(Vector3(0.6, 22.4, -75.6), PI, 0.0, -0.12); va(Vector3(0, 0, -1)); await attend(func(): return t.mode != "dort", 120); va(Vector3.ZERO)
+	_place(Vector3(0.6, 22.4, -75.6), PI, 0.0, -0.12); await _reveille_tampon(t)
 	await images(20); await scene_finie(3000); await _joue_tampon(t, [0, 0, 0], true); await images(30); await scene_finie(4000); await images(120)
 func demo_b3() -> void:
 	await lieu("sepia", "sepia/vu_bosse,couche_1,couche_2,couche_3"); await scene_finie(); await pret_a_filmer(); Jeu.vite = false
