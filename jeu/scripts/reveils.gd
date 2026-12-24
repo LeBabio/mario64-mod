@@ -327,7 +327,10 @@ class Plateau extends ObjetsC.Porteur:
 		var bois := Formes.matiere(Color("c08a54")); var sac := Formes.matiere(Color("e8d6ae"))
 		Formes.pose(self, Formes.tour([Vector2(0.0, -0.14), Vector2(1.12, -0.14), Vector2(1.15, 0.0), Vector2(0.0, 0.0)], 22), bois)
 		Formes.pose(self, Formes.tour([Vector2(0.95, -0.02), Vector2(1.18, -0.02), Vector2(1.18, 0.07), Vector2(1.05, 0.07), Vector2(0.95, 0.0)], 22), Formes.matiere(Color("8a5a38")))
-		Formes.pose(self, Formes.boule(0.30, 14), sac, Vector3(-0.72, 0.22, -0.30), Vector3(1, 1.05, 0.9))
+		# un sac de farine, bien ventru, noué en haut, un peu penché
+		var farine := Formes.noeud(self, Vector3(-0.70, 0.0, -0.32)); farine.rotation = Vector3(0.05, 0.6, 0.09)
+		Formes.pose(farine, Formes.tour([Vector2(0.0, 0.0), Vector2(0.27, 0.0), Vector2(0.33, 0.10), Vector2(0.32, 0.30), Vector2(0.22, 0.46), Vector2(0.075, 0.54), Vector2(0.07, 0.58), Vector2(0.15, 0.70), Vector2(0.0, 0.66)], 18), sac, Vector3.ZERO, Vector3(1, 1, 0.82))
+		Formes.pose(farine, Formes.tour([Vector2(0.06, 0.53), Vector2(0.10, 0.54), Vector2(0.10, 0.585), Vector2(0.06, 0.595)], 14), Formes.matiere(Color("8a5a38")), Vector3.ZERO, Vector3(1, 1, 0.82))
 		corde = Formes.pose(self, Formes.cylindre(0.03, 0.03, 1.0, 6), Formes.matiere(Color("d8c08a"), 0.0, false))
 		var s := CylinderShape3D.new()
 		s.radius = 1.12; s.height = 0.18

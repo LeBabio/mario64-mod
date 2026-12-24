@@ -304,9 +304,10 @@ func maison_devant() -> Dictionary:
 
 # une treille, un mur de papier, un braséro : ce qui réagit à une couleur
 func chose_devant() -> Node3D:
+	var la: Node3D = null
 	for o in get_tree().get_nodes_in_group("peignables"):
-		if o.devant(self): return o
-	return null
+		if o.devant(self) and (la == null or o.global_position.distance_to(global_position) < la.global_position.distance_to(global_position)): la = o
+	return la
 
 func sans_vent() -> bool: return niveau != null and niveau.infos.has("sans_vent")      # (à Sépia, pas un souffle : Plume ne porte personne)
 func vol_possible() -> bool: return Jeu.fait("nuit") and Jeu.partie["pigments"].has("rouge") and not sans_vent()
@@ -1165,6 +1166,7 @@ func _torpille(dt: float, dir: Vector3, prof: float) -> void:
 # ------------------------------------------------------------------- coups, blessures
 # le coup de pinceau : Fusain l'apprend à Ocre. Il étourdit, il casse les caisses, et il peint ce qu'on a devant soi
 var _a_touche := false
+var _a_peint := false
 var _t_sans := 0.0
 func _donner_un_coup() -> void:
 	if coup > 0.12: return
@@ -1173,7 +1175,7 @@ func _donner_un_coup() -> void:
 			_t_sans = Time.get_ticks_msec() * 0.001 + 25.0
 			Jeu.message.emit("Ocre ne sait pas encore frapper avec son pinceau" + (". Avec du jaune, on entoure !" if couleur != "" else ""), 2.6)
 		return
-	_a_touche = false
+	_a_touche = false; _a_peint = false
 	coup_n = (coup_n + 1) % 2 if coup > 0.0 else 0
 	coup = 0.32
 	v = maxf(v, 2.5)
@@ -1185,7 +1187,7 @@ func _coup(dt: float) -> void:
 	if etat not in [E.SOL, E.BAS, E.AIR]: coup = 0.0
 	elif coup > 0.1:
 		if frapper(global_position + avant() * 1.05 + Vector3.UP * 0.6, 1.25, "coup"): _a_touche = true
-		if not _a_touche and coup < 0.23: _a_touche = true; _peint_devant()
+		if not _a_peint and coup < 0.23 and (not _a_touche or chose_devant()): _a_peint = true; _peint_devant()
 func _peint_devant() -> void:
 	if couleur == "" or niveau == null: return
 	var chose := chose_devant()

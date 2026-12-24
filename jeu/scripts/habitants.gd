@@ -307,6 +307,7 @@ class Semis extends ObjetsC.Peignable:
 	func construit() -> void:
 		couleur = "vert"
 		portee = 1.9
+		au_sol = true
 		Formes.pose(self, Formes.boule(0.75, 18), Formes.matiere(Color("8a5a3c")), Vector3.ZERO, Vector3(1.25, 0.20, 0.8))
 		var g := RandomNumberGenerator.new()
 		g.seed = int(o["id"]) + 4

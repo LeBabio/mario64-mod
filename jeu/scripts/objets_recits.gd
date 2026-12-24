@@ -919,6 +919,7 @@ class Repere extends ObjetsC.Peignable:      # un trait de la colline : peint, i
 	func construit() -> void:
 		couleur = "vert"
 		portee = 2.4
+		au_sol = true                             # (un trait par terre : on le peint par terre)
 		croix = Formes.noeud(self)
 		var gris := Formes.matiere(Color("5a5564"), 0.0, false)
 		for a in [0.8, -0.8]: Formes.pose(croix, Formes.boite(Vector3(2.3, 0.07, 0.24)), gris, Vector3(0, 0.10, 0), Vector3.ONE, Vector3(0, a, 0))

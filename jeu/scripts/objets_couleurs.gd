@@ -27,7 +27,7 @@ class Peignable extends StaticBody3D:
 	var couleur := "vert"
 	var vif := false
 	var portee := 1.8
-	var au_sol := false                # une lumière : il suffit d'en peindre à son pied, ou de l'entourer
+	var au_sol := false                # une lumière, un trait par terre : il suffit de peindre à son pied, ou de l'entourer
 	func _init(w, d: Dictionary) -> void:
 		monde = w
 		o = d

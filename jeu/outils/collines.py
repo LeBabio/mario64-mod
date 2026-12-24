@@ -233,7 +233,7 @@ def collines(sol):
         W.sans.append((x, z, 0.8))
     W.mets("pays", "arche_pierre", 87.0, 15.0, 90, H(87, 15) - 0.3, 3.4, l=6.4, h=6.4)
     tour_phare(W, "vert", -36, -64, 40)
-    for (x, z, a) in ((-2.4, 70.2, 115), (16.4, 46.9, 38), (-10.3, 38.4, 329), (-26.4, -23.3, 140), (-9.6, -24.4, 72), (48.1, 9.1, 162), (76.7, 11.7, 356)):
+    for (x, z, a) in ((-2.4, 70.2, 115), (16.4, 46.9, 38), (-10.3, 38.4, 329), (-26.4, -23.3, 140), (-10.9, -20.7, 72), (48.1, 9.1, 162), (76.7, 11.7, 356)):
         W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
         W.sans.append((x, z, 1.2))
     W.plan.append(("collines", "butte", {k: BUTTE[k] for k in ("y0", "y1", "depart", "tours", "r0", "pas")}, BUTTE["x"], BUTTE["z"], 0, 0.0, dict(si="colline")))

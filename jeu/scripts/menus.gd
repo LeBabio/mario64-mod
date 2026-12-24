@@ -41,6 +41,7 @@ const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder",
 	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
+const SUITE := 20                      # (à partir de ce moment-là, l'onglet « la suite »)
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
@@ -1062,17 +1063,17 @@ func _petit(g: Control, s: String, f: Callable, desc := "", large := 330.0, tail
 func _atelier() -> void:
 	_format = GRANDE
 	titre("Atelier du développeur")
-	onglets(["Lieux", "Histoire", "Donner", "Pouvoirs", "Aller voir"])
+	onglets(["Lieux", "Histoire : le début", "Histoire : la suite", "Donner", "Pouvoirs", "Aller voir"])
 	var t: Dictionary = Jeu.triche
 	var oui := func(k: String) -> String: return "oui" if t[k] else "non"
 	var bascule := func(k: String): t[k] = not t[k]; refait()
-	var g := grille(4 if _onglet == 0 else 3, 10, 1 if _onglet < 2 else 3)
+	var g := grille(4 if _onglet == 0 else 3, 10, 1 if _onglet < 1 else 3)
 	match _onglet:
 		0:
 			for q in LIEUX: _petit(g, q[1], func(): _pars(q[0]), "Y aller tout de suite, avec la partie en cours", 268, 16)
-		1:
-			for i in MOMENTS.size(): _petit(g, MOMENTS[i][0], func(): moment(i), "Remplace la partie en cours par ce moment de l'histoire", 350, 16)
-		2:
+		1, 2:
+			for i in (range(SUITE) if _onglet == 1 else range(SUITE, MOMENTS.size())): _petit(g, MOMENTS[i][0], func(): moment(i), "Remplace la partie en cours par ce moment de l'histoire", 350, 16)
+		3:
 			for k in Jeu.ROUE:
 				_petit(g, "%s %s" % ["Rendre" if Jeu.partie["pigments"].has(k) else "Donner", Jeu.bouche(k)], func():
 					if not Jeu.fait("nuit"): for e in MOMENTS[1][2]: Jeu.partie["etapes"][e] = 1
@@ -1089,7 +1090,7 @@ func _atelier() -> void:
 			_petit(g, "Tous les croquis", func(): for i in ObjetsB.CROQUIS.size(): if not ObjetsB.a_croquis(i): Jeu.partie["croquis"].append(i))
 			_petit(g, "Enlever les éclats de ce lieu", func(): Jeu.partie["eclats"].erase(monde.nom); _rafraichis(), "Pour les reprendre")
 			_petit(g, "Finir les quêtes trouvées", func(): for q in Habitants.QUETES: for i in int(Habitants.QUETES[q]["nb"]): Jeu.faire("t_%s_%d" % [q, i]), "Il ne reste qu'à parler à chacun")
-		3:
+		4:
 			_petit(g, "Voler partout : %s" % oui.call("vol"), func(): bascule.call("vol"), "Stick : avancer, A : monter, LB : descendre. Rien ne t'arrête.   (F3)")
 			_petit(g, "Rien ne fait mal : %s" % oui.call("intouchable"), func(): bascule.call("intouchable"))
 			_petit(g, "Peinture sans fin : %s" % oui.call("peinture"), func(): bascule.call("peinture"))
@@ -1102,7 +1103,7 @@ func _atelier() -> void:
 				_rafraichis(), "Recharge le lieu et dessine ce qui est solide")
 			_petit(g, "Ennemis : %s" % ("partis" if t["paix"] else "là"), func(): bascule.call("paix"); _rafraichis())
 			_petit(g, "Recharger ce lieu", _rafraichis, "Tout revient à sa place")
-		4:
+		5:
 			texte("Chaque appui emmène à la suivante   (F4 : le prochain éclat)", 19, Color("5a4a48"), _corps).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_corps.move_child(_corps.get_child(-1), g.get_index())
 			for q in [["Éclat suivant", "eclats"], ["Croquis suivant", "croquis"], ["Objet perdu suivant", "trouvailles"], ["Habitant suivant", "pantins"], ["Chose à peindre suivante", "peignables"], ["Perle suivante", "perles"], ["Ennemi suivant", "ennemis"]]:
