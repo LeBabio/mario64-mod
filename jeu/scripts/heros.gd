@@ -1128,13 +1128,14 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 		_va(E.AIR)
 		return
 	var prof := eau - global_position.y
-	if _souffle > 0.0 or _appui("coup") and _souffle < -0.35 and Jeu.geste("souffle"): _torpille(dt, dir, prof); return
+	if _souffle > 0.0 or fatigue < 0.3 and _appui("coup") and _souffle < -0.35 and Jeu.geste("souffle"): _torpille(dt, dir, prof); return
 	_souffle -= dt
-	vh = vh.move_toward(dir * 5.4, 12.0 * dt)
+	vh = vh.move_toward(dir * 5.4 * (1.0 - 0.72 * fatigue), 12.0 * dt)
 	if dir.length() > 0.1: cap = rotate_toward(cap, atan2(dir.x, dir.z), 6.0 * dt)
 	var cible := 0.9 if prof > 1.25 and controle else 0.0      # (pendant qu'on se parle, il reste à sa profondeur)
 	if _tenu("saut"): cible = 5.6
 	elif _tenu("bas"): cible = -5.8
+	if fatigue > 0.0: cible = lerpf(cible, -1.6, smoothstep(0.45, 1.0, fatigue))      # (trop loin en mer : ses bras n'en peuvent plus)
 	vy = move_toward(vy, cible, 26.0 * dt)
 	_pas += vh.length() * dt
 	if _pas > 4.0:
@@ -1161,6 +1162,7 @@ func _nage(dt: float, dir: Vector3, eau: float) -> void:
 # le grand souffle (cadeau d'Outremer) : une torpille, droit où il regarde ; Saut et Maj la font monter ou descendre
 const SOUFFLE_T := 0.55
 const SOUFFLE_V := 15.0
+var fatigue := 0.0                                # 0 frais, 1 épuisé : la mer (scripts/mer.gd)
 var _souffle := -1.0                              # > 0 : il file ; ensuite, le temps qu'il reprenne haleine
 var _souffle_d := Vector3.FORWARD
 func _torpille(dt: float, dir: Vector3, prof: float) -> void:

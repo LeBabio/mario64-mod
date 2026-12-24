@@ -55,9 +55,9 @@
 143.35
 ],
 "bourg":[
--75.0,
--75.0,
-150.0
+-95.16,
+-115.31,
+190.31
 ],
 "clocher":[
 -12.54,
@@ -1678,6 +1678,7 @@
 "banc":"banc",
 "banc_musee":"banc musee",
 "banc_papier":"banc papier",
+"barque":"barque",
 "barriere":"barrière",
 "bateau":"bateau de papier",
 "belvedere":"belvédère",
@@ -1699,6 +1700,7 @@
 "charpente":"charpente au crayon",
 "chat":"chat",
 "chateau":"château en carton",
+"chateau_sable":"chateau sable",
 "chausson":"chausson géant",
 "cheminee":"cheminée",
 "chevalets":"pieds de la grande roue",
@@ -1922,6 +1924,8 @@
 "oiseau_v":"oiseau en V",
 "oreiller":"oreiller",
 "ours":"ours",
+"pan":"pan",
+"parasol":"parasol",
 "pas_creuse":"marche creusée",
 "pas_mur":"pas mur",
 "passerelle":"passerelle",
@@ -1944,8 +1948,12 @@
 "pont1":"pont, morceau 2",
 "pont2":"pont, morceau 3",
 "pont3":"pont, morceau 4",
+"pont_dalles":"pont dalles",
 "pont_du_ravin":"pont du ravin",
 "pont_leve":"pont-levis",
+"pont_tour":"pont tour",
+"pont_travee":"pont travee",
+"pont_vantail":"pont vantail",
 "ponton":"ponton",
 "porte_close":"porte close",
 "porte_nord":"porte du nord",
@@ -1997,6 +2005,7 @@
 "tas":"tas de blanc",
 "tasse":"tasse",
 "terrain":"le sol (tout le terrain)",
+"terrasse":"terrasse de la tour",
 "terrasse0":"terrasse de la tour, morceau 1",
 "terrasse1":"terrasse de la tour, morceau 2",
 "terrasse2":"terrasse de la tour, morceau 3",

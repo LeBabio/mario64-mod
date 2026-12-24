@@ -25,6 +25,7 @@ var env: Environment
 var sous: SousEau                          # ce qu'on voit et entend sous l'eau
 var mat_ciel: ShaderMaterial
 var facades := {}                   # les maisons qu'on peut repeindre : numéro -> matières
+var mer: Mer                                         # la mer, là où il y en a une (scripts/mer.gd)
 var papier := []                    # les eaux qui ne sont que du papier (sans le bleu)
 static var _matieres := {}
 static var _touffe: ArrayMesh
@@ -238,6 +239,8 @@ func charger(n: String, par := "") -> void:
 			var b := BoxShape3D.new()
 			b.size = Vector3(w[2] - w[0], 0.4, w[3] - w[1])
 			papier.append(_solide(b, m.position - Vector3.UP * 0.2))
+	mer = Mer.new(self) if Mer.de(infos) else null
+	if mer: lieu.add_child(mer)
 	var i_e := 0
 	Jeu.sans_peinture()
 	for o in infos["objets"]:
@@ -521,11 +524,11 @@ func _solide(f: Shape3D, p := Vector3.ZERO) -> StaticBody3D:
 func sur_papier(p: Vector3) -> bool:
 	if papier.is_empty(): return false
 	for w in eaux: if p.x > w[0] and p.x < w[2] and p.z > w[1] and p.z < w[3] and absf(p.y - w[4]) < 0.35: return true
-	return false
+	return mer != null and mer.papier_ici(p)
 func choc_papier(p: Vector3, force: float) -> void:
 	Jeu.son("pas_papier", 0.6, 1.0)
 	Jeu.son("boing", 0.75, 0.45)
-	for x in lieu.get_children():
+	for x in lieu.get_children() + (mer.get_children() if mer else []):
 		if not x.has_meta("nappe"): continue
 		x.material_override.set_shader_parameter("choc", Vector4(p.x, p.z, 0.0, force))
 		var mt: ShaderMaterial = x.material_override
@@ -688,7 +691,7 @@ func eau_a(p: Vector3) -> float:
 	if papier.size() > 0: return -INF
 	for w in eaux:
 		if p.x > w[0] and p.x < w[2] and p.z > w[1] and p.z < w[3] and p.y < w[4] + 0.2: return w[4]
-	return -INF
+	return mer.niveau(p) if mer else -INF
 
 func aller(vers: String, par := "") -> void:
 	if occupe: return

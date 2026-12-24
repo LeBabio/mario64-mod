@@ -20,6 +20,7 @@ void fragment() {
 	float t = smoothstep(0.022 + loin * 0.0007, 0.085 + loin * 0.0012, l / max(c, 0.00002)) * (1.0 - smoothstep(60.0, 230.0, loin) * 0.85);
 	if (d <= 0.000001) t *= 0.6;
 	t *= d > bord ? 0.0 : 0.60;
+	t *= 1.0 - smoothstep(180.0, 300.0, loin);
 	// les creux : combien de voisins sont devant le plan de cette surface ? (la profondeur brute vaut ~1/distance)
 	float ao = 0.0;
 	if (d > 0.000001 && loin < 140.0 && d <= bord) {

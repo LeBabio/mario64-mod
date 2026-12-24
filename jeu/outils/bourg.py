@@ -20,6 +20,9 @@ from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
 import bati as B
+import mer
+import muraille as M
+import pont
 from bati import Piece, Toit, arche, maille, murs, ry, smax
 from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, onduler, rot, tour, unir
 
@@ -46,8 +49,8 @@ RUES = [([(0, 62), (2.5, 54), (-1.5, 44), (1.5, 34), (0, 24), (0, 12)], 2.7, Tru
         ([(8, -8), (17, -17), (25, -25), (30, -29)], 2.0, True), ([(0, -11), (0, -23)], 3.2, True), ([(-12, -2), (-22, -5), (-29, -10)], 1.8, True),
         ([(-8, 9), (-15, 14), (-21, 19)], 1.9, True), ([(12, 3), (22, 3), (30, 4)], 2.4, True), ([(-20, 18), (-24, 9), (-32, 8.5), (-38, 9.0)], 1.4, False),
         ([(1, 40), (-8, 41), (-17, 38)], 1.5, False),
-        ([(-16.6, -24.6), (-20.6, -30), (-25, -37), (-28.4, -44), (-31.2, -50), (-34.6, -57.5), (-41, -71)], 2.1, False)]
-COMBE = (0.2, 61.2)                                          # le bout de la rue du sud : une petite place ronde entre les collines, et la toile du Jardin
+        ([(-16.6, -24.6), (-20.6, -30), (-25, -37), (-28.4, -44), (-31.4, -50.4), (-32.6, -53.0)], 2.1, False)]
+COMBE = (0.2, 61.2)                                          # le bout de la rue du sud : une terrasse ronde au-dessus de la plage, et la toile du Jardin
 PORTE_N, A_NORD = (-30.4, -48.2), 25.0                      # la porte du nord, et l'angle vers la ville
 
 # les maisons : angle, rayon, ce qui la rend unique
@@ -94,6 +97,37 @@ def bord(x, z):
     return np.hypot(x, z) - (53 + 3.0 * np.cos(2 * a + 0.5) + 1.8 * np.sin(3 * a))
 
 
+A_MUR = (118.0, 248.0)                                       # la muraille : de cet angle à celui-là, en passant par le nord
+
+
+def _muraille():
+    """Son tracé, vu de dessus : du bout de l'est (dans l'eau) à la porte, et de la porte au bout de l'ouest."""
+    def le_long(a0, a1, n):
+        out = []
+        for a in np.linspace(a0, a1, n):
+            x, z = pol(a, 1.0)
+            r = 57.6 - float(bord(x * 57.6, z * 57.6)) + 0.0
+            out.append((x * (r + 4.6), z * (r + 4.6)))
+        return out
+    s, c = math.sin(math.radians(A_NORD)), math.cos(math.radians(A_NORD))
+    nord = lambda u, v: (PORTE_N[0] + u * c + v * s, PORTE_N[1] - u * s + v * c)
+    bout = lambda a: (pol(a, 1.0)[0] * 70.0, pol(a, 1.0)[1] * 70.0)
+    est = [bout(A_MUR[0] - 2.5), *le_long(A_MUR[0], 191.0, 15), nord(18.5, -0.05), nord(14.0, 0.0)]
+    ouest = [nord(-14.0, 0.0), nord(-17.6, 0.5), *le_long(237.0, A_MUR[1], 3), bout(A_MUR[1] + 2.5)]
+    return lisser_pts(est, 6), lisser_pts(ouest, 6)
+
+
+def dehors(x, z):
+    """À combien on est de la muraille, du côté de la mer (négatif : côté ville), et combien on est au nord (0 : la plage ; 1 : le rocher)."""
+    x, z = np.asarray(x, float), np.asarray(z, float)
+    q = np.stack([x.ravel(), z.ravel()], 1)
+    d = np.concatenate([MUR_ARBRE.query(b)[0] for b in np.array_split(q, max(1, len(q) // 200000))]).reshape(x.shape)
+    r = np.hypot(x, z)
+    a = np.degrees(np.arctan2(x, z)) % 360
+    rm = np.interp(a, MUR_A, MUR_R)
+    return np.where(r > rm, d, -d), lisse(A_MUR[0] - 1.0, A_MUR[0] + 5.0, a) * lisse(A_MUR[1] + 1.0, A_MUR[1] - 5.0, a)
+
+
 def rive(x, z):
     """Distance à la rive : négative dans l'eau."""
     a = np.arctan2(z - LAC[1], x - LAC[0])
@@ -113,10 +147,12 @@ def relief(x, z):
     y = y + 1.2 * (1 - lisse(3, 16, np.hypot(x - 38, z - 24)))
     y = y * lisse(12.5, 19, r)
     b = bord(x, z)
-    col = np.sin(np.arctan2(x, z) * 9) * 0.9 + np.sin(np.arctan2(x, z) * 23 + 1) * 0.4
-    nord = lisse(4.2, 12.5, dist_rue(x, z, RUES[-1][0]))      # la route du nord se glisse entre les collines
-    sud = lisse(3.6, 11.6, np.minimum(dist_rue(x, z, RUES[0][0]), np.hypot(x - COMBE[0], z - COMBE[1]) - 2.8))      # et celle du sud finit dans une combe
-    y = y + ((11.5 + col) * lisse(0.0, 11.0, b) - 5.0 * lisse(12, 20, b)) * nord * sud
+    onde = 1.1 * np.sin(np.arctan2(x, z) * 7 + 0.6) + 0.6 * np.sin(np.arctan2(x, z) * 17)
+    plage = np.interp(b + onde * lisse(2, 9, b), [0, 3, 6, 9.5, 13, 17, 21], [0, -0.10, -0.38, -0.80, -2.0, -5.0, -7.0])
+    c, nord = dehors(x, z)
+    roc = np.interp(c + 0.35 * np.sin(np.arctan2(x, z) * 41) * lisse(1.4, 3.0, c), [1.3, 2.6, 4.4, 8, 12], [0, -0.25, -3.6, -5.6, -7.0])
+    y = y * (1 - lisse(-1.0, 5.0, b) * (1 - nord)) * (1 - lisse(1.0, 4.0, c) * nord) + plage * (1 - nord) + roc * nord
+    y = np.where(np.maximum(np.abs(x), np.abs(z)) > D - 1.5, np.minimum(y, -7.0), y)          # (le bord du carré : le fond de la mer)
     d = rive(x, z)
     y = y * lisse(-0.5, 4.0, d) + (-4.2) * lisse(0.8, -6.5, d)
     return y
@@ -160,6 +196,20 @@ def lisser_pts(pts, n=10):
 
 
 RUES = [(lisser_pts(p) if len(p) < 20 else p, w, k) for (p, w, k) in RUES]
+MUR_EST, MUR_OUEST = [np.array(q, float) for q in _muraille()]
+
+
+def _serre(P, pas=0.15):
+    L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+    s = np.arange(0, L[-1], pas)
+    return np.stack([np.interp(s, L, P[:, 0]), np.interp(s, L, P[:, 1])], 1)
+
+
+_M = np.concatenate([_serre(MUR_EST), _serre(np.array([MUR_EST[-1], MUR_OUEST[0]])), _serre(MUR_OUEST)])
+MUR_ARBRE = cKDTree(_M)
+_a = np.degrees(np.arctan2(_M[:, 0], _M[:, 1])) % 360
+_o = np.argsort(_a)
+MUR_A, MUR_R = _a[_o], np.hypot(_M[_o, 0], _M[_o, 1])
 
 
 # ------------------------------------------------------------------------------------------------ les bâtiments à part
@@ -604,7 +654,9 @@ def tonnelle():
 def fabrique(args):
     nom, k = args
     f = {"maison": B.maison, "clocher": clocher, "galerie": galerie, "moulin": moulin, "theatre": theatre, "fontaine": fontaine, "etal": etal, "arcade": arcade, "echafaudage": echafaudage,
-         "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail, "puits": puits, "portique": portique, "kiosque": kiosque, "tonnelle": tonnelle}[nom]
+         "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail, "puits": puits, "portique": portique, "kiosque": kiosque, "tonnelle": tonnelle,
+         "pan": M.pan, "tourelle": M.tourelle, "terrasse": M.terrasse, "barque": M.barque_retournee, "parasol": M.parasol, "chateau_sable": M.chateau_sable,
+         "pont_travee": pont.travee, "pont_tour": pont.tour_du_milieu, "pont_vantail": pont.vantail}[nom]
     return f(**k)
 
 
@@ -671,11 +723,12 @@ def masques(x, z):
     pave = np.minimum(pave, np.maximum(np.abs(x) - 6.5, np.abs(z + 22.0) - 5.0))
     pave = np.minimum(pave, np.hypot(x - 29, z - 3) - 7.0)
     pave = np.minimum(pave, np.hypot(x - COMBE[0], z - COMBE[1]) - 3.9)
-    sable = rive(x, z) - 1.5
+    c, nord = dehors(x, z)
+    sable = np.minimum(rive(x, z) - 1.5, np.where(nord > 0.5, 99.0, 2.6 - bord(x, z) + 1.2 * n))
     return pave + n * 0.7, terre + n, sable + n
 
 
-def sol(taille=4096, nom="bourg", D=D, masques=masques, pente=lambda x, z: lisse(2, 9, bord(x, z)), centre=12.9, puits=True):
+def sol(taille=4096, nom="bourg", D=D, masques=masques, pente=lambda x, z: 0 * x, centre=12.9, puits=True, fin=None):
     """La peinture du sol, vue du ciel."""
     from PIL import Image
     ax = (np.arange(taille) + 0.5) / taille * 2 * D - D
@@ -739,9 +792,21 @@ def sol(taille=4096, nom="bourg", D=D, masques=masques, pente=lambda x, z: lisse
     C[dans] = C[dans] * (1 - mm) + pc * mm
     trait[dans] = trait[dans] * (1 - mm[:, 0]) + mm[:, 0] * lisse(0.11, 0.03, joint) * 0.8
     trait = np.maximum(trait, 0.9 * lisse(0.09, 0.02, np.abs(pave)))
+    if fin:
+        C = fin(C, x, z)
     im = np.concatenate([np.clip(C, 0, 1), np.clip(1 - trait, 0, 1)[:, None]], 1).reshape(taille, taille, 4)
     Image.fromarray((im * 255).astype(np.uint8), "RGBA").save(os.path.join(TEXTURES, "b_sol_%s.webp" % nom), quality=90, method=4, exact=True)
     print("sol peint")
+
+
+def mouille(C, x, z):
+    """Le sable, plus foncé au ras de l'eau, puis de plus en plus bleu au fond."""
+    h = hauteur(x, z)
+    c, nord = dehors(x, z)
+    m = (lisse(-0.42, -0.62, h) * (rive(x, z) > 6))[:, None]
+    C = C * (1 - m * np.array([0.20, 0.23, 0.24]))
+    f = (lisse(-1.0, -6.0, h) * (rive(x, z) > 6))[:, None]
+    return C * (1 - 0.55 * f) + np.array([0.42, 0.66, 0.66]) * 0.55 * f
 
 
 def terrain(N):
@@ -783,15 +848,10 @@ def terrain(N):
     t = np.concatenate([np.stack([k, (k + 1) % 16, 16 + (k + 1) % 16], 1), np.stack([k, 16 + (k + 1) % 16, 16 + k], 1)])
     surf.append(N.surface("sol_bourg", w, np.tile([0.0, 1.0, 0.0], (32, 1)), np.stack([(w[:, 0] + D) / (2 * D), (w[:, 2] + D) / (2 * D)], -1), np.tile([255, 255, 255, 0], (32, 1)), t))
     coll.append(w[t].reshape(-1, 3))
-    # au bord du monde, un mur qu'on ne voit pas
-    A = np.linspace(0, 2 * math.pi, 49)
-    for a, b in zip(A[:-1], A[1:]):
-        p, q = [V(math.sin(u) * 68, 0, math.cos(u) * 68) for u in (a, b)]
-        coll.append(np.array([p + V(0, -5, 0), q + V(0, -5, 0), q + V(0, 60, 0), p + V(0, -5, 0), q + V(0, 60, 0), p + V(0, 60, 0)]))
     return surf, np.concatenate(coll)
 
 
-def herbes(N, sans, hauteur=hauteur, masques=masques, dans=lambda x, z: bord(x, z) < 10, R=66, nb=21000):
+def herbes(N, sans, hauteur=hauteur, masques=masques, dans=lambda x, z: np.where(dehors(x, z)[1] > 0.5, dehors(x, z)[0] < -1.9, bord(x, z) < 2.6), R=66, nb=21000):
     rng = np.random.default_rng(11)
     lin = lambda c: ((np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)]) / 255 + 0.055) / 1.055) ** 2.4
     fleurs = [lin(c) for c in ("fff6e0", "f7c52e", "f0705a", "8f7be0", "5fa8e8")]
@@ -840,6 +900,65 @@ def a_cote(x, z, r, sans=(), marge=0.3):
     return x, z
 
 
+def remparts(sans, nord, yn):
+    """La muraille, en pans ; ses tours, ses bastions, ses escaliers."""
+    out = []
+    for cote, P in (("est", MUR_EST), ("ouest", MUR_OUEST)):
+        L = M.Ligne(P)
+        q = np.arange(0, L.l + 1.5)
+        g = np.array([float(hauteur(*L.ou(min(s, L.l), -2.8))) for s in q])
+        g = np.maximum(g, -0.2)
+        h = np.maximum(g, 0.0) + 3.1
+        k = np.hanning(17) / np.hanning(17).sum()
+        h = np.convolve(np.pad(h, 8, mode="edge"), k, "valid")
+        porte = L.l if cote == "est" else 0.0
+        h = h + (yn + 3.35 - np.interp(porte, q, h)) * np.exp(-((q - porte) / 6.0) ** 2)      # (à la porte, tout est à la même hauteur)
+        ang = lambda a: float(L.s[np.argmin(np.abs(np.degrees(np.arctan2(L.p[:, 0], L.p[:, 1])) % 360 - a))])
+        if cote == "est":
+            bastions = ((ang(147), 3.7), (ang(188), 3.7))
+            marches = ((ang(172), ang(172) + 7.6), (ang(127), ang(127) + 7.6))
+        else:
+            bastions, marches = (), ((ang(239.5), ang(239.5) - 7.0),)
+        marches = tuple((round(a, 2), round(b, 2)) for (a, b) in marches)
+        k = dict(pts=tuple(tuple(np.round(p, 3)) for p in P), haut=tuple(np.round(h, 3)), pied=tuple(np.round(g, 3)), bastions=bastions, marches=marches)
+        MURS[cote] = (L, k)
+        for (a, b) in M.pans(L):
+            out.append(("pan", k | dict(a=float(a), b=float(b)), 0, 0, 0, 0, {}))
+        for s in np.arange(0, L.l, 1.2):
+            sans.append((*L.ou(s, 0.0), 1.9))
+        for (a, b) in marches:
+            for s in np.linspace(a, b, 6):
+                sans.append((*L.ou(s, -2.4), 1.2))
+        bout = 0.0 if cote == "est" else L.l
+        x, z = L.ou(bout)
+        out.append(("tourelle", dict(h=5.6, fond=-8.0), x, z, 0, 0.0, {}))
+        x, z = nord(14.6 if cote == "est" else -14.6, 0.0)
+        out.append(("tourelle", dict(h=6.6, fond=-3.0), x, z, 0, yn, {}))
+        sans.append((x, z, 2.9))
+    return out
+
+
+MURS = {}
+
+
+def plage(sans):
+    """La terrasse du sud, et ce qui traîne sur le sable."""
+    out = [("terrasse", {}, *COMBE, 0, 0.0, {})]
+    sans.append((*COMBE, 6.0))
+    for (nom, k, a, b, tour_) in (("barque", {}, 292, 6.2, 75), ("barque", dict(c="c4553d"), 299, 5.6, 100), ("parasol", {}, 32, 5.2, 200), ("chateau_sable", {}, 24, 7.0, 210), ("parasol", dict(c1="3f86c8"), 74, 5.4, 260)):
+        x, z = sur_plage(a, b)
+        out.append((nom, k, x, z, tour_, None, {}))
+        sans.append((x, z, 2.2))
+    return out
+
+
+def sur_plage(a, b):
+    """Le point de la plage, à l'angle a, à b mètres de la lisière (l'eau est vers 9,5)."""
+    x, z = pol(a, 1.0)
+    r = next(r for r in np.arange(40, 75, 0.1) if bord(x * r, z * r) > b)
+    return round(x * r, 2), round(z * r, 2)
+
+
 def bourg(peindre):
     N = Niveau()
     plan = []                                                # (nom, clé de fabrique, x, z, angle, y, extras)
@@ -855,6 +974,7 @@ def bourg(peindre):
         sans.append((x, z, max(k["a"], k["b"]) + 1.05))
     yc, yg = socle(*CLOCHER, 6.0), socle(*GALERIE, 11.5)
     yn = socle(*PORTE_N, 6.0, 0.7)
+    socle(*COMBE, 5.0, -0.05)
     yt, ym = socle(*THEATRE, 6.2), socle(*MOULIN, 3.9, 0.0)
     # (l'angle amène la façade vers la place)
     at = math.degrees(math.atan2(-THEATRE[0], -THEATRE[1]))
@@ -897,6 +1017,11 @@ def bourg(peindre):
         x, h, z = ph[i]
         d = math.hypot(x, z)
         return (x - x / d * 2.6, h + dy, z - z / d * 2.6)
+    plan += remparts(sans, nord, yn) + plage(sans) + [("pont_travee", dict(k=k), 0, 0, 0, 0, {}) for k in range(8)]
+    x, z = pont.ou(pont.TOUR)
+    plan.append(("pont_tour", {}, x, z, 0, float(pont.tablier(pont.TOUR)), {}))
+    for s in (-1, 1):
+        plan.append(("pont_vantail", dict(s=s), x + s * 2.15, z + 2.2, 0, float(pont.tablier(pont.TOUR)), dict(mobile=dict(type="battant", cle="porte_nord", angle=s * 96.0, duree=3.2))))
     for (p, q, c) in ((haut_mur(0, 3.0), haut_mur(6, 4.9), 1.0), (haut_mur(0, 3.0), haut_mur(1, 4.9), 0.9), (haut_mur(4, 4.9), haut_mur(5, 3.0), 0.9), (haut_mur(3, 2.9), haut_mur(4, 4.9), 0.8)):
         plan.append(("guirlande", dict(a=tuple(p), b=tuple(q), creux=c), 0, 0, 0, 0, {}))
     cles = {}
@@ -910,6 +1035,7 @@ def bourg(peindre):
         P, S = faits[(nom, repr(k))]
         tri += sum(len(p.t) for p in P)
         N.bati(nom, P, S, (x, y, z), a, **plus)
+    pont.pavage(N)
     surf, coll = terrain(N)
     N.batis.insert(0, dict(nom="terrain", pos=[0, 0, 0], surfaces=surf, collision=dict(debut=N.ajoute(coll, "<f4"), sommets=len(coll))))
     # ---------------------------------------------------------------------------------------- les objets
@@ -918,11 +1044,13 @@ def bourg(peindre):
     def ob(genre, x, z, dy=0.0, y=None, **k):
         O.append(dict(genre=genre, pos=[round(x, 3), round((H(x, z) if y is None else y) + dy, 3), round(z, 3)], **k))
     g = np.random.default_rng(8)
-    for i in range(46):                                      # les arbres : sur les collines, et quelques-uns en ville
+    for i in range(46):                                      # les arbres : en lisière de la plage, au pied de la muraille, et quelques-uns en ville
         a = 360 * i / 46 + g.uniform(-3, 3)
         x, z = pol(a, 1)
-        r = next(r for r in np.arange(40, 75, 0.5) if bord(x * r, z * r) > g.choice([-1.5, 5.0, 9.5]))
-        if (abs(x * r) > 5 or z < 0) and dist_rue(x * r, z * r, RUES[-1][0]) > 6.5:
+        r = next(r for r in np.arange(40, 75, 0.5) if bord(x * r, z * r) > g.choice([-3.5, -1.0, 1.2]))
+        if float(dehors(x * r, z * r)[1]) > 0.5 and float(dehors(x * r, z * r)[0]) > -3.4:
+            r -= 3.4 + float(dehors(x * r, z * r)[0])
+        if (abs(x * r) > 5 or z < 0) and dist_rue(x * r, z * r, RUES[-1][0]) > 6.5 and all(math.hypot(x * r - c[0], z * r - c[1]) > c[2] + 0.9 for c in sans):
             ob("arbre", x * r, z * r, taille=round(g.uniform(0.75, 1.25), 2))
             sans.append((x * r, z * r, 0.6))
     O[:] = [o for o in O if math.hypot(o["pos"][0] - COMBE[0], o["pos"][2] - COMBE[1]) > 7.6 and not any(math.hypot(o["pos"][0] - c[0], o["pos"][2] - c[1]) < r + 1.2 for (c, r, _) in OUVRAGES.values() if r)]      # (la combe et les chantiers restent dégagés)
@@ -991,13 +1119,14 @@ def bourg(peindre):
     ob("sortie", COMBE[0], COMBE[1] + 2.9, vers="jardin")
     cx_, cz_ = COMBE
     for s in (-1, 1): ob("decor", cx_ + s * 3.7, cz_ + 2.3, nom="lanterne", taille=0.95, solide=0.2)
-    for (dx, dz, t_) in ((-5.4, 3.3, 1.25), (5.7, 2.2, 1.0), (-5.9, -4.2, 0.8)): ob("decor", cx_ + dx, cz_ + dz, -0.1, nom="rocher", taille=t_, solide=0.6)
-    for (dx, dz, t_) in ((4.6, 4.4, 1.2), (-3.4, 5.0, 1.0), (6.2, -1.4, 0.9), (-6.6, 0.2, 1.1)): ob("decor", cx_ + dx, cz_ + dz, nom="buisson", taille=t_)
+    for (dx, dz, t_) in ((-7.6, -3.4, 1.0), (7.4, -3.2, 1.1)): ob("decor", cx_ + dx, cz_ + dz, nom="buisson", taille=t_)
+    for i, (a, b, t_) in enumerate(((349, 9.4, 1.5), (344, 10.6, 1.0), (52, 9.6, 1.6), (58, 10.8, 1.1), (92, 8.8, 1.0), (108, 9.5, 1.7), (268, 9.6, 1.5), (318, 9.4, 1.2), (323, 10.8, 1.6), (12, 11.5, 1.2))):      # des rochers, au ras de l'eau
+        ob("decor", *sur_plage(a, b), -0.25, nom="rocher", taille=t_, solide=0.6)
     # la porte du nord : fermée sur du papier, jusqu'à ce que le jaune et le bleu soient revenus
     ob("curieux", *nord(0, 1.6), portee=2.4, qui="plume", sauf="porte_nord", texte=["La porte du nord. Garance disait : « Derrière, il y a tout le reste. »", "Colle ton oreille... Rien. Pas de vent, pas d'herbe. Derrière, pour l'instant, c'est du papier."])
     ob("cadenas", *nord(0, -0.72), y=round(float(hauteur(*nord(0, -0.72))), 3), angle=A_NORD, si="cadenas", sauf="porte_nord")      # (au charbon : c'est Fusain)
-    ob("panorama", *nord(0, -17.0), y=2.9, l=44.0, h=24.75, image="panorama_grandpays", angle=A_NORD, si="porte_nord")
-    ob("passage", *nord(0, -7.6), l=3.6, angle=A_NORD, vers="grandpays", si="porte_nord")
+    x, z = pont.ou(pont.TOUR + 1.4)
+    ob("passage", x, z, y=float(pont.tablier(pont.TOUR + 1.4)), l=2.6, angle=0, vers="grandpays", dec=list(pont.DEC), si="porte_nord")      # (au milieu du pont : on ne s'arrête pas)
     for v in (3.4, 9.5):
         ob("decor", *nord(-3.3 if v < 5 else 3.0, v), nom="lanterne", taille=0.95, solide=0.2)
     ob("gomme", -26.0, -38.0, 3)                        # (derrière le théâtre, loin de la place : Fusain y attend)
@@ -1042,7 +1171,7 @@ def bourg(peindre):
             for s in (-1.4, 0, 1.4):
                 q = R @ V(s, 0, m["zs"] + 1.1)
                 ob("goutte", x + q[0], z + q[2], y=h + B.STORE + 1.5)
-    infos = dict(titre="Bourg-Palette", arrivee=[0.6, H(0.6, 56) + 0.3, 56], angle=180, fond=-40, rayon=170, rayon_eclat=26, musique="bourg", eaux=[[-46, 9, -15.5, 39.5, Y_EAU], [PUITS[0] - 5, PUITS[1] - 5, PUITS[0] + 5, PUITS[1] + 5, round(yp + Y_PUITS, 3)]], maillages=[], ambiance_eau=True,
+    infos = dict(titre="Bourg-Palette", arrivee=[0.6, H(0.6, 56) + 0.3, 56], angle=180, fond=-40, rayon=170, rayon_eclat=26, musique="bourg", eaux=[[-44.5, 9.5, -15.5, 39.5, Y_EAU], [PUITS[0] - 5, PUITS[1] - 5, PUITS[0] + 5, PUITS[1] + 5, round(yp + Y_PUITS, 3)]], maillages=[], ambiance_eau=True,
                  carte=[-D, -D, D, D], socles={str(i): [round(float(c), 3) for c in p] for i, p in ph.items()},
                  arrivees=arr | dict(puits=[PUITS[0] + 1.2, H(PUITS[0] + 1.2, PUITS[1] + 3.4) + 0.3, PUITS[1] + 3.4, 100], grandpays=[round(nord(0, 3.6)[0], 2), yn + 0.3, round(nord(0, 3.6)[1], 2), A_NORD], fete=[BALLON[0] - 3.4, H(BALLON[0] - 3.4, BALLON[1] + 0.5) + 0.3, BALLON[1] + 0.5, 180], clocher=[round(CLOCHER[0] - 4.6, 2), yc + 0.3, round(CLOCHER[1] + 4.6, 2), 315], galerie=[0, yg + 0.8, GALERIE[1] + 10.2, 0]), clocher=[CLOCHER[0], yc + 22.5, CLOCHER[1]], facades=len(MAISONS))
     eclats_et_rouges(ob, ph, yc, yg, yt)
@@ -1050,6 +1179,7 @@ def bourg(peindre):
     murs = [(x, z, float(hauteur(x, z)) if y is None else y) for (nom, k, x, z, a, y, plus) in plan if nom == "maison"]           # rien d'enfermé dans une maison
     dedans = lambda o: o["genre"] in ("goutte", "tache") and any(math.hypot(o["pos"][0] - x, o["pos"][2] - z) < 4.0 and o["pos"][1] - y < 2.2 for (x, z, y) in murs)
     O[:] = [o for o in O if not dedans(o)]
+    infos["mer"] = mer.rivage("bourg", D, hauteur)
     infos["objets"] = O
     infos["herbes"] = herbes(N, sans)
     infos["batis"] = N.batis
@@ -1060,7 +1190,7 @@ def bourg(peindre):
     json.dump(infos, open(os.path.join(SORTIE, "bourg.json"), "w"), ensure_ascii=False)
     print("bourg : %d bâtiments, %dk triangles, %d objets, %d touffes, %.1f Mo" % (len(N.batis), tri // 1000, len(O), sum(h["n"] for h in infos["herbes"]), N.n / 1e6))
     if peindre:
-        sol()
+        sol(fin=mouille)
 
 
 def reveils(ob, yc, yg):
