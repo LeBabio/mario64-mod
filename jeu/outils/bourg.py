@@ -75,7 +75,7 @@ MAISONS = [
 
 
 # les maisons où l'on entre : numéro -> le lieu (voir outils/maisons.py). Aux autres, on frappe, et quelqu'un répond... ou pas.
-DEDANS = {0: "boulangerie", 1: "enfants", 3: "pecheur", 4: "tailleur", 5: "biblio", 15: "envers"}
+DEDANS = {0: "boulangerie", 1: "enfants", 3: "pecheur", 4: "tailleur", 5: "biblio", 14: "ocre", 15: "envers"}         # (14 : fermée tant que « chantier_maison » n'est pas fait)
 FERMEES = {2: ("La marchande de légumes est au marché. Il y a un mot : « Servez-vous, mais pas les poireaux. »", ""), 6: ("Une voix : « C'est complet ! » Puis, plus bas : « Il n'y a personne, mais c'est complet. »", ""),
            7: ("Une voix : « J'ouvre dès que j'ai fini mon puzzle. Il est tout blanc. J'en ai pour un moment. »", ""), 8: ("Ça sent la soupe. Personne ne vient ouvrir : on ne dérange pas une soupe.", ""),
            9: ("Un mot sur la porte : « Partis chercher du vert. »", ""), 10: ("Quelqu'un joue de l'accordéon, très mal. Il vaut mieux ne pas l'interrompre, il recommencerait au début.", ""),
@@ -512,10 +512,77 @@ def guirlande(a, b, creux=1.1, n=None):
 
 
 # ------------------------------------------------------------------------------------------------ tout poser
+# ------------------------------------------------------------------------------------------------ les chantiers (scripts/chantiers.gd) : ce que les perles réparent
+# (x, z, angle, rayon dégagé), puis le panneau (x, z, angle)
+OUVRAGES = dict(balancoire=((-17.0, 48.5, 213.1), 5.6, (-10.6, 45.2, 60)), manege=((21.0, 45.0, 0), 6.6, (15.4, 42.2, 230)), kiosque=((-6.6, 46.2, 118), 4.2, (-3.0, 42.4, 80)),
+                tonnelle=((-18.9, 35.4, 226.8), 2.6, (-15.6, 33.4, 60)), robinets=((0.0, 0.0, 0), 0, (6.0, -6.4, 137)), maison=((-36.62, -5.12, 82), 0, (-34.9, -2.9, 75)))
+L_BAL = 7.4                                                # la hauteur de l'axe de la balançoire
+
+
+def portique():
+    """La grande balançoire : deux A de troncs, une poutre, des fanions. La planche et ses cordes bougent (Chantiers.Balancoire)."""
+    pieds = unir(*[boudin((s * 2.75, -0.5, q * 2.4), (s * 2.42, L_BAL + 0.25, -q * 0.10), 0.17, 0.13) for s in (-1, 1) for q in (-1, 1)], *[boudin((s * 2.66, 2.3, -1.6), (s * 2.66, 2.3, 1.6), 0.09) for s in (-1, 1)])
+    poutre = boudin((-3.1, L_BAL, 0), (3.1, L_BAL, 0), 0.17)
+    liens = unir(*[anneau((s * 2.44, L_BAL - 0.02, 0), 0.20, 0.07, rot(0, 0, 90)) for s in (-1, 1)], *[anneau((s * 2.24, L_BAL - 0.02, 0), 0.20, 0.06, rot(0, 0, 90)) for s in (-1, 1)])
+    P = [P_("bois", "a8683c", pieds, (-3.2, -0.6, -2.8), (3.2, L_BAL + 0.6, 2.8), 0.08, 1300), P_("bois", "8a5233", poutre, (-3.4, L_BAL - 0.3, -0.3), (3.4, L_BAL + 0.3, 0.3), 0.07, 420),
+         P_("uni", "e9d6ae", liens, (-2.8, L_BAL - 0.4, -0.4), (2.8, L_BAL + 0.4, 0.4), 0.045, 700), P_("uni", "e2564a", unir(*[boule((s * 3.16, L_BAL, 0), 0.27) for s in (-1, 1)]), (-3.6, L_BAL - 0.4, -0.4), (3.6, L_BAL + 0.4, 0.4), 0.06, 360)]
+    for i in range(9):                                       # les fanions, sous la poutre
+        x = -2.0 + 0.5 * i
+        y = L_BAL - 0.20 - 0.20 * (1 - (x / 2.1) ** 2)
+        P.append(P_("uni", ("f2b63c", "4f86c8", "e2564a", "6cb04a")[i % 4], lambda p, x=x, y=y: np.maximum(np.maximum(np.abs(p[:, 0] - x) - 0.21 * np.clip((p[:, 1] - y + 0.46) / 0.46, 0, 1), np.abs(p[:, 1] - y + 0.23) - 0.23), np.abs(p[:, 2] - 0.20) - 0.018), (x - 0.3, y - 0.6, 0.1), (x + 0.3, y + 0.1, 0.3), 0.045, 70))
+    P.append(P_("uni", "efe0c0", chemin([(x, L_BAL - 0.20 - 0.20 * (1 - (x / 2.1) ** 2), 0.20) for x in np.linspace(-2.25, 2.25, 9)], [0.022] * 9), (-2.4, L_BAL - 0.6, 0.1), (2.4, L_BAL, 0.3), 0.04, 200))
+    return P, [maille(unir(pieds, poutre), (-3.2, -0.6, -2.8), (3.2, L_BAL + 0.6, 2.8), 0.16, 420)]
+
+
+def kiosque():
+    """Le kiosque à musique : une estrade ronde, huit fins poteaux, un toit à rayures en forme de goutte."""
+    R = 2.95
+    a8 = [math.radians(22.5 + 45 * i) for i in range(8)]
+    estrade = tour([(-0.6, R + 0.25), (0.05, R + 0.22), (0.12, R + 0.12), (0.55, R + 0.10), (0.62, R + 0.24), (0.74, R + 0.24), (0.76, R + 0.18)])
+    marches = unir(*[boite((0, 0.13 * (3 - k), R + 0.28 + 0.34 * k), (1.05 + 0.06 * k, 0.13 * (3 - k) + 0.2, 0.26), 0.05) for k in range(3)])
+    P = [P_("pierre", "e6d3b4", unir(estrade, marches), (-R - 0.5, -0.7, -R - 0.5), (R + 0.5, 0.95, R + 1.5), 0.11, 2200),
+         disque("bois", "cf9355", R + 0.05, 0.775)]
+    poteaux = unir(*[boudin((R * math.sin(a), 0.6, R * math.cos(a)), (R * math.sin(a), 3.75, R * math.cos(a)), 0.085) for a in a8], *[boule((R * math.sin(a), 1.62, R * math.cos(a)), 0.13) for a in a8])
+    P.append(P_("uni", "f7ecd6", poteaux, (-R - 0.3, 0.5, -R - 0.3), (R + 0.3, 4.0, R + 0.3), 0.06, 1500))
+    ouvert = lambda p: np.where(p[:, 2] > 0, 1.12 - np.abs(p[:, 0]), -1.0)                          # devant, on entre
+    ang = lambda p: np.arctan2(p[:, 0], p[:, 2])
+    q = lambda p: np.hypot(p[:, 0], p[:, 2])
+    rampe = lambda p: np.maximum(np.minimum(np.hypot(q(p) - R, p[:, 1] - 1.52) - 0.065, np.maximum(np.hypot(q(p) - R, 0.5 * np.sin(ang(p) * 20.0) * R / 10.0) - 0.035, np.abs(p[:, 1] - 1.14) - 0.38)), ouvert(p))
+    P.append(P_("uni", "7a62c9", rampe, (-R - 0.2, 0.7, -R - 0.2), (R + 0.2, 1.7, R + 0.2), 0.05, 2200))
+    feston = lambda p: np.maximum(np.abs(q(p) - R - 0.10) - 0.045, np.maximum(p[:, 1] - 3.86, 3.38 + 0.17 * np.abs(np.sin(ang(p) * 8)) - p[:, 1]))
+    P.append(P_("uni", "f7ecd6", feston, (-R - 0.3, 3.2, -R - 0.3), (R + 0.3, 4.0, R + 0.3), 0.06, 1700))
+    toit = tour([(3.74, R + 0.50), (3.84, R + 0.56), (3.94, R + 0.46), (4.35, 2.45), (4.85, 1.45), (5.45, 0.72), (6.1, 0.30), (6.6, 0.12)])
+    for i in range(8):                                       # les rayures
+        P.append(P_("uni", ("7a62c9", "f7ecd6")[i % 2], lambda p, i=i: np.maximum(toit(p), (np.abs(np.mod(ang(p) - math.radians(45 * i) + math.pi, 2 * math.pi) - math.pi) - math.radians(22.5)) * np.maximum(q(p), 0.05)), (-R - 0.8, 3.6, -R - 0.8), (R + 0.8, 6.8, R + 0.8), 0.10, 420))
+    note = unir(oeuf((-0.13, 6.86, 0), (0.17, 0.13, 0.10), rot(0, 0, 20)), boudin((0.02, 6.88, 0), (0.02, 7.55, 0), 0.035), boudin((0.02, 7.53, 0), (0.24, 7.30, 0), 0.05, 0.03))
+    P.append(P_("uni", "e6b23c", note, (-0.5, 6.5, -0.2), (0.5, 7.8, 0.2), 0.035, 420))
+    return P, [maille(unir(estrade, marches), (-R - 0.5, -0.7, -R - 0.5), (R + 0.5, 0.95, R + 1.5), 0.14, 700), maille(poteaux, (-R - 0.3, 0.5, -R - 0.3), (R + 0.3, 4.0, R + 0.3), 0.14, 420),
+               maille(lambda p: np.maximum(np.maximum(np.abs(q(p) - R) - 0.10, np.abs(p[:, 1] - 1.12) - 0.44), ouvert(p)), (-R - 0.2, 0.6, -R - 0.2), (R + 0.2, 1.7, R + 0.2), 0.12, 500), maille(toit, (-R - 0.8, 3.6, -R - 0.8), (R + 0.8, 6.8, R + 0.8), 0.18, 500)]
+
+
+def tonnelle():
+    """Un banc sous les feuilles, au bord de l'eau. Le devant (+z) regarde le lac."""
+    g = np.random.default_rng(21)
+    bois = unir(*[boudin((x, -0.4, z), (x * 0.98, 2.55, z), 0.085) for x in (-1.45, 1.45) for z in (-0.85, 0.75)], *[boudin((-1.85, 2.60, z), (1.85, 2.60, z), 0.075) for z in (-0.85, 0.75)],
+                *[boudin((x, 2.72, -1.25), (x, 2.72, 1.15), 0.05) for x in np.linspace(-1.5, 1.5, 6)], *[boudin((s * 1.43, 1.95, -0.85), (s * 0.95, 2.55, -0.85), 0.05) for s in (-1, 1)], *[boudin((s * 1.43, 1.95, 0.75), (s * 0.95, 2.55, 0.75), 0.05) for s in (-1, 1)])
+    treillis = unir(*[boudin((x, 0.0, -0.90), (x + 0.75, 2.5, -0.90), 0.026) for x in np.linspace(-1.35, 0.6, 5)], *[boudin((x + 0.75, 0.0, -0.93), (x, 2.5, -0.93), 0.026) for x in np.linspace(-1.35, 0.6, 5)])
+    P = [P_("bois", "b9773f", bois, (-2.1, -0.5, -1.5), (2.1, 3.0, 1.4), 0.055, 1600), P_("uni", "f3e6cf", treillis, (-1.6, -0.1, -1.0), (1.6, 2.6, -0.8), 0.045, 900)]
+    A = [(g.uniform(-1.75, 1.75), 2.82 + g.uniform(-0.05, 0.12), g.uniform(-1.2, 1.1)) for _ in range(34)] + [(s * 1.5 + g.normal(0, 0.08), y, -0.88 + g.normal(0, 0.08)) for s in (-1, 1) for y in np.linspace(0.4, 2.6, 8)] + [(g.uniform(-1.5, 1.5), 2.52, 0.86) for _ in range(7)]
+    v, n, t = B.fin(fondre(0.10, *[oeuf(c, (g.uniform(0.24, 0.38), g.uniform(0.15, 0.24), g.uniform(0.24, 0.36))) for c in A]), (-2.4, 0.0, -1.8), (2.4, 3.4, 1.6), 0.08, 2600)
+    P.append(B.Piece("uni", "5c9e3e", v, n, t))
+    grappes = [(g.uniform(-1.5, 1.5), g.uniform(-1.0, 1.0)) for _ in range(9)]
+    P.append(P_("uni", "9a70d0", unir(*[fondre(0.05, *[oeuf((x + g.normal(0, 0.03), 2.52 - 0.13 * k, z + g.normal(0, 0.03)), (0.135 - 0.028 * k,) * 3) for k in range(4)]) for (x, z) in grappes]), (-1.8, 1.9, -1.3), (1.8, 2.8, 1.3), 0.05, 1300))
+    k, s = banc()
+    P += [q.place((0, 0, -0.30), ry(0)) for q in k]
+    S = [(v + V(0, 0, -0.30), n, t) for (v, n, t) in s]
+    return P, S + [maille(unir(*[boudin((x, -0.4, z), (x * 0.98, 2.55, z), 0.10) for x in (-1.45, 1.45) for z in (-0.85, 0.75)]), (-1.7, -0.5, -1.1), (1.7, 2.7, 1.0), 0.10, 200),
+                   maille(boite((0, 2.80, -0.05), (1.85, 0.17, 1.20), 0.08), (-2.1, 2.5, -1.5), (2.1, 3.1, 1.4), 0.12, 160), maille(boite((0, 1.25, -0.92), (1.40, 1.3, 0.06), 0.03), (-1.6, -0.2, -1.1), (1.6, 2.7, -0.7), 0.08, 90)]
+
+
 def fabrique(args):
     nom, k = args
     f = {"maison": B.maison, "clocher": clocher, "galerie": galerie, "moulin": moulin, "theatre": theatre, "fontaine": fontaine, "etal": etal, "arcade": arcade,
-         "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail, "puits": puits}[nom]
+         "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail, "puits": puits, "portique": portique, "kiosque": kiosque, "tonnelle": tonnelle}[nom]
     return f(**k)
 
 
@@ -759,6 +826,12 @@ def bourg(peindre):
     for (x, z, a, c1, fr, g) in ((26.0, 7.2, 200, "e2564a", ("e8662f", "e23a2a", "7fb53a"), 1), (32.0, 7.6, 172, "3f86c8", ("f4c12c", "a060c0", "e8662f"), 2), (30.5, -1.6, 350, "4a9a6e", ("7fb53a", "f4c12c", "e23a2a"), 3)):
         plan.append(("etal", dict(c1=c1, fruits=fr, graine=g), x, z, a, socle(x, z, 2.0), {}))
         sans.append((x, z, 2.2))
+    for (k, nom) in (("balancoire", "portique"), ("kiosque", "kiosque"), ("tonnelle", "tonnelle"), ("manege", None)):       # les chantiers : on les construit avec des perles
+        (x, z, a), l, _ = OUVRAGES[k]
+        y = socle(x, z, dict(balancoire=5.2, kiosque=4.4, tonnelle=2.4, manege=5.2)[k])
+        if nom:
+            plan.append((nom, {}, x, z, a, y, dict(si="chantier_" + k)))
+        sans.append((x, z, dict(balancoire=1.6, kiosque=3.3, tonnelle=1.6, manege=4.3)[k]))
     yp = socle(*PUITS, 3.6)
     plan.append(("puits", {}, *PUITS, 20, yp, {}))
     sans.append((*PUITS, 2.7))
@@ -806,11 +879,15 @@ def bourg(peindre):
         if (abs(x * r) > 5 or z < 0) and dist_rue(x * r, z * r, RUES[-1][0]) > 6.5:
             ob("arbre", x * r, z * r, taille=round(g.uniform(0.75, 1.25), 2))
             sans.append((x * r, z * r, 0.6))
-    O[:] = [o for o in O if math.hypot(o["pos"][0] - COMBE[0], o["pos"][2] - COMBE[1]) > 7.6]                  # (la combe reste dégagée)
-    for (x, z, t) in ((-13.0, 27.0, 0.9), (12.5, 31.0, 1.0), (15.2, -28.0, 1.0), (-14.5, -29.0, 1.0), (-15.6, -31.4, 0.9), (22.0, -38.0, 1.0), (36.5, 14.0, 0.95), (-43.5, 24.0, 1.1), (-24.0, 40.0, 1.0), (9.0, 45.0, 0.9), (-8.5, 47.0, 0.9), (-41.0, -8.0, 1.0)):
+    O[:] = [o for o in O if math.hypot(o["pos"][0] - COMBE[0], o["pos"][2] - COMBE[1]) > 7.6 and not any(math.hypot(o["pos"][0] - c[0], o["pos"][2] - c[1]) < r + 1.2 for (c, r, _) in OUVRAGES.values() if r)]      # (la combe et les chantiers restent dégagés)
+    for (k, (c, r, p)) in OUVRAGES.items():                  # un panneau pour chaque chantier, et ce qu'on y construit
+        ob("chantier", p[0], p[1], quoi=k, angle=p[2])
+        ob("ouvrage", c[0], c[1], quoi=k, angle=round(c[2], 1), r=r)
+        sans.append((p[0], p[1], 0.8))
+    for (x, z, t) in ((-13.0, 27.0, 0.9), (12.5, 31.0, 1.0), (15.2, -28.0, 1.0), (-14.5, -29.0, 1.0), (-15.6, -31.4, 0.9), (22.0, -38.0, 1.0), (36.5, 14.0, 0.95), (-43.5, 24.0, 1.1), (-25.5, 42.6, 1.0), (9.0, 45.0, 0.9), (7.2, 41.6, 0.9), (-41.0, -8.0, 1.0)):
         ob("arbre", x, z, taille=t)
         sans.append((x, z, 0.6))
-    for (x, z) in ((-4.0, 26.0), (4.2, 36.0), (-5.4, 47.5), (14.6, -10.2), (22.0, -18.6), (-6.2, -17.0), (6.2, -17.0), (-15.0, -7.0), (-21.0, 14.4), (18.0, 7.2), (35.0, 2.5), (-30.0, 6.0), (9.8, 9.8), (-9.8, -9.8)):
+    for (x, z) in ((-4.0, 26.0), (4.2, 36.0), (-2.6, 38.6), (14.6, -10.2), (22.0, -18.6), (-6.2, -17.0), (6.2, -17.0), (-15.0, -7.0), (-21.0, 14.4), (18.0, 7.2), (35.0, 2.5), (-30.0, 6.0), (9.8, 9.8), (-9.8, -9.8)):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
     for (x, z, t) in ((8.0, 25.6, 1.0), (19.0, 14.6, 0.9), (25.4, 12.8, 1.1), (-23.5, -7.2, 0.9), (-19.6, 6.4, 1.0), (-8.4, 33.0, 1.1), (36.8, -23.0, 1.0), (27.0, -36.0, 1.0), (-8.8, -39.0, 1.2), (9.2, -39.0, 1.1), (-40.5, 33.0, 1.1), (24.5, 24.0, 1.0), (41.0, 7.2, 1.0)):
         ob("decor", x, z, nom="buisson", taille=t)
@@ -889,7 +966,11 @@ def bourg(peindre):
         R = ry(a + 180)
         m = B.devanture(**k)
         q = R @ V(m["px"], 0, m["zp"])
-        plus = dict(vers="maison_" + DEDANS[i]) if i in DEDANS else dict(texte=FERMEES[i][0], qui=FERMEES[i][1], gris=GRIS)
+        plus = dict(vers="maison_" + DEDANS[i]) if i in DEDANS else {}
+        if i in FERMEES:
+            plus |= dict(texte=FERMEES[i][0], qui=FERMEES[i][1], gris=GRIS)
+        if i == 14:
+            plus["cle"] = "chantier_maison"
         ob("porte", x + q[0], z + q[2], y=h + B.PERRON, angle=round((a + 180) % 360, 1), nu=True, **plus)
         if i in DEDANS:
             q = R @ V(m["px"], 0, m["zp"] + 2.1)

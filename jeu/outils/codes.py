@@ -20,7 +20,7 @@ REGISTRE = os.path.join(ICI, "codes.json")
 
 # le lieu -> son préfixe, dans l'ordre du manuel
 LIEUX = dict(jardin="JAR", bourg="BOU", clocher="CLO", galerie="GAL", maison_boulangerie="MBO", maison_cave="MCA", maison_pecheur="MPE", maison_tailleur="MTA", maison_biblio="MBI",
-             maison_enfants="MEN", maison_envers="MEV", vallee="VAL", reflet="REF", puits="PUI", grandpays="PAY", collines="COL", mine="MIN", fete="FET", coulisses="COU", reve="REV", livre="LIV", sepia="SEP",
+             maison_enfants="MEN", maison_envers="MEV", maison_ocre="MOC", vallee="VAL", reflet="REF", puits="PUI", grandpays="PAY", collines="COL", mine="MIN", fete="FET", coulisses="COU", reve="REV", livre="LIV", sepia="SEP",
              iles="ILE", cuisine="CUI", bibliotheque="BIB", dernier="DER", dernier_nuit="NUI", dernier_crayon="CRA", dernier_page="PAG")
 
 # la lettre -> ce que c'est
@@ -39,7 +39,8 @@ GENRES = dict(
 # arrivés après la première édition du manuel : leur numéro de sorte (J-...) vient après tous les autres, pour ne rien décaler
 NOUVEAUX = dict(H="outremer", N="oursin sepiole", S="dechiree grand_portrait", M="conque niveau_eau chaine bonde bouchon benitier huitre courant_eau")
 PLUS = dict(H="pate mie copeau pique huitplis doute ombre_lilas cachette indigo_lac", M="colline ciel_fete")      # les histoires (scripts/recits.gd), arrivées encore après
-LETTRE = {g: l for d in (GENRES, NOUVEAUX, PLUS) for l, s in d.items() for g in s.split()}
+CHANTIERS = dict(H="visite", M="chantier ouvrage rangement mur_croquis lit_ocre miroir_ocre")         # les chantiers du bourg (scripts/chantiers.gd)
+LETTRE = {g: l for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS) for l, s in d.items() for g in s.split()}
 SANS = {"goutte", "lumiere", "arbre", "decor"}                 # trop nombreux : ils ont le code de leur sorte (J-..., F-...)
 
 
@@ -48,6 +49,8 @@ def lire(n):
 
 
 def cle(o):
+    if o["genre"] in ("chantier", "ouvrage", "rangement"):
+        return o["quoi"]
     return o.get("quete", o.get("qui", o.get("vers", o.get("pinceau", o.get("don", "")))))
 
 

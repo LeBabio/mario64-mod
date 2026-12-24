@@ -109,7 +109,7 @@ func _garance() -> void:
 		Jeu.faire("mission")
 		monde.poser_genre("pot")
 		Jeu.message.emit("Trois pots de couleur à trouver", 3.0)
-	elif n < 3: await dit([["garance", ["Pas encore de pot ? Prends ton temps. Un bon peintre se promène beaucoup.", "Un sur trois ! Cours, accroupis-toi, saute : on va plus loin comme ça.", "Plus qu'un ! Celui de l'étang est au fond : il faut plonger."][n]]])
+	elif n < 3: await dit([["garance", ["Pas encore de pot ? Prends ton temps. Un bon peintre se promène beaucoup.", "Un sur trois ! Et si un mur te barre la route, saute contre lui, puis saute encore : il te renverra.", "Plus qu'un ! Celui de l'étang est au fond : il faut plonger."][n]]])
 	else: await nuit()
 
 func pots() -> int:

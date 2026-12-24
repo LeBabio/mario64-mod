@@ -631,7 +631,42 @@ def envers():
     s.fini("Une maison sans nom")
 
 
-FAIRE = dict(boulangerie=boulangerie, cave=cave, enfants=enfants, pecheur=pecheur, tailleur=tailleur, biblio=biblio, envers=envers)
+def ocre():
+    """La maison de l'apprenti (chantier de Safran) : un lit, une table, et tout ce qu'il a trouvé. Les objets : scripts/chantiers.gd."""
+    s = Salle("ocre", "fdeccb", "e8a56a", sol=("d79c62", "cb8e55"))
+    s.pose(lit(1.25, 2.2, "f2b63c"), -4.55, -2.85, 0)
+    s.pose(commode(0.8, 0.62, "5fae9c"), -3.25, -Z + 0.12, 0)
+    s.pose(cheminee_("f3e2c4"), A - 0.35, -1.0, -90)
+    s.pose(etagere(1.9, 1.7, n=3, graine=21), 4.0, -Z + 0.05, 0)
+    s.pose(table(1.0, nappe_="8cc061"), 1.5, 0.9)
+    for (x, z) in ((0.1, 1.5), (2.6, 2.0)):
+        s.pose(tabouret("f0b85a"), x, z)
+    s.pose(miroir_pied(), -4.7, 2.6, 125)
+    s.pose(plante(1.0, "4f8fc4", 9), 5.1, 3.0)
+    s.pose(plante(0.7, "e98a7c", 4), -2.4, 4.4)
+    # sur la table : un bol, une tartine entamée, un dessin en cours
+    s.pose(([P_("uni", "4f86c8", lambda p: np.maximum(np.abs(np.linalg.norm(p - V(0, 0.20, 0), axis=1) - 0.17) - 0.025, p[:, 1] - 0.20), (-0.25, -0.05, -0.25), (0.25, 0.3, 0.25), 0.03, 260)], []), 1.9, 0.75, 0, 0.90)
+    s.pose(([P_("uni", "fffaf0", boite((0, 0.012, 0), (0.30, 0.018, 0.22), 0.012, ry(14)), (-0.4, -0.05, -0.4), (0.4, 0.08, 0.4), 0.02, 80),
+             P_("uni", "e2564a", boudin((0.05, 0.05, -0.12), (0.26, 0.05, 0.10), 0.022), (0, 0, -0.2), (0.32, 0.12, 0.2), 0.015, 80)], []), 1.15, 1.05, 0, 0.90)
+    s.mur(tableau(1.0, 0.8, "8fc4ea", OR, [trait("fff3df", [(-0.36, -0.10), (-0.16, 0.12), (0.02, 0.18), (0.22, 0.10), (0.36, -0.08)])])[0], 2.3, 180, 2.5)
+    fenetres(s, (1.7, 90), (-2.9, -90), (1.7, -90))
+    s.tapis(1.2, 1.2, 2.6, "f58a2f", "fff3df", "f58a2f", "fff3df")
+    s.tapis(-3.0, -1.9, 1.2, "4f86c8", "e8f1fa")
+    s.lampe(1.2, 0.9, 1.3, "f58a2f")
+    s.lampe(-3.4, -1.4, 1.9, "4f86c8")
+    s.ob("lumiere", 5.0, -1.0, 0.9, couleur="ff9a4a", portee=5.0, force=2.6)
+    s.ob("lit_ocre", -4.55, -2.85, 0.0, angle=0)
+    s.ob("miroir_ocre", -4.7, 2.6, 0.0, angle=125)
+    s.ob("mur_croquis", 0.55, -Z + 0.03, 3.55, angle=0)
+    s.ob("rangement", -A + 0.04, 1.2, 2.15, quoi="chapeaux", angle=90)
+    s.ob("rangement", 0.55, -Z + 0.05, 1.35, quoi="pinceaux", angle=0)
+    s.ob("visite", 3.4, -1.5, 0.0, angle=-35)
+    s.ob("curieux", 1.3, 0.9, 1.0, texte=["Un dessin commencé. Une maison, ronde, avec de la lumière à la fenêtre.", "Il manque quelqu'un devant la porte. Enfin... il manquait."])
+    s.ob("curieux", 4.0, -Z + 0.4, 1.4, texte=["Des livres de Safran. Il a laissé des marque-pages partout, au cas où.", "Page 12 : « La maison d'un peintre se reconnaît à ses taches. » Regardez vos chaussures."])
+    s.fini("Chez Ocre")
+
+
+FAIRE = dict(ocre=ocre, boulangerie=boulangerie, cave=cave, enfants=enfants, pecheur=pecheur, tailleur=tailleur, biblio=biblio, envers=envers)
 if __name__ == "__main__":
     L = [x for x in sys.argv[1:] if x in FAIRE] or list(FAIRE)
     with ProcessPoolExecutor(4) as ex:

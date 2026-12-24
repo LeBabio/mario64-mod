@@ -30,7 +30,8 @@ func _ready() -> void:
 			await lieu(n, "tout" if n != "livre" else "livre7"); sans_ennemis()      # (le livre : toutes les pages dépliées)
 			if n == "livre": for k in 5: Jeu.faire("case_livre_%d" % k)
 			if n == "collines": Jeu.faire("colline")                                  # (la colline de Pistache a poussé)
-			if n in ["livre", "collines"]: monde.charger(n); await images(10); sans_ennemis()
+			if n == "bourg": for f in Chantiers.TOUS: Jeu.faire("chantier_" + f["k"])      # (les six chantiers sont construits)
+			if n in ["livre", "collines", "bourg"]: monde.charger(n); await images(10); sans_ennemis()
 			var audit = load("res://scripts/%s.gd" % ("places" if x == "--places" else "audit")).new()
 			add_child(audit)
 			if monde.reflet and OS.get_environment("COTE") == "1": monde.reflet.met(1); await images(3)
@@ -1349,6 +1350,143 @@ func _rendu_carnet() -> void:
 	for n in Oublis.ECLATS: Jeu.partie["etapes"]["ici_" + n] = 1
 	Jeu.partie["eclats"]["fete"] = range(7); Jeu.partie["coins"]["fete"] = range(3)
 	_ouvre_carnet(0); await images(30)
+func _panneau(k: String) -> Node3D:
+	for x in get_tree().get_nodes_in_group("chantiers"): if x.o["quoi"] == k: return x
+	return null
+func _achete(k: String) -> void:                           # lire le panneau, donner les perles, regarder construire
+	var p := _panneau(k)
+	Jeu.partie["bocal"] = int(p.f["prix"]) + 3
+	await _devant(p, 1.5)
+	await _parle()
+	verifie("%s : payé, construit" % p.f["nom"] if is_instance_valid(p) else "%s : payé, construit" % k, Jeu.fait("chantier_" + k) and _bocal() == 3 and h.controle, [_bocal(), h.controle])
+	await images(20); await fini()
+func _tout_construit(n: String, q: String) -> void:        # (pour les photos)
+	etat(q)
+	for f in Chantiers.TOUS: Jeu.partie["etapes"]["chantier_" + f["k"]] = 1
+	Jeu.partie["etapes"].merge({"safran_vu": 1, "vu_chantier": 1, "galerie": 1, "q_prune": 1, "recette": 1, "vu_soir": 1})
+	Jeu.partie["croquis"] = range(12)
+	for x in Pinceaux.TOUS: Jeu.partie["achats"]["pinceau:" + x] = 1
+	for x in ["chat", "copeau", "casquette"]: Jeu.partie["achats"]["chapeau:" + x] = 1
+	await lieu_ici(n); sans_ennemis(); await images(20)
+func _balance(b) -> void:
+	for i in 900:
+		b.set_meta("barre", signf(b.w) if absf(b.w) > 0.02 else 1.0)
+		await images(1)
+		if i > 500 and b.w > 0.6 and b.a > 0.5 and b.a < 0.7: return
+func _sur_le_banc(de: Vector3, vers_: Vector3) -> void:
+	var c = get_tree().get_first_node_in_group("banc")
+	h.placer(c.to_global(Vector3(-0.30, 0.30, 0.02)), c.global_rotation.y); h.etat = Heros.E.FIGE; h.set_physics_process(false)
+	h.global_position = c.to_global(Vector3(-0.30, 0.02, 0.02)); h.modele.geste = "assis"
+	_oeil(c.to_global(de), c.to_global(vers_)); await images(30)
+func g_chantiers() -> void:                                # les réparations du bourg : la balançoire, les robinets, le banc
+	await lieu("bourg", "gris"); sans_ennemis(); await images(20)
+	verifie("en gris, aucun chantier ne se montre", get_tree().get_nodes_in_group("chantiers").size() == 6 and get_tree().get_nodes_in_group("chantiers").all(func(x): return not x.visible))
+	await lieu("bourg", "jaune"); Jeu.partie["etapes"]["safran_vu"] = 1; sans_ennemis(); await images(20)
+	verifie("avec le jaune, seulement la balançoire", get_tree().get_nodes_in_group("chantiers").filter(func(x): return x.visible).map(func(x): return x.o["quoi"]) == ["balancoire"])
+	Jeu.partie["bocal"] = 5
+	await _devant(_panneau("balancoire"), 1.5); await images(20); await fini()
+	verifie("Plume remarque le premier panneau", Jeu.fait("vu_chantier") and h.controle)
+	await _devant(_panneau("balancoire"), 1.5); await _parle()
+	verifie("pas assez de perles : rien ne change", not Jeu.fait("chantier_balancoire") and _bocal() == 5 and h.controle)
+	Jeu.reponse = 1; Jeu.partie["bocal"] = 20
+	await _devant(_panneau("balancoire"), 1.5); await _parle()
+	verifie("« Pas maintenant » : on garde ses perles", not Jeu.fait("chantier_balancoire") and _bocal() == 20)
+	Jeu.reponse = 0
+	await _achete("balancoire")
+	var b = get_tree().get_first_node_in_group("balancoire")
+	verifie("le portique est là, et il est solide", b != null and not get_world_3d_ray(b.to_global(Vector3(2.6, 5.0, 3.0)), b.to_global(Vector3(2.6, 3.4, -3.0))).is_empty())
+	await pose(b.to_global(Vector3(0, 0.5, 1.2)), b.global_rotation.y + PI); await images(20)
+	await tape("parler", 2); await images(5)
+	verifie("Ocre s'assoit", b.dessus and h.modele.geste == "assis")
+	for i in 1200:                                          # en rythme : on pousse du côté où l'on va
+		b.set_meta("barre", signf(b.w) if absf(b.w) > 0.02 else 1.0)
+		await images(1)
+		if absf(b.a) > 1.1 and i > 200: break
+	verifie("en poussant en rythme, elle monte haut", absf(b.a) > 1.0, [b.a, b.w])
+	for i in 400:
+		b.set_meta("barre", signf(b.w))
+		await images(1)
+		if b.w > 0.0 and b.a > 0.45 and b.a < 0.62: break
+	await tape("saut", 2)
+	await attend(func(): return not b._vole, 500); await images(10); await fini()
+	verifie("le saut va loin (24 m ou plus) et son prix est donné", b.dernier >= 24.0 and Jeu.fait("grand_vol"), [b.dernier, h.global_position])
+	verifie("et le record est gardé", absf(float(Jeu.partie["records"]["balancoire"]) - b.dernier) < 0.1)
+	# les robinets
+	await lieu("bourg", "bleu"); Jeu.partie["etapes"].merge({"safran_vu": 1, "vu_chantier": 1}); sans_ennemis(); await images(20)
+	await _achete("robinets")
+	await pose(Vector3(0.6, 0.6, 5.6), PI)
+	for k in Jeu.POTS: Jeu.partie["pots"][k] = 0.0
+	await images(200)
+	verifie("la fontaine remplit les pots connus, pas le rouge", Jeu.partie["pots"]["bleu"] >= Jeu.pot_plein() and Jeu.partie["pots"]["jaune"] >= Jeu.pot_plein() and Jeu.partie["pots"]["rouge"] == 0.0, Jeu.partie["pots"])
+	# le banc : le soir, la nuit, le matin
+	await lieu("bourg", "vert"); Jeu.partie["etapes"].merge({"vu_chantier": 1}); sans_ennemis(); await images(20)
+	await _achete("tonnelle")
+	var c = get_tree().get_first_node_in_group("banc")
+	for k in ["soir", "nuit", ""]:
+		await pose(c.to_global(Vector3(0, 0.4, 1.2)), c.global_rotation.y + PI); await images(10)
+		Jeu.reponse = 0 if k != "nuit" else 1
+		await tape("parler", 2); await images(20); await fini(); await images(20)
+		verifie("on attend : %s" % Chantiers.HEURES[k], Jeu.partie.get("heure", "") == k and h.controle and h.etat == Heros.E.SOL, [Jeu.partie.get("heure", ""), h.etat, h.global_position])
+	Jeu.reponse = 0
+func get_world_3d_ray(a: Vector3, b: Vector3) -> Dictionary: return h.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
+func g_chantiers2() -> void:                               # le manège, la maison d'Ocre, le kiosque, et la fête des six
+	await lieu("bourg", "tout"); Jeu.partie["etapes"].merge({"safran_vu": 1, "vu_chantier": 1, "galerie": 1, "q_prune": 1}); sans_ennemis(); await images(20)
+	await _achete("manege")
+	var m = get_tree().get_first_node_in_group("manege_bourg")
+	var avant := _bocal()
+	verifie("le pompon est trop haut pour la main", m.bas() - 1.0 > 1.6, m.bas())
+	for i in 6:                                             # un double saut, au bord du plateau
+		await pose(m.to_global(Vector3(4.55, 0.9, 0.0)), m.global_rotation.y + PI); await images(8)
+		await tape("saut", 12); await images(8); await tape("saut", 12); await images(50)
+		if Jeu.partie.get("pompons", 0) > 0: break
+	verifie("le pompon s'attrape en sautant", int(Jeu.partie.get("pompons", 0)) == 1 and _bocal() == avant + 4, [Jeu.partie.get("pompons", 0), _bocal()])
+	# la maison
+	var porte: Dictionary = monde.infos["objets"].filter(func(x): return x["genre"] == "porte" and x.get("vers", "") == "maison_ocre")[0]
+	var p := Vector3(porte["pos"][0], porte["pos"][1], porte["pos"][2])
+	var f := Vector3(sin(deg_to_rad(porte["angle"])), 0, cos(deg_to_rad(porte["angle"])))
+	await pose(p + f * 1.0 + Vector3.UP * 0.6, atan2(-f.x, -f.z)); await images(20)
+	await tape("parler"); await images(60); await fini()
+	verifie("avant : la porte à l'étoile reste fermée", monde.nom == "bourg")
+	await _achete("maison")
+	await pose(p + f * 1.0 + Vector3.UP * 0.6, atan2(-f.x, -f.z)); await images(20)
+	await tape("parler"); await images(120); await fini()
+	verifie("après : Ocre entre chez lui", monde.nom == "maison_ocre" and h.controle, monde.nom)
+	h.vie = 1
+	var lit: Dictionary = monde.infos["objets"].filter(func(x): return x["genre"] == "lit_ocre")[0]
+	await pose(Vector3(lit["pos"][0] + 1.3, 0.3, lit["pos"][2] + 0.6), -PI / 2); await images(10)
+	await tape("parler", 2); await images(20); await fini()
+	verifie("une sieste rend toute la vie", h.vie == h.vie_pleine() and h.controle and h.etat == Heros.E.SOL, [h.vie, h.global_position])
+	var gl: Dictionary = monde.infos["objets"].filter(func(x): return x["genre"] == "miroir_ocre")[0]
+	var ga := deg_to_rad(float(gl["angle"]))
+	await pose(Vector3(gl["pos"][0], 0.3, gl["pos"][2]) + Vector3(sin(ga), 0, cos(ga)) * 1.2, ga + PI); await images(10)
+	await tape("parler", 2); await images(10)
+	verifie("le miroir ouvre les affaires", monde.ui.menu.visible and monde.ui.menus._onglet == 7)
+	monde.ui.menus.ferme(); await images(5)
+	# un habitant passe
+	Jeu.partie["etapes"].merge({"recette": 1, "q_basile": 1})
+	await lieu_ici("maison_ocre"); await images(20)
+	var vi := get_tree().get_nodes_in_group("pantins")
+	verifie("quelqu'un est passé dire bonjour", vi.size() == 1 and vi[0] is Chantiers.Invite_, vi.map(func(x): return x.qui))
+	if vi.size() == 1: await _devant(vi[0], 1.5); await _parle(); verifie("et il parle", h.controle)
+	# le kiosque
+	await lieu_ici("bourg"); sans_ennemis(); await images(20)
+	await _achete("kiosque")
+	var ki = get_tree().get_first_node_in_group("kiosque")
+	var pr: Node3D = monde.trouve("prune")
+	verifie("Prune joue dans son kiosque", pr != null and pr.global_position.distance_to(ki.global_position) < 2.0, [pr.global_position if pr else null, ki.global_position])
+	for n in ["vallee", "fete"]: Jeu.partie["etapes"]["ici_" + n] = 1
+	Jeu.partie["etapes"].erase("ici_jardin")
+	await pose(ki.to_global(Vector3(0, 1.4, 1.7)), ki.global_rotation.y + PI); await images(15)
+	var airs := []
+	for i in Chantiers.airs().size(): await tape("parler", 2); await images(10); airs.append(monde.air())
+	verifie("au pupitre, on fait le tour des airs connus", airs.size() >= 3 and airs[-1] == "bourg" and "vallee" in airs and "fete" in airs, airs)
+	# les six
+	var v0: int = h.vie_pleine()
+	Jeu.partie["etapes"].merge({"chantier_balancoire": 1, "chantier_tonnelle": 1})
+	await _achete("robinets"); await fini()
+	verifie("les six chantiers finis : une vie de plus", Chantiers.faits() == 6 and h.vie_pleine() == v0 + 1, [Chantiers.faits(), v0, h.vie_pleine()])
+	verifie("et le carnet le dit", "six" in Chantiers.dit_carnet(), Chantiers.dit_carnet())
+func lieu_ici(n: String) -> void: h.remplir_pots(); monde.charger(n); await images(6)      # (sans changer la partie)
 func g_difficulte() -> void:
 	verifie("une partie d'avant reste « à la peinture »", Jeu.VIDE["niveau"] == 1)
 	var vies := []
@@ -3465,6 +3603,20 @@ func captures(args: Array) -> void:
 		"carte": func(): await lieu("bourg", "bleu"); sans_ennemis(); await pose(Vector3(0.6, 0.4, 34)); monde.cam.fixe = null; monde.cam.derriere(); monde.ui.nouveau("Nouvel outil", ObjetsK.DONS["loupe"]["nom"], ObjetsK.DONS["loupe"]["touches"][1], ObjetsK.DONS["loupe"]["quoi"]); await images(60),
 		"t_bourg": func(): await lieu("bourg", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-13, 11, 52), Vector3(7, 7, -6)); await images(10),
 		"heros": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(1.3, 1.25, 1.9), 0.9); await images(3),
+		"ch_panneau": func(): await lieu("bourg", "tout/safran_vu,vu_chantier,galerie"); sans_ennemis(); await _devant(_panneau("tonnelle"), 1.9); var q := _panneau("tonnelle"); _oeil(q.to_global(Vector3(1.5, 1.9, 3.6)), q.to_global(Vector3(0.2, 0.9, 0))); await images(40),
+		"ch_balancoire": func(): await _tout_construit("bourg", "bleu"); var b = get_tree().get_first_node_in_group("balancoire"); await pose(b.to_global(Vector3(0, 0.5, 1.2)), b.global_rotation.y + PI); await images(20); await tape("parler", 2); await _balance(b); _oeil(b.to_global(Vector3(5.4, 4.2, 9.5)), b.to_global(Vector3(0, 4.0, 1.5))); await images(1),
+		"ch_balancoire2": func(): await _tout_construit("bourg", "bleu"); var b = get_tree().get_first_node_in_group("balancoire"); await pose(b.to_global(Vector3(0, 0.5, 1.2)), b.global_rotation.y + PI); await images(20); await tape("parler", 2); await _balance(b),
+		"ch_vol": func(): await _tout_construit("bourg", "bleu"); var b = get_tree().get_first_node_in_group("balancoire"); await pose(b.to_global(Vector3(0, 0.5, 1.2)), b.global_rotation.y + PI); await images(20); await tape("parler", 2); await _balance(b); await tape("saut", 2); await images(34),
+		"ch_soir": func(): await _tout_construit("bourg", "tout"); Jeu.partie["heure"] = "soir"; monde.jour_doux(0.1); await images(20); await _sur_le_banc(Vector3(1.9, 2.3, -4.4), Vector3(-0.6, 1.0, 6.0)),
+		"ch_soir2": func(): await _tout_construit("bourg", "tout"); Jeu.partie["heure"] = "soir"; monde.passe_heure("soir", 0.05); await images(20); _oeil(Vector3(2, 7, 40), Vector3(-6, 4, 10)); await images(20),
+		"ch_nuit": func(): await _tout_construit("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(2, 7, 40), Vector3(-6, 4, 10)); await images(20),
+		"ch_nuit2": func(): await _tout_construit("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(4, 3.4, 36.5), Vector3(-6.6, 2.4, 46.2)); await images(20),
+		"ch_maison": func(): await _tout_construit("maison_ocre", "tout"); await images(30); _oeil(Vector3(2.6, 2.7, 4.4), Vector3(-0.8, 1.3, -4)); await images(20),
+		"ch_maison2": func(): await _tout_construit("maison_ocre", "tout"); await images(30); _oeil(Vector3(1.6, 2.2, 2.0), Vector3(-5, 1.7, -0.2)); await images(20),
+		"ch_maison3": func(): await _tout_construit("maison_ocre", "tout"); await images(60),
+		"ch_kiosque": func(): await _tout_construit("bourg", "tout"); var k = get_tree().get_first_node_in_group("kiosque"); await pose(k.to_global(Vector3(0.3, 1.4, 1.8)), k.global_rotation.y + PI); await images(20); _oeil(k.to_global(Vector3(3.0, 3.0, 7.0)), k.to_global(Vector3(0, 1.7, 0))); await images(20),
+		"ch_manege": func(): await _tout_construit("bourg", "tout"); var k = get_tree().get_first_node_in_group("manege_bourg"); await pose(k.to_global(Vector3(3.2, 1.0, 1.0)), 0.0); await images(10); _oeil(k.to_global(Vector3(9.0, 3.4, 8.0)), k.to_global(Vector3(1, 2.0, 0))); await images(10),
+		"ch_fontaine": func(): await _tout_construit("bourg", "tout"); await pose(Vector3(1.6, 0.6, 6.2), PI); await images(10); _oeil(Vector3(5.6, 3.4, 8.4), Vector3(0, 1.4, 0)); await images(10),
 		"portrait": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(0.75, 1.35, 1.0), 1.12); await images(3),
 		"dos": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(40); _pres(Vector3(-1.5, 1.5, -1.9)); await images(3),
 		"course": func(): await lieu("jardin", "tout"); h.placer(Vector3(0, 0.2, 9), PI); va(PAS); await images(50); _pres(Vector3(3.0, 1.1, -1.2)); await images(1),

@@ -432,7 +432,7 @@ func recharger() -> void:                             # même endroit, objets re
 
 func air() -> String:
 	if not Jeu.fait("nuit"): return "jardin"
-	if nom in ["bourg", "galerie"]: return "bourg" if Jeu.pigment("jaune") else "gris"
+	if nom in ["bourg", "galerie"]: return Jeu.partie.get("air_bourg", "bourg") if Jeu.pigment("jaune") else "gris"      # (l'air choisi au kiosque : scripts/chantiers.gd)
 	if nom == "clocher": return "gris"
 	return infos["musique"] if nom != "jardin" or Jeu.pigment("jaune") else "gris"
 
@@ -572,6 +572,8 @@ func _lumiere(l: Array) -> void:                       # couleur et force du sol
 	env.ambient_light_energy = l[3]
 	env.fog_light_color = l[4]
 	mat_ciel.set_shader_parameter("nuit", l[5])
+	mat_ciel.set_shader_parameter("soir", float(_heure() == "soir" and l[5] < 0.5))
+	Chantiers.allume(self, 0.0 if _heure() == "" else 0.55 if l[5] < 0.5 else 1.0)
 	mat_ciel.set_shader_parameter("reve", 1.0 if infos.get("ambiance", "") == "reve" else 0.0)
 
 func _clos() -> bool: return infos.get("interieur", false) or infos.get("ambiance", "") in ["mine", "coulisses", "cuisine", "biblio", "puits"]
@@ -600,6 +602,9 @@ func _jour() -> Array:
 		var clair: bool = Jeu.pigment("jaune")
 		return [Color(1.0, 0.93, 0.80) if clair else Color(0.93, 0.93, 1.0), 0.28 if clair else 0.24, Color(1.0, 0.92, 0.84) if clair else Color(0.92, 0.92, 1.0), 0.70 if clair else 0.66, Color(0.5, 0.45, 0.5), 0.0]
 	if not Jeu.pigment("jaune"): return [Color(1.0, 0.97, 0.92), 0.27, Color(0.93, 0.91, 0.96), 0.66, Color(0.92, 0.88, 0.80), 0.0]
+	match Jeu.partie.get("heure", ""):                   # l'heure choisie sur le banc d'Olive (scripts/chantiers.gd)
+		"soir": return [Color(1.0, 0.70, 0.44), 0.42, Color(0.93, 0.78, 0.90), 0.56, Color(0.96, 0.66, 0.52), 0.0]
+		"nuit": return [Color(0.66, 0.76, 1.0), 0.27, Color(0.52, 0.58, 0.95), 0.56, Color(0.12, 0.14, 0.32), 1.0]
 	if not Jeu.pigment("bleu"): return [Color(1.0, 0.88, 0.68), 0.33, Color(0.96, 0.91, 0.93), 0.63, Color(0.98, 0.86, 0.66), 0.0]
 	return [Color(1.0, 0.92, 0.74), 0.36, Color(0.82, 0.87, 1.0), 0.64, Color(0.80, 0.89, 0.97), 0.0]
 
@@ -608,9 +613,25 @@ func heure(q: String) -> void:
 	soleil.shadow_enabled = not dedans
 	env.background_mode = Environment.BG_COLOR if infos.get("poupee", false) else Environment.BG_SKY      # (une maison ouverte : dessinée sur une page)
 	env.background_color = Color("efe4cb") if Jeu.pigment("jaune") else Color("e9e7e2")
-	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
+	soleil.rotation = Vector3(deg_to_rad(-62), deg_to_rad(-28), 0) if dedans else _soleil(q)
 	env.fog_depth_end = 420.0 if couches == null and not infos.has("aspect") else 210.0
 	_lumiere([Color(0.62, 0.72, 1.0), 0.24, Color(0.46, 0.52, 0.92), 0.52, Color(0.10, 0.12, 0.28), 1.0] if q == "nuit" else _jour())
+
+func _heure() -> String: return Jeu.partie.get("heure", "") if not _clos() and infos.get("ambiance", "") == "" and couches == null and not infos.get("interieur", false) else ""
+func _soleil(q: String) -> Vector3:                    # le soir, il est bas, au-dessus du lac
+	return Vector3(deg_to_rad(-17), deg_to_rad(74), 0) if q != "nuit" and _heure() == "soir" else Vector3(deg_to_rad(-44), deg_to_rad(-38), 0)
+func passe_heure(k: String, d: float) -> void:         # le temps passe, d'un coup, pendant qu'on est assis
+	var a := _lum.duplicate()
+	var r := soleil.rotation
+	var s0 := float(_heure() == "soir")
+	Jeu.partie["heure"] = k
+	var b := _jour()
+	var r1 := _soleil("jour")
+	create_tween().tween_method(func(q: float):
+		_lumiere(range(6).map(func(i): return lerp(a[i], b[i], q)))
+		mat_ciel.set_shader_parameter("soir", lerpf(s0, float(k == "soir"), q))
+		Chantiers.allume(self, maxf(_lum[5], 0.55 * lerpf(s0, float(k == "soir"), q)))
+		soleil.rotation = Vector3(lerp_angle(r.x, r1.x, q), lerp_angle(r.y, r1.y, q), 0), 0.0, 1.0, 0.05 if Jeu.vite else d)
 
 func jour_doux(d: float) -> void:
 	var a := _lum.duplicate()

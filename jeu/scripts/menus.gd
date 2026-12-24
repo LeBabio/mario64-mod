@@ -9,7 +9,7 @@ static var ROUGE: Color:                                # (les petits titres : a
 const LIEUX := [["jardin", "Le Jardin de l'Atelier"], ["bourg", "Bourg-Palette"], ["clocher", "Le clocher de la Lanterne"], ["galerie", "La Galerie"], ["vallee", "La Vallée du Miroir"], ["collines", "Les Collines"], ["mine", "La Mine de Cristal"],
 	["fete", "La Fête Foraine"], ["coulisses", "Les Coulisses"], ["reve", "Le Rêve"], ["iles", "Les Îles du Ciel"], ["cuisine", "La Cuisine géante"], ["bibliotheque", "La Bibliothèque géante"], ["reflet", "Le Reflet"], ["puits", "Le Puits"], ["grandpays", "Le Grand Pays"], ["livre", "Le Livre animé"], ["sepia", "Sépia"], ["dernier", "Le dernier tableau : le Grand Essai"], ["dernier_nuit", "Le dernier tableau : la nuit"], ["dernier_crayon", "Le dernier tableau : au crayon"],
 	["dernier_page", "Le dernier tableau : la première page"], ["maison_boulangerie", "Chez Mimosa"], ["maison_cave", "La cave de Mimosa"], ["maison_biblio", "Chez Safran"], ["maison_pecheur", "Chez Indigo"],
-	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"]]
+	["maison_tailleur", "Chez Lilas"], ["maison_enfants", "Chez les enfants"], ["maison_envers", "La maison à l'envers"], ["maison_ocre", "Chez Ocre"]]
 # les gestes : nom, touches (clavier, manette), ce que ça fait, la condition
 const GESTES := [
 	["Double saut", "Espace, puis Espace en retombant", "A, puis A en retombant", "Le deuxième saut monte plus haut.", "bleu"],
@@ -378,6 +378,11 @@ func pause() -> void:
 	_onglet = 0
 	_va(_pause)
 
+func affaires() -> void:                               # le miroir, chez Ocre
+	_pile = []
+	_onglet = 7
+	_va(_carnet)
+
 func _pause() -> void:
 	titre("Pause  -  %s" % monde.infos["titre"], monde.histoire.objectif())
 	bouton("Reprendre", ferme)
@@ -428,7 +433,7 @@ static func eclats_de(n: String) -> Array:             # [[numéro, nom]] : lus 
 func _reste_coins(n: String) -> int: return Oublis.COINS.get(n, []).size() - Oublis.coins_faits(n)
 func _c_eclats() -> void:
 	texte("%d éclats sur %d" % [Jeu.total_eclats(), Histoire.TOTAL], 24, ROUGE)
-	if Jeu.fait("galerie"): texte(GrandPortrait.dit_carnet(), 17, Color("5a4a48"))
+	if Jeu.fait("galerie"): texte(GrandPortrait.dit_carnet() + ("   " + Chantiers.dit_carnet() if Jeu.fait("vu_chantier") else ""), 17, Color("5a4a48"))
 	var g := grille(2, 34, 5)
 	for q in LIEUX:
 		if q[0] in ["clocher", "galerie", "dernier_page"] or q[0].begins_with("maison"): continue

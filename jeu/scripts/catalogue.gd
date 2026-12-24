@@ -8,7 +8,7 @@ const PAPIER := Color("fbf3e2")
 const ETATS := {"livre": "livre7", "puits": "tout/outremer", "sepia": "sepia/tilleul,horloge,chapitre5", "dernier": "fin/verre_rouge,verre_vert,verre_bleu,toile_ouverte", "dernier_nuit": "fin/verre_rouge,verre_vert,verre_bleu,toile_ouverte,dernier",
 	"dernier_crayon": "fin/verre_rouge,verre_vert,verre_bleu,toile_ouverte,dernier,dernier_nuit", "dernier_page": "fin/verre_rouge,verre_vert,verre_bleu,toile_ouverte,dernier,dernier_nuit,dernier_crayon"}
 # les plafonds : on coupe tout ce qui est plus haut
-const COUPE := {"mine": 9.0, "coulisses": 12.0, "clocher": 20.0, "galerie": 3.4, "maison_boulangerie": 2.3, "maison_cave": 2.3, "maison_pecheur": 2.3, "maison_tailleur": 2.3, "maison_biblio": 2.3, "maison_enfants": 2.3, "maison_envers": 2.3, "cuisine": 22.0, "bibliotheque": 38.0, "iles": 180.0, "puits": 26.0}
+const COUPE := {"mine": 9.0, "coulisses": 12.0, "clocher": 20.0, "galerie": 3.4, "maison_boulangerie": 2.3, "maison_cave": 2.3, "maison_pecheur": 2.3, "maison_tailleur": 2.3, "maison_biblio": 2.3, "maison_enfants": 2.3, "maison_envers": 2.3, "maison_ocre": 2.3, "cuisine": 22.0, "bibliotheque": 38.0, "iles": 180.0, "puits": 26.0}
 # les lieux en hauteur : une coupe, vue du sud. [z de la coupe, bas, haut]
 const PROFILS := {"clocher": [0.0], "bibliotheque": [2.0], "cuisine": [999.0], "dernier_crayon": [999.0], "iles": [999.0], "reve": [999.0], "puits": [0.0]}
 
@@ -16,7 +16,7 @@ const PROFILS := {"clocher": [0.0], "bibliotheque": [2.0], "cuisine": [999.0], "
 const VUES := {
 	"jardin": [Vector3(20, 12, 44), Vector3(-4, 4, -10)], "bourg": [Vector3(4, 17, 48), Vector3(0, 5, 0)], "clocher": [Vector3(8, 20, 3), Vector3(-6, 15, -3)], "galerie": [Vector3(0, 4.2, 10), Vector3(0, 2.6, -8)],
 	"maison_boulangerie": [Vector3(2.6, 2.6, 4.4), Vector3(-1.6, 1.0, -4)], "maison_cave": [Vector3(1.5, 2.4, 4.4), Vector3(-1.2, 1.7, -3)], "maison_pecheur": [Vector3(2.4, 2.6, 4.4), Vector3(-1, 1, -4)],
-	"maison_tailleur": [Vector3(-2.4, 2.6, 4.4), Vector3(1, 1.0, -4)], "maison_biblio": [Vector3(2.2, 2.6, 4.4), Vector3(-0.4, 1.4, -4)], "maison_enfants": [Vector3(2.4, 2.6, 4.4), Vector3(-1, 1, -4)], "maison_envers": [Vector3(2.4, 2.2, 4.4), Vector3(-1, 1.6, -4)],
+	"maison_tailleur": [Vector3(-2.4, 2.6, 4.4), Vector3(1, 1.0, -4)], "maison_biblio": [Vector3(2.2, 2.6, 4.4), Vector3(-0.4, 1.4, -4)], "maison_enfants": [Vector3(2.4, 2.6, 4.4), Vector3(-1, 1, -4)], "maison_envers": [Vector3(2.4, 2.2, 4.4), Vector3(-1, 1.6, -4)], "maison_ocre": [Vector3(2.4, 2.6, 4.4), Vector3(-1, 1.3, -4)],
 	"vallee": [Vector3(6, 22, 76), Vector3(0, 5, -10)], "reflet": [Vector3(6, 20, 74), Vector3(-2, 6, -10)], "puits": [Vector3(-8.4, 30.0, -4.6), Vector3(1.0, 26, 0)], "grandpays": [Vector3(20, 34, 124), Vector3(0, 8, 0)], "collines": [Vector3(10, 26, 92), Vector3(0, 8, -10)],
 	"mine": [Vector3(5, 10, 23), Vector3(-4, 1.5, -14)], "fete": [Vector3(8, 20, 70), Vector3(0, 9, -10)], "coulisses": [Vector3(4, 13, 42), Vector3(-2, 5, -10)], "reve": [Vector3(6, 24, 74), Vector3(0, 14, -20)],
 	"livre": [Vector3(-17, 14, 34), Vector3(4, 3, -4)], "sepia": [Vector3(10, 26, 78), Vector3(0, 12, -10)], "iles": [Vector3(-26, 34, 40), Vector3(-2, 22, -2)], "cuisine": [Vector3(5, 11, 13), Vector3(-3, 8.5, -14)],
@@ -32,7 +32,7 @@ const MATIERES := {
 
 func _vue(n: String) -> void:                          # « bourg » ou « bourg/x,y,z/x,y,z » pour chercher une place
 	var q := n.split("/"); n = q[0].get_slice("!", 0)       # (« bourg!tout+3/… » : dans un autre état)
-	await e.lieu(n, q[0].get_slice("!", 1) if "!" in q[0] else ETATS.get(n, "tout"))
+	await e.lieu(n, q[0].get_slice("!", 1).replace("=", "/") if "!" in q[0] else ETATS.get(n, "tout"))      # (« bourg!tout=porte_nord,roi/… » : avec ces étapes)
 	monde.ui.visible = false; monde.heros.visible = false; monde.plume.visible = false
 	var v: Array = VUES[n]
 	if q.size() == 3: v = [_v(Array(q[1].split_floats(","))), _v(Array(q[2].split_floats(",")))]

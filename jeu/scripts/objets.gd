@@ -49,6 +49,8 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsR.creer(o, monde)
 	if x == null: x = ObjetsH.creer(o, monde)
 	if x == null: x = ObjetsU.creer(o, monde)
+	if x == null and o["genre"] not in Chantiers.GENRES: x = null
+	elif x == null: return Chantiers.creer(o, monde)
 	if x: return x
 	push_warning("objet inconnu : %s" % o["genre"])
 	return null
@@ -741,6 +743,7 @@ class Pantin extends AnimatableBody3D:
 		if fige: _dessine()
 		elif sa != "": _vivant()
 		if qui == "miel" and Jeu.fait("a_coin"): ObjetsU.ballon(self)
+		if qui == "prune": _au_kiosque()
 		tour_ = fiche.get("tour", {}).get(monde.nom, [])
 	func _dessine() -> void:                   # figé au milieu d'un geste, plat comme une feuille
 		var g := RandomNumberGenerator.new()
@@ -774,6 +777,9 @@ class Pantin extends AnimatableBody3D:
 		tw.tween_property(corps, "scale", Vector3(e[0] * 0.8, e[1] * 1.15, e[0] * 1.35), 0.16)
 		tw.tween_property(corps, "scale", Vector3(e[0], e[1], e[0]), 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	func surprise() -> void: _t_surprise = 9.0
+	func _au_kiosque() -> void:                 # Prune, une fois son kiosque construit (scripts/chantiers.gd)
+		var p := Chantiers.place_prune(monde)
+		if p.size(): position = p[0]; rotation.y = p[1]; angle0 = p[1]
 	func visage_rendu() -> void:                # Sépia : son esquisse est retrouvée, il a enfin un visage
 		Jeu.faire("rendu_" + qui)
 		_joie = 1.9
@@ -790,9 +796,8 @@ class Pantin extends AnimatableBody3D:
 		if fige and plat < 7.0 and absf(d.y) < 5.0 and not monde.occupe and not monde.histoire.scene: eveille()
 		if not fige: _vit(dt, d, plat, pres)
 		if pres and not monde.occupe and not monde.histoire.scene: monde.ui.invite(self)
-		if pres and monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
-			monde.histoire.parler(qui)
-
+		if pres and monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): aborde()
+	func aborde() -> void: monde.histoire.parler(qui)
 	func _vit(dt: float, d: Vector3, plat: float, pres: bool) -> void:
 		var occupe: bool = plat < 3.4 and absf(d.y) < 2.0 or corps.parle > 0.0 or monde.histoire.scene or tourne != null or _t_surprise > 0.0 or _joie > 0.0
 		# la promenade

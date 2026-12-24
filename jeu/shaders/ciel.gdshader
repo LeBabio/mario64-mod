@@ -4,6 +4,7 @@ global uniform vec4 pal_apres;
 global uniform vec4 pal_plus;       // w : où en est la vague
 global uniform vec4 couche;
 uniform float nuit = 0.0;
+uniform float soir = 0.0;          // le soir du banc d'Olive (scripts/chantiers.gd)
 uniform float lac = 0.0;          // le Reflet : 1 le matin, 2 le soir
 uniform float reve = 0.0;        // la nuit du rêve : mauve, rose à l'horizon, pleine d'étoiles
 float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -101,6 +102,14 @@ void sky() {
 	float trait = (1.0 - smoothstep(0.0, 0.012, abs(n - 0.55))) * smoothstep(0.05, 0.25, abs(y));
 	float vif = max(pal.x, pal.y);
 	if (lac < 0.5) c = mix(c, nuage, m * mix(0.35, 0.92, vif));
+	if (soir > 0.0) {
+		vec3 s = mix(vec3(1.0, 0.74, 0.44), vec3(0.97, 0.52, 0.48), smoothstep(-0.02, 0.17, y));
+		s = mix(s, vec3(0.58, 0.40, 0.68), smoothstep(0.12, 0.42, y));
+		s = mix(s, vec3(0.25, 0.27, 0.56), smoothstep(0.36, 0.95, y));
+		s += vec3(1.0, 0.78, 0.40) * (smoothstep(0.9975, 0.9983, au_soleil) + 0.38 * pow(au_soleil, 14.0));
+		s = mix(s, mix(vec3(1.0, 0.76, 0.56), vec3(0.62, 0.42, 0.62), smoothstep(0.05, 0.5, y)), m * 0.80);
+		c = mix(c, s, soir);
+	}
 	c = mix(c, vec3(0.45, 0.40, 0.38), trait * 0.55 * (1.0 - vif));
 	vec3 nu = mix(vec3(0.10, 0.12, 0.30), vec3(0.03, 0.04, 0.16), smoothstep(-0.1, 0.6, y));
 	nu = mix(nu, vec3(0.16, 0.18, 0.36), m * 0.7);

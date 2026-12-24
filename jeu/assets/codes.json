@@ -11,6 +11,7 @@
 "maison_biblio":"MBI",
 "maison_enfants":"MEN",
 "maison_envers":"MEV",
+"maison_ocre":"MOC",
 "vallee":"VAL",
 "reflet":"REF",
 "puits":"PUI",
@@ -85,6 +86,11 @@
 -7.45,
 -6.7,
 14.9
+],
+"maison_ocre":[
+-9.26,
+-8.17,
+16.37
 ],
 "vallee":[
 -92.0,
@@ -1454,6 +1460,7 @@
 "ilot_haut":"îlot du vent chaud",
 "ilot_ombre":"îlot aux ombres",
 "jetee":"jetée",
+"kiosque":"kiosque",
 "lambeau":"lambeau de page",
 "lampe":"lampe",
 "lanterne_eau":"lanterne eau",
@@ -1488,6 +1495,9 @@
 "maison_enfants2":"chez les enfants, morceau 3",
 "maison_envers0":"maison à l'envers, morceau 1",
 "maison_envers1":"maison à l'envers, morceau 2",
+"maison_ocre0":"chez Ocre, morceau 1",
+"maison_ocre1":"chez Ocre, morceau 2",
+"maison_ocre2":"chez Ocre, morceau 3",
 "maison_pecheur0":"chez Indigo, morceau 1",
 "maison_pecheur1":"chez Indigo, morceau 2",
 "maison_tailleur0":"chez Lilas, morceau 1",
@@ -1543,6 +1553,7 @@
 "ponton":"ponton",
 "porte_close":"porte close",
 "porte_nord":"porte du nord",
+"portique":"portique",
 "poteau":"poteau",
 "puits":"puits",
 "pupitre":"pupitre",
@@ -1603,6 +1614,7 @@
 "toile_de_fond":"toile de fond",
 "toise":"toise",
 "tonneau":"tonneau",
+"tonnelle":"tonnelle",
 "tour":"tour",
 "tour_blanche":"tour blanche",
 "tour_midi":"tour de midi",
