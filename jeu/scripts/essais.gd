@@ -3045,6 +3045,7 @@ func demo(partie: String) -> void:
 		"c_dedans": await demo_c_dedans()
 		"c_enfants": await demo_c_enfants()
 		"c_ruban": await demo_c_ruban()
+		"v_menus", "v_caisse", "v_mur", "v_sauts", "v_tour", "v_grosse", "v_fleurs", "v_pont", "v_toile", "v_vent", "v_b24", "v_soufflet", "v_portes", "v_chemin", "v_pinceaux", "v_dessous": await demo_v(partie)
 		"ouv2": etat("veille"); monde.charger("jardin"); await images(4); await monde.histoire.nuit()
 		"ouv3":
 			etat("veille"); Jeu.partie["etapes"]["nuit"] = 1; Jeu.couleurs(); monde.histoire._debut(); monde.ui.feuille.visible = true
@@ -3289,6 +3290,124 @@ func demo_c_orange() -> void:
 	for k in 2: await tape("peindre", 6); await images(100)
 	_place(Vector3(-25.2, 0.3, -5.5), PI, 0.35, -0.2); await images(30)
 	await tape("peindre", 6); await images(120)
+func _plan(de: Vector3, vers_: Vector3, de2: Vector3, vers2: Vector3, n: int) -> void:      # l'œil va d'un point à l'autre, pendant qu'on joue
+	for i in n:
+		var t := smoothstep(0.0, 1.0, float(i) / n)
+		var a := de.lerp(de2, t)
+		monde.cam.fixe = Transform3D(Basis.looking_at(vers_.lerp(vers2, t) - a), a); await images(1)
+func _dure(s: float) -> void: await get_tree().create_timer(s).timeout
+func demo_v(k: String) -> void:
+	var m: Menus = monde.ui.menus
+	match k:
+		"v_menus":
+			await lieu("jardin", "gris"); m._choisit(1); await _dure(1.2)
+			for i in 3: m._boutons[i].grab_focus(); await _dure(0.9)
+			m.ferme(); m.ouvre(m._reglages); await _dure(0.8)
+			for i in 6: m._boutons[i].grab_focus(); await _dure(0.45)
+			m.ferme(); Jeu.partie["perles"] = {}; m._onglet = 0; m.ouvre(m._carnet); await _dure(1.6)
+			m._onglet = 3; m.refait(); await _dure(1.6); m.ferme()
+			etat("bleu"); Jeu.faire("mimosa"); Jeu.partie["bocal"] = 24; m._onglet = 7; m.ouvre(m._carnet); await _dure(0.8)
+			for i in [1, 2, 3, 4]: if i < m._boutons.size(): m._boutons[i].grab_focus(); await _dure(0.8)
+			m.ferme()
+		"v_caisse":
+			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+			var c := Vector3(11.4, 0.7, 6.4)
+			_place(Vector3(14.6, 0.4, 8.6), atan2(-3.0, -2.0), 0.0); va(Vector3.ZERO)
+			for i in 200:
+				var a := 0.5 + i * 0.013
+				var de := c + Vector3(sin(a) * 3.2, 1.1, cos(a) * 3.2)
+				monde.cam.fixe = Transform3D(Basis.looking_at(c - de), de); await images(1)
+		"v_mur":                                                 # on matraque le bouton contre un mur : on reste en bas
+			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+			_place(Vector3(1.0, 0.3, -31.0), PI / 2, 0.6, -0.12); await images(20)
+			for i in 5:
+				va(Vector3(1, 0, 0)); await tape("saut", 8); await images(6)
+				for j in 4: await tape("coup", 3); await images(7)
+			va(Vector3.ZERO); await images(40)
+		"v_sauts":
+			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+			_place(Vector3(-3, 0.3, 14), PI / 2, 0.0, -0.16); monde.cam.distance = 6.0; await images(30)
+			for i in 2: await tape("saut", 14); await images(56)
+			Input.action_press("bas"); await images(26); await tape("saut", 14); Input.action_release("bas"); await images(100)
+			await tape("saut", 14); await images(10); await tape("bas", 4); await images(110)
+		"v_tour":
+			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+			var p := Vector3(-31.2, 0.3, -10.5)
+			var u := (p - Vector3(-29, 0.3, -13)).normalized()
+			_place(p + u * 5.0, atan2(-u.x, -u.z), atan2(u.x, u.z) + 0.35, -0.12); await images(40)
+			await cours(p + u * 0.9, 120, 0.35); va(Vector3.ZERO); await images(24); await tape("parler", 2)
+			for i in 300:
+				if monde.nom != "jardin": break
+				await images(1)
+			await images(150)
+		"v_grosse":
+			for q in ["gris", "tout"]:
+				etat(q); Jeu.faire("vu_seche"); monde.charger("jardin"); await pret_a_filmer()
+				_place(Vector3(-8.0, 1.0, 34.6), PI, 0.35, -0.16); monde.cam.distance = 5.5; await images(30)
+				await cours(Vector3(-8.9, 0, 32.6), 80, 0.3); va(Vector3.ZERO); h.cap = PI; await images(16)
+				if q == "gris": for i in 3: await tape("coup"); await images(40)
+				else: await images(90)
+		"v_fleurs":
+			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+			_place(Vector3(6.4, 0.3, 10.4), -PI / 2, 0.35, -0.3); monde.cam.distance = 5.0; await images(16)
+			va(Vector3(-1, 0, 0)); await images(200); va(Vector3.ZERO); await images(20)
+			_place(Vector3(9.7, 0.2, 28.6), PI, 0.5, -0.3); monde.cam.distance = 5.0; await images(16)
+			va(Vector3(0, 0, -1)); await images(130); va(Vector3.ZERO); await images(20)
+		"v_pont":
+			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+			_place(Vector3(33.0, 1.6, 24.6), atan2(6.0, 5.4), atan2(-6.0, -5.4) + 0.25, -0.3); await images(20)
+			Jeu.noter("eclats", "jardin", 3)
+			await fin_scene(); await images(170); monde.cam.fixe = null
+			for i in monde.infos["chemins"]["ilots"].slice(0, 3): await cours(Vector3(i[0], 0, i[2]), 160, 0.7)
+			va(Vector3.ZERO); await images(20)
+		"v_toile":
+			etat("gris"); monde.charger("jardin"); await pret_a_filmer()
+			_place(Vector3(67.4, 2.2, 55.4), atan2(1.6, 1.2), atan2(-1.6, -1.2) + 0.3, -0.05); monde.cam.distance = 4.2; await images(80)
+			va(Vector3(0.6, 0, 0.45)); await images(80); va(Vector3.ZERO); await images(40)
+		"v_vent":
+			etat("tout"); Jeu.noter("eclats", "jardin", 0); monde.charger("jardin"); await pret_a_filmer()
+			_place(Vector3(24.0, 0.6, 14.0), atan2(4.0, 5.0), atan2(-4.0, -5.0), -0.12); await images(160)
+			await cours(Vector3(33.4, 0, 25.6), 200, 0.6); va(Vector3.ZERO); await images(120)
+		"v_b24":
+			etat("tout"); monde.charger("bourg"); await pret_a_filmer()
+			_place(Vector3(-3.0, 0.4, 45.6), 0.0, PI + 0.4, -0.14); await images(20)
+			await cours(Vector3(-2.7, 0, 49.8), 120, 0.4); va(Vector3(0, 0, 1)); await images(60); va(Vector3.ZERO); await images(20)
+		"v_soufflet":
+			etat("tout"); monde.charger("mine"); await pret_a_filmer()
+			_place(Vector3(40.0, 8.6, 6.0), PI, 0.5, -0.2); monde.cam.distance = 6.5; await images(20)
+			va(Vector3(0, 0, -1)); await images(130); va(Vector3.ZERO); await images(10)
+			_place(Vector3(43.4, 8.6, 4.6), PI, 0.2, -0.2); va(Vector3(0, 0, -1)); await images(30); await cours(Vector3(40.4, 0, 1.0), 60, 0.3); await tape("saut", 16); await images(50); va(Vector3.ZERO); await images(20)
+		"v_portes":
+			for n in ["fleurs", "auberge", "musique", "moulin", "vent"]:
+				var q: Array = ["jardin" if n == "vent" else "bourg", "tout/blanc_bourg,bourg_sauve,porte_nord"]
+				await lieu(q[0], q[1]); sans_ennemis(); await images(6)
+				var o := _cherche_porte(n)
+				var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+				var u := Vector3(sin(deg_to_rad(o["angle"])), 0, cos(deg_to_rad(o["angle"])))
+				_place(p + u * 3.6 + Vector3.UP * 0.6, atan2(-u.x, -u.z), atan2(u.x, u.z) + 0.3, -0.12); await images(16)
+				await cours(p + u * 0.9, 100, 0.35); va(Vector3.ZERO); await images(10); await tape("parler", 2)
+				for i in 300:
+					if monde.nom == "maison_" + n: break
+					await images(1)
+				await images(40); va(Vector3(0, 0, -0.6)); await images(80); va(Vector3.ZERO); await images(20)
+		"v_chemin":                                              # la route du nord du bourg : plus rien au milieu
+			etat("tout"); Jeu.faire("porte_nord"); monde.charger("bourg"); await pret_a_filmer()
+			_place(Vector3(-14.0, 1.0, -20.0), PI, 0.0, -0.3)
+			await _plan(Vector3(-12.0, 9.0, -14.0), Vector3(-26.0, 1.0, -40.0), Vector3(-21.0, 7.5, -27.0), Vector3(-30.0, 2.0, -48.0), 260)
+		"v_pinceaux":
+			etat("tout"); monde.charger("jardin"); await pret_a_filmer()
+			for x in ["plate", "eventail", "crayon", "plume"]:
+				h.modele.prend(x); _place(Vector3(-2, 0.3, 16), PI / 2, 0.35, -0.12); monde.cam.distance = 3.6
+				await images(16); va(Vector3(0.6, 0, 0)); await images(60); await tape("coup"); await images(26); va(Vector3.ZERO); await images(20)
+		"v_dessous":
+			etat("tout"); monde.charger("vallee"); await pret_a_filmer()
+			h.placer(Vector3(-2, 20.0, 40), PI); await images(6); await tape("saut", 2); Input.action_press("saut"); va(Vector3(0, 0, -1))
+			for i in 150:
+				var p := h.global_position + Vector3.UP * 0.7
+				var a := i * 0.008
+				var de := p + Vector3(sin(a) * 2.6, -1.5, -cos(a) * 1.0 + 2.0)
+				monde.cam.fixe = Transform3D(Basis.looking_at(p - de), de); await images(1)
+			Input.action_release("saut")
 func demo_pinceaux() -> void:                           # les trois pinceaux à trouver
 	etat("tout")
 	monde.charger("grandpays"); await pret_a_filmer()
@@ -5189,7 +5308,7 @@ func g_livre3() -> void:
 	verifie("la tour, d'une traite", await suit("toute la tour", t), [h.global_position, (Engine.get_physics_frames() - t0) / 60.0])
 	# l'enseigne
 	var e: Node3D = get_tree().get_nodes_in_group("frappable").filter(func(x): return x is ObjetsL.Enseigne)[0]
-	await cours(e.global_position + Vector3(0, 0, 1.2), 100, 0.3)
+	await cours(e.global_position + Vector3(0, 0, 1.2), 100, 0.3); va(Vector3.ZERO); await images(12)
 	for k in 9:
 		if Jeu.fait("gratter"): break
 		h.cap = PI; await tape("coup"); await images(26); await scene_finie()

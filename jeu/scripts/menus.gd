@@ -1061,10 +1061,10 @@ func _atelier() -> void:
 	var t: Dictionary = Jeu.triche
 	var oui := func(k: String) -> String: return "oui" if t[k] else "non"
 	var bascule := func(k: String): t[k] = not t[k]; refait()
-	var g := grille(3, 10, 1 if _onglet == 1 else 3)
+	var g := grille(4 if _onglet == 0 else 3, 10, 1 if _onglet < 2 else 3)
 	match _onglet:
 		0:
-			for q in LIEUX: _petit(g, q[1], func(): _pars(q[0]), "Y aller tout de suite, avec la partie en cours")
+			for q in LIEUX: _petit(g, q[1], func(): _pars(q[0]), "Y aller tout de suite, avec la partie en cours", 268, 16)
 		1:
 			for i in MOMENTS.size(): _petit(g, MOMENTS[i][0], func(): moment(i), "Remplace la partie en cours par ce moment de l'histoire", 350, 16)
 		2:

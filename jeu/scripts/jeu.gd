@@ -166,6 +166,7 @@ func _rajeunit(d: Dictionary) -> void:                    # une partie d'avant l
 	if d["etapes"].has("chapitre4"): d["etapes"]["don_couteau"] = 1
 	d["bocal"] = mini(30, int(int(d.get("bocal", 0)) / 6.0))
 func ouvrir(i: int) -> void:
+	ecrit_tout()                                          # (d'abord celle qu'on quitte, tant que c'est encore elle)
 	Trace.fermer()
 	partie_n = i
 	partie = VIDE.duplicate(true)

@@ -309,6 +309,9 @@ func _camera(nom: String, essais) -> void:
 			q.shape = s; q.transform = Transform3D(Basis.IDENTITY, c); q.collision_mask = VU
 			var o := ss.intersect_shape(q, 1)
 			if OS.has_environment("CAMDIT") and not r.is_empty(): print(noms[r.collider], " ", r.position.snappedf(0.1), " cam ", c.snappedf(0.1), " ocre ", b.snappedf(0.1), " recul ", snappedf(m.cam._recul, 0.01), " etat ", h.etat, " k ", k, " pivot ", m.cam._pivot.snappedf(0.1), " fixe ", m.cam.fixe != null, " sol ", h.is_on_floor(), " dessus ", m.cam.dessus, " face ", m.cam.face != null)
+			if OS.has_environment("CAMIMG") and (not r.is_empty() or not o.is_empty()):      # (une image de chaque faute)
+				await RenderingServer.frame_post_draw
+				m.get_viewport().get_texture().get_image().save_png(OS.get_environment("CAMIMG") + "/%s_%02d.png" % [nom, fautes.size()])
 			if not r.is_empty(): profond.append(r.position.distance_to(c))
 			if not r.is_empty() and r.position.distance_to(b) > 0.35: fautes.append([c, ("derrière " if r.position.distance_to(c) > 0.25 else "effleure ") + noms[r.collider]]); break
 			elif not o.is_empty(): fautes.append([c, "dans " + noms[o[0].collider]]); break
