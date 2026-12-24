@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""
+Les lieux vus de loin (docs/ile.md) : de l'île on voit le Grand Pays, du Grand Pays on voit l'île, les Collines, la Vallée...
+Chaque lieu déjà sculpté est réduit à une petite maquette (quelques milliers de triangles, une couleur par sommet), sans collision.
+« arriere » est à part : le pays qui continue au-delà du carré du Grand Pays, jusqu'à ce que la peinture s'arrête.
+
+  python3 lointains.py [grandpays collines vallee fete iles bourg arriere]   puis   godot --headless --path .. --import n'est pas utile (des .bin)
+
+Écrit assets/niveaux/loin/<nom>.bin et loin/index.json ; lu par scripts/lointains.gd.
+"""
+import json
+import math
+import os
+import sys
+import zlib
+from concurrent.futures import ProcessPoolExecutor
+
+import fast_simplification
+import numpy as np
+from PIL import Image
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
+
+import pont
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+NIVEAUX = os.path.join(ICI, "..", "assets", "niveaux")
+TEXTURES = os.path.join(ICI, "..", "assets", "textures")
+SORTIE = os.path.join(NIVEAUX, "loin")
+# où est chaque maquette, dans le repère du Grand Pays : x, y, z, angle (degrés, autour de y)
+DEC = pont.DEC
+COLLINES, VALLEE = (-262.0, 128.0, 108.0), (292.0, 104.0, 100.0)            # x, z, rayon du pied
+PLACES = dict(grandpays=(0, 0, 0, 0), arriere=(0, 0, 0, 0), bourg=(DEC[0], 0, DEC[2], 0),
+              collines=(COLLINES[0], -1.0, COLLINES[1], 12.0), vallee=(VALLEE[0], 0.2, VALLEE[1], 214.0),
+              fete=(DEC[0] - 250.0, 42.0, DEC[2] + 120.0, 70.0), iles=(DEC[0] + 210.0, 74.0, DEC[2] + 40.0, 30.0))
+# ce qu'on voit de chaque lieu
+VUES = dict(bourg=["grandpays", "arriere", "collines", "vallee", "fete", "iles"], grandpays=["arriere", "collines", "vallee", "bourg", "fete", "iles"])
+SANS = {"pont_travee", "pont_tour", "pont_vantail", "guirlande", "banc", "barque", "chateau_sable", "massif", "eau"}
+PIED = dict(collines=(86, 104), vallee=(76, 92))                 # (la Fête, elle, est vraiment posée dans le ciel)
+ROCHE = dict(grandpays="dcc09a", collines="e6b48a", vallee="e2b98c", fete="e8b890")
+VERTS = ("6ea83f", "82b84a", "5d9838", "93c052")
+
+
+def hexa(c):
+    return np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
+
+
+def lisse(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def soude(v, t, p=0.02):
+    k, i, r = np.unique(np.round(v / p).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    t = r.reshape(-1)[t]
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+    return v[i], t
+
+
+def reduit(v, n, c, t, faces, deja=None):
+    """Moins de triangles ; la normale et la couleur de chaque point viennent du modèle entier."""
+    w, u = deja or soude(v, t)
+    if len(u) > faces and len(u) > 12:
+        w2, u = fast_simplification.simplify(w.astype(np.float32), u.astype(np.int32), target_count=max(8, int(faces)), agg=7)
+        d, i = cKDTree(w).query(w2)
+        w = np.where((d > 1.5)[:, None], w[i], w2)
+    if len(u) == 0:
+        return None
+    # une normale par coin quand l'arête est vive : on découpe selon la face
+    a, b, g = w[u[:, 0]], w[u[:, 1]], w[u[:, 2]]
+    nf = np.cross(b - a, g - a)
+    l = np.linalg.norm(nf, axis=1, keepdims=True)
+    ok = l[:, 0] > 1e-9
+    u, nf = u[ok], (nf / np.maximum(l, 1e-9))[ok]
+    lisse_ = np.zeros_like(w)
+    for k in range(3):
+        np.add.at(lisse_, u[:, k], nf * l[ok])
+    lisse_ /= np.maximum(np.linalg.norm(lisse_, axis=1, keepdims=True), 1e-9)
+    coins = u.reshape(-1)
+    nc = lisse_[coins]
+    fc = np.repeat(nf, 3, axis=0)
+    dur = (nc * fc).sum(1) < 0.80
+    nc[dur] = fc[dur]
+    vc = w[coins]
+    _, i = cKDTree(v).query(vc - fc * 0.02)
+    cc = c[i]
+    cle = np.concatenate([np.round(vc * 50), np.round(nc * 20), np.round(cc * 60)], 1).astype(np.int64)
+    _, i, r = np.unique(cle, axis=0, return_index=True, return_inverse=True)
+    return vc[i], nc[i], cc[i], r.reshape(-1, 3)
+
+
+def gros_morceaux(v, t, mini):
+    """Les morceaux d'un seul tenant plus grands que mini : les boutons de porte et les fleurs ne se voient pas de si loin."""
+    w, u = soude(v, t)
+    if len(u) == 0:
+        return v, t[:0]
+    g = connected_components(coo_matrix((np.ones(2 * len(u)), (np.r_[u[:, 0], u[:, 1]], np.r_[u[:, 1], u[:, 2]])), (len(w), len(w))), directed=False)[1]
+    lo, hi = np.full((g.max() + 1, 3), 1e9), np.full((g.max() + 1, 3), -1e9)
+    np.minimum.at(lo, g, w)
+    np.maximum.at(hi, g, w)
+    return w, u[(hi - lo).max(1)[g[u[:, 0]]] > mini]
+
+
+def normales(v, t):
+    f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    n = np.zeros_like(v)
+    for k in range(3):
+        np.add.at(n, t[:, k], f)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    return n * np.where(n[:, 1:2] < 0, -1, 1)
+
+
+def moyenne(tex):
+    im = np.asarray(Image.open(os.path.join(TEXTURES, "b_%s.png" % tex)).convert("RGBA"), float) / 255
+    return im[..., :3].mean((0, 1)) * (1 - 0.30 * (1 - im[..., 3].mean()))
+
+
+def boule(n=1):
+    a = (1 + 5 ** 0.5) / 2
+    v = np.array([(-1, a, 0), (1, a, 0), (-1, -a, 0), (1, -a, 0), (0, -1, a), (0, 1, a), (0, -1, -a), (0, 1, -a), (a, 0, -1), (a, 0, 1), (-a, 0, -1), (-a, 0, 1)], float)
+    t = np.array([(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)])
+    v /= np.linalg.norm(v, axis=1, keepdims=True)
+    for _ in range(n):
+        m, L, T = {}, list(v), []
+        def mi(i, j):
+            k = (min(i, j), max(i, j))
+            if k not in m:
+                p = L[i] + L[j]
+                m[k] = len(L)
+                L.append(p / np.linalg.norm(p))
+            return m[k]
+        for (i, j, k) in t:
+            a_, b_, c_ = mi(i, j), mi(j, k), mi(k, i)
+            T += [(i, a_, c_), (j, b_, a_), (k, c_, b_), (a_, b_, c_)]
+        v, t = np.array(L), np.array(T)
+    return v, t
+
+
+def arbres(objets):
+    """Les arbres et les gros buissons : des boules de feuillage, un tronc."""
+    bv, bt = boule(1)
+    M = []
+    r = np.random.default_rng(4)
+    def met(p, ray, c, haut=(1, 1, 1)):
+        v = bv * np.array(haut) * ray
+        n = bv / np.array(haut)
+        n /= np.linalg.norm(n, axis=1, keepdims=True)
+        M.append((v + p, n, np.tile(c, (len(v), 1)) * (0.86 + 0.20 * (bv[:, 1:2] * 0.5 + 0.5)), bt))
+    for o in objets:
+        if o["genre"] not in ("arbre", "decor"):
+            continue
+        p, s = np.array(o["pos"], float), float(o.get("taille", 1.0))
+        if o["genre"] == "arbre":
+            c = hexa(VERTS[int(r.integers(4))])
+            for k in range(3):
+                a = k * 2.1 + p[0]
+                met(p + np.array([math.cos(a) * 0.95, 3.6 + 0.55 * k, math.sin(a) * 0.95]) * s, 1.55 * s, c, (1, 0.86, 1))
+            q = np.arange(6) * math.pi / 3
+            tr = np.stack([np.cos(q) * 0.24 * s, 0 * q, np.sin(q) * 0.24 * s], 1)
+            v = np.concatenate([tr, tr + [0, 3.1 * s, 0]]) + p
+            t = np.array([x for i in range(6) for x in ((i, i + 6, (i + 1) % 6), ((i + 1) % 6, i + 6, (i + 1) % 6 + 6))])
+            M.append((v, np.concatenate([tr, tr]) / (0.24 * s), np.tile(hexa("8a6a4c"), (12, 1)), t))
+        elif o["genre"] == "decor" and o["nom"] == "buisson" and s > 0.8:
+            met(p + [0, 0.45 * s, 0], 0.95 * s, hexa(VERTS[int(r.integers(4))]), (1, 0.75, 1))
+    return M
+
+
+def ensemble(M):
+    M = [m for m in M if m is not None and len(m[3])]
+    d = np.cumsum([0] + [len(m[0]) for m in M])
+    return tuple(np.concatenate([m[k] for m in M]) for k in range(3)) + (np.concatenate([m[3] + d[i] for i, m in enumerate(M)]),)
+
+
+def lieu(nom, faces_sol, grain, mini):
+    """grain : combien de mètres carrés par triangle, pour ce qui est bâti."""
+    d = json.load(open(os.path.join(NIVEAUX, nom + ".json")))
+    o = zlib.decompress(open(os.path.join(NIVEAUX, nom + ".bin"), "rb").read())
+    lit = lambda k, n, c, t="<f4": np.frombuffer(o, t, n * c, int(k)).reshape(n, c).astype(float if t == "<f4" else np.int64)
+    moy = {}
+    M = []
+    sols = []
+    for b in d["batis"]:
+        if b["nom"] in SANS or b.get("si") or b.get("sauf"):
+            continue
+        for s in b["surfaces"]:
+            tex = s["tex"]
+            if tex == "eau":
+                continue
+            v, n, c, t = lit(s["v"], s["ns"], 3), lit(s["n"], s["ns"], 3), lit(s["col"], s["ns"], 4)[:, :3], lit(s["i"], s["nt"], 3, "<i4")
+            if np.ptp(v, axis=0).max() < 0.8:
+                continue
+            if tex.startswith("sol"):
+                im = Image.open(os.path.join(TEXTURES, "b_%s.webp" % tex)).convert("RGB").resize((640, 640), Image.BOX)
+                im = np.asarray(im, float) / 255
+                uv = np.clip((lit(s["uv"], s["ns"], 2) * 640).astype(int), 0, 639)
+                c = c * im[uv[:, 1], uv[:, 0]]
+                if nom in PIED:                               # le bord du lieu descend jusque sous l'eau : une vraie côte, pas une assiette
+                    (r0, r1) = PIED[nom]
+                    r = np.hypot(v[:, 0], v[:, 2])
+                    w = lisse(r0, r1, r)
+                    v = v.copy()
+                    v[:, 1] = v[:, 1] * (1 - w) - 7.0 * w
+                    n = normales(v, t)
+                if nom in ROCHE:                              # les pentes raides : de la roche, comme dans shaders/bati.gdshader
+                    if "roche" not in moy:
+                        moy["roche"] = moyenne("roche")
+                    r = (1 - lisse(0.60, 0.72, n[:, 1]))[:, None]
+                    c = c * (1 - r) + moy["roche"] * hexa(ROCHE[nom]) * (0.86 + 0.22 * lisse(-6, 16, v[:, 1]))[:, None] * r
+                v = v + [0, -0.05, 0]
+                fond = v[t][:, :, 1].max(1) > pont.MER - 2.5
+                sols.append((v, n, c, t[fond]))                 # (les dalles du terrain se réduisent ensemble : pas de fente entre elles)
+                continue
+            if tex not in moy:
+                moy[tex] = moyenne("uni" if tex == "verre" else tex)
+            c = c * moy[tex]
+            # une couleur à la fois : les arêtes entre deux couleurs restent nettes
+            g = np.unique(np.round(c * 40).astype(int), axis=0, return_inverse=True)[1].reshape(-1)
+            for k in np.unique(g):
+                tk = t[g[t[:, 0]] == k]
+                if len(tk) == 0:
+                    continue
+                w, u = gros_morceaux(v, tk, mini)
+                if len(u) == 0:
+                    continue
+                q = w[u]
+                aire = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1).sum() / 2
+                M.append(reduit(v, n, c, tk, min(max(12, aire / grain), 2200 if mini < 1.5 else 900), (w, u)))
+    if sols:
+        M.append(reduit(*ensemble(sols), faces_sol))
+    # l'eau des lacs : une nappe
+    for w in d["eaux"] + (d.get("mer", {}).get("sources", []) if nom != "bourg" else []):
+        if nom == "grandpays":
+            break
+        x0, z0, x1, z1, y = w[:5]
+        r = min(x1 - x0, z1 - z0) / 2
+        a = np.arange(28) * 2 * math.pi / 28
+        v = np.concatenate([[[(x0 + x1) / 2, y, (z0 + z1) / 2]], np.stack([(x0 + x1) / 2 + np.cos(a) * r, 0 * a + y, (z0 + z1) / 2 + np.sin(a) * r], 1)])
+        t = np.array([(0, 1 + (i + 1) % 28, 1 + i) for i in range(28)])
+        M.append((v, np.tile([0, 1.0, 0], (29, 1)), np.tile(hexa("3f97b8"), (29, 1)), t))
+    return ensemble(M + arbres(d["objets"]))
+
+
+def ecrit(nom, m, voile=None):
+    """voile : 0 à 1 par sommet, combien la peinture s'arrête là (l'horizon)."""
+    v, n, c, t = m
+    voile = np.zeros(len(v)) if voile is None else voile
+    os.makedirs(SORTIE, exist_ok=True)
+    o = np.asarray(v, "<f4").tobytes() + np.asarray(n, "<f4").tobytes() + np.clip(np.concatenate([c, (1 - voile)[:, None]], 1), 0, 1).astype("<f4").tobytes() + np.asarray(t, "<i4").tobytes()
+    open(os.path.join(SORTIE, nom + ".bin"), "wb").write(zlib.compress(o, 9))
+    print("%s : %d sommets, %d triangles, %.1f Mo" % (nom, len(v), len(t), len(o) / 1e6), flush=True)
+    return dict(ns=len(v), nt=len(t), taille=len(o))
+
+
+# ---------------------------------------------------------------- le pays qui continue
+def disque(x, z, d):
+    return np.hypot(x - d[0], z - d[1]) - d[2]
+
+
+def haut_arriere(x, z):
+    """La hauteur du pays, au-delà du carré du Grand Pays. Au bord du carré : exactement celle du Grand Pays."""
+    import grandpays as G
+    from bourg import bruit2
+    dehors = np.maximum(np.abs(x), np.abs(z)) - G.D
+    y0 = G.relief(x, z)
+    coll = 9 + 5.5 * bruit2(x, z, 95, 21) + 2.5 * bruit2(x, z, 38, 22)
+    nord = lisse(-170, -300, z)
+    coll = coll + 30 * nord * (0.6 + 0.4 * bruit2(x, z, 120, 23)) ** 2                 # au nord, des montagnes
+    dc, dv = disque(x, z, COLLINES), disque(x, z, VALLEE)
+    for (d, y) in ((dc, -1.0), (dv, 0.0)):
+        w = lisse(26, 0, d)
+        coll = coll * (1 - w) + (y - 1.2) * w                                          # (la maquette se pose là)
+    # la terre : la côte sud continue vers les Collines et vers la Vallée ; à l'ouest, la baie
+    cs = 132 + 2.5 * np.sin(x / 17.0) + 1.1 * np.sin(x / 6.3 + 1) - z
+    cs = cs - 0.16 * np.maximum(np.abs(x) - 190, 0)
+    ouest = np.minimum(z - (74 + 9 * bruit2(x, z, 60, 24)), 420 + x)
+    baie = np.maximum(x + 112 + 6 * bruit2(x, z, 40, 25) + 0.62 * np.maximum(-150 - z, 0), ouest)      # (au-delà de -112, il n'y a de la terre qu'au sud)
+    terre = np.minimum(cs, baie)
+    fondu = lambda a, b, k: np.maximum(a, b) + k * np.maximum(0, 1 - np.abs(a - b) / k) ** 2 / 4
+    terre = fondu(terre, -dc - 4, 18)
+    terre = fondu(terre, -dv - 4, 18)
+    y = coll * lisse(-1, 26, terre) + np.interp(terre, (-22, -8, 0, 6), (-7.0, -3.4, -0.9, 0.6)) * (1 - lisse(4, 16, terre))
+    w = lisse(0, 34, dehors)
+    return y0 * (1 - w) + y * w
+
+
+def arriere():
+    import grandpays as G
+    from bourg import bruit2
+    E, p = 470.0, 5.0
+    ax = np.arange(-E, E + 0.1, p)
+    n = len(ax)
+    X, Z = np.meshgrid(ax, ax)
+    # au bord du carré, les points se posent pile dessus
+    for A in (X, Z):
+        A[np.abs(np.abs(A) - G.D) < p / 2 + 0.01] = np.sign(A[np.abs(np.abs(A) - G.D) < p / 2 + 0.01]) * (G.D - 0.6)
+    x, z = X.ravel(), Z.ravel()
+    y = haut_arriere(x, z)
+    e = 1.5
+    nx = haut_arriere(x + e, z) - haut_arriere(x - e, z)
+    nz = haut_arriere(x, z + e) - haut_arriere(x, z - e)
+    N = np.stack([-nx, 0 * x + 2 * e, -nz], 1)
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1))
+    a = (j * n + i).ravel()
+    T = np.concatenate([np.stack([a, a + 1, a + n], 1), np.stack([a + 1, a + n + 1, a + n], 1)])
+    cx, cz = x[T].mean(1), z[T].mean(1)
+    garde = (np.maximum(np.abs(cx), np.abs(cz)) > G.D - 0.7) & (y[T].max(1) > pont.MER - 1.5)
+    T = T[garde]
+    b = bruit2(x, z, 46, 31) * 0.5 + bruit2(x, z, 17, 32) * 0.35
+    k = np.clip(0.5 + 0.5 * b, 0, 1)[:, None]
+    C = hexa("6fa43e") * (1 - k) + hexa("9cc65a") * k
+    champ = lisse(0.42, 0.55, bruit2(x, z, 70, 33) * 0.5 + 0.5)[:, None] * 0.55                         # quelques champs, plus blonds
+    C = C * (1 - champ) + hexa("c9c46a") * champ
+    s = lisse(2.4, 1.0, y)[:, None]
+    C = C * (1 - s) + hexa("efd9a8") * s
+    r = (1 - lisse(0.72, 0.86, N[:, 1]))[:, None]
+    C = C * (1 - r) + hexa("d9c2a0") * r
+    v = np.stack([x, y, z], 1)
+    # de petits bois
+    g = np.random.default_rng(8)
+    bv, bt = boule(0)
+    M = [(v, N, C, T)]
+    bois = 0
+    while bois < 420:
+        a, c = g.uniform(-400, 400, 2)
+        if max(abs(a), abs(c)) < G.D + 12 or bruit2(np.array(a), np.array(c), 60, 34) < 0.12:
+            continue
+        if min(disque(a, c, COLLINES), disque(a, c, VALLEE)) < 10:
+            continue
+        h = float(haut_arriere(np.array(a), np.array(c)))
+        if h < 2.5:
+            continue
+        ray = g.uniform(2.0, 3.4)
+        col = hexa(VERTS[int(g.integers(4))]) * g.uniform(0.86, 1.02)
+        M.append((bv * [ray, ray * 0.95, ray] + [a, h + ray * 0.8, c], bv, np.tile(col, (len(bv), 1)) * (0.84 + 0.2 * (bv[:, 1:2] * 0.5 + 0.5)), bt))
+        bois += 1
+    m = ensemble(M)
+    v = m[0]
+    # la peinture s'arrête : au nord, et tout au bout à l'est et à l'ouest
+    q = np.maximum(np.maximum(lisse(-250, -400, v[:, 2]), lisse(330, 455, np.abs(v[:, 0]))), lisse(300, 420, np.hypot(v[:, 0], np.minimum(v[:, 2], 0))))
+    return ecrit("arriere", m, q)
+
+
+def murs():
+    """On ne marche pas dans le pays qui continue : des murs invisibles, là où l'on pourrait y aborder à la nage."""
+    import grandpays as G
+    c = 5.0
+    ax = np.arange(-G.D - 95 + c / 2, G.D + 95, c)
+    X, Z = np.meshgrid(ax, ax)
+    dedans = np.maximum(np.abs(X), np.abs(Z)) < G.D
+    t = (haut_arriere(X.ravel(), Z.ravel()).reshape(X.shape) > pont.MER - 1.0) & ~dedans
+    L = []
+    for a in range(len(ax)):
+        b = 0
+        while b < len(ax):
+            if t[a, b]:
+                e = b
+                while e < len(ax) and t[a, e]:
+                    e += 1
+                L.append([round(float(ax[b] - c / 2), 1), round(float(ax[a] - c / 2), 1), round(float(ax[e - 1] + c / 2), 1), round(float(ax[a] + c / 2), 1)])
+                b = e
+            else:
+                b += 1
+    return L
+
+
+# (le nombre de triangles du sol, les mètres carrés par triangle, la taille des plus petites choses qu'on garde)
+REGLAGES = dict(grandpays=(24000, 1.6, 1.3), bourg=(9000, 0.9, 1.0), collines=(8000, 4.0, 2.6), vallee=(8000, 4.0, 2.6), fete=(3000, 3.0, 2.0), iles=(3000, 3.0, 1.6))
+
+
+def un(nom):
+    os.makedirs(SORTIE, exist_ok=True)
+    return nom, arriere() if nom == "arriere" else ecrit(nom, lieu(nom, *REGLAGES[nom]))
+
+
+if __name__ == "__main__":
+    L = sys.argv[1:] or list(REGLAGES) + ["arriere"]
+    ch = os.path.join(SORTIE, "index.json")
+    index = json.load(open(ch))["maquettes"] if os.path.exists(ch) else {}
+    with ProcessPoolExecutor(3) as ex:
+        index.update(dict(ex.map(un, L)))
+    vues = {}
+    for (n, ns) in VUES.items():
+        o = PLACES[n]
+        assert o[3] == 0
+        vues[n] = [[m, round(PLACES[m][0] - o[0], 2), round(PLACES[m][1] - o[1], 2), round(PLACES[m][2] - o[2], 2), PLACES[m][3]] for m in ns]
+    json.dump(dict(maquettes=index, vues=vues), open(ch, "w"), indent=1)

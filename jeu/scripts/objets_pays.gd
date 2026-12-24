@@ -8,6 +8,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"taillecrayon": return TailleCrayon.new(monde, o.get("avale", ""))
 		"punaise": return Punaise.new(monde)
 		"panorama": return Panorama.new(o)
+		"verrou": return Verrou.new(monde, o)
 	return null
 
 # ---------------------------------------------------------------- un lointain peint, derrière une porte (outils/peindre_cartes.py)
@@ -23,6 +24,45 @@ class Panorama extends Node3D:
 		mat.set_shader_parameter("plein", o.get("plein", false))
 		mat.render_priority = -1
 		Formes.pose(self, q, mat)
+
+# ---------------------------------------------------------------- la barre d'une barrière : elle ne se soulève que d'un côté (derrière, -z). Un raccourci qu'on s'ouvre soi-même
+class Verrou extends Node3D:
+	var monde
+	var o: Dictionary
+	var barre: Node3D
+	func _init(w, d: Dictionary) -> void:
+		monde = w
+		o = d
+	func _ready() -> void:
+		var bois := Formes.matiere(Color("8a5a36")); var fer := Formes.matiere(Color("4a4356"))
+		for s in [-1.0, 1.0]:                              # deux crochets, sur les battants
+			Formes.pose(self, Formes.gelule(0.05, 0.42), fer, Vector3(s * 1.15, 1.42, -0.14))
+		barre = Formes.noeud(self, Vector3(0, 1.5, -0.04))
+		Formes.pose(barre, Formes.gelule(0.11, 3.5), bois, Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI / 2))
+		for s in [-1.0, 1.0]: Formes.pose(barre, Formes.gelule(0.125, 0.34), fer, Vector3(s * 1.5, 0, 0), Vector3.ONE, Vector3(0, 0, PI / 2))
+		if Jeu.fait(o["cle"]): _pose()
+	func _pose() -> void:                                  # à terre, contre le rocher
+		get_child(0).hide(); get_child(1).hide()
+		barre.position = Vector3(3.5, 0.95, -0.9)
+		barre.rotation = Vector3(0.12, 0.35, 1.05)
+	func _physics_process(_dt: float) -> void:
+		if Jeu.fait(o["cle"]): return
+		var h: Heros = monde.heros
+		var d := to_local(h.global_position)
+		if d.z > -0.1 or d.z < -2.6 or absf(d.x) > 2.4 or absf(d.y) > 1.6 or monde.occupe or monde.histoire.scene: return
+		monde.ui.invite(self, "soulever la barre")
+		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
+			Jeu.faire(o["cle"])
+			Jeu.son("levier")
+			get_child(0).hide(); get_child(1).hide()
+			var t := create_tween()
+			t.tween_property(barre, "position", Vector3(0.6, 2.0, -0.5), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			t.parallel().tween_property(barre, "rotation:z", 0.25, 0.35)
+			t.tween_property(barre, "position", Vector3(3.5, 0.95, -0.9), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			t.parallel().tween_property(barre, "rotation", Vector3(0.12, 0.35, 1.05), 0.45)
+			t.tween_callback(func(): Jeu.son("toc"))
+			t.tween_callback(func(): Jeu.son("porte", 0.8, 0.8))
+			t.tween_callback(func(): monde.ui.dire("Un raccourci ! La barrière reste ouverte des deux côtés.", 4.5)).set_delay(1.4)
 
 # ---------------------------------------------------------------- un point de vue : un petit cadre vide sur un pied. Ce qu'on y regarde se dessine sur la carte
 class Vue extends Node3D:

@@ -33,8 +33,10 @@ void vertex() {
 void fragment() {
 	vec2 u = (pm.xz + d) / (2.0 * d);
 	vec4 r = texture(rivage, clamp(u, 0.0, 1.0));
-	if (r.g < 0.5) discard;
-	float ici = texture(large, clamp((pm.xz + e) / (2.0 * e), 0.0, 1.0)).r * 255.0;
+	float dehors = max(abs(pm.x), abs(pm.z)) - d;                              // (au-delà du carré, la mer passe sous le pays qui continue)
+	if (r.g < 0.5 && dehors < 0.0) discard;
+	vec4 gr = texture(large, clamp((pm.xz + e) / (2.0 * e), 0.0, 1.0));
+	float ici = gr.r * 255.0;
 	vec2 o = pm.xz - CAMERA_POSITION_WORLD.xz;
 	float dist = length(o), fin = 1.0 - smoothstep(35.0, 170.0, dist);          // de loin, les petits traits se fondent
 	vec4 pal = mix(pal_avant, pal_apres, pal_plus.w);
@@ -51,7 +53,7 @@ void fragment() {
 	float t = temps * s;
 	float a = bruit(q + vec2(t * 0.35, t * 0.12)) + bruit(q * 2.1 - vec2(t * 0.28, 0.0)) * 0.6;
 	float ligne = smoothstep(0.045, 0.0, abs(fract(a * 1.6) - 0.5) - 0.02) * fin;
-	float prof = r.r * 7.0;
+	float prof = mix(r.r, max(gr.b, smoothstep(e - 40.0, e, max(abs(pm.x), abs(pm.z)))), smoothstep(-3.0, 3.0, dehors)) * 7.0;
 	vec3 bleu = mix(vec3(0.40, 0.84, 0.80), vec3(0.10, 0.62, 0.75), smoothstep(0.1, 2.0, prof));
 	bleu = mix(bleu, vec3(0.04, 0.36, 0.60), smoothstep(1.5, 6.5, prof));
 	bleu = mix(bleu, vec3(0.03, 0.29, 0.53), smoothstep(30.0, 90.0, ici));

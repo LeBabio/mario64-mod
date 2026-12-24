@@ -1175,7 +1175,8 @@ def bourg(peindre):
     murs = [(x, z, float(hauteur(x, z)) if y is None else y) for (nom, k, x, z, a, y, plus) in plan if nom == "maison"]           # rien d'enfermé dans une maison
     dedans = lambda o: o["genre"] in ("goutte", "tache") and any(math.hypot(o["pos"][0] - x, o["pos"][2] - z) < 4.0 and o["pos"][1] - y < 2.2 for (x, z, y) in murs)
     O[:] = [o for o in O if not dedans(o)]
-    infos["mer"] = mer.rivage("bourg", D, hauteur)
+    import lointains
+    infos["mer"] = mer.rivage("bourg", D, hauteur, dehors=lambda x, z: lointains.haut_arriere(x + pont.DEC[0], z + pont.DEC[2]))
     infos["objets"] = O
     infos["herbes"] = herbes(N, sans)
     infos["batis"] = N.batis

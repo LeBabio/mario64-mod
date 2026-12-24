@@ -60,6 +60,10 @@ func _ready() -> void:
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(f)
 	for r in _autour(e): _boite(r, -7.0)
+	for r in m.get("murs", []):                      # le pays qui continue n'est qu'un décor : on n'y aborde pas
+		var b := BoxShape3D.new()
+		b.size = Vector3(float(r[2]) - float(r[0]), 60.0, float(r[3]) - float(r[1]))
+		monde._solide(b, Vector3((float(r[0]) + float(r[2])) / 2, 20.0, (float(r[1]) + float(r[3])) / 2)).collision_layer = 16      # (la caméra l'ignore)
 	if not Jeu.pigment("bleu"):
 		for r in m["cases"] + _autour(e): monde.papier.append(_boite(r, y))
 	var c := CanvasLayer.new()

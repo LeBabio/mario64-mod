@@ -44,7 +44,16 @@ ENCORE LA PEINTURE
 - Ce que tu peins reste peint, meme quand tu reviens plus tard.
 - L'eau sans bleu n'est que du papier : on marche dessus. Avec le bleu, c'est de la vraie eau, et on nage.
 
-LES PORTES (nouveau)
+LE PREMIER ACTE (nouveau)
+- Le matin, la Lanterne du clocher est en morceaux : lis l'ardoise sur la porte. Un verre, de l'huile, une meche a retrouver dans le bourg.
+- En haut, quelqu'un dort sur la Lanterne. On ne peut pas la battre : il faut la reveiller.
+- Avec le jaune, la Galerie est doree. Chaque nouvelle couleur y entre avec toi, la fois d'apres.
+- Dans la Vallee, trois miroirs dorment. Chacun attend quelque chose : des lampions, un peu d'argent, un rayon de soleil.
+- Quand ils sont reveilles, va marcher sur le lac de papier... Quelqu'un y garde le bleu.
+- Des taches orange arrivent avec le bleu. Trop pres, elles eclatent ; juste apres, elles sont essoufflees : c'est la qu'il faut du bleu.
+- Pour y aller tout de suite : F2, Histoire, les premiers moments de la liste.
+
+LES PORTES
 - Au bourg, toutes les maisons s'ouvrent, le theatre et le moulin aussi. Certaines attendent une couleur, ou quelqu'un.
 - Une maison est timide : personne ne sait comment y entrer. Ne la regarde pas comme ca.
 - Les bancs, les chaises et les fauteuils : E (ou Y) pour s'asseoir, et on se releve en bougeant.

@@ -64,14 +64,15 @@ class Pays:
         return h
 
     def terrain(self, pas=1.0, mur=None, vide=-40, fin=None, bord=None, eau=-0.8):
-        """fin = (x0, x1, z0, z1, pas) : là, la grille est plus serrée (un col étroit, un talus raide).
+        """fin = (x0, x1, z0, z1, pas), ou une liste : là, la grille est plus serrée (un col étroit, un talus raide).
         bord = b : le mur invisible suit le carré de demi-côté b, et seulement là où il y a de la terre (la mer reste ouverte)."""
         D, N = self.D, self.N
         n = int(2 * D / pas) + 1
         ax = az = np.linspace(-D, D, n)
         if fin:
-            serre = lambda q, a, b: np.unique(np.round(np.concatenate([q[(q < a) | (q > b)], np.arange(a, b + 0.01, fin[4])]), 3))
-            ax, az = serre(ax, fin[0], fin[1]), serre(az, fin[2], fin[3])
+            serre = lambda q, a, b, p: np.unique(np.round(np.concatenate([q[(q < a) | (q > b)], np.arange(a, b + 0.01, p)]), 3))
+            for f in fin if isinstance(fin, list) else [fin]:
+                ax, az = serre(ax, f[0], f[1], f[4]), serre(az, f[2], f[3], f[4])
         X, Z = np.meshgrid(ax, az)
         Y = self.haut(X, Z)
         e = 0.05
@@ -153,7 +154,7 @@ class Pays:
             a, r = g.uniform(0, 6.283), g.uniform(R0, R1)
             x, z = r * math.cos(a), r * math.sin(a)
             y = self.H(x, z)
-            p, t, s = (float(q[0]) for q in self.masques(np.array([x]), np.array([z])))
+            p, t, s = (float(q[0]) for q in getattr(self, "masques_bois", self.masques)(np.array([x]), np.array([z])))      # (masques_bois : sans les chemins venus après, pour que les arbres ne bougent pas)
             if min(p, t, s) < 1.6 or abs(self.H(x + 0.6, z) - y) > raide or abs(self.H(x, z + 0.6) - y) > raide or any(math.hypot(x - cx, z - cz) < cr + libre for (cx, cz, cr) in self.sans):
                 continue
             k = fait % 5
@@ -345,6 +346,16 @@ def arche_pierre(l=5.0, h=5.5, c="e6d3ae"):
     f = chemin([(-l / 2, -1, 0), (-l / 2, h * 0.55, 0), (-l * 0.36, h * 0.85, 0), (0, h, 0), (l * 0.36, h * 0.85, 0), (l / 2, h * 0.55, 0), (l / 2, -1, 0)], [0.75, 0.6, 0.55, 0.6, 0.55, 0.6, 0.75])
     A = solide("roche", c, f, (-l / 2 - 1, -1.2, -1), (l / 2 + 1, h + 1, 1), 0.13, 1500)
     return [A[0]], [A[1]]
+
+
+def battant_bois(s=1, l=2.55, h=3.7):
+    """Un battant de barrière : des planches, deux traverses et une écharpe. Ses gonds sont en x = 0 ; il s'étend vers -s."""
+    bord = lambda p: smax(np.abs(p[:, 0] + s * l / 2) - l / 2, np.maximum(p[:, 1] - h - 0.28 * np.sin(np.clip(-s * p[:, 0] / l, 0, 1) * 1.57), 0.12 - p[:, 1]), 0.05)
+    pl = lambda p: smax(np.maximum(bord(p), np.abs(p[:, 2]) - 0.055), 0.028 - np.abs((p[:, 0] / 0.32 + 0.5) % 1 - 0.5) * 0.32, 0.02)
+    tr = unir(*[lambda p, y=y: np.maximum(np.maximum(np.abs(p[:, 1] - y) - 0.13, np.abs(p[:, 0] + s * l / 2) - l / 2 + 0.05), np.abs(p[:, 2] - 0.09) - 0.05) for y in (0.75, 2.9)], boudin((-s * 0.18, 0.85, 0.09), (-s * (l - 0.18), 2.8, 0.09), 0.09))
+    fer = unir(*[boudin((0, y, 0.10), (-s * 0.75, y, 0.16), 0.055) for y in (0.75, 2.9)])
+    lo, hi = (min(0, -s * l) - 0.1, 0.0, -0.2), (max(0, -s * l) + 0.1, h + 0.5, 0.3)
+    return [P_("bois", "b07a4a", pl, lo, hi, 0.05, 1500), P_("bois", "8a5a36", tr, lo, hi, 0.05, 700), P_("uni", "4a4356", fer, lo, hi, 0.04, 260)], [maille(lambda p: np.maximum(bord(p), np.abs(p[:, 2]) - 0.12), lo, hi, 0.14, 120)]
 
 
 def phare(h=12.0, c="e2564a"):

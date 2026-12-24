@@ -85,6 +85,7 @@ SORTES = dict(
     piece_lanterne=("une pièce de la Lanterne", "Le verre (sous lequel une tache est enfermée) ou la mèche, qui sèche sur une ficelle. L'huile, elle, coule d'un robinet."),
     robinet=("un robinet de tonneau", "Dans la cave de Mimosa : du sirop de mûre, du vinaigre, et de l'huile, tout en haut."),
     lampion=("un lampion de la fête du lac", "Il brille tant que le jaune peint à son pied est frais. Il faut les sept à la fois."),
+    verrou=("une barre de bois en travers d'une barrière", "On la soulève d'un seul côté : c'est un raccourci qu'on s'ouvre soi-même."),
     lampions_arbre=("les petits lampions du grand arbre", "Un par plateau : ils s'allument quand tout le bois brille."),
     copieuse=("une copieuse", "Une tache qui a bu le tain du miroir : elle fait comme Ocre, à l'envers. Un rond de jaune la guérit, et l'argent retourne au belvédère."),
     pivot=("un miroir sur pied", "Il tourne d'un cran à la fois. Le rayon de soleil doit passer de l'un à l'autre, jusqu'à la lunette de l'observatoire."),

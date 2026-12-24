@@ -22,7 +22,9 @@ VERT = (-40.0, -50.0)
 RUES = [(lisser_pts(p), w) for (p, w) in (
     ([(0, 77), (2, 66), (-3, 54), (0, 43), (0, 35)], 1.9), ([(-3, 54), (-14, 56), (-23, 55)], 1.2),
     ([(0, 40), (-20, 34), (-34, 20), (-39, 0), (-32, -22), (-16, -36), (0, -41)], 1.6), ([(0, 40), (20, 34), (34, 20), (39, 0), (32, -22), (16, -36), (0, -41)], 1.6),
-    ([(-39, 0), (-46, 5)], 1.3), ([(39, 2), (46, 5)], 1.3), ([(-25, -30), (-33, -38), (-37, -44.6), (-40.4, -48.6)], 1.3))]
+    ([(-39, 0), (-46, 5)], 1.3), ([(39, 2), (46, 5)], 1.3), ([(-25, -30), (-33, -38), (-37, -44.6), (-40.4, -48.6)], 1.3),
+    ([(35, 18), (45, 28.6), (56, 37.6), (65, 43.7), (80, 53.8)], 1.6))]          # le dernier : le col du Grand Pays
+COL = (0.83, 0.558)                                        # vers lui, depuis le milieu du lac
 
 
 def rive(x, z):
@@ -40,15 +42,19 @@ def relief(x, z):
     y = y + 3.6 * lisse(46, 76, z) + 4.8 * lisse(36, 56, -z) * lisse(60, 25, np.abs(x)) + 2.0 * lisse(42, 58, x)
     y = y + 7.6 * lisse(12.6, 9.2, np.hypot(x - BEL[0], z - BEL[1]) + 0.6 * np.sin(np.arctan2(x - BEL[0], z - BEL[1]) * 4))
     b = r - (77 + 3.0 * np.sin(3 * a + 0.6) + 1.6 * np.sin(5 * a))
-    y = y + (17 + 2.4 * np.sin(a * 9) + 1.2 * np.sin(a * 21)) * lisse(0, 13, b)
+    y = y + (17 + 2.4 * np.sin(a * 9) + 1.2 * np.sin(a * 21)) * lisse(0, 13, b) * lisse(3.6, 11.5, dist_rue(x, z, RUES[-1][0]))
     d = rive(x, z)
     return y * lisse(-0.6, 5.0, d) - 5.6 * lisse(1.0, -7.0, d) - 30.0 * lisse(-12.5, -17.0, d)
 
 
-def masques(x, z):
+def masques_bois(x, z):
+    return masques(x, z, RUES[:-1])
+
+
+def masques(x, z, rues=RUES):
     n = 0.30 * bruit2(x, z, 2.6, 1) + 0.18 * bruit2(x, z, 1.0, 2)
     pave = np.minimum(np.hypot(x - OBS[0], z - OBS[1]) - 11.0, dist_rue(x, z, [(0, -41), (0, -58)]) - 2.4)
-    terre = np.min([dist_rue(x, z, p) - w for (p, w) in RUES], axis=0)
+    terre = np.min([dist_rue(x, z, p) - w for (p, w) in rues], axis=0)
     return pave + n * 0.6, terre + n, rive(x, z) - 1.9 + n
 
 
@@ -224,9 +230,20 @@ def vallee(sol):
     yc = W.socle(*CAGE, 5.5)
     W.mets("vallee", "voliere", *CAGE, ac, yc, 7.0)
     tour_phare(W, "bleu", -62, 32, 90)
+    # le col, au sud-est : une arche et une barrière. La barre est de l'autre côté, on ne l'ouvre qu'en arrivant du Grand Pays
+    col = lambda r, dx=0.0: (COL[0] * r + COL[1] * dx, COL[1] * r - COL[0] * dx)
+    ac_ = math.degrees(math.atan2(-COL[0], -COL[1]))
+    yc_ = W.H(*col(77.6))
+    W.mets("pays", "arche_pierre", *col(77.6), ac_, yc_ - 0.3, 3.4, l=6.4, h=6.4)
+    for s in (-1, 1):
+        W.plan.append(("pays", "battant_bois", dict(s=s), *col(78.0, -s * 2.55), ac_, yc_, dict(mobile=dict(type="battant", cle="verrou_vallee", angle=s * 104.0, duree=2.6))))
     W.batir()
     W.terrain(mur=86)
     ob = W.ob
+    ob("verrou", *col(78.45), y=yc_, angle=ac_, cle="verrou_vallee")
+    ob("passage", *col(84.6), l=4.2, angle=ac_, vers="grandpays")
+    ob("panorama", *col(95.0), y=yc_ + 4.0, l=40.0, h=22.5, image="panorama_crayons", angle=ac_)
+    ob("curieux", *col(76.4), portee=2.4, qui="plume", sauf="verrou_vallee", texte=["Une barrière ! Mais la barre est de l'autre côté. Il faudrait arriver par là-bas pour l'ouvrir..."])
     # la volière : on y entre à plat, entre les barreaux, et on y monte d'ombre en ombre
     loc = lambda x, z: (CAGE[0] + x * math.cos(math.radians(ac)) + z * math.sin(math.radians(ac)), CAGE[1] - x * math.sin(math.radians(ac)) + z * math.cos(math.radians(ac)))
     ob("grille", *loc(0, 3.72), y=yc + 0.08, id=0, l=3.1, h=4.1, angle=ac)
@@ -292,7 +309,10 @@ def vallee(sol):
     for (x, z) in ((3.2, 78), (-3.2, 78), (3.4, 50), (-3.4, 45), (3.4, -44), (-3.4, -44)):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.6))
+    W.masques_bois = masques_bois
     W.bois(96, 36, 76, 5)
+    for (x, z) in RUES[-1][0][::3]:
+        W.ote(x, z, 3.4)
     # --- les trois petites aventures des miroirs (scripts/objets_vallee.gd) : les lampions du bois, les copieuses du belvédère, le rayon de l'observatoire
     for i, (x, z, a) in enumerate(LAMPIONS):
         ob("lampion", x, z, id=i, angle=a)
@@ -305,7 +325,7 @@ def vallee(sol):
     poser_phare(W, "bleu", -62, 32, 90)
     ob("indigo_lac", -24.9, 24.9, angle=135, si="indigo_part", bateau=[-21.4, 21.4, 135])      # Indigo a amené son bateau (scripts/objets_recits.gd)
     y0 = W.H(0, 76)
-    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(maison_observatoire=[0.0, 7.5, OBS[1] + 9.6, 0], puits=[-11.0, -3.6, 16.0, 205], reflet=[0.0, 0.9, 40.0, 180])),
+    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, y0 + 0.4, 77.5], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(grandpays=[round(col(81.6)[0], 2), W.H(*col(81.6)) + 0.4, round(col(81.6)[1], 2), ac_], maison_observatoire=[0.0, 7.5, OBS[1] + 9.6, 0], puits=[-11.0, -3.6, 16.0, 205], reflet=[0.0, 0.9, 40.0, 180])),
              (lambda x, z: np.hypot(x, z) < 80, 80, 26000))
 
 

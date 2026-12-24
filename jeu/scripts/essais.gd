@@ -3272,21 +3272,17 @@ func demo_c_dedans() -> void:                            # la caméra dans une p
 		var c := h.global_position
 		for q in [Vector3(0, 0, -2.6), Vector3(1.8, 0, -3.6), Vector3(-1.8, 0, -3.6), Vector3(-1.0, 0, -1.0)]: await cours(c + q, 90, 0.5)
 		va(Vector3.ZERO); await images(20)
-func demo_c_porte() -> void:                             # la porte du nord, à l'aller et au retour, sans s'arrêter
+func demo_c_porte() -> void:                             # la porte du nord et le long pont : du bourg au Grand Pays, puis le retour, sans s'arrêter
 	etat("tout"); Jeu.faire("porte_nord"); Jeu.faire("grandpays"); monde.charger("bourg"); await pret_a_filmer(); sans_ennemis()
 	var a := deg_to_rad(25.0)
-	var g := Vector3(-30.4, 0, -48.2)
-	var u := Vector3(sin(a), 0, cos(a))                 # (vers la ville)
-	_place(g + u * 12.0 + Vector3.UP * 2.0, a + PI, a, -0.16); await images(40)
-	for n in ["grandpays", "bourg"]:
-		for i in 400:
-			if monde.nom == n: break
-			va(Vector3(sin(monde.cam.lacet + PI), 0, cos(monde.cam.lacet + PI)) if n == "bourg" else -u); await images(1)
-		va(Vector3(0, 0, -1) if n == "grandpays" else u); await images(100)
-		if n == "grandpays":
-			va(Vector3.ZERO); await images(20)
-			_place(Vector3(0, h.global_position.y + 0.1, 129.0), 0.0, PI, -0.16); await images(30)
-	va(Vector3.ZERO); await images(40)
+	_place(Vector3(-28.4, 1.4, -43.8), a + PI, a, -0.14); await images(40)
+	await _marche(Vector3(-32.5, 0.7, -52.7))
+	for p in PONT:
+		await _marche(Vector3(p.x, 0, p.y), 500)
+	va(Vector3(0, 0, -1)); await images(420)
+	_place(Vector3(0, 4.2, 168.0), 0.0, PI, -0.12); await images(30)
+	va(Vector3(0, 0, 1)); await images(330)
+	va(Vector3.ZERO); await images(30)
 func demo_c_enfants() -> void:                           # les amis de Miel : on les trouve, ils suivent, on les ramène
 	etat("tout"); Jeu.partie["etapes"].erase("miel")
 	for i in 5: Jeu.partie["etapes"].erase("enfant_%d" % i); Jeu.partie["etapes"].erase("rendu_%d" % i)
@@ -4582,6 +4578,7 @@ func _marche(but: Vector3, n := 400) -> void:                # il marche tout dr
 		vers(but)
 		await images(1)
 	va(Vector3.ZERO)
+const PONT := [Vector2(-36.6, -61.9), Vector2(-40.0, -71.3), Vector2(-42.3, -81.0), Vector2(-43.4, -90.9), Vector2(-43.6, -100.9), Vector2(-43.6, -114.9)]        # le milieu du tablier, du bourg à la tour
 func _scene(max := 4000) -> void:                              # laisser une scène se dérouler
 	for i in max:
 		if not monde.histoire.scene and not monde.occupe: return
@@ -4601,11 +4598,14 @@ func g_grandpays() -> void:
 	verifie("un coup de pinceau, et la porte du nord s'ouvre", Jeu.fait("porte_nord"))
 	await images(240)
 	h.placer(Vector3(-28.8, 1.2, -44.8), PI + 0.43); await images(10)
-	await _marche(Vector3(-33.6, 0.7, -55.1))
+	await _marche(Vector3(-32.5, 0.7, -52.7))
+	for p in PONT: await _marche(Vector3(p.x, 0, p.y), 500)
 	await images(60)
 	verifie("on la passe à pied", monde.nom == "grandpays", monde.nom)
 	await _scene()
-	verifie("l'arrivée dans le Grand Pays", Jeu.fait("grandpays") and h.controle and absf(h.global_position.z - 127) < 4.0, h.global_position)
+	verifie("l'arrivée dans le Grand Pays, au milieu du pont", Jeu.fait("grandpays") and h.controle and absf(h.global_position.z - 185.6) < 4.0 and h.global_position.y > 3.5, h.global_position)
+	await _marche(Vector3(0, 0, 120), 900)
+	verifie("au bout du pont, l'autre rive", monde.nom == "grandpays" and h.global_position.z < 124 and h.is_on_floor(), h.global_position)
 	# Sienne et sa carte
 	verifie("pas encore de carte", not Jeu.geste("carte"))
 	await monde.histoire.parler("sienne")
@@ -4639,7 +4639,7 @@ func g_grandpays() -> void:
 		await images(1)
 	verifie("le taille-crayon charge", fonce, t.mode)
 	# les trois passages
-	for q in [["bourg", Vector3(0, 4.6, 131), Vector3(0, 0, 139), "bourg"], ["collines", Vector3(-92.5, 4.6, 88), Vector3(-101, 0, 96), "collines"], ["mine", Vector3(102.8, 4.6, 45.6), Vector3(101.2, 0, 33.5), "mine"]]:
+	for q in [["bourg", Vector3(0, 5.0, 182), Vector3(0, 0, 192), "bourg"], ["collines", Vector3(-92.5, 4.6, 88), Vector3(-101, 0, 96), "collines"], ["mine", Vector3(102.8, 4.6, 45.6), Vector3(101.2, 0, 33.5), "mine"]]:
 		await lieu("grandpays", "tout"); sans_ennemis()
 		for x in ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve"]: Jeu.partie["etapes"][x] = 1
 		h.placer(q[1], 0); await images(30)
@@ -8075,9 +8075,15 @@ func g_charge() -> void:                                # combien de temps prend
 	await lieu("jardin", "tout")
 	for tour in ([int(OS.get_environment("TOUR"))] if OS.has_environment("TOUR") else [0, 1]):
 		for n in ["bourg", "grandpays", "collines", "mine", "vallee"]:
-			if tour: Avance.prepare(n); await get_tree().create_timer(2.5).timeout
+			if tour:
+				var pire := 0; var der := Time.get_ticks_usec()
+				for i in 400:
+					Avance.prepare(n); await get_tree().process_frame
+					pire = maxi(pire, Time.get_ticks_usec() - der); der = Time.get_ticks_usec()
+					if Avance.pret(n): break
+				print("  prêt : %s ; la plus longue image d'ici là : %d ms" % [Avance.pret(n), pire / 1000])
 			var t0 := Time.get_ticks_usec()
-			monde.charger(n)
+			monde.charger(n, "", Vector3(0, 4, 185) if n == "grandpays" else Vector3(-43.6, 4, -112) if n == "bourg" else Vector3.INF)
 			var t1 := Time.get_ticks_usec()
 			await images(3)
 			print("  charger %s%s : %d ms, puis trois images en %d ms" % [n, " (préparé)" if tour else "", (t1 - t0) / 1000, (Time.get_ticks_usec() - t1) / 1000])
@@ -8949,6 +8955,7 @@ func demo_ora1() -> void:                                      # une tache orang
 	monde.charger("vallee"); await images(20); sans_ennemis()
 	var c := _bas(Vector3(0, 0, 50)); h.couleur = "bleu"; h.remplir_pots()
 	_place(c + Vector3(0, 0.3, 3.0), PI, PI, -0.22); monde.cam.distance = 7.0; await images(20)
+	for q in monde.lieu.get_children(): if str(q.get_meta("genre", "")) in ["gomme", "tache", "punaise", "copieuse"]: q.queue_free()
 	var x := Objets.Tache.new(monde, "orange"); x.position = c + Vector3(0.5, 0.2, -6.5); monde.lieu.add_child(x); await images(20); x.mode = "vu"; x.t = 0.0
 	await attend(func(): return x.mode == "meche", 200)
 	for i in 34: va(Vector3(0.2, 0, 1)); await images(1)
@@ -8960,4 +8967,4 @@ func demo_ora1() -> void:                                      # une tache orang
 	Input.action_release("peindre"); va(Vector3.ZERO); await images(110)
 func demo_gal1() -> void:                                      # la Galerie tout au crayon, et le jaune qui entre avec Ocre
 	await _gris("galerie", ["lecon", "lecon_vue", "galerie"]); Jeu.partie["pigments"] = ["jaune"]
-	monde.charger("galerie", "bourg"); await images(6); await fin_scene(); await images(260)
+	monde.charger("galerie", "bourg"); await images(6); await monde.histoire.arrivee("galerie"); await images(70)

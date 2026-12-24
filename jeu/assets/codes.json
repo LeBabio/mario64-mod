@@ -210,9 +210,9 @@
 145.0
 ],
 "grandpays":[
--151.0,
+-225.46,
 -150.0,
-302.0
+450.91
 ],
 "collines":[
 -104.0,
@@ -1679,6 +1679,7 @@
 "banc_musee":"banc musee",
 "banc_papier":"banc papier",
 "barque":"barque",
+"barque_retournee":"barque retournee",
 "barriere":"barrière",
 "bateau":"bateau de papier",
 "belvedere":"belvédère",
@@ -1974,7 +1975,6 @@
 "rayons5":"les rayons de livres, morceau 6",
 "registre":"registre des emprunts",
 "regle":"règle (le pont)",
-"rempart":"rempart",
 "reveil":"réveil géant",
 "roche_lierre":"rocher à lierre",
 "rocher":"rocher",

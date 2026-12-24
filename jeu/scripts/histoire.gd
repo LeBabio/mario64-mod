@@ -729,8 +729,8 @@ func porte_du_nord() -> void:
 func arrivee_grandpays() -> void:
 	_debut()
 	Jeu.faire("grandpays")
-	vol(vue(Vector3(-3, 7.0, 131), Vector3(0, 8, 60)), vue(Vector3(9, 27, 104), Vector3(0, 9, -50)), 8.0)
-	await attend(2.4)
+	vol(vue(h.global_position + Vector3(-3.4, 3.4, 7.0), h.global_position + Vector3(0, 3.0, -40)), vue(Vector3(12, 30, 128), Vector3(0, 8, -50)), 9.0)       # (du milieu du pont : on s'élève, et tout le pays se découvre)
+	await attend(3.0)
 	await dit([["plume", "Oh. Oh ! Mais c'est GRAND !", "emerveille"], ["plume", "Des crayons, un encrier, des brouillons... C'est sa table. Mais avec des nuages au-dessus."]])
 	vol(vue(Vector3(-28, 22, 94), Vector3(-76, 14, 58)), vue(Vector3(-40, 19, 88), Vector3(-84, 13, 66)), 7.0)
 	await dit([["plume", "À l'ouest, la forêt des crayons. Les Collines sont juste derrière" + (" : si quelqu'un a du vert, c'est là-bas." if not Jeu.pigment("vert") else ". Tu crois que le Roi nous verra passer ?")]])

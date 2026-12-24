@@ -91,6 +91,7 @@ class Curieux extends Node3D:
 		monde = w
 		o = d
 	func _physics_process(_dt: float) -> void:
+		if o.has("sauf") and monde.vrai(o["sauf"]): set_physics_process(false); return
 		var h: Heros = monde.heros
 		var d := h.global_position - global_position
 		if absf(d.y + 0.6) > 1.6 or Vector2(d.x, d.z).length() > float(o.get("portee", 1.75)) or monde.occupe or monde.histoire.scene: return

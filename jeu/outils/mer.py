@@ -2,7 +2,7 @@
 """
 Le rivage d'un lieu au bord de la mer (docs/ile.md), pour shaders/mer.gdshader et scripts/mer.gd :
 rivage_<lieu>.png  vu du ciel, sur le carré du terrain : rouge, la profondeur (255 : 7 m) ; vert, là où il y a de la mer (ni les lacs, ni les puits).
-large_<lieu>.png   de plus loin : rouge, à combien on est de la terre ; vert, à combien on est du pont (un mètre par degré).
+large_<lieu>.png   de plus loin : rouge, à combien on est de la terre ; vert, à combien on est du pont (un mètre par degré) ; bleu, la profondeur.
 """
 import base64
 import os
@@ -19,15 +19,15 @@ TEXTURES = os.path.join(ICI, "..", "assets", "textures")
 FOND, LARGE = 7.0, 220.0
 
 
-def rivage(nom, D, haut, dec=(0, 0, 0), n=1024):
-    """haut(x, z) : la hauteur du sol ; dec : le décalage du lieu par rapport au bourg (pont.DEC). Rend ce qui va dans infos["mer"]."""
+def rivage(nom, D, haut, dec=(0, 0, 0), n=1024, dehors=None):
+    """haut(x, z) : la hauteur du sol ; dec : le décalage du lieu par rapport au bourg (pont.DEC) ; dehors(x, z) : la hauteur du pays qui continue au-delà du carré. Rend ce qui va dans infos["mer"]."""
     ax = (np.arange(n) + 0.5) / n * 2 * D - D
     X, Z = np.meshgrid(ax, ax)
     Y = haut(X, Z)
     eau = Y < pont.MER
     q, _ = label(eau)
-    dehors = np.unique(np.concatenate([q[0], q[-1], q[:, 0], q[:, -1]]))
-    mer = np.isin(q, dehors[dehors > 0])
+    bords = np.unique(np.concatenate([q[0], q[-1], q[:, 0], q[:, -1]]))
+    mer = np.isin(q, bords[bords > 0])
     m = 2 * D / n                                            # la taille d'une case
     la = binary_dilation(mer, iterations=int(round(2.4 / m)))
     prof = np.clip((pont.MER - Y) / FOND, 0, 1)
@@ -39,10 +39,16 @@ def rivage(nom, D, haut, dec=(0, 0, 0), n=1024):
     bx = (np.arange(k) + 0.5) / k * 2 * E - E
     U, W = np.meshgrid(bx, bx)
     i, j = np.clip(((U + D) / m).astype(int), 0, n - 1), np.clip(((W + D) / m).astype(int), 0, n - 1)
-    terre = ~mer[j, i]                                       # (au-delà du carré, son bord continue : la mer, ou des collines)
+    terre = ~mer[j, i]
+    F = prof[j, i]
+    if dehors:
+        loin = np.maximum(np.abs(U), np.abs(W)) > D
+        Yl = dehors(U[loin], W[loin])
+        terre[loin] = Yl > pont.MER
+        F[loin] = np.clip((pont.MER - Yl) / FOND, 0, 1)
     d = distance_transform_edt(~terre) * 2 * E / k
     p = pont.distance(U - dec[0], W - dec[2])
-    im = np.stack([np.clip(d, 0, 255), np.clip(p, 0, 255), 0 * d], -1)
+    im = np.stack([np.clip(d, 0, 255), np.clip(p, 0, 255), F * 255], -1)
     Image.fromarray(im.round().astype(np.uint8), "RGB").save(os.path.join(TEXTURES, "large_%s.png" % nom), optimize=True)
     code = lambda a: base64.b64encode(zlib.compress(a.astype(np.uint8).tobytes(), 9)).decode()
     nl, nt = n // 4, k // 4                                  # pour les règles du jeu, des cases plus grosses

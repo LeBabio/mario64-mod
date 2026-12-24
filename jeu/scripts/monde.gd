@@ -158,10 +158,24 @@ func trouve(g: String) -> Node3D:
 	for x in lieu.get_children(): if x is Objets.Pantin and x.qui == g: return x
 	return null
 
-func _exit_tree() -> void: Avance.oublie()
-var _pret := {"mailles": [], "faces": {}}             # ce qui a été préparé en marchant (avance.gd)
-func charger(n: String, par := "") -> void:
+func _exit_tree() -> void: Avance.range()
+var _tard: Array = []                                  # les objets lointains, posés après coup, un peu à chaque image (glisser)
+func _pose_tard(budget: int) -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _tard.is_empty() and Time.get_ticks_usec() - t0 < budget:
+		var o: Dictionary = _tard.pop_front()
+		_poser(o)
+		if o["genre"] == "eclat": _poser(_papillons(o))
+		if _tard.is_empty():
+			colorer_gouttes()
+			broussaille.queue_free()
+			broussaille = Broussaille.new(self)
+			lieu.add_child(broussaille)
+func _papillons(o: Dictionary) -> Dictionary: return {"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [nom, int(o["id"])]}
+var _pret := {"mailles": [], "faces": {}, "corps": {}}             # ce qui a été préparé en marchant (avance.gd)
+func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : on arrive là, en marchant ; ce qui est loin se posera juste après
 	sous.change_de_lieu()
+	_tard = []
 	if lieu:
 		remove_child(lieu)
 		lieu.queue_free()
@@ -220,7 +234,8 @@ func charger(n: String, par := "") -> void:
 	_i_lod = 0
 	if infos.has("batis"):
 		for d in infos["batis"]: _bati(d, octets, _pret["lods"])
-	_pret = {"mailles": [], "faces": {}}
+	var loins: Dictionary = _pret.get("loins", {})
+	_pret = {"mailles": [], "faces": {}, "corps": {}}
 	for m in lavis.values(): m.set_shader_parameter("lavis", 200.0 if Jeu.fait("gratter") else 0.0)
 	_herbes(octets)
 	for w in eaux:
@@ -241,6 +256,7 @@ func charger(n: String, par := "") -> void:
 			papier.append(_solide(b, m.position - Vector3.UP * 0.2))
 	mer = Mer.new(self) if Mer.de(infos) else null
 	if mer: lieu.add_child(mer)
+	if Lointains.a(n): lieu.add_child(Lointains.new(self, loins))
 	var i_e := 0
 	Jeu.sans_peinture()
 	for o in infos["objets"]:
@@ -249,8 +265,9 @@ func charger(n: String, par := "") -> void:
 			o["rang"] = i_e
 			if Jeu.a("eclats", n, int(o["id"])): Jeu.peinture(i_e, pos, _rayon_eclat())
 			i_e += 1
+		if pres != Vector3.INF and pos.distance_to(pres) > 40.0: _tard.append(o); continue
 		_poser(o)
-		if o["genre"] == "eclat": _poser({"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [n, int(o["id"])]})
+		if o["genre"] == "eclat": _poser(_papillons(o))
 	for d in infos.get("batis", []):
 		if d.has("siege") and not (d.has("si") and not vrai(d["si"])): _siege(Siege.depuis(self, Vector3(d["pos"][0], d["pos"][1], d["pos"][2]), d["siege"][0], d["siege"][1], d["siege"][2]), d)
 	for q in infos.get("sieges", []): lieu.add_child(Siege.depuis(self, Vector3(q[0], q[1], q[2]), q[3], q[4], q[5]))
@@ -326,7 +343,7 @@ static func matiere_bati(tex: String) -> Material:
 		if tex == "eau": m.shader = preload("res://shaders/eau.gdshader")
 		else:
 			m.shader = preload("res://shaders/bati.gdshader")
-			m.set_shader_parameter("image", load("res://assets/textures/b_%s" % ("uni.png" if tex == "verre" else tex + (".webp" if tex.begins_with("sol") else ".png"))))
+			m.set_shader_parameter("image", load(Avance.image(tex)))
 			m.set_shader_parameter("par_uv", tex == "tuile" or tex.begins_with("sol"))
 			m.set_shader_parameter("sol", tex.begins_with("sol"))
 			m.set_shader_parameter("image_roche", load("res://assets/textures/b_roche.png"))
@@ -408,7 +425,9 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		cs.position = -axe
 		n.add_child(cs)
 	elif d.has("collision"):
-		var c := _solide(_forme(octets, d["collision"]))
+		var c: StaticBody3D = _pret["corps"].get(int(d["collision"]["debut"]))
+		if c: lieu.add_child(c)                                 # (bâti d'avance, en marchant)
+		else: c = _solide(_forme(octets, d["collision"]))
 		corps = c
 		if d.has("fin"): c.collision_layer = 16      # (un poteau : Ocre s'y cogne, la caméra l'ignore)
 		var gros := ""; var nt := 0
@@ -510,13 +529,8 @@ func poussee_a(p: Vector3) -> float:
 func _rayon_eclat() -> float: return float(infos.get("rayon_eclat", 20.0))
 
 func _solide(f: Shape3D, p := Vector3.ZERO) -> StaticBody3D:
-	var corps := StaticBody3D.new()
-	corps.collision_layer = 1
-	corps.collision_mask = 0
+	var corps := Avance.corps(f)
 	corps.position = p
-	var cs := CollisionShape3D.new()
-	cs.shape = f
-	corps.add_child(cs)
 	lieu.add_child(corps)
 	return corps
 
@@ -721,7 +735,7 @@ func glisser(vers: String, dec: Vector3) -> void:
 	var e := [h.global_position + dec, h.cap, h.v, h.vy, h.vh, h.velocity, h.etat, h.plane]
 	var c := [cam.lacet, cam.tangage, cam._pivot + dec, cam._recul]
 	var q := plume.global_position + dec
-	charger(vers)
+	charger(vers, "", e[0])
 	h.placer(e[0], e[1])
 	h.v = e[2]; h.vy = e[3]; h.vh = e[4]; h.velocity = e[5]; h.etat = e[6]; h.plane = e[7]
 	cam.lacet = c[0]; cam.tangage = c[1]; cam._pivot = c[2]; cam._recul = c[3]
@@ -966,6 +980,7 @@ func rendu() -> void:                                 # après un éclat ou un c
 
 var _guette := 2.0
 func _physics_process(dt: float) -> void:
+	if not _tard.is_empty(): _pose_tard(4000)
 	var but := 0.0 if vif else Jeu.pale(nom)
 	if pale != but:
 		pale = but if Jeu.vite else move_toward(pale, but, dt * 0.12)
