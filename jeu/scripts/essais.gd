@@ -5856,7 +5856,7 @@ func g_lecon() -> void:
 	verifie("Safran n'ouvre pas encore", not Jeu.fait("galerie"))
 	# un joueur ordinaire : il tourne autour de la tache la plus proche, clic droit tenu
 	var pris := 0; var tours := 0; Jeu.triche["intouchable"] = false
-	for i in 6:                                              # (touché trois fois, on se réveille au banc et elles sont revenues : on recommence)
+	for i in 10:                                             # (touché trois fois, on se réveille au banc et elles sont revenues : on recommence)
 		if Lecon.faites() == 3: break
 		await images(130)
 		var x: Objets.Tache = null

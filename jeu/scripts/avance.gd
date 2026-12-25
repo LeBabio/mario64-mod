@@ -77,10 +77,12 @@ static func _ajoute(c: Node3D, f: Shape3D) -> CollisionShape3D:
 	return cs
 # Un grand sol d'un seul tenant arrête l'image plus d'un dixième de seconde pendant que le moteur le prépare. Il est fait de morceaux, toujours les mêmes, qu'on arrive en marchant ou par le menu.
 # On découpe en carrés, vus du ciel, et un triangle va dans tous les carrés qu'il touche : sans cela, un rayon qui tombe pile sur l'arête commune à deux morceaux passerait entre les deux.
+# Seulement les très grands terrains : là où deux morceaux se touchent, le moteur pousse Ocre d'un centimètre de trop, et dans un escalier cela suffit à le faire tomber. Un bâtiment reste d'un seul tenant.
 const MORCEAU := 3000                  # (en triangles)
+const GRAND := 25000
 static func decoupe(f: PackedVector3Array) -> Array:
 	var n := f.size() / 3
-	if n <= MORCEAU: return [f]
+	if n <= GRAND: return [f]
 	var x0 := PackedFloat32Array(); var x1 := PackedFloat32Array(); var z0 := PackedFloat32Array(); var z1 := PackedFloat32Array(); var tous := PackedInt32Array()
 	x0.resize(n); x1.resize(n); z0.resize(n); z1.resize(n); tous.resize(n)
 	for i in n:
