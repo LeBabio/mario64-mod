@@ -126,7 +126,7 @@ class Fontaine extends Node3D:
 		solide.add_child(c)
 		corps.add_child(solide)
 		var fait: bool = Jeu.partie["pigments"].has("vert")
-		if fait: for i in 2: Jeu.faire("source_verte_%s_%d" % [monde.nom, i])
+		if fait: for i in 2: Jeu.faire("source_verte_collines_%d" % i)
 		if fait: arrive = [true, true]; _regle({"qa": 1.0, "qb": 1.0, "tour": 1.0, "mele": 1.0})
 		if Jeu.fait("roi") or fait: _place()
 		else:
@@ -147,7 +147,7 @@ class Fontaine extends Node3D:
 			var m := ObjetsM._shader("res://shaders/filet.gdshader", {"c": ObjetsM._teinte("jaune" if i == 0 else "bleu"), "longueur": lg})
 			Formes.pose(self, ObjetsM.ruban(pts, 0.82, 0.085), m).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			filets.append(m)
-			var s := Source.new(monde, {"genre": "source_verte", "id": i})
+			var s := Source.new(monde, {"genre": "source_verte", "id": i, "lieu": "collines"})
 			s.bassin = self
 			s.position = ObjetsM._v(o["sources"][i])
 			sources.append(s)

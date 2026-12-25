@@ -479,7 +479,7 @@ static func regate_finie(his, n: int) -> void:
 
 # ================================================================ Pistache : la colline oubliée
 static func pistache(his) -> bool:
-	if his.monde.nom != "collines" or not Jeu.a_couleur("vert") or Jeu.fait("colline") or not Jeu.fait("pistache"): return false
+	if his.monde.region != "collines" or not Jeu.a_couleur("vert") or Jeu.fait("colline") or not Jeu.fait("pistache"): return false
 	if not Jeu.fait("colline_vue"):
 		if not Jeu.a("eclats", "collines", 4) and not Jeu.fait("chapitre3"): return false
 		await his.dit([["pistache", "Je t'ai dit qu'on s'y faisait. Au verger qui flotte. Ce n'est pas vrai."], ["pistache", "Chaque matin, j'ouvre ma porte, et il y a du vide. Je voudrais descendre de chez moi à pied. Une fois. Avec les mains dans les poches."],

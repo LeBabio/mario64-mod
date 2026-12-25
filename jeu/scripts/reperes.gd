@@ -114,7 +114,7 @@ func ou_je_suis() -> String:
 	var cote := ""
 	if monde.reflet: cote = "  %s" % ("matin" if monde.reflet.ici == 0 else "soir")
 	if monde.couches: cote = "  %s" % ["", "esquisse", "peinture", "blanc"][monde.couches.ici]
-	return "%s  case %s%s   (%.1f  %.1f  %.1f)" % [prefixe(monde.nom), case_de(monde.nom, p), cote, p.x, p.y, p.z]
+	return "%s  case %s%s   (%.1f  %.1f  %.1f)" % [prefixe(monde.region), case_de(monde.nom, p), cote, p.x, p.y, p.z]
 func regarde() -> String:
 	if vu.is_empty(): return "le ciel"
 	return "  ".join([vu["code"], vu["nom"]].filter(func(x): return x != "")) + ("   ·   " + vu["tex"] if vu["tex"] != "" else "") + "   ·   %.0f m" % vu["loin"]
@@ -155,7 +155,7 @@ func signale() -> String:
 		d = (im if im != "" else OS.get_user_data_dir()).path_join("Le Monde sans Couleurs")
 	if DirAccess.make_dir_recursive_absolute(d) != OK: d = OS.get_user_data_dir().path_join("signalements"); DirAccess.make_dir_recursive_absolute(d)
 	var t := Time.get_datetime_dict_from_system()
-	var f := "%s_%s_%02d-%02d_%02dh%02dm%02d.png" % [prefixe(monde.nom), case_de(monde.nom, monde.heros.global_position).replace(" ", "-"), t["day"], t["month"], t["hour"], t["minute"], t["second"]]
+	var f := "%s_%s_%02d-%02d_%02dh%02dm%02d.png" % [prefixe(monde.region), case_de(monde.nom, monde.heros.global_position).replace(" ", "-"), t["day"], t["month"], t["hour"], t["minute"], t["second"]]
 	var ok := get_viewport().get_texture().get_image().save_png(d.path_join(f)) == OK
 	var c := d.path_join("signalements.txt")
 	var e := FileAccess.open(c, FileAccess.READ_WRITE if FileAccess.file_exists(c) else FileAccess.WRITE)

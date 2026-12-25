@@ -173,6 +173,11 @@ func ouvrir(i: int) -> void:
 	partie_n = i
 	partie = VIDE.duplicate(true)
 	partie.merge(fiche(i), true)
+	_neuf_pays()
+func _neuf_pays() -> void:                               # une partie d'avant le nouveau Grand Pays : ses bancs et ses ombres n'y sont plus
+	if partie.has("pays_neuf"): return
+	partie["pays_neuf"] = 1
+	for q in ["grandpays", "collines"]: partie["bancs"].erase(q); partie["ombres"].erase(q)
 func supprimer(i: int) -> void:
 	ecrit_tout()
 	Trace.oublier(i)

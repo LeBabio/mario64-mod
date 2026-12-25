@@ -82,8 +82,9 @@ class Coin extends Node3D:
 	var actif := false
 	var fini := false
 	var _t := randf() * 0.2
-	func _init(w, k: int, d: Array) -> void:
-		monde = w; i = k; r = d[1]; mot = d[2]
+	var chez := ""
+	func _init(w, k: int, d: Array, ou := "") -> void:
+		monde = w; i = k; chez = ou; r = d[1]; mot = d[2]
 		position = d[0]
 	func _ready() -> void:
 		add_to_group("coins")
@@ -124,7 +125,7 @@ class Coin extends Node3D:
 	func retrouve() -> void:
 		if fini: return
 		fini = true
-		var n: String = monde.nom
+		var n := chez
 		if not Jeu.partie["coins"].has(n): Jeu.partie["coins"][n] = []
 		if not Jeu.partie["coins"][n].has(i): Jeu.partie["coins"][n].append(i)
 		Jeu.son("eclat", 1.25)
@@ -142,7 +143,7 @@ class Coin extends Node3D:
 		Jeu.compte_change.emit()
 		if faits == tous:
 			await get_tree().create_timer(0.1 if Jeu.vite else 5.0).timeout
-			monde.rendu()
+			monde.rendu(n)
 			Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + Oublis.PAR_LIEU
 			Jeu.faire("vu_perle")
 			Jeu.son("vermillon")
@@ -185,11 +186,12 @@ class Seche extends StaticBody3D:
 	var _ouverte := false
 	var _gris := 1.0                       # on ne sait pas encore de quelle couleur elle est
 	const PROFIL := [[0.0, 0.0], [0.62, 0.02], [1.05, 0.22], [1.26, 0.62], [1.22, 1.06], [0.98, 1.52], [0.66, 1.94], [0.34, 2.32], [0.12, 2.62], [0.0, 2.74]]
-	func _init(w, j: int, d: Array) -> void:
-		monde = w; i = j; position = d[0]; k = d[1]; genre = d[2]; n = d[3]
+	var chez := ""
+	func _init(w, j: int, d: Array, r: String) -> void:
+		monde = w; i = j; chez = r; position = d[0]; k = d[1]; genre = d[2]; n = d[3]
 		if d.size() > 4: haut = d[4]
 	func centre() -> Vector3: return global_position + Vector3.UP * 1.1
-	func faite() -> bool: return Jeu.partie["seches"].get(monde.nom, []).has(i)
+	func faite() -> bool: return Jeu.partie["seches"].get(chez, []).has(i)
 	func _ready() -> void:
 		add_to_group("seches")
 		collision_layer = 1; collision_mask = 0
@@ -271,8 +273,8 @@ class Seche extends StaticBody3D:
 	func separe(h) -> void:                                     # la lame passe au milieu
 		_ouverte = true
 		remove_from_group("frappable")
-		if not Jeu.partie["seches"].has(monde.nom): Jeu.partie["seches"][monde.nom] = []
-		Jeu.partie["seches"][monde.nom].append(i)
+		if not Jeu.partie["seches"].has(chez): Jeu.partie["seches"][chez] = []
+		Jeu.partie["seches"][chez].append(i)
 		Jeu.son("gratte", 0.8)
 		Jeu.son("splotch", 0.7)
 		monde.cam.secoue(0.12)

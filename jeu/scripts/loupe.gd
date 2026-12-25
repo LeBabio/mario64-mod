@@ -23,7 +23,7 @@ func _cherche() -> void:
 	for g in ["eclats", "croquis", "trouvailles", "caches", "perles", "dons", "pinceaux_perdus", "coins", "seches", "grosses_huitres"]:
 		for x in get_tree().get_nodes_in_group(g):
 			if not x.is_inside_tree() or not monde.lieu.is_ancestor_of(x) or not x.visible: continue
-			if g == "eclats" and Jeu.a("eclats", monde.nom, x.id): continue
+			if g == "eclats" and Jeu.a("eclats", x.chez, x.id): continue
 			if g == "coins" and (not x.actif or x.fini) or g in ["seches", "grosses_huitres"] and x._ouverte: continue
 			_liste.append([x, g])
 

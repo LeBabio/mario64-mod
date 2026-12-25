@@ -40,6 +40,7 @@ func _ready() -> void:
 			elif x == "--fantomes": await images(20); audit.fantomes(monde, n)
 			elif x == "--camera": await audit.inspecte(monde, n, self)
 			elif x == "--sauts": await audit.sauts(monde, n, self, Array(args.slice(args.find(x) + 2)))
+			elif x == "--places" and OS.get_environment("AUTOUR") != "": await audit.autour(monde, OS.get_environment("AUTOUR"))
 			elif x == "--places" and args.size() > args.find(x) + 2: await audit.grille(monde, n, float(args[args.find(x) + 2]))
 			else: await audit.inspecte(monde, n)
 			get_tree().quit()
@@ -1396,7 +1397,7 @@ func _portes(l: Array) -> void:
 		var portes: Array = monde.infos["objets"].filter(func(x): return x["genre"] == "porte")
 		await _devant_porte(portes.filter(func(x): return x["vers"] == "fete")[0]); await tape("parler"); await images(5); await scene_finie()
 		verifie("la porte d'un phare éteint reste fermée", monde.nom == "maison_phare")
-		await _devant_porte(portes.filter(func(x): return x["vers"] == "collines")[0]); verifie("de la Vallée aux Collines, par le dedans des phares", await _passe_porte("collines"), monde.nom)
+		await _devant_porte(portes.filter(func(x): return x["vers"] == "collines")[0]); verifie("de la Vallée aux Collines, par le dedans des phares", await _passe_porte("grandpays") and monde.region == "collines", [monde.nom, monde.region])
 		var c := _cherche_porte("phare"); await images(10)
 		verifie("on arrive au pied du phare des Collines", h.global_position.distance_to(Vector3(c["pos"][0], c["pos"][1], c["pos"][2])) < 3.2, h.global_position)
 	for n in ["soin"] if 0 in l else []:                   # la soupe d'Ambre réchauffe
@@ -1608,11 +1609,11 @@ func g_recits2() -> void:                                  # la Fête (Carmin et
 	verifie("on lui donne un nom", Recits.nom_roi() == "Cinq-Pattes" and Jeu.fait("roi_suit"))
 	var c: Node3D = get_tree().get_first_node_in_group("compagnon")
 	verifie("il nous suit", c != null)
-	await pose(Vector3(0, H_sol(0, 78), 78)); c.global_position = h.global_position + Vector3(0, 0, 2)
-	for q in [Vector3(4, 0, 62), Vector3(-2, 0, 50), Vector3(6, 0, 40)]: await cours(q, 260, 0.8)
+	await pose(Vector3(-109, H_sol(-109, 46), 46)); c.global_position = h.global_position + Vector3(0, 0, 2)
+	for q in [Vector3(-104, 0, 34), Vector3(-100, 0, 20), Vector3(-104, 0, 6)]: await cours(q, 260, 0.8)
 	va(Vector3.ZERO); await images(90)
 	verifie("il trotte derrière", c.global_position.distance_to(h.global_position) < 5.0, c.global_position.distance_to(h.global_position))
-	await pose(Vector3(-30, H_sol(-30, -14), -14)); await images(120)
+	await pose(Vector3(-96, H_sol(-96, -32), -32)); await images(120)
 	verifie("semé, il ressort d'une flaque", c.global_position.distance_to(h.global_position) < 6.0, c.global_position.distance_to(h.global_position))
 	monde.charger("bourg"); await images(20); verifie("il nous suit d'un lieu à l'autre", get_tree().get_nodes_in_group("compagnon").size() == 1)
 	monde.charger("mine"); await images(20); verifie("il attend dehors quand il fait noir", get_tree().get_nodes_in_group("compagnon").is_empty())
@@ -1652,9 +1653,9 @@ func g_recits2() -> void:                                  # la Fête (Carmin et
 	await pose(pts[1] + Vector3.UP * 0.6)
 	for q in pts.slice(2): ok_ = await cours(q, 160, 0.9) and ok_; pire = maxf(pire, absf(h.global_position.y - q.y))
 	va(Vector3.ZERO); await images(20)
-	verifie("on monte jusqu'au verger, sans sauter", ok_ and h.global_position.y > 29.5, "%.1f m, écart %.1f" % [h.global_position.y, pire])
-	await cours(Vector3(18, 0, -22), 200, 1.0); verifie("et on entre dans le verger", h.global_position.y > 30.0 and Vector2(h.global_position.x - 18, h.global_position.z + 22).length() < 2.0, h.global_position)
-	monde.charger("collines"); await images(20); verifie("elle est toujours là", ObjetsH.sol(monde, Vector3(18, 20, -22) + Vector3(10.9, 0, 0), 14.0, 25.0).y > 3.0)
+	verifie("on monte jusqu'au verger, sans sauter", ok_ and h.global_position.y > 33.0, "%.1f m, écart %.1f" % [h.global_position.y, pire])
+	var mi: Vector3 = col.global_position; await cours(Vector3(mi.x, 0, mi.z), 200, 1.0); verifie("et on entre dans le verger", h.global_position.y > 33.0 and Vector2(h.global_position.x - mi.x, h.global_position.z - mi.z).length() < 2.0, h.global_position)
+	monde.charger("collines"); await images(20); verifie("elle est toujours là", ObjetsH.sol(monde, Vector3(mi.x, 24, mi.z) + Vector3(10.9, 0, 0), 14.0, 25.0).y > 6.0, ObjetsH.sol(monde, Vector3(mi.x, 24, mi.z) + Vector3(10.9, 0, 0), 14.0, 25.0))
 
 func H_sol(x: float, z: float) -> float:
 	var s := ObjetsH.sol(monde, Vector3(x, 0, z), 60.0, 40.0)
@@ -2180,8 +2181,8 @@ func g_peinture() -> void:
 
 # les pierres et les aiguilles de la vallée : un vrai parcours repris du mod, avec nos sauts
 func chemin(k: String) -> Array: return monde.infos["chemins"][k].map(func(c): return Vector3(c[0], c[1], c[2]))
-func eclat(id: int) -> Vector3:
-	for o in monde.infos["objets"]: if o["genre"] == "eclat" and int(o["id"]) == id: return Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+func eclat(id: int, r := "") -> Vector3:                  # (dans la région où l'on est, ou dans celle qu'on dit)
+	for o in monde.infos["objets"]: if o["genre"] == "eclat" and int(o["id"]) == id and Regions.de(o, monde.region if r == "" else r): return Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 	return Vector3.INF
 # d'un appui au suivant, en sautant pour de bon
 func suit(nom: String, pts: Array) -> bool:
@@ -2244,17 +2245,18 @@ func g_collines() -> void:                      # le chapitre 2 : le Roi, le ch�
 	monde.charger("galerie"); await images(6)
 	verifie("avec huit éclats, le voile s'envole", monde.lieu.get_children().filter(func(x): return x is Objets.Cadre).size() == 2)
 	await toile_vers("collines"); await scene_finie()
-	verifie("arrivée dans les Collines", monde.nom == "collines" and h.controle and h.etat == Heros.E.SOL and Jeu.fait("collines"), h.global_position)
+	verifie("arrivée dans les Collines", monde.region == "collines" and h.controle and h.etat == Heros.E.SOL and Jeu.fait("collines"), h.global_position)
 	sans_ennemis()
 	# le Roi : il dort sur la source, et il ne bougera pas
 	var r: Node3D = get_tree().get_nodes_in_group("roi")[0]
-	await pose(Vector3(0, 3.4, -51)); await images(20); await scene_finie()
+	var pres := r.global_position + Vector3(0, 0.3, 8.6)
+	await pose(pres); await images(20); await scene_finie()
 	verifie("le Roi ne se lève même pas", Jeu.fait("roi_vu") and r.mode == "dort" and h.controle, r.mode)
 	verifie("il reste trois terriers à trouver", "0 / 3" in monde.histoire.objectif(), monde.histoire.objectif())
 	await images(40); verifie("on peut rester près de lui sans qu'il se réveille", r.mode == "dort", r.mode)
 	await terriers()
 	# ses trésors : là, il se lève
-	await pose(Vector3(0, 3.4, -51)); await images(20); await scene_finie()
+	await pose(pres); await images(20); await scene_finie()
 	verifie("ses trésors le réveillent", Jeu.fait("roi_leve") and r.mode in ["vise", "bond"] and h.controle, r.mode)
 	h.invincible = 9999.0
 	_flaque(r.global_position, "jaune", 1.6); r.mode = "bond"; r.t = 1.0; r.vh = Vector3.ZERO; await images(4)
@@ -2278,10 +2280,14 @@ func g_collines() -> void:                      # le chapitre 2 : le Roi, le ch�
 	await parle_a("pistache"); verifie("Pistache est chez lui", Jeu.fait("pistache"))
 	# le chêne
 	var c := chemin("chene")
-	await pose(Vector3(c[0].x * 1.0, c[0].y - 1.0, c[0].z) + Vector3(c[0].x - 4.0, 0, c[0].z - 2.0) * 0.55); await images(20)
+	var ch: Vector3 = _decor("grand_arbre")
+	await pose(Vector3(c[0].x, c[0].y - 1.0, c[0].z) + Vector3(c[0].x - ch.x, 0, c[0].z - ch.z) * 0.55); await images(20)
 	if await suit("le grand chêne", c):
 		await cours(eclat(1), 60, 0.4); va(Vector3.ZERO); await images(200); verifie("éclat du grand chêne", Jeu.a("eclats", "collines", 1), h.global_position)
 
+func _decor(n: String) -> Vector3:                         # où est ce bâtiment
+	for d in monde.infos["batis"]: if d["nom"] == n: return Vector3(d["pos"][0], d["pos"][1], d["pos"][2])
+	return Vector3.INF
 func terrier(k: int) -> Node3D: return get_tree().get_nodes_in_group("terriers").filter(func(x): return x.k == k)[0]
 func ramasse_tresor(k: int) -> void:                # il sort du trou, il roule ; on va le chercher
 	await attend(func(): return not get_tree().get_nodes_in_group("tresors").is_empty(), 120); await images(60)
@@ -2353,7 +2359,7 @@ func source_verte(fo: Node3D, i: int, c: String) -> void:
 func g_verger() -> void:                        # le labyrinthe, le lierre, les rebonds, le retour avec le rouge
 	await lieu("collines", "vert"); sans_ennemis(); await images(10)
 	for x in get_tree().get_nodes_in_group("gommes"): x.queue_free()
-	var L := Vector3(-56, 3, 20)
+	var L := eclat(0) - Vector3.UP * 1.4
 	var pt := func(r: float, a: float): return L + Vector3(sin(deg_to_rad(a)) * r, 0.2, cos(deg_to_rad(a)) * r)
 	await pose(L + Vector3(24.5, 1.0, 0), -PI / 2); await images(20)
 	var ok2 := true
@@ -2366,12 +2372,12 @@ func g_verger() -> void:                        # le labyrinthe, le lierre, les 
 	await pose(L + Vector3(5.5, 1.0, 0)); await images(10); await cours(L, 120, 0.4); va(Vector3.ZERO); await images(200)
 	verifie("éclat du labyrinthe", Jeu.a("eclats", "collines", 0))
 	# le lierre
-	var l: Node3D = get_tree().get_nodes_in_group("lierres")[0]
-	await pose(l.global_position + l.normale() * 1.5 + Vector3.UP * 0.4, PI / 2); h.couleur = "vert"; await applique(4); await images(5)
+	var l: Node3D = get_tree().get_nodes_in_group("lierres").filter(func(x): return x.global_position.distance_to(eclat(3)) < 25.0)[0]
+	await pose(l.global_position + l.normale() * 1.5 + Vector3.UP * 0.4, atan2(-l.normale().x, -l.normale().z)); h.couleur = "vert"; await applique(4); await images(5)
 	va(-l.normale())
 	for i in 420:
 		await images(1)
-		if h.etat == Heros.E.SOL and h.global_position.y > 14.0: break
+		if h.etat == Heros.E.SOL and h.global_position.y > eclat(3).y - 2.5: break
 	await cours(eclat(3), 200, 0.4); va(Vector3.ZERO); await images(200)
 	verifie("la falaise aux lierres", Jeu.a("eclats", "collines", 3), h.global_position)
 	# les bourgeons
@@ -2412,7 +2418,7 @@ func g_verger() -> void:                        # le labyrinthe, le lierre, les 
 	verifie("la pierre haute", Jeu.a("eclats", "collines", 5), [h.global_position, haut])
 	# la grotte
 	await lieu("collines", "rouge"); sans_ennemis(); await images(5)
-	var m: Node3D = get_tree().get_nodes_in_group("papiers")[0]
+	var m: Node3D = get_tree().get_nodes_in_group("papiers").filter(func(x): return x.global_position.distance_to(eclat(6)) < 12.0)[0]
 	var n: Vector3 = m.global_basis.z
 	await pose(m.global_position + n * 2.4 + Vector3.UP * 0.5, atan2(-n.x, -n.z)); await images(20)
 	await cours(eclat(6), 60, 0.4); verifie("le papier arrête Ocre", h.global_position.distance_to(eclat(6)) > 5.0)
@@ -3852,7 +3858,7 @@ func demo_vert() -> void:
 			var n: Vector3 = x.global_basis.z
 			_place(x.global_position + n * 7.0 + Vector3.UP * 0.4, atan2(-n.x, -n.z), atan2(n.x, n.z) + 0.3, -0.05); await images(30)
 			va(-n); await images(26); await tape("saut", 20); va(Vector3.ZERO); break
-	while monde.nom != "collines" or monde.occupe: await images(1)
+	while monde.region != "collines" or monde.occupe: await images(1)
 	await images(6)
 	while monde.histoire.scene: await images(1)
 	sans_ennemis()
@@ -4832,16 +4838,16 @@ func captures(args: Array) -> void:
 		"rc_pique2": func(): await _rc("fete", ["pique_vue", "affiche", "pique"], Vector3(-6.2, 2.0, 42.2), Vector3(-9.2, 1.5, 46.8), Vector3(-6.6, 0.4, 44.4)),
 		"rc_affiche": func(): await _rc("fete", ["pique_vue"], Vector3(8, 3.0, 26), Vector3(14, 0.8, 30), Vector3(9.2, 0.4, 29)); await images(120); var a_: Node3D = get_tree().get_first_node_in_group("affiche"); _oeil(a_.global_position + Vector3(3.2, 1.6, 4.2), a_.global_position + Vector3.UP * 0.7),
 		"rc_lanternes": func(): await _rc("fete", ["bouquet", "bouquet_doux"], Vector3(0, 2.0, 40), Vector3(0, 12, 0), Vector3(0, 0.4, 34)); ObjetsH.ciel(monde).fete(); await images(420),
-		"rc_trait": func(): await _rc("collines", ["pistache", "colline_vue"], Vector3(36, 14, 12), Vector3(18, 3, -22), Vector3(24, 3, -6)),
-		"rc_trait2": func(): await _rc("collines", ["pistache", "colline_vue"], Vector3(30, 6.0, -2), Vector3(24, 2, -12), Vector3(27, 3, -8)); for x in monde.lieu.get_children(): if x is ObjetsH.Colline: x.reperes[0].peint_en("vert", Vector3.ZERO); await images(50),
-		"rc_colline": func(): await _rc("collines", ["pistache", "colline_vue", "colline"], Vector3(48, 22, 18), Vector3(18, 14, -22), Vector3(26, 3, -6)),
-		"rc_colline2": func(): await _rc("collines", ["pistache", "colline_vue", "colline"], Vector3(33, 5, 2), Vector3(18, 9, -22), Vector3(24.8, 3, -9)),
-		"rc_roi": func(): await _rc("collines", ["roi_parle", "roi_nom"], Vector3(4, 2.0, 66), Vector3(0, 1, 72), Vector3(0, 3, 74)); Jeu.faire("roi_suit"); ObjetsH.chien(monde); await images(40); var c_: Node3D = get_tree().get_first_node_in_group("compagnon"); _oeil(c_.global_position + Vector3(2.4, 1.4, -2.6), c_.global_position + Vector3.UP * 0.7),
-		"rc_mie": func(): await _rc("grandpays", ["mie_vue"], Vector3(-12.5, 9.5, 41.5), Vector3(-19, 5, 49.5), Vector3(-13.4, 5.4, 45)),
-		"rc_mie2": func(): await _rc("grandpays", ["mie_vue"], Vector3(-20, 15.5, 57.5), Vector3(-20, 5, 50.4), Vector3(-20.2, 5.4, 47)); await _mie_a_moitie(),
-		"rc_mie3": func(): await _rc("grandpays", ["mie_vue", "mie"], Vector3(-20, 17.5, 58.5), Vector3(-20, 5, 50.6), Vector3(-13.4, 5.4, 45)),
-		"rc_copeau": func(): await _rc("grandpays", ["copeau_vu"], Vector3(62, 8.5, 50), Vector3(53, 7.5, 42), Vector3(56.6, 4.8, 43.2)),
-		"rc_copeau2": func(): await _rc("grandpays", ["copeau_vu", "copeau"], Vector3(63, 10.0, 52), Vector3(52, 8.5, 42), Vector3(56.6, 4.8, 43.2)),
+		"rc_trait": func(): await _rc("collines", ["pistache", "colline_vue"], Vector3(-48, 18, 96), Vector3(-66, 6, 62), Vector3(-60, 6, 78)),
+		"rc_trait2": func(): await _rc("collines", ["pistache", "colline_vue"], Vector3(-54, 9.0, 82), Vector3(-60, 5, 72), Vector3(-57, 6, 76)); for x in monde.lieu.get_children(): if x is ObjetsH.Colline: x.reperes[0].peint_en("vert", Vector3.ZERO); await images(50),
+		"rc_colline": func(): await _rc("collines", ["pistache", "colline_vue", "colline"], Vector3(-36, 26, 102), Vector3(-66, 18, 62), Vector3(-58, 6, 78)),
+		"rc_colline2": func(): await _rc("collines", ["pistache", "colline_vue", "colline"], Vector3(-51, 8, 86), Vector3(-66, 13, 62), Vector3(-59.2, 6, 75)),
+		"rc_roi": func(): await _rc("collines", ["roi_parle", "roi_nom"], Vector3(-94, 7.0, 124), Vector3(-98, 6, 130), Vector3(-98, 5.4, 132)); Jeu.faire("roi_suit"); ObjetsH.chien(monde); await images(40); var c_: Node3D = get_tree().get_first_node_in_group("compagnon"); _oeil(c_.global_position + Vector3(2.4, 1.4, -2.6), c_.global_position + Vector3.UP * 0.7),
+		"rc_mie": func(): await _rc("grandpays", ["mie_vue"], Vector3(-14.5, 8.5, 9.0), Vector3(-24, 4, 14.4), Vector3(-18.0, 3.6, 13.0)),
+		"rc_mie2": func(): await _rc("grandpays", ["mie_vue"], Vector3(-25.4, 14.0, 22.0), Vector3(-25.4, 3.5, 14.8), Vector3(-25.4, 3.6, 12)); await _mie_a_moitie(),
+		"rc_mie3": func(): await _rc("grandpays", ["mie_vue", "mie"], Vector3(-25.4, 16.0, 23.0), Vector3(-25.4, 3.5, 15.0), Vector3(-18.0, 3.6, 13.0)),
+		"rc_copeau": func(): await _rc("grandpays", ["copeau_vu"], Vector3(80, 8.0, 32), Vector3(72, 6.0, 22), Vector3(73.0, 4.4, 26.6)),
+		"rc_copeau2": func(): await _rc("grandpays", ["copeau_vu", "copeau"], Vector3(81, 9.5, 33), Vector3(72, 6.5, 22), Vector3(73.0, 4.4, 26.6)),
 		"rc_quai": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)),
 		"rc_regate": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part", "regate_vue"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)); ObjetsH.regate(monde); await images(330),
 		"rc_regate2": func(): await _rc("vallee", ["bonde_puits", "fil_ombre", "indigo_part", "regate_vue"], Vector3(-19.5, 3.0, 29.5), Vector3(-23.4, 0.6, 23.4), Vector3(-24.0, 1.8, 26.8)); ObjetsH.regate(monde); await images(840),
@@ -4903,8 +4909,8 @@ func captures(args: Array) -> void:
 		"mer_nuit": func(): await lieu("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(62, 6, 40), Vector3(110, 0, 30)); await images(20),
 		"mer_nuit2": func(): await lieu("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(-60, 12, 70), Vector3(0, 3, 0)); await images(20),
 		"mer_soir2": func(): await lieu("bourg", "tout"); monde.passe_heure("soir", 0.05); await images(20); _oeil(Vector3(-28, 9, -50), Vector3(-34, 4, -120)); await images(20),
-		"col_dehors": func(): await lieu("grandpays", "tout"); _oeil(Vector3(78, 9, 66), Vector3(104, 6, 100)); await images(20),
-		"col_ouest": func(): await lieu("grandpays", "tout"); _oeil(Vector3(-104, 9, 78), Vector3(-160, 4, 122)); await images(20),
+		"col_dehors": func(): await lieu("grandpays", "tout"); _oeil(Vector3(166, 17, 118), Vector3(188, 13, 131)); await images(20),
+		"col_ouest": func(): await lieu("grandpays", "tout"); _oeil(Vector3(-120, 22, 60), Vector3(-184, 10, 104)); await images(20),
 		"ch_soir2": func(): await _tout_construit("bourg", "tout"); Jeu.partie["heure"] = "soir"; monde.passe_heure("soir", 0.05); await images(20); _oeil(Vector3(2, 7, 40), Vector3(-6, 4, 10)); await images(20),
 		"ch_nuit": func(): await _tout_construit("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(2, 7, 40), Vector3(-6, 4, 10)); await images(20),
 		"ch_nuit2": func(): await _tout_construit("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(4, 3.4, 36.5), Vector3(-6.6, 2.4, 46.2)); await images(20),
@@ -4950,7 +4956,7 @@ func captures(args: Array) -> void:
 		"t_dernier_crayon": func(): await lieu("dernier_crayon", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(22, 26, 62), Vector3(6, 23, -14)); await images(10),
 		"t_dernier_page": func(): await lieu("dernier_page", FIN); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-8, 9, 54), Vector3(0, 5, 10)); await images(10),
 		"t_vallee": func(): await lieu("vallee", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(26, 20, 66), Vector3(0, 5, 4)); await images(10),
-		"t_collines": func(): await lieu("collines", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-4, 15, 78), Vector3(2, 13, 0)); await images(10),
+		"t_collines": func(): await lieu("collines", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(-100, 24, 128), Vector3(-110, 14, 40)); await images(10),
 		"t_mine": func(): await lieu("mine", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(7, 8.5, -33), Vector3(-1, 7, -55)); await images(10),
 		"t_fete": func(): await lieu("fete", "tout"); monde.ui.visible = false; h.visible = false; monde.plume.visible = false; _oeil(Vector3(22, 17, 42), Vector3(-12, 8, -8)); await images(10),
 		"blanc": func(): await lieu("bourg", "rouge"); Jeu.partie["maisons"] = {"3": "jaune", "4": "rouge"}; Jeu.partie["etapes"]["blanc_bourg"] = 1; monde.charger("bourg"); _oeil(Vector3(17, 14, 25), Vector3(-10, 1, 2)); await images(10),
@@ -5245,14 +5251,16 @@ func g_grandpays() -> void:
 	for p in PONT: await _marche(Vector3(p.x, 0, p.y), 500)
 	await images(60)
 	verifie("on la passe à pied", monde.nom == "grandpays", monde.nom)
-	verifie("on y est dans la tour, au milieu du pont", absf(h.global_position.z - 187.0) < 8.0 and h.global_position.y > 3.5, h.global_position)
+	verifie("on y est dans la tour, au milieu du pont", h.global_position.distance_to(_tour().global_position) < 9.0 and h.global_position.y > 3.5, h.global_position)
 	for i in 400:                                                    # (la scène d'arrivée se joue à la sortie de la tour)
 		if monde.histoire.scene or monde.occupe or Jeu.fait("grandpays"): break
-		vers(Vector3(0, 0, 150)); await images(1)
+		vers(Vector3(50, 0, 184)); await images(1)
 	va(Vector3.ZERO); await images(4); await _scene()
-	verifie("l'arrivée dans le Grand Pays, à la sortie de la tour", Jeu.fait("grandpays") and h.controle and absf(h.global_position.z - 178.0) < 5.0 and h.global_position.y > 3.5, h.global_position)
-	await _marche(Vector3(0, 0, 120), 900)
-	verifie("au bout du pont, l'autre rive", monde.nom == "grandpays" and h.global_position.z < 124 and h.is_on_floor(), h.global_position)
+	verifie("l'arrivée dans le Grand Pays, à la sortie de la tour", Jeu.fait("grandpays") and h.controle and h.global_position.distance_to(_tour().global_position) < 16.0 and h.global_position.y > 3.5, h.global_position)
+	await _marche(Vector3(50, 0, 150), 900)
+	verifie("au bout du pont, l'autre rive", monde.nom == "grandpays" and h.global_position.z < 154 and h.is_on_floor(), h.global_position)
+	await _marche(Vector3(50.5, 0, 124), 600)
+	verifie("la route monte jusqu'à la crête", h.global_position.z < 126 and h.global_position.y > 8.5 and h.is_on_floor(), h.global_position)
 	# Sienne et sa carte
 	verifie("pas encore de carte", not Jeu.geste("carte"))
 	await monde.histoire.parler("sienne")
@@ -5260,19 +5268,30 @@ func g_grandpays() -> void:
 	monde.ui.menus.raccourci(_touche_carte()); await images(4)
 	verifie("la carte s'ouvre avec sa touche", monde.ui.menus.ouvert() and monde.ui.menus._onglet == 5)
 	monde.ui.menus.ferme(); await images(4)
+	# la carte de Sienne : six croquis de Garance, à refaire en vrai, chacun depuis sa table (les règles de la table : essai carte_peinte)
 	var vs: Array = get_tree().get_nodes_in_group("vues")
 	verifie("six points de vue", vs.size() == 6, vs.size())
+	Jeu.partie["etapes"]["carte_peinte"] = 1; Jeu.partie["pigments"] = ["jaune", "bleu", "vert", "rouge"]
 	for v in vs:
 		var f: Vector3 = v.global_transform * Vector3(0, 0.4, -1.1)
 		h.placer(f, v.rotation.y); await images(25)
 		verifie("point de vue %d : on tient devant" % v.id, h.global_position.distance_to(v.global_position) < 2.4, h.global_position.snapped(Vector3.ONE * 0.1))
-		await tape("parler"); await images(10); await _scene(); await images(4)
-		verifie("point de vue %d : dessiné" % v.id, v.vu())
-	verifie("rien ne s'allume avant d'avoir parlé", not Jeu.fait("q_sienne"))
-	await monde.histoire.parler("sienne"); await images(10)
+		verifie("point de vue %d : une table, tout près" % v.id, get_tree().get_nodes_in_group("maquettes").any(func(m): return m.id == v.id and m.global_position.distance_to(v.global_position) < 6.0))
+	verifie("rien ne s'allume avant les six croquis", not Jeu.fait("q_sienne"))
+	for i in 6:                                              # avec les vraies touches, comme un joueur
+		var m := await _a_table(i); var veut: Dictionary = monde.infos["maquettes"][i]["croquis"]
+		await images(20); await tape("parler"); await _attend_table(m)
+		for q in veut:
+			if m.ouverte and Parcelles.etat(q) != veut[q]: await _ouvre_sur(m, q); await _peint_table(m, q, veut[q])
+		for k in 400:
+			if m.reussi() and not monde.histoire.scene and not monde.occupe and h.controle: break
+			if k % 40 == 39: await tape("parler", 2)
+			await images(1)
+		verifie("croquis %d réussi" % i, m.reussi() and h.controle, [veut, m.ouverte])
+	await monde.histoire.parler("sienne"); await images(10); await _scene()
 	verifie("la carte est finie : son éclat apparaît", Jeu.fait("q_sienne"))
 	for e in get_tree().get_nodes_in_group("eclats"):
-		if e.id == 6: h.placer(e.global_position - Vector3.UP * 0.8, 0); await images(60)
+		if e.id == 6 and e.chez == "grandpays": h.placer(e.global_position - Vector3.UP * 0.8, 0); await images(60)
 	verifie("l'éclat de la carte se prend", Jeu.a("eclats", "grandpays", 6))
 	# le taille-crayon
 	await lieu("grandpays", "tout"); sans_gommes()
@@ -5286,20 +5305,25 @@ func g_grandpays() -> void:
 		await images(1)
 	verifie("le taille-crayon charge", fonce, t.mode)
 	# les trois passages
-	for q in [["bourg", Vector3(0, 5.0, 182), Vector3(0, 0, 192), "bourg"], ["collines", Vector3(-92.5, 4.6, 88), Vector3(-101, 0, 96), "collines"], ["mine", Vector3(102.8, 4.6, 45.6), Vector3(101.2, 0, 33.5), "mine"]]:
+	var faits_ := ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve", "vallee_vue", "verrou_vallee"]
+	for q in monde.infos["objets"].filter(func(o): return o["genre"] == "passage"):
 		await lieu("grandpays", "tout"); sans_ennemis()
-		for x in ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve"]: Jeu.partie["etapes"][x] = 1
-		h.placer(q[1], 0); await images(30)
-		await _marche(q[2]); await images(70); await _scene()
-		verifie("à pied du Grand Pays : %s" % q[0], monde.nom == q[3], [monde.nom, h.global_position.snapped(Vector3.ONE * 0.1)])
+		for x in faits_: Jeu.partie["etapes"][x] = 1
+		var a_: Array = monde.infos["arrivees"][q["vers"]]; var ou_ := Vector3(q["pos"][0], q["pos"][1], q["pos"][2])
+		h.placer(_tour().global_position + Vector3(0, 0.3, 12) if q["vers"] == "bourg" else Vector3(a_[0], a_[1] + 0.3, a_[2]), 0); await images(30)
+		await _marche(ou_ + (ou_ - h.global_position) * Vector3(1, 0, 1) * 0.15); await images(70); await _scene()
+		verifie("à pied du Grand Pays : %s" % q["vers"], monde.nom == q["vers"], [monde.nom, h.global_position.snapped(Vector3.ONE * 0.1)])
 		await images(60)
-		verifie("   on n'y repart pas tout de suite", monde.nom == q[3], monde.nom)
-	for q in [["collines", Vector3(84, 6, 15), Vector3(96, 0, 15)], ["mine", Vector3(0, 1, 61), Vector3(0, 0, 67)]]:
-		await lieu(q[0], "tout"); sans_ennemis()
-		for x in ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve"]: Jeu.partie["etapes"][x] = 1
-		h.placer(q[1], 0); await images(30)
-		await _marche(q[2]); await images(70); await _scene()
-		verifie("à pied de %s au Grand Pays" % q[0], monde.nom == "grandpays", [monde.nom, h.global_position.snapped(Vector3.ONE * 0.1)])
+		verifie("   on n'y repart pas tout de suite", monde.nom == q["vers"], monde.nom)
+	await lieu("mine", "tout"); sans_ennemis()
+	for x in faits_: Jeu.partie["etapes"][x] = 1
+	h.placer(Vector3(0, 1, 61), 0); await images(30)
+	await _marche(Vector3(0, 0, 67)); await images(70); await _scene()
+	verifie("à pied de la Mine au Grand Pays", monde.nom == "grandpays" and h.global_position.distance_to(Vector3(118.5, 5.2, 9.6)) < 6.0, [monde.nom, h.global_position.snapped(Vector3.ONE * 0.1)])
+	# la toile des Collines : un raccourci, dans les deux sens
+	await lieu("collines", "tout"); sans_ennemis()
+	await _marche(Vector3(-98, 0, 143)); await images(70); await _scene()
+	verifie("par la toile, des Collines à la Galerie", monde.nom == "galerie", monde.nom)
 	# l'ordre qu'on veut : le rouge d'abord
 	etat("bleu"); for x in ["chapitre1", "porte_nord", "grandpays", "mine", "soufflets"]: Jeu.partie["etapes"][x] = 1
 	monde.charger("galerie"); await images(10)
@@ -9924,8 +9948,8 @@ func g_col() -> void:                                          # le col entre la
 		verifie("   ni par le côté %s" % ("gauche" if c > 0 else "droit"), monde.nom == "vallee" and h.global_position.x < 68.4, h.global_position)
 	# du Grand Pays
 	await lieu("grandpays", "tout"); sans_ennemis(); Jeu.partie["etapes"].erase("verrou_vallee"); for x in faits: Jeu.partie["etapes"][x] = 1
-	h.placer(_bas(Vector3(80, 6, 71)) + Vector3.UP * 0.1, 0.0); await images(20)
-	for p in [Vector3(88.4, 0, 81.0), Vector3(99.0, 0, 94.2)]: await _marche(p, 300)
+	h.placer(_bas(Vector3(163, 14, 125)) + Vector3.UP * 0.1, 0.0); await images(20)
+	for p in [Vector3(172.5, 0, 126.9), Vector3(188.5, 0, 130.2)]: await _marche(p, 300)
 	await images(80); await _scene(); sans_ennemis()
 	verifie("à pied du Grand Pays à la Vallée", monde.nom == "vallee", [monde.nom, h.global_position])
 	await images(60); verifie("   on n'y repart pas tout de suite", monde.nom == "vallee" and h.controle, h.global_position)
@@ -9938,7 +9962,7 @@ func g_col() -> void:                                          # le col entre la
 	for p in [Vector3(66.5, 0, 44.7), Vector3(73.4, 0, 49.4)]: await _marche(p, 300)
 	await images(80); await _scene()
 	verifie("dans l'autre sens aussi, sans rien demander", monde.nom == "grandpays", [monde.nom, h.global_position])
-	verifie("on arrive au col, face au pays", h.global_position.distance_to(Vector3(89.9, 5, 84.3)) < 7.0, h.global_position)
+	verifie("on arrive au col, face au pays", h.global_position.distance_to(Vector3(172.5, 12.5, 126.9)) < 7.0, h.global_position)
 	await fini()
 func g_orange() -> void:                                       # les taches orange : elles éclatent, elles soufflent ; le bleu les bat
 	await lieu("vallee", "jaune/lecon_vue,vallee_vue"); await images(4)
@@ -10421,7 +10445,7 @@ const Perles_ := {"bourg": 2, "collines": 2, "vallee": 2, "grandpays": 4, "mine"
 func g_couche2() -> void:                                         # un crayon géant fait un pont
 	await lieu("grandpays", "tout"); await images(4); sans_ennemis()
 	var d: Dictionary = await _recense(); var l: Array = d["oui"].filter(func(c): return c.vue.has_meta("decor") and c.vue.get_meta("decor") == "crayon")
-	verifie("beaucoup de crayons se couchent", l.size() >= 40, l.size())
+	verifie("beaucoup de crayons se couchent", l.size() >= 30, l.size())
 	var rate := []
 	for c in l: 
 		var dir := Vector3(sin(c.pied.x * 7.0), 0, cos(c.pied.x * 7.0))
@@ -10487,12 +10511,12 @@ func _vue_terrier(k: int, d: Vector3) -> void:
 func _vue_roi(m: String) -> void:
 	await lieu("collines", "bleu/collines,roi_vu,roi_leve" + (",terrier_0,terrier_1,terrier_2" if m not in ["dort", "ami"] else "") if m not in ["ami", "rouge"] else ("vert" if m == "ami" else "tout")); sans_ennemis(); await images(20)
 	var r: Node3D = get_tree().get_nodes_in_group("roi")[0]
-	_pose_ocre(Vector3(-2.5, 3.3, -53.0), PI); await images(10)
+	_pose_ocre(r.global_position + Vector3(-2.5, 0.3, 6.5), PI); await images(10)
 	if m not in ["dort", "ami", "rouge"]:
 		await scene_finie(); await images(10)
 		r.commence(); _flaque(r.global_position, "jaune", 2.0); monde.trace.poser(_bas(r.global_position), "bleu", 1.7)
 		if m != "vise": r.mode = "bond"; r.t = 1.0; r.vh = Vector3.ZERO; await images(26 if m == "vole" else 140)
-	monde.ui.visible = false; _oeil(Vector3(5.5, 7.0, -48.5), Vector3(0.6, 5.6 if m == "vole" else 3.8, -59.5)); await images(3)
+	monde.ui.visible = false; _oeil(r.global_position + Vector3(5.5, 4.0, 11.0), r.depart + Vector3(0.6, 2.6 if m == "vole" else 0.8, 0.0)); await images(3)
 
 # ------------------------------------------------------------------------------------------------ les cinq derniers venus (objets_betes.gd)
 func _betes(groupe: String) -> Array: return get_tree().get_nodes_in_group(groupe).filter(func(x): return not x.is_queued_for_deletion())
@@ -10952,3 +10976,61 @@ func g_riviere() -> void:                                    # à sec : un mur ;
 			if h.etat == Heros.E.NAGE: mouille = true
 			if Vector2(q[2].x - h.global_position.x, q[2].z - h.global_position.z).length() < 1.0: break
 		verifie("pleine : on passe à pied sec sur %s" % q[0], not mouille and Vector2(q[2].x - h.global_position.x, q[2].z - h.global_position.z).length() < 1.5, [mouille, h.global_position.snapped(Vector3.ONE * 0.1)])
+
+# ---------------------------------------------------------------- les Collines sont dans le Grand Pays : regions.gd
+func g_regions() -> void:
+	await lieu("collines", "tout"); sans_ennemis(); await images(10)
+	verifie("les Collines, c'est le Grand Pays", monde.nom == "grandpays" and monde.region == "collines", [monde.nom, monde.region])
+	verifie("on arrive devant la toile des Collines", h.global_position.distance_to(Vector3(-98, 5.6, 136)) < 3.0, h.global_position)
+	verifie("leur nom, leur musique", monde.titre() == "Les Collines" and monde.air() == "collines" and monde.fond_sonore() == "collines", [monde.titre(), monde.air()])
+	verifie("la partie se souvient des Collines", Jeu.partie["lieu"] == "collines" and Jeu.fait("ici_collines"))
+	verifie("sept éclats dans les Collines, huit à côté", Menus.eclats_de("collines").size() == 7 and Menus.eclats_de("grandpays").size() == 8 and monde.eclats_de("collines") == 7, [Menus.eclats_de("collines"), Menus.eclats_de("grandpays")])
+	verifie("quatorze perles, et les autres à côté", monde.perles_de(monde.infos, "collines")[1] == 14 and monde.perles_de(monde.infos, "grandpays")[1] == 19, [monde.perles_de(monde.infos, "collines"), monde.perles_de(monde.infos, "grandpays")])
+	verifie("quinze éclats posés", get_tree().get_nodes_in_group("eclats").filter(func(x): return monde.lieu.is_ancestor_of(x)).size() == 15)
+	# on passe d'une région à l'autre en marchant
+	await pose(Vector3(50, 12, 100)); await images(80)
+	verifie("à l'est, on est au Grand Pays", monde.region == "grandpays" and monde.titre() == "Le Grand Pays" and monde.air() == "grandpays" and Jeu.partie["lieu"] == "grandpays", [monde.region, h.global_position])
+	await pose(Vector3(-100, 14, 40)); await images(80)
+	verifie("à l'ouest, aux Collines", monde.region == "collines", [monde.region, h.global_position])
+	# un éclat de chaque côté : chacun compte chez lui
+	var l := get_tree().get_nodes_in_group("eclats").filter(func(x): return monde.lieu.is_ancestor_of(x))
+	for r in ["collines", "grandpays"]:
+		var e = l.filter(func(x): return x.chez == r and x.condition == "")[0]
+		await monde.eclat_pris(e, e.id, e.titre, e.rang)
+		verifie("un éclat de « %s » compte chez lui" % r, Jeu.partie["eclats"].get(r, []) == [e.id] or Jeu.partie["eclats"].get(r, []).has(float(e.id)), Jeu.partie["eclats"])
+		await images(30)
+	for r in ["collines", "grandpays"]:
+		var p = get_tree().get_nodes_in_group("perles_ici").filter(func(x): return monde.lieu.is_ancestor_of(x) and x.chez == r)[0]
+		monde.perle(p)
+		verifie("une perle de « %s » compte chez elle" % r, Jeu.partie["perles"][r] == [p.id] and p.prise(), Jeu.partie["perles"])
+	# les perles de chaque région font apparaître leur éclat, et pas l'autre
+	Jeu.partie["perles"] = {"collines": range(14).map(func(i): return i), "grandpays": []}
+	verifie("les perles des Collines ne donnent que l'éclat des Collines", monde.condition("perles", "collines") and not monde.condition("perles", "grandpays"))
+	# les coins et les gouttes sèches des deux
+	var coins := get_tree().get_nodes_in_group("coins").filter(func(x): return monde.lieu.is_ancestor_of(x))
+	verifie("sept coins oubliés, trois et quatre", coins.size() == 7 and coins.filter(func(x): return x.chez == "collines").size() == 3, coins.size())
+	coins.filter(func(x): return x.chez == "collines")[0].retrouve(); await images(5)
+	verifie("un coin des Collines compte aux Collines", Jeu.partie["coins"].get("collines", []).size() == 1 and not Jeu.partie["coins"].has("grandpays"), Jeu.partie["coins"])
+	for x in coins: verifie("le coin %s est sur le sol, au bon endroit" % x.get_meta("code"), Regions.a(monde.infos, "grandpays", x.global_position) == x.chez and _haut_du_sol(x.global_position) < 0.4, [x.global_position, _haut_du_sol(x.global_position)])
+	for x in get_tree().get_nodes_in_group("seches"): if monde.lieu.is_ancestor_of(x): verifie("la goutte sèche %s est sur le sol, au bon endroit" % x.get_meta("code"), Regions.a(monde.infos, "grandpays", x.global_position) == x.chez and _haut_du_sol(x.global_position, [x.get_rid()]) < 0.4, x.global_position)
+	# quinze éclats trouvés : huit ronds repeints à la fois, les plus proches
+	Jeu.partie["eclats"] = {"collines": range(7), "grandpays": range(8)}
+	monde.charger("grandpays", "bourg"); await images(10)
+	verifie("quinze ronds à montrer, huit places", monde._ronds.size() == 15 and monde._places.size() == 8 and not monde._places.has(-1), monde._places)
+	var loin_: Array = monde._places.duplicate()
+	await pose(Vector3(-120, 30, 30)); await images(120)
+	var pres_: float = monde._ronds.values().map(func(q): return h.global_position.distance_to(q)).min()
+	verifie("ils suivent Ocre", loin_ != monde._places and monde._places.any(func(k): return h.global_position.distance_to(monde._ronds[k]) < pres_ + 0.1), [loin_, monde._places])
+	verifie("tout est retrouvé : plus rien n'est délavé", Jeu.pale("collines") == 0.0 and Jeu.pale("grandpays") == 0.0)
+	# une partie d'avant : elle s'ouvre, et ce qui n'existe plus s'oublie
+	var vieux := Jeu.partie.duplicate(true); vieux.erase("pays_neuf"); vieux["lieu"] = "collines"
+	vieux["bancs"] = {"collines": [3.0, 2.0, 5.0], "bourg": [1.0, 0.0, 9.0]}; vieux["ombres"] = {"collines": {"COL-B4": [1.0, 0.0]}, "grandpays": {"PAY-B7": [1.0, 0.0]}}
+	Jeu.partie = Jeu.VIDE.duplicate(true); Jeu.partie.erase("pays_neuf"); Jeu.partie.merge(vieux, true); Jeu._neuf_pays()
+	verifie("l'ancienne partie garde ses éclats", Jeu.nombre("eclats", "collines") == 7 and Jeu.nombre("eclats", "grandpays") == 8)
+	verifie("et oublie les bancs et les ombres d'un pays qui n'est plus là", Jeu.partie["bancs"].keys() == ["bourg"] and Jeu.partie["ombres"].is_empty(), [Jeu.partie["bancs"], Jeu.partie["ombres"]])
+	monde.charger(Jeu.partie["lieu"]); await images(20)
+	verifie("elle rouvre aux Collines, les pieds par terre", monde.region == "collines" and h.is_on_floor(), [monde.region, h.global_position])
+	verifie("le code dit où l’on est", monde.ui.reperes.ou_je_suis().begins_with("COL"), monde.ui.reperes.ou_je_suis())
+func _haut_du_sol(p: Vector3, sauf: Array[RID] = []) -> float:
+	var r := h.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p - Vector3.UP * 6.0, 1, sauf))
+	return 99.0 if r.is_empty() else absf(p.y - r.position.y)

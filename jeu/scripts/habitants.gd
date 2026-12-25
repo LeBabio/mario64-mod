@@ -18,7 +18,7 @@ const FICHES := {
 	"azur": {"outil": "balai", "geste": "balaie", "taille": [0.92, 0.88], "tour": {"bourg": [[-15.0, 16.4, 5.0], [-14.2, 19.6, 5.0]]}},
 	"olive": {"geste": "miettes", "taille": [0.98, 0.86], "tour": {"bourg": [[-3.4, -11.6, 9.0], [3.4, -11.6, 9.0]]}},
 	"cerise": {"outil": "panier", "geste": "panier", "taille": [0.92, 0.96], "tour": {"bourg": [[8.2, 4.4, 4.0], [8.4, -3.8, 4.0], [5.2, -7.4, 3.0], [8.4, -3.8, 0.0]]}},
-	"sienne": {"outil": "carte", "geste": "lettre", "taille": [0.96, 1.02], "tour": {"grandpays": [[3.4, 89.4, 9.0], [6.6, 88.4, 4.0]]}},
+	"sienne": {"outil": "carte", "geste": "lettre", "taille": [0.96, 1.02], "tour": {"grandpays": [[55.0, 117.6, 9.0], [53.2, 114.6, 4.0]]}},
 	"cobalt": {"taille": [0.94, 1.02]},
 	"prune": {"outil": "accordeon", "geste": "accordeon", "taille": [1.0, 1.0]},
 	"aube": {"taille": [0.86, 0.86], "vite": 3.0},                  # (le Reflet : objets_reflet.gd)

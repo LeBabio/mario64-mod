@@ -62,7 +62,7 @@ const MOMENTS := [
 	["Le coup de pinceau est appris", "bourg", ["fusain_vu", "fusain_parle", "fusain1", "don_coup"], [], 8],
 	["Le Grand Pays", "grandpays", ["porte_nord"], [], 8],
 	["Les Collines : le vert d'abord", "collines", ["grandpays", "collines"], [], 9],
-	["Les Collines : les trois trésors du Roi sont trouvés", "collines", ["roi_vu", "terrier_0", "terrier_1", "terrier_2"], [], 10, [0.0, 3.6, -36.0]],
+	["Les Collines : les trois trésors du Roi sont trouvés", "collines", ["roi_vu", "terrier_0", "terrier_1", "terrier_2"], [], 10, [-128.0, 6.4, -38.0]],
 	["Le vert est revenu", "grandpays", ["roi_leve", "roi"], ["vert"], 14],
 	["La Mine", "mine", ["mine"], [], 14],
 	["La Mine : la forge est froide, Fusain est assis devant", "mine", ["soufflet_mine_0", "soufflet_mine_1", "soufflet_mine_2"], [], 16, [1.4, 4.8, -41.0]],
@@ -430,7 +430,7 @@ func continuer() -> void:
 		Jeu.faire("plume")
 		monde.plume.visible = true
 	if not Jeu.fait("accueil"): await monde.histoire.ouverture()
-	elif monde.histoire.a_une_arrivee(monde.nom): await monde.histoire.arrivee(monde.nom)      # une scène attendait encore ici
+	elif monde.histoire.a_une_arrivee(monde.region): await monde.histoire.arrivee(monde.region)      # une scène attendait encore ici
 	monde.heros.controle = true
 
 func _charge(i: int) -> void:                          # changer de partie
@@ -518,7 +518,7 @@ func affaires() -> void:                               # le miroir, chez Ocre
 	_va(_carnet)
 
 func _pause() -> void:
-	titre("Pause  -  %s" % monde.infos["titre"], monde.histoire.objectif())
+	titre("Pause  -  %s" % monde.titre(), monde.histoire.objectif())
 	bouton("Reprendre", ferme)
 	bouton("Le carnet", func(): ouvre(_carnet), "Ce que tu as trouvé, ce que tu as appris, et ceux que tu as rencontrés")
 	bouton("Réglages", func(): ouvre(_reglages), "La caméra, l'image, le son")
@@ -594,7 +594,7 @@ static var _noms := {}
 static func eclats_de(n: String) -> Array:             # [[numéro, nom]] : lus une fois dans le fichier du lieu
 	if not _noms.has(n):
 		var d := {}
-		for o in JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))["objets"]: if o["genre"] == "eclat": d[int(o["id"])] = o.get("nom", "?")
+		for o in JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % Regions.pays(n)))["objets"]: if o["genre"] == "eclat" and Regions.de(o, n): d[int(o["id"])] = o.get("nom", "?")
 		var l := d.keys()
 		l.sort()
 		_noms[n] = l.map(func(i): return [i, d[i]])
@@ -622,7 +622,7 @@ func _c_eclats() -> void:                             # à gauche les lieux, à 
 		var l := eclats_de(q[0])
 		var n: int = Jeu.nombre("eclats", q[0])
 		var b := _ligne(q[1] if vu else "? ? ?", "%d / %d" % [n, l.size()] if vu else "", 286, vu, vu and n >= l.size())
-		if q[0] == monde.nom and _choix == 0: _choix = _boutons.size() - 1
+		if q[0] == monde.region and _choix == 0: _choix = _boutons.size() - 1
 		b.focus_entered.connect(func():
 			nom.text = q[1] if vu else "Un lieu inconnu"
 			combien.text = "%d éclat%s sur %d" % [n, "s" if n > 1 else "", l.size()] if vu else "Tu n'y es pas encore allé."
@@ -680,7 +680,7 @@ func _ligne(s: String, compte: String, large: float, vu: bool, fini := false) ->
 
 static var _infos := {}
 static func infos_de(n: String) -> Dictionary:
-	if not _infos.has(n): _infos[n] = {"objets": JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % n))["objets"].filter(func(o): return o["genre"] == "perle")}
+	if not _infos.has(n): _infos[n] = {"objets": JSON.parse_string(FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % Regions.pays(n)))["objets"].filter(func(o): return o["genre"] == "perle")}
 	return _infos[n]
 func _c_perles() -> void:                             # ce qui reste à trouver, lieu par lieu, pour les couleurs qu'on connaît
 	texte("Tu as %d perles dans ta bourse. Elles servent à Mimosa, au marché." % int(Jeu.partie["bocal"]), 22, ROUGE)
@@ -1002,7 +1002,10 @@ func _c_carte() -> void:                               # la carte de Sienne : d'
 	g.add_child(v)
 	var inf := Carte.lire(_lieu_carte)
 	texte(inf["titre"], 25, ROUGE, v).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texte("Éclats : %d / %d" % [Jeu.nombre("eclats", _lieu_carte), int(inf["eclats"])], 20, ENCRE, v)
+	for r in Regions.toutes(_lieu_carte):
+		var regions := Regions.toutes(_lieu_carte).size() > 1
+		if not Oublis.ECLATS.has(r) or regions and not Jeu.fait("ici_" + r): continue
+		texte("%s : %d / %d" % ["Éclats" if not regions else "Éclats, ici" if r == _lieu_carte else inf["regions"][r]["titre"], Jeu.nombre("eclats", r), Oublis.ECLATS[r]], 20, ENCRE, v)
 	if not Carte.points(inf).is_empty():
 		texte("Points de vue : %d / %d" % [Habitants.trouves("sienne"), inf["vues"].size()], 20, ENCRE, v)
 		var t := texte("Fanion rouge : un point de vue à trouver.\nFanion vert : c'est dessiné.\nCristal blanc : un éclat t'attend par là.\nRond bleu : un chemin vers ailleurs.", 18, Color("5a4a48"), v)
@@ -1107,12 +1110,14 @@ func _atelier() -> void:
 			_petit(g, "Vie et pots pleins", func(): monde.heros.remplir(); monde.heros.remplir_pots(); Jeu.compte_change.emit())
 			_petit(g, "50 perles de plus", func(): Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 50; Jeu.faire("vu_perle"); Jeu.compte_change.emit(); Jeu.son("vermillon"))
 			_petit(g, "Tous les éclats de ce lieu", func():
-				if FileAccess.file_exists("res://assets/niveaux/%s.json" % monde.nom): for e in eclats_de(monde.nom): Jeu.noter("eclats", monde.nom, e[0])
+				if FileAccess.file_exists("res://assets/niveaux/%s.json" % monde.nom): for r in Regions.toutes(monde.nom): for e in eclats_de(r): Jeu.noter("eclats", r, e[0])
 				_rafraichis())
 			_petit(g, "5 éclats de plus", func(): donne_eclats(Jeu.total_eclats() + 5); _rafraichis(), "Pour lever les voiles de la Galerie")
 			_petit(g, "Tous les pinceaux", func(): for p in Pinceaux.TOUS: Pinceaux.trouve(p); Pinceaux.trouve("stylo"); monde.heros.modele.habille(), "Même le stylo en relief, qui ne vient qu'à la fin. On les change au carnet, page Affaires")
 			_petit(g, "Tous les croquis", func(): for i in ObjetsB.CROQUIS.size(): if not ObjetsB.a_croquis(i): Jeu.partie["croquis"].append(i))
-			_petit(g, "Enlever les éclats de ce lieu", func(): Jeu.partie["eclats"].erase(monde.nom); _rafraichis(), "Pour les reprendre")
+			_petit(g, "Enlever les éclats de ce lieu", func():
+				for r in Regions.toutes(monde.nom): Jeu.partie["eclats"].erase(r)
+				_rafraichis(), "Pour les reprendre")
 			_petit(g, "Finir les quêtes trouvées", func(): for q in Habitants.QUETES: for i in int(Habitants.QUETES[q]["nb"]): Jeu.faire("t_%s_%d" % [q, i]), "Il ne reste qu'à parler à chacun")
 		4:
 			_petit(g, "Tous les gestes", func(): donne_gestes(true, true), "Et toutes les couleurs, puisque la plupart des gestes viennent avec elles", 330, 17)

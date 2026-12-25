@@ -355,8 +355,8 @@ static func faisceau(n: Node3D, c: Color, haut: float, r0 := 0.45, r1 := 3.2) ->
 	return x
 
 # les rayons des phares allumés, vus de loin : on les voit de partout dehors
-const AZIMUTS := {"bourg": {"rouge": 36.0, "vert": -34.0, "bleu": 172.0}, "grandpays": {"rouge": 80.0, "vert": -84.0, "bleu": 176.0}, "vallee": {"rouge": 40.0, "vert": -40.0},
-	"collines": {"rouge": 95.0, "bleu": 150.0}, "fete": {"vert": -100.0, "bleu": 140.0}}      # degrés depuis le nord (-z), vers l'est
+const AZIMUTS := {"bourg": {"rouge": 36.0, "vert": -34.0, "bleu": 172.0}, "grandpays": {"rouge": 80.0, "bleu": 125.0}, "vallee": {"rouge": 40.0, "vert": -40.0},
+	"fete": {"vert": -100.0, "bleu": 140.0}}      # degrés depuis le nord (-z), vers l'est
 static func lointains(w) -> void:
 	if not AZIMUTS.has(w.nom): return
 	for k in AZIMUTS[w.nom]:
@@ -364,4 +364,4 @@ static func lointains(w) -> void:
 		var a: float = deg_to_rad(AZIMUTS[w.nom][k])
 		var x := faisceau(w.lieu, TEINTES[VERRES[k]], 320.0, 2.2, 9.0)
 		x.name = "rayon_" + k
-		x.position = Vector3(sin(a), 0, -cos(a)) * 230.0 + Vector3(0, -30, 0)
+		x.position = Vector3(sin(a), 0, -cos(a)) * (340.0 if w.nom == "grandpays" else 230.0) + Vector3(0, -30, 0)

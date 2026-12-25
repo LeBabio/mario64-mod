@@ -324,11 +324,12 @@ func _dessine() -> void:
 	if monde.couches: _pile_de_couches(t)
 	if monde.lumiere: _trois_verres(t)
 	var l := t.size.x
-	var n: int = Jeu.nombre("eclats", monde.nom)
-	if int(monde.infos["eclats"]) > 0 and Jeu.fait("nuit") and (n > 0 or Jeu.pigment("jaune")): _compte(Vector2(l - 58, 52), "%d / %d" % [n, int(monde.infos["eclats"])], "eclat")
+	var n: int = Jeu.nombre("eclats", monde.region)
+	var en_tout: int = monde.eclats_de(monde.region)
+	if en_tout > 0 and Jeu.fait("nuit") and (n > 0 or Jeu.pigment("jaune")): _compte(Vector2(l - 58, 52), "%d / %d" % [n, en_tout], "eclat")
 	var perles := [0, 0]                                # les perles : ce qu'il y a dans la bourse, et ce lieu
 	for q in Jeu.couleurs_a_soi():
-		var x: Array = monde.perles_de(monde.infos, monde.nom, q)
+		var x: Array = monde.perles_de(monde.infos, monde.region, q)
 		perles[0] += x[0]; perles[1] += x[1]
 	if Jeu.fait("vu_perle") or int(Jeu.partie["bocal"]) > 0: _compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "perle")
 	if perles[1] > 0 and not Jeu.veille() and (perles[0] < perles[1] or Time.get_ticks_msec() - _t_perle < 5000): _mot(Vector2(l - 34, 152), "ici : %d / %d" % perles, 19, false, true)
@@ -453,13 +454,13 @@ func dire(s: String, duree: float) -> void:
 	texte_centre.text = s
 	_t_msg = duree
 
-func eclat(titre_: String, nouveau: bool, n: int, total: int) -> void:
+func eclat(titre_: String, nouveau: bool, n: int, total: int, ou: String) -> void:
 	lieu(titre_, "Éclat de couleur  %d / %d" % [n, total] if nouveau else "Déjà trouvé")
-	if nouveau and Jeu.a_repeindre(monde.nom): _couleurs_rendues()
-func _couleurs_rendues() -> void:                      # sous le nom de l'éclat : la part de ses couleurs que ce lieu a retrouvée
+	if nouveau and Jeu.a_repeindre(ou): _couleurs_rendues(ou)
+func _couleurs_rendues(ou: String) -> void:                      # sous le nom de l'éclat : la part de ses couleurs que ce lieu a retrouvée
 	var b := Papeterie.Barre.new()
-	b.part = Jeu.part_couleurs(monde.nom)
-	b.avant = b.part - 1.0 / (Oublis.ECLATS[monde.nom] + Oublis.COINS.get(monde.nom, []).size())
+	b.part = Jeu.part_couleurs(ou)
+	b.avant = b.part - 1.0 / (Oublis.ECLATS[ou] + Oublis.COINS.get(ou, []).size())
 	b.size = Vector2(300, 18)
 	b.position = Vector2((tableau.size.x - 300) * 0.5, bandeau2.position.y + 50)
 	b.modulate.a = 0.0

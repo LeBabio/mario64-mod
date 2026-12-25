@@ -25,7 +25,7 @@ static func creer(o: Dictionary, w) -> Node3D:
 
 static func phares() -> int: return ["rouge", "vert", "bleu"].filter(func(k): return Jeu.fait("phare_" + k)).size()
 static func verres() -> int: return Eclairage.a_soi().size()
-const OU := {"rouge": ["fete", "à la Fête Foraine, derrière le chapiteau"], "vert": ["collines", "dans les Collines, au nord-ouest, loin derrière la grotte"], "bleu": ["vallee", "dans la Vallée du Miroir, à l'ouest du lac"]}
+const OU := {"rouge": ["fete", "à la Fête Foraine, derrière le chapiteau"], "vert": ["collines", "dans les Collines, tout à l'ouest, au bord de la mer"], "bleu": ["vallee", "dans la Vallée du Miroir, à l'ouest du lac"]}
 
 # ---------------------------------------------------------------- ce qu'il faut faire, et ce qu'en dit Plume
 func objectif() -> String:
@@ -43,7 +43,7 @@ func objectif() -> String:
 	return "Se promener. Éclats retrouvés : %d / %d" % [Jeu.total_eclats(), Histoire.TOTAL]
 
 func conseil() -> String:
-	var n: String = monde.nom
+	var n: String = monde.region
 	if not Jeu.fait("dernier_vu"): return "Le dernier tableau est au Jardin, sur son grand chevalet. Il lui manque un coin... et le coin, c'est moi."
 	if not Jeu.fait("lanterne_vide"): return "De la lumière... Safran garde plein de vieilles choses, à la Galerie. Il a sûrement une lampe !"
 	if not Jeu.fait("lanterne"):

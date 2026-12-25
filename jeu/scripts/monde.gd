@@ -173,9 +173,12 @@ func _pose_tard(budget: int) -> void:
 			broussaille.queue_free()
 			broussaille = Broussaille.new(self)
 			lieu.add_child(broussaille)
-func _papillons(o: Dictionary) -> Dictionary: return {"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [nom, int(o["id"])]}
+func _papillons(o: Dictionary) -> Dictionary: return {"genre": "papillons", "pos": o["pos"], "cle": "eclat:%s:%d" % [chez(o), int(o["id"])]}
 var _pret := {"mailles": [], "faces": {}, "corps": {}}             # ce qui a été préparé en marchant (avance.gd)
 func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : on arrive là, en marchant ; ce qui est loin se posera juste après
+	if Regions.DANS.has(n):                            # une région : on charge le pays, et on arrive chez elle
+		if par == "": par = n
+		n = Regions.pays(n)
 	sous.change_de_lieu()
 	_tard = []
 	if lieu:
@@ -183,7 +186,7 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 		lieu.queue_free()
 	_depuis = nom if nom != n or par == "" else _depuis
 	porte = par if par != "" else _depuis
-	nom = n
+	nom = n; region = n
 	_pret = Avance.prend(n)
 	infos = _pret["infos"]
 	if Jeu.fait("nuit"): Jeu.partie["etapes"]["ici_" + n] = 1
@@ -267,11 +270,12 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	if Lointains.a(n): lieu.add_child(Lointains.new(self, loins))
 	var i_e := 0
 	Jeu.sans_peinture()
+	_ronds = {}; _places = []
 	for o in infos["objets"]:
 		var pos := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 		if o["genre"] == "eclat":
 			o["rang"] = i_e
-			if Jeu.a("eclats", n, int(o["id"])): Jeu.peinture(i_e, pos, _rayon_eclat())
+			if Jeu.a("eclats", chez(o), int(o["id"])): _ronds[i_e] = pos
 			i_e += 1
 		if pres != Vector3.INF and pos.distance_to(pres) > 40.0: _tard.append(o); continue
 		_poser(o)
@@ -280,22 +284,22 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 		if d.has("siege") and not (d.has("si") and not vrai(d["si"])): _siege(Siege.depuis(self, Vector3(d["pos"][0], d["pos"][1], d["pos"][2]), d["siege"][0], d["siege"][1], d["siege"][2]), d)
 	for q in infos.get("sieges", []): lieu.add_child(Siege.depuis(self, Vector3(q[0], q[1], q[2]), q[3], q[4], q[5]))
 	if Jeu.pigment("rouge") and not Jeu.fait("ruban"): Jeu.faire("ruban")         # (une partie d'avant le ruban)
-	pale = Jeu.pale(n); vif = false
+	vif = false
 	sombre = noirceur()
 	Jeu._g("sombre", sombre)
-	Jeu._g("pale", pale)
-	if Jeu.fait("rendu_lieu_" + n): arc(false)
-	for k in Oublis.COINS.get(n, []).size():
-		if Jeu.fait("nuit") and not Jeu.partie["coins"].get(n, []).has(k): _oubli(ObjetsO.Coin.new(self, k, Oublis.COINS[n][k]), "A", k)
-	for k in Oublis.SECHES.get(n, []).size():
-		if Jeu.fait("nuit"): _oubli(ObjetsO.Seche.new(self, k, Oublis.SECHES[n][k]), "G", k)
+	for r in Regions.toutes(n): if Jeu.fait("rendu_lieu_" + r): arc(false, r)
+	for r in Regions.toutes(n):
+		for k in Oublis.COINS.get(r, []).size():
+			if Jeu.fait("nuit") and not Jeu.partie["coins"].get(r, []).has(k): _oubli(ObjetsO.Coin.new(self, k, Oublis.COINS[r][k], r), "A", k, r)
+		for k in Oublis.SECHES.get(r, []).size():
+			if Jeu.fait("nuit"): _oubli(ObjetsO.Seche.new(self, k, Oublis.SECHES[r][k], r), "G", k, r)
 	if Oublis.HUITRES.has(n) and Jeu.fait("nuit"):
 		var hu := ObjetsU.creer({"genre": "grosse_huitre"}, self)
 		hu.position = Oublis.HUITRES[n]
-		_oubli(hu, "Q", 0)
+		_oubli(hu, "Q", 0, n)
 	Eclairage.lointains(self)
 	var ca: Array = infos.get("carte", [])
-	trace.ouvrir(n, Rect2(ca[0], ca[1], ca[2] - ca[0], ca[3] - ca[1]) if ca.size() == 4 else _cadre())
+	trace.ouvrir(infos.get("feuille", n), Rect2(ca[0], ca[1], ca[2] - ca[0], ca[3] - ca[1]) if ca.size() == 4 else _cadre())
 	trace.remettre()
 	Jeu.rayon_max = float(infos.get("rayon", 200.0))
 	Jeu.couleurs()
@@ -304,13 +308,18 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	if couches: couches.regle()
 	heure("jour")
 	if reflet: reflet.regle()
-	Jeu.musique(air())
-	Jeu.ambiance(fond_sonore())
 	_carte_sol = null
 	var a: Array = infos["arrivee"]
 	var cle := par if par != "" else _depuis
 	if infos.get("arrivees", {}).has(cle): a = infos["arrivees"][cle]
 	heros.placer(Vector3(a[0], a[1], a[2]), deg_to_rad(a[3] if a.size() > 3 else infos["angle"]))
+	region = Regions.a(infos, n, pres if pres != Vector3.INF else heros.global_position); _t_region = 0.0; _a_decouvrir = ""
+	if Jeu.fait("nuit"): Jeu.partie["etapes"]["ici_" + region] = 1
+	Jeu.musique(air())
+	Jeu.ambiance(fond_sonore())
+	pale = Jeu.pale(region)
+	Jeu._g("pale", pale)
+	_range_ronds(true)
 	if infos.has("dehors"): _entre_d_un_pas()
 	heros.visible = true
 	heros.pesanteur = float(infos.get("pesanteur", 1.0))
@@ -319,7 +328,7 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	Jeu.souple_repart()
 	plume.saute_a(heros.global_position + Vector3(1, 2, 0))
 	cam.derriere()
-	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else infos.get("dehors", "bourg")
+	Jeu.partie["lieu"] = region if not infos.get("interieur", false) or n == "galerie" else infos.get("dehors", "bourg")
 	Jeu.sauver()
 	Jeu.compte_change.emit()
 	broussaille = Broussaille.new(self)
@@ -456,8 +465,8 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 	elif corps and not mob and not d.has("facade") and not d.has("couches") and not d.has("cote"): debouts.append([d, n, corps])
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
-func _oubli(x: Node3D, lettre: String, k: int) -> void:
-	x.set_meta("code", "%s-%s%d" % [Reperes.prefixe(nom), lettre, k + 1])
+func _oubli(x: Node3D, lettre: String, k: int, r: String) -> void:
+	x.set_meta("code", "%s-%s%d" % [Reperes.prefixe(r), lettre, k + 1])
 	lieu.add_child(x)
 
 func _siege(s: Siege, d: Dictionary) -> void:
@@ -505,12 +514,13 @@ func air() -> String:
 	if not Jeu.fait("nuit"): return "jardin"
 	if nom in ["bourg", "galerie"]: return Jeu.partie.get("air_bourg", "bourg") if Jeu.pigment("jaune") else "gris"      # (l'air choisi au kiosque : scripts/chantiers.gd)
 	if nom == "clocher": return "gris"
+	if region != nom: return infos["regions"][region]["musique"]
 	return infos["musique"] if nom != "jardin" or Jeu.pigment("jaune") else "gris"
 
 func fond_sonore() -> String:
 	if nom in ["galerie", "clocher"]: return "dedans"
 	if Jeu.fait("nuit") and not Jeu.pigment("jaune"): return "blanc"
-	return "nuit_etoilee" if nom == "nuit" else nom
+	return "nuit_etoilee" if nom == "nuit" else region
 
 # ce qu'il y a sous les pieds d'Ocre : la matière du bâtiment, ou la couleur du sol peint
 var _carte_sol: Image
@@ -750,7 +760,7 @@ func aller(vers: String, par := "") -> void:
 		return
 	heros.controle = true
 	await ui.rideau(0.0, 0.8)
-	Jeu.message.emit(infos["titre"], 2.5)
+	Jeu.message.emit(titre(), 2.5)
 	if pale > 0.2 and not Jeu.fait("vu_pale") and not Jeu.essais: histoire.explique_pale()
 
 # Au milieu du pont, la même tour existe des deux côtés, à dec l'une de l'autre (sas.gd) : portes fermées, Ocre passe de l'une à l'autre sans s'arrêter, sans se tourner, et sans qu'on lui prenne la main.
@@ -883,19 +893,19 @@ func teinter_taches() -> void:                          # une couleur de plus : 
 	for x in get_tree().get_nodes_in_group("taches"): if lieu.is_ancestor_of(x) and x.has_method("teindre"): x.teindre(true)
 
 # --- les perles
-func serie() -> String:                                    # la couleur de la série du lieu : la plus nombreuse
+func serie(r := region) -> String:                         # la couleur de la série du lieu : la plus nombreuse
 	var n := {}
-	for o in infos["objets"]: if o["genre"] == "perle": n[o["couleur"]] = n.get(o["couleur"], 0) + 1
+	for o in infos["objets"]: if o["genre"] == "perle" and chez(o) == r: n[o["couleur"]] = n.get(o["couleur"], 0) + 1
 	return "" if n.is_empty() else n.keys().reduce(func(a, k): return k if n[k] > n[a] else a)
 static func perles_de(inf: Dictionary, n: String, k := "") -> Array:     # [trouvées, en tout] ; k : d'une couleur seulement
-	var l: Array = inf["objets"].filter(func(o): return o["genre"] == "perle" and (k == "" or o["couleur"] == k) and (not o.get("dessous", false) or Jeu.a_couleur("violet")))
+	var l: Array = inf["objets"].filter(func(o): return o["genre"] == "perle" and Regions.de(o, n) and (k == "" or o["couleur"] == k) and (not o.get("dessous", false) or Jeu.a_couleur("violet")))
 	var a: Array = Jeu.partie["perles"].get(n, [])
 	return [l.filter(func(o): return a.has(int(o["id"]))).size(), l.size()]
 func perle(x: Node3D) -> void:
-	if not Jeu.partie["perles"].has(nom): Jeu.partie["perles"][nom] = []
-	Jeu.partie["perles"][nom].append(x.id)
+	if not Jeu.partie["perles"].has(x.chez): Jeu.partie["perles"][x.chez] = []
+	Jeu.partie["perles"][x.chez].append(x.id)
 	Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 1
-	var q := perles_de(infos, nom, x.couleur)
+	var q := perles_de(infos, x.chez, x.couleur)
 	Jeu.son("vermillon", 1.0 + 0.04 * (q[0] % 9))
 	Jeu.message.emit("Perles %s : %d / %d" % [Histoire.PLURIEL[x.couleur], q[0], q[1]], 1.4)
 	if not Jeu.fait("vu_perle"): Jeu.faire("vu_perle"); histoire.premiere_perle.call_deferred()
@@ -919,13 +929,13 @@ func sources(k: String) -> Array:
 # un coin que les éclats ont repeint est vivant : les gouttes y repoussent, les ennemis n'y reviennent plus
 func protege(p: Vector3) -> bool:
 	for o in infos["objets"]:
-		if o["genre"] == "eclat" and Jeu.a("eclats", nom, int(o["id"])) and Vector3(o["pos"][0], o["pos"][1], o["pos"][2]).distance_to(p) < _rayon_eclat(): return true
+		if o["genre"] == "eclat" and Jeu.a("eclats", chez(o), int(o["id"])) and Vector3(o["pos"][0], o["pos"][1], o["pos"][2]).distance_to(p) < _rayon_eclat(): return true
 	return false
 
-func condition(c: String) -> bool:                    # quand un éclat caché apparaît-il ?
+func condition(c: String, r := region) -> bool:       # quand un éclat caché apparaît-il ?
 	match c:
 		"perles":
-			var q := perles_de(infos, nom, serie())
+			var q := perles_de(infos, r, serie(r))
 			return q[0] >= q[1]
 		"facades": return range(7).all(func(i): return Jeu.partie["maisons"].has(str(i)))
 		"miroirs": return Jeu.nombre("miroirs", nom) >= 3
@@ -945,34 +955,91 @@ func cercle_ferme(k: String, b: Dictionary) -> void:
 	Jeu.partie["cercles"] = int(Jeu.partie.get("cercles", 0)) + 1
 
 func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:
-	var total := int(infos["eclats"])
-	var nouveau: bool = not Jeu.a("eclats", nom, id)
-	Jeu.noter("eclats", nom, id)
+	var r: String = e.chez if e is Objets.Eclat else nom
+	var total := eclats_de(r)
+	var nouveau: bool = not Jeu.a("eclats", r, id)
+	Jeu.noter("eclats", r, id)
 	heros.figer()
 	heros.soigne()
 	for p in Jeu.pots_a_soi(): Jeu.verser(p, Jeu.pot_plein())      # (un éclat : une pastille, et des bocaux pleins)
 	repousser.call_deferred()
 	Jeu.son("eclat")
 	cam.tourne(heros.cap, -0.12)                        # la caméra passe devant lui
-	if nouveau: Jeu.peindre(rang, e.global_position, _rayon_eclat())
-	ui.eclat(titre, nouveau, Jeu.nombre("eclats", nom), total)
+	if nouveau: _ronds[rang] = e.global_position; _rond_neuf(rang)
+	ui.eclat(titre, nouveau, Jeu.nombre("eclats", r), total, r)
 	await get_tree().create_timer(2.6).timeout
 	heros.liberer()
 	cam.derriere_doux()
-	if nouveau: await Reveils.scene(self, "eclat:%s:%d" % [nom, id])
+	if nouveau: await Reveils.scene(self, "eclat:%s:%d" % [r, id])
 	if nouveau and not Jeu.fait("eclat_explique"): await histoire.premier_eclat()
-	if nouveau and Jeu.nombre("eclats", nom) == total:
-		Jeu.message.emit("%s : tous les éclats sont retrouvés !" % infos["titre"], 4.0)
-	if nouveau: rendu()
+	if nouveau and Jeu.nombre("eclats", r) == total:
+		Jeu.message.emit("%s : tous les éclats sont retrouvés !" % titre_de(r), 4.0)
+	if nouveau: rendu(r)
 	if nouveau and Jeu.fait("galerie") and GrandPortrait.ETAPES.any(func(x): return int(x["n"]) == Jeu.total_eclats()):
 		await get_tree().create_timer(0.1 if Jeu.vite else 1.5).timeout
 		Jeu.message.emit("Au bourg, quelque chose a bougé sur le grand portrait...", 4.5)
 
+# --- les régions (regions.gd) : l'ouest du Grand Pays s'appelle les Collines
+var region := ""                                      # celle où marche Ocre ; ailleurs, le nom du lieu
+var _t_region := 0.0
+var _a_decouvrir := ""                                # une région où l'on vient d'entrer, et dont la première scène attend qu'il ait les pieds par terre
+func chez(o: Dictionary) -> String: return o.get("lieu", nom)
+func titre_de(r: String) -> String: return infos["regions"][r]["titre"] if infos.get("regions", {}).has(r) else infos["titre"]
+func titre() -> String: return titre_de(region)
+func eclats_de(r: String) -> int: return Oublis.ECLATS.get(r, int(infos["eclats"]))
+func _suit_region(dt: float) -> void:
+	if not infos.has("regions") or occupe or histoire.scene or ui._titre_ouvert: return
+	var r := Regions.a(infos, nom, heros.global_position)
+	_t_region = _t_region + dt if r != region else 0.0
+	if _t_region > 0.8:                                # (pas à chaque pas, quand on longe la rivière)
+		_t_region = 0.0
+		region = r
+		var neuve: bool = not Jeu.fait("ici_" + r)
+		Jeu.partie["etapes"]["ici_" + r] = 1
+		Jeu.partie["lieu"] = r
+		Jeu.musique(air()); Jeu.ambiance(fond_sonore())
+		Jeu.compte_change.emit()
+		if r == nom: Jeu.faire(nom)                       # (sorti des Collines à pied, sans être jamais passé par le pont)
+		_a_decouvrir = r if r != nom and histoire.a_une_arrivee(r) else ""
+		if _a_decouvrir == "" and (neuve or r != nom): Jeu.message.emit(titre(), 2.5)
+	if _a_decouvrir != "" and _a_decouvrir == region and heros.controle and heros.etat == Heros.E.SOL and heros.is_on_floor():
+		_a_decouvrir = ""
+		if histoire.a_une_arrivee(region): histoire.arrivee(region)
+
+# les ronds repeints autour des éclats trouvés. L'image n'en garde que huit à la fois : ailleurs, c'est assez ; dans le Grand Pays, les huit plus proches
+const NB_RONDS := 8
+var _ronds := {}                                      # le rang de l'éclat -> où il était
+var _places: Array = []                               # huit places : le rang qui y est, ou -1
+var _t_ronds := 0.0
+func _range_ronds(vite := false) -> void:
+	_t_ronds -= get_physics_process_delta_time()
+	if not vite and (_ronds.size() <= NB_RONDS or _t_ronds > 0.0): return
+	_t_ronds = 0.5
+	if _places.is_empty(): _places.resize(NB_RONDS); _places.fill(-1)
+	var p := heros.global_position
+	var l := _ronds.keys()
+	l.sort_custom(func(a, b): return p.distance_to(_ronds[a]) < p.distance_to(_ronds[b]))
+	for q in l.slice(0, NB_RONDS):
+		if _places.has(q): continue
+		var i := _places.find(-1)
+		if i < 0:                                       # plus de place : le plus loin s'en va, s'il est nettement plus loin
+			for k in NB_RONDS: if i < 0 or p.distance_to(_ronds[_places[k]]) > p.distance_to(_ronds[_places[i]]): i = k
+			if not vite and p.distance_to(_ronds[_places[i]]) < p.distance_to(_ronds[q]) + 15.0: continue
+		_places[i] = q
+		if vite: Jeu.peinture(i, _ronds[q], _rayon_eclat())
+		else: Jeu.peindre(i, _ronds[q], _rayon_eclat(), 1.4)
+func _rond_neuf(rang: int) -> void:
+	if _places.is_empty(): _places.resize(NB_RONDS); _places.fill(-1)
+	var i := _places.find(-1)
+	if i < 0: for k in NB_RONDS: if i < 0 or heros.global_position.distance_to(_ronds[_places[k]]) > heros.global_position.distance_to(_ronds[_places[i]]): i = k
+	_places[i] = rang
+	Jeu.peindre(i, _ronds[rang], _rayon_eclat())
+
 # --- un lieu arrive délavé, et retrouve ses couleurs éclat par éclat (Jeu.pale). Quand il ne lui manque plus rien, un arc-en-ciel s'y installe
 var pale := 0.0
 var vif := false                                      # une scène veut toutes les couleurs (la fête de la fin)
-func arc(neuf: bool) -> void:
-	var a: Array = Oublis.ARCS.get(nom, [Vector3(0, -8, -0.52 * float(infos.get("rayon", 200))), 0.5 * float(infos.get("rayon", 200))])
+func arc(neuf: bool, r := region) -> void:
+	var a: Array = Oublis.ARCS.get(r, [Vector3(0, -8, -0.52 * float(infos.get("rayon", 200))), 0.5 * float(infos.get("rayon", 200))])
 	var m := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(2, 2)
@@ -986,19 +1053,19 @@ func arc(neuf: bool) -> void:
 	lieu.add_child(m)
 	if neuf: m.create_tween().tween_method(func(k): s.set_shader_parameter("force", k), 0.0, 1.0, 0.1 if Jeu.vite else 4.0).set_trans(Tween.TRANS_SINE)
 	else: s.set_shader_parameter("force", 1.0)
-func rendu() -> void:                                 # après un éclat ou un coin : ce lieu a-t-il retrouvé toutes ses couleurs ?
-	if not Jeu.a_repeindre(nom) or Jeu.fait("rendu_lieu_" + nom) or Jeu.part_couleurs(nom) < 1.0: return
+func rendu(r := region) -> void:                      # après un éclat ou un coin : ce lieu a-t-il retrouvé toutes ses couleurs ?
+	if not Jeu.a_repeindre(r) or Jeu.fait("rendu_lieu_" + r) or Jeu.part_couleurs(r) < 1.0: return
 	var n := nom
-	Jeu.faire("rendu_lieu_" + n)
+	Jeu.faire("rendu_lieu_" + r)
 	await get_tree().create_timer(0.1 if Jeu.vite else 3.0).timeout
 	if nom != n: return
-	arc(true)
+	arc(true, r)
 	Jeu.son("pigment", 1.1)
 	for k in 18: Formes.particules(lieu, heros.global_position + Vector3(cos(k * 0.35), 0.4 + 0.15 * (k % 3), sin(k * 0.35)) * 3.0, Objets.Goutte.TEINTES[Jeu.ROUE[k % 6]], 8, 6.0, 0.10, 1.2)
 	Jeu.partie["bocal"] = int(Jeu.partie["bocal"]) + 3
 	Jeu.faire("vu_perle")
 	ui.perle_prise()
-	ui.lieu(infos["titre"], "Toutes ses couleurs sont revenues !  Trois perles pour toi.")
+	ui.lieu(titre_de(r), "Toutes ses couleurs sont revenues !  Trois perles pour toi.")
 	Jeu.sauver()
 	Jeu.compte_change.emit()
 	if Oublis.rendus() >= Oublis.BLOUSE_A and not Jeu.partie["achats"].has("blouse:arc"):
@@ -1010,7 +1077,9 @@ func rendu() -> void:                                 # après un éclat ou un c
 var _guette := 2.0
 func _physics_process(dt: float) -> void:
 	if not _tard.is_empty(): _pose_tard(4000)
-	var but := 0.0 if vif else Jeu.pale(nom)
+	_suit_region(dt)
+	_range_ronds()
+	var but := 0.0 if vif else Jeu.pale(region)
 	if pale != but:
 		pale = but if Jeu.vite else move_toward(pale, but, dt * 0.12)
 		Jeu._g("pale", pale)

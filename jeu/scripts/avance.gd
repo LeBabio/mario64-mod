@@ -13,6 +13,7 @@ static var _atelier := RID()           # un monde vide, où les murs se fabrique
 
 static func prepare(n: String) -> void:
 	if n == "": return
+	n = Regions.pays(n)
 	if n == _nom: _vu = Time.get_ticks_msec(); _pas(3500); return
 	if _nom != "" and Time.get_ticks_msec() - _vu < 500: return                    # (un passage et une porte tout près : le premier demandé garde sa place)
 	if _tache != -1 and not WorkerThreadPool.is_task_completed(_tache): return     # (un autre est en route : au prochain pas)
@@ -53,7 +54,7 @@ static func range() -> void:                          # on quitte la partie : pl
 	if _atelier.is_valid(): PhysicsServer3D.free_rid(_atelier)
 	_atelier = RID()
 static func pret(n: String) -> bool:
-	return n == _nom and _boite.has("a_batir") and _suite.is_empty() and _demandes.all(func(c): return ResourceLoader.load_threaded_get_status(c) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+	return Regions.pays(n) == _nom and _boite.has("a_batir") and _suite.is_empty() and _demandes.all(func(c): return ResourceLoader.load_threaded_get_status(c) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
 # Les images du sol sont grandes : le moteur les lit à part. (Jamais de load() dans _fait : appelé depuis un fil, le moteur lit l'image deux fois, et plante si l'on quitte à ce moment-là.)
 static func _demande(b: Dictionary) -> void:
 	for x in b["infos"].get("batis", []):

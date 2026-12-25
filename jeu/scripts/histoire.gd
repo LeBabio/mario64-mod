@@ -226,7 +226,7 @@ func objectif() -> String:
 	return monde.finale.objectif()
 
 func _objectif_pays() -> String:                         # l'acte 2 : deux couleurs à trouver, dans l'ordre qu'on veut
-	if monde.nom == "collines" and not Jeu.fait("roi") and not Jeu.pigment("vert"): return _objectif_roi()      # (on y est peut-être venu par sa toile)
+	if monde.region == "collines" and not Jeu.fait("roi") and not Jeu.pigment("vert"): return _objectif_roi()      # (on y est peut-être venu par sa toile)
 	if monde.nom == "mine" and not Jeu.pigment("rouge"): return _objectif_mine()
 	if not Jeu.fait("cadenas") and not Jeu.fait("porte_nord"): return "Rentrer à Bourg-Palette"
 	if not Jeu.fait("porte_nord"): return "Donner un coup de pinceau au cadenas de la porte du nord" if Jeu.geste("coup") else "Trouver qui a dessiné un cadenas sur la porte du nord"
@@ -234,7 +234,7 @@ func _objectif_pays() -> String:                         # l'acte 2 : deux coule
 	var v := "Suivre la forêt des crayons, à l'ouest, jusqu'aux Collines" if not Jeu.fait("collines") else (_objectif_roi() if not Jeu.fait("roi") else "Fabriquer du vert : peindre les deux sources du bassin, devant le Roi")
 	var g := _objectif_mine()
 	if Jeu.pigment("vert") or monde.nom == "mine" and not Jeu.pigment("rouge"): return g
-	if Jeu.pigment("rouge") or monde.nom == "collines": return v
+	if Jeu.pigment("rouge") or monde.region == "collines": return v
 	return "Chercher le vert à l'ouest, ou le rouge à l'est du Grand Pays"
 
 func _objectif_mine() -> String:
@@ -791,13 +791,15 @@ func porte_du_nord() -> void:
 func arrivee_grandpays() -> void:
 	_debut()
 	Jeu.faire("grandpays")
-	vol(vue(Vector3(0.6, 8.2, 178), Vector3(0, 7.5, 140)), vue(Vector3(12, 30, 128), Vector3(0, 8, -50)), 9.0)       # (devant la tour du pont : on s'élève, et tout le pays se découvre)
+	vol(vue(Vector3(50.6, 9.0, 196), Vector3(50, 8.0, 150)), vue(Vector3(60, 38, 138), Vector3(50, 6, 10)), 9.0)       # (devant la tour du pont : on s'élève, et tout le pays se découvre)
 	await attend(3.0)
 	await dit([["plume", "Oh. Oh ! Mais c'est GRAND !", "emerveille"], ["plume", "Des crayons, un encrier, des brouillons... C'est sa table. Mais avec des nuages au-dessus."]])
-	vol(vue(Vector3(-28, 22, 94), Vector3(-76, 14, 58)), vue(Vector3(-40, 19, 88), Vector3(-84, 13, 66)), 7.0)
+	vol(vue(Vector3(34, 30, 112), Vector3(-30, 14, 84)), vue(Vector3(4, 30, 92), Vector3(-80, 14, 52)), 7.0)
 	await dit([["plume", "À l'ouest, la forêt des crayons. Les Collines sont juste derrière" + (" : si quelqu'un a du vert, c'est là-bas." if not Jeu.pigment("vert") else ". Tu crois que le Roi nous verra passer ?")]])
-	vol(vue(Vector3(44, 24, 72), Vector3(97, 15, 6)), vue(Vector3(58, 17, 62), Vector3(98, 10, 14)), 7.0)
+	vol(vue(Vector3(70, 28, 78), Vector3(140, 18, 22)), vue(Vector3(94, 17, 50), Vector3(126, 10, 10)), 7.0)
 	await dit([["plume", "À l'est, la montagne pliée, et la Mine dessous. " + ("Tu vois ? Ça rougeoie." if not Jeu.pigment("rouge") else "Et tout en haut, il y a quelque chose qui brille.")], ["plume", "On commence par où ? Moi, je n'ai pas d'avis. Enfin, si. Mais c'est toi qui marches."]])
+	vol(vue(Vector3(64, 15, 82), Vector3(30, -2, 46)), vue(Vector3(62, 24, 124), Vector3(56, 11, 114)), 8.0)       # (la rivière à sec, puis la crête : c'est par là que ça commence)
+	await dit([["plume", "Sauf que... Ce grand trou, au milieu. Il n'y aurait pas eu une rivière, avant ? Comment on passe ?", "curieux"], ["plume", "Il y a quelqu'un sur la crête, juste au-dessus de nous. Avec une table ! Dehors ! Allons lui demander."]])
 	_fin()
 	monde.cam.derriere()
 
@@ -838,10 +840,10 @@ func _conseil_pays() -> String:
 		return "Du charbon sur la porte, et des traces noires sur la place... Il y a quelqu'un, là-bas, près du marché. Allons lui parler."
 	if not Jeu.fait("porte_nord"): return "Il y a eu un courant d'air, tout à l'heure. Un vrai, avec de l'herbe dedans. Ça venait du bourg. Rentrons voir !"
 	if not Jeu.fait("grandpays"): return "La porte du nord est ouverte ! Elle est entre la Galerie et le théâtre. Allez, viens, viens, viens !" if monde.nom != "grandpays" else "Regarde-moi tout ça !"
-	if monde.nom == "collines" and not Jeu.pigment("vert"): return _conseil_vert()
+	if monde.region == "collines" and not Jeu.pigment("vert"): return _conseil_vert()
 	if monde.nom == "mine" and not Jeu.pigment("rouge"): return _conseil_rouge()
-	if monde.nom == "grandpays":
-		if not Jeu.geste("carte"): return "Il y a quelqu'un au carrefour, avec une table pleine de papiers. Allons lui parler, je n'aime pas me perdre."
+	if monde.region == "grandpays":
+		if not Jeu.geste("carte"): return "Il y a quelqu'un en haut de la crête, avec une table pleine de papiers. Allons lui parler, je n'aime pas me perdre."
 		if Parcelles.etat("riviere") != "bleu" and Habitants.trouves("sienne") < 1: return "Ce grand trou sec, c'était une rivière. Sur la table de Sienne, tout en haut de la crête, elle est en papier. Avec un peu de bleu dessus... On essaie ?"
 		if Habitants.trouves("sienne") < 2: return "Les fanions rouges, sur les hauteurs, ce sont les tables de Sienne. De là-haut, on voit mieux où aller. Et on peut peindre !"
 	if Jeu.pigment("vert"): return "Il nous manque le rouge. La Mine est à l'est du Grand Pays, au pied de la montagne pliée. Suis la flèche rouge !"
@@ -1201,7 +1203,8 @@ func arrivee_collines() -> void:
 	_debut()
 	Jeu.faire("collines")
 	var a := h.global_position
-	vol(vue(a + Vector3(-3, 6, 7), a + Vector3(0, 3, -30)), vue(Vector3(24, 24, 60), Vector3(0, 10, -10)), 8.0)
+	var ch := Vector3(-118, 24, 28); var d := (a - ch) * Vector3(1, 0, 1)
+	vol(vue(a + d.normalized() * 7.0 + Vector3.UP * 6.0, ch), vue(ch + d.normalized() * 58.0 + Vector3.UP * 12.0, ch), 8.0)
 	await attend(2.0)
 	await dit([["plume", "Les Collines ! Le plus vert de tous les tableaux. Enfin... d'habitude.", "content"], ["plume", "Tu vois cet arbre ? Garance l'a peint pour ses dix ans. Il n'a jamais arrêté de grandir."],
 		["plume", "Et là-bas, au nord... des traces d'encre. De grosses traces. Quelqu'un est passé par ici avant nous."]])
@@ -1213,7 +1216,7 @@ func _conseil_vert() -> String:
 	var n := ObjetsQ.terriers()
 	if n == 3: return "On a ses trois trésors ! On va les lui rapporter, au nord. Il sera content. ...Non ?"
 	if not Jeu.fait("roi_vu"): return "Les grosses traces vont vers le nord, derrière le grand chêne. Cinq pattes... Je me demande qui a cinq pattes."
-	for x in [[0, "Il y a un terrier à l'ouest, près du chemin de la grotte. Il y fait noir comme dans un encrier. Un peu de jaune devant l'entrée, et on y verrait clair !"],
+	for x in [[0, "Il y a un terrier à l'ouest, juste derrière le grand chêne. Il y fait noir comme dans un encrier. Un peu de jaune devant l'entrée, et on y verrait clair !"],
 		[1, "Un terrier est bouché par une grosse pierre, à l'est, derrière la colline. On ne peut pas la porter. Mais sur du bleu, tout glisse !"],
 		[2, "Une petite tache court d'un trou à l'autre, au sud, derrière la ferme. Peins du jaune sur sa route : elle n'osera plus passer."]]:
 		if not Jeu.fait("terrier_%d" % x[0]): return x[1]
@@ -1411,7 +1414,7 @@ func _roi() -> void:
 		var n := ObjetsQ.terriers()
 		await dit([["roi", ["MMMH. Je dors. Ma pelote dort, mon crayon dort, ma pantoufle dort. Chacun dans son terrier.", "MMMH... Tu sens la poussière de terrier, toi. Pourquoi tu sens la poussière de terrier ?", "MMMH ? Il manque quelque chose... Non. J'ai dû rêver."][mini(n, 2)]]])
 	elif not Jeu.pigment("vert"): await dit([["roi", "Ton vert ? Fais-le toi-même ! Du jaune sur le soleil, du bleu sur la goutte. Je te regarde."]])
-	elif not Jeu.a("eclats", "collines", 5): await dit([["roi", "Tu vois la pierre haute, à l'est de chez moi ? Un tapis de feuilles ne suffit pas."], ["roi", "Il faut tomber dessus de tout son poids. Moi, je sais faire ça très bien."]])
+	elif not Jeu.a("eclats", "collines", 5): await dit([["roi", "Tu vois la pierre haute, au sud de chez moi ? Un tapis de feuilles ne suffit pas."], ["roi", "Il faut tomber dessus de tout son poids. Moi, je sais faire ça très bien."]])
 	else: await dit([["roi", "MMMH. Belle journée. Tu sais que l'herbe, c'est meilleur dehors que dedans ?"]])
 
 func _pistache() -> void:

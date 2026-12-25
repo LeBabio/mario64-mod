@@ -143,7 +143,7 @@ func _draw() -> void:
 				draw_colored_polygon(l, q[1])
 	for o in infos["objets"]:
 		if o["genre"] != "eclat": continue
-		var pris: bool = Jeu.a("eclats", nom, int(o["id"]))
+		var pris: bool = Jeu.a("eclats", o.get("lieu", nom), int(o["id"]))
 		if not pris and not secrets and (points(infos).is_empty() or not dessine(Vector2(o["pos"][0], o["pos"][2]))): continue
 		_cristal(ici(o["pos"][0], o["pos"][2]), 9.0, pris)
 	# Ocre : une flèche, qui respire

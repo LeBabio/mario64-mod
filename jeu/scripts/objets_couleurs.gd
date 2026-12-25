@@ -33,7 +33,7 @@ class Peignable extends StaticBody3D:
 		o = d
 	func au_cercle(k: String) -> void:
 		if au_sol and not vif and k == couleur: peint_en(k, global_position)
-	func cle() -> String: return "%s_%s_%d" % [o["genre"], monde.nom, int(o["id"])]
+	func cle() -> String: return "%s_%s_%d" % [o["genre"], monde.chez(o), int(o["id"])]
 	func _ready() -> void:
 		collision_layer = 0
 		collision_mask = 0

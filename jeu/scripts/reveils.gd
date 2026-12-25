@@ -378,7 +378,7 @@ class Girouette extends Reveil:
 	func but() -> Node3D:                                   # l'éclat le plus proche d'Ocre qu'on n'a pas encore
 		var m: Node3D = null
 		for x in get_tree().get_nodes_in_group("eclats"):
-			if not monde.lieu.is_ancestor_of(x) or Jeu.a("eclats", monde.nom, x.id): continue
+			if not monde.lieu.is_ancestor_of(x) or Jeu.a("eclats", x.chez, x.id): continue
 			if m == null or x.global_position.distance_to(monde.heros.global_position) < m.global_position.distance_to(monde.heros.global_position): m = x
 		return m
 	func _process(dt: float) -> void:
@@ -399,7 +399,7 @@ class Craies extends Reveil:
 		var espace := get_world_3d().direct_space_state
 		for g in GROUPES:
 			for x in get_tree().get_nodes_in_group(g):
-				if not monde.lieu.is_ancestor_of(x) or not x.visible or g == "eclats" and Jeu.a("eclats", monde.nom, x.id): continue
+				if not monde.lieu.is_ancestor_of(x) or not x.visible or g == "eclats" and Jeu.a("eclats", x.chez, x.id): continue
 				for a in 8:                                          # à côté, sur du plat
 					var p: Vector3 = x.global_position + Vector3(sin(a * TAU / 8 + 0.4), 0, cos(a * TAU / 8 + 0.4)) * (1.9 + 0.5 * (a % 3))
 					var t := espace.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p - Vector3.UP * 14.0, 1))

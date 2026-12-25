@@ -1372,7 +1372,7 @@ class Regate extends Node3D:
 		await Recits.regate_finie(his, n)
 
 # --------------------------------------------------------------------------- le Roi, quand il nous suit : cinq pattes, et du flair
-const DEHORS := ["jardin", "bourg", "vallee", "collines", "grandpays", "fete", "iles"]
+const DEHORS := ["jardin", "bourg", "vallee", "grandpays", "fete", "iles"]
 static func chien(monde) -> void:                        # à l'arrivée dans un lieu, et quand on l'appelle ou le renvoie
 	for x in monde.get_tree().get_nodes_in_group("compagnon"): x.remove_from_group("compagnon"); x.queue_free()
 	var chez: Node3D = monde.get_tree().get_first_node_in_group("roi")

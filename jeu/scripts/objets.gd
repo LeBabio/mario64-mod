@@ -261,12 +261,14 @@ class Perle extends Node3D:
 	var m: Node3D
 	var r: MeshInstance3D
 	var dort := false
+	var chez := ""                       # le lieu, ou la région, où elle compte
 	var dessous := false                 # cachée sous une chose : on la trouve en la couchant dans son ombre (ombres.gd)
 	var age := randf() * 6.0
 	var _pas := 0.0
 	func _init(w, o: Dictionary) -> void:
 		monde = w
 		id = int(o["id"])
+		chez = w.chez(o)
 		dessous = o.get("dessous", false)
 		couleur = o["couleur"]
 	func _ready() -> void:
@@ -291,7 +293,7 @@ class Perle extends Node3D:
 			x.visibility_range_end = 90.0
 			x.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		montre()
-	func prise() -> bool: return Jeu.partie["perles"].get(monde.nom, []).has(id)
+	func prise() -> bool: return Jeu.partie["perles"].get(chez, []).has(id)
 	func montre(fete := false) -> void:
 		var v: bool = Jeu.a_couleur(couleur) and (not dessous or Jeu.a_couleur("violet"))
 		if fete and v and not visible and not dessous:
@@ -325,6 +327,7 @@ class Eclat extends Node3D:
 	var monde
 	var id: int
 	var titre: String
+	var chez := ""
 	var condition: String
 	var rang := 0
 	var actif := true
@@ -336,6 +339,7 @@ class Eclat extends Node3D:
 	func _init(w, o: Dictionary) -> void:
 		monde = w
 		id = int(o["id"])
+		chez = w.chez(o)
 		titre = o["nom"]
 		condition = o.get("condition", "")
 		rang = int(o.get("rang", 0))
@@ -344,7 +348,7 @@ class Eclat extends Node3D:
 		m = Formes.noeud(self)
 		mat = ShaderMaterial.new()
 		mat.shader = preload("res://shaders/eclat.gdshader")
-		var deja: bool = Jeu.a("eclats", monde.nom, id)
+		var deja: bool = Jeu.a("eclats", chez, id)
 		mat.set_shader_parameter("pris", 1.0 if deja else 0.0)
 		var trait_ := Formes.matiere(Color.WHITE).next_pass
 		mat.next_pass = trait_
@@ -362,11 +366,11 @@ class Eclat extends Node3D:
 		if condition != "" or not Jeu.pigment("jaune"):
 			actif = false
 			visible = false
-	func pret() -> bool: return Jeu.pigment("jaune") and (condition == "" or monde.condition(condition))      # (avant la première couleur, on n'en voit aucun)
+	func pret() -> bool: return Jeu.pigment("jaune") and (condition == "" or monde.condition(condition, chez))      # (avant la première couleur, on n'en voit aucun)
 	func apparait() -> void:
 		actif = true
 		visible = true
-		if condition == "" or Jeu.a("eclats", monde.nom, id): return          # il est là, sans se faire annoncer
+		if condition == "" or Jeu.a("eclats", chez, id): return          # il est là, sans se faire annoncer
 		Jeu.son("miroir")
 		Formes.particules(monde.lieu, global_position, Color("f2c233"), 24, 7.0)
 		m.scale = Vector3.ONE * 0.01
@@ -382,7 +386,7 @@ class Eclat extends Node3D:
 		if dort: return
 		var d: Vector3 = monde.heros.global_position + Vector3.UP * 0.75 - global_position
 		if absf(d.y) < 1.4 and Vector2(d.x, d.z).length() < 1.15 and not monde.occupe and monde.heros.etat != Heros.E.FIGE:
-			if Jeu.a("eclats", monde.nom, id):                    # déjà trouvé : il rend la forme, sans interrompre le jeu
+			if Jeu.a("eclats", chez, id):                         # déjà trouvé : il rend la forme, sans interrompre le jeu
 				Formes.particules(monde.lieu, global_position, Color("fffaf0"), 14, 5.0)
 				Jeu.son("goutte", 0.8)
 				monde.heros.remplir()
@@ -1613,7 +1617,7 @@ class Decor extends StaticBody3D:
 		if _p.length() < 0.002 and _pv.length() < 0.02: corps.rotation = Vector3(0, position.x * 1.7, 0); set_process(false)
 
 class Porte extends StaticBody3D:             # vers : elle mène quelque part ; sinon, elle reste fermée. timide : elle ne s'ouvre que si on lui tourne le dos
-	const DEHORS := ["bourg", "vallee", "jardin", "collines", "fete"]
+	const DEHORS := ["bourg", "vallee", "jardin", "grandpays", "fete"]
 	var monde
 	var _dos := 0.0
 	var o: Dictionary

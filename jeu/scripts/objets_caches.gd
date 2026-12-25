@@ -94,7 +94,7 @@ class Rond extends Node3D:
 	var monde
 	var o: Dictionary
 	var mat: ShaderMaterial
-	func cle() -> String: return "rond_%s_%d" % [monde.nom, int(o["id"])]
+	func cle() -> String: return "rond_%s_%d" % [monde.chez(o), int(o["id"])]
 	func _ready() -> void:
 		mat = Formes.matiere(CRAIE, 0.10, false); mat.set_shader_parameter("vivant", -1.0)
 		for i in 20:                                              # le bord, en pointillés un peu tremblés

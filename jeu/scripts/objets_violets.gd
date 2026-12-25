@@ -245,7 +245,7 @@ class Levier extends Node3D:
 	func _init(w, d: Dictionary) -> void:
 		monde = w
 		o = d
-	func cle() -> String: return "levier_%s_%d" % [monde.nom, int(o["id"])]
+	func cle() -> String: return "levier_%s_%d" % [monde.chez(o), int(o["id"])]
 	func _ready() -> void:
 		add_to_group("frappable")
 		var bois := Formes.matiere(Color("8a5a36")); var or_ := Formes.matiere(Color("e0a92e"))
@@ -316,7 +316,7 @@ class Mot extends Node3D:
 	func _init(w, d: Dictionary) -> void:
 		monde = w
 		o = d
-	func cle() -> String: return "mot_%s_%d" % [monde.nom, int(o["id"])]
+	func cle() -> String: return "mot_%s_%d" % [monde.chez(o), int(o["id"])]
 	func _ready() -> void:
 		mat.shader = preload("res://shaders/mots.gdshader")
 		mat.render_priority = 101

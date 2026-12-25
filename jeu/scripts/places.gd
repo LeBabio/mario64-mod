@@ -65,3 +65,38 @@ func grille(m, nom: String, r0: float) -> void:
 		if pris.size() >= 28: break
 	print("== %s, rayon %.1f" % [nom, r0])
 	for q in pris: print("   écart %.2f  (%.0f, %.2f, %.0f)" % [q[0], q[1].x, q[1].y, q[1].z])
+
+# AUTOUR="x,z,loin,rayon;…" --places <lieu>:0 : autour de chaque point, les cinq ronds les plus plats, loin des objets, des bancs et des parcelles
+func autour(m, demandes: String) -> void:
+	var ss: PhysicsDirectSpaceState3D = m.heros.get_world_3d().direct_space_state
+	var gens := []
+	for o in m.infos["objets"]: if o["genre"] not in ["goutte", "lumiere", "courant", "foret"]: gens.append([Vector2(o["pos"][0], o["pos"][2]), 1.2])
+	for d in m.infos.get("batis", []): if d.has("siege"): gens.append([Vector2(d["pos"][0], d["pos"][2]), 1.4])
+	for k in m.infos.get("parcelles", {}): gens.append([Vector2(m.infos["parcelles"][k]["pos"][0], m.infos["parcelles"][k]["pos"][2]), float(m.infos["parcelles"][k]["r"]) + 1.0])
+	for e in demandes.split(";"):
+		var v := e.split_floats(",")
+		var l := []
+		var x := v[0] - v[2]
+		while x <= v[0] + v[2]:
+			var z := v[1] - v[2]
+			while z <= v[1] + v[2]:
+				var c := Vector2(x, z)
+				if c.distance_to(Vector2(v[0], v[1])) <= v[2] and not gens.any(func(g): return g[0].distance_to(c) < g[1] + v[3]):
+					var o := ss.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 70, z), Vector3(x, -20, z), 1))
+					if not o.is_empty() and o.normal.y > 0.9:
+						var y0: float = o.position.y; var lo := y0; var hi := y0; var ok := true
+						for i in 40:
+							var q := Vector3(x, y0, z) + Vector3(cos(i * 2.399963), 0, sin(i * 2.399963)) * v[3] * sqrt((i + 0.5) / 40.0)
+							var s := ss.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 14.0, q + Vector3.DOWN * 3.0, 17))
+							if s.is_empty() or s.normal.y < 0.86 or absf(s.position.y - y0) > 1.6 or m.eau_a(s.position) > s.position.y - 0.1: ok = false; break
+							lo = minf(lo, s.position.y); hi = maxf(hi, s.position.y)
+						if ok: l.append([hi - lo, Vector3(x, y0, z)])
+				z += 1.0
+			x += 1.0
+		l.sort_custom(func(a, b): return a[0] < b[0])
+		var pris := []
+		for q in l:
+			if pris.any(func(y): return y[1].distance_to(q[1]) < 5.0): continue
+			pris.append(q)
+			if pris.size() >= 5: break
+		print("autour de %s : %s" % [e, "   ".join(pris.map(func(q): return "%.2f (%.0f, %.2f, %.0f)" % [q[0], q[1].x, q[1].y, q[1].z]))])

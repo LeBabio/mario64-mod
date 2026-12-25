@@ -184,7 +184,7 @@ static func compas(his) -> bool:
 	return true
 
 # ================================================================ Cobalt, astronome de jour (l'observatoire de la Vallée)
-const OU := {"mine": "celle qui est tombée vers la mine, dans la montagne", "fete": "celle de la fête, au-dessus des nuages", "grandpays": "celle des grandes collines, au nord"}
+const OU := {"mine": "celle qui est tombée vers la mine, dans la montagne", "fete": "celle de la fête, au-dessus des nuages", "grandpays": "celle du Grand Pays, au-dessus de la mer"}
 static func tombee(monde, l: String) -> void:            # au bout des anneaux : on vient d'en attraper une
 	Jeu.faire("tombee_" + l)
 	Jeu.son("petite_etoile")
@@ -229,7 +229,7 @@ static func _cobalt_vu(his) -> void:
 	var k: int = await his.monde.ui.choix("cobalt", "Vous regardez quoi, là ? Pas le tableau, j'espère.", ["Pourquoi est-il tourné ?", "Qu'est-ce qu'il y a dessus ?"])
 	await his.dit([["cobalt", ["Il me regardait. Tout noir, tout grand. Je l'ai mis au coin.", "La nuit. Peinte en GRAND. « Pour que vous vous habituiez », m'a dit Garance. Quelle idée !"][k]], ["cobalt", "Et la nuit où tout est devenu blanc, trois étoiles en sont tombées. Par derrière ! Elles ont filé par la fente du toit. J'ai tout vu. Entre mes doigts."]])
 	his.plan(q + Vector3(-1.0, 1.7, 3.5), q + Vector3(-0.1, 1.2, 0))
-	await his.dit([["cobalt", "Une vers la mine, dans la montagne. Une vers la fête, au-dessus des nuages. Une dans les grandes collines, au nord."], ["cobalt", "Elles se sont accrochées en route, à des anneaux de cuivre. Très haut. Toutes seules. Les pauvres."], ["plume", "On va vous les ramener !"],
+	await his.dit([["cobalt", "Une vers la mine, dans la montagne. Une vers la fête, au-dessus des nuages. Une dans le Grand Pays, au-dessus de la mer."], ["cobalt", "Elles se sont accrochées en route, à des anneaux de cuivre. Très haut. Toutes seules. Les pauvres."], ["plume", "On va vous les ramener !"],
 		["cobalt", "Vous feriez ça ? ...Si je les avais là, à mon plafond, je crois que je pourrais éteindre."], ["cobalt", "Pas TOUT ! Trois lampes. Pour voir."]])
 	Jeu.faire("cobalt_vu")
 	Jeu.sauver()
