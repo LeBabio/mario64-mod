@@ -97,6 +97,10 @@ static func oublier(i: int) -> void:                   # une partie effacée : t
 		if is_instance_valid(courante): courante._a_ecrire = false
 	var debut := "peinture_" if i == 1 else "peinture%d_" % i
 	for n in DirAccess.get_files_at("user://"): if n.begins_with(debut) and n.ends_with(".dat"): DirAccess.remove_absolute("user://" + n)
+func oublier_ici() -> void:                            # la Nuit Blanche : ce qu'on avait peint dans ce lieu s'en va avec le reste
+	var n := _nom
+	_a_ecrire = false; _nom = ""; _gardees.erase(n)
+	if n != "" and not Jeu.essais and FileAccess.file_exists(_fichier(n)): DirAccess.remove_absolute(_fichier(n))
 static func fermer() -> void:                          # on change de partie : on range la peinture de celle-ci
 	if is_instance_valid(courante): courante.ecrire(); courante._nom = ""
 	_gardees = {}
@@ -270,6 +274,7 @@ func _rallume() -> void:                                       # dans le noir, l
 
 # ce qu'il y a de frais sous un point ("" : rien, ou de la peinture sèche), et la force qui lui reste (1, puis elle faiblit)
 func force(p: Vector3) -> float:
+	if Jeu.veille(): return 0.0                                  # (la veille, les couleurs ne font que colorer)
 	if Duel.en_cours: return 1.0
 	if cadre.size.x <= 0.0: return 0.0
 	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)

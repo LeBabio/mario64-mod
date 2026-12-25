@@ -305,6 +305,14 @@ def jardin(peindre):
     pose("ilot_ombre", ilot(2.8), ile_o[0], ile_o[2], 70, ile_o[1])
 
     sans.append((35.0, -20.0, 3.0))
+    PALETTE = (8.6, H(8.6, -16.6) + 0.02, -16.6)
+    sans.append((8.6, -16.6, 3.3))
+    # les croquis : chacun chez soi, tourné vers qui arrive
+    CROQUIS = [("grenouille", -9.6, 12.6, 60, {}), ("canard", -5.6, 14.6, 40, dict(nuit=[5.3, 0.0, 5.6])), ("papillon", -6.0, -12.4, 60, {}), ("escargot", 12.5, -6.2, 200, {}), ("moulinet", -13.5, -13.2, 60, {}),
+               ("cerfvolant", 20.5, -24.6, 300, {}), ("g_papillon", -11.6, -21.6, 60, {}), ("g_moulinet", 0.6, -24.6, 340, {}), ("g_grenouille", -9.4, -28.6, 60, {}), ("tomates", -0.6, -27.6, 20, {}), ("mouton", 8.4, 15.4, 250, {})]
+    for (q, x, z, a, plus) in CROQUIS:
+        if q != "cerfvolant":
+            sans.append((x, z, 1.0 if q != "mouton" else 1.6))
     O = []
 
     def ob(genre, x, y, z, **k):
@@ -315,8 +323,14 @@ def jardin(peindre):
     ob("pantin", -5.4, 0.25, -24.3, angle=205, qui="garance", sauf="nuit")
     ob("pantin", -5.4, 0.25, -24.3, angle=205, qui="garance", si="chapitre6")      # (elle est rentrée)
     ob("pot", 29.3, 6.02, 8.5, couleur="rouge", si="mission", sauf="pot_rouge")
-    ob("pot", 20.5, 3.82, -24.6, couleur="jaune", si="mission", sauf="pot_jaune")
+    ob("pot", 0.0, 0.02, 0.0, couleur="jaune", si="mission", sauf="pot_jaune")      # au milieu de la grande pierre blanche : la meilleure feuille du jardin
     ob("pot", -19, H(-19, 23.5), 23.5, couleur="bleu", si="mission", sauf="pot_bleu")
+    # la veille (scripts/veille.gd) : les croquis à réveiller, les siens, ses bêtises, sa grande palette
+    ob("veille", 0, 0, 0, sauf="nuit")
+    ob("palette_garance", *PALETTE, angle=20)
+    ob("guet", 0, 0, 0, sauf="nuit")
+    for (q, x, z, a, plus) in CROQUIS:
+        ob("eveille", x, 3.82 if q == "cerfvolant" else H(x, z), z, angle=a, qui=q.replace("g_", ""), **({} if not q.startswith("g_") else dict(cle=q)), **plus)
     ob("croquis", 69.0, 2.9, 56.6, id=6, si="nuit")                                   # sur le tout dernier îlot
     ob("croquis", -14.8, -4.2, 24.0, id=7, si="nuit")                                 # au fond de l'étang, derrière l'arche
     ob("trouvaille", 10.5, 1.2, -37.5, quete="basile", id=1, si="pigment:jaune")
@@ -363,8 +377,8 @@ def jardin(peindre):
         ob("goutte", -9.5 - 2.6 * k, H(-9.5 - 2.6 * k, -9.2) + 0.6, -9.2)
     for (x, y, z) in ((5.2, 8.6, -31), (30, 6.8, 8.5), (-24.2, H(-24.2, -17.8) + 0.6, -17.8), (-23.5, -3.0, 17), (21, H(21, 25) + 0.9, 25), (-6.5, 0.8, -33.5), (28.8, 9.0, -25.6), (-13, H(-13, 10) + 0.9, 10)):
         ob("perle", x, y, z, si="nuit")
-    for (x, z) in ((-15, -3), (15, -15), (9, 26), (20, 18), (-9, 27)):
-        ob("tache", x, H(x, z), z, si="nuit")
+    for (x, z) in ((-15, -3), (15, -20), (9, 26), (20, 18), (-9, 27)):      # (aucune avant le jaune : le Jardin est à nous)
+        ob("tache", x, H(x, z), z, si="pigment:jaune")
     ob("gomme", 17, 0, -9, si="blanc_bourg")          # (personne n'a vu de gomme avant le retour du Blanc)
     for (x, z) in ((12, 5), (10.1, 6.4), (12, 7.8)):
         ob("caisse", x, H(x, z), z)

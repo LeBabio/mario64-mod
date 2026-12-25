@@ -110,7 +110,40 @@ def lavage():                                                 # l'eau qui part e
     ecrire("lavage", salle(x, 0.6, 0.3), -21)
 
 
+def voix(f0, T, formants, souffle=0.05, grain=0.0):              # une petite voix de bête : des impulsions, et la forme de la bouche
+    n = int(T * F)
+    t = np.arange(n) / F
+    f = f0(t / T)
+    ph = np.cumsum(f) / F
+    if grain:
+        ph = ph + grain * np.cumsum(g.normal(size=n)) / np.sqrt(F)
+    x = np.clip(1.0 - 5.0 * (ph % 1.0), -0.25, 1.0) + souffle * g.normal(size=n)
+    X, q = np.fft.rfft(x), np.fft.rfftfreq(n, 1 / F)
+    m = sum(a * np.exp(-0.5 * ((q - c) / l) ** 2) for (c, l, a) in formants)
+    return np.fft.irfft(X * m, n), t / T
+
+
+def coa():                                                    # la grenouille : deux petits coups de gorge
+    y = np.zeros(int(0.46 * F))
+    for d, T, h in ((0.0, 0.13, 1.0), (0.17, 0.24, 1.22)):
+        x, u = voix(lambda k, h=h: h * (64 + 26 * np.sin(np.pi * k)), T, ((620, 150, 1.0), (1500, 260, 0.55), (2500, 300, 0.16)), 0.03, 0.02)
+        x *= np.minimum(1, u * 9) * np.minimum(1, (1 - u) * 5)
+        i = int(d * F)
+        y[i:i + len(x)] += x
+    ecrire("coa", salle(y, 0.3, 0.2), -20)
+
+
+def coin():                                                   # le canard : un « coin » tout nasal
+    x, u = voix(lambda k: 255 - 70 * k + 18 * np.sin(k * 40), 0.21, ((950, 190, 0.8), (1750, 230, 1.0), (3000, 380, 0.45)), 0.10, 0.012)
+    ecrire("coin", salle(x * np.minimum(1, u * 14) * np.minimum(1, (1 - u) * 4), 0.3, 0.2), -20)
+
+
+def bele():                                                   # le mouton
+    x, u = voix(lambda k: 300 + 24 * np.sin(k * 0.72 * 2 * np.pi * 8.5) - 40 * k, 0.72, ((700, 170, 1.0), (1650, 260, 0.6), (2700, 320, 0.22)), 0.05, 0.008)
+    ecrire("bele", salle(x * (0.72 + 0.28 * np.sin(u * 0.72 * 2 * np.pi * 8.5)) * np.minimum(1, u * 10) * np.minimum(1, (1 - u) * 3.5), 0.4, 0.25), -21)
+
+
 if __name__ == "__main__":
     import sys
-    tous = {f.__name__: f for f in (applaudit, accordeon, note, vapo, lavage)}
+    tous = {f.__name__: f for f in (applaudit, accordeon, note, vapo, lavage, coa, coin, bele)}
     for n in sys.argv[1:] or tous: tous[n]()

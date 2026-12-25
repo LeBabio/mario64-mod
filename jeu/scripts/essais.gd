@@ -528,6 +528,10 @@ func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'a
 	for x in monde.lieu.get_children(): if x is Objets.Pot: pots[x.couleur] = x.global_position
 	verifie("les trois pots sont apparus", pots.size() == 3, pots)
 	if pots.size() < 3: return
+	verifie("sans pot, pas de couleur", Jeu.couleurs_a_soi().is_empty() and h.couleur == "")
+	await pose(Vector3(0, 0.4, 4.0), PI); await cours(pots["jaune"], 90, 0.3); va(Vector3.ZERO); await images(10)
+	verifie("pot jaune, au milieu de la place", Jeu.fait("pot_jaune"), h.global_position)
+	verifie("le premier pot, et on peint déjà", Jeu.couleurs_a_soi() == ["jaune"] and h.couleur == "jaune" and Jeu.partie["pots"]["jaune"] > 5.0, [h.couleur, Jeu.partie["pots"]])
 	# le rouge : on grimpe l'escalier de mesure, marche après marche
 	await pose(Vector3(13.5, 0.4, 8.5), PI / 2)
 	for q in [Vector3(16.3, 1.0, 8.5), Vector3(18.9, 2.0, 8.5), Vector3(21.5, 3.0, 8.5), Vector3(24.1, 4.0, 8.5), Vector3(26.7, 5.0, 8.5), Vector3(29.3, 6.0, 8.5)]:
@@ -538,18 +542,8 @@ func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'a
 		print("   marche ", q, " ", bien, " ", h.global_position)
 	await cours(pots["rouge"], 60, 0.3); va(Vector3.ZERO); await images(10)
 	verifie("pot rouge, par l'escalier", Jeu.fait("pot_rouge"), h.global_position)
-	print("   pot jaune : ", pots["jaune"])
-	for i in 12:                                # le jaune : ce qui l'entoure
-		var a := TAU * i / 12
-		for r in [2.5, 4.5]:
-			var q: Vector3 = pots["jaune"] + Vector3(cos(a) * r, 8, sin(a) * r)
-			var sol := h._rayon(q, q + Vector3.DOWN * 20)
-			if r == 2.5 or i % 3 == 0: printraw(" %.1f" % sol["position"].y if not sol.is_empty() else " -")
-	print("")
 	await pose(Vector3(20.5, 0.6, -15.6), PI)
-	await suit("les colonnes du pot jaune", chemin("colonnes").slice(0, 2))
-	await cours(pots["jaune"], 60, 0.3); va(Vector3.ZERO); await images(10)
-	verifie("pot jaune", Jeu.fait("pot_jaune"))
+	await suit("les colonnes du cerf-volant", chemin("colonnes").slice(0, 2))
 	await pose(Vector3(-9, 0.3, 20.5), -PI / 2)
 	va(Vector3(-1, 0, 0)); await images(60)
 	for i in 500:
@@ -561,6 +555,10 @@ func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'a
 	Input.action_release("bas")
 	verifie("pot bleu, au fond de l'étang", Jeu.fait("pot_bleu"), h.global_position)
 	await parle_a("garance")
+	verifie("Garance prête sa palette, et la nuit ne tombe pas", Jeu.fait("palette_pretee") and Jeu.veille() and Jeu.couleurs_a_soi().size() == 6 and h.controle and monde.cam.fixe == null)
+	Jeu.reponse = 0; await parle_a("garance")
+	verifie("« encore un peu » : on joue encore", Jeu.veille() and h.controle)
+	Jeu.reponse = 1; await parle_a("garance"); Jeu.reponse = 0
 	verifie("la Nuit Blanche", Jeu.fait("nuit") and Jeu.fait("plume") and monde.trouve("garance") == null, monde.nom)
 	verifie("le monde n'a plus de couleur", Jeu.palette() == [0.0, 0.0, 0.0, 0.0, 0.0] and Jeu._pal == [0.0, 0.0, 0.0, 0.0, 0.0], Jeu._pal)
 	verifie("le joueur reprend la main", h.controle and h.visible and monde.plume.visible and not monde.ui.feuille.visible and monde.cam.fixe == null)
@@ -578,6 +576,95 @@ func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'a
 	await porte_vers("bourg")
 	verifie("ressort devant le clocher", h.global_position.distance_to(Vector3(31, h.global_position.y, -33)) < 8.0, h.global_position)
 
+func _peins_ici(k: String, n := 10) -> void:
+	h.couleur = k; h.remplir_pots()
+	Input.action_press("peindre"); await images(n); Input.action_release("peindre"); await images(4)
+func _bete(cle: String) -> Node3D:
+	for x in Veille.eveilles(monde): if x.cle == cle: return x
+	return null
+func _face_a(x: Node3D, d := 1.5) -> void:                  # devant une bête, tourné vers elle
+	var v := Vector3(0, 0, 1).rotated(Vector3.UP, x.rotation.y)
+	await pose(x.global_position + v * d + Vector3.UP * 0.25, atan2(-v.x, -v.z))
+func g_veille() -> void:                       # le réveil du Jardin (scripts/veille.gd)
+	await lieu("jardin", "veille/pot_jaune,pot_rouge,pot_bleu"); await images(10)
+	verifie("onze choses de Garance dans le jardin", Veille.eveilles(monde).size() == 11, Veille.eveilles(monde).map(func(x): return x.cle))
+	verifie("trois pots, trois couleurs", Jeu.couleurs_a_soi().size() == 3 and Jeu.pots_a_soi().size() == 3)
+	var pal: Node3D = monde.lieu.get_children().filter(func(x): return x is Veille.Palette)[0]
+	verifie("sa palette n'est pas encore là", not pal.visible and pal.collision_layer == 0)
+	var ca := _bete("canard")
+	verifie("le canard est une feuille de papier", not ca.vif and ca.corps.scale.z < 0.2 and ca.couleur == "")
+	await _face_a(ca); await images(4)
+	await _peins_ici("jaune")
+	verifie("un coup de jaune : il est réveillé, et jaune", ca.vif and ca.couleur == "jaune" and Jeu.partie["eveilles"].get("canard", "") == "jaune", [ca.vif, ca.couleur])
+	await images(60)
+	verifie("il se gonfle", ca.corps.scale.z > 0.9, ca.corps.scale)
+	verifie("la peinture est au sol, mais ses pouvoirs dorment", monde.trace.ici(h.global_position) == "jaune" and monde.trace.force(h.global_position) == 0.0 and monde.trace.fraiche(h.global_position) == "", [monde.trace.ici(h.global_position), monde.trace.force(h.global_position)])
+	await pose(Vector3(0, 0.4, 16)); await images(150)
+	verifie("le canard suit Ocre", ca.global_position.distance_to(h.global_position) < 3.2, ca.global_position)
+	await cours(Vector3(0, 0, 2), 200, 0.6); va(Vector3.ZERO); await images(60)
+	verifie("... et encore, en courant", ca.global_position.distance_to(h.global_position) < 3.4 and absf(ca.global_position.y - h.global_position.y) < 0.8, [ca.global_position, h.global_position])
+	h.couleur = "bleu"; await _peins_ici("bleu", 6); await images(4)
+	# --- la palette de Garance
+	await parle_a("garance")
+	verifie("la palette est dans l'herbe", pal.visible and pal.collision_layer == 1 and Jeu.fait("palette_pretee"))
+	for k in Jeu.POTS: Jeu.partie["pots"][k] = 1.0
+	var fl: Vector3 = pal.global_transform * Vector3(Veille.Palette.FLAQUES["orange"].x, 0.0, Veille.Palette.FLAQUES["orange"].y)
+	await pose(pal.global_transform * Vector3(3.9, 0.3, 1.9)); await cours(fl, 120, 0.25); va(Vector3.ZERO); await images(6)
+	verifie("on monte dessus : les bocaux sont pleins, le pinceau orange", h.couleur == "orange" and Jeu.POTS.all(func(k): return Jeu.partie["pots"][k] > Jeu.pot_plein() - 1.0), [h.couleur, Jeu.partie["pots"], h.global_position - fl])
+	await cours(h.global_position + Vector3(-1, 0, 6), 90, 0.3); va(Vector3.ZERO); await images(4)
+	verifie("... et on laisse des pas orange dans l'herbe", pal.pas < 9, pal.pas)
+	var n0: int = monde.lieu.get_children().filter(func(x): return x is ObjetsC.Etincelle).size()
+	await _peins_ici("orange", 14)
+	verifie("l'orange se peint au sol, rien ne s'envole", monde.lieu.get_children().filter(func(x): return x is ObjetsC.Etincelle).size() == n0 and monde.trace.ici(h.global_position) == "orange", monde.trace.ici(h.global_position))
+	# --- Garance réveille les siens, de loin
+	await images(260)
+	verifie("Garance réveille un papillon à elle", _bete("g_papillon").vif and _bete("g_papillon").couleur == "rouge", Veille.chez_garance())
+	# --- les autres
+	var pris := {"grenouille": "vert", "papillon": "violet", "escargot": "orange", "moulinet": "bleu", "tomates": "rouge", "mouton": "violet"}
+	for q in pris:
+		var x := _bete(q)
+		await _face_a(x, 1.3); await images(2); await _peins_ici(pris[q])
+		verifie("%s : %s" % [q, pris[q]], x.vif and x.couleur == pris[q], [x.couleur, h.global_position - x.global_position])
+	var gr := _bete("grenouille")
+	await pose(gr.global_position + Vector3(2.5, 0.3, 0)); await images(40)
+	var haut := 0.0; var gy: float = gr.maison.y
+	await tape("saut", 14)
+	for i in 40: haut = maxf(haut, gr.global_position.y - gy); await images(1)
+	verifie("on saute, la grenouille saute", haut > 0.7, haut)
+	var cv := _bete("cerfvolant")
+	await pose(Vector3(20.5, 4.3, -23.4), PI); await images(4); await _peins_ici("rouge"); await images(200)
+	verifie("le cerf-volant est monté", cv.vif and cv.corps.position.y > 5.0, [cv.vif, cv.corps.position])
+	await images(300)
+	verifie("les six croquis, et les trois de Garance", Veille.reveilles() == 6 and Veille.chez_garance() == 3 and Jeu.fait("jardin_eveille"), [Veille.reveilles(), Veille.chez_garance()])
+	await pose(_bete("papillon").maison + Vector3(1.5, 0.3, 1.5)); await images(420)
+	verifie("le papillon se pose sur qui ne bouge plus", _bete("papillon").global_position.distance_to(h.global_position + Vector3(0, 1.36, 0)) < 0.4, _bete("papillon").global_position - h.global_position)
+	# --- la silhouette
+	var gu: Node3D = monde.lieu.get_children().filter(func(x): return x is Veille.Guet)[0]
+	verifie("quelqu'un regarde, de loin", gu.i >= 0 or gu.t > 0.0, [gu.i, gu.t])
+	await pose(Vector3(0, 0.4, 4)); gu.t = 100.0; gu.fuit = false; await images(3)
+	if gu.visible:
+		h.controle = false
+		for i in 200:
+			var de := Vector3(0, 2.5, 6); _oeil(de, gu.global_position + Vector3.UP); await images(1)
+			if Jeu.fait("vu_silhouette"): break
+		monde.cam.fixe = null; h.controle = true
+	verifie("on la regarde : elle s'en va", Jeu.fait("vu_silhouette"), [gu.i, gu.visible, gu.regarde])
+	# --- la nuit
+	Jeu.reponse = 1; await parle_a("garance"); Jeu.reponse = 0
+	verifie("la nuit : tout s'éteint", Jeu.fait("nuit") and h.couleur == "" and Jeu.partie["pots"]["jaune"] == 0.0 and Veille.eveilles(monde).all(func(x): return not x.vif and x.corps.scale.z < 0.2), [h.couleur, Jeu.partie["pots"]])
+	verifie("la peinture du sol est partie", monde.trace.grille.count(0) == monde.trace.grille.size(), monde.trace.grille.size() - monde.trace.grille.count(0))
+	verifie("on se souvient de leurs couleurs", Jeu.partie["eveilles"].get("canard", "") in ["jaune", "bleu"] and Jeu.partie["eveilles"]["grenouille"] == "vert", Jeu.partie["eveilles"])
+	verifie("aucune tache au Jardin", get_tree().get_nodes_in_group("ennemis").is_empty())
+	# --- la couleur revient
+	Jeu.partie["eveilles"]["canard"] = "jaune"
+	Jeu.partie["pigments"].append("jaune"); monde.charger("jardin"); await images(6)
+	ca = _bete("canard")
+	verifie("le canard a passé la nuit près du lit", ca.global_position.distance_to(Ouverture.LIT) < 5.0 and not ca.vif, ca.global_position)
+	await pose(ca.global_position + Vector3(0, 0.3, 3)); await images(90)
+	verifie("le jaune est revenu : lui aussi", ca.vif and ca.corps.scale.z > 0.8)
+	verifie("la grenouille attend le vert", not _bete("grenouille").vif)
+	monde.charger("jardin"); await images(6)
+	verifie("... et il le reste", _bete("canard").vif)
 func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Vallée, le bleu
 	await lieu("clocher", "gris/ardoise_lue,piece_verre,piece_huile,piece_meche,dormeuse_vue,tache_reveillee"); sans_ennemis()
 	await pose(_f(ObjetsF.LanterneHaut).global_position + Vector3(0.6, -0.8, 1.8))
@@ -4137,6 +4224,31 @@ func _vue_bete(k: int) -> void:                                     # les cinq d
 			else: _flaque(x.global_position, "vert", 1.3); await images(40)
 			_oeil(x.global_position + Vector3(2.2, 1.9, 4.0), x.global_position + Vector3(1.0, 0.4, 0.4)); await images(3)
 
+func _vue_veille(de: Vector3, a: Vector3, tout := true) -> void:      # le Jardin d'avant la nuit, ses bêtes réveillées (scripts/veille.gd)
+	etat("veille")
+	if tout:
+		for x in ["pot_jaune", "pot_rouge", "pot_bleu", "palette_pretee"]: Jeu.partie["etapes"][x] = 1
+		Jeu.partie["eveilles"] = {"grenouille": "vert", "canard": "jaune", "papillon": "violet", "escargot": "orange", "moulinet": "bleu", "cerfvolant": "rouge", "g_papillon": "rouge"}
+	h.remplir_pots(); monde.charger("jardin"); await images(6)
+	h.global_position = Vector3(de.x, 0.4, de.z) if de.y < 5.0 else Vector3(0, 0.4, 8); h.visible = false
+	_oeil(de, a); await images(150); _oeil(de, a); await images(2)
+func _scene_palette(n: int) -> void:
+	await lieu("jardin", "veille/pot_jaune,pot_rouge,pot_bleu"); await pose(monde.trouve("garance").global_position + Vector3(1.2, 0.3, 1.6), PI)
+	Jeu.vite = false; Jeu.essais = false
+	monde.histoire._garance()
+	for i in n:
+		await images(1)
+		if i % 40 == 39:
+			for v in [true, false]: var e := InputEventAction.new(); e.action = "saut"; e.pressed = v; Input.parse_input_event(e)
+func _planche_corps(noms: Array, vivant := 1.0, cap := 0.0) -> void:           # des modèles côte à côte, teints des six couleurs
+	await lieu("jardin", "veille"); sans_ennemis(); monde.ui.visible = false; monde.plume.visible = false; h.visible = false
+	var o := Vector3(0, 60, 0)
+	for i in noms.size():
+		var c := Corps.new(noms[i], true)
+		monde.lieu.add_child(c)
+		c.position = o + Vector3((i % 4 - 1.5) * 1.25, -(i / 4) * 1.55, 0); c.rotation.y = cap
+		c.teint(Trace.TEINTES[Jeu.ROUE[i % 6]] if vivant > 0.0 else Color("d8d2c6")); c.regle("vivant", vivant)
+	_oeil(o + Vector3(0, 0.25, 4.6), o + Vector3(0, -0.10, 0)); monde.cam.oeil.fov = 44.0; await images(4)
 func _planche_mines(noms: Array, qui := "ocre") -> void:               # toutes les expressions, côte à côte
 	await lieu("jardin", "jaune"); sans_ennemis(); monde.ui.visible = false; monde.plume.visible = false
 	h.placer(Vector3(0, 0.2, 0), 0.0); h.visible = false
@@ -4577,6 +4689,26 @@ func captures(args: Array) -> void:
 		"trait_debut": func(): await lieu("jardin", "jaune"); sans_ennemis(); await pose(Vector3(0, 0.4, 6), PI); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(70); Input.action_release("peindre"); va(Vector3.ZERO); await images(20),
 		"trait_fin": func(): await lieu("jardin", "tout"); sans_ennemis(); await pose(Vector3(0, 0.4, 6), PI); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(70); Input.action_release("peindre"); va(Vector3.ZERO); await images(20),
 		"gestes_onglet": func(): await _menu_vue("bourg", "jaune", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(4)),
+		"eveilles1": func(): await _planche_corps(["v_grenouille", "v_canard", "v_papillon", "v_escargot", "v_moulinet", "v_cerfvolant", "v_tomates", "v_mouton"]),
+		"eveilles2": func(): await _planche_corps(["v_grenouille", "v_canard", "v_papillon", "v_escargot", "v_moulinet", "v_cerfvolant", "v_tomates", "v_mouton"], 1.0, 0.8),
+		"eveilles3": func(): await _planche_corps(["v_grenouille", "v_canard", "v_papillon", "v_escargot", "v_moulinet", "v_cerfvolant", "v_tomates", "v_mouton"], -1.0, 0.3),
+		"veille1": func(): await _vue_veille(Vector3(3.2, 3.4, -9.4), Vector3(9.6, 0.3, -18.2)),
+		"veille2": func(): await _vue_veille(Vector3(-2.2, 2.2, 18.4), Vector3(-8.4, 0.4, 11.8)),
+		"veille3": func(): await _vue_veille(Vector3(-4.0, 3.0, -17.0), Vector3(-8.2, 0.6, -25.4)),
+		"veille4": func(): await _vue_veille(Vector3(0.2, 2.6, 22.0), Vector3(0.0, 0.6, 0.0), false),
+		"veille5": func(): await _vue_veille(Vector3(12.2, 1.8, 19.4), Vector3(8.2, 0.7, 15.0)),
+		"veille6": func(): await _vue_veille(Vector3(2.2, 2.2, -22.6), Vector3(-0.8, 0.8, -28.0)),
+		"veille7": func(): await _vue_veille(Vector3(24.0, 7.0, -8.0), Vector3(20.5, 7.0, -24.6)),
+		"veille8": func(): await _vue_veille(Vector3(-6.0, 2.6, -4.0), Vector3(-72, 24, -230)),
+		"veille9": func(): await _vue_veille(Vector3(-2.6, 1.9, 7.4), Vector3(-4.4, 1.0, 4.6)); h.visible = true; h.placer(Vector3(-3.4, 0.2, -9.0), 0.6); await images(420); _oeil(Vector3(-2.2, 1.6, -7.0), Vector3(-3.4, 1.2, -9.0)); await images(3),
+		"veille10": func(): await _vue_veille(Ouverture.LIT + Vector3(-2.6, 2.6, 3.6), Ouverture.LIT); monde.heure("nuit"); h.visible = true; Ouverture._couche(monde, h); Veille.se_couchent(monde); _oeil(Ouverture.LIT + Vector3(-3.2, 2.7, 4.0), Ouverture.LIT + Vector3(-0.4, 0.2, 0)); await images(60),
+		"veille11": func(): await _vue_veille(Vector3(3, 2, 6), Vector3(-19, 15, -17)); monde.heure("nuit"); _oeil(Vector3(2, 2.2, 8), Vector3(-30, 5, -60)); await images(40),
+		"veille13": func(): await _vue_veille(Vector3(-2.6, 2.4, -20.6), Vector3(-6.0, 2.2, -26.5)); await images(20),
+		"veille14": func(): await _vue_veille(Ouverture.LIT + Vector3(0.9, 0.7, 3.4), Ouverture.LIT + Vector3(-1.2, 1.2, -5.0)); monde.heure("nuit"); h.visible = true; Ouverture._couche(monde, h); Veille.se_couchent(monde); await images(60),
+		"veille15": func(): await _scene_palette(290),
+		"veille16": func(): await _scene_palette(420),
+		"veille17": func(): await _scene_palette(560),
+		"veille12": func(): await _vue_veille(Vector3(2, 2.0, 12), Vector3(-6, 0.5, 10)); Jeu.partie["etapes"]["nuit"] = 1; Jeu.partie["etapes"]["plume"] = 1; monde.charger("jardin"); await images(4); h.visible = false; _oeil(Vector3(9.5, 2.0, 9.0), Vector3(3.5, 0.5, 4.0)); await images(80),
 		"mines1": func(): await _planche_mines(["calme", "content", "rit", "emerveille", "curieux", "pensif", "malin", "applique"]),
 		"mines2": func(): await _planche_mines(["decide", "fonce", "effort", "apnee", "aie", "inquiet", "peur", "surpris"]),
 		"mines3": func(): await _planche_mines(["oh", "triste", "fatigue", "baille", "leger", "dort"]),

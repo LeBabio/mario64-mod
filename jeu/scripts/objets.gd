@@ -55,6 +55,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = Compas.creer(o, monde)
 	if x == null: x = ObjetsE.creer(o, monde)
 	if x == null: x = ObjetsN.creer(o, monde)
+	if x == null: x = Veille.creer(o, monde)
 	if x == null: x = Observatoire.creer(o, monde)
 	if x == null: x = ObjetsF.creer(o, monde)
 	if x == null: x = ObjetsG.creer(o, monde)
@@ -104,7 +105,7 @@ class Goutte extends Node3D:
 		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		age = randf() * 6.0
 	func teinter(fete := false) -> void:       # on connaît sa couleur ? elle la montre
-		var k: String = vraie if Jeu.a_couleur(vraie) else "gris"
+		var k: String = vraie if Jeu.couleurs_a_soi().has(vraie) else "gris"
 		if k == teinte: return
 		teinte = k
 		m.material_override = mats[k]
@@ -1664,7 +1665,9 @@ class Passage extends Node3D:                 # une zone qui mène ailleurs dès
 class Chevalet extends Node3D:                # le dernier tableau, dans la nuit d'avant : encore presque vide
 	func _init(_o) -> void: pass
 	var mat: ShaderMaterial
-	func _ready() -> void: mat = Toile.chevalet(self, "vide", 3.6, 2.7)
+	func _ready() -> void:
+		mat = Toile.chevalet(self, "vide", 3.6, 2.7)
+		get_child(0).add_child(Veille.LanternePeinte.new())
 
 class Cadre extends Node3D:                   # un tableau voilé de la Galerie
 	var monde

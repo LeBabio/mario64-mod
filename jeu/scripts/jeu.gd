@@ -7,7 +7,7 @@ signal compte_change
 const REGLAGES := "user://reglages.json"
 var partie_n := 1                  # la partie ouverte (il y en a trois)
 const VERSION := 3                 # 3 : la vie, les bocaux et la peinture ont changé ; une partie plus ancienne recommence (l'ancien fichier est gardé à côté)
-const VIDE := {"niveau": 1, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "maisons_su": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "ombres": {}, "version": VERSION, "recits": {}, "bancs": {}}
+const VIDE := {"niveau": 1, "eveilles": {}, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "maisons_su": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "ombres": {}, "version": VERSION, "recits": {}, "bancs": {}}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]              # les couleurs du monde (une valeur chacune dans les shaders)
 const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la palette : trois primaires, et entre deux, leur mélange
 const CONTRAIRES := {"violet": "jaune", "jaune": "violet", "orange": "bleu", "bleu": "orange", "rouge": "vert", "vert": "rouge"}      # chaque encre, et la couleur qui lui manque
@@ -41,7 +41,7 @@ const SONS := ["saut", "saut2", "saut3", "mur", "pas", "chute", "pilon", "elan",
 const MUSIQUES := ["m_jardin", "m_vallee", "m_gris", "m_bourg", "m_nuit", "m_collines", "m_mine", "m_fete", "m_coulisses", "m_reve", "m_iles", "m_grandpays", "m_cuisine", "m_biblio", "m_livre", "m_sepia", "m_dernier", "m_page", "m_fin", "m_reflet", "m_puits", "m_combat", "m_nuit_etoilee"]
 const AMBIANCES := ["a_jardin", "a_bourg", "a_vallee", "a_collines", "a_mine", "a_fete", "a_blanc", "a_dedans", "a_coulisses", "a_reve", "a_iles", "a_grandpays", "a_cuisine", "a_biblio", "a_livre", "a_sepia", "a_reflet", "a_puits", "a_sous", "a_nuit_etoilee"]
 # les sons plus précis, et celui qui les remplace tant qu'ils ne sont pas là
-const REPLI := {"vapo": "elan", "lavage": "plouf", "pouf": "pilon", "petite_etoile": "miroir", "lampe_souffle": "tic", "retourne": "porte", "eau_monte": "plouf", "eau_descend": "plouf", "conque": "miroir", "conque_felee": "miroir", "coquille": "pilon", "chaine": "porte", "encre": "splotch", "outremer": "miroir", "outremer_dort": "vent", "outremer_a": "elan", "atchoum": "plouf", "souffle": "elan", "bonde": "porte", "toc": "pilon", "traverse": "plouf", "rond": "miroir", "verre": "goutte", "vitrail": "miroir", "lampe": "miroir", "phare": "projecteur", "cloche": "miroir", "manivelle": "porte", "taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
+const REPLI := {"coa": "boing", "coin": "boing", "bele": "mouton", "vapo": "elan", "lavage": "plouf", "pouf": "pilon", "petite_etoile": "miroir", "lampe_souffle": "tic", "retourne": "porte", "eau_monte": "plouf", "eau_descend": "plouf", "conque": "miroir", "conque_felee": "miroir", "coquille": "pilon", "chaine": "porte", "encre": "splotch", "outremer": "miroir", "outremer_dort": "vent", "outremer_a": "elan", "atchoum": "plouf", "souffle": "elan", "bonde": "porte", "toc": "pilon", "traverse": "plouf", "rond": "miroir", "verre": "goutte", "vitrail": "miroir", "lampe": "miroir", "phare": "projecteur", "cloche": "miroir", "manivelle": "porte", "taille": "frotte", "taille_vu": "menu", "coince": "gomme", "copeaux": "splotch", "carte": "peinture", "vue": "miroir", "pas_herbe": "pas", "pas_pierre": "pas", "pas_bois": "pas", "pas_papier": "pas", "peinture": "pinceau", "nage": "plouf", "papier": "feu", "fusee": "splotch", "gomme": "pilon", "boing": "saut2", "frotte": "pas",
 	"soufflet": "elan", "projecteur": "porte", "murmure": "miroir", "mouton": "saut2", "ombre": "splotch", "levier": "porte", "plane": "elan", "engrenage": "tic", "ballon": "splotch", "carillon": "miroir",
 	"avion": "elan", "nuage": "feuille", "loupe": "goutte", "revele": "miroir", "cadeau": "pigment", "ping": "tic", "gresille": "feu", "chauffe": "tic", "bouilloire": "soufflet", "trappe": "porte", "livre": "frotte", "pages": "feuille", "depliage": "livre", "grande_page": "pages", "gratte": "copeaux", "toupie": "boing", "grelot": "tic", "source": "plouf", "remous": "nage", "roue": "engrenage", "voile": "feuille", "chien": "parle", "miaou": "parle", "ronron": "tic", "gorgee": "goutte", "hoquet": "goutte", "beurk": "splotch", "grince": "porte", "compas": "miroir", "etoile": "goutte", "trait_or": "miroir", "constellation": "pigment", "pli": "feuille", "embarque": "feuille", "mouchette": "boing", "grande_aile": "elan", "froisse": "feuille", "seche": "toc", "flaque": "splotch", "assis": "tic", "sangle": "levier", "retrouve": "cadeau", "cle": "porte", "crayon": "frotte", "neige": "miroir", "papier_vole": "froisse", "ting": "ping", "applaudit": "feuille", "accordeon": "soufflet", "note": "miroir"}
 var _onde: Tween
@@ -396,14 +396,15 @@ const POTS := ["jaune", "bleu", "rouge"]
 const MELANGES := {"jaune": {"jaune": 1.0}, "bleu": {"bleu": 1.0}, "rouge": {"rouge": 1.0}, "vert": {"jaune": 0.55, "bleu": 0.55}, "violet": {"bleu": 0.55, "rouge": 0.55}, "orange": {"jaune": 0.55, "rouge": 0.55},
 	"ocre": {"jaune": 0.35, "bleu": 0.35, "rouge": 0.35}}      # l'ocre, c'est la « couleur juste » : un peu des trois, et chaque chose retrouve la sienne
 func du_pinceau() -> Array: return couleurs_a_soi() + (["ocre"] if fait("couleur_juste") and fait("nuit") else []) + (["eau"] if fait("don_eau") and fait("nuit") else [])
-func couleurs_a_soi() -> Array:                 # ce qu'Ocre sait peindre : rien au début
-	if not fait("nuit"): return []
+func veille() -> bool: return not fait("nuit")      # avant la Nuit Blanche (docs/debut.md) : on peint avec les couleurs de Garance, et leurs pouvoirs dorment
+func couleurs_a_soi() -> Array:                 # ce qu'Ocre sait peindre : rien au réveil
+	if veille(): return ROUE.duplicate() if fait("palette_pretee") else ROUE.filter(func(k): return fait("pot_" + k))
 	return ROUE.filter(func(k): return partie["pigments"].has(k))
 func a_couleur(k: String) -> bool: return fait("nuit") and partie["pigments"].has(k)
 func pressent(k: String) -> bool:                # un mélange qu'on ne connaît pas encore, mais dont on a les deux couleurs : « ? »
 	return RECETTES.has(k) and not a_couleur(k) and RECETTES[k].all(a_couleur)
 func bouche(k: String) -> String: return ("l'" if k == "orange" else "le ") + k
-func pots_a_soi() -> Array: return POTS.filter(func(k): return fait("nuit") and partie["pigments"].has(k))
+func pots_a_soi() -> Array: return POTS.filter(func(k): return couleurs_a_soi().has(k))
 # un bocal : 20 mètres de trait au début, 60 à la fin. Huit agrandissements : quatre grands combats, deux habitants, deux chez Mimosa
 const BOCAL := 12.0
 const BOCAL_PLUS := 3.0

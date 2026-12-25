@@ -9,18 +9,12 @@ static func veille(his) -> void:
 	his._debut()
 	Jeu.musique("jardin")
 	await monde.ui.pages([["toile", "Il était une fois une peintre. Ses toiles étaient si grandes qu'on pouvait marcher dedans."],
-		["bourg", "Dans la plus grande, elle avait peint un bourg, un lac, des collines, et des pantins de bois pour y vivre."],
 		["apprenti", "Et comme on ne peint pas bien toute seule, elle avait un apprenti. Un tout petit : toi, Ocre."]])
-	his.vol(his.vue(Vector3(34, 20, 34), Vector3(0, 2, 0)), his.vue(Vector3(9, 5, -8), Vector3(-4, 2, -24)), 7.0)
-	await monde.ui.rideau(0.0, 1.0)
-	Jeu.message.emit("Le Jardin de l'Atelier", 3.5)
-	await his.attend(6.4)
-	var g: Node3D = monde.trouve("garance")
-	if g:
-		var p := g.global_position
-		his.vol(his.vue(p + Vector3(3.4, 1.9, 4.6), p + Vector3(-0.7, 1.3, 0)), his.vue(p + Vector3(1.9, 1.6, 3.4), p + Vector3(-0.3, 1.3, 0)), 5.0)
-	await his.attend(1.2)
-	await his.dit([["garance", "Plus à gauche... Non. Un peu plus haut. Presque. Presque !"], ["garance", "Ocre ? Tu es réveillé ? Viens donc me voir !"]])
+	his.vol(his.vue(Vector3(28, 15, 30), Vector3(0, 2, -4)), his.vue(Vector3(1.6, 3.4, -14.5), Vector3(-5.6, 1.9, -25)), 4.6)
+	await monde.ui.rideau(0.0, 0.8)
+	Jeu.message.emit("Le Jardin de l'Atelier", 3.0)
+	await his.attend(4.2)
+	await his.dit([["garance", "Plus à gauche... Non. Presque. Presque ! ... Ocre ? Ocre ! Viens voir, vite !", "content"]])
 	Jeu.faire("accueil")
 	his._fin()
 	monde.cam.derriere()
@@ -87,13 +81,16 @@ static func nuit(his) -> void:
 	h.modele.tenue = 90.0
 	if g: g.tourne = 1.25
 	his.vol(his.vue(Vector3(-2.7, 1.5, -18.0), Vector3(-4.7, 1.62, -25.5)), his.vue(Vector3(-3.5, 1.4, -19.2), Vector3(-4.75, 1.62, -25.5)), 14.0)
-	await his.dit([["garance", "Rouge, jaune, bleu... Avec ces trois-là, on peut tout faire. Merci, Ocre.", "content"], ["garance", "Il ne manque presque rien, sur cette toile. Un tout petit rien. C'est toujours le plus long.", "curieux"],
+	await his.dit([["garance", "Regarde-les. Ce matin, c'étaient des feuilles de papier. Il suffisait d'un peu de couleur." if Veille.reveilles() > 0 else "Ils dormiront encore un peu, mes croquis. Tu les réveilleras un autre jour.", "content"],
+		["garance", "Tu vois la petite lumière, là, en haut du clocher ? La Lanterne du bourg. Je l'ai peinte la première. Tant qu'elle brille, tout le monde dort tranquille, là-dedans.", "content"]])
+	await his.dit([["garance", "Il ne manque presque rien, sur cette toile. Un tout petit rien. C'est toujours le plus long.", "curieux"],
 		["garance", "File te coucher. Demain, tu verras le plus beau tableau du monde. Je te le promets.", "emerveille"]])
 	await monde.ui.rideau(1.0, 0.9)
 	Jeu.musique("nuit")
 	monde.heure("nuit")
 	if g: g.tourne = PI + 0.25
 	_couche(monde, h)
+	Veille.se_couchent(monde)
 	var lampe := Lampe.new()
 	monde.lieu.add_child(lampe)
 	lampe.global_position = Vector3(-4.35, 0.42, -24.9)
@@ -111,7 +108,9 @@ static func nuit(his) -> void:
 	if g: g.visible = false
 	Jeu.couper_musique(1.2)
 	Jeu.ambiance("")
-	await his.attend(2.4)
+	await his.attend(1.1)
+	if is_instance_valid(Veille.LanternePeinte.ici): Veille.LanternePeinte.ici.s_eteint()      # dans la toile, la Lanterne du bourg brillait encore
+	await his.attend(1.6)
 	# un flocon, tout seul
 	Jeu.son("neige")
 	var seul := flocons(monde, LIT, 1, 0.01)
@@ -135,7 +134,9 @@ static func nuit(his) -> void:
 	var neige := flocons(monde, LIT, 700, 26.0)
 	neige.emitting = true
 	Jeu.son("vent", 0.6, 0.45)
+	Veille.s_eteignent(monde)
 	Jeu.partie["etapes"]["nuit"] = 1
+	Veille.bonne_nuit(monde)
 	Jeu.onde(Vector3(4.0, 74.0, -30.0), [0.0, 0.0, 0.0, 0.0, 0.0], 8.5)
 	monde.jour_doux(8.0)
 	_tourne(his, h, 8.4)

@@ -219,7 +219,7 @@ func _vie_et_pots(t: Control) -> void:
 		_boite(o + Vector2(3, -4), Vector2(30, 10), ENCRE, 4)
 		_boite(o + Vector2(6, -1.5), Vector2(24, 5), c.darkened(0.12), 2)
 		t.draw_line(o + Vector2(10, 14), o + Vector2(10, hb - 2), Color(1, 1, 1, 0.55), 3.0, true)
-	if Jeu.fait("nuit"): _roue(t, Vector2(80, 166 + hb if not miens.is_empty() else 142), h.couleur, h.couleur_vive())
+	if Jeu.fait("nuit") or not miens.is_empty(): _roue(t, Vector2(80, 166 + hb if not miens.is_empty() else 142), h.couleur, h.couleur_vive())
 
 var _renverse := {}                                      # bocal -> [ce qui est tombé, quand]
 func bocal_renverse(pot: String, q: float) -> void: _renverse[pot] = [q, Time.get_ticks_msec()]
@@ -239,7 +239,7 @@ func _roue(t: Control, c: Vector2, choisie: String, vive: Color) -> void:
 		var p: Vector2 = ou.call(i)
 		if k == choisie: r += 2.5; t.draw_circle(p, r + 5.5, PAPIER, true, -1, true)
 		t.draw_circle(p, r + 3.0, ENCRE, true, -1, true)
-		if Jeu.a_couleur(k):
+		if Jeu.couleurs_a_soi().has(k):
 			t.draw_circle(p, r, Objets.Goutte.TEINTES[k], true, -1, true)
 			t.draw_circle(p + Vector2(-0.3, -0.4) * r, r * 0.26, Color(1, 1, 1, 0.7), true, -1, true)
 		elif Jeu.pressent(k):
@@ -331,7 +331,7 @@ func _dessine() -> void:
 		var x: Array = monde.perles_de(monde.infos, monde.nom, q)
 		perles[0] += x[0]; perles[1] += x[1]
 	if Jeu.fait("vu_perle") or int(Jeu.partie["bocal"]) > 0: _compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "perle")
-	if perles[1] > 0 and (perles[0] < perles[1] or Time.get_ticks_msec() - _t_perle < 5000): _mot(Vector2(l - 34, 152), "ici : %d / %d" % perles, 19, false, true)
+	if perles[1] > 0 and not Jeu.veille() and (perles[0] < perles[1] or Time.get_ticks_msec() - _t_perle < 5000): _mot(Vector2(l - 34, 152), "ici : %d / %d" % perles, 19, false, true)
 	if is_instance_valid(_duel) and _duel.mode in ["compte", "joue", "fini"]:      # le duel : une barre, deux camps, et le temps
 		var c := Vector2(l * 0.5, 44)
 		var n0: float = _duel.combien[0]; var n1: float = _duel.combien[1]

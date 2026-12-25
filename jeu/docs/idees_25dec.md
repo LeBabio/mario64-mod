@@ -70,3 +70,10 @@ Du réveil au jaune :
 Pas de rue barrée : le joueur ne veut pas se sentir enfermé. Plume rappelle celui qui s'éloigne.
 
 Le petit phare, après le jaune : l'ardoise d'Ambre, le verre et sa tache (cette fois, on a du jaune), l'huile, la mèche. Récompense proposée : un éclat, et un bocal plus grand.
+
+## Quatrième réponse du joueur : validé, au travail
+- Quelques maisons ouvertes avant le jaune, « pour les curieux. Mais on n'y incite pas. Et pas toutes. »
+- La récompense du phare lui va : un éclat, et un bocal plus grand.
+- « Tu peux faire tout ce qu'on a dit, et l'audit », puis reprendre à la toute fin ce qui était resté en plan.
+- **Pas de silhouette du bourg au loin depuis l'atelier** : « c'est censé être dans la peinture ». La Lanterne brille donc sur la toile de Garance.
+- Le noir et le pinceau de Fusain : plus tard, quand il le dira.

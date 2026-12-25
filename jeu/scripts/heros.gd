@@ -250,17 +250,20 @@ func _peindre(_dt: float) -> void:
 		return
 	if niveau == null or etat not in [E.SOL, E.BAS, E.GLISSE]:
 		_trait = Vector3.INF
-		if niveau and couleur == "orange" and etat == E.AIR and _tenu("peindre") and not _tenait and depense(COUT_ETINCELLE): _lance_etincelle()      # en sautant aussi
+		if niveau and couleur == "orange" and etat == E.AIR and not Jeu.veille() and _tenu("peindre") and not _tenait and depense(COUT_ETINCELLE): _lance_etincelle()      # en sautant aussi
 		_tenait = _tenu("peindre")
 		return
 	var mur := maison_devant() if Jeu.geste("coup") and couleur != "eau" else {}
 	if not mur.is_empty() and niveau.trace.maison_a_peindre(mur.collider.get_meta("facade"), couleur): niveau.ui.invite_mur(mur.position)
 	var chose := chose_devant()
 	if chose and couleur != "eau" and (Jeu.geste("coup") or chose.au_sol): niveau.ui.invite_mur(chose.global_position + Vector3.UP * 1.4, chose.consigne(), "peindre" if chose.au_sol else "coup")
+	if couleur != "eau":
+		var croquis := Veille.devant(niveau, global_position + avant() * 0.4)
+		if croquis: niveau.ui.invite_mur(croquis.global_position + Vector3.UP * 1.3, "réveiller", "peindre")
 	var appui := _tenu("peindre") and not _tenait
 	_tenait = _tenu("peindre")
 	var sur_toile: bool = GrandeToile.en_cours != null and GrandeToile.en_cours.dedans(global_position)
-	if couleur == "orange" and not sur_toile:      # l'orange ne se pose pas : il part en étincelle
+	if couleur == "orange" and not sur_toile and not Jeu.veille():      # l'orange ne se pose pas : il part en étincelle
 		if appui and depense(COUT_ETINCELLE): _lance_etincelle()
 		return
 	if appui:
@@ -285,8 +288,10 @@ func _peindre(_dt: float) -> void:
 		return
 	var ou := global_position + avant() * 0.35 * minf(1.0, v / 4.0)
 	var obtenu: String = niveau.trace.poser(ou, couleur, 0.95 * Pinceaux.large(), Pinceaux.trait_(), avant())
-	niveau.trace.boucle(ou, couleur, 0.95 * Pinceaux.large())
-	if niveau.ombres: niveau.ombres.peint(ou, couleur, pas)
+	Veille.peint(niveau, ou, couleur, appui)
+	if not Jeu.veille():                                      # (la veille : ni cercle, ni ombre)
+		niveau.trace.boucle(ou, couleur, 0.95 * Pinceaux.large())
+		if niveau.ombres: niveau.ombres.peint(ou, couleur, pas)
 	for x in get_tree().get_nodes_in_group("peignables"):      # une lanterne s'allume quand la lumière passe à son pied
 		if x.au_sol and x.couleur == couleur and Vector2(x.global_position.x - ou.x, x.global_position.z - ou.z).length() < 1.5 and absf(x.global_position.y - ou.y) < 1.6: x.peint_en(couleur, ou)
 	if obtenu != couleur: melange_vu(global_position + avant() * 0.35, couleur, obtenu)

@@ -1657,7 +1657,186 @@ def recits():
     p.ecrire()
 
 
-TOUS = dict(ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, colle=colle, faufil=faufil, cameleon=cameleon, agrafeuse=agrafeuse, adhesif=adhesif, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, marine=marine, coquilles=coquilles, recits=recits)
+def croquis_vivants():
+    """Le réveil du Jardin (la veille) : des croquis gris, qui prennent vie dans la couleur qu'on leur donne (matière « teinte »). Et les deux bêtises de Garance."""
+    z = ((-1.0, -.1, -1.1), (1.0, 1.6, 1.1))
+    GD = (("G", 1), ("D", -1))
+    # la grenouille
+    os_ = {"corps": (None, (0, 0.10, 0), (0, 0.32, 0)), "haut": ("corps", (0, 0.36, 0.02), (0, 0.62, 0.06))}
+    for (c, s) in GD:
+        os_["cuisse" + c] = ("corps", (s * 0.24, 0.20, -0.08), (s * 0.30, 0.05, 0.02))
+        os_["bras" + c] = ("corps", (s * 0.19, 0.26, 0.18), (s * 0.23, 0.05, 0.27))
+    p = Perso("v_grenouille", os_, haut=0.75)
+    b = fondre(0.10, oeuf((0, 0.27, -0.05), (0.290, 0.215, 0.290)), oeuf((0, 0.42, 0.05), (0.285, 0.165, 0.235)))
+    b = fondre(0.05, b, symetrique(boule((0.155, 0.575, 0.085), 0.112)))
+    p.piece("peau", "ffffff", b, ["corps", "haut"], 0.016, 2200, 0.09, zone=z, matiere="teinte")
+    p.piece("ventre", "fff4d8", garder(gonfler(b, 0.005), oeuf((0, 0.21, 0.26), (0.200, 0.150, 0.18))), ["corps"], 0.013, 480, 0.09, zone=z, trait=0)
+    p.piece("pois", "c9c9d2", garder(gonfler(b, 0.005), unir(*[boule(q, r) for q, r in (((0.12, 0.47, -0.16), 0.055), ((-0.10, 0.44, -0.20), 0.065), ((0.02, 0.36, -0.32), 0.060), ((0.20, 0.33, -0.22), 0.045), ((-0.22, 0.31, -0.20), 0.05))])), ["corps", "haut"], 0.012, 500, 0.09, zone=z, trait=0, matiere="teinte")
+    for (c, s) in GD:
+        p.piece("cuisse", "f2f2f6", fondre(0.03, oeuf((s * 0.275, 0.165, -0.09), (0.105, 0.140, 0.190), rot(-20, 0, 0)), garder(oeuf((s * 0.315, 0.040, 0.09), (0.095, 0.045, 0.165)), lambda q: 0.004 - q[:, 1])), ["cuisse" + c], 0.014, 620, 0.05, zone=z, matiere="teinte")
+        p.piece("bras", "f2f2f6", garder(fondre(0.03, boudin((s * 0.185, 0.27, 0.19), (s * 0.215, 0.06, 0.27), 0.052, 0.044), oeuf((s * 0.225, 0.035, 0.30), (0.075, 0.038, 0.085))), lambda q: 0.004 - q[:, 1]), ["bras" + c], 0.013, 420, 0.05, zone=z, matiere="teinte")
+    frimousse(p, "visage", "ffffff", b, (0, 0.50), 0.60, 0.40, ["corps", "haut"], 34, 24, 0.007, 0.09)
+    p.ecrire()
+    # le canard
+    os_ = {"corps": (None, (0, 0.12, 0), (0, 0.34, 0)), "tete": ("corps", (0, 0.44, 0.09), (0, 0.80, 0.12)), "houppe": ("tete", (0, 0.80, 0.08), (0.02, 0.94, 0.0)), "queue": ("corps", (0, 0.32, -0.30), (0, 0.46, -0.44))}
+    for (c, s) in GD:
+        os_["aile" + c] = ("corps", (s * 0.215, 0.40, 0.04), (s * 0.27, 0.26, -0.16))
+        os_["pied" + c] = ("corps", (s * 0.10, 0.14, 0.0), (s * 0.11, 0.02, 0.06))
+    p = Perso("v_canard", os_, haut=1.0)
+    b = fondre(0.09, oeuf((0, 0.275, -0.05), (0.235, 0.190, 0.300)), oeuf((0, 0.40, 0.07), (0.150, 0.18, 0.140)), chemin([(0, 0.32, -0.28), (0, 0.41, -0.40), (0, 0.50, -0.42)], [0.095, 0.060, 0.026]))
+    t = oeuf((0, 0.655, 0.095), (0.205, 0.200, 0.195))
+    p.piece("corps", "ffffff", fondre(0.05, b, t), ["corps", "tete", "queue"], 0.015, 2400, 0.06, zone=z, matiere="teinte")
+    p.piece("houppe", "ffffff", unir(chemin([(0, 0.83, 0.07), (0.01, 0.92, 0.03), (0.06, 0.955, 0.0)], [0.040, 0.030, 0.016]), chemin([(0, 0.83, 0.05), (-0.03, 0.90, -0.01), (-0.075, 0.915, -0.04)], [0.036, 0.026, 0.014])), ["houppe"], 0.010, 340, 0.05, zone=z, matiere="teinte")
+    p.piece("bec", "f59a3c", fondre(0.02, oeuf((0, 0.600, 0.330), (0.088, 0.036, 0.115), rot(-6, 0, 0)), oeuf((0, 0.575, 0.305), (0.070, 0.026, 0.090))), ["tete"], 0.010, 420, 0.05, zone=z)
+    for (c, s) in GD:
+        p.piece("aile", "e3e3ea", fondre(0.02, oeuf((s * 0.238, 0.315, -0.04), (0.048, 0.110, 0.180), rot(18, 0, s * 8)), boule((s * 0.250, 0.250, -0.19), 0.038)), ["aile" + c], 0.012, 460, 0.05, zone=z, matiere="teinte")
+        p.piece("pied", "f59a3c", garder(fondre(0.02, boudin((s * 0.10, 0.14, 0.0), (s * 0.105, 0.03, 0.01), 0.028, 0.028), oeuf((s * 0.110, 0.022, 0.060), (0.076, 0.028, 0.100))), lambda q: 0.004 - q[:, 1]), ["pied" + c], 0.010, 340, 0.05, zone=z)
+    frimousse(p, "visage", "ffffff", fondre(0.05, b, t), (0, 0.690), 0.36, 0.22, ["tete"], 24, 18, 0.006, 0.06)
+    p.ecrire()
+    # le papillon : debout dans l'air, ses ailes battent autour de lui
+    os_ = {"corps": (None, (0, 0.20, 0), (0, 0.50, 0)), "tete": ("corps", (0, 0.50, 0), (0, 0.70, 0))}
+    for (c, s) in GD:
+        os_["aile" + c] = ("corps", (s * 0.045, 0.40, -0.03), (s * 0.45, 0.50, -0.03))
+    p = Perso("v_papillon", os_, haut=0.85)
+    p.piece("corps", "6b5668", chemin([(0, 0.44, 0), (0, 0.32, 0), (0, 0.16, -0.02)], [0.070, 0.066, 0.036]), ["corps"], 0.012, 360, 0.05, zone=z)
+    t = oeuf((0, 0.565, 0.01), (0.140, 0.128, 0.125))
+    p.piece("tete", "ffe9cf", t, ["tete"], 0.012, 620, 0.05, zone=z)
+    p.piece("antennes", "6b5668", symetrique(unir(chemin([(0.05, 0.67, 0.02), (0.10, 0.78, 0.03), (0.17, 0.82, 0.05)], [0.013, 0.011, 0.010]), boule((0.180, 0.825, 0.05), 0.028))), ["tete"], 0.009, 420, 0.05, zone=z, trait=0.6)
+    for (c, s) in GD:
+        a = fondre(0.04, oeuf((s * 0.315, 0.520, -0.03), (0.270, 0.190, 0.024), rot(0, 0, s * 28)), oeuf((s * 0.225, 0.235, -0.03), (0.175, 0.145, 0.022), rot(0, 0, s * -32)))
+        p.piece("aile", "ffffff", a, ["aile" + c], 0.012, 1000, 0.05, zone=z, matiere="teinte")
+        dedans = unir(oeuf((s * 0.365, 0.555, -0.03), (0.115, 0.085, 0.10), rot(0, 0, s * 28)), oeuf((s * 0.250, 0.215, -0.03), (0.075, 0.062, 0.10)), boule((s * 0.175, 0.455, -0.03), 0.040))
+        p.piece("taches", "fff4d8", garder(gonfler(a, 0.005), dedans), ["aile" + c], 0.011, 620, 0.05, zone=z, trait=0)
+        p.piece("bord", "bdbdc8", garder(gonfler(a, 0.004), lambda q, s=s: np.minimum(0.232 - np.hypot(q[:, 0] - s * 0.335, (q[:, 1] - 0.530) * 1.25), 0.145 - np.hypot(q[:, 0] - s * 0.235, q[:, 1] - 0.225) + 0.35 * np.clip(q[:, 1] - 0.30, 0, 1) * 9)), ["aile" + c], 0.011, 620, 0.05, zone=z, trait=0, matiere="teinte")
+    frimousse(p, "visage", "ffe9cf", t, (0, 0.560), 0.25, 0.20, ["tete"], 20, 16, 0.005)
+    p.ecrire()
+    # l'escargot
+    os_ = {"corps": (None, (0, 0.05, 0), (0, 0.10, 0.10)), "tete": ("corps", (0, 0.16, 0.30), (0, 0.50, 0.38)), "coquille": ("corps", (0, 0.16, -0.08), (0, 0.60, -0.08))}
+    p = Perso("v_escargot", os_, haut=0.85)
+    b = fondre(0.05, chemin([(0, 0.045, -0.50), (0, 0.075, -0.25), (0, 0.085, 0.05), (0, 0.13, 0.26), (0, 0.30, 0.345)], [0.030, 0.085, 0.110, 0.115, 0.100]), oeuf((0, 0.415, 0.36), (0.165, 0.150, 0.150)))
+    p.piece("corps", "ffe2b8", garder(b, lambda q: 0.004 - q[:, 1]), ["corps", "tete"], 0.014, 1500, 0.07, zone=z)
+    p.piece("cornes", "ffe2b8", symetrique(unir(chemin([(0.075, 0.53, 0.36), (0.105, 0.64, 0.37), (0.120, 0.71, 0.385)], [0.026, 0.021, 0.019]), boule((0.122, 0.725, 0.388), 0.040))), ["tete"], 0.010, 520, 0.05, zone=z)
+    co = oeuf((0, 0.385, -0.085), (0.165, 0.290, 0.290))
+    p.piece("coquille", "ffffff", co, ["coquille"], 0.015, 1300, 0.05, zone=z, matiere="teinte")
+    for s in (1, -1):                                       # la spirale, des deux côtés
+        A = np.linspace(0, 4.4 * np.pi, 46)
+        l = []
+        for a in A:
+            r = 0.262 * (1 - a / A[-1]) ** 0.85 + 0.012
+            l.append((s * 0.165 * np.sqrt(max(0.0, 1 - (r / 0.29) ** 2)), 0.385 + r * np.cos(a), -0.085 + r * np.sin(a)))
+        p.piece("spirale", "a9a9b8", chemin(l, [0.020 - 0.009 * k / 45 for k in range(46)]), ["coquille"], 0.010, 1000, 0.05, zone=z, trait=0, matiere="teinte")
+    frimousse(p, "visage", "ffe2b8", b, (0, 0.410), 0.29, 0.21, ["corps", "tete"], 22, 16, 0.006, 0.07)
+    p.ecrire()
+    # le moulinet : un bâton, six feuilles de papier, un coeur qui sourit
+    os_ = {"pied": (None, (0, 0, 0), (0, 0.95, 0)), "helice": ("pied", (0, 1.02, 0.08), (0, 1.40, 0.08)), "coeur": ("pied", (0, 1.02, 0.14), (0, 1.10, 0.20))}
+    p = Perso("v_moulinet", os_, haut=1.5)
+    p.piece("baton", "b9794a", boudin((0, -0.08, 0), (0, 1.03, 0), 0.030, 0.026), ["pied"], 0.012, 260, 0.05, zone=z)
+    p.piece("feuilles", "8fbf5a", symetrique(oeuf((0.115, 0.26, 0.0), (0.115, 0.045, 0.022), rot(0, 0, 32))), ["pied"], 0.011, 320, 0.05, zone=z)
+    for k in range(6):
+        R = rot(0, 0, 60 * k)
+        q0 = V(0, 1.02, 0.08)
+        def petale(q, R=R):
+            u = (q - q0) @ R
+            large = 0.150 * np.clip(u[:, 1] / 0.20, 0, 1) * np.sqrt(np.clip(1.0 - ((u[:, 1] - 0.22) / 0.23) ** 2, 0.0, 1.0))
+            e = np.abs(u[:, 2] - 0.42 * (u[:, 0] + 0.02) * np.clip(u[:, 1] / 0.3, 0, 1)) - 0.014
+            return np.maximum(np.maximum(np.abs(u[:, 0] - 0.05) - large, e), np.maximum(u[:, 1] - 0.45, -u[:, 1])) * 0.8
+        p.piece("aile", "ffffff" if k % 2 else "c4c4d0", petale, ["helice"], 0.012, 420, 0.05, zone=z, matiere="teinte")
+    c = oeuf((0, 1.02, 0.165), (0.125, 0.125, 0.060))
+    p.piece("coeur", "fff0cc", c, ["coeur"], 0.011, 460, 0.05, zone=z)
+    frimousse(p, "visage", "fff0cc", c, (0, 1.02), 0.21, 0.18, ["coeur"], 18, 16, 0.005)
+    p.ecrire()
+    # le cerf-volant
+    os_ = {"corps": (None, (0, 0.62, 0), (0, 1.0, 0)), "q1": ("corps", (0, 0.10, 0), (0, -0.05, 0)), "q2": ("q1", (0, -0.08, 0), (0, -0.25, 0)), "q3": ("q2", (0, -0.27, 0), (0, -0.45, 0))}
+    p = Perso("v_cerfvolant", os_, haut=1.2)
+    z2 = ((-0.8, -0.7, -0.5), (0.8, 1.4, 0.6))
+    haut_ = lambda q: np.where(q[:, 1] > 0.70, (q[:, 1] - 0.70) / 0.42, (0.70 - q[:, 1]) / 0.60)
+    f = lambda q: smax_(np.maximum((np.abs(q[:, 0]) / 0.44 + haut_(q) - 1.0) * 0.30, np.abs(q[:, 2] - 0.10 * (1 - np.abs(q[:, 0]) / 0.44) * np.clip(1 - haut_(q), 0, 1)) - 0.020), np.abs(q[:, 0]) - 0.42, 0.02)
+    p.piece("toile", "ffffff", f, ["corps"], 0.013, 1300, 0.05, zone=z2, matiere="teinte")
+    p.piece("quart", "b9b9c6", garder(gonfler(f, 0.004), lambda q: np.maximum(-q[:, 0] * np.sign(q[:, 1] - 0.70), 0.03 - np.abs(q[:, 0])) + 0.0), ["corps"], 0.012, 700, 0.05, zone=z2, trait=0, matiere="teinte")
+    p.piece("croix", "b9794a", unir(boudin((0, 0.12, -0.035), (0, 1.10, -0.035), 0.016), boudin((-0.42, 0.70, -0.035), (0.42, 0.70, -0.035), 0.016)), ["corps"], 0.010, 340, 0.05, zone=z2, trait=0.5)
+    p.piece("fil", "6b5668", boudin((0, 0.10, 0), (0, -0.46, 0), 0.010), ["q1", "q2", "q3"], 0.008, 160, 0.05, zone=z2, trait=0)
+    for k, y in enumerate((-0.06, -0.24, -0.43)):
+        p.piece("noeud", ("f2667a", "ffd24a", "5fb0e8")[k], symetrique(fondre(0.01, oeuf((0.062, y, 0), (0.062, 0.044, 0.022), rot(0, 0, 20)), boule((0, y, 0), 0.022))), ["q%d" % (k + 1)], 0.009, 260, 0.05, zone=z2, trait=0.6)
+    frimousse(p, "visage", "ffffff", f, (0, 0.72), 0.44, 0.34, ["corps"], 22, 18, 0.010)
+    p.ecrire()
+    # --- les bêtises : des tomates qu'elle a faites bleues, un mouton qu'elle a fait vert
+    p = Perso("v_tomates", {"pied": (None, (0, 0, 0), (0, 0.30, 0)), "tige": ("pied", (0, 0.30, 0), (0, 1.0, 0)), "tomate": ("tige", (0, 0.72, 0.16), (0, 0.50, 0.20))}, haut=1.25)
+    p.piece("pot", "d9794f", fondre(0.02, tour([(0.0, 0.200), (0.24, 0.262), (0.26, 0.262)]), anneau((0, 0.265, 0), 0.262, 0.038)), ["pied"], 0.015, 900, 0.05, zone=z)
+    p.piece("terre", "6b4a3a", garder(oeuf((0, 0.25, 0), (0.25, 0.06, 0.25)), lambda q: 0.25 - q[:, 1]), ["pied"], 0.015, 240, 0.05, zone=z, trait=0)
+    p.piece("tuteur", "b9794a", boudin((0.03, 0.2, -0.10), (0.0, 1.18, -0.10), 0.020, 0.017), ["pied"], 0.011, 180, 0.05, zone=z)
+    p.piece("tige", "5f9a3c", chemin([(0, 0.26, -0.03), (0.03, 0.50, -0.07), (-0.02, 0.78, -0.06), (0.02, 1.02, -0.05), (0.0, 1.10, 0.0)], [0.032, 0.030, 0.026, 0.022, 0.014]), ["tige"], 0.011, 420, 0.05, zone=z)
+    fe = [oeuf(V(0.0, y, -0.05) + V(np.sin(a) * 0.20, 0.02, np.cos(a) * 0.20), (0.075, 0.022, 0.150), rot(-14, np.degrees(a), 0)) for (y, a) in ((0.50, 1.9), (0.56, 4.3), (0.74, 3.3), (0.80, 1.1), (0.84, 5.2), (1.02, 2.5), (1.04, 4.6), (1.06, 0.4))]
+    p.piece("feuilles", "7db84a", unir(*fe), ["tige"], 0.012, 1100, 0.05, zone=z)
+    gr = oeuf((0, 0.555, 0.185), (0.190, 0.165, 0.175))
+    p.piece("grosse", "ffffff", gr, ["tomate"], 0.013, 900, 0.05, zone=z, matiere="teinte")
+    p.piece("autres", "ffffff", unir(*[oeuf(q, (r, r * 0.9, r)) for q, r in (((0.245, 0.68, 0.02), 0.110), ((-0.240, 0.76, 0.05), 0.120), ((-0.21, 0.43, 0.02), 0.095), ((0.12, 0.93, 0.08), 0.100))]), ["tige"], 0.013, 1000, 0.05, zone=z, matiere="teinte")
+    et = lambda c, r: unir(*[oeuf(V(*c) + V(np.sin(a) * r * 0.6, 0, np.cos(a) * r * 0.6), (r * 0.22, 0.014, r * 0.62), rot(12, np.degrees(a), 0)) for a in np.arange(5) * 2 * np.pi / 5])
+    p.piece("queues", "5f9a3c", unir(et((0, 0.715, 0.185), 0.13), boudin((0, 0.71, 0.185), (0, 0.80, 0.02), 0.016, 0.014)), ["tomate"], 0.010, 520, 0.05, zone=z, trait=0.5)
+    p.piece("queues2", "5f9a3c", unir(et((0.245, 0.775, 0.02), 0.08), et((-0.240, 0.862, 0.05), 0.085), et((-0.21, 0.512, 0.02), 0.07), et((0.12, 1.016, 0.08), 0.07)), ["tige"], 0.010, 700, 0.05, zone=z, trait=0.5)
+    frimousse(p, "visage", "ffffff", gr, (0, 0.545), 0.33, 0.26, ["tomate"], 22, 18, 0.006)
+    p.ecrire()
+    os_ = {"corps": (None, (0, 0.24, 0), (0, 0.55, 0)), "cou": ("corps", (0, 0.50, 0.24), (0, 0.58, 0.36)), "tete": ("cou", (0, 0.58, 0.36), (0, 0.64, 0.60))}
+    for (c, s) in GD:
+        os_["oreille" + c] = ("tete", (s * 0.15, 0.66, 0.40), (s * 0.30, 0.62, 0.40))
+        for (n, zz) in (("av", 0.17), ("ar", -0.20)):
+            os_[n + c] = ("corps", (s * 0.14, 0.25, zz), (s * 0.14, 0.02, zz))
+    p = Perso("v_mouton", os_, haut=1.0)
+    g = np.random.default_rng(3)
+    laine = [oeuf((0, 0.47, -0.03), (0.285, 0.240, 0.350))]
+    for k in range(26):
+        a, h = 2.39996 * k, 1 - 1.75 * (k + 0.5) / 26
+        r = np.sqrt(1 - h * h)
+        laine.append(boule((0.255 * r * np.cos(a), 0.485 + 0.205 * h, -0.03 + 0.325 * r * np.sin(a)), 0.088 + 0.016 * g.random()))
+    p.piece("laine", "ffffff", fondre(0.018, *laine), ["corps"], 0.016, 3000, 0.09, zone=z, matiere="teinte")
+    t = fondre(0.04, oeuf((0, 0.625, 0.455), (0.165, 0.165, 0.165)), oeuf((0, 0.575, 0.560), (0.105, 0.085, 0.080)))
+    p.piece("tete", "ffe9d2", fondre(0.05, t, boudin((0, 0.50, 0.24), (0, 0.58, 0.38), 0.110, 0.110)), ["cou", "tete"], 0.013, 1100, 0.06, zone=z)
+    p.piece("toupet", "ffffff", fondre(0.015, boule((0, 0.775, 0.42), 0.090), boule((0.085, 0.755, 0.41), 0.072), boule((-0.085, 0.755, 0.41), 0.072), boule((0, 0.765, 0.33), 0.080)), ["tete"], 0.012, 700, 0.05, zone=z, matiere="teinte")
+    p.piece("truffe", "f2909a", oeuf((0, 0.602, 0.640), (0.034, 0.020, 0.018)), ["tete"], 0.007, 120, 0.05, zone=z, trait=0)
+    for (c, s) in GD:
+        p.piece("oreille", "ffe9d2", oeuf((s * 0.225, 0.645, 0.400), (0.090, 0.036, 0.050), rot(0, 0, s * -18)), ["oreille" + c], 0.011, 220, 0.05, zone=z)
+        for (n, zz) in (("av", 0.17), ("ar", -0.20)):
+            p.piece("patte", "8a6a58", garder(boudin((s * 0.14, 0.28, zz), (s * 0.14, 0.035, zz), 0.050, 0.054), lambda q: 0.004 - q[:, 1]), [n + c], 0.012, 240, 0.05, zone=z)
+    frimousse(p, "visage", "ffe9d2", t, (0, 0.640), 0.30, 0.24, ["tete"], 22, 18, 0.005)
+    p.ecrire()
+
+
+def palette_garance():
+    """La grande palette de Garance, posée dans l'herbe : une planche de bois en forme de haricot, six flaques, le trou du pouce."""
+    p = Perso("palette_garance", {"os": (None, (0, 0, 0), (0, 0.1, 0))}, haut=0.3)
+    z = ((-3.4, -0.3, -3.0), (3.4, 0.5, 3.0))
+    plan = lambda q: smin_(np.hypot(q[:, 0] / 2.95, q[:, 2] / 2.35) - 1.0, np.hypot((q[:, 0] - 1.9) / 1.25, (q[:, 2] + 0.9) / 1.35) - 1.0, 0.25) * 1.9
+    trou = lambda q: 0.40 - np.hypot(q[:, 0] - 1.95, (q[:, 2] - 1.0) * 0.8)
+    creux = lambda q: 0.55 - np.hypot(q[:, 0] - 2.95, q[:, 2] - 1.55)                      # l'échancrure, à côté du pouce
+    def planche(q):
+        d = np.maximum(np.maximum(plan(q), trou(q)), creux(q))
+        e = np.abs(q[:, 1] - 0.0) - 0.075
+        return np.where((d > -0.06) & (e > -0.06), np.hypot(np.maximum(d + 0.06, 0), np.maximum(e + 0.06, 0)) - 0.06, np.maximum(d, e)) * 0.8
+    p.piece("bois", "d9a066", planche, ["os"], 0.050, 2200, zone=z)
+    veines = garder(gonfler(planche, 0.006), lambda q: np.minimum(np.abs((q[:, 2] + 0.16 * np.sin(q[:, 0] * 1.3) + 0.35) % 0.62 - 0.31) - 0.022, 9.0))
+    p.piece("veines", "c48a50", veines, ["os"], 0.045, 1500, zone=z, trait=0)
+    C = dict(jaune="f4b81f", vert="5cb83c", bleu="3f97e8", violet="9a5fd8", rouge="ee4a34", orange="f58a1f")
+    for k, (n, c) in enumerate(C.items()):
+        a = np.radians(200 - 48 * k)
+        x, z_ = -0.30 + 1.95 * np.cos(a), -0.22 + 1.45 * -np.sin(a)
+        l = [oeuf((x, 0.075, z_), (0.52, 0.070, 0.46))]
+        for j in range(5):
+            b = j * 1.31 + k
+            l.append(oeuf((x + 0.40 * np.cos(b), 0.070, z_ + 0.36 * np.sin(b)), (0.20 + 0.05 * (j % 2), 0.055, 0.19)))
+        p.piece("flaque_" + n, c, fondre(0.09, *l), ["os"], 0.026, 700, zone=z, matiere="encre" if False else "uni", trait=0.6)
+        print("   flaque", n, round(float(x), 3), round(float(z_), 3))
+    p.ecrire()
+
+
+def smin_(a, b, k):
+    return -smax_(-a, -b, k)
+
+
+def smax_(a, b, k):
+    h = np.clip(0.5 - 0.5 * (b - a) / k, 0, 1)
+    return b + (a - b) * h + k * h * (1 - h)
+
+
+TOUS = dict(croquis_vivants=croquis_vivants, palette_garance=palette_garance, ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, colle=colle, faufil=faufil, cameleon=cameleon, agrafeuse=agrafeuse, adhesif=adhesif, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, marine=marine, coquilles=coquilles, recits=recits)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

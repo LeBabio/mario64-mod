@@ -3,6 +3,8 @@
 # chaque sorte d'objet : son nom, ce qu'elle fait
 SORTES = dict(
     goutte=("goutte de peinture", "Grise tant que sa couleur est inconnue. Primaire : remplit son pot. Mélangée : soigne (et remplit ses deux pots avec le couteau). Revient à chaque visite."),
+    eveille=("un croquis de Garance", "Gris, il attend. Peins tout près : il prend ta couleur, et il se réveille. Après la nuit, il attend que cette couleur revienne."),
+    palette_garance=("la grande palette de Garance", "Marcher dans une flaque remplit tous les bocaux, et donne sa couleur au pinceau."),
     lumiere=("lampe, lueur", "Éclaire un coin. Une fois un éclat pris, des gouttes jaunes repoussent près des lampes."),
     arbre=("arbre", "On peut le pousser de l'épaule, il bouge au vent."),
     decor=("petit décor", "Lanterne, buisson ou rocher."),

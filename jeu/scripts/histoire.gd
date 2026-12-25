@@ -112,14 +112,48 @@ func _garance() -> void:
 	if Jeu.fait("chapitre6"): await monde.finale.garance_chez_elle(); return
 	var n := pots()
 	if not Jeu.fait("mission"):
-		await dit([["garance", "Ah, Ocre ! Tu tombes bien. Regarde : demain, je termine le dernier tableau."], ["garance", "Le plus beau de tous. Celui qui montrera le monde entier, d'un seul coup d'oeil."],
-			["garance", "Mais j'ai laissé traîner mes pots de couleur, comme d'habitude. Tu veux bien me les rapporter ?"],
-			["garance", "Le rouge est en haut de l'escalier de pierre. Le jaune est sur une colonne de pierre, au nord-est. Et le bleu... je crois que je l'ai laissé tomber dans l'étang."]])
+		await dit([["garance", "Te voilà ! Regarde-moi ce tableau, Ocre. Demain, il sera fini. Le monde entier, d'un seul coup d'oeil !", "emerveille"],
+			["garance", "Mais j'ai encore semé mes pots de couleur. Rapporte-les-moi, tu veux ? Et ce soir, tu peindras avec mes couleurs à moi.", "content"],
+			["garance", "Le jaune est au milieu de la place. Le rouge, en haut de l'escalier de pierre. Et le bleu... je crois bien qu'il est tombé dans l'étang.", "curieux"]])
 		Jeu.faire("mission")
 		monde.poser_genre("pot")
 		Jeu.message.emit("Trois pots de couleur à trouver", 3.0)
-	elif n < 3: await dit([["garance", ["Pas encore de pot ? Prends ton temps. Un bon peintre se promène beaucoup.", "Un sur trois ! Et si un mur te barre la route, saute contre lui, puis saute encore : il te renverra.", "Plus qu'un ! Celui de l'étang est au fond : il faut plonger."][n]]])
-	else: await nuit()
+	elif n < 3:
+		var ou := {"jaune": "Le jaune est au milieu de la place, sur les pierres blanches. Tu es passé devant !", "rouge": "Le rouge est tout en haut de l'escalier de pierre, là-bas.", "bleu": "Le bleu est au fond de l'étang : il faut plonger."}
+		var reste := ["jaune", "rouge", "bleu"].filter(func(k): return not Jeu.fait("pot_" + k))
+		await dit([["garance", ["Pas encore de pot ? Prends ton temps. Un bon peintre se promène beaucoup.", "Un sur trois ! Tu as essayé, déjà ? Peins ce que tu veux. C'est mon jardin, il en a vu d'autres.", "Plus qu'un !"][n]], ["garance", ou[reste[0]]]])
+	elif not Jeu.fait("palette_pretee"): await _palette_pretee()
+	else:
+		var k := Veille.reveilles()
+		if Jeu.fait("vu_silhouette") and not Jeu.fait("silhouette_dite"):
+			Jeu.faire("silhouette_dite")
+			await dit([["garance", "Quelqu'un ? Tout noir ? Où ça ?", "surpris"], ["garance", "... Non. Il n'y a que nous deux, ici. Tu as dû voir une ombre.", "triste"]])
+		await dit([["garance", ["Mes croquis s'ennuient, tout gris. Approche-toi d'eux, et peins. La couleur que tu veux : ils ne sont pas difficiles.", "Il en reste %d qui dorment encore. Mais rien ne presse." % (6 - k), "Ils courent partout ! Je ne m'entends plus peindre. C'est merveilleux."][0 if k == 0 else 1 if k < 6 else 2], "content"]])
+		if await monde.ui.choix("garance", "Tu as sommeil ? La nuit attendra que tu me dises oui.", ["Encore un peu !", "Oui. Bonne nuit, Garance."]) == 1: await nuit()
+		else: await dit([["garance", "Alors file ! Et mets-en partout.", "content"]])
+
+func _palette_pretee() -> void:                          # les trois pots sont là : elle lui prête toute sa palette, pour un soir
+	_debut()
+	var avant_: Transform3D = monde.cam.oeil.global_transform
+	var p: Node3D = null
+	for x in monde.lieu.get_children(): if x is Veille.Palette: p = x
+	await dit([["garance", "Rouge, jaune, bleu ! Avec ces trois-là, on peut tout faire.", "content"], ["garance", "Une promesse est une promesse. Tiens : ma palette. La grande.", "emerveille"]])
+	if p:
+		vol(vue(p.global_position + Vector3(-4.6, 3.4, 5.6), p.global_position), vue(p.global_position + Vector3(-1.6, 3.0, 5.2), p.global_position), 4.0)
+		await attend(0.7)
+		Jeu.faire("palette_pretee")
+		p.pose()
+	else: Jeu.faire("palette_pretee")
+	monde.teinter_gouttes()
+	h.remplir_pots(); Jeu.compte_change.emit()
+	await attend(1.6)
+	await dit([["garance", "Toutes mes couleurs, rien que pour toi. Marche dans une flaque, et tes bocaux se remplissent.", "content"]])
+	vol(monde.cam.fixe if monde.cam.fixe != null else avant_, avant_, 1.2)
+	await dit([["garance", "Elles savent faire des choses, tu sais. Mes couleurs.", "malin"], ["garance", "Quelles choses ? ... Non. Je ne te dirai pas. Va plutôt réveiller mes croquis : ils s'ennuient, tout gris. Toi les tiens, moi les miens !", "content"]])
+	_fin()
+	monde.cam.derriere()
+	Jeu.sauver()
+	Jeu.message.emit("%s : changer de couleur" % Jeu.touche("couleur"), 4.0)
 
 func pots() -> int:
 	var n := 0
@@ -129,7 +163,12 @@ func pots() -> int:
 func pot(k: String) -> void:
 	Jeu.faire("pot_" + k)
 	Jeu.son("vermillon", 0.9 + 0.1 * pots())
-	Jeu.message.emit(["", "Le pot de %s !   1 / 3" % k, "Le pot de %s !   2 / 3" % k, "Le pot de %s !   Rapporte-les à Garance" % k][pots()], 3.0)
+	Jeu.verser(k, Jeu.pot_plein())                         # il remplit son bocal : on peint tout de suite
+	h.couleur = k
+	monde.teinter_gouttes()
+	Jeu.compte_change.emit()
+	Jeu.message.emit(["", "Le pot de %s ! Garde %s appuyé : ton pinceau peint tout ce que tu veux." % [k, Jeu.touche("peindre")], "Le pot de %s !   2 / 3   (%s : changer de couleur)" % [k, Jeu.touche("couleur")], "Le pot de %s !   Garance attend les trois" % k][pots()], [0.0, 6.0, 4.0, 3.5][pots()])
+	Jeu.sauver()
 
 # les façades de la place : une par une, elles retrouvent une couleur
 func facades() -> int: return range(7).filter(func(i): return Jeu.partie["maisons"].has(str(i))).size()
@@ -153,7 +192,9 @@ func _miel() -> void:
 # l'objectif en cours, pour le menu pause
 func objectif() -> String:
 	if not Jeu.fait("mission"): return "Aller voir Garance, devant son chevalet"
-	if not Jeu.fait("nuit"): return "Rapporter les trois pots de couleur à Garance (%d / 3)" % pots()
+	if not Jeu.fait("nuit"):
+		if not Jeu.fait("palette_pretee"): return "Rapporter les trois pots de couleur à Garance (%d / 3)" % pots()
+		return "Réveiller les croquis de Garance avec ton pinceau (%d / 6)" % Veille.reveilles() if Veille.reveilles() < 6 else "Jouer dans le jardin. Et quand tu auras sommeil, le dire à Garance"
 	if not Jeu.fait("bourg"): return "Sauter dans la toile du bourg"
 	if not Jeu.pigment("jaune"): return ObjetsF.objectif()
 	if Lecon.en_cours(): return Lecon.objectif()
@@ -359,6 +400,7 @@ func pigment(k: String, p: Vector3) -> void:
 	monde.cam.derriere()
 	Jeu.musique(monde.air())
 	if k == "jaune" and not Jeu.fait("lecon_vue"): await premiere_lecon()
+	get_tree().create_timer(6.0).timeout.connect(func(): Veille.rappel(k))
 func premiere_lecon() -> void: await Lecon.scene(self)      # les taches descendent sur la place, Plume montre le cercle
 
 func reveil_general() -> void:                    # l'onde passe : ceux qui portent cette couleur se gonflent l'un après l'autre
