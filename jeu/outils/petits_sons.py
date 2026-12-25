@@ -143,7 +143,22 @@ def bele():                                                   # le mouton
     ecrire("bele", salle(x * (0.72 + 0.28 * np.sin(u * 0.72 * 2 * np.pi * 8.5)) * np.minimum(1, u * 10) * np.minimum(1, (1 - u) * 3.5), 0.4, 0.25), -21)
 
 
+def a_cascade():                                              # la cascade de la Vallée : une boucle sans couture (tout est périodique)
+    n = 6 * F
+    f = np.fft.rfftfreq(n, 1 / F)
+    def souffle(a, b):                                       # du bruit dont la fin rejoint le début
+        X = (g.normal(size=len(f)) + 1j * g.normal(size=len(f))) * np.exp(-0.5 * (np.log(np.maximum(f, 1) / np.sqrt(a * b)) / np.log(b / a) * 2.2) ** 2)
+        x = np.fft.irfft(X, n)
+        return x / x.std()
+    t = np.arange(n) / n * 2 * np.pi
+    x = souffle(90, 420) * (1 + 0.16 * np.sin(5 * t) + 0.10 * np.sin(13 * t + 1)) + 0.62 * souffle(500, 2600) * (1 + 0.20 * np.sin(9 * t + 2)) + 0.20 * souffle(3000, 9000) * (1 + 0.3 * np.sin(17 * t))
+    x *= 0.12 / x.std()
+    p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(F), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", os.path.join(SORTIE, "a_cascade.ogg")], stdin=subprocess.PIPE)
+    p.communicate(np.tanh(x).astype("<f4").tobytes())
+    print("a_cascade 6 s")
+
+
 if __name__ == "__main__":
     import sys
-    tous = {f.__name__: f for f in (applaudit, accordeon, note, vapo, lavage, coa, coin, bele)}
+    tous = {f.__name__: f for f in (applaudit, accordeon, note, vapo, lavage, coa, coin, bele, a_cascade)}
     for n in sys.argv[1:] or tous: tous[n]()

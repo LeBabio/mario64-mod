@@ -66,7 +66,7 @@ func _ready() -> void:
 	add_child(embrun)
 	ouverte = 1.0 if _voulue() else 0.0
 	_regle()
-func _voulue() -> bool: return not o.has("si") or monde.condition(o["si"])
+func _voulue() -> bool: return not o.has("si") or monde.vrai(o["si"])
 func _regle() -> void:
 	mat.set_shader_parameter("coule", 1.0 if ouverte > 0.0 else 0.0)
 	mat.set_shader_parameter("avance", ouverte * 1.1)
@@ -83,8 +83,7 @@ func _bruit(d: float) -> void:                              # un grondement doux
 		if son: son.stop(); son.queue_free(); son = null
 		return
 	if son == null:
-		var a: AudioStream = Jeu.flot("chute")
-		if a == null: return
-		son = AudioStreamPlayer.new(); son.stream = a; son.bus = "Monde" if AudioServer.get_bus_index("Monde") >= 0 else "Master"
+		if Jeu._sons.get("a_cascade", []).is_empty(): return
+		son = AudioStreamPlayer.new(); son.stream = Jeu._boucle(Jeu._sons["a_cascade"][0]); son.bus = Jeu.MONDE
 		add_child(son); son.play()
-	son.volume_db = linear_to_db(maxf(0.001, k * k * 0.55 * float(Jeu.reglages.get("sons", 1.0) if "reglages" in Jeu else 1.0)))
+	son.volume_db = linear_to_db(maxf(0.001, k * k * 0.6 * float(Jeu.reglages["sons"])))

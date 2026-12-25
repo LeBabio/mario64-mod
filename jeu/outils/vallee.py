@@ -192,7 +192,7 @@ def observatoire():
     rang = lambda y, a0: autour(26, boite((0, y, R + 0.02), (0.80, 0.33, 0.20), 0.13), a0)
     P += [P_("pierre", "d2c4ae", lambda p: np.minimum(rang(0.02, 0)(p), rang(0.72, math.pi / 26)(p)), (-7.7, -0.5, -7.7), (7.7, 1.2, 7.7), 0.12, 4200),
           P_("pierre", "b7aa9a", lambda p: smax(q(p) - R - 0.06, np.maximum(p[:, 1] - 1.0, -2 - p[:, 1]), 0.05), (-7.6, -2, -7.6), (7.6, 1.2, 7.6), 0.2, 700),
-          P_("uni", "fdf6e6", unir(anneau((0, 1.14, 0), R + 0.02, 0.13), lambda p: smax(np.abs(q(p) - R - 0.16) - 0.30, np.abs(p[:, 1] - 5.22) - 0.17, 0.05), lambda p: smax(np.abs(q(p) - R - 0.05) - 0.20, np.abs(p[:, 1] - 4.92) - 0.10, 0.04)), (-7.9, 0.9, -7.9), (7.9, 5.6, 7.9), 0.10, 4200),
+          P_("uni", "fdf6e6", unir(anneau((0, 1.14, 0), R + 0.02, 0.13), lambda p: smax(np.abs(q(p) - R - 0.16) - 0.30, np.abs(p[:, 1] - 5.20) - 0.15, 0.05), lambda p: smax(np.abs(q(p) - R - 0.05) - 0.20, np.abs(p[:, 1] - 4.92) - 0.10, 0.04)), (-7.9, 0.9, -7.9), (7.9, 5.6, 7.9), 0.10, 4200),
           P_("uni", "fdf6e6", autour(40, boite((0, 4.99, R + 0.18), (0.14, 0.12, 0.18), 0.03)), (-7.7, 4.8, -7.7), (7.7, 5.2, 7.7), 0.085, 2400),
           P_("uni", "fdf6e6", autour(8, unir(boite((0, 3.0, R - 0.02), (0.30, 1.95, 0.14), 0.06), boite((0, 1.35, R), (0.40, 0.22, 0.22), 0.07), boite((0, 4.72, R), (0.40, 0.16, 0.22), 0.06)), math.pi / 8), (-7.6, 1.0, -7.6), (7.6, 5.0, 7.6), 0.10, 3600)]
     P.append(P_("pierre", "e2d3b8", lambda p: smax(q(p) - R + 0.02, np.abs(p[:, 1] - YT + 0.05) - 0.05, 0.02), (-7.4, 5.2, -7.4), (7.4, 5.5, 7.4), 0.2, 500))
@@ -486,13 +486,12 @@ def balcon(W):
     W.mets("vallee", "grande_arche", 0, 93.4, 0, Y_BALCON - 0.2)
     for (x, z, a, l) in ((-10.4, 91.9, 10, 3.6), (-3.6, 91.1, 3, 2.0), (3.6, 91.1, -3, 2.0), (10.2, 92.3, -14, 3.4)):
         W.mets("vallee", "murette", x, z, a, Y_BALCON, l=l)
-    W.sans += [(0, 98, 13.0), (0, 103, 6)]
-    for (x, z, a, l) in ((21.6, 86.2, 128, 4.0), (25.5, 81.3, 110, 4.0), (24.6, 77.2, 60, 3.4)):      # le long de la descente, du côté du vide
-        W.mets("vallee", "murette", x, z, a, None, l=l)
+    W.sans += [(0, 98, 13.0), (0, 103, 6), (-61, 33, 7), (14.5, 74.9, 2)]
     W.mets("vallee", "cadran", -4.9, -53.4, 0, 7.2, 1.0)
     for i, (a, g, h) in enumerate(CONTREFORTS):              # les piliers, au pied des falaises
         x, z = pied(a, 1.4)
         W.mets("vallee", "contrefort", x, z, 270 - a, W.H(*pied(a, -1.5)) - 0.4, 4.5, graine=g, h=float(h))
+        W.sans.append((x, z, 4.0))
 
 
 def crique(W):
@@ -518,6 +517,7 @@ def crique(W):
             r = min(1.0, max(0.0, (pts[i + 3][1] - b) / 1.5 - 0.4))      # (raide : on avance vers le vide)
         L.append([round(float(a - dx / n * r * 0.9), 2), round(float(b), 2), round(float(c - dz / n * r * 0.9), 2)])
     L = L[:1] + L[1::2]
+    W.sans += [(float(p[0]), float(p[2]), 3.0) for p in pts[::3]]   # (rien ne pousse dans l'eau)
     W.ob("cascade", 0, 0, y=0.0, pts=L[::-1], l=3.0, l2=4.2, portee=40.0)
     a = math.degrees(math.atan2(-14, -16))
     import pays
@@ -613,7 +613,7 @@ def vallee(sol):
     W.plan.append(("pays", "aiguille", dict(h=13.0, r=2.0, graine=5), 21.5, -9.0, 0, -6.0, {}))
     W.plan.append(("bourg", "ponton", {}, 0, 33.5, 180, 0.0, {}))
     W.sans.append((0, 33, 4))
-    for (x, z, a) in ((5.0, 41.5, 200), (-7.9, -56.5, 24), (8.4, -56.2, 336), (-41.5, 12.0, 100), (-9.4, 95.4, 150)):
+    for (x, z, a) in ((5.0, 41.5, 200), (-7.9, -56.5, 24), (8.4, -56.2, 336), (-41.5, 12.0, 100), (14.5, 74.9, 180)):
         W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
         W.sans.append((x, z, 1.4))
     for i, (x, z) in enumerate(((6.6, 65.4), (-3.6, 63.0), (4.8, -48), (-4.8, -48), (9.5, -53), (-9.5, -53), (5.6, 101.0), (-5.6, 101.0))):
@@ -721,7 +721,7 @@ def vallee(sol):
         ob("pivot", x, z, id=i, cran=cran, bon=bon)
     poser_phare(W, "bleu", -62, 32, 90)
     ob("indigo_lac", -24.9, 24.9, angle=135, si="indigo_part", bateau=[-21.4, 21.4, 135])      # Indigo a amené son bateau (scripts/objets_recits.gd)
-    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, Y_BALCON + 0.4, 98.0], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU], [35, -62, 62, -14, Y_EAU], [14, -62, 35, -35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(grandpays=[round(col(84.4)[0], 2), W.H(*col(84.4)) + 0.4, round(col(84.4)[1], 2), ac_], maison_observatoire=[0.0, 7.5, OBS[1] + 9.6, 0], puits=[-11.0, -3.6, 16.0, 205], reflet=[0.0, 0.9, 40.0, 180])),
+    W.ecrire(dict(titre="La Vallée du Miroir", arrivee=[0, Y_BALCON + 0.4, 98.0], carte=[-98, -95, 102, 105], rayon=230, rayon_eclat=30, musique="vallee", ambiance_eau=True, eaux=[[-35, -35, 35, 35, Y_EAU], [35, -62, 62, -14, Y_EAU], [14, -62, 35, -35, Y_EAU]], sommet=[0, 9, 0], arrivees=dict(grandpays=[round(col(84.4)[0], 2), W.H(*col(84.4)) + 0.4, round(col(84.4)[1], 2), ac_], maison_observatoire=[0.0, 7.5, OBS[1] + 9.6, 0], puits=[-11.0, -3.6, 16.0, 205], reflet=[0.0, 0.9, 40.0, 180])),
              (lambda x, z: dedans(x, z) & ((np.abs(paroi(x, z)[0] - 2.2) > 2.6) | (long_de(x, z, DESCENTE)[0] < 2.6)), 112, 46000))
 
 

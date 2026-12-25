@@ -874,6 +874,8 @@ def herbes(N, sans, hauteur=hauteur, masques=masques, dans=lambda x, z: np.where
     e = 0.1
     nn = np.stack([-(hauteur(x + e, z) - y) / e, np.ones(len(x)), -(hauteur(x, z + e) - y) / e], 1)
     nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+    doux = nn[:, 1] > 0.80                                  # (rien ne pousse sur une paroi)
+    x, y, z, nn = x[doux], y[doux], z[doux], nn[doux]
     carres = {}
     for k in range(len(x)):
         t = math.sin(x[k] / 3.1 + 1.3 * math.sin(z[k] / 2.7)) * math.sin(z[k] / 3.5 + 0.7)

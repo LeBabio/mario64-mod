@@ -185,9 +185,9 @@
 14.66
 ],
 "vallee":[
--92.0,
--92.0,
-184.0
+-98.33,
+-95.0,
+200.65
 ],
 "maison_observatoire":[
 -7.65,
@@ -764,56 +764,64 @@
 "F-602",
 "arbre haut"
 ],
-"buisson":[
+"arbre_c":[
 "F-603",
+"sapin"
+],
+"arbre_d":[
+"F-604",
+"grand sapin"
+],
+"buisson":[
+"F-605",
 "buisson"
 ],
 "rocher":[
-"F-604",
+"F-606",
 "rocher"
 ],
 "porte":[
-"F-605",
+"F-607",
 "porte"
 ],
 "pot":[
-"F-606",
+"F-608",
 "pot de peinture"
 ],
 "engrenage":[
-"F-607",
+"F-609",
 "engrenage"
 ],
 "conque":[
-"F-608",
+"F-610",
 "la conque"
 ],
 "huitre":[
-"F-609",
+"F-611",
 "l'huître"
 ],
 "benitier":[
-"F-610",
+"F-612",
 "le grand bénitier"
 ],
 "rocher_b":[
-"F-611",
+"F-613",
 "rocher à deux têtes"
 ],
 "rocher_c":[
-"F-612",
+"F-614",
 "rocher plat, sans mousse"
 ],
 "buisson_b":[
-"F-613",
+"F-615",
 "buisson à fleurs roses"
 ],
 "buisson_c":[
-"F-614",
+"F-616",
 "buisson bas"
 ],
 "bateau":[
-"F-615",
+"F-617",
 "le bateau d'Indigo"
 ]
 },
@@ -1577,6 +1585,14 @@
 "flottille":[
 "J-190",
 "les bateaux de papier"
+],
+"foret":[
+"J-191",
+"bosquet de sapins"
+],
+"cascade":[
+"J-192",
+"cascade"
 ]
 },
 "sons":{
@@ -1814,6 +1830,7 @@
 "clocher6":"clocher, morceau 7",
 "clocher7":"clocher, morceau 8",
 "colonne":"colonne",
+"contrefort":"contrefort",
 "copeau":"copeau",
 "coque":"les murs et le dôme",
 "corail":"corail",
@@ -1865,6 +1882,7 @@
 "globe":"globe",
 "grand_arbre":"grand arbre",
 "grand_cadre":"le Grand Cadre",
+"grande_arche":"grande arche",
 "grande_toile":"grande toile",
 "grotte":"grotte",
 "grue":"grue",
@@ -2012,6 +2030,7 @@
 "moulin":"moulin",
 "moulin_trace":"moulin à l'état de trait",
 "mur_perce":"mur percé d'une porte",
+"murette":"murette",
 "nappe":"nappe de blanc",
 "nid":"nid",
 "nuage":"nuage",
@@ -2055,6 +2074,7 @@
 "pont_travee":"pont travee",
 "pont_vantail":"pont vantail",
 "ponton":"ponton",
+"porche":"porche",
 "porte_close":"porte close",
 "porte_nord":"porte du nord",
 "portique":"portique",

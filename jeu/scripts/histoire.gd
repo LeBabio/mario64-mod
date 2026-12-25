@@ -533,7 +533,7 @@ func arrivee_vallee() -> void:                            # on découvre le lieu
 	plan(h.global_position + Vector3(2.4, 1.9, 3.8), h.global_position + Vector3(-0.3, 1.5, 0))
 	await attend(0.9)
 	await dit([["plume", "La Vallée du Miroir... Garance venait dessiner ici tous les étés. Elle disait que c'était le seul endroit où le ciel tenait dans un lac.", "content"]])
-	vol(vue(Vector3(24, 17, 66), Vector3(0, 7, 6)), vue(Vector3(27, 8.5, 30), Vector3(0, 5, 0)), 6.5)
+	vol(vue(Vector3(0, 21.5, 88), Vector3(0, 4, 8)), vue(Vector3(24, 9.5, 34), Vector3(0, 5, 0)), 7.0)
 	await attend(2.6)
 	await dit([["plume", "Oh. Le lac. Il est tout plat, tout sec... C'est du papier. On pourrait marcher dessus !", "surpris"], ["plume", "Le bleu devrait être là. Il a toujours été là. Où est-ce qu'il est passé ?"]])
 	vol(vue(Vector3(-16, 13, -20), Vector3(0, 12, -62)), vue(Vector3(-6, 15, -36), Vector3(0, 13.5, -60)), 4.5)

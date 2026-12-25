@@ -57,7 +57,7 @@ def nues(x, z, n=5, g=0, crete=False):
     return s / t
 
 
-def bosses(x, z, pas, dens, g=0):
+def bosses(x, z, pas, dens, g=0, sapin=False):
     """Des arbres vus de loin : une boule par case, à peu près. (la hauteur, de 0 à 1 ; un nombre au hasard par arbre)"""
     h, q = np.zeros(np.shape(x)), np.zeros(np.shape(x))
     i, j = np.floor(x / pas), np.floor(z / pas)
@@ -66,7 +66,7 @@ def bosses(x, z, pas, dens, g=0):
             a, b = i + di, j + dj
             d = np.hypot(x / pas - a - 0.2 - 0.6 * h2(a, b, g), z / pas - b - 0.2 - 0.6 * h2(a, b, g + 1))
             r = 0.45 + 0.30 * h2(a, b, g + 2)
-            k = np.where(h2(a, b, g + 3) < dens, np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1)) * (0.7 + 0.6 * h2(a, b, g + 4)), 0)
+            k = np.where(h2(a, b, g + 3) < dens, (np.clip(1.25 - 1.25 * d / r, 0, 1.2) if sapin else np.sqrt(np.clip(1 - (d / r) ** 2, 0, 1))) * (0.7 + 0.6 * h2(a, b, g + 4)), 0)
             q = np.where(k > h, h2(a, b, g + 5), q)
             h = np.maximum(h, k)
     return h, q
@@ -103,6 +103,31 @@ def relief(x, n):
     return y, d, est, ouest, v
 
 
+# ---------------------------------------------------------------- les montagnes autour de la Vallée du Miroir (tout l'horizon ; n vers le nord)
+SOMMETS = [(-560, 1700, 980, 1080, 11), (330, 2300, 900, 900, 13), (1150, 1500, 820, 620, 17), (-1500, 900, 900, 860, 19), (-1750, -150, 820, 600, 23), (-1150, -1150, 860, 700, 29), (-250, -1900, 950, 780, 31), (1750, 500, 800, 640, 37), (700, -1700, 700, 420, 41)]
+
+
+def relief_vallee(x, n):
+    q = np.hypot(x, n)
+    y = -12 + (40 + 120 * nues(x / 300.0, n / 300.0, 4, 111) ** 1.3) * lisse(610, 900, q) + 0.09 * np.clip(q - 700, 0, 1500)
+    ch = nues(x / 520.0 + 5.0, n / 520.0, 6, 141, True)
+    y = y + 270 * ch ** 1.5 * lisse(620, 1500, q)
+    tous = [t for (X, N, r, h, g) in SOMMETS for t in ((X, N, r, h, g), (X + 0.42 * r * math.cos(g), N + 0.42 * r * math.sin(g), 0.62 * r, 0.80 * h, g + 1), (X + 0.40 * r * math.cos(g + 2.4), N + 0.40 * r * math.sin(g + 2.4), 0.66 * r, 0.70 * h, g + 2))]
+    for (X, N, r, h, g) in tous:                              # chaque sommet a deux épaules
+        d = np.hypot(x - X, n - N) / r
+        ar = nues(x / 300.0, n / 300.0, 6, g, True)           # des arêtes, qui descendent du sommet
+        y = np.maximum(y, 0.80 * h * np.clip(1.0 - d * (0.66 + 0.62 * nues(x / 210.0, n / 210.0, 5, g)) - 0.34 * (1 - ar) * lisse(0.0, 0.4, d) - 0.16 * (1 - nues(x / 95.0, n / 95.0, 4, g + 7, True)) * lisse(0.0, 0.12, d), 0, 1) ** 1.12 + 10)
+    s = np.arctan2(x, n)                                      # une trouée au sud-est : par là, le Grand Pays
+    k = np.exp(-(((s - math.atan2(0.83, -0.558)) / 0.30) ** 2))
+    y = y * (1 - 0.62 * k * lisse(300, 900, q)) + 16 * k
+    u = 0 * x
+    return y, u + 200.0, u, u, u
+
+
+VUES = dict(
+    bourg=dict(az=(-100.0, 100.0), haut=(-0.022, 0.262), l=8192, h=640),
+    vallee=dict(az=(-180.0, 180.0), haut=(-0.05, 0.71), l=8192, h=720, OEIL=14.0, MER=20.0, COUCHES=((620.0, 0.0, 1150.0), (775.0, 1150.0, 9e9)), relief=relief_vallee, CRAYONS=[], PORTEE=(600.0, 5200.0), BRUME=(150.0, 2300.0), SAPINS=True, choses=None, pale="vallee"))
+PORTEE, SAPINS, BRUME = (560.0, 5600.0), False, (420.0, 2100.0)
 CRAYONS = [(-196, 800, 5.5, 58, "e23a2a"), (-168, 838, 6.5, 84, "f4c12c"), (-140, 806, 4.5, 40, "5aa83c"), (-112, 860, 7.0, 96, "2f7fd0"), (-90, 818, 4.5, 50, "f08a3c"),
            (6, 826, 5.0, 62, "8a5ac8"), (34, 870, 6.5, 90, "e23a2a"), (62, 832, 4.5, 44, "2f7fd0"), (96, 900, 7.0, 78, "f4c12c"), (142, 850, 5.0, 52, "5aa83c"), (205, 905, 6.0, 70, "f08a3c")]
 CHENE = (-430, 1010, 40.0)
@@ -134,7 +159,7 @@ def peins(larg, haut, az0, az1, h0, h1, pas):
 def bande(b):
     debut, fin, larg, haut, az0, az1, h0, h1, pas = b
     az = np.radians(np.linspace(az0, az1, larg, dtype=np.float32))[debut:fin]
-    q = np.exp(np.linspace(math.log(560), math.log(5600), pas, dtype=np.float32))
+    q = np.exp(np.linspace(math.log(PORTEE[0]), math.log(PORTEE[1]), pas, dtype=np.float32))
     rng = np.linspace(h1, h0, haut, dtype=np.float32)        # la tangente de l'angle, du haut en bas
     larg = fin - debut
     img = np.zeros((haut, larg, 3), np.float32)
@@ -150,34 +175,39 @@ def bande(b):
         gx = (relief(X + e, N)[0] - Y) / e
         gn = (relief(X, N + e)[0] - Y) / e
         pente = np.hypot(gx, gn)
-        foret = lisse(0.46, 0.60, nues(X / 120.0, N / 120.0, 4, 61) + 0.10 * ouest) * (pente < 0.9) * (d > 24) * lisse(420, 300, Y)
-        B1, Q1 = bosses(X, N, 13.0, 0.95, 71)
-        B2, Q2 = bosses(X + 5, N, 17.0, 0.16, 81)
+        loin = np.hypot(X, N) if SAPINS else N
+        foret = lisse(0.46, 0.60, nues(X / 120.0, N / 120.0, 4, 61) + 0.10 * ouest + 0.13 * SAPINS) * (pente < 0.9) * (d > 24) * lisse(420, 300, Y)
+        B1, Q1 = bosses(X, N, 9.0 if SAPINS else 13.0, 0.95, 71, SAPINS)
+        B2, Q2 = bosses(X + 5, N, 17.0, 0.16, 81, SAPINS)
         arb = np.where(foret > 0.5, B1, B2 * (d > 24) * (pente < 0.5) * (Y < 230))
         qa = np.where(foret > 0.5, Q1, Q2)
-        Y = Y + arb * 10.0
+        Y = Y + arb * (13.0 if SAPINS else 10.0)
         # les couleurs
         lum = np.clip(0.60 + 0.80 * (0.85 * gx + 0.25 * -gn + 0.10) / np.sqrt(0.6 + pente ** 2), 0.12, 1.12)      # le soleil vient de la gauche, un peu derrière nous
         p = nues(X / 90.0, N / 60.0, 3, 91)[..., None]
         herbe = hexa("a9cf5e") * (1 - p) + hexa("7db64a") * p
         champ = h2(np.floor(X / 62 + 0.3 * np.floor(N / 80)), np.floor(N / 80), 95)
-        ble = ((champ > 0.72) & (pente < 0.28) & (d > 40) & (Y < 120) & (X < 230))[..., None]
+        ble = ((champ > 0.72) & (pente < 0.28) & (d > 40) & (Y < 120) & (X < 230) & (not SAPINS))[..., None]
         herbe = np.where(ble, hexa("e9cf6a") * 0.6 + hexa("d9ad4c") * 0.4 * (1 + 0.2 * np.sin(X / 1.7))[..., None], herbe)
         roc = hexa("e3bd92") * (0.86 + 0.24 * bruit(X / 9.0, nu / 5.0, 97))[..., None] * (1 - 0.16 * (np.sin(nu / 3.4 + 2 * bruit(X / 60.0, nu / 30.0, 99)) > 0.35))[..., None]
-        haute = lisse(1400, 2100, N)[..., None]
+        haute = lisse(700, 1300, loin)[..., None] if SAPINS else lisse(1400, 2100, N)[..., None]
         roc = roc * (1 - haute) + haute * (hexa("b9a7a6") * (0.85 + 0.25 * bruit(X / 40.0, nu / 25.0, 98))[..., None])
         kr = np.maximum(lisse(0.85, 1.35, pente), haute[..., 0] * lisse(0.50, 0.80, pente))[..., None]
         c = herbe * (1 - kr) + roc * kr
-        neige = lisse(250, 330, nu + 90 * (nues(X / 130.0, N / 130.0, 4, 93) - 0.5) - 60 * lisse(0.9, 1.6, pente))[..., None]
+        neige = lisse(330 if SAPINS else 250, 420 if SAPINS else 330, nu + 90 * (nues(X / 130.0, N / 130.0, 4, 93) - 0.5) - 60 * lisse(0.9, 1.6, pente))[..., None]
         c = c * (1 - neige) + hexa("fbfbff") * neige
         sable = (lisse(34, 10, d) * (1 - kr[..., 0]))[..., None]
         c = c * (1 - sable) + hexa("f2dfae") * sable
         vert = np.where((qa < 0.4)[..., None], hexa("5d9838"), np.where((qa < 0.75)[..., None], hexa("6ea83f"), hexa("8abf52")))
+        if SAPINS:
+            vert = np.where((qa < 0.5)[..., None], hexa("74b07a"), np.where((qa < 0.8)[..., None], hexa("86bf84"), hexa("a0d08c")))
         ka = (arb > 0.02)[..., None]
         c = np.where(ka, vert * (0.62 + 0.50 * arb[..., None]), c)
         l = lum[..., None]
         ombre = hexa("7f86c0") * 1.05
         c = c * (l * hexa("fff4dc") + (1 - l) * ombre * 0.95)
+        if SAPINS:                                          # la neige éclaire, même à l'ombre
+            c = c * (1 - 0.42 * neige) + hexa("f4f6ff") * 0.42 * neige
         Y, c = debout(X, N, Y, c)
         # ce qui dépasse
         ang = (Y - OEIL) / q[None]
@@ -291,7 +321,9 @@ def choses(c, al, br, ss, L, H, az0, az1, h0, h1):
 
 def lieu(nom, essai=False):
     ss = 1 if essai else 2                                   # on peint deux fois plus haut, puis on réduit : des bords doux
-    L, H, az0, az1, h0, h1 = 8192, 640, -100.0, 100.0, -0.022, 0.262
+    vu = VUES[nom]
+    globals().update({k: x for k, x in vu.items() if k.isupper() or k == "relief"})      # (les autres processus en héritent)
+    (az0, az1), (h0, h1), L, H = vu["az"], vu["haut"], vu["l"], vu["h"]
     if essai:
         L, H = L // 2, H // 2
     img, prof, alt, rng = peins(L, H * ss, az0, az1, h0, h1, 1300 if essai else 2600)
@@ -302,10 +334,10 @@ def lieu(nom, essai=False):
         c = pinceau(img * m[..., None], m, 5)
         c = np.where((m > 0)[..., None], c, 0)
         # la brume : de loin, et au ras de l'eau
-        br = 1 - np.exp(-np.maximum(prof - 420, 0) / 2100.0)
+        br = 1 - np.exp(-np.maximum(prof - BRUME[0], 0) / BRUME[1])
         br = np.clip(br + 0.42 * np.exp(-np.maximum(alt - MER, 0) / (6 + prof * 0.022)), 0, 0.96)
         br = np.where(prof < 1e8, br, 0)
-        if k == 1:                                          # sous la crête de la côte, on prolonge la couleur vers le bas
+        if k == len(COUCHES) - 1:                           # sous la crête de la côte, on prolonge la couleur vers le bas
             for i in range(1, H * ss):
                 v = (m[i] < 0.5) & (m[i - 1] > 0.5)
                 c[i, v], br[i, v], m[i, v] = c[i - 1, v], br[i - 1, v], 1.0
@@ -317,7 +349,7 @@ def lieu(nom, essai=False):
             w = uniform_filter((~vide).astype(float), 5)
             f = np.stack([uniform_filter(c[..., i] * ~vide, 5) / np.maximum(w, 1e-3) for i in range(3)], -1)
             c = np.where((vide & (w > 0))[..., None], f, c)
-        if k == 0:
+        if k == 0 and vu.get("choses", True):
             c, al, br = choses(c, al, br, ss, L, H, az0, az1, h0, h1)
         brumes.append(gaussian_filter(np.where(al > 0.02, red(br), 0), 1.0))
         im = np.concatenate([np.clip(c, 0, 1), al[..., None]], -1)
@@ -326,7 +358,7 @@ def lieu(nom, essai=False):
     Image.fromarray((np.clip(br, 0, 1) * 255).astype(np.uint8), "RGB").resize((L // 2, H // 2), Image.BOX).save(os.path.join(TEXTURES, "pano_%s_brume.webp" % nom), quality=92, method=5)
     f = os.path.join(SORTIE, "panorama.json")
     tout = json.load(open(f)) if os.path.exists(f) else {}
-    tout[nom] = dict(oeil=OEIL, az=[az0, az1], haut=[h0, h1], couches=[c[0] for c in COUCHES])
+    tout[nom] = dict(oeil=OEIL, az=[az0, az1], haut=[h0, h1], couches=[c[0] for c in COUCHES], pale=vu.get("pale", "grandpays"))
     json.dump(tout, open(f, "w"))
 
 

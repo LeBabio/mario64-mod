@@ -57,7 +57,7 @@ func _panorama(p: Dictionary) -> void:
 		mat.set_shader_parameter("image", load("res://assets/textures/pano_%s_%d.webp" % [monde.nom, k]))
 		mat.set_shader_parameter("brume", load("res://assets/textures/pano_%s_brume.webp" % monde.nom))
 		mat.set_shader_parameter("rang", k)
-		mat.set_shader_parameter("delave", Jeu.pale("grandpays"))
+		mat.set_shader_parameter("delave", Jeu.pale(p.get("pale", "grandpays")))
 		mat.render_priority = -20 - k                     # d'abord le fond, puis la côte, puis la mer
 		var mi := MeshInstance3D.new()
 		mi.name = "panorama_%d" % k
@@ -70,7 +70,7 @@ func _panorama(p: Dictionary) -> void:
 
 static func _arc(r: float, p: Dictionary) -> ArrayMesh:
 	var v := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array()
-	var n := 96
+	var n := 96 if float(p["az"][1]) - float(p["az"][0]) < 300.0 else 180
 	for i in n + 1:
 		var a := deg_to_rad(lerpf(p["az"][0], p["az"][1], float(i) / n))
 		for j in 2:
@@ -87,6 +87,11 @@ static func _arc(r: float, p: Dictionary) -> ArrayMesh:
 	return m
 
 func _process(_dt: float) -> void:
-	if monde.mer == null: return
+	if monde.mer == null:                              # pas de mer ici : l'heure se lit dans le ciel
+		if panoramas().has(monde.nom):
+			for m in mats:
+				m.set_shader_parameter("soir", monde.mat_ciel.get_shader_parameter("soir"))
+				m.set_shader_parameter("nuit", monde._lum[5])
+		return
 	for m in mats:
 		for k in ["jour", "soir", "nuit"]: m.set_shader_parameter(k, monde.mer.mat.get_shader_parameter(k))
