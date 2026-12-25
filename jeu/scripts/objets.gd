@@ -1666,16 +1666,32 @@ class Porte extends StaticBody3D:             # vers : elle mène quelque part ;
 				if o.has("nu"): Jeu.son("chute", 1.7, 0.7)
 				monde.histoire.dit([[o.get("qui", "plume") if Jeu.fait("plume") else "", o.get("texte", "C'est fermé.") if Jeu.pigment("jaune") or not o.has("gris") else o["gris"]]])
 
-class Passage extends Node3D:                 # une zone qui mène ailleurs dès qu'on y marche
+class Passage extends Node3D:                 # une zone qui mène ailleurs dès qu'on y marche. planches : elles le ferment, tant qu'on n'est pas venu par l'autre côté
 	var monde
 	var o: Dictionary
+	var _dit := 0.0
 	func _init(w, d: Dictionary) -> void:
 		monde = w
 		o = d
-	func _physics_process(_dt: float) -> void:
+	func ferme() -> bool: return o.has("planches") and not Jeu.fait(o["planches"])
+	func _ready() -> void:
+		if not ferme(): return
+		var bois := Formes.matiere(Color("9a6b42")); var clou := Formes.matiere(Color("4a4356"))
+		for k in 4:
+			var p := Vector3(0.10 * (k % 2) - 0.05, 0.62 + 0.80 * k, 1.0 + 0.05 * (k % 2)); var a: float = [0.07, -0.16, 0.12, -0.05][k]
+			Formes.pose(self, Formes.boite(Vector3(4.3, 0.36, 0.09)), bois, p, Vector3.ONE, Vector3(0, 0, a))
+			for s in [-1.0, 1.0]: Formes.pose(self, Formes.boule(0.05, 8), clou, p + Vector3(s * 1.95, s * 1.95 * tan(a), 0.05))
+		var c := StaticBody3D.new(); var f := CollisionShape3D.new(); var b := BoxShape3D.new()
+		b.size = Vector3(4.4, 4.0, 0.2); f.shape = b; f.position = Vector3(0, 1.9, 1.0); c.set_meta("matiere", "bois"); c.add_child(f); add_child(c)
+	func _physics_process(dt: float) -> void:
 		var d := to_local(monde.heros.global_position)
+		if ferme():
+			_dit -= dt
+			if _dit <= 0.0 and absf(d.x) < o["l"] and absf(d.y) < 2.5 and d.z > 0.0 and d.z < 2.0 and not monde.occupe: _dit = 14.0; Jeu.message.emit(o.get("dit", "Des planches. Elles ont été clouées de l'autre côté."), 3.5)
+			return
 		if absf(d.x) < 34.0 and absf(d.z) < 34.0: Avance.prepare(o["vers"])         # (le pays d'à côté se prépare pendant qu'on approche)
 		if absf(d.x) < o["l"] and absf(d.y) < 4.0 and absf(d.z) < 0.8 and not monde.occupe and not monde.histoire.scene:
+			if o.has("par"): Jeu.faire(o["par"])
 			monde.passer(o["vers"], o.get("par", ""))
 
 class Chevalet extends Node3D:                # le dernier tableau, dans la nuit d'avant : encore presque vide

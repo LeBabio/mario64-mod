@@ -32,6 +32,7 @@ relief, masques = R.relief, R.masques
 RUES = R.RUES
 hauteur = R.relief                                        # (outils/placement.py : les pentes des routes)
 YM = R.Y_MONT
+A_HAUT = 160.0                                             # et sa sortie du haut
 A_MINE = 185.0                                             # l'entrée de la Mine, dans le repère de la montagne
 COULEURS = ("e2503c", "f2b63c", "4a8fd8", "6cb04a", "9a70d0", "f08a3c", "f07aa0", "3fb0a8")
 
@@ -275,6 +276,13 @@ def la_montagne(W, met, route):
     W.dessous = [(q[0], H(*q), q[1])]
     q = ap(A_MINE - 7.0, 43.0)
     ob("curieux", *q, portee=2.2, qui="plume", texte=["« Mine de Cristal. Attention à la tête. » C'est signé Carmin.", "Ça souffle chaud, là-dessous. Le rouge ne doit pas être loin."])
+    # la sortie du haut : le grand puits de la Mine débouche sur la deuxième terrasse, et l'on voit tout le pays (outils/mine.py, par="mine_haut")
+    ah, wh = A_HAUT, (A_HAUT + T_MONT) % 360
+    W.plan.append(("geants", "entree_mine", dict(court=True), *ap(ah, 14.55), wh, YM + 18.0, {}))
+    ob("passage", *ap(ah, 14.35), y=YM + 18.0, l=1.8, angle=wh, vers="mine", par="mine_haut", planches="mine_haut")
+    ob("lumiere", *ap(ah, 16.2), y=YM + 20.6, couleur="ffcf7a", portee=7.0, force=3.0)
+    q = ap(ah - 14.0, 16.8)
+    ob("curieux", *q, y=YM + 18.0, portee=2.0, qui="plume", texte=["« Mine de Cristal, sortie du haut. Regarder où l'on met les pieds. » C'est signé Carmin.", "Regarde ça... D'ici, on voit tout ce que tu as peint."])
     for (a, r, y) in ((168, 24.2, 9), (96, 24.4, 9), (20, 24.4, 9), (312, 15.2, 18)):       # des boules de papier roulées là
         met("froisse", *ap(a, r), a, YM + y + 0.6, 0.0, r=1.15, graine=int(a) % 5)
     ob("eclat", *MONT, y=YM + 32.0 + 1.3, id=1, nom="Le sommet plié")
@@ -296,7 +304,9 @@ def la_montagne(W, met, route):
     W.arr = dict(vallee=[round(float(q[0]), 2), H(*q) + 0.4, round(float(q[1]), 2), round(a, 1)])
     m = ap(A_MINE, 42.0)
     W.arr["mine"] = [round(m[0], 2), H(*m) + 0.4, round(m[1], 2), w]
-    for (a, r, y, e) in ((120, 24.3, 9, "vert"), (0, 24.3, 9, "rouge"), (270, 15.3, 18, "orange"), (140, 15.3, 18, "violet")):        # sur la montagne : des vertes de la Mine, des rouges des Collines
+    m = ap(A_HAUT, 16.8)
+    W.arr["mine_haut"] = [round(m[0], 2), YM + 18.0 + 0.4, round(m[1], 2), (A_HAUT + T_MONT) % 360, 0]
+    for (a, r, y, e) in ((120, 24.3, 9, "vert"), (0, 24.3, 9, "rouge"), (270, 15.3, 18, "orange"), (112, 15.3, 18, "violet")):        # sur la montagne : des vertes de la Mine, des rouges des Collines
         ob("tache", *ap(a, r), y=YM + y + 0.2, encre=e)
     for (a0, a1, y0_, y1_, r0, r1) in G.MARCHES:
         for u in (0.2, 0.5, 0.8):

@@ -113,7 +113,7 @@ def cabine():
     """La cabine de l'aiguilleur, sur ses pilotis : ronde, vitrée tout autour, un toit pointu."""
     r = 2.0
     y = 2.7
-    pieds = unir(*[boudin((1.45 * math.cos(a), -0.5, 1.45 * math.sin(a)), (1.2 * math.cos(a), y, 1.2 * math.sin(a)), 0.15) for a in (0.78, 2.36, 3.93, 5.50)])
+    pieds = unir(*[boudin((1.45 * math.cos(a), -0.5, 1.45 * math.sin(a)), (1.2 * math.cos(a), y - 0.22, 1.2 * math.sin(a)), 0.15) for a in (0.78, 2.36, 3.93, 5.50)])
     croix = unir(*[boudin((1.4 * math.cos(a), 0.5, 1.4 * math.sin(a)), (1.25 * math.cos(a + 1.571), y - 0.4, 1.25 * math.sin(a + 1.571)), 0.07) for a in (0.78, 2.36, 3.93, 5.50)])
     plancher = tour([(y - 0.16, r + 0.45), (y, r + 0.45)])
     bas = lambda p: np.maximum(tour([(y, r), (y + 1.0, r + 0.05)])(p), -tour([(y - 0.1, r - 0.14), (y + 1.2, r - 0.10)])(p))
@@ -125,6 +125,15 @@ def cabine():
     lo, hi = (-2.8, 2.3, -2.8), (2.8, 7.3, 2.8)
     P = [P_("bois", "8a5a36", unir(pieds, croix), (-1.9, -0.6, -1.9), (1.9, 3, 1.9), 0.09, 900), P_("bois", "a8764a", plancher, lo, (2.8, 2.9, 2.8), 0.09, 260), P_("bois", "4f8f86", b2, lo, (2.8, 4, 2.8), 0.08, 1100),
          P_("bois", "f6ead0", poteaux, lo, (2.8, 5.4, 2.8), 0.06, 1300), P_("tuile", "c65a48", toit, lo, hi, 0.10, 900), P_("bois", "a8764a", marches, (-0.9, -0.1, 1.9), (0.9, 3, 5.5), 0.06, 700)]
+    # ses leviers, en rang le long de la rambarde, face à l'entrée : un par aiguillage, et beaucoup d'autres
+    tiges, socle, pommes = [], [], {"f2b01e": [], "3a7bd5": [], "5aa845": [], "d8423a": []}
+    for i, a in enumerate(np.linspace(math.radians(192), math.radians(348), 12)):
+        x, z, pen = 1.60 * math.cos(a), 1.60 * math.sin(a), (-0.16, 0.10, -0.05, 0.17, -0.12, 0.04)[i % 6]
+        b = (x + pen * math.sin(a), y + 0.86, z - pen * math.cos(a))
+        socle.append(boudin((x, y, z), (x, y + 0.16, z), 0.13)); tiges.append(boudin((x, y + 0.1, z), b, 0.026))
+        pommes[list(pommes)[(i * 3 + i // 4) % 4]].append(boule(b, 0.068))
+    L0, L1 = (-1.9, y - 0.02, -1.9), (1.9, y + 1.05, 0.2)
+    P += [P_("uni", "5a6a86", unir(*socle, *tiges), L0, L1, 0.032, 1500)] + [P_("uni", k, unir(*q), L0, L1, 0.034, 340) for k, q in pommes.items()]
     rampe = lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - 0.72, p[:, 1] - y * np.clip((r + 3.2 - p[:, 2]) / 2.9, 0, 1)), np.maximum(p[:, 2] - r - 3.25, np.maximum(r - p[:, 2], p[:, 1] - y)))
     S = [maille(plancher, lo, (2.8, 2.9, 2.8), 0.14, 200), maille(b2, lo, (2.8, 4, 2.8), 0.12, 500), maille(toit, lo, hi, 0.2, 260), maille(rampe, (-0.9, -0.3, 1.8), (0.9, 3, 5.5), 0.14, 160), maille(pieds, (-1.9, -0.6, -1.9), (1.9, 3, 1.9), 0.13, 260)]
     return P, S

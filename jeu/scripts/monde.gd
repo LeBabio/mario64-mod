@@ -796,8 +796,9 @@ func passer(vers: String, par := "") -> void:
 	await ui.fige()
 	charger(vers, par)
 	heros.etat = Heros.E.SOL
-	heros.v = allure_
-	heros.seul = Vector3(sin(heros.cap), 0, cos(heros.cap)) * 0.8
+	var pose_: bool = infos.get("arrivees", {}).get(par, []).size() > 4             # (une arrivée sans élan : au bord d'une terrasse)
+	heros.v = 0.0 if pose_ else allure_
+	heros.seul = Vector3.ZERO if pose_ else Vector3(sin(heros.cap), 0, cos(heros.cap)) * 0.8
 	if absf(ecart) < 0.9: cam.lacet = wrapf(cam.lacet + ecart, -PI, PI); cam.tangage = tang
 	for i in 4: await get_tree().process_frame
 	occupe = false

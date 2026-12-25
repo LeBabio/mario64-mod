@@ -4737,6 +4737,15 @@ func captures(args: Array) -> void:
 		"grenat3": func(): await _photo_grenat("montee", 96.0, 0),
 		"grenat4": func(): await _photo_grenat("lanternes", 40.0, 40),
 		"grenat5": func(): await _photo_quai(),
+		"haut1": func(): await _photo_haut("bleu/porte_nord,grandpays,mine", 13.0, 3.2, 2.0),
+		"haut2": func(): await _photo_haut("tout+e/porte_nord,grandpays,mine,mine_haut", 9.0, 2.6, -3.0),
+		"haut5": func(): await lieu("grandpays", "tout+e/porte_nord,grandpays,mine"); sans_ennemis(); monde.ui.visible = false; await attend(func(): return genre("passage").any(func(x): return x.o["vers"] == "mine"), 300); var q: Node3D = genre("passage").filter(func(x): return x.o["vers"] == "mine" and not x.o.has("par"))[0]; _oeil(q.global_position + q.global_basis.z * 13.0 + q.global_basis.x * 3.0 + Vector3.UP * 3.0, q.global_position + Vector3.UP * 1.6); await images(20),
+		"haut3": func(): await lieu("grandpays", "tout+e/porte_nord,grandpays,mine,mine_haut"); sans_ennemis(); var p := p_haut(); h.placer(p, deg_to_rad(monde.infos["arrivees"]["mine_haut"][3])); monde.cam.derriere(); await images(60),
+		"haut4": func(): await lieu("mine", "tout/porte_nord,grandpays,mine,mine_haut"); sans_ennemis(); h.placer(p_haut(), 0.0); monde.cam.derriere(); await images(60),
+		"grenat6": func(): await _scene_photo(func(): Grenat._premier_voyage(monde.histoire, 41.0), 110),
+		"grenat7": func(): await _scene_photo(func(): Grenat._rencontre(monde.histoire), 60),
+		"grenat8": func(): await _photo_descente(),
+		"grenat9": func(): await _scene_photo(func(): Grenat._cadre(monde.histoire, 1), 60),
 		"fissure1": func(): await lieu("mine", "tout+9/porte_nord,grandpays,mine"); sans_ennemis(); monde.ui.visible = false; h.placer(Vector3(19.0, 0.2, 33.6), PI); await images(30); _oeil(Vector3(15.5, 5.0, 36.5), Vector3(21.0, 0.4, 26.0)); await images(20),
 		"colonnes1": func(): await lieu("mine", "tout+9/porte_nord,grandpays,mine"); sans_ennemis(); monde.ui.visible = false; h.placer(Vector3(-36.0, 0.2, 9.0), PI); await images(30); _oeil(Vector3(-24.0, 6.0, 16.5), Vector3(-41.0, 7.5, 0.0)); await images(20),
 		"lanternes1": func(): await _photo_grenat("montee", 50.0, 0),
@@ -11174,6 +11183,20 @@ func _photo_wagon(etat_: String, voie: String, s: float, couleur: String, combie
 	monde.cam.derriere()
 	for i in combien:
 		var tg := w.tangente() * w.regard; va(Vector3(tg.x, 0, tg.z).normalized()); await images(1)
+func _scene_photo(f: Callable, combien: int) -> void:
+	await lieu("mine", "tout/porte_nord,grandpays,mine,don_coup,grenat_repond,grenat_vu,soufflets,grenat_monte,wagonnet"); sans_ennemis()
+	if combien < 100: Jeu.partie["etapes"].erase("grenat_vu"); Jeu.partie["etapes"].erase("grenat_monte"); Grenat.place(monde); h.placer(Vector3(3.4, 2.8, 25.4), -0.8)
+	Jeu.vite = false; Jeu.passe_dialogues = false
+	f.call(); await images(combien)
+func _photo_descente() -> void:
+	await lieu("mine", "tout/porte_nord,grandpays,mine,don_coup,grenat_repond,grenat_vu,soufflets,grenat_monte,wagonnet"); sans_ennemis()
+	var w := await _dans_le_wagon("montee", 1.0); w.peins("bleu"); monde.cam.derriere(); await images(5)
+	await _pilote(w, "viaduc", {}, 60.0, false, 190.0)
+func _photo_haut(etat_: String, loin: float, haut: float, cote: float) -> void:
+	await lieu("grandpays", etat_); sans_ennemis(); monde.ui.visible = false
+	await attend(func(): return _passage_haut() != null, 200); var p := _passage_haut()
+	h.placer(p.global_position + p.global_basis.z * 2.4 + p.global_basis.x * 0.9 + Vector3.UP * 0.2, p.rotation.y); await images(30)
+	_oeil(p.global_position + p.global_basis.z * loin + p.global_basis.x * cote + Vector3.UP * haut, p.global_position + Vector3.UP * 1.6); await images(20)
 func _photo_quai() -> void:
 	await lieu("mine", "tout+9/porte_nord,grandpays,mine,grenat_repond,grenat_vu,soufflets,grenat_monte,grenat_voyage,descente"); Jeu.partie["descente"] = 41.3; sans_ennemis()
 	for x in get_tree().get_nodes_in_group("ardoises_mine"): x.ecris()
@@ -11426,3 +11449,31 @@ func g_mine_lanternes() -> void:
 	verifie("quatre étincelles, une par lanterne : elles brûlent toutes", l.fini(), "tirées %d, au plus %s allumées, %s %.0f" % [tire, vus.max(), w.voie.id, w.s])
 	verifie("la perle orange apparaît", not get_tree().get_nodes_in_group("perles_ici").filter(func(x): return x.apres == "lanternes_mine" and x.visible).is_empty())
 	fini()
+func g_mine_haut() -> void:                                            # le puits débouche sur la montagne
+	await lieu("grandpays", "bleu/porte_nord,grandpays,mine,don_coup,wagonnet"); sans_ennemis()
+	await attend(func(): return _passage_haut() != null, 200); var p := _passage_haut()
+	await pose(p.global_position + p.global_basis.z * 2.6 + Vector3.UP * 0.2, p.rotation.y + PI)
+	for i in 90: va(-p.global_basis.z); await images(1)
+	va(Vector3.ZERO); await images(30)
+	verifie("d'en haut, des planches : on n'entre pas", monde.nom == "grandpays" and p.ferme() and h.is_on_floor(), "%s %s" % [monde.nom, h.global_position])
+	await lieu_garde("mine"); await images(10)
+	var q := _passage_haut()
+	await pose(q.global_position + q.global_basis.z * 3.4 + Vector3.UP * 0.4, q.rotation.y + PI)
+	for i in 400:
+		if monde.nom == "grandpays": break
+		va(-q.global_basis.z); await images(1)
+	va(Vector3.ZERO); await images(120)
+	verifie("par le balcon du grand puits, on sort sur la montagne", monde.nom == "grandpays" and h.global_position.distance_to(p_haut()) < 3.0 and h.is_on_floor() and h.global_position.y > 22.0, "%s %s" % [monde.nom, h.global_position])
+	verifie("il n'est pas tout de suite reparti dans le puits", not monde.occupe and monde.nom == "grandpays")
+	await attend(func(): return _passage_haut() != null, 200); p = _passage_haut()
+	verifie("les planches n'y sont plus", not p.ferme() and p.get_child_count() == 0)
+	for i in 400:
+		if monde.nom == "mine": break
+		var d := p.global_position - h.global_position; va(Vector3(d.x, 0, d.z).normalized()); await images(1)
+	va(Vector3.ZERO); await images(120)
+	verifie("et l'on peut y rentrer par là", monde.nom == "mine" and h.is_on_floor() and h.global_position.y > 23.0, "%s %s" % [monde.nom, h.global_position])
+	fini()
+func _passage_haut() -> Node3D:
+	for x in genre("passage"): if x.o.get("par", "") == "mine_haut": return x
+	return null
+func p_haut() -> Vector3: var a: Array = monde.infos["arrivees"]["mine_haut"]; return Vector3(a[0], a[1], a[2])

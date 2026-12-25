@@ -24,18 +24,26 @@ static func _reste() -> int:
 	for i in 3: if not Jeu.fait("soufflet_mine_%d" % i): return i
 	return 2
 
+# la cabine est vitrée tout autour : on regarde entre deux poteaux, Ocre à sa place
+static func _cadre(his, k := 0) -> void:
+	var c := Vector3(CABINE.x, PLANCHER, CABINE.z)
+	if k == 0:
+		his.monde.heros.placer(c + Vector3(0.62, 0.05, -0.62), atan2(-1.0, 0.9))
+		homme(his.monde).rotation.y = atan2(1.0, -0.9)
+		his.plan(c + Vector3(3.15, 1.75, 3.15), c + Vector3(0.05, 0.85, -0.05))
+	else: his.plan(c + Vector3(2.9, 1.55, 0.55), c + Vector3(-0.35, 1.0, 0.25))
+
 static func _rencontre(his) -> void:
 	var m = his.monde
 	var p := homme(m)
 	his._debut()
-	var q: Vector3 = p.global_position
-	his.plan(q + Vector3(3.6, 1.9, 1.3), q + Vector3(0.3, 1.0, 0))
+	_cadre(his)
 	p.leve = 1.0
 	await his.dit([["grenat", "C'était toi ? C'était TOI ! Attends, je lève la lanterne."]])
 	await his.attend(0.5)
 	await his.dit([["grenat", "...Ah. Tu es plus petit que le bruit."], ["plume", "Vous êtes l'aiguilleur ?"],
-		["grenat", "Grenat. Trente-deux leviers, cinq lampes. Je sais où va chaque wagonnet, à la planche près."], ["grenat", "Je n'ai jamais su QUI."]])
-	his.plan(q + Vector3(2.6, 1.7, -1.5), q + Vector3(0.1, 1.05, 0))
+		["grenat", "Grenat. Douze leviers, cinq lampes. Je sais où va chaque wagonnet, à la planche près."], ["grenat", "Je n'ai jamais su QUI."]])
+	_cadre(his, 1)
 	await his.dit([["grenat", "Garance a dessiné les rails. Les wagonnets. La cabine, et moi dedans. Elle n'a jamais dessiné de voyageur."], ["grenat", "Alors, je les envoie. Ils partent. Et je tends l'oreille. J'en ai deux bonnes, remarque."]])
 	var k: int = await m.ui.choix("grenat", "Et toi, là-dedans, on est bien assis ?", ["On voit tout !", "Pourquoi ne pas descendre ?"])
 	await his.dit([["grenat", ["Tout ? TOUT ? ...Ne me raconte pas. Si. Raconte.", "Un aiguilleur, ça ne quitte pas sa cabine. ...Et puis il y a la marche du bas. Dans le noir, je ne la vois plus."][k]],
@@ -47,9 +55,8 @@ static func _rencontre(his) -> void:
 static func _propose(his) -> void:
 	var m = his.monde
 	var p := homme(m)
-	var q: Vector3 = p.global_position
 	his._debut()
-	his.plan(q + Vector3(3.4, 2.0, 1.6), q + Vector3(0.3, 1.0, 0))
+	_cadre(his)
 	if not Jeu.fait("grenat_demande"):
 		Jeu.faire("grenat_demande")
 		await his.dit([["grenat", "On y voit. On voit TOUT ! Regarde-moi ces ponts ! C'est à moi, ça ?", "emerveille"], ["grenat", "Et la voie du haut, là. Je l'aiguille depuis toujours. Je l'entends partir de la forge, elle monte, elle monte... et puis plus rien."],
@@ -59,7 +66,7 @@ static func _propose(his) -> void:
 	if k == 1:
 		await his.dit([["grenat", "...Oui. C'est plus prudent. Tu me raconteras. Avec les virages, hein."]])
 		his._fin(); m.cam.derriere(); return
-	await his.dit([["grenat", "Moi ? Avec mes trente-deux leviers ?"], ["grenat", "..."], ["grenat", "Tiens-moi la main pour la marche du bas."]])
+	await his.dit([["grenat", "Moi ? Avec mes douze leviers ?"], ["grenat", "..."], ["grenat", "Tiens-moi la main pour la marche du bas."]])
 	Jeu.son("pas", 0.7, 0.9)
 	await his.dit([["grenat", "Oh. Elle est moins haute que dans ma tête."]])
 	Jeu.faire("grenat_monte")
@@ -228,7 +235,7 @@ class Ardoise extends Node3D:
 		Formes.pose(self, Formes.boite(Vector3(0.98, 0.66, 0.05)), Formes.matiere(Color("3a4450")), Vector3(0, 1.12, 0.025))
 		t = Label3D.new()
 		t.font = preload("res://assets/polices/patrick-hand-latin-400-normal.woff2")
-		t.font_size = 60; t.pixel_size = 0.0019; t.outline_size = 0; t.modulate = Color("fffaf0"); t.position = Vector3(0, 1.13, 0.056)
+		t.font_size = 60; t.pixel_size = 0.0023; t.outline_size = 0; t.modulate = Color("fffaf0"); t.position = Vector3(0, 1.13, 0.056)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(t)
 		ecris()

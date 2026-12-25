@@ -389,8 +389,22 @@ func _place(dt: float) -> void:
 		for b in voie.barrages: if b[1] == "grille" and absf(b[0] - s) < 4.0: but = 1.0
 	_aplat = move_toward(_aplat, but, 4.0 * dt)
 	caisse.scale = Vector3(1.0 + 0.25 * _aplat, 1.0 - 0.94 * _aplat, 1.0 + 0.15 * _aplat)
+	_ecoute(dt)
+
+# le bruit de la voie : un « ta-tac » à chaque joint des rails, et entre les deux, il gronde ; dans les airs, plus rien
+const JOINT := 4.4
+var _gronde: AudioStreamPlayer
+func _ecoute(dt: float) -> void:
+	var pres := 1.0 if pilote else clampf(1.0 - monde.heros.global_position.distance_to(global_position) / 34.0, 0.0, 1.0)
 	_son -= absf(v) * dt
-	if _son <= 0.0 and absf(v) > 1.0 and hy <= 0.0: _son = 2.2; Jeu.son("rail", randf_range(0.92, 1.06) * (0.9 + 0.02 * absf(v)), 0.35)
+	if _son <= 0.0 and absf(v) > 1.0 and hy <= 0.0: _son = JOINT; Jeu.son("rail", randf_range(0.95, 1.05) * (0.86 + 0.018 * absf(v)), pres * clampf(0.30 + 0.03 * absf(v), 0.0, 0.8))
+	if _gronde == null:
+		if Jeu._sons.get("rail_roule", []).is_empty(): return
+		_gronde = AudioStreamPlayer.new(); _gronde.stream = Jeu._boucle(Jeu._sons["rail_roule"][0]); _gronde.bus = Jeu.MONDE; _gronde.volume_db = -60.0
+		add_child(_gronde); _gronde.play()
+	var fort: float = pres * clampf(absf(v) / LENT, 0.0, 1.6) * 0.55 * float(hy <= 0.0) * Jeu.reglages["sons"]
+	_gronde.volume_db = linear_to_db(maxf(0.001, lerpf(db_to_linear(_gronde.volume_db), fort, 1.0 - exp(-9.0 * dt))))
+	_gronde.pitch_scale = clampf(0.72 + 0.035 * absf(v), 0.7, 1.5)
 
 func aplati() -> bool: return _aplat > 0.4
 func siege() -> Vector3: return caisse.global_transform * SIEGE

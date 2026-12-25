@@ -354,16 +354,17 @@ def table_cartes():
     return P, [maille(boite((0, 0.6, 0), (1.15, 0.62, 0.72), 0.05), (-1.4, -0.4, -1.1), (1.4, 1.5, 1.1), 0.2, 120), maille(tour([(0, 0.34), (0.75, 0.36)], c=(1.75, 0, 0.2)), (1.2, -0.1, -0.4), (2.3, 0.9, 0.8), 0.14, 80)]
 
 
-def entree_mine():
-    """L'entrée de la Mine, au pied de la montagne : un auvent de rondins, et le noir derrière. Elle regarde vers +z."""
-    b = unir(*[boudin((s * 2.3, -1, z), (s * 2.05, 4.0, z), 0.30, 0.26) for s in (-1, 1) for z in (0.4, 3.4)], *[boudin((-2.7, 4.15, z), (2.7, 4.15, z), 0.27) for z in (0.4, 3.4)],
-             *[boudin((x, 4.5, -2.5), (x, 4.45, 4.2), 0.16) for x in np.linspace(-2.5, 2.5, 9)])
-    joue = unir(*[boite((s * 2.35, 1.5, 0.4), (0.14, 2.6, 3.0), 0.05) for s in (-1, 1)])
+def entree_mine(court=False):
+    """L'entrée de la Mine, au pied de la montagne : un auvent de rondins, et le noir derrière. Elle regarde vers +z. court : la sortie du haut, sur une terrasse étroite."""
+    z0, z1, zn, zt = (0.0, 1.5, -0.9, -1.2) if court else (0.4, 3.4, -2.2, -2.5)
+    b = unir(*[boudin((s * 2.3, -1, z), (s * 2.05, 4.0, z), 0.30, 0.26) for s in (-1, 1) for z in (z0, z1)], *[boudin((-2.7, 4.15, z), (2.7, 4.15, z), 0.27) for z in (z0, z1)],
+             *[boudin((x, 4.5, zt), (x, 4.45, z1 + (0.6 if court else 0.8)), 0.16) for x in np.linspace(-2.5, 2.5, 9)])
+    joue = unir(*[boite((s * 2.35, 1.5, (zt - 0.1 + z1) / 2), (0.14, 2.6, (z1 - zt + 0.1) / 2), 0.05) for s in (-1, 1)])
     A = solide("bois", "8a5a38", unir(b, joue), (-3.2, -1.2, -2.8), (3.2, 5, 4.6), 0.11, 3400, 0.22)
-    noir = P_("uni", "1d1a28", boite((0, 2.0, -2.2), (2.3, 2.6, 0.1), 0.03), (-2.6, -0.8, -2.5), (2.6, 4.8, -1.9), 0.2, 160)
-    lan = P_("verre", "ffcf5a", unir(*[oeuf((s * 1.6, 3.35, 3.7), (0.20, 0.27, 0.20)) for s in (-1, 1)]), (-2, 2.9, 3.3), (2, 3.8, 4.1), 0.05, 300)
-    fer = P_("uni", "4a4356", unir(*[boudin((s * 1.6, 3.6, 3.7), (s * 1.6, 4.1, 3.5), 0.035) for s in (-1, 1)], *[tour([(3.58, 0.17), (3.70, 0.05)], c=(s * 1.6, 0, 3.7)) for s in (-1, 1)]), (-2, 3.4, 3.2), (2, 4.3, 4.1), 0.04, 300)
-    return [A[0], noir, lan, fer], [A[1]]
+    noir = solide("uni", "1d1a28", boite((0, 2.0, zn - 0.15), (2.3, 2.6, 0.25), 0.03), (-2.6, -0.8, zn - 0.7), (2.6, 4.8, zn + 0.4), 0.14, 200, 0.25)      # (plus épais que la grille, sinon ses faces se retournent)
+    lan = P_("verre", "ffcf5a", unir(*[oeuf((s * 1.6, 3.35, z1 + 0.3), (0.20, 0.27, 0.20)) for s in (-1, 1)]), (-2, 2.9, z1 - 0.1), (2, 3.8, z1 + 0.7), 0.05, 300)
+    fer = P_("uni", "4a4356", unir(*[boudin((s * 1.6, 3.6, z1 + 0.3), (s * 1.6, 4.1, z1 + 0.1), 0.035) for s in (-1, 1)], *[tour([(3.58, 0.17), (3.70, 0.05)], c=(s * 1.6, 0, z1 + 0.3)) for s in (-1, 1)]), (-2, 3.4, z1 - 0.2), (2, 4.3, z1 + 0.7), 0.04, 300)
+    return [A[0], noir[0], lan, fer], [A[1], noir[1]]           # (le fond aussi arrête : la caméra ne passe pas derrière)
 
 
 def treillage(l=5.0, h=20.6):

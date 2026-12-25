@@ -158,7 +158,35 @@ def a_cascade():                                              # la cascade de la
     print("a_cascade 6 s")
 
 
+def rail():                                                   # le wagonnet passe un joint : ta-tac, du fer posé sur du bois
+    t = np.arange(int(0.42 * F)) / F
+    def tac(haut):
+        x = sum(a * np.sin(2 * np.pi * f * haut * t + p) * np.exp(-t * k) for (f, a, k, p) in ((132, 1.0, 34, 0.3), (205, 0.6, 40, 1.0), (610, 0.34, 62, 0.0), (1385, 0.20, 80, 0.6), (2240, 0.10, 95, 0.2)))
+        x += 0.9 * bande(g.normal(size=len(t)), 300, 2600) * np.exp(-t * 130)
+        x[:60] *= np.linspace(0, 1, 60)
+        return x
+    x = tac(1.0)
+    d = int(0.085 * F)
+    x[d:] += 0.74 * tac(0.93)[:-d]
+    ecrire("rail", salle(x, 0.5, 0.30), -19)
+
+
+def rail_roule():                                             # et entre les joints, il gronde : une boucle sans couture
+    n = 2 * F
+    f = np.fft.rfftfreq(n, 1 / F)
+    def souffle(a, b):
+        X = (g.normal(size=len(f)) + 1j * g.normal(size=len(f))) * np.exp(-0.5 * (np.log(np.maximum(f, 1) / np.sqrt(a * b)) / np.log(b / a) * 2.2) ** 2)
+        x = np.fft.irfft(X, n)
+        return x / x.std()
+    t = np.arange(n) / n * 2 * np.pi
+    x = souffle(55, 210) * (1 + 0.22 * np.sin(14 * t)) + 0.30 * souffle(240, 900) * (1 + 0.35 * np.sin(14 * t + 1)) + 0.07 * souffle(1500, 4200) * (1 + 0.5 * np.sin(28 * t))
+    x *= 0.13 / x.std()
+    p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(F), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", os.path.join(SORTIE, "rail_roule.ogg")], stdin=subprocess.PIPE)
+    p.communicate(np.tanh(x).astype("<f4").tobytes())
+    print("rail_roule 2 s")
+
+
 if __name__ == "__main__":
     import sys
-    tous = {f.__name__: f for f in (applaudit, accordeon, note, vapo, lavage, coa, coin, bele, a_cascade)}
+    tous = {f.__name__: f for f in (applaudit, accordeon, note, vapo, lavage, coa, coin, bele, a_cascade, rail, rail_roule)}
     for n in sys.argv[1:] or tous: tous[n]()
