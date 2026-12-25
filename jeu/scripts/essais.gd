@@ -8587,12 +8587,15 @@ func g_charge() -> void:                                # combien de temps prend
 	for tour in ([int(OS.get_environment("TOUR"))] if OS.has_environment("TOUR") else [0, 1]):
 		for n in ["bourg", "grandpays", "collines", "mine", "vallee"]:
 			if tour:
-				var pire := 0; var der := Time.get_ticks_usec()
-				for i in 400:
+				await get_tree().create_timer(1.0).timeout                     # (le lieu d'avant finit de s'en aller)
+				var pire := 0; var der := Time.get_ticks_usec(); var deb := der; var ou := 0; var longues := 0
+				while der - deb < 8000000:
 					Avance.prepare(n); await get_tree().process_frame
-					pire = maxi(pire, Time.get_ticks_usec() - der); der = Time.get_ticks_usec()
+					var ici := Time.get_ticks_usec() - der; der = Time.get_ticks_usec()
+					if ici > pire: pire = ici; ou = der - deb
+					if ici > 25000: longues += 1
 					if Avance.pret(n): break
-				print("  prêt : %s ; la plus longue image d'ici là : %d ms" % [Avance.pret(n), pire / 1000])
+				print("  prêt : %s en %d ms ; la plus longue image d'ici là : %d ms (à %d ms), %d images de plus de 25 ms" % [Avance.pret(n), (der - deb) / 1000, pire / 1000, ou / 1000, longues])
 			var t0 := Time.get_ticks_usec()
 			monde.charger(n, "", Vector3(0, 4, 185) if n == "grandpays" else Vector3(-43.6, 4, -112) if n == "bourg" else Vector3.INF)
 			var t1 := Time.get_ticks_usec()
@@ -9575,6 +9578,23 @@ func _arene() -> Vector3:                                       # un pré plat, 
 	sans_ennemis(); monde.trace.effacer(_bas(Vector3(0, 0, 50)), 16.0); h.remplir()
 	return _bas(Vector3(0, 0, 50))
 func _flaque(p: Vector3, k: String, r := 1.0) -> void: monde.trace.nouveau_trait(); monde.trace.effacer(p, r + 0.3); monde.trace.poser(_bas(p), k, r)
+func g_part() -> void:                                           # on quitte pendant que le lieu d'à côté se prépare
+	await lieu("mine", "tout"); await images(4)
+	Avance.oublie(); Avance.prepare("grandpays")
+	await get_tree().create_timer(float(OS.get_environment("PART")) if OS.has_environment("PART") else 0.05, true, false, true).timeout
+	verifie("on s'en va au milieu de la préparation", true, WorkerThreadPool.is_task_completed(Avance._tache))
+func g_part2() -> void:                                          # ... et on entre dans un lieu à moitié préparé
+	await lieu("jardin", "tout"); await images(4)
+	var vus := 0
+	for q in [0.0, 0.1, 0.25, 0.4, 0.6]:
+		for n in ["grandpays", "bourg"]:
+			Avance.oublie(); var t0 := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t0 < q * 1000.0: Avance.prepare(n); await get_tree().process_frame
+			Avance.prepare(n)
+			monde.charger(n, "", Vector3(0, 4, 185) if n == "grandpays" else Vector3(-43.6, 4, -112)); await images(4)
+			var grands: Array = monde.lieu.get_children().filter(func(c): return c is StaticBody3D and c.get_child_count() > 3)
+			if monde.nom == n and not grands.is_empty() and Avance._demandes.is_empty(): vus += 1
+	verifie("un lieu préparé à moitié s'ouvre quand même, avec tout son sol", vus == 10, vus)
 func g_detour() -> void:                                         # un lampadaire entre eux et Ocre : ils passent à côté, ils n'y restent pas collés
 	await lieu("vallee", "tout/vu_orange"); await images(4); _arene(); h.invincible = 99.0
 	var p := _bas(Vector3(4.6, 0, 50.0)); p = Vector3(3.4, p.y, 50.0)
