@@ -249,6 +249,13 @@ func _roue(t: Control, c: Vector2, choisie: String, vive: Color) -> void:
 	if Jeu.fait("couleur_juste"):                         # la couleur juste : un anneau des six couleurs, au milieu
 		t.draw_circle(c, 23.5 if choisie == "ocre" else 21.0, PAPIER if choisie == "ocre" else ENCRE, true, -1, true)
 		for i in 6: t.draw_arc(c, 17.5, TAU * (i - 0.5) / 6.0 - PI / 2, TAU * (i + 0.55) / 6.0 - PI / 2, 8, Objets.Goutte.TEINTES[Jeu.ROUE[i]], 5.0, true)
+	if Jeu.geste("eau"):                                  # l'eau claire : une goutte, au bord de la palette
+		var p := c + Vector2(56, -20)
+		var r := 11.5 if choisie == "eau" else 9.0
+		for q in [[3.0, PAPIER if choisie == "eau" else ENCRE], [0.0, Heros.EAU]]:
+			t.draw_circle(p, r + q[0], q[1], true, -1, true)
+			t.draw_colored_polygon(PackedVector2Array([p + Vector2(-r * 0.80 - q[0], -r * 0.45), p + Vector2(0, -r * 1.9 - q[0] * 1.4), p + Vector2(r * 0.80 + q[0], -r * 0.45)]), q[1])
+		t.draw_circle(p + Vector2(-0.3, 0.1) * r, r * 0.24, Color(1, 1, 1, 0.85), true, -1, true)
 	t.draw_circle(c, 15, ENCRE, true, -1, true)            # au milieu, le pinceau trempé dans la couleur choisie
 	t.draw_circle(c, 12, vive, true, -1, true)
 	t.draw_line(c + Vector2(13, -13), c, ENCRE, 9, true)

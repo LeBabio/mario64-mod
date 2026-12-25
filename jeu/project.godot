@@ -186,6 +186,10 @@ trace_heure={
 "type": "float",
 "value": 0.0
 }
+lavage={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 sombre={
 "type": "float",
 "value": 0.0

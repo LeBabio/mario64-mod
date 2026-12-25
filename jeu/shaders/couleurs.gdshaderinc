@@ -24,6 +24,7 @@ global uniform sampler2D carte_teinte : filter_linear, repeat_disable;
 global uniform sampler2D carte_haut : filter_nearest, repeat_disable;
 global uniform sampler2D carte_temps : filter_nearest, repeat_disable;      // quand la peinture sera sèche, case par case
 global uniform float trace_heure;
+global uniform vec4 lavage;                                                  // le grand lavage : d'où part la vague (xz), et jusqu'où elle est allée
 global uniform float sombre;          // un endroit noir (une cave, un fond de mine) : la peinture jaune y éclaire (0 à 1)
 global uniform vec4 carte_cadre;
 global uniform vec4 blanc;          // ce que le Blanc a repris : direction (x, z), à partir d'où, force
@@ -248,6 +249,10 @@ float lueur_jaune(vec3 pm) {
 // la peinture d'Ocre. Une couleur grise dans la carte, c'est l'ocre : elle rend aux choses leur vraie couleur.
 void trace_ici(inout vec3 c, vec3 pm, vec3 n, inout vec2 s) {
 	if (carte_cadre.z <= carte_cadre.x || n.y < 0.25) return;
+	if (lavage.z > 0.0) {                                          // derrière la vague, plus rien n'est peint ; à son bord, le sol est mouillé
+		float d = distance(pm.xz, lavage.xy) - lavage.z + 0.7 * (bruit(pm.xz * 1.4) - 0.5);
+		if (d < 0.0) { c = mix(c, vec3(0.74, 0.92, 1.0), 0.62 * smoothstep(-2.6, -0.1, d)); return; }
+	}
 	vec2 u = (pm.xz - carte_cadre.xy) / (carte_cadre.zw - carte_cadre.xy);
 	if (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return;
 	vec4 t = texture(carte_teinte, u);

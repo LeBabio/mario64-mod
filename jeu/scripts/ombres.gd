@@ -237,7 +237,7 @@ func peint(p: Vector3, k: String, pas: float) -> void:        # Ocre vient de do
 		if v.length() > 0.05: c.sens += v.normalized() * pas
 		c.bu += pas
 		if c.bu >= c.besoin(): coucher(c, c.sens)
-	elif k == "jaune":
+	elif k in ["jaune", "eau"]:
 		for c in choses:
 			if c.couche and _dans(c, p):
 				c.leve += pas
@@ -364,6 +364,8 @@ func relever(c: Chose, vite := false) -> void:
 	tw.tween_method(func(u: float): if is_instance_valid(c.vue): c.vue.global_transform = _plie(c, u) * c.t0, 1.0, 0.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(fini)
 
+func tout_debout() -> void:                                    # l'eau claire est passée partout
+	for c in choses: if c.couche: relever(c)
 func debout_les_gens() -> void:                               # une scène commence : on a besoin d'eux
 	for c in choses: if c.couche and c.gens != "" and is_instance_valid(c.corps): relever(c, true)
 func rale(qui: String) -> String:                             # ce qu'il dit, à plat ; vide : il est debout

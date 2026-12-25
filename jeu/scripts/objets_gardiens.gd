@@ -561,7 +561,7 @@ class Roi extends CharacterBody3D:
 		vy = 24.0 if coups < 3 else 40.0
 		Jeu.son("boing", 0.55); Jeu.son("splotch", 0.6)
 		monde.cam.secoue(0.4)
-		monde.trace.effacer(global_position, 2.6)            # (les feuilles s'en vont avec lui : il faudra en refaire)
+		monde.trace.effacer(global_position, 2.6, true)            # (les feuilles s'en vont avec lui : il faudra en refaire)
 		for c in [Color("7fcf5a"), Color("4fae3a"), Color("c8ec9a")]: Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, c, 16, 9.0, 0.2, 1.0)
 		Objets.jeter_gouttes(monde, global_position + Vector3.UP * 1.0, 4)
 		if coups >= 3:

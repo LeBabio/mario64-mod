@@ -104,6 +104,32 @@ static func particules(parent: Node, p: Vector3, c: Color, n := 14, vitesse := 5
 	g.finished.connect(g.queue_free)
 
 
+# un nuage de gouttelettes très fines, au ras du sol, qui s'arrête à « rayon » mètres (le fixatif)
+static func brumise(parent: Node, p: Vector3, c: Color, rayon: float) -> void:
+	var g := CPUParticles3D.new()
+	g.mesh = boule(0.045, 6)
+	g.mesh.material = matiere(c, 0.75, false)
+	g.amount = 90
+	g.lifetime = 0.95
+	g.one_shot = true
+	g.explosiveness = 0.72
+	g.direction = Vector3.RIGHT
+	g.spread = 180.0
+	g.flatness = 0.94
+	g.initial_velocity_min = rayon * 0.9                       # (l'air les freine : elles meurent là où il n'y a plus rien de fixé)
+	g.initial_velocity_max = rayon * 2.5
+	g.damping_min = rayon * 1.6
+	g.damping_max = rayon * 1.9
+	g.gravity = Vector3(0, -0.5, 0)
+	var courbe := Curve.new()
+	courbe.add_point(Vector2(0, 0.5)); courbe.add_point(Vector2(0.25, 1)); courbe.add_point(Vector2(1, 0))
+	g.scale_amount_curve = courbe
+	g.position = parent.global_transform.affine_inverse() * p if parent is Node3D else p
+	parent.add_child(g)
+	g.reset_physics_interpolation()
+	g.emitting = true
+	g.finished.connect(g.queue_free)
+
 # un petit rond de poussière, au ras du sol (il vient de s'asseoir un peu fort)
 static func poussiere(parent: Node, p: Vector3, c := Color(0.97, 0.94, 0.87), n := 11) -> void:
 	var g := CPUParticles3D.new()

@@ -201,6 +201,7 @@ func _quelle(h) -> String:
 		Heros.E.AIR:
 			if h.vy < -14.0: return "peur"
 			if h.figure in ["triple", "long", "haut", "plane", "vert"]: return "leger"
+	if h is Heros and h.fixe_t > 0.0: return "apnee" if h.fixe_t > h.FIXER * 0.55 else "oh"      # il gonfle les joues, et il souffle
 	if h.coup > 0.0 or _gratte > 0.0: return "fonce"
 	if h.peint: return "applique"
 	if _bord: return "inquiet"
@@ -241,6 +242,29 @@ func _pose_couteau(dt: float) -> void:                   # il ne sort que le tem
 	couteau.visible = true
 	var q := smoothstep(0.0, 0.75, 1.0 - _gratte / GRATTE)
 	couteau.transform = _tige(_main_ou(1), Vector3(lerpf(-0.7, 0.7, q), 0.15, 0.9), 0.0)
+
+# le flacon de Fusain : un petit pot de verre et ses deux tuyaux en coude ; Ocre le porte à sa bouche, et souffle
+var flacon: Node3D
+var _flacon_w := 0.0
+func _pose_flacon(h, dt: float) -> void:
+	var on: bool = h is Heros and h.fixe_t > 0.0
+	_flacon_w = move_toward(_flacon_w, 1.0 if on else 0.0, dt * 7.0)
+	if _flacon_w <= 0.0:
+		if flacon: flacon.visible = false
+		return
+	if flacon == null:
+		flacon = Formes.noeud(self)
+		var fer := Formes.matiere(Color("c9b27a"), 0.1)
+		Formes.pose(flacon, Formes.tour([Vector2(0.0, -0.13), Vector2(0.075, -0.13), Vector2(0.085, -0.10), Vector2(0.085, 0.0), Vector2(0.04, 0.045), Vector2(0.04, 0.075), Vector2(0.0, 0.075)], 14), Formes.matiere(Color("b7783a"), 0.12))
+		Formes.pose(flacon, Formes.boite(Vector3(0.115, 0.08, 0.004)), Formes.matiere(Color("f5ecd6")), Vector3(0, -0.06, 0.086))
+		Formes.pose(flacon, Formes.cylindre(0.012, 0.012, 0.10, 8), fer, Vector3(0, 0.12, 0))
+		Formes.pose(flacon, Formes.cylindre(0.012, 0.012, 0.15, 8), fer, Vector3(0, 0.165, -0.07), Vector3.ONE, Vector3(PI / 2, 0, 0))
+	flacon.visible = true
+	var tt := peau.sk.get_bone_global_pose(os["tete"].i)
+	var bouche := tt * Vector3(0, 0.155, 0.36)
+	var m := bouche + Vector3(0, -0.165, 0.15)               # le tuyau arrive juste devant la bouche
+	flacon.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * maxf(0.05, _flacon_w)), m)
+	for i in 2: _tend(i, m + Vector3(0.095 - 0.19 * i, -0.04, 0.0), Vector3(1.0 - 2.0 * i, -0.4, 0.1), _flacon_w)
 
 func _tend(c: int, cible: Vector3, coude: Vector3, w: float) -> void:
 	if w < 0.01: return
@@ -586,6 +610,7 @@ func anime(h, dt: float) -> void:
 	_tient(h, mode, q_coup, dt)
 	_au_compas(h, tour_x, dt)
 	_pose_couteau(dt)
+	_pose_flacon(h, dt)
 	_mine(h, dt)
 	peau.vit(dt)
 	# écrasement et étirement

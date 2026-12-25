@@ -297,9 +297,12 @@ class Feuille extends Node3D:
 
 # ---------------------------------------------------------------- et après : il revient au bourg, et on peut lui parler
 class Ami extends Rival:
+	var _signe := false
 	func joue(dt: float) -> void:
 		arret(dt)
 		var h: Heros = niveau.heros
+		if not _signe and Jeu.fait("fusain_ami") and Jeu.fait("chapitre5") and not Jeu.geste("fixatif") and not niveau.occupe and not niveau.histoire.scene and h.global_position.distance_to(global_position) < 13.0:
+			_signe = true; Jeu.message.emit("Fusain cache quelque chose dans son dos. Il regarde ailleurs. Très fort.", 4.0)
 		if h.global_position.distance_to(global_position) < 2.7 and h.etat == E.SOL and not niveau.occupe and not niveau.histoire.scene:
 			niveau.ui.invite(self)
 			if h.controle and Input.is_action_just_pressed("parler"): niveau.histoire.fusain_ami(self)

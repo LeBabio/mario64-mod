@@ -455,7 +455,7 @@ func cadeau(k: String) -> void:                      # un cadeau : on le montre 
 	await attend(1.8)
 	h.liberer()
 	if d["dit"].size(): await dit(d["dit"])
-	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Nouveau geste" if k == "coup" else "Un cadeau d'Outremer" if k == "souffle" else "De Carmin et Vermeil" if k == "compas" else "Un cadeau de Rémige" if k == "ailes" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
+	monde.ui.nouveau("Nouvel outil" if k in ["loupe", "carte", "secrets"] else "Nouveau geste" if k == "coup" else "Un cadeau d'Outremer" if k == "souffle" else "De Carmin et Vermeil" if k == "compas" else "Un cadeau de Fusain" if k == "fixatif" else "Un cadeau de Rémige" if k == "ailes" else "Un cadeau de Garance", d["nom"], d["touches"][1 if Jeu.manette else 0], d["quoi"])
 
 func _apres_jaune() -> void:
 	await monde.ui.rideau(1.0, 0.8)
@@ -671,7 +671,7 @@ func _apres_bleu() -> void:
 	Jeu.son("plouf", 0.6)
 	if m:
 		m.devient_amie()
-		monde.trace.effacer(Vector3(0, -0.6, 0), 30.5)
+		monde.trace.effacer(Vector3(0, -0.6, 0), 30.5, true)
 		h.placer(Vector3(-1.5, -1.4, 23.5), PI)
 	await attend(2.0)
 	if m and not Jeu.vite: m.bondit(Vector3(-13.0, -2.6, 19.0), Vector3(9.0, -2.6, 20.0), 2.1)
@@ -1108,6 +1108,11 @@ func fusain_ami(f: Rival) -> void:                    # au bourg, après
 		Jeu.faire("fusain_ami")
 		await dit([["fusain", "Je passais."], ["plume", "Tu es là depuis ce matin. Miel t'a vu."], ["fusain", "...Je passais lentement."],
 			["fusain", ["Mimosa a dit que ça m'allait bien. Le rose. Je n'ai rien demandé.", "Les gens me disent bonjour. À cause des joues, je crois. L'orange, ça se voit de loin.", "Un petit pantin m'a demandé où étaient mes couleurs. J'ai dit : « Je suis fini. » Il a dit : « Ah, d'accord. »"][c]]])
+	elif Jeu.fait("chapitre5") and not Jeu.geste("fixatif"):      # Sépia est passée : il a vu des peintures vieilles comme tout, et qui tiennent
+		await dit([["fusain", "Le charbon, ça part au premier coup de manche. Tu le savais ?"], ["plume", "Toi, tu ne pars pas."],
+			["fusain", "Parce que quelqu'un m'a soufflé dessus. Il y a longtemps, avec un petit flacon. Pour que je tienne."], ["fusain", "Elle avait oublié mes joues. Mais ça, elle ne l'avait pas oublié."],
+			["fusain", "Le flacon est resté dans ma poche. Tes traits à toi, ils sèchent tout le temps. C'est agaçant à regarder. Tiens."]])
+		await cadeau("fixatif")
 	else:
 		var l: Array = [["fusain", "Tes traits sont plus droits qu'avant. Un peu."], ["fusain", ["Quand je suis près de la forge, on ne voit plus la différence. Tout le monde est rose.", "Le soir, l'orange, c'est la couleur de tout. Je me fonds.", "Le noir, ça va avec tout. Lilas me l'a dit. Elle voulait que je lui vende l'idée."][c]],
 			["fusain", "Si tu retrouves Garance... dis-lui que la feuille, ce n'est plus la peine. C'est fait."], ["fusain", "J'ai refait le tour des toits. Tout seul, c'est moins bien."]]

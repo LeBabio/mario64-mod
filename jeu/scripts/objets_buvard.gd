@@ -406,7 +406,7 @@ class Tampon extends CharacterBody3D:
 		for q in [Vector3.ZERO, cote, -cote]:
 			var k: String = monde.trace.ici(global_position + q)
 			if k in TEINTES: for p in (Jeu.RECETTES[k] if Jeu.RECETTES.has(k) else [k]): vu[p] = true
-		if monde.trace.ici(global_position) != "" or not vu.is_empty(): monde.trace.effacer(global_position, 1.25)
+		if monde.trace.ici(global_position) != "" or not vu.is_empty(): monde.trace.effacer(global_position, 1.25, true)
 		if vu.is_empty(): return
 		Jeu.son("goutte", 0.5 + 0.06 * _total(), 0.6)
 		for p in vu:
@@ -658,7 +658,7 @@ class Tampon extends CharacterBody3D:
 		Jeu.son("splotch", 0.6)
 		monde.cam.secoue(0.4)
 		_tasse = 0.5
-		monde.trace.effacer(Vector3(depart.x, global_position.y, depart.z), ARENE + 1.5)
+		monde.trace.effacer(Vector3(depart.x, global_position.y, depart.z), ARENE + 1.5, true)
 		for p in l:
 			Formes.particules(monde.lieu, global_position + Vector3.UP * 1.6, TEINTES[p], 26, 9.0, 0.22)
 			Objets.jeter_gouttes(monde, global_position + Vector3.UP * 2.4, 3, p)

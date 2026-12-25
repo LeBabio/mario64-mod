@@ -390,7 +390,7 @@ class Marine extends Node3D:
 		var p := global_position
 		var la := false
 		for i in 16: if monde.trace.ici(p + Vector3(cos(TAU * i / 16.0), 0, sin(TAU * i / 16.0)) * 2.7) != "": la = true
-		monde.trace.effacer(p, 4.8)
+		monde.trace.effacer(p, 4.8, true)
 		if not la: return
 		for i in 8: Formes.particules(monde.lieu, p + Vector3(cos(TAU * i / 8.0) * 2.8, 0.2, sin(TAU * i / 8.0) * 2.8), Color("ffc928"), 5, 5.0, 0.09, 0.6, true)
 		_parle("secoue", "Elle a secoué la feuille : la peinture s'est envolée ! Ferme le rond entre deux plis.", 3.6)

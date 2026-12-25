@@ -35,6 +35,10 @@ const DONS := {
 	"chapeau": {"nom": "Le chapeau de papier", "touches": ["tout le temps", "tout le temps"], "quoi": "Plié dans la dernière page d'un cahier. Mimosa peut te le garder, si tu préfères ton béret.", "dit": []},
 	"couteau": {"nom": "Le couteau à palette", "touches": ["tout seul", "tout seul"], "quoi": "Ocre sait séparer les couleurs. Une goutte verte, orange ou violette remplit aussi les deux bocaux d'où elle vient.", "dit": []},
 	"carte": {"nom": "La carte de Sienne", "touches": ["M", "croix directionnelle, vers le bas"], "quoi": "Elle est presque blanche. Chaque point de vue (un petit cadre, un fanion rouge) en dessine un morceau.", "dit": []},
+	"fixatif": {"nom": "Le flacon de Fusain", "touches": ["accroupi (Maj) sur de la peinture fraîche : clic gauche", "accroupi (LB) sur de la peinture fraîche : X"], "quoi": "La peinture fraîche autour de toi ne sèche plus jamais, et les gommes ne l'emportent plus. Trois souffles ; un banc remplit le flacon.",
+		"dit": [["plume", "Il t'a donné son flacon... Il fait comme si ce n'était rien. Regarde, il a les joues toutes rouges.", "content"], ["plume", "Accroupis-toi sur un trait encore frais, et souffle dans le petit tuyau. Il gardera son pouvoir pour toujours !"]]},
+	"eau": {"nom": "L'eau claire", "touches": ["C : tout au bout de la palette", "la croix : tout au bout de la palette"], "quoi": "Elle enlève ce que tu as peint par terre, large, sans rien coûter. Deux attaques au sol, et tout le lieu est propre.",
+		"dit": [["plume", "De l'eau. Juste de l'eau. C'est le plus beau cadeau pour quelqu'un qui en met partout.", "malin"]]},
 	"loupe": {"nom": "La loupe de Safran", "touches": ["V : regarder par ses yeux.  R : viser", "clic du stick droit : regarder.  RB : viser"], "quoi": "Ce qui est caché brille quand on le regarde. Vise longtemps ce qui n'est pas encore dessiné.", "dit": []},
 }
 

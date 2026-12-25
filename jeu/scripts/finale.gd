@@ -528,6 +528,11 @@ func chez_garance() -> void:                              # elle est rentrée à
 	monde.cam.derriere()
 
 func garance_chez_elle() -> void:
+	if Pinceaux.a("stylo") and not Jeu.geste("eau"):
+		await his.dit([["garance", "Tu as mis de la couleur partout, dis-moi. J'ai fait le tour. Partout, partout."], ["garance", "Avant, quand j'avais peur, je mettais du blanc. Ça cachait tout, et ça n'arrangeait rien."],
+			["garance", "Alors, si un jour tu veux une feuille propre, prends plutôt ça : de l'eau. Elle n'enlève que tes coups de pinceau. Ce qui a retrouvé ses couleurs, elle n'y touche pas."]])
+		await his.cadeau("eau")
+		return
 	if Pinceaux.a("stylo"):
 		await his.dit([["garance", ["Je peins une pomme. Elle est carrée. J'en suis très contente.", "Tu as vu le tableau, à la Galerie ? Les gens cherchent ta tache. C'est devenu un jeu.",
 			"Il paraît qu'il reste des éclats, des perles, des coins oubliés... Prends ton temps. Un bon peintre se promène beaucoup."][_tour(3)]]])

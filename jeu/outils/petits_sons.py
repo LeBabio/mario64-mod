@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Trois petits sons calculés, sans rien demander à personne : quelqu'un qui applaudit, un accordéon à bout de souffle, une touche de piano.
+"""De petits sons calculés, sans rien demander à personne : quelqu'un qui applaudit, un accordéon à bout de souffle, une touche de piano,
+un petit vaporisateur, une vague d'eau claire.
 
     python3 outils/petits_sons.py
 """
@@ -84,5 +85,32 @@ def note():
     ecrire("note", salle(x * np.clip(t / 0.004, 0, 1), 0.5, 0.25), -22)
 
 
+def vapo():                                                   # on souffle dans un petit tuyau : pschiiit, et des gouttelettes
+    t = np.arange(int(0.62 * F)) / F
+    x = bande(g.normal(size=len(t)), 2600, 9000)
+    x = x / np.abs(x).max() * np.clip(t / 0.05, 0, 1) * np.clip((0.55 - t) / 0.22, 0, 1) * (1 + 0.25 * np.sin(2 * np.pi * 23 * t))
+    b = bande(g.normal(size=len(t)), 350, 1100)               # le souffle, dessous
+    x += b / np.abs(b).max() * 0.35 * np.clip(t / 0.09, 0, 1) * np.clip((0.50 - t) / 0.25, 0, 1)
+    ecrire("vapo", salle(x, 0.25, 0.15), -25)
+
+
+def lavage():                                                 # l'eau qui part en rond, loin, et qui s'en va
+    t = np.arange(int(2.6 * F)) / F
+    x = np.zeros_like(t)
+    for a, b, t0, monte, tombe, force in ((180, 900, 0.0, 0.10, 1.6, 1.0), (900, 3800, 0.05, 0.35, 2.4, 0.7), (3000, 9000, 0.25, 0.7, 2.5, 0.35)):
+        r = bande(g.normal(size=len(t)), a, b)
+        x += r / np.abs(r).max() * force * np.clip((t - t0) / monte, 0, 1) * np.clip((tombe - t) / (tombe * 0.75), 0, 1) ** 1.6
+    for i in range(26):                                       # des gouttes qui retombent
+        t0 = 0.4 + 1.9 * g.random() ** 0.8
+        f = g.uniform(700, 1900)
+        n = int(0.09 * F); k = int(t0 * F)
+        if k + n > len(x): continue
+        q = np.arange(n) / F
+        x[k:k + n] += np.sin(2 * np.pi * (f * q + f * 3.0 * q ** 2)) * np.exp(-q * 55) * 0.16 * (1.2 - t0 / 2.6)
+    ecrire("lavage", salle(x, 0.6, 0.3), -21)
+
+
 if __name__ == "__main__":
-    applaudit(), accordeon(), note()
+    import sys
+    tous = {f.__name__: f for f in (applaudit, accordeon, note, vapo, lavage)}
+    for n in sys.argv[1:] or tous: tous[n]()

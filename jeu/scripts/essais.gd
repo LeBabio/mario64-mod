@@ -3226,8 +3226,9 @@ func g_reve3() -> void:                         # la constellation, le cauchemar
 	await en_reve(); q = get_tree().get_nodes_in_group("cauchemar")[0]
 	await pose(q.pts[6] + Vector3(0, 0.4, 0), PI); var v0 := h.vie; await images(260)
 	verifie("rattrapé, on recommence au début", q.mode == "dort" and (h.global_position - q.pts[0]).length() < 6.0 and h.vie == v0 - 1, [q.mode, h.global_position, h.vie])
-	h.vie = 1; h.invincible = 0.0; await pose(q.pts[6] + Vector3(0, 0.4, 0), PI); await images(260)
-	verifie("rattrapé avec une seule pastille : on recommence, sans s'évanouir", is_instance_valid(q) and monde.nom == "reve" and q.mode == "dort" and h.vie == 1, h.vie)
+	h.vie = 1; h.quarts = 0; h.invincible = 0.0; var min_ := 1; await pose(q.pts[6] + Vector3(0, 0.4, 0), PI)
+	for i in 260: await images(1); min_ = mini(min_, h.vie)
+	verifie("rattrapé avec une seule pastille : on recommence, sans s'évanouir", is_instance_valid(q) and monde.nom == "reve" and q.mode == "dort" and min_ == 1 and h.global_position.distance_to(q.pts[0]) < 6.0, [min_, h.vie])
 
 func g_pouvoirs() -> void:                      # le vert et le rouge
 	await lieu("vallee", "vert"); sans_ennemis(); await images(10)
@@ -4875,6 +4876,12 @@ func captures(args: Array) -> void:
 				monde.lieu.add_child(c); c.global_position = Vector3((i % 7) * 1.25 - 3.75 + 0.6 * (i / 7), 0.05 + (0.5 if i == 5 else 0.0), 8.0 - 1.9 * (i / 7)); c.vit(0.01)
 				if c.os.has("brasG"): c.os["brasG"].rotation.z = 0.4; c.os["brasD"].rotation.z = -0.4
 			_oeil(Vector3(0, 1.9, 12.6), Vector3(0, 0.8, 7.0)); await images(4),
+		"flacon1": func(): await _vue_flacon(1),
+		"flacon2": func(): await _vue_flacon(2),
+		"flacon3": func(): await _vue_flacon(3),
+		"eau1": func(): await _vue_eau(1),
+		"eau2": func(): await _vue_eau(2),
+		"eau3": func(): await _vue_eau(3),
 		"bete1": func(): await _vue_bete(1),
 		"bete2": func(): await _vue_bete(2),
 		"bete3": func(): await _vue_bete(3),
@@ -10177,3 +10184,99 @@ func g_cameleon() -> void:                                          # il prend l
 	verifie("il les a toutes, et il les garde", x.mode == "arlequin" and Jeu.fait("cameleon_%d" % x.id) and not x.is_in_group("ennemis"), x.mode)
 	monde.charger("reve"); await images(30)
 	verifie("et il les a encore à la visite suivante", _betes("cameleons").filter(func(q): return q.mode == "arlequin").size() == 1)
+
+# --- le flacon de Fusain (la peinture fixée), et l'eau claire
+func g_fixatif() -> void:
+	await lieu("bourg", "tout/fusain3,fusain_ami,chapitre5"); Jeu.partie["etapes"].erase("don_fixatif"); sans_ennemis(); await images(4)
+	var am: Array = get_tree().get_nodes_in_group("rival").filter(func(y): return y is Poursuite.Ami)
+	verifie("Fusain est au bourg", am.size() == 1)
+	if am.size():
+		await pose(am[0].global_position + Vector3(1.2, 0.4, 1.5), PI); await images(20)
+		await tape("parler"); await scene_finie()
+		verifie("après Sépia, il donne son flacon", Jeu.geste("fixatif") and h.controle, [monde.histoire.scene, monde.occupe, h.controle, Jeu.fait("fusain_ami"), Jeu.fait("chapitre5"), h.global_position.distance_to(am[0].global_position)])
+	await lieu("vallee", "tout/don_fixatif,don_coup"); await images(4)
+	var c := _arene(); var tr: Trace = monde.trace
+	h.couleur = "jaune"; tr.nouveau_trait()
+	for i in 9: tr.poser(_bas(c + Vector3(-1.6 + 0.4 * i, 0, 0)), "jaune", 0.8)
+	_flaque(c + Vector3(6, 0, 0), "rouge", 0.8)
+	await pose(c + Vector3(0, 0.1, 0)); await images(12)
+	Input.action_press("bas"); await images(20)
+	verifie("accroupi sur du jaune frais : on propose de le fixer", h.etat == Heros.E.BAS and "fixer" in monde.ui._mur_texte, [h.etat, monde.ui._mur_texte])
+	await tape("coup"); await images(6); var geste: bool = h.fixe_t > 0.0 and h.modele.flacon != null and h.modele.flacon.visible
+	await images(60); Input.action_release("bas"); await images(6)
+	verifie("il souffle dans le flacon", geste and h.bouffees == 2 and h.etat == Heros.E.SOL, [geste, h.bouffees, h.etat])
+	verifie("le jaune d'ici est fixé, pas le rouge d'à côté", tr.fixee(c) and tr.fixee(c + Vector3(1.6, 0, 0)) and not tr.fixee(c + Vector3(6, 0, 0)))
+	tr.horloge += 200.0; await images(3)
+	verifie("longtemps après, il est toujours frais ; le rouge a séché", tr.fraiche(c) == "jaune" and tr.force(c) == 1.0 and tr.fraiche(c + Vector3(6, 0, 0)) == "" and tr.ici(c + Vector3(6, 0, 0)) == "rouge")
+	var x := await _nouvelle("violet", c + Vector3(0, 0.3, 0)); var g := [false]; x.guerie.connect(func(): g[0] = true)
+	h.placer(c + Vector3(0, 0.1, 7), PI); h.invincible = 99.0; await attend(func(): return g[0], 260)
+	verifie("une tache violette qui le touche explose toujours", g[0])
+	tr.effacer(c, 1.5); await images(2)
+	verifie("une gomme n'y peut rien", tr.fixee(c) and tr.teinte.get_pixelv(Vector2i((Vector2(c.x, c.z) - tr.cadre.position) / tr.cadre.size * Trace.T)).a > 0.4, [tr.fixee(c), tr.teinte.get_pixelv(Vector2i((Vector2(c.x, c.z) - tr.cadre.position) / tr.cadre.size * Trace.T)), tr.cadre])
+	tr.nouveau_trait(); tr.poser(c, "jaune", 0.8); verifie("repasser du jaune dessus ne le défixe pas", tr.fixee(c) and tr.force(c) == 1.0)
+	# gardée avec la partie
+	var nom := tr._nom; tr._nom = "essai_"; Jeu.essais = false; tr._a_ecrire = true; tr.ecrire(); Trace._gardees = {}; tr._lire("essai_"); Jeu.essais = true; tr._nom = nom
+	verifie("et c'est écrit avec la peinture du lieu", Trace._gardees.has("essai_") and Trace._gardees["essai_"][3].size() == tr.fixees.size() and tr.fixees.size() > 8, [Trace._gardees.keys(), tr.fixees.size()])
+	DirAccess.remove_absolute("user://peinture_essai_.dat"); Trace._gardees = {}
+	tr.nouveau_trait(); tr.poser(c, "bleu", 0.8)
+	verifie("un autre trait la change : du vert, qui sèchera", tr.ici(c) == "vert" and not tr.fixee(c) and tr.force(c) == 1.0, tr.ici(c))
+	# le flacon se vide, le banc le remplit
+	c = _arene(); h.couleur = "violet"; _flaque(c, "violet", 1.0); _flaque(c + Vector3(1.3, 0, 0), "violet", 0.9)
+	await pose(c + Vector3(0, 0.1, 0)); await images(12); Input.action_press("bas"); await images(24); var ombre: bool = h.etat == Heros.E.OMBRE
+	await tape("coup"); await images(60); Input.action_release("bas"); await images(10)
+	verifie("sur du violet, il sort de l'ombre pour souffler", ombre and tr.fixee(c + Vector3(1.3, 0, 0)) and h.bouffees == 1, [ombre, h.bouffees])
+	h.couleur = "jaune"; h.bouffees = 0; c = _arene(); _flaque(c, "jaune", 0.9); await pose(c + Vector3(0, 0.1, 0)); await images(10)
+	Input.action_press("bas"); await images(16); await tape("coup"); await images(50); Input.action_release("bas")
+	verifie("flacon vide : rien n'est fixé", not tr.fixee(c) and "vide" in monde.ui._mur_texte, monde.ui._mur_texte)
+	var s: Siege = get_tree().get_nodes_in_group("sieges").filter(func(q): return q.demi > 0.0)[0]
+	await pose(s.to_global(Vector3(0, 0.1, 0.9)), 0.0); await images(10); await tape("parler"); await images(90)
+	verifie("un banc le remplit", h.etat == Heros.E.ASSIS and h.bouffees == Heros.BOUFFEES, [h.etat, h.bouffees])
+
+func g_eau_claire() -> void:
+	await lieu("vallee", "tout/don_eau,don_fixatif,don_coup"); await images(4)
+	var c := _arene(); var tr: Trace = monde.trace; var loin := _bas(Vector3(-14, 0, 58))
+	for i in 5: _flaque(c + Vector3(-1.6 + 0.8 * i, 0, 0), "jaune", 0.8)
+	_flaque(loin, "rouge", 1.0); tr.fixer(c, 3.0)
+	verifie("l'eau est au bout de la palette", Jeu.du_pinceau()[-1] == "eau")
+	h.couleur = "jaune"
+	for i in 12:
+		if h.couleur == "eau": break
+		h.changer_couleur()
+	var pots: Dictionary = Jeu.partie["pots"].duplicate()
+	await pose(c + Vector3(0, 0.1, 2.6), PI); h.couleur = "eau"; await images(8); pots = Jeu.partie["pots"].duplicate()
+	Input.action_press("peindre"); await cours(c + Vector3(0, 0, -2.6), 160, 0.4); Input.action_release("peindre"); va(Vector3.ZERO); await images(4)
+	verifie("elle enlève la peinture, même fixée", tr.ici(c) == "" and not tr.fixee(c), tr.ici(c))
+	verifie("et elle ne coûte rien", Jeu.POTS.all(func(p): return float(Jeu.partie["pots"][p]) >= float(pots[p]) - 0.01), [pots, Jeu.partie["pots"]])
+	verifie("ailleurs, tout est resté", tr.ici(loin) == "rouge")
+	var o := await _chose("arbre", 3); monde.ombres.coucher(o, Vector3.RIGHT, true); await images(4)
+	await pose(c + Vector3(0, 0.1, 0)); h.couleur = "eau"; await images(6)
+	for k in 2:
+		await tape("saut", 6); await images(6); await tape("bas", 3); await attend(func(): return h.is_on_floor() and h.etat != Heros.E.PILON, 90); await images(24)
+		if k == 0: verifie("une attaque au sol prévient, sans rien enlever", tr.ici(loin) == "rouge" and tr.lave == 0.0, tr.lave)
+	verifie("la deuxième lance la vague", tr.lave > 0.0, tr.lave)
+	await attend(func(): return tr.lave == 0.0, 600); await images(4)
+	verifie("tout le lieu est propre", tr.ici(loin) == "" and tr.fixees.is_empty() and tr.teinte.get_used_rect().size == Vector2i.ZERO, tr.teinte.get_used_rect())
+	verifie("et l'arbre couché s'est relevé", not o.couche)
+	h.couleur = "jaune"; tr.nouveau_trait(); tr.poser(c, "jaune", 0.8); await images(3)
+	verifie("on peut repeindre par-dessus", tr.fraiche(c) == "jaune")
+	# celle qui la donne
+	await lieu("jardin", "tout/chapitre6,garance_rentree,don_coup"); Jeu.partie["etapes"].erase("don_eau"); Pinceaux.trouve("stylo"); await images(4)
+	monde.histoire._debut(); await monde.finale.garance_chez_elle(); monde.histoire._fin(); await images(4)
+	verifie("elle la donne à l'Atelier, après le dernier pinceau", Jeu.geste("eau"))
+func _vue_flacon(k: int) -> void:                              # 1 de près, il gonfle les joues ; 2 il souffle ; 3 un peu plus loin, avec le mot à l'écran
+	await lieu("vallee", "tout+e/don_fixatif,don_coup"); var c := _arene(); h.couleur = "jaune"
+	await _anneau(c, 2.2, "jaune", 1.0); await pose(c + Vector3(0, 0.1, 1.2), 0.5); await images(20)
+	Input.action_press("bas"); await images(18)
+	if k == 3: await images(200); monde.ui._t_mur = Engine.get_physics_frames() + 90; return
+	monde.ui.visible = false
+	await tape("coup", 2); await images(14 if k == 1 else 25)
+	_oeil(h.global_position + Vector3(1.6, 1.2, 1.5), h.global_position + Vector3(0.1, 0.62, 0.1)); await images(2)
+func _vue_eau(k: int) -> void:                                 # 1 l'eau claire au bout du pinceau ; 2 la vague ; 3 la palette
+	await lieu("vallee", "tout+e/don_eau,don_coup,couleur_juste"); var c := _arene()
+	for i in 6: h.couleur = Jeu.ROUE[i]; await _anneau(c + Vector3(-9.0 + 3.6 * i, 0, 2.0 * (i % 2)), 1.5, Jeu.ROUE[i], 1.0)
+	h.couleur = "eau"; await pose(c + Vector3(-7 if k < 3 else 0, 0.1, 2.0), PI / 2 if k < 3 else PI); await images(30)
+	if k == 3: await images(220); h._grand_seau(); await images(20); return
+	monde.ui.visible = false
+	_oeil(c + Vector3(-3.0, 7.5, 12.0), c + Vector3(-1.0, 0, 0))
+	if k == 1: Input.action_press("peindre"); await cours(c + Vector3(1.5, 0, 1.0), 200, 0.4); Input.action_release("peindre"); return
+	h._eau_t = Time.get_ticks_msec() * 0.001; h._grand_seau(); await attend(func(): return monde.trace.lave > 6.0, 200)

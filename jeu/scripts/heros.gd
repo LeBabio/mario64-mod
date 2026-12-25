@@ -177,10 +177,62 @@ func changer_couleur(sens := 1) -> void:
 	Jeu.son("menu", 1.2)
 	Jeu.compte_change.emit()
 
+# --- le flacon de Fusain : accroupi sur de la peinture fraîche, il souffle dans le petit tuyau, et elle ne sèche plus jamais
+const FIXER := 0.80
+const RAYON_FIXE := 3.0
+const BOUFFEES := 3
+var bouffees := BOUFFEES                # (un banc remplit le flacon)
+var fixe_t := 0.0                       # temps restant du geste
+var _souffle_fixe := false
+func _flacon() -> bool:                                  # vrai : il s'en occupe
+	if not Jeu.geste("fixatif") or niveau == null or Duel.en_cours or not niveau.trace.a_fixer(global_position): return false
+	niveau.ui.invite_mur(global_position + Vector3.UP * 0.25, "fixer la peinture  (%d)" % bouffees if bouffees > 0 else "le flacon est vide", "coup")
+	if not _appui("coup"): return false
+	if bouffees <= 0:
+		Jeu.son("menu", 0.5); Jeu.message.emit("Le flacon est vide. Un banc, et il se remplit : on a le temps, assis.", 2.6)
+		return false
+	fixe_t = FIXER; _souffle_fixe = false; v = 0.0
+	return true
+func _fixe(dt: float) -> void:
+	fixe_t = maxf(0.0, fixe_t - dt)
+	_avance(Vector3(0, -2.0, 0))
+	if _souffle_fixe or fixe_t > FIXER * 0.55: return
+	_souffle_fixe = true
+	bouffees -= 1
+	Jeu.son("vapo", randf_range(0.95, 1.05))
+	Formes.brumise(get_parent(), global_position + avant() * 0.35 + Vector3.UP * 0.38, Color("fbf8ee"), RAYON_FIXE)
+	niveau.trace.fixer(global_position, RAYON_FIXE)
+	if not Jeu.fait("vu_fixe"): Jeu.faire("vu_fixe"); Jeu.message.emit("Fixée ! Cette peinture-là ne sèchera plus. Et les gommes peuvent toujours essayer.", 4.0)
+
+# --- l'eau claire : tout au bout de la palette. Elle enlève ce qu'Ocre a peint, large, sans rien coûter ; deux attaques au sol, et tout le lieu est propre
+const LARGE_EAU := 2.2
+const EAU := Color("bfe6ff")
+var _eau_t := -99.0
+func _lave_ici(pas: float) -> void:
+	_trait = global_position
+	var ou := global_position + avant() * 0.35 * minf(1.0, v / 4.0)
+	niveau.trace.effacer(ou, LARGE_EAU, true)
+	if niveau.ombres: niveau.ombres.peint(ou, "eau", pas)
+	if randf() < 0.6: Formes.particules(get_parent(), modele.pointe(), EAU, 5, 2.8, 0.08, 0.45)
+	Jeu.son("peinture", randf_range(1.35, 1.6), 0.4)
+func _grand_seau() -> void:
+	var t0 := Time.get_ticks_msec() * 0.001
+	if t0 - _eau_t > 6.0:
+		_eau_t = t0
+		Jeu.message.emit("Encore une fois, et l'eau emporte tout ce que tu as peint ici.", 4.0)
+		Formes.particules(get_parent(), global_position + Vector3.UP * 0.2, EAU, 24, 5.0, 0.12)
+		return
+	_eau_t = -99.0
+	Jeu.son("lavage"); Jeu.son("plouf", 0.8, 0.5)
+	for k in 12: Formes.particules(get_parent(), global_position + Vector3(cos(k * PI / 6), 0.2, sin(k * PI / 6)) * 1.2, EAU, 9, 8.0, 0.14, 0.9)
+	niveau.trace.laver(global_position)
+	if niveau.ombres: niveau.ombres.tout_debout()
+
 # peindre : une traînée sous les pas, ou toute une maison si on est devant un mur
 func _peindre(_dt: float) -> void:
 	var miennes: Array = Jeu.du_pinceau()
 	if not miennes.has(couleur): couleur = miennes[0] if not miennes.is_empty() else ""
+	if couleur == "eau" and (Duel.en_cours or GrandeToile.en_cours): couleur = miennes[0]      # (ici, on peint)
 	_revient(_dt)
 	if pinceau_colle > 0.0:                                   # (la touffe est toute collée)
 		peint = false; _trait = Vector3.INF
@@ -201,10 +253,10 @@ func _peindre(_dt: float) -> void:
 		if niveau and couleur == "orange" and etat == E.AIR and _tenu("peindre") and not _tenait and depense(COUT_ETINCELLE): _lance_etincelle()      # en sautant aussi
 		_tenait = _tenu("peindre")
 		return
-	var mur := maison_devant() if Jeu.geste("coup") else {}
+	var mur := maison_devant() if Jeu.geste("coup") and couleur != "eau" else {}
 	if not mur.is_empty() and niveau.trace.maison_a_peindre(mur.collider.get_meta("facade"), couleur): niveau.ui.invite_mur(mur.position)
 	var chose := chose_devant()
-	if chose and (Jeu.geste("coup") or chose.au_sol): niveau.ui.invite_mur(chose.global_position + Vector3.UP * 1.4, chose.consigne(), "peindre" if chose.au_sol else "coup")
+	if chose and couleur != "eau" and (Jeu.geste("coup") or chose.au_sol): niveau.ui.invite_mur(chose.global_position + Vector3.UP * 1.4, chose.consigne(), "peindre" if chose.au_sol else "coup")
 	var appui := _tenu("peindre") and not _tenait
 	_tenait = _tenu("peindre")
 	var sur_toile: bool = GrandeToile.en_cours != null and GrandeToile.en_cours.dedans(global_position)
@@ -219,6 +271,7 @@ func _peindre(_dt: float) -> void:
 	peint = true
 	if _trait != Vector3.INF and _trait.distance_to(global_position) < 0.42: return
 	var pas := 0.42 if _trait == Vector3.INF else minf(1.0, _trait.distance_to(global_position))
+	if couleur == "eau": _lave_ici(pas); return
 	var prix := pas * COUT_METRE * Pinceaux.cout()
 	if not sur_toile and (_a_sec() or not depense(prix)): peint = false; _seche(prix); return
 	_trait = global_position
@@ -283,10 +336,12 @@ var _attend_relache := false
 var _tenait := false
 
 func couleur_vive() -> Color:
+	if couleur == "eau": return EAU
 	if couleur == "ocre": return Color.from_hsv(fmod(Time.get_ticks_msec() * 0.00022, 1.0), 0.62, 1.0)      # la couleur juste : toutes à la fois
 	return Color("b9b2a4") if couleur == "" else Histoire.TEINTES[couleur]
 
 func depense(x: float) -> bool:
+	if couleur == "eau": return true                     # (de l'eau, il y en a toujours)
 	if Duel.en_cours and Duel.en_cours.mode == "joue": return true      # pendant le duel, la peinture ne manque pas
 	if not Jeu.peut_payer(couleur, x):
 		if _t_sec <= 0.0: Jeu.message.emit(_manque(), 2.0); Jeu.son("menu", 0.5)
@@ -350,6 +405,7 @@ func _va(e: int) -> void:
 	if e == E.AVION: _touches.clear()
 	avion = e == E.AVION
 	_souffle = minf(_souffle, 0.0)
+	fixe_t = 0.0
 	t = 0.0
 
 func _voulu() -> Vector3:
@@ -559,7 +615,9 @@ func _saute(vitesse: float, h: Vector3, nom: String, coupable: bool) -> void:
 	if nom != "": Formes.particules(get_parent(), global_position, Color(0.98, 0.95, 0.88), 5, 2.5, 0.09, 0.35)
 
 func _bas(dt: float, dir: Vector3) -> void:
+	if fixe_t > 0.0: _fixe(dt); return
 	v = move_toward(v, 0.0, 10.0 * dt)
+	if v < 1.7 and _flacon(): return
 	if t > 0.2 and v < 4.0 and ombre_possible():
 		_ombre_debut()
 		return
@@ -624,6 +682,9 @@ func debout_possible() -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 func _ombre(dt: float, dir: Vector3) -> void:
+	if t > 0.12 and debout_possible() and Jeu.geste("fixatif") and _appui("coup") and niveau.trace.a_fixer(global_position):      # (sur du violet, accroupi, il est déjà une ombre : il en sort pour souffler)
+		_va(E.BAS)
+		if _flacon(): return
 	if dir.length() > 0.05: cap = rotate_toward(cap, atan2(dir.x, dir.z), 14.0 * dt)
 	v = move_toward(v, minf(1.0, dir.length()) * OMBRE_V * (Poursuite.en_cours.glisse(global_position) if Poursuite.en_cours else 1.0), 42.0 * dt)
 	if t > 0.12 and (_tampon > 0.0 or not _tenu("bas")) and debout_possible():
@@ -1087,6 +1148,7 @@ func _pilon(dt: float) -> void:
 				niveau.choc_papier(global_position, 30.0)
 				rebondir(14.0, "papier")
 				return
+			if couleur == "eau" and niveau and controle: _grand_seau()
 			_va(E.PILON_SOL)
 
 func _pilon_sol() -> void:
@@ -1232,7 +1294,7 @@ func _coup(dt: float) -> void:
 		if frapper(global_position + avant() * 1.05 + Vector3.UP * 0.6, 1.25, "coup"): _a_touche = true
 		if not _a_peint and coup < 0.23 and (not _a_touche or chose_devant()): _a_peint = true; _peint_devant()
 func _peint_devant() -> void:
-	if couleur == "" or niveau == null: return
+	if couleur in ["", "eau"] or niveau == null: return
 	var chose := chose_devant()
 	if chose:
 		if couleur != chose.couleur and not (couleur == "orange" and chose.couleur in ["rouge", "jaune"]): Jeu.message.emit(chose.refus(), 2.0); Jeu.son("menu", 0.5)

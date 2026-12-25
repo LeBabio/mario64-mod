@@ -31,26 +31,33 @@ var fin := PackedFloat32Array()        # pour chaque case, quand sa peinture ser
 var t_temps: ImageTexture
 var _num := PackedInt32Array()         # le numéro du coup de brosse qui l'a peinte : pour savoir quand un trait se recoupe
 var _coup := 0
+# --- fixée (le flacon de Fusain) : elle ne sèche plus, même quand on revient, et ni les gommes ni les buvards ne l'emportent
+const FIXE := 1.0e9
+var fixees := {}                       # les cases fixées ; gardées avec la peinture du lieu
 static func duree() -> float: return (SECHE + 5.0 * int(Jeu.partie["cadeaux"].get("medium", 0)) + 5.0 * int(Jeu.partie["achats"].get("medium", 0))) * Jeu.large()
 
 func ouvrir(nom: String, c: Rect2) -> void:
 	_lueurs = []
 	courante = self
+	if lave > 0.0: _tout_part()                           # (on est parti pendant que l'eau courait encore)
 	ecrire()
 	_nom = nom
 	cadre = c
 	_touches = {}
 	if not _gardees.has(nom) and not Jeu.essais: _lire(nom)
 	if _gardees.has(nom) and not Jeu.essais:
-		teinte = _gardees[nom][0]; haut = _gardees[nom][1]; grille = _gardees[nom][2]
+		teinte = _gardees[nom][0]; haut = _gardees[nom][1]; grille = _gardees[nom][2]; fixees = _gardees[nom][3]
 	else:
 		teinte = Image.create(T, T, false, Image.FORMAT_RGBA8)
 		haut = Image.create(T, T, false, Image.FORMAT_RG8)       # rouge : la hauteur ; vert : le pinceau et sa direction (voir _code)
 		grille = PackedByteArray()
 		grille.resize(G * G * 2)                      # (couleur, hauteur)
-		_gardees[nom] = [teinte, haut, grille]
+		fixees = {}
+		_gardees[nom] = [teinte, haut, grille, fixees]
 	horloge = 0.0; _coup = 0; _a_remplir = []             # ce qu'on avait peint avant est sec
 	fin = PackedFloat32Array(); fin.resize(G * G); fin.fill(-1.0)
+	for i in fixees: fin[i] = FIXE
+	_a_rallumer = not fixees.is_empty()
 	_num = PackedInt32Array(); _num.resize(G * G)
 	t_teinte = ImageTexture.create_from_image(teinte)
 	t_haut = ImageTexture.create_from_image(haut)
@@ -70,17 +77,19 @@ func ecrire() -> void:
 	_a_ecrire = false
 	var f := FileAccess.open_compressed(_fichier(_nom), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null: return
-	for o in [teinte.get_data(), haut.get_data(), grille]: f.store_32(o.size()); f.store_buffer(o)
+	for o in [teinte.get_data(), haut.get_data(), grille, PackedInt32Array(fixees.keys()).to_byte_array()]: f.store_32(o.size()); f.store_buffer(o)
 func _lire(nom: String) -> void:
 	if not FileAccess.file_exists(_fichier(nom)): return
 	var f := FileAccess.open_compressed(_fichier(nom), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null: return
 	var l := []
 	for i in 3: l.append(f.get_buffer(f.get_32()))
+	var fi := {}
+	if f.get_position() < f.get_length(): for i in f.get_buffer(f.get_32()).to_int32_array(): if i >= 0 and i < G * G: fi[i] = true      # (les peintures d'avant le fixatif s'arrêtent là)
 	if l[0].size() == T * T * 4 and l[1].size() in [T * T, T * T * 2] and l[2].size() == G * G * 2:
 		var h := Image.create_from_data(T, T, false, Image.FORMAT_R8 if l[1].size() == T * T else Image.FORMAT_RG8, l[1])
 		h.convert(Image.FORMAT_RG8)                       # (les peintures d'avant la collection n'ont que la hauteur)
-		_gardees[nom] = [Image.create_from_data(T, T, false, Image.FORMAT_RGBA8, l[0]), h, l[2]]
+		_gardees[nom] = [Image.create_from_data(T, T, false, Image.FORMAT_RGBA8, l[0]), h, l[2], fi]
 static func oublier(i: int) -> void:                   # une partie effacée : toute sa peinture s'en va
 	if Jeu.essais: _gardees = {}; return
 	if i == Jeu.partie_n:
@@ -179,9 +188,11 @@ func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGH
 						ici_ = COULEURS.find(trouve[d]) + 1; obtenu = trouve[d]; dessous = d
 						if obtenu == "ocre": _frais[i] = true
 				if grille[i] == ici_ and fin[i >> 1] > horloge and _num[i >> 1] < _coup - 5: recoupe = true
+				var reste: bool = fin[i >> 1] >= FIXE and grille[i] == ici_      # (fixée, elle le reste tant qu'elle ne change pas de couleur)
+				if not reste and not fixees.is_empty(): fixees.erase(i >> 1)
 				grille[i] = ici_
 				grille[i + 1] = roundi(_h(p.y) * 255.0)
-				fin[i >> 1] = seche_a
+				if not reste: fin[i >> 1] = seche_a
 				_num[i >> 1] = _coup
 	sale = true
 	if obtenu == "jaune" and monde.sombre > 0.0: _eclaire(p)
@@ -190,9 +201,9 @@ func poser(p: Vector3, k: String, rayon: float, style := 0, sens := Vector3.RIGH
 # --- dans le noir, la peinture jaune éclaire : quelques vraies lumières le long du trait, qui baissent quand il sèche
 const LUEURS := 7
 var _lueurs := []                                      # [lumière, quand elle s'éteint]
-func _eclaire(p: Vector3) -> void:
+func _eclaire(p: Vector3, fini := horloge + duree()) -> void:
 	for l in _lueurs:
-		if l[0].global_position.distance_to(p + Vector3.UP * 0.9) < 1.5: l[1] = horloge + duree(); return
+		if l[0].global_position.distance_to(p + Vector3.UP * 0.9) < 1.5: l[1] = maxf(l[1], fini); return
 	var l: Array
 	if _lueurs.size() < LUEURS:
 		var o := OmniLight3D.new()
@@ -204,7 +215,7 @@ func _eclaire(p: Vector3) -> void:
 		l = _lueurs.reduce(func(a, b): return a if a[1] < b[1] else b)
 		l[0].light_energy = 0.0
 	l[0].global_position = p + Vector3.UP * 0.9
-	l[1] = horloge + duree()
+	l[1] = fini
 func _lueurs_baissent(dt: float) -> void:
 	for l in _lueurs: l[0].light_energy = move_toward(l[0].light_energy, 1.4 * clampf((l[1] - horloge) / FAIBLIT, 0.0, 1.0), 3.0 * dt)
 
@@ -217,7 +228,45 @@ func pose_pure(p: Vector3, k: String, rayon: float) -> void:      # l'ombre d'Oc
 	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
 	var q := maxi(1, roundi(rayon * 0.85 / cadre.size.x * G))
 	for y in range(maxi(0, g.y - q), mini(G, g.y + q + 1)):
-		for x in range(maxi(0, g.x - q), mini(G, g.x + q + 1)): if Vector2i(x, y).distance_squared_to(g) <= q * q: fin[y * G + x] = horloge
+		for x in range(maxi(0, g.x - q), mini(G, g.x + q + 1)): if Vector2i(x, y).distance_squared_to(g) <= q * q and fin[y * G + x] < FIXE: fin[y * G + x] = horloge
+
+# --- fixer : un nuage de fixatif, et la peinture fraîche autour de ce point le reste pour toujours ; rend ce qui a pris (m²)
+func a_fixer(p: Vector3) -> bool:                              # y a-t-il ici de la peinture encore fraîche, et pas déjà fixée ?
+	for k in 7:
+		var q := p + (Vector3.ZERO if k == 0 else Vector3(cos(k * PI / 3), 0, sin(k * PI / 3)) * 1.2)
+		if not fraiche(q) in ["", "ocre"] and fin[_case(q)] < FIXE: return true
+	return false
+func fixee(p: Vector3) -> bool: return ici(p) != "" and fixees.has(_case(p))
+func _case(p: Vector3) -> int:
+	var g := (Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)).clamp(Vector2i.ZERO, Vector2i(G - 1, G - 1))
+	return g.y * G + g.x
+func fixer(p: Vector3, rayon: float) -> float:
+	if cadre.size.x <= 0.0: return 0.0
+	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
+	var q := maxi(1, roundi(rayon / cadre.size.x * G))
+	var h0 := roundi(_h(p.y) * 255.0)
+	var n := 0
+	for y in range(maxi(0, g.y - q), mini(G, g.y + q + 1)):
+		for x in range(maxi(0, g.x - q), mini(G, g.x + q + 1)):
+			var i := y * G + x
+			if grille[i * 2] < 2 or fin[i] <= horloge or fin[i] >= FIXE or absi(grille[i * 2 + 1] - h0) > 8 or Vector2i(x, y).distance_squared_to(g) > q * q: continue
+			fin[i] = FIXE; fixees[i] = true; n += 1
+	if n: sale = true
+	for l in _lueurs: if l[0].global_position.distance_to(p) < rayon + 0.6: l[1] = FIXE
+	return n * pow(cadre.size.x / G, 2)
+var _a_rallumer := false
+func _rallume() -> void:                                       # dans le noir, la peinture jaune fixée éclaire toujours quand on revient
+	_a_rallumer = false
+	if monde.sombre <= 0.0: return
+	var jaune := COULEURS.find("jaune") + 1
+	var l: Array[Vector2] = []
+	for i in fixees:
+		if grille[i * 2] != jaune: continue
+		var u := (Vector2(i % G, i / G) + Vector2(0.5, 0.5)) / G * cadre.size + cadre.position
+		if l.any(func(o): return o.distance_to(u) < 1.6): continue
+		l.append(u)
+		_eclaire(Vector3(u.x, grille[i * 2 + 1] / 255.0 * 100.0 - 30.0, u.y), FIXE)
+		if l.size() >= LUEURS: return
 
 # ce qu'il y a de frais sous un point ("" : rien, ou de la peinture sèche), et la force qui lui reste (1, puis elle faiblit)
 func force(p: Vector3) -> float:
@@ -230,6 +279,7 @@ func age(p: Vector3) -> float:                                    # depuis combi
 	if cadre.size.x <= 0.0: return 0.0
 	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
 	if g.x < 0 or g.y < 0 or g.x >= G or g.y >= G: return 0.0
+	if fin[g.y * G + g.x] >= FIXE: return 99.0
 	return duree() - (fin[g.y * G + g.x] - horloge)
 func fraiche(p: Vector3) -> String:
 	var k := ici(p)
@@ -290,7 +340,9 @@ func dans(b: Dictionary, p: Vector3) -> bool:          # ce point est-il dans le
 	return g.x >= 0 and g.y >= 0 and g.x < G and g.y < G and b["cases"].has(g.y * G + g.x) and absf(p.y - b["milieu"].y) < 3.0
 func _physics_process(dt: float) -> void:
 	horloge += dt
+	if _a_rallumer and horloge > 0.4: _rallume()
 	if not _lueurs.is_empty(): _lueurs_baissent(dt)
+	if lave > 0.0: _lave(dt)
 	RenderingServer.global_shader_parameter_set("trace_heure", horloge)
 	for x in _a_remplir: x[0] -= dt
 	while not _a_remplir.is_empty():                   # (la liste n'est pas triée : on prend ce qui est mûr)
@@ -325,7 +377,7 @@ func _touche_melee(k: String, r: int, sorte: int, o: Vector2i) -> void:
 
 # un coup de gomme : la peinture s'en va
 var _ronds := {}
-func effacer(p: Vector3, rayon: float) -> void:
+func effacer(p: Vector3, rayon: float, tout := false) -> void:      # tout : même ce qui est fixé
 	if cadre.size.x <= 0.0: return
 	var u := (Vector2(p.x, p.z) - cadre.position) / cadre.size
 	if u.x < 0.01 or u.y < 0.01 or u.x > 0.99 or u.y > 0.99: return
@@ -335,14 +387,50 @@ func effacer(p: Vector3, rayon: float) -> void:
 		for y in r * 2 + 1:
 			for x in r * 2 + 1: if Vector2(x - r, y - r).length() <= r: m.set_pixel(x, y, Color.WHITE)
 		_ronds[r] = [Image.create(r * 2 + 1, r * 2 + 1, false, Image.FORMAT_RGBA8), m]
-	teinte.blit_rect_mask(_ronds[r][0], _ronds[r][1], Rect2i(0, 0, r * 2 + 1, r * 2 + 1), Vector2i(u * T) - Vector2i(r, r))
 	var g := Vector2i(u * G)
 	var q := maxi(1, roundi(rayon / cadre.size.x * G))
+	var garde := not tout and not fixees.is_empty() and _pres_fixees(g, q + 1)
+	if not garde: teinte.blit_rect_mask(_ronds[r][0], _ronds[r][1], Rect2i(0, 0, r * 2 + 1, r * 2 + 1), Vector2i(u * T) - Vector2i(r, r))
+	else:                                                # point par point, en contournant ce qui est fixé
+		var o := Vector2i(u * T)
+		for y in range(maxi(0, o.y - r), mini(T, o.y + r + 1)):
+			for x in range(maxi(0, o.x - r), mini(T, o.x + r + 1)):
+				if Vector2i(x, y).distance_squared_to(o) <= r * r and not fixees.has((y * G / T) * G + x * G / T): teinte.set_pixel(x, y, Color(0, 0, 0, 0))
 	for y in range(-q, q + 1):
 		for x in range(-q, q + 1):
 			var c := g + Vector2i(x, y)
-			if x * x + y * y <= q * q and c.x >= 0 and c.y >= 0 and c.x < G and c.y < G: grille[(c.y * G + c.x) * 2] = 0
+			if x * x + y * y <= q * q and c.x >= 0 and c.y >= 0 and c.x < G and c.y < G:
+				if garde and fixees.has(c.y * G + c.x): continue
+				grille[(c.y * G + c.x) * 2] = 0
+				if tout: fixees.erase(c.y * G + c.x); fin[c.y * G + c.x] = -1.0
 	sale = true
+func _pres_fixees(g: Vector2i, q: int) -> bool:
+	for y in range(maxi(0, g.y - q), mini(G, g.y + q + 1)):
+		for x in range(maxi(0, g.x - q), mini(G, g.x + q + 1)): if fixees.has(y * G + x): return true
+	return false
+
+# --- le grand lavage (l'eau claire) : une vague part d'ici, et derrière elle il n'y a plus un seul coup de pinceau d'Ocre
+const VAGUE := 26.0                    # (m/s)
+var lave := 0.0                        # jusqu'où elle est allée
+var _lave_ou := Vector2.ZERO
+signal lavee
+func laver(p: Vector3) -> void:
+	if lave > 0.0 or cadre.size.x <= 0.0: return
+	_lave_ou = Vector2(p.x, p.z)
+	lave = 0.5
+func _lave(dt: float) -> void:
+	lave += dt * VAGUE * minf(1.0, 0.25 + lave / 14.0)
+	Jeu._g("lavage", Vector4(_lave_ou.x, _lave_ou.y, lave, 0.0))
+	var loin := 0.0
+	for c in [cadre.position, cadre.end, Vector2(cadre.position.x, cadre.end.y), Vector2(cadre.end.x, cadre.position.y)]: loin = maxf(loin, c.distance_to(_lave_ou))
+	if lave > loin + 3.0: _tout_part(); lavee.emit()
+func _tout_part() -> void:
+	lave = 0.0
+	Jeu._g("lavage", Vector4.ZERO)
+	teinte.fill(Color(0, 0, 0, 0)); grille.fill(0); fin.fill(-1.0); fixees.clear()
+	_a_remplir = []; _pris = {}
+	for l in _lueurs: l[1] = horloge
+	sale = true; _a_ecrire = true
 
 # la couleur peinte à cet endroit ("" : rien)
 func ici(p: Vector3) -> String:

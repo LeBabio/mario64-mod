@@ -85,6 +85,7 @@ func _repose(h: Heros, dt: float) -> void:
 	var avant := _reste
 	_reste += dt
 	if fmod(_reste, REPOS) < fmod(avant, REPOS): h.soigne()
+	if avant < REPOS and _reste >= REPOS and Jeu.geste("fixatif") and h.bouffees < h.BOUFFEES: h.bouffees = h.BOUFFEES; Jeu.son("goutte", 0.7); Jeu.message.emit("Le flacon est plein.", 1.8)
 	if avant < 4.0 and _reste >= 4.0 and Jeu.fait("nuit") and not monde.occupe:
 		var l: Array = ICI.get(monde.nom, DEDANS if monde.infos.get("interieur", false) else [])
 		var n: int = _dit.get(monde.nom, 0)
