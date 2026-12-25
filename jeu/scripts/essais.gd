@@ -102,7 +102,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 		for x in ["galerie", "mimosa", "safran_vu", "chapitre1", "porte_nord", "roi"] + (["chapitre2"] if q == "rouge" else []): Jeu.partie["etapes"][x] = 1
 	if q == "ombre":                                     # aux Coulisses, juste après l'ombre de Garance
 		Jeu.partie["pigments"] = ["jaune", "bleu", "vert", "rouge", "orange"]
-		for x in ["galerie", "chapitre1", "roi", "chapitre2", "chapitre3", "coulisses", "ombre_vue", "projecteur_coulisses_0", "projecteur_coulisses_1", "projecteur_coulisses_2"]: Jeu.partie["etapes"][x] = 1
+		for x in ["galerie", "chapitre1", "roi", "chapitre2", "blanc_bourg", "bourg_sauve", "fete", "chapitre3", "coulisses", "ombre_vue", "fusain1", "fusain2", "projecteur_coulisses_0", "projecteur_coulisses_1", "projecteur_coulisses_2"]: Jeu.partie["etapes"][x] = 1
 	if q.begins_with("livre"):                            # « livre3 » : trois pages ouvertes ; « livre7 » : le nom est lu
 		var np := int(q.substr(5))
 		Jeu.partie["pigments"] = Jeu.ROUE.duplicate()
@@ -2794,6 +2794,11 @@ func g_coulisses() -> void:                     # l'arrivée, les trois projecte
 	await scene_finie(2500)
 	verifie("l'ombre de Garance", Jeu.fait("ombre_vue") and h.controle)
 	var vo := objet(ObjetsM.Voiles)
+	var fu := get_tree().get_nodes_in_group("rival").filter(func(x): return x is Poursuite)
+	verifie("Fusain a tout vu ; les voiles attendent", fu.size() == 1 and not vo.visible, fu.size())
+	if fu.is_empty(): return
+	Jeu.reponse = 0; fu[0].prete_contour(); await monde.histoire.fusain_loge(fu[0]); await scene_finie(2500)      # (la poursuite elle-même : l'essai « poursuite »)
+	sans_ennemis()
 	await images(20); verifie("les deux voiles sont descendus", vo.visible and vo.voiles.size() == 2, vo.global_position)
 	for i in 2:
 		var q: Node3D = vo.voiles[i]
@@ -4259,6 +4264,12 @@ func captures(args: Array) -> void:
 			await lieu("livre", "livre3"); sans_ennemis()
 			for i in 5: Jeu.faire("case_livre_%d" % i)
 			monde.charger("livre"); await images(8); sans_ennemis(); _oeil(Vector3(-15, 13, -76), Vector3(1, 3.5, -93)); await images(6),
+		"contour_vu": func(): await lieu("coulisses", "ombre"); Jeu.partie["etapes"].erase("ombre_vue"); monde.charger("coulisses"); await images(8); sans_ennemis(); await pose(Vector3(0, 1.3, 9.0), PI); monde.ui.auto = 0.7; Jeu.vite = false; Jeu.passe_dialogues = false; monde.histoire.projecteur(); await attend(func(): return "tête" in monde.ui.boite_texte.text, 2400); await images(60),
+		"contour_pris": func(): var f := await _poursuite(); await pose(f.place + Vector3(-1.0, 0.3, 2.2), PI); monde.ui.auto = 0.5; Jeu.vite = false; Jeu.passe_dialogues = false; monde.histoire.fusain_ombre(f); await attend(func(): return "Un contour" in monde.ui.boite_texte.text, 2400); await images(50),
+		"contour_debout": func(): var f := await _poursuite(); f.commence(0); await images(50),
+		"contour_fin": func(): await _contour_fin("s'efface", 30),
+		"contour_fin2": func(): await _contour_fin("au bourg", 60),
+		"contour_voiles": func(): await _contour_fin("Les voilà", 60),
 		"ombre_a": func(): var f := await _poursuite(); await pose(f.place + Vector3(-1.0, 0.3, 2.2), PI); monde.histoire.fusain_ombre(f); await images(70),
 		"ombre_b": func(): var f := await _poursuite(); f.commence(0); await images(90); await _suit_ombre(f, 130),
 		"ombre_c": func(): var f := await _poursuite(); f.commence(0); await images(60); await _suit_ombre(f, 330),
@@ -5335,6 +5346,15 @@ func g_punaise() -> void:
 	await pose(p.global_position + Vector3(0, 0.1, 1.3), PI); await tape("coup"); await images(10)
 	verifie("deux coups, et elle éclate", not is_instance_valid(p) or p.is_queued_for_deletion())
 
+func _contour_fin(mot: String, n: int) -> void:
+	var f := await _poursuite()
+	Jeu.partie["choix"]["fusain"] = 0
+	f.prete_contour(); f.k = 2; f.mode = "fini"; f.global_position = Vector3(-33.6, 0, 1.2); h.placer(Vector3(-33.0, 0.1, 2.2), 0.0)
+	Jeu.vite = true; Jeu.passe_dialogues = true; Jeu.reponse = 0
+	monde.histoire.fusain_loge(f)
+	await attend(func(): return "Une violette" in monde.ui.boite_texte.text, 4000)
+	Jeu.vite = false; Jeu.passe_dialogues = false; monde.ui.auto = 1.2
+	await attend(func(): return mot in monde.ui.boite_texte.text, 2400); await images(n)
 func _forge_vue() -> Duel:
 	await lieu("mine", "vert/mine,soufflet_mine_0,soufflet_mine_1,soufflet_mine_2"); sans_ennemis(); await images(8)
 	return get_tree().get_nodes_in_group("rival")[-1]
@@ -6642,7 +6662,6 @@ func demo_l5() -> void:
 # ---------------------------------------------------------------- la poursuite d'ombres
 func _poursuite() -> Poursuite:
 	await lieu("coulisses", "ombre")
-	if not Jeu.partie["pigments"].has("violet"): Jeu.partie["pigments"].append("violet")
 	for x in ["coulisses", "ombre_vue", "fusain1", "fusain2", "poursuite_vue"]: Jeu.partie["etapes"][x] = 1
 	monde.charger("coulisses"); await images(8); sans_ennemis()
 	var l := get_tree().get_nodes_in_group("rival").filter(func(x): return x is Poursuite)
@@ -6664,14 +6683,19 @@ func _suit_ombre(f: Poursuite, maxi: int, attentif := true) -> void:
 	_pris = pris
 var _pris := 0
 func g_poursuite() -> void:
-	await lieu("coulisses", "ombre"); sans_ennemis()
-	verifie("avant le duel, Fusain n'est pas là", get_tree().get_nodes_in_group("rival").is_empty())
+	await lieu("coulisses", "orange"); sans_ennemis()
+	verifie("avant l'ombre de Garance, Fusain n'est pas là", get_tree().get_nodes_in_group("rival").is_empty())
 	var f := await _poursuite()
-	verifie("après le duel, il attend dans les Coulisses", f != null and f.mode == "attend")
+	verifie("après, il attend dans les Coulisses", f != null and f.mode == "attend")
 	if f == null: return
+	verifie("les voiles ne sont pas encore descendus, et l'objectif parle de lui", not objet(ObjetsM.Voiles).visible and "Fusain" in monde.histoire.objectif(), monde.histoire.objectif())
+	await pose(Vector3(0, 0.3, 38.0), PI); Input.action_press("bas"); await images(40)
+	verifie("sans contour, Ocre ne peut pas se coucher dans son ombre", h.etat != Heros.E.OMBRE and not Poursuite.contour, h.etat)
+	Input.action_release("bas"); await images(10)
 	await pose(f.place + Vector3(-1.2, 0.3, 1.8), PI); await images(20)
 	Jeu.reponse = 1; await tape("parler"); await scene_finie()
 	verifie("on peut refuser", f.mode == "attend" and Jeu.fait("poursuite_parle"))
+	verifie("et il reprend son contour", not Poursuite.contour and f.anneau == null)
 	# le chemin est libre, d'un bout à l'autre, pour une ombre
 	for k in 3:
 		f.commence(k); await images(70)
@@ -6694,7 +6718,8 @@ func g_poursuite() -> void:
 	# la lumière efface l'ombre
 	f.commence(0); await images(60)
 	var lu: Node3D = f.lampes[0]
-	await pose(lu.global_position + Vector3(0, 0.1, 5.0), PI); h.couleur = "violet"; Input.action_press("bas"); await images(20)
+	verifie("Fusain a prêté son contour", Poursuite.contour and f.anneau != null and not Jeu.a_couleur("violet") and h.couleur != "violet", h.couleur)
+	await pose(lu.global_position + Vector3(0, 0.1, 5.0), PI); Input.action_press("bas"); await images(20)
 	var ombre := h.etat == Heros.E.OMBRE
 	h.global_position = lu.global_position + Vector3.UP * 0.05; await images(3)
 	verifie("la lumière efface l'ombre d'Ocre", ombre and h.etat != Heros.E.OMBRE and h.ebloui > 0.0, [ombre, h.etat, h.ebloui])
@@ -6716,6 +6741,11 @@ func g_poursuite() -> void:
 	await cours(Vector3(-33.6, 0, 1.6), 200, 1.5) if not monde.histoire.scene else null
 	Input.action_release("bas"); va(Vector3.ZERO); Jeu.reponse = 0
 	await attend(func(): return monde.histoire.scene, 200); await scene_finie(3000)
+	verifie("dehors, le contour s'est effacé", not Poursuite.contour and h.global_position.x > -29.0 and h.controle, h.global_position)
+	verifie("les deux voiles sont descendus", objet(ObjetsM.Voiles).visible and "violet" in monde.histoire.objectif(), monde.histoire.objectif())
+	Input.action_press("bas"); await images(40)
+	verifie("et sans lui, plus d'ombre où se coucher", h.etat != Heros.E.OMBRE, h.etat)
+	Input.action_release("bas"); await images(10)
 	verifie("la loge, la feuille, et des joues", Jeu.fait("fusain3") and int(Jeu.partie["choix"].get("fusain", -1)) == 0, Jeu.partie["choix"])
 	var e := get_tree().get_nodes_in_group("eclats").filter(func(y): return y.condition == "fusain3")
 	verifie("l'éclat est là", e.size() == 1 and e[0].visible)

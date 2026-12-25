@@ -578,7 +578,9 @@ func eblouit() -> void:
 	Jeu.son("gresille", 1.3, 0.7)
 	Formes.particules(get_parent(), global_position + Vector3.UP * 0.5, Color("ffe9a0"), 18, 4.0, 0.10)
 func ombre_possible() -> bool:
-	return ebloui <= 0.0 and Jeu.fait("nuit") and Jeu.partie["pigments"].has("violet") and (couleur == "violet" or niveau and niveau.trace.ici(global_position) == "violet")
+	if ebloui > 0.0: return false
+	if Poursuite.contour: return true                      # (Fusain lui a prêté un contour)
+	return Jeu.fait("nuit") and Jeu.partie["pigments"].has("violet") and (couleur == "violet" or niveau and niveau.trace.ici(global_position) == "violet")
 
 func _ombre_debut() -> void:
 	_va(E.OMBRE)
@@ -589,15 +591,15 @@ func _ombre_debut() -> void:
 	ombre.sort()
 	_fait = 0.0
 	Jeu.son("ombre")
-	Formes.particules(get_parent(), global_position, Color("5a3a9a"), 14, 4.0, 0.12)
-	if niveau: niveau.trace.pose_pure(global_position, "violet", 0.8)
+	Formes.particules(get_parent(), global_position, Color("4a4658") if Poursuite.contour else Color("5a3a9a"), 14, 4.0, 0.12)
+	if niveau and not Poursuite.contour: niveau.trace.pose_pure(global_position, "violet", 0.8)
 
 func _ombre_fin() -> void:
 	_forme.height = 1.5
 	_coll.position.y = 0.75
 	modele.visible = true
 	ombre.visible = false
-	Formes.particules(get_parent(), global_position, Color("5a3a9a"), 14, 5.0, 0.12)
+	Formes.particules(get_parent(), global_position, Color("4a4658") if Poursuite.contour else Color("5a3a9a"), 14, 5.0, 0.12)
 
 # y a-t-il la place de se relever ?
 func debout_possible() -> bool:
@@ -623,8 +625,9 @@ func _ombre(dt: float, dir: Vector3) -> void:
 	_fait += v * dt
 	if _fait > 0.6:
 		_fait = 0.0
-		Jeu.payer("violet", 0.6 * COUT_OMBRE)                  # (l'ombre ne s'arrête jamais faute de peinture)
-		if niveau: niveau.trace.pose_pure(global_position, "violet", 0.75)
+		if not Poursuite.contour:
+			Jeu.payer("violet", 0.6 * COUT_OMBRE)              # (l'ombre ne s'arrête jamais faute de peinture)
+			if niveau: niveau.trace.pose_pure(global_position, "violet", 0.75)
 		Jeu.son("peinture", 0.7, 0.35)
 	_avance(avant() * v + Vector3(0, -3.0, 0))
 	if not is_on_floor():

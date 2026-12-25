@@ -448,7 +448,7 @@ class Voiles extends Node3D:
 			voiles[i].position = Vector3(0.0 if fini else (ECART if i else -ECART), 0, 0.18 if i else -0.18)
 			add_child(voiles[i])
 		if fini: _violet(true)
-		if not Jeu.fait("ombre_vue") and not fini: visible = false; position.y += 11.0
+		if not Jeu.fait("fusain3") and not fini: visible = false; position.y += 11.0
 		else: _pret()
 	func _pret() -> void:
 		visible = true

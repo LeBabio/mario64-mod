@@ -3,8 +3,10 @@ extends Rival
 # La troisième rencontre avec Fusain, dans les Coulisses : il se couche dans son ombre et il file. On le suit de la même façon.
 # Des projecteurs de poursuite balaient le sol : dans la lumière, une ombre s'efface, la sienne comme celle d'Ocre. Des rideaux tombent
 # en travers : on passe dessous. Sur sa trace de charbon, l'ombre d'Ocre glisse plus vite. Au bout, il y a la loge.
+# Elle vient avant le violet : Ocre n'a pas encore d'ombre à lui, Fusain lui prête un contour de charbon. Au bout du chemin, il s'efface.
 
 static var en_cours: Poursuite = null
+static var contour := false              # le contour prêté : Ocre peut se coucher dans son ombre sans avoir le violet
 const TRONCONS := [
 	[Vector3(0.5, 0, 34.5), Vector3(-3.5, 0, 30), Vector3(-8, 0, 25), Vector3(-15, 0, 22), Vector3(-17, 0, 17.5), Vector3(-11, 0, 16.5), Vector3(-3, 0, 18.6), Vector3(4, 0, 17.4), Vector3(10.5, 0, 17), Vector3(16.6, 0, 19.6), Vector3(21.4, 0, 16.6), Vector3(20, 0, 11)],
 	[Vector3(20, 0, 11), Vector3(18, 0, 3.5), Vector3(22, 0, -2), Vector3(19, 0, -9), Vector3(13.6, 0, -11.5), Vector3(11.8, 0, -17.6), Vector3(4, 0, -16.4), Vector3(-2, 0, -16.7), Vector3(-9.8, 0, -17.4), Vector3(-16.5, 0, -18.5), Vector3(-21, 0, -14), Vector3(-20, 0, -7)],
@@ -38,6 +40,7 @@ var _seme := 0.0
 var _al := 0.0
 var _dit := false
 var devance := false
+var anneau: MeshInstance3D               # le contour, aux pieds d'Ocre tant qu'il est debout
 
 func _ready() -> void:
 	super()
@@ -55,7 +58,26 @@ func _ready() -> void:
 	flaque.position.y = 0.07
 	flaque.visible = false
 	add_child(flaque)
-func _exit_tree() -> void: if en_cours == self: en_cours = null
+func _exit_tree() -> void:
+	if en_cours == self: en_cours = null
+	efface_contour()
+func prete_contour() -> void:                          # un rond de charbon, tracé d'un geste autour de ses pieds
+	if contour or Jeu.a_couleur("violet"): return
+	contour = true
+	anneau = MeshInstance3D.new()
+	var m := TorusMesh.new()
+	m.inner_radius = 0.33; m.outer_radius = 0.43; m.rings = 40; m.ring_segments = 6
+	anneau.mesh = m
+	anneau.material_override = _encre()
+	anneau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	niveau.heros.add_child(anneau)
+	anneau.position.y = 0.05
+	anneau.scale = Vector3(0.05, 0.12, 0.05)
+	anneau.create_tween().tween_property(anneau, "scale", Vector3(1.45, 0.12, 1.45), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+func efface_contour() -> void:
+	contour = false
+	if is_instance_valid(anneau): anneau.queue_free()
+	anneau = null
 func file() -> bool: return mode in ["plonge", "file", "souffle"]
 
 # --- ce que le reste du jeu demande
@@ -94,7 +116,8 @@ func commence(t_: int) -> void:
 	var h: Heros = niveau.heros
 	var a := ligne.sample_baked(0.0); var b := ligne.sample_baked(2.0)
 	h.placer(a + Vector3.UP * 0.1, atan2(b.x - a.x, b.z - a.z))
-	h.couleur = "violet"
+	if Jeu.a_couleur("violet"): h.couleur = "violet"
+	else: prete_contour()
 	for g in get_tree().get_nodes_in_group("gommes"): g.visible = false; g.process_mode = Node.PROCESS_MODE_DISABLED      # (elles dorment, le temps de la poursuite)
 	niveau.cam.derriere()
 	mode = "plonge"; va(E.SOL); v = 0.0
@@ -108,6 +131,7 @@ func range_tout() -> void:
 	if en_cours == self: en_cours = null
 func arrete() -> void:
 	range_tout()
+	efface_contour()
 	mode = "attend"; _montre(true)
 	global_position = place; _avant = Vector3.INF
 	va(E.SOL)
@@ -134,6 +158,7 @@ func joue(dt: float) -> void:
 	flaque.rotation.y = cap - rotation.y
 	_al = lerpf(_al, clampf(v / 8.0, 0.0, 1.0) if mode == "file" else 0.0, 1.0 - exp(-8.0 * dt))
 	if file(): _lumieres(h)
+	if is_instance_valid(anneau): anneau.visible = h.etat != Heros.E.OMBRE and h.is_on_floor()
 	match mode:
 		"attend":
 			arret(dt)

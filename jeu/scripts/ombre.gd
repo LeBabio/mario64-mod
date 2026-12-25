@@ -18,6 +18,7 @@ func _ready() -> void:
 func sort() -> void:
 	visible = true
 	al = 0.0
+	mat.set_shader_parameter("charbon", 1.0 if Poursuite.contour else 0.0)
 	scale = Vector3.ONE * 0.4
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

@@ -42,7 +42,7 @@ const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder",
 	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
-const SUITE := 25                      # (à partir de ce moment-là, l'onglet « la suite »)
+const SUITE := 26                      # (à partir de ce moment-là, l'onglet « la suite »)
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
@@ -65,8 +65,9 @@ const MOMENTS := [
 	["Le rouge est revenu, le Blanc aussi", "bourg", ["duel_parle", "fusain2", "soufflets", "chapitre2", "blanc_bourg"], ["rouge"], 19],
 	["La Fête Foraine", "fete", ["bourg_sauve", "fete"], [], 20],
 	["Chapitre 4 : les Coulisses", "coulisses", ["brasero_fete_0", "brasero_fete_1", "brasero_fete_2", "chapitre3", "coulisses"], ["orange"], 24],
-	["Le violet, et le Rêve", "reve", ["ombre_vue"], ["violet"], 28],
-	["Fusain, la poursuite dans les Coulisses", "coulisses", ["duel_vu"], [], 28],
+	["Les Coulisses : Garance s'est enfuie, Fusain a tout vu", "coulisses", ["projecteur_coulisses_0", "projecteur_coulisses_1", "projecteur_coulisses_2", "ombre_vue"], [], 26, [0.6, 0.3, 37.4]],
+	["Les Coulisses : les deux voiles sont descendus", "coulisses", ["poursuite_vue", "poursuite_parle", "fusain3"], [], 27, [0.0, 1.6, 4.0]],
+	["Le violet, et le Rêve", "reve", [], ["violet"], 28],
 	["Après le chapitre 4", "bourg", ["reve", "petite", "chapitre4", "don_couteau"], [], 34],
 	["Le Reflet, au fond du lac de la Vallée", "reflet", [], [], 34],
 	["Le vieux puits du bourg, et sa toile déchirée", "bourg", ["cadre_puits"], [], 34],
