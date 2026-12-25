@@ -24,6 +24,7 @@ import mer
 import muraille as M
 import pont
 import port
+import recifs
 from bati import Piece, Toit, arche, maille, murs, ry, smax
 from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, onduler, rot, tour, unir
 
@@ -659,7 +660,7 @@ def fabrique(args):
     f = {"maison": B.maison, "clocher": clocher, "galerie": galerie, "moulin": moulin, "theatre": theatre, "fontaine": fontaine, "etal": etal, "arcade": arcade, "echafaudage": echafaudage,
          "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail, "puits": puits, "portique": portique, "kiosque": kiosque, "tonnelle": tonnelle,
          "pan": M.pan, "tourelle": M.tourelle, "terrasse": M.terrasse, "barque": M.barque_retournee, "parasol": M.parasol, "chateau_sable": M.chateau_sable, "jetee": port.jetee, "petit_phare": port.phare,
-         "pont_travee": pont.travee, "pont_tour": pont.tour_du_milieu, "pont_vantail": pont.vantail}[nom]
+         "pont_travee": pont.travee, "pont_tour": pont.tour_du_milieu, "pont_vantail": pont.vantail, "recif": recifs.pierre}[nom]
     return f(**k)
 
 
@@ -1024,6 +1025,7 @@ def bourg(peindre):
         x, h, z = ph[i]
         d = math.hypot(x, z)
         return (x - x / d * 2.6, h + dy, z - z / d * 2.6)
+    plan += [("recif", k, x, z, 0, recifs.MER, {}) for (k, x, z) in recifs.morceaux()]
     plan += remparts(sans, nord, yn) + plage(sans) + [(f, k, x, z, 0, y, plus) for (f, k, x, z, y, plus) in pont.morceaux()]
     for (p, q, c) in ((haut_mur(0, 3.0), haut_mur(6, 4.9), 1.0), (haut_mur(0, 3.0), haut_mur(1, 4.9), 0.9), (haut_mur(4, 4.9), haut_mur(5, 3.0), 0.9), (haut_mur(3, 2.9), haut_mur(4, 4.9), 0.8)):
         plan.append(("guirlande", dict(a=tuple(p), b=tuple(q), creux=c), 0, 0, 0, 0, {}))
@@ -1136,8 +1138,10 @@ def bourg(peindre):
     # la porte du nord : fermée sur du papier, jusqu'à ce que le jaune et le bleu soient revenus
     ob("curieux", *nord(0, 1.6), portee=2.4, qui="plume", sauf="porte_nord", texte=["La porte du nord. Garance disait : « Derrière, il y a tout le reste. »", "Colle ton oreille... Rien. Pas de vent, pas d'herbe. Derrière, pour l'instant, c'est du papier."])
     ob("cadenas", *nord(0, -0.72), y=round(float(hauteur(*nord(0, -0.72))), 3), angle=A_NORD, si="cadenas", sauf="porte_nord")      # (au charbon : c'est Fusain)
-    x, z = pont.ou(pont.TOUR + 1.4)
-    ob("passage", x, z, y=float(pont.tablier(pont.TOUR + 1.4)), l=2.6, angle=0, vers="grandpays", dec=list(pont.DEC), si="porte_nord")      # (au milieu du pont : on ne s'arrête pas)
+    x, z = pont.ou(pont.TOUR)
+    ob("passage", x, z, y=float(pont.tablier(pont.TOUR)), l=2.6, angle=0, vers="grandpays", dec=list(pont.DEC), bout=1, si="porte_nord")      # (la Tour du Pli, au milieu du pont : scripts/sas.gd)
+    for (q, c, p, f) in pont.LUMIERES:
+        ob("lumiere", x + q[0], z + q[2], y=float(pont.tablier(pont.TOUR)) + q[1], couleur=c, portee=p, force=f)
     for v in (3.4, 9.5):
         ob("decor", *nord(-3.3 if v < 5 else 3.0, v), nom="lanterne", taille=0.95, solide=0.2)
     # les gommes n'arrivent qu'avec le retour du Blanc : ce sont elles qui effacent le bourg. Une fois la fête sauvée, il n'en reste que deux, derrière
@@ -1194,8 +1198,8 @@ def bourg(peindre):
     murs = [(x, z, float(hauteur(x, z)) if y is None else y) for (nom, k, x, z, a, y, plus) in plan if nom == "maison"]           # rien d'enfermé dans une maison
     dedans = lambda o: o["genre"] in ("goutte", "tache") and any(math.hypot(o["pos"][0] - x, o["pos"][2] - z) < 4.0 and o["pos"][1] - y < 2.2 for (x, z, y) in murs)
     O[:] = [o for o in O if not dedans(o)]
-    import lointains
-    infos["mer"] = mer.rivage("bourg", D, hauteur, dehors=lambda x, z: lointains.haut_arriere(x + pont.DEC[0], z + pont.DEC[2]))
+    nord_ = recifs.nord(MUR_EST, MUR_OUEST)
+    infos["mer"] = mer.rivage("bourg", D, hauteur, dehors=recifs.fond, nord=nord_, evite=lambda x, z: (dehors(x, z)[1] > 0.3) | (np.hypot(x - au_phare(0, -9)[0], z - au_phare(0, -9)[1]) < 9.5)) | dict(nord=nord_, digues=[[[round(a, 2), round(b, 2)] for (a, b) in recifs.ligne(c)] for c in recifs.ANGLES])
     infos["objets"] = O
     infos["herbes"] = herbes(N, sans)
     infos["batis"] = N.batis

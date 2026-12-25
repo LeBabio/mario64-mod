@@ -24,3 +24,6 @@ Pour le Grand Pays (avec les Collines) : « Tu gardes les idées et tu repars de
 4. **La mer** : des récifs prolongent la muraille, le courant ramène ; paysage beaucoup plus loin, en silhouettes peintes dans la brume ; on passe **dans** la tour du pont, porte fermée, et on ressort de l'autre côté.
 
 Ordre : finir le lot 5, puis la mer et la Vallée, puis le pays, puis la Mine.
+
+## Où on en est
+- **6a, la mer et le passage : fait** (25 décembre) : récifs, vague qui ramène, côte peinte, Tour du Pli (`docs/ile.md`).

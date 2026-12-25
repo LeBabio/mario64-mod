@@ -20,6 +20,9 @@ var _la: PackedByteArray            # là où il y a de la mer (une case : _pl m
 var _nl := 0
 var _terre: PackedByteArray         # à combien on est de la terre, puis du pont
 var _nt := 0
+var _digues: Array = []             # les récifs qui prolongent la muraille (outils/recifs.py) : on ne la contourne pas
+var _nord := PackedVector2Array()   # derrière elle
+var _au_nord := 0.0
 var _blanc: ColorRect
 var _dit := 0                       # ce que Plume a déjà dit pendant cette sortie
 var sans_reflets := false           # (pour peindre les cartes)
@@ -61,6 +64,19 @@ func _ready() -> void:
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(f)
 	for r in _autour(e): _boite(r, -7.0)
+	for l in m.get("digues", []):                    # le long des récifs, un mur qu'on ne voit pas ; et un courant qui en éloigne
+		var q := PackedVector2Array()
+		for k in l: q.append(Vector2(k[0], k[1]))
+		_digues.append(q)
+		for i in q.size() - 1:
+			var t := BoxShape3D.new()
+			t.size = Vector3(0.6, 60.0, q[i].distance_to(q[i + 1]) + 0.6)
+			var c := (q[i] + q[i + 1]) / 2
+			var x: StaticBody3D = monde._solide(t, Vector3(c.x, 20.0, c.y))
+			x.collision_layer = 16
+			x.rotation.y = atan2(q[i + 1].x - q[i].x, q[i + 1].y - q[i].y)
+	for k in m.get("nord", []): _nord.append(Vector2(k[0], k[1]))
+	if not _digues.is_empty(): add_to_group("courants_eau")
 	for r in m.get("murs", []):                      # le pays qui continue n'est qu'un décor : on n'y aborde pas
 		var b := BoxShape3D.new()
 		b.size = Vector3(float(r[2]) - float(r[0]), 60.0, float(r[3]) - float(r[1]))
@@ -149,6 +165,19 @@ func niveau(p: Vector3) -> float:                  # la surface au-dessus de ce 
 
 func papier_ici(p: Vector3) -> bool: return absf(p.y - y) < 0.35 and mer_ici(p.x, p.z)
 
+func au_nord(p: Vector3) -> bool: return not _nord.is_empty() and p.y < y + 1.1 and Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), _nord)
+
+func pousse_eau(p: Vector3) -> Vector3:            # (heros.gd, quand il nage)
+	var a := Vector2(p.x, p.z)
+	for q: PackedVector2Array in _digues:
+		for i in q.size() - 1:
+			var b := Geometry2D.get_closest_point_to_segment(a, q[i], q[i + 1])
+			var r := a.distance_to(b)
+			if r > 7.0 or r < 0.01: continue
+			var v := (a - b) / r * 3.4 * smoothstep(7.0, 1.5, r)
+			return Vector3(v.x, 0, v.y)
+	return Vector3.ZERO
+
 # ---------------------------------------------------------------- trop loin
 func _teintes() -> void:
 	mat.set_shader_parameter("temps", temps)
@@ -170,6 +199,8 @@ func _physics_process(dt: float) -> void:
 	if h == null or monde.occupe or not is_instance_valid(h): return
 	var p := h.global_position
 	var l := terre(p.x, p.z) if mer_ici(p.x, p.z) else 0.0
+	_au_nord = _au_nord + dt if au_nord(p) and not monde.histoire.scene else 0.0
+	if _au_nord > 0.9: _au_nord = 0.0; _ramene(false, true); return           # il est tombé de la muraille, ou du pont
 	if not monde.papier.is_empty(): _sur_le_papier(p, l)
 	else: _dans_l_eau(h, l, dt)
 	if l < 12.0: _dit = 0
@@ -207,14 +238,14 @@ func plage(p: Vector3) -> Array:
 		if k < m: m = k; b = q
 	return b
 
-func _ramene(coule: bool) -> void:
+func _ramene(coule: bool, nord := false) -> void:
 	var h: Heros = monde.heros
 	var q := plage(h.global_position)
 	if q.is_empty(): return
 	monde.occupe = true
 	h.controle = false
 	h.fatigue = 1.0 if coule else 0.0
-	if coule: Jeu.son("plouf", 0.6, 0.8)
+	if coule or nord: Jeu.son("plouf", 0.6, 0.8)
 	await monde.ui.rideau(1.0, 1.1 if coule else 0.7)
 	if not is_inside_tree(): return
 	h.fatigue = 0.0; las = 0.0
@@ -224,12 +255,13 @@ func _ramene(coule: bool) -> void:
 	_blanc.visible = false
 	_dit = 0
 	monde.occupe = false
-	var fois := "mer_coule" if coule else "mer_blanche"
+	var fois := "mer_nord" if nord else ("mer_coule" if coule else "mer_blanche")
 	if Jeu.fait("plume") and not Jeu.fait(fois):
 		Jeu.faire(fois)
 		monde.histoire._debut()
 		monde.ui.rideau(0.0, 0.9)
 		await monde.histoire.dit([["plume", "Tu respires ? Tu respires. Ouf.", "surpris"], ["plume", "La mer, elle n'a pas de bord. Garance l'a peinte comme ça : pour que ça donne envie."], ["plume", "Mais pour aller loin, il faut une route. Pas des bras."]] if coule
+			else [["plume", "Plouf ! La vague t'a ramené. Elle est têtue, par ici.", "surpris"], ["plume", "Derrière la muraille, il n'y a que du rocher et du courant. Pour aller au nord, il y a une porte. C'est même à ça qu'elle sert."]] if nord
 			else [["plume", "Il n'y a plus rien de dessiné, là-bas. Même pas du vide."], ["plume", "J'ai tiré très fort sur ton foulard. Pardon pour le foulard."]])
 		monde.histoire._fin()
 		return

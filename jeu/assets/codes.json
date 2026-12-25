@@ -55,9 +55,9 @@
 143.35
 ],
 "bourg":[
--99.63,
--115.31,
-190.31
+-132.56,
+-150.47,
+255.48
 ],
 "clocher":[
 -12.54,
@@ -2072,6 +2072,7 @@
 "rayons3":"les rayons de livres, morceau 4",
 "rayons4":"les rayons de livres, morceau 5",
 "rayons5":"les rayons de livres, morceau 6",
+"recif":"recif",
 "registre":"registre des emprunts",
 "regle":"règle (le pont)",
 "reveil":"réveil géant",

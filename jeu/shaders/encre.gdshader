@@ -3,6 +3,7 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_
 #include "roue.gdshaderinc"
 // Le trait de plume et les ombres de contact, tirés de la profondeur de l'image.
 uniform sampler2D profondeur : hint_depth_texture, filter_nearest, repeat_disable;
+uniform float mer = -1000.0;     // la hauteur de la mer, s'il y en a une : la plume ne dessine pas ce qui est dessous (ses traits passeraient par-dessus l'eau)
 global uniform float fondu;      // plus près que ça (en mètres), quelque chose s'efface en pointillés devant la caméra : la plume ne le dessine plus
 void vertex() { POSITION = vec4(VERTEX.xy, 1.0, 1.0); }
 float p(vec2 u, float ici, float bord) { float x = texture(profondeur, u).r; return x > bord ? ici : x; }
@@ -36,6 +37,10 @@ void fragment() {
 		ao = ao / 5.0 * (1.0 - smoothstep(70.0, 140.0, loin));
 	}
 	ao *= 0.62;
+	if (CAMERA_POSITION_WORLD.y > mer) {
+		float sous = 1.0 - smoothstep(0.0, 0.8, mer - (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).y);
+		t *= sous; ao *= sous;
+	}
 	vec3 encre = vec3(0.17, 0.11, 0.19), creux = vec3(0.16, 0.10, 0.26);
 	ALPHA = 1.0 - (1.0 - t) * (1.0 - ao);
 	ALBEDO = connu(mix(creux, encre, t / max(t + ao, 0.0001)));

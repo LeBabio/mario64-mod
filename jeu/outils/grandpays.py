@@ -635,8 +635,10 @@ def grandpays(sol):
     for (x, z) in RUES[-1][0][::3]:
         W.ote(x, z, 3.6)
     # ---- les passages
-    x, z = pont.ou(pont.TOUR - 1.4)                         # (au milieu du pont : on ne s'arrête pas)
-    ob("passage", x + pont.DEC[0], z + pont.DEC[2], y=float(pont.tablier(pont.TOUR - 1.4)), l=2.6, angle=180, vers="bourg", dec=[-v for v in pont.DEC])
+    x, z = pont.ou(pont.TOUR)                               # (la Tour du Pli, au milieu du pont : scripts/sas.gd)
+    ob("passage", x + pont.DEC[0], z + pont.DEC[2], y=float(pont.tablier(pont.TOUR)), l=2.6, angle=180, vers="bourg", dec=[-v for v in pont.DEC], bout=-1)
+    for (q, c, p, f) in pont.LUMIERES:
+        ob("lumiere", x + pont.DEC[0] + q[0], z + pont.DEC[2] + q[2], y=float(pont.tablier(pont.TOUR)) + q[1], couleur=c, portee=p, force=f)
     # ---- les éclats
     ym = 3.0
     ob("eclat", haut[9][0], haut[9][2], y=haut[9][1] + 1.3, id=0, nom="Le plus grand crayon")

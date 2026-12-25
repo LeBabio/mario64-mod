@@ -31,11 +31,16 @@ SORTIE = os.path.join(NIVEAUX, "loin")
 # où est chaque maquette, dans le repère du Grand Pays : x, y, z, angle (degrés, autour de y)
 DEC = pont.DEC
 COLLINES, VALLEE = (-262.0, 128.0, 108.0), (292.0, 104.0, 100.0)            # x, z, rayon du pied
-PLACES = dict(grandpays=(0, 0, 0, 0), arriere=(0, 0, 0, 0), bourg=(DEC[0], 0, DEC[2], 0),
+N_NORD, N_SUD = 35, 23                                       # la suite du pont, qu'on ne fait que voir : du bourg vers la côte peinte (panorama.py) ; du Grand Pays vers l'île, qui est loin
+_S = (-float(pont.D_AXE[0][0]), -float(pont.D_AXE[0][1]))                    # la direction de l'île, vue du Grand Pays
+_L = N_SUD * pont.TRAVEE
+PLACES = dict(grandpays=(0, 0, 0, 0), arriere=(0, 0, 0, 0), bourg=(DEC[0] + _S[0] * _L, 0, DEC[2] + _S[1] * _L, 0),
+              pont_nord=(DEC[0] + float(pont.FIN[0]), 0, DEC[2] + float(pont.FIN[1]), 0),
+              pont_sud=(DEC[0] + pont.DEBUT[0], 0, DEC[2] + pont.DEBUT[1], math.degrees(math.atan2(-_S[0], -_S[1]))),
               collines=(COLLINES[0], -1.0, COLLINES[1], 12.0), vallee=(VALLEE[0], 0.2, VALLEE[1], 214.0),
               fete=(DEC[0] - 250.0, 42.0, DEC[2] + 120.0, 70.0), iles=(DEC[0] + 210.0, 74.0, DEC[2] + 40.0, 30.0))
 # ce qu'on voit de chaque lieu
-VUES = dict(bourg=["grandpays", "arriere", "collines", "vallee", "fete", "iles"], grandpays=["arriere", "collines", "vallee", "bourg", "fete", "iles"])
+VUES = dict(bourg=["pont_nord"], grandpays=["arriere", "collines", "vallee", "bourg", "pont_sud"])
 SANS = {"pont_travee", "pont_tour", "pont_vantail", "guirlande", "banc", "barque", "chateau_sable", "massif", "eau"}
 PIED = dict(collines=(86, 104), vallee=(76, 92))                 # (la Fête, elle, est vraiment posée dans le ciel)
 ROCHE = dict(grandpays="dcc09a", collines="e6b48a", vallee="e2b98c", fete="e8b890")
@@ -212,7 +217,7 @@ def lieu(nom, faces_sol, grain, mini):
                 sols.append((v, n, c, t[fond]))                 # (les dalles du terrain se réduisent ensemble : pas de fente entre elles)
                 continue
             if tex not in moy:
-                moy[tex] = moyenne("uni" if tex == "verre" else tex)
+                moy[tex] = moyenne("uni" if tex in ("verre", "vitre") else tex)
             c = c * moy[tex]
             # une couleur à la fois : les arêtes entre deux couleurs restent nettes
             g = np.unique(np.round(c * 40).astype(int), axis=0, return_inverse=True)[1].reshape(-1)
@@ -417,11 +422,13 @@ def murs():
 
 
 # (le nombre de triangles du sol, les mètres carrés par triangle, la taille des plus petites choses qu'on garde)
-REGLAGES = dict(grandpays=(24000, 1.6, 1.3), bourg=(9000, 0.9, 1.0), collines=(8000, 4.0, 2.6), vallee=(8000, 4.0, 2.6), fete=(3000, 3.0, 2.0), iles=(3000, 3.0, 1.6))
+REGLAGES = dict(grandpays=(24000, 1.6, 1.3), bourg=(9000, 0.9, 1.0), collines=(8000, 4.0, 2.6), vallee=(8000, 4.0, 2.6), fete=(3000, 3.0, 2.0), iles=(3000, 3.0, 1.6), pont_nord=None, pont_sud=None)
 
 
 def un(nom):
     os.makedirs(SORTIE, exist_ok=True)
+    if nom.startswith("pont_"):
+        return nom, ecrit(nom, pont.loin(N_NORD, 3.55, 6.0) if nom == "pont_nord" else pont.loin(N_SUD, 0.70, 0.70))
     return nom, arriere() if nom == "arriere" else ecrit(nom, lieu(nom, *REGLAGES[nom]))
 
 
@@ -433,7 +440,7 @@ if __name__ == "__main__":
         index.update(dict(ex.map(un, L)))
     vues = {}
     for (n, ns) in VUES.items():
-        o = PLACES[n]
+        o = PLACES[n] if n != "bourg" else (DEC[0], 0, DEC[2], 0)
         assert o[3] == 0
         vues[n] = [[m, round(PLACES[m][0] - o[0], 2), round(PLACES[m][1] - o[1], 2), round(PLACES[m][2] - o[2], 2), PLACES[m][3]] for m in ns]
     json.dump(dict(maquettes=index, vues=vues), open(ch, "w"), indent=1)

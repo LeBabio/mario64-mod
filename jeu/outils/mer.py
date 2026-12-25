@@ -19,8 +19,8 @@ TEXTURES = os.path.join(ICI, "..", "assets", "textures")
 FOND, LARGE = 7.0, 220.0
 
 
-def rivage(nom, D, haut, dec=(0, 0, 0), n=1024, dehors=None):
-    """haut(x, z) : la hauteur du sol ; dec : le décalage du lieu par rapport au bourg (pont.DEC) ; dehors(x, z) : la hauteur du pays qui continue au-delà du carré. Rend ce qui va dans infos["mer"]."""
+def rivage(nom, D, haut, dec=(0, 0, 0), n=1024, dehors=None, nord=None, evite=None):
+    """haut(x, z) : la hauteur du sol ; dec : le décalage du lieu par rapport au bourg (pont.DEC) ; dehors(x, z) : la hauteur du fond ou du pays qui continue au-delà du carré ; nord : un polygone où l'on ne va pas (pas de plage) ; evite(x, z) : là non plus. Rend ce qui va dans infos["mer"]."""
     ax = (np.arange(n) + 0.5) / n * 2 * D - D
     X, Z = np.meshgrid(ax, ax)
     Y = haut(X, Z)
@@ -78,7 +78,18 @@ def rivage(nom, D, haut, dec=(0, 0, 0), n=1024, dehors=None):
             ouvertes.setdefault(r, a)
     # où la mer rend les gens : du sable en pente douce, au ras de l'eau
     gx, gz = np.gradient(Y, m)
-    ok = (Y > pont.MER + 0.15) & (Y < pont.MER + 0.55) & (np.hypot(gx, gz) < 0.30) & binary_dilation(mer, iterations=int(5 / m))
+    if nord:
+        q = np.array(nord)
+        a, b = q, np.roll(q, -1, 0)
+        dans = np.zeros(X.shape, bool)
+        for (p0, p1) in zip(a, b):
+            c = (p0[1] > Z) != (p1[1] > Z)
+            dans ^= c & (X < (p1[0] - p0[0]) * (Z - p0[1]) / (p1[1] - p0[1] + 1e-12) + p0[0])
+    else:
+        dans = np.zeros(X.shape, bool)
+    if evite:
+        dans |= evite(X, Z)
+    ok = ~dans & (Y > pont.MER + 0.15) & (Y < pont.MER + 0.55) & (np.hypot(gx, gz) < 0.30) & binary_dilation(mer, iterations=int(5 / m))
     pl = []
     for (a, b) in np.random.default_rng(3).permutation(np.argwhere(ok)):
         x, z = float(ax[b]), float(ax[a])

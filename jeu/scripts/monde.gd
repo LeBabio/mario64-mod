@@ -25,6 +25,7 @@ var env: Environment
 var sous: SousEau                          # ce qu'on voit et entend sous l'eau
 var mat_ciel: ShaderMaterial
 var facades := {}                   # les maisons qu'on peut repeindre : numéro -> matières
+var mat_encre: ShaderMaterial
 var mer: Mer                                         # la mer, là où il y en a une (scripts/mer.gd)
 var papier := []                    # les eaux qui ne sont que du papier (sans le bleu)
 static var _matieres := {}
@@ -73,6 +74,7 @@ func _ready() -> void:
 	me.shader = preload("res://shaders/encre.gdshader")
 	me.render_priority = 100
 	encre.material_override = me
+	mat_encre = me
 	encre.extra_cull_margin = 16000.0
 	encre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	soleil = DirectionalLight3D.new()
@@ -257,6 +259,7 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 			papier.append(_solide(b, m.position - Vector3.UP * 0.2))
 	mer = Mer.new(self) if Mer.de(infos) else null
 	if mer: lieu.add_child(mer)
+	mat_encre.set_shader_parameter("mer", mer.y if mer else -1000.0)
 	if Lointains.a(n): lieu.add_child(Lointains.new(self, loins))
 	var i_e := 0
 	Jeu.sans_peinture()
@@ -353,7 +356,7 @@ static func matiere_bati(tex: String) -> Material:
 			if tex == "roche":
 				m.set_shader_parameter("a_plat", true)
 				m.set_shader_parameter("image_dessus", load("res://assets/textures/b_dessus.png"))
-			m.set_shader_parameter("lueur", {"verre": 0.55, "lune": 0.42}.get(tex, 0.0))
+			m.set_shader_parameter("lueur", {"verre": 0.55, "vitre": 1.7, "lune": 0.42}.get(tex, 0.0))
 		_matieres["b_" + tex] = m
 	return _matieres["b_" + tex]
 
@@ -422,7 +425,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 			mat = lavis[s["tex"]]
 		mi.material_override = mat
 		mi.set_meta("tex", s["tex"])
-		if s["detail"] or s["tex"] in ["verre", "eau"] or s["tex"].begins_with("sol"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if s["detail"] or s["tex"] in ["verre", "vitre", "eau"] or s["tex"].begins_with("sol"): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if s["detail"]:
 			mi.visibility_range_end = 95.0
 		mi.position = -(pied if d.has("page") else axe)
@@ -744,7 +747,8 @@ func aller(vers: String, par := "") -> void:
 	Jeu.message.emit(infos["titre"], 2.5)
 	if pale > 0.2 and not Jeu.fait("vu_pale") and not Jeu.essais: histoire.explique_pale()
 
-# Au milieu du pont, le même endroit existe des deux côtés, à dec l'un de l'autre : Ocre y passe sans s'arrêter, sans se tourner, et sans qu'on lui prenne la main.
+# Au milieu du pont, la même tour existe des deux côtés, à dec l'une de l'autre (sas.gd) : portes fermées, Ocre passe de l'une à l'autre sans s'arrêter, sans se tourner, et sans qu'on lui prenne la main.
+var venu_par_la_tour := false
 func glisser(vers: String, dec: Vector3) -> void:
 	if occupe: return
 	occupe = true
@@ -761,8 +765,7 @@ func glisser(vers: String, dec: Vector3) -> void:
 	for i in 2: await get_tree().process_frame
 	occupe = false
 	ui.degele(0.3)
-	if histoire.a_une_arrivee(vers): await histoire.arrivee(vers)
-	else: Jeu.message.emit(infos["titre"], 2.5)
+	venu_par_la_tour = true                               # (le nom du pays, et la première fois sa scène : quand il sort de la tour)
 
 # À pied, d'un pays à l'autre : pas de rideau. La dernière image reste à l'écran, le pays d'en face apparaît dessous, et Ocre ne s'arrête pas de marcher.
 func passer(vers: String) -> void:

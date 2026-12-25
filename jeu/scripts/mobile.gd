@@ -5,6 +5,7 @@ extends AnimatableBody3D
 #   tour     : tourne sur lui-même à « vit » radians par seconde (axe : "y" par défaut, "x" ou "z")
 #   glisse   : quand l'étape « cle » est faite, glisse jusqu'à « vers » en « duree » secondes, et y reste
 #   battant  : une porte sur ses gonds ; quand « cle » est faite, elle tourne de « angle » degrés en « duree » secondes
+#   sas      : une porte de la Tour du Pli, au milieu du pont : elle s'ouvre quand sas.gd le lui dit (« tire »)
 #   leve     : dort sous le sol (« bas » mètres plus bas) jusqu'à ce que « cle » soit vraie, puis se lève (voir reveils.gd)
 #   cercle   : un godet de roue : il tourne autour de « axe » ([x, y]), à « r » mètres, et reste à plat
 #   arc      : aller et retour autour de son axe, de « angle » degrés, en « duree » secondes, avec une pause aux deux bouts
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_p0 = position
 	_r0 = rotation.y
 	if m["type"] in ["tirette", "charniere"]: add_to_group("tirettes")
+	if m["type"] == "sas": add_to_group("portes_sas")
 	if m["type"] == "leve":
 		add_to_group("reveils")
 		_k = 1.0 if monde().vrai(m["cle"]) else 0.0
@@ -47,6 +49,7 @@ func ouvert() -> bool:
 	var g: Array = m["garde"][0]
 	return monde().heros.global_position.distance_to(Vector3(g[0], g[1], g[2])) < float(m["garde"][1])
 
+func ouverture() -> float: return _k
 var _debout := false
 func monde() -> Node: return get_tree().get_first_node_in_group("heros").niveau
 func cle() -> String: return m.get("cle", "")
@@ -77,6 +80,9 @@ func bouge(dt: float) -> void:
 		"battant":
 			_k = move_toward(_k, 1.0 if Jeu.fait(m["cle"]) else 0.0, dt / float(m["duree"]) if dt > 0.0 else 1.0)
 			rotation.y = _r0 + deg_to_rad(float(m["angle"])) * (_k * _k * (3.0 - 2.0 * _k))
+		"sas":
+			_k = move_toward(_k, 1.0 if tire > 0.0 else 0.0, dt / 0.7)
+			rotation.y = _r0 + deg_to_rad(float(m["angle"])) * smoothstep(0.0, 1.0, _k)
 		"leve":
 			if not _debout: return
 			_k = move_toward(_k, 1.0, dt / float(m.get("duree", 2.2)))

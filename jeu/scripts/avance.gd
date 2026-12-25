@@ -145,7 +145,7 @@ static func _fait(n: String, b: Dictionary) -> void:
 		if la and x.has("collision") and not x.has("mobile"): d["faces"][int(x["collision"]["debut"])] = decoupe(faces(d["octets"], x["collision"]))
 	b.merge(d)
 
-static func image(tex: String) -> String: return "res://assets/textures/b_%s" % ("uni.png" if tex == "verre" else tex + (".webp" if tex.begins_with("sol") else ".png"))
+static func image(tex: String) -> String: return "res://assets/textures/b_%s" % ("uni.png" if tex in ["verre", "vitre"] else tex + (".webp" if tex.begins_with("sol") else ".png"))
 static func maille(s: Dictionary, octets: PackedByteArray, lods: Array, i: int) -> ArrayMesh:
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Corps.tableaux_bati(s, octets), [], lods[i] if i < lods.size() else {})

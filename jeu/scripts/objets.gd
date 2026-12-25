@@ -20,7 +20,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"pot": return Pot.new(monde, o["couleur"])
 		"pigment": return Pigment.new(monde, o)
 		"porte": return Porte.new(monde, o)
-		"passage": return Passage.new(monde, o)
+		"passage": return Sas.new(monde, o) if o.has("dec") else Passage.new(monde, o)
 		"engrenage": return Engrenage.new(monde, o)
 		"roue": return Roue.new(monde, o)
 		"cadre": return Cadre.new(monde, o)
@@ -1660,8 +1660,7 @@ class Passage extends Node3D:                 # une zone qui mène ailleurs dès
 		var d := to_local(monde.heros.global_position)
 		if absf(d.x) < 34.0 and absf(d.z) < 34.0: Avance.prepare(o["vers"])         # (le pays d'à côté se prépare pendant qu'on approche)
 		if absf(d.x) < o["l"] and absf(d.y) < 4.0 and absf(d.z) < 0.8 and not monde.occupe and not monde.histoire.scene:
-			if o.has("dec"): monde.glisser(o["vers"], Vector3(o["dec"][0], o["dec"][1], o["dec"][2]))
-			else: monde.passer(o["vers"])
+			monde.passer(o["vers"])
 
 class Chevalet extends Node3D:                # le dernier tableau, dans la nuit d'avant : encore presque vide
 	func _init(_o) -> void: pass

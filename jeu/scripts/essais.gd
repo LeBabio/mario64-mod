@@ -5219,8 +5219,12 @@ func g_grandpays() -> void:
 	for p in PONT: await _marche(Vector3(p.x, 0, p.y), 500)
 	await images(60)
 	verifie("on la passe à pied", monde.nom == "grandpays", monde.nom)
-	await _scene()
-	verifie("l'arrivée dans le Grand Pays, au milieu du pont", Jeu.fait("grandpays") and h.controle and absf(h.global_position.z - 185.6) < 4.0 and h.global_position.y > 3.5, h.global_position)
+	verifie("on y est dans la tour, au milieu du pont", absf(h.global_position.z - 187.0) < 8.0 and h.global_position.y > 3.5, h.global_position)
+	for i in 400:                                                    # (la scène d'arrivée se joue à la sortie de la tour)
+		if monde.histoire.scene or monde.occupe or Jeu.fait("grandpays"): break
+		vers(Vector3(0, 0, 150)); await images(1)
+	va(Vector3.ZERO); await images(4); await _scene()
+	verifie("l'arrivée dans le Grand Pays, à la sortie de la tour", Jeu.fait("grandpays") and h.controle and absf(h.global_position.z - 178.0) < 5.0 and h.global_position.y > 3.5, h.global_position)
 	await _marche(Vector3(0, 0, 120), 900)
 	verifie("au bout du pont, l'autre rive", monde.nom == "grandpays" and h.global_position.z < 124 and h.is_on_floor(), h.global_position)
 	# Sienne et sa carte
@@ -9809,6 +9813,72 @@ func g_mer() -> void:                                          # la mer sans fin
 			if not ok: rate.append([p[0], p[2], h.global_position.snapped(Vector3.ONE * 0.1)])
 		verifie("%s : on remonte par chacune des %d plages" % [n, mer.plages.size()], rate.is_empty(), rate)
 	await fini()
+func _tour() -> Sas: return get_tree().get_nodes_in_group("sas").filter(func(x): return not x.is_queued_for_deletion())[0]
+func g_sas() -> void:                                          # la Tour du Pli : on y entre, la porte se ferme, on est de l'autre côté ; et le retour
+	var faits := ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve", "vallee_vue"]
+	await lieu("bourg", "tout"); sans_ennemis(); for x in faits: Jeu.partie["etapes"][x] = 1
+	await monde.aller("bourg"); await images(10); await _scene(); sans_ennemis()
+	for sens in 2:
+		var de: String = monde.nom; var vers_: String = "grandpays" if de == "bourg" else "bourg"
+		var t := _tour(); var c := t.global_position; h.placer(c + Vector3(0, 0.2, 36.0 * t.bout), 0.0); await images(80)
+		verifie("%s : la tour a ses deux portes de ce côté, fermées de loin" % de, t.portes().size() == 2 and t.portes().all(func(x): return x.ouverture() < 0.01), t.portes().size())
+		h.placer(c + Vector3(0, 0.2, 24.0 * t.bout), PI if t.bout > 0.0 else 0.0); await images(20)
+		var ouvertes := false; var a_travers := true; var fige := 0; var fige_max := 0; var ici: String = monde.nom; var avant := h.global_position; var saut := 0.0; var part := 0; var n := 0
+		for i in 700:
+			va(Vector3(clampf(c.x - h.global_position.x, -1, 1) * 0.5, 0, -t.bout if is_instance_valid(t) else 0.0) if monde.nom == de else Vector3(0, 0, _tour().bout))
+			await images(1); n = i
+			if monde.nom != ici:                                      # on vient de changer de pays
+				ici = monde.nom; part = i; saut = (h.global_position - avant).length(); c = _tour().global_position
+				a_travers = _tour().portes().any(func(x): return x.ouverture() > 0.25)
+				avant = h.global_position; continue
+			if is_instance_valid(t) and monde.nom == de and t.portes().all(func(x): return x.ouverture() > 0.95): ouvertes = true
+			fige = fige + 1 if h.global_position.distance_to(avant) < 0.02 else 0; fige_max = maxi(fige_max, fige); avant = h.global_position
+			if monde.nom == vers_ and absf(h.global_position.z - c.z) > 13.0: break
+		va(Vector3.ZERO)
+		verifie("%s : la porte s'ouvre quand on approche" % de, ouvertes)
+		verifie("   on ressort au %s, de l'autre côté de la tour" % vers_, monde.nom == vers_ and absf(h.global_position.z - c.z) > 12.0, [monde.nom, h.global_position, c, n])
+		verifie("   au moment de changer, tout est fermé", part > 0 and not a_travers and saut > 100.0, [part, saut])
+		verifie("   on n'attend presque pas dans la tour", fige_max < 75, fige_max)
+		await images(30); await _scene(); sans_ennemis()
+	# on entre, on se ravise : on ressort du même côté
+	var t := _tour(); var ici: String = monde.nom
+	h.placer(t.global_position + Vector3(0, 0.1, 9.0 * t.bout), PI); await images(50)
+	for i in 60: va(Vector3(0, 0, -t.bout)); await images(1); if t.ou(h.global_position) < 1.5: break
+	for i in 200: va(Vector3(0, 0, t.bout)); await images(1); if t.ou(h.global_position) > 12.0: break
+	va(Vector3.ZERO); verifie("demi-tour avant le milieu : on ressort d'où l'on vient", monde.nom == ici and t.ou(h.global_position) > 11.0, [monde.nom, t.ou(h.global_position)])
+	await images(200); h.placer(t.global_position + Vector3(0, 0.1, 40.0 * t.bout), PI); await images(80)
+	verifie("la porte se referme derrière lui", t.portes().all(func(x): return x.ouverture() < 0.01))
+func g_contourne() -> void:                                    # on ne contourne pas la muraille : ni à la nage, ni sur le papier, ni en tombant dedans
+	for etat in ["jaune", "bleu"]:
+		await lieu("bourg", etat); await fini(); sans_ennemis(); for x in ["plume", "mer_nord", "mer_coule", "mer_blanche"]: Jeu.faire(x)
+		var mer: Mer = monde.mer; var passe := []; var rentre := 0
+		verifie("%s : pas une plage au nord" % etat, mer.plages.all(func(q): return not mer.au_nord(Vector3(q[0], -0.8, q[2]))), mer.plages.size())
+		for cote in 2:
+			var l: PackedVector2Array = mer._digues[cote]; var s := -1.0 if cote == 0 else 1.0                       # l'est, puis l'ouest
+			for k in [2, 5, 9]:
+				var m: Vector2 = l[k]; var dehors := Vector2(-m.y, m.x).normalized() * (1.0 if Vector2(-m.y, m.x).y > 0.0 else -1.0)                 # (vers le sud : la plage)
+				var d := m + dehors * 9.0
+				h.placer(Vector3(d.x, -0.7 if etat == "jaune" else -1.4, d.y), 0.0); await images(10)
+				var but := m - dehors * 30.0; var pire := false
+				for i in 420:
+					var q := Vector2(but.x, but.y).lerp(m + (m.normalized() * 25.0), 0.5 + 0.5 * sin(i * 0.02))
+					vers(Vector3(q.x, 0, q.y)); if i % 45 == 5: Input.action_press("saut")
+					if i % 45 == 30: Input.action_release("saut")
+					await images(1)
+					if monde.occupe: break
+					if mer.au_nord(h.global_position) and _au_large_de(l, h.global_position) > 1.5: pire = true
+				Input.action_release("saut"); va(Vector3.ZERO); await attend(func(): return not monde.occupe, 400); await images(10)
+				if pire: passe.append([cote, k, h.global_position.snapped(Vector3.ONE * 0.1)])
+		verifie("%s : on ne passe nulle part au travers des récifs" % etat, passe.is_empty(), passe)
+		for a: float in [130.0, 160.0, 190.0, 225.0, 243.0]:                                                               # on tombe de la muraille, du mauvais côté
+			var r := 72.0; h.placer(Vector3(sin(deg_to_rad(a)) * r, 1.0, cos(deg_to_rad(a)) * r), 0.0)
+			await images(100); await attend(func(): return not monde.occupe, 400); await images(20)
+			if not mer.au_nord(h.global_position) and h.controle and mer.terre(h.global_position.x, h.global_position.z) < 2.0: rentre += 1
+		verifie("%s : tombé derrière la muraille, une vague le ramène à la plage" % etat, rentre == 5, rentre)
+func _au_large_de(l: PackedVector2Array, p: Vector3) -> float:
+	var r := INF
+	for i in l.size() - 1: r = minf(r, Vector2(p.x, p.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), l[i], l[i + 1])))
+	return r
 func g_col() -> void:                                          # le col entre la Vallée et le Grand Pays : fermé de l'intérieur, ouvert du dehors, et pour toujours
 	var faits := ["grandpays", "collines", "mine", "bourg", "porte_nord", "chapitre1", "chapitre2", "blanc_bourg", "bourg_sauve", "vallee_vue", "marine_amie"]
 	await lieu("vallee", "tout"); sans_ennemis(); Jeu.partie["etapes"].erase("verrou_vallee"); for x in faits: Jeu.partie["etapes"][x] = 1
