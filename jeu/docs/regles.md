@@ -16,11 +16,11 @@ On ne copie plus Mario 64 : on garde les bonnes idées, et tout part d'une seule
 | **Le trait** | **tout fin au début**. Il s'élargit à chaque couleur retrouvée, tous les quatre croquis de Garance, avec les poils plus longs de Mimosa et selon le pinceau. Plus il est large, plus il boit (`Pinceaux.large()`, `cout()`). |
 | **Un choc** | renverse **un tiers du bocal le plus plein** : la couleur exacte, la quantité exacte, en gouttes par terre, quelques secondes pour les reprendre. |
 | **Les gouttes** | elles ont toutes une vraie couleur, mais **restent grises tant qu'on ne la connaît pas**. **On les ramasse toujours**, même en pleine vie et pot plein. Grise ou connue : un quart de vie, s'il en manque. Primaire : elle remplit aussi son pot. Mélangée : avec le couteau, elle remplit ses deux pots. Elles reviennent à chaque visite, et repoussent sur place près de leur source (lumière, eau, feu) ou dans un coin repeint. Après le violet, il n'y en a plus une seule de grise. |
-| **Les perles** | l'argent. Il y en a 217 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
+| **Les perles** | l'argent. Il y en a 231 dans les lieux, chacune **unique et gardée pour toujours**. On ne les voit pas tant que leur couleur manque : il faut revenir. Chaque lieu a sa série ; complète, elle donne un éclat, même si on a dépensé les perles. Mimosa ne prend que ça, et c'est elle qui l'explique. |
 
 Les perles sont réparties par `outils/perles.py` (séries et couleurs par lieu). Les générateurs l'appellent : après avoir refait un lieu, les numéros ne changent que si l'on change l'ordre des perles.
 
-En plus de ces 217, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, 15 dans les grosses huîtres (3 chacune, au grand souffle), 2 par lieu dont tous les coins oubliés sont coloriés (30), et 3 par lieu entièrement recolorié. Les histoires et le portrait en donnent encore. Elles vont droit dans la bourse.
+En plus de ces 231, qui sont numérotées : 36 perles prises dans les grosses gouttes sèches, 15 dans les grosses huîtres (3 chacune, au grand souffle), 2 par lieu dont tous les coins oubliés sont coloriés (30), et 3 par lieu entièrement recolorié. Les histoires et le portrait en donnent encore. Elles vont droit dans la bourse.
 
 On peut en dépenser environ 225 : 71 chez Mimosa, 154 dans les six chantiers.
 

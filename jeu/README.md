@@ -60,7 +60,7 @@ pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rou
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 
 **La peinture** est l'outil d'Ocre : on peint le sol (jaune : éblouit les taches ; bleu : on glisse ; vert : on rebondit et on grimpe ; rouge : on brûle le papier, on s'envole ; violet : on se couche dans son ombre et on marche sur les ombres), on repeint les
-maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (217, uniques, invisibles tant que leur
+maisons du bourg. Le jaune, le bleu et le rouge se trouvent ; le vert, l'orange et le violet se fabriquent une première fois à la main. **Les perles** (231, uniques, invisibles tant que leur
 couleur manque) sont l'argent de la boutique de Mimosa. Les règles complètes : `docs/regles.md`.
 
 **Le manuel complet** (`docs/manuel.pdf`) : chaque lieu avec ses cartes, ses secrets, ses listes à cocher, et toutes les textures, figures, objets, sons et écrans, numérotés. Chaque chose a un code court

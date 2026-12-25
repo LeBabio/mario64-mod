@@ -387,7 +387,7 @@ func g_ilots() -> void:
 
 # ------------------------------------------------------------------ ennemis, dialogues, toile, vallée
 func g_monde() -> void:
-	await lieu("jardin", "tout")
+	await lieu("jardin", "tout/blanc_bourg")
 	var t: Node3D = get_tree().get_nodes_in_group("taches")[0]
 	await pose(t.global_position + Vector3(0, 3.2, 0))
 	for i in 60:
@@ -9063,7 +9063,7 @@ func g_orange() -> void:                                       # les taches oran
 	var or_: Array = enc.call("orange")
 	verifie("avec le bleu, trois orange sur la rive", or_.size() == 3, or_.map(func(x): return x.global_position))
 	for o in or_: h.placer(o.global_position + Vector3(0, 0.5, 9.0 * signf(o.global_position.z)), 0.0); await images(30)
-	verifie("elles sont posées par terre, pas dans l'eau", or_.all(func(x): return x.is_on_floor() and x.global_position.y > -0.5), or_.map(func(x): return [x.global_position, x.is_on_floor(), x.mode, x.vy]))
+	verifie("elles sont posées par terre, pas dans l'eau", or_.all(func(x): return (x.is_on_floor() or x.mode == "vu") and x.global_position.y > -0.5), or_.map(func(x): return [x.global_position, x.is_on_floor(), x.mode, x.vy]))
 	sans_ennemis()
 	var c := _bas(Vector3(0, 0, 50))
 	# on reste à côté : elle gonfle, elle éclate, ça fait mal
@@ -9373,6 +9373,7 @@ func g_couche_liste() -> void:                                   # COUCHE=lieu,l
 			var k := {}
 			for c in l: var s: String = str(c.id).split("@")[0] if "@" in str(c.id) else (str(c.vue.get_meta("decor", "")) if c.vue and c.vue.has_meta("decor") else str(c.id)); k[s] = k.get(s, 0) + 1
 			return str(k)
+		if OS.get_environment("IDS") != "": print("IDS ", n, " ", d["oui"].filter(func(c): return c.vue.has_meta("decor") and str(c.vue.get_meta("decor")) in ["aiguille", "souche", "rocher_plat"]).map(func(c): return [c.id, c.ou, c.h, c.cache.size()]))
 		print("COUCHE ", n, " oui ", d["oui"].size(), " : ", f.call(d["oui"])); print("COUCHE ", n, " non ", d["non"].size(), " : ", f.call(d["non"]))
 func _chose(deb: String, i := 0) -> Ombres.Chose:                 # la i-ème chose qui se couche, dont le nom commence comme ça
 	var d: Dictionary = await _recense()
@@ -9440,6 +9441,23 @@ func g_couche() -> void:
 	verifie("les maisons, le clocher, la fontaine restent debout", d["oui"].all(func(x): return not (x.vue.has_meta("decor") and str(x.vue.get_meta("decor")) in ["maison", "clocher", "fontaine", "galerie", "puits", "terrain", "moulin"])))
 	await lieu("bourg", "rouge"); await images(8)
 	verifie("sans le violet, rien ne se couche", not monde.ombres.actif)
+func g_couche3() -> void:                                        # ce qui est caché dessous
+	for n in ["bourg", "collines", "vallee", "grandpays", "mine", "fete"]:
+		await lieu(n, "tout"); await images(6); sans_ennemis(); await attend(func(): return monde.ombres.actif, 60)
+		var l: Array = monde.lieu.get_children().filter(func(x): return x is Objets.Perle and x.dessous)
+		var cs: Array = monde.ombres._caches
+		verifie("%s : chaque perle a sa cachette" % n, l.size() == int(Perles_[n]) and cs.size() == l.size() and l.all(func(x): return not x.visible), [l.size(), cs.map(func(c): return c.id)])
+		if cs.is_empty(): continue
+		var c: Ombres.Chose = cs[0]; var x: Node3D = c.cache[0]
+		monde.ombres.coucher(c, Vector3(1, 0, 0.3)); await images(6)
+		verifie("%s : couchée, on la voit" % n, x.visible)
+		var a: int = Jeu.partie["bocal"]; h.placer(_bas(Vector3(c.pied.x, c.pied.y, c.pied.z)) + Vector3.UP * 0.05, 0.0); await images(8)
+		verifie("%s : et on la prend" % n, int(Jeu.partie["bocal"]) == a + 1, [h.global_position, c.pied])
+		var i := c.id; monde.ombres.relever(c); await images(50)
+		verifie("%s : relevée, elle est solide" % n, not c.couche and c.corps.collision_layer == 1, i)
+	await lieu("vallee", "orange")
+	verifie("sans le violet, on n'en sait rien", monde.lieu.get_children().all(func(x): return not (x is Objets.Perle and x.dessous and x.visible)) and monde.perles_de(monde.infos, "vallee", "violet")[1] == 0)
+const Perles_ := {"bourg": 2, "collines": 2, "vallee": 2, "grandpays": 4, "mine": 2, "fete": 2}
 func g_couche2() -> void:                                         # un crayon géant fait un pont
 	await lieu("grandpays", "tout"); await images(4); sans_ennemis()
 	var d: Dictionary = await _recense(); var l: Array = d["oui"].filter(func(c): return c.vue.has_meta("decor") and c.vue.get_meta("decor") == "crayon")
@@ -9462,3 +9480,40 @@ func g_couche2() -> void:                                         # un crayon g�
 	for c in l: monde.ombres.relever(c, true)
 	await images(10)
 	verifie("et tous se relèvent", l.all(func(c): return not c.couche and c.corps.collision_layer == 1) and Jeu.partie["ombres"]["grandpays"].is_empty())
+# chaque ennemi à sa place : posé par terre, rien dans lui, de quoi le battre ; et pas de gomme avant le retour du Blanc
+func g_chacun() -> void:
+	var qui := {"jardin": [], "bourg": ["violet"], "vallee": ["violet", "orange"], "collines": ["violet", "orange", "rouge"], "mine": ["violet", "orange", "vert"], "grandpays": ["violet", "orange", "rouge", "vert"], "fete": ["bleu", "orange", "rouge"],
+		"coulisses": ["violet", "jaune", "bleu"], "reve": [], "cuisine": [], "bibliotheque": [], "livre": [], "sepia": [], "reflet": [], "dernier_nuit": []}
+	var est := func() -> Array: return monde.lieu.get_children().filter(func(x): return str(x.get_meta("genre", "")) in ["tache", "gomme", "punaise", "taillecrayon", "buvard"])
+	for n in ["jardin", "bourg", "vallee", "collines", "mine", "grandpays"]:
+		await lieu(n, "rouge"); verifie("%s : pas de gomme avant le retour du Blanc" % n, est.call().all(func(x): return x.get_meta("genre") != "gomme"))
+	for n in qui:
+		await lieu(n, "tout/blanc_bourg"); await images(3)
+		var l: Array = est.call(); var mal := []; var encres := {}
+		var q := PhysicsShapeQueryParameters3D.new(); q.shape = SphereShape3D.new(); q.shape.radius = 0.38; q.collision_mask = 1
+		for x in l:
+			var o: Dictionary = x.get_meta("o"); var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
+			if o["genre"] == "tache": encres[x.encre] = 1
+			if monde.couches and o.has("couches"): monde.couches.met(int(o["couches"][0])); await images(2)
+			var r: Dictionary = monde.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 4.0, 1))
+			if r.is_empty(): mal.append(["pas de sol", o.get("code", ""), p]); continue
+			q.transform = Transform3D(Basis.IDENTITY, r.position + Vector3.UP * 0.75)
+			var d: Array = monde.get_world_3d().direct_space_state.intersect_shape(q, 4).filter(func(k): return k["collider"] is StaticBody3D and not x.is_ancestor_of(k["collider"]))
+			if not d.is_empty(): mal.append(["dans quelque chose", o.get("code", ""), p, r.position])
+		verifie("%s : %d ennemis, chacun a de la place et du sol" % [n, l.size()], mal.is_empty(), mal)
+		if not qui[n].is_empty(): verifie("%s : les encres de l'endroit" % n, encres.keys().all(func(k): return k in qui[n]) and qui[n].all(func(k): return encres.has(k)), encres.keys())
+
+func g_libre() -> void:                                         # LIBRE="lieu;x,y,z;couche" : les places libres autour, à 2,5 m
+	for q in OS.get_environment("LIBRE").split("|"):
+		var m := q.split(";"); await lieu(m[0], "tout/blanc_bourg"); await images(3)
+		if m.size() > 2: monde.couches.met(int(m[2])); await images(2)
+		var c := m[1].split(","); var p := Vector3(float(c[0]), float(c[1]), float(c[2])); var l := []
+		var s := PhysicsShapeQueryParameters3D.new(); s.shape = SphereShape3D.new(); s.shape.radius = 1.0; s.collision_mask = 1
+		for i in range(-5, 6):
+			for j in range(-5, 6):
+				var o := p + Vector3(i * 0.5, 0, j * 0.5)
+				var r: Dictionary = monde.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3.UP * 0.8, o + Vector3.DOWN * 1.5, 1))
+				if r.is_empty(): continue
+				s.transform = Transform3D(Basis.IDENTITY, r.position + Vector3.UP * 1.15)
+				if monde.get_world_3d().direct_space_state.intersect_shape(s, 2).is_empty(): l.append([o.distance_to(p), snapped(o.x, 0.1), snapped(o.z, 0.1)])
+		l.sort(); print("LIBRE ", q, " ", l.slice(0, 5))

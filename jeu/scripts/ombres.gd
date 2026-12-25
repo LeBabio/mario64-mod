@@ -71,6 +71,7 @@ var _pres: Chose
 var _force := 0.0
 var _file := []                          # ceux qui attendent qu'Ocre s'écarte pour redevenir solides
 var _tic := 0
+var _caches := []                        # celles qui cachent quelque chose : une lueur, à leur pied
 
 func _init(w) -> void: monde = w
 func _ready() -> void:
@@ -96,6 +97,12 @@ func recenser() -> void:
 		c.vue = q[1]; c.corps = q[2]; c.ou = Vector3(d["pos"][0], d["pos"][1], d["pos"][2])
 		choses.append(c)
 	for x in monde.lieu.get_children(): ajoute(x)
+	for x in monde.lieu.get_children():                       # ce qui est caché dessous : on regarde tout de suite sa cachette
+		if not x.has_meta("o") or not x.get_meta("o").get("dessous", false): continue
+		var qui: Chose = null
+		for c in choses: if c.gens == "" and (qui == null or c.ou.distance_to(x.global_position) < qui.ou.distance_to(x.global_position)): qui = c
+		if qui and qui.ou.distance_to(x.global_position) < 3.0 and qui.vu == 0: regarde(qui)
+		if qui and qui.cache.has(x): _caches.append(qui)
 	var su: Dictionary = Jeu.partie["ombres"].get(monde.nom, {})
 	if su.is_empty(): return
 	for c in choses:
@@ -406,5 +413,11 @@ func _physics_process(dt: float) -> void:
 		if not Jeu.fait("vu_couche"):
 			monde.ui.invite_mur(_pres.pied + Vector3.UP * minf(_pres.h, 1.4), "peindre son ombre", "peindre")
 			if not Jeu.fait("vu_pied"): Jeu.faire("vu_pied"); Jeu.message.emit(PLUME_DIT, 5.0)
+	if _tic % 50 == 0 and _force > 0.0:
+		for c in _caches:
+			if c.couche or not is_instance_valid(c.vue) or not c.cache.any(func(x): return is_instance_valid(x)): continue
+			if c.pied.distance_to(h.global_position) < 15.0:
+				var a := randf() * TAU
+				Formes.particules(monde.lieu, c.pied + Vector3(sin(a) * c.r, 0.25, cos(a) * c.r), Color("c9a8ff"), 5, 1.6, 0.07, 0.8)
 	if not h.peint:                                           # pas fini : ça s'efface doucement
 		for c in choses: if c.bu > 0.0: c.bu = maxf(0.0, c.bu - dt * 0.25); if c.bu == 0.0: c.sens = Vector3.ZERO

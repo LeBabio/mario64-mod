@@ -878,7 +878,7 @@ func serie() -> String:                                    # la couleur de la sÃ
 	for o in infos["objets"]: if o["genre"] == "perle": n[o["couleur"]] = n.get(o["couleur"], 0) + 1
 	return "" if n.is_empty() else n.keys().reduce(func(a, k): return k if n[k] > n[a] else a)
 static func perles_de(inf: Dictionary, n: String, k := "") -> Array:     # [trouvÃ©es, en tout] ; k : d'une couleur seulement
-	var l: Array = inf["objets"].filter(func(o): return o["genre"] == "perle" and (k == "" or o["couleur"] == k))
+	var l: Array = inf["objets"].filter(func(o): return o["genre"] == "perle" and (k == "" or o["couleur"] == k) and (not o.get("dessous", false) or Jeu.a_couleur("violet")))
 	var a: Array = Jeu.partie["perles"].get(n, [])
 	return [l.filter(func(o): return a.has(int(o["id"]))).size(), l.size()]
 func perle(x: Node3D) -> void:
