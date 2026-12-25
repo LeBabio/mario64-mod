@@ -49,7 +49,7 @@ const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
 	["Le bourg, sans aucune couleur", "bourg", ["bourg"], [], 0],
-	["La Lanterne démontée : les trois pièces sont trouvées", "bourg", ["ardoise_lue", "piece_verre", "piece_huile", "piece_meche"], [], 0],
+	["La Lanterne : les trois pièces sont trouvées", "bourg", ["ardoise_lue", "piece_verre", "piece_huile", "piece_meche"], [], 0],
 	["Tout en haut du clocher, la grosse tache dort", "clocher", [], [], 0, [1.6, 23.6, -6.6]],
 	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
 	["La Galerie est ouverte", "galerie", ["lecon_vue", "lecon", "safran_vu", "galerie", "mimosa", "boutique"], [], 4],
@@ -91,6 +91,7 @@ const MOMENTS := [
 	["Sépia, le Grand Buvard sur la place haute", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul"], [], 43, [0.0, 22.6, -75.4]],
 	["Sépia, l'horloge est réglée : la tour", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul", "tampon_vu", "tampon", "horloge"], [], 45],
 	["Après le chapitre 5", "bourg", ["chapitre5"], [], 48],
+	["Fusain cache quelque chose dans son dos", "bourg", ["fusain_ami"], [], 48, [10.5, 0.4, -2.6]],
 	["Chapitre 6 : le tableau a retrouvé son coin", "bourg", ["dernier_vu"], [], 48],
 	["La lanterne et les trois phares", "fete", ["lanterne_vide", "lanterne"], [], 48],
 	["Les trois rayons, au Jardin", "jardin", ["verre_rouge", "verre_vert", "verre_bleu", "phare_rouge", "phare_vert", "phare_bleu"], [], 50],
@@ -303,7 +304,7 @@ func onglets(noms: Array, visibles := []) -> void:
 	for i in _visibles:
 		var b: Button = ui._bouton(noms[i], func(): _onglet = i; _choix = 0; refait(), l)
 		b.custom_minimum_size = Vector2(130 if _visibles.size() < 7 else 112, 36)
-		tient(b, b.custom_minimum_size.x - 26.0, 19)
+		tient(b, b.custom_minimum_size.x - 30.0, 19)
 		b.focus_mode = Control.FOCUS_NONE
 		Papeterie.onglet(b, i == _onglet, i)
 	texte(" ›  RB" if Jeu.manette else " ›  Page bas", 17, Papeterie.pale(), l).size_flags_vertical = Control.SIZE_SHRINK_CENTER

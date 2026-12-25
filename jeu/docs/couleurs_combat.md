@@ -19,8 +19,8 @@
 - **Nouveaux ennemis** (plus bas) : gardés en réserve, à faire quand on ira dans leur lieu.
 - **Repeindre une maison** ne rend que les couleurs qu'on a. Avec le jaune seul, pas de rouge. On repasse à chaque nouvelle couleur, ou une fois pour toutes les couleurs trouvées entre-temps.
 - **Le coup de pinceau peint les objets** : pas de maison ni de chose repeinte avant de l'avoir appris (Fusain, après le bleu). Et il **étourdit bien les ennemis**.
-- **Bien plus tard dans le jeu** : un outil qui **fixe** l'effet de la peinture pour toujours (un fixatif), ou des améliorations qui le font durer plus longtemps.
-- **Pour la toute fin, pas pressé** : une super peinture qui efface facilement toute la peinture qu'on a mise dans le monde.
+- **Fait** (le flacon de Fusain, après Sépia ; `heros.gd`, `trace.gd`, essai `fixatif`). Bien plus tard dans le jeu : un outil qui **fixe** l'effet de la peinture pour toujours (un fixatif), ou des améliorations qui le font durer plus longtemps.
+- **Fait** (l'eau claire, après la fin ; essai `eau_claire`). Pour la toute fin, pas pressé : une super peinture qui efface facilement toute la peinture qu'on a mise dans le monde.
 
 ## Trois défauts signalés (causes trouvées le 24 décembre, rien n'est corrigé)
 - **Le pinceau traverse les murs et les objets** : la collision d'Ocre fait 0,34 m de rayon, le pinceau dépasse la main de 0,86 m, et rien ne l'arrête (`_ecarte` ne regarde que le corps d'Ocre). Proposé : le pinceau sent ce qui est devant et se replie ; Ocre un

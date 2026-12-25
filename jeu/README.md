@@ -42,6 +42,8 @@ passe de l'autre côté et on ressort aussi haut qu'on est tombé. Récompense :
 **Le Puits**, tableau caché au fond du vieux puits du bourg : la toile est déchirée, et Miel échange l'autre moitié contre un ballon de Vermeil. Un fût rond de quarante mètres, des salles autour, et des conques :
 on souffle, et toute l'eau monte ou descend jusqu'à elles. Au milieu, Outremer, un poisson trop grand pour se retourner. Récompense : le grand souffle, qui ouvre les grosses huîtres de cinq autres lacs. Conception : `docs/puits.md`.
 
+**Le flacon de Fusain et l'eau claire** : après Sépia, un fixatif garde un trait frais pour toujours ; après la fin, de l'eau claire lave ce qu'on a peint, un trait ou tout un lieu.
+
 **Le compas et la Nuit étoilée** : Carmin et Vermeil réconciliés offrent un compas de cuivre ; en l'air, on le plante dans un anneau et on se balance. Trois étoiles sont tombées, à la Mine, à la Fête et dans le Grand Pays :
 Cobalt, un astronome qui a peur du noir, les raccroche à son plafond et retourne un tableau tout noir. Dedans, on relie les étoiles en se balançant de l'une à l'autre, et les constellations prennent vie. Récompense : on plane presque deux fois plus loin. Conception : `docs/nuit.md`.
 

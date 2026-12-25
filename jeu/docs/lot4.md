@@ -48,5 +48,12 @@ Le Pot de colle (Fête), le Faufil (Coulisses), le Caméléon de carton (Rêve),
 
 *État : faits.* `scripts/objets_betes.gd`, `shaders/faufil.gdshader` ; essais `colle faufil agrafeuse ruban cameleon` ; un raccourci chacun dans l'atelier (F2, Histoire).
 
+## 4.5 Les deux dernières idées du joueur
+- **Le flacon de Fusain** (fixatif), après Sépia : accroupi sur de la peinture fraîche + coup de pinceau. `Trace.fixer`, `Trace.fixees`, `Heros._flacon`, `Histoire.fusain_ami`.
+- **L'eau claire**, après la fin : au bout de la palette. `Heros._lave_ici`, `Heros._grand_seau`, `Trace.laver` (la vague : `lavage` dans `couleurs.gdshaderinc`), `Finale.garance_chez_elle`.
+- `Trace.effacer(p, rayon, tout)` : une gomme ou un buvard laisse ce qui est fixé ; une scène, un gardien ou l'eau passent `true`.
+
+*État : fait.* Essais `fixatif eau_claire`.
+
 ## Avant de livrer
 Aucun ennemi ne ferme le chemin de l'histoire avant qu'on ait sa couleur. On rejoue tout avec un seul bocal, au plus dur. La série complète passe.

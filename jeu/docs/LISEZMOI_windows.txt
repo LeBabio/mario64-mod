@@ -20,7 +20,7 @@ CLAVIER ET SOURIS
 POUR ESSAYER LE JEU VITE : L'ATELIER
   F2, ou menu pause puis "Atelier (developpeur)" :
   - Lieux : aller partout.          - Histoire : partir de n'importe quel moment du jeu (remplace la partie en cours).
-  - Donner : couleurs, perles, eclats, croquis.
+  - Donner : couleurs, perles, eclats, croquis.   - Gestes : tous les gestes, un par un ou d'un coup.
   - Pouvoirs : voler, ne rien craindre, peinture sans fin, sauts en l'air, vitesse du jeu, collisions visibles.
   - Aller voir : le prochain eclat, croquis, habitant, objet perdu...
   Raccourcis : F3 voler, F4 prochain eclat, F5 les codes du manuel,
@@ -73,6 +73,17 @@ CINQ NOUVEAUX VENUS (nouveau) - F2, Histoire : un raccourci pour chacun
 - Le Cameleon de carton (Reve) : il prend la couleur du sol. Cherche ses yeux, et change la couleur du sol.
 - L'Agrafeuse (Livre anime) : cinq agrafes, et elle est vide. Place-toi devant un mur...
 - Le Rouleau adhesif (Sepia) : il ne tourne pas tres bien autour des lanternes.
+
+LE FLACON DE FUSAIN (nouveau) - apres Sepia
+- Fusain cache quelque chose dans son dos, au bourg : va lui parler. C'est un fixatif.
+- Accroupi sur ta peinture fraiche, un coup de pinceau : elle ne sechera plus jamais, et les gommes ne peuvent plus la manger.
+- Trois souffles, puis un banc le remplit.
+- Pour y aller tout de suite : F2, Histoire, "Fusain cache quelque chose dans son dos".
+
+L'EAU CLAIRE (nouveau) - apres la fin de l'histoire
+- Au bout de la palette, une goutte d'eau : elle enleve ce que tu as peint, sans rien couter.
+- Deux attaques au sol de suite avec elle, et tout le lieu redevient propre. Ce que tu avais couche dans son ombre se releve.
+- Pour l'essayer tout de suite : F2, Gestes, "L'eau claire".
 
 LES PORTES
 - Au bourg, toutes les maisons s'ouvrent, le theatre et le moulin aussi. Certaines attendent une couleur, ou quelqu'un.

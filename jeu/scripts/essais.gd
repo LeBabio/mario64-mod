@@ -1069,7 +1069,7 @@ func _cases_fixes(m: Menus) -> Array:
 		for b in m._boutons:
 			b.grab_focus(); await get_tree().process_frame
 			if (monde.ui.menu.size - m._format).length() > 1.0: faux.append([i, b.text + b.get_meta("nom", ""), monde.ui.menu.size, m._format]); break
-			if b.text != "" and b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x > b.size.x - 12.0: faux.append([i, "déborde", b.text])
+			if b.text != "" and b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x > b.size.x - (b.get_theme_stylebox("normal").get_minimum_size().x if b.clip_text else 12.0): faux.append([i, "déborde", b.text])
 	return faux
 # les menus au tout début, au milieu et à la toute fin : les mêmes cases
 func g_menus2() -> void:
@@ -4876,6 +4876,13 @@ func captures(args: Array) -> void:
 				monde.lieu.add_child(c); c.global_position = Vector3((i % 7) * 1.25 - 3.75 + 0.6 * (i / 7), 0.05 + (0.5 if i == 5 else 0.0), 8.0 - 1.9 * (i / 7)); c.vit(0.01)
 				if c.os.has("brasG"): c.os["brasG"].rotation.z = 0.4; c.os["brasD"].rotation.z = -0.4
 			_oeil(Vector3(0, 1.9, 12.6), Vector3(0, 0.8, 7.0)); await images(4),
+		"mom_flacon": func():
+			await lieu("bourg", "tout"); await images(20); await scene_finie(); monde.ui.menus.ouvre(monde.ui.menus._atelier)
+			monde.ui.menus.moment(range(Menus.MOMENTS.size()).filter(func(i): return "dans son dos" in Menus.MOMENTS[i][0])[0]); await images(150); await scene_finie(); await images(30),
+		"mom_flacon2": func():
+			await lieu("bourg", "tout/fusain3,fusain_ami,chapitre5,vu_chantier"); Jeu.partie["etapes"].erase("don_fixatif"); await images(20); await scene_finie()
+			var a_: Node3D = get_tree().get_nodes_in_group("rival").filter(func(y): return y is Poursuite.Ami)[0]
+			await pose(a_.global_position + Vector3(-1.4, 0.3, 1.3), 2.4); await images(20); await tape("parler"); await images(130),
 		"flacon1": func(): await _vue_flacon(1),
 		"flacon2": func(): await _vue_flacon(2),
 		"flacon3": func(): await _vue_flacon(3),
