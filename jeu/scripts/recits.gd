@@ -131,7 +131,8 @@ const TOUS := [
 		["roi_nom", "Sous le dessin, elle avait écrit « chien ». Ocre lui a donné un vrai nom : %s. Un chien qui a un nom, ça suit quelqu'un. C'est la règle."]]},
 	{"k": "fusain", "nom": "Fusain", "corps": "fusain", "vu": "fusain_parle", "l": [
 		["", "Tout noir, et vivant quand même. Il dit que la couleur, c'est sale."],
-		["fusain2", "Il sait faire le tour des choses. Il ne sait pas les remplir. Il a demandé ce que ça faisait, le rouge."],
+		["duel_parle", "Son noir vient d'une branche de saule, passée au four. Le feu, il préfère qu'on le laisse dormir."],
+		["fusain2", "Il sait faire le tour des choses. Il ne sait pas les remplir. Quand la forge s'est rallumée, elle lui a prêté des joues, et il n'a pas brûlé."],
 		["fusain3", "Sur sa feuille, il y avait un mot : « Fusain. À finir. Lui faire des joues. » Il a attendu des années. Ce n'est plus la peine."]]},
 	{"k": "doute", "nom": "Le cauchemar", "corps": "gomme", "vu": "cauchemar", "l": [
 		["", "Une gomme grande comme une maison, qui dort devant le blanc. On ne la bat pas : on court."],

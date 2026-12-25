@@ -10,7 +10,9 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"tache": return Tache.new(monde, o.get("encre", "violet"))
 		"gomme": return Gomme.new(monde)
 		"pantin": return Pantin.new(monde, o)
-		"duel": return Duel.new(monde) if Jeu.fait("fusain1") and Jeu.pigment("rouge") else null
+		"duel":                                          # devant la forge froide, quand les trois soufflets marchent ; ensuite au bord du gouffre, pour qui veut rejouer
+			if o.get("forge", false): return Duel.new(monde, o) if monde.histoire.soufflets() == 3 and not ObjetsQ.forge() else null
+			return Duel.new(monde, o) if ObjetsQ.forge() and (Jeu.fait("fusain2") or Jeu.fait("fusain1") and Jeu.pigment("rouge")) else null
 		"poursuite": return Poursuite.new(monde) if Jeu.fait("fusain2") and Jeu.pigment("violet") and not Jeu.fait("fusain3") else null
 		"fusain_ami": return Poursuite.Ami.new(monde)
 		"fusain": return null if Jeu.fait("blanc_bourg") and not Jeu.fait("bourg_sauve") else Course.new(monde)

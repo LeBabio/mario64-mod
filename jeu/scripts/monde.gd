@@ -274,7 +274,7 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	for q in infos.get("sieges", []): lieu.add_child(Siege.depuis(self, Vector3(q[0], q[1], q[2]), q[3], q[4], q[5]))
 	if Jeu.pigment("rouge") and not Jeu.fait("ruban"): Jeu.faire("ruban")         # (une partie d'avant le ruban)
 	pale = Jeu.pale(n); vif = false
-	sombre = SOMBRES.get(n, 0.0)
+	sombre = noirceur()
 	Jeu._g("sombre", sombre)
 	Jeu._g("pale", pale)
 	if Jeu.fait("rendu_lieu_" + n): arc(false)
@@ -359,6 +359,7 @@ static func matiere_bati(tex: String) -> Material:
 
 const SOMBRES := {"maison_cave": 1.0}      # là où il fait noir, le jaune frais éclaire
 var sombre := 0.0
+func noirceur() -> float: return 1.0 if nom == "mine" and not ObjetsQ.forge() else SOMBRES.get(nom, 0.0)      # (la Mine sort du noir quand la forge se rallume)
 var lecon: Lecon                                      # les taches de la place, juste après le jaune
 var broussaille: Broussaille                          # les buissons et les fleurs du lieu, qui freinent
 var ombres: Ombres                                    # ce que le violet couche par terre
@@ -676,8 +677,9 @@ func _jour() -> Array:
 		"nuit": return [Color(0.78, 0.84, 1.0), 0.30, Color(0.58, 0.66, 1.0), 0.66, Color(0.12, 0.20, 0.50), 1.0]      # la Nuit étoilée
 		"reve": return [Color(0.88, 0.84, 1.0), 0.32, Color(0.74, 0.68, 1.0), 0.72, Color(0.42, 0.34, 0.72), 1.0]
 	if infos.get("ambiance", "") == "mine":             # sous la terre : des cristaux froids, et la forge quand elle est rallumée
-		var chaud: bool = Jeu.fait("soufflets")
-		return [Color(0.92, 0.92, 1.0), 0.26, Color(0.84, 0.78, 1.0) if chaud else Color(0.76, 0.80, 1.0), 0.72 if chaud else 0.66, Color(0.28, 0.25, 0.48), 0.0]
+		if not ObjetsQ.forge():                          # la forge est froide : on n'y voit que les cristaux, et ce qu'on allume (le temps du duel, la craie de Fusain éclaire un peu)
+			return [Color(0.80, 0.84, 1.0), 0.14, Color(0.70, 0.74, 1.0), 0.50, Color(0.16, 0.15, 0.30), 0.0] if Duel.en_cours else [Color(0.78, 0.82, 1.0), 0.04, Color(0.62, 0.66, 1.0), 0.16, Color(0.09, 0.08, 0.17), 0.0]
+		return [Color(0.92, 0.92, 1.0), 0.26, Color(0.84, 0.78, 1.0), 0.72, Color(0.28, 0.25, 0.48), 0.0]
 	if nom == "maison_cave": return [Color(0.80, 0.82, 1.0), 0.05, Color(0.72, 0.74, 1.0), 0.20, Color(0.16, 0.14, 0.20), 0.0]      # une cave : on n'y voit goutte
 	if infos.get("interieur", false) or infos.get("ambiance", "") in ["cuisine", "biblio"]:
 		var clair: bool = Jeu.pigment("jaune")
@@ -717,7 +719,8 @@ func passe_heure(k: String, d: float) -> void:         # le temps passe, d'un co
 func jour_doux(d: float) -> void:
 	var a := _lum.duplicate()
 	var b := _jour()
-	create_tween().tween_method(func(k): _lumiere(range(6).map(func(i): return lerp(a[i], b[i], k))), 0.0, 1.0, 0.05 if Jeu.vite else d)
+	var s0 := sombre; sombre = noirceur()
+	create_tween().tween_method(func(k): _lumiere(range(6).map(func(i): return lerp(a[i], b[i], k))); Jeu._g("sombre", lerpf(s0, sombre, k)), 0.0, 1.0, 0.05 if Jeu.vite else d)
 
 func eau_a(p: Vector3) -> float:
 	if papier.size() > 0: return -INF
@@ -901,8 +904,8 @@ func sources(k: String) -> Array:
 	var l := []
 	if k not in Jeu.POTS: return l
 	for o in infos["objets"]:
-		var feu: bool = o["genre"] in ["brasero", "soufflet"] or o["genre"] == "lumiere" and Color(o.get("couleur", "ffd08a")).h < 0.095
-		var lampe: bool = o["genre"] in ["lumiere", "projecteur", "lampion"] or o["genre"] == "decor" and o.get("nom", "") == "lanterne"
+		var feu: bool = o["genre"] in ["brasero", "soufflet", "foyer"] or o["genre"] == "lumiere" and Color(o.get("couleur", "ffd08a")).h < 0.095
+		var lampe: bool = o["genre"] in ["lumiere", "projecteur", "lampion", "lampe_mine"] or o["genre"] == "decor" and o.get("nom", "") == "lanterne"
 		if feu if k == "rouge" else (lampe and not feu): l.append(Vector3(o["pos"][0], o["pos"][1], o["pos"][2]))
 	return l
 

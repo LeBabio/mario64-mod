@@ -1,16 +1,19 @@
 class_name ObjetsQ
 # Les gardiens des couleurs, et ce qu'il faut faire avant de les rencontrer (docs/lot4.md, 4.3).
-# Le vert : trois terriers où le Roi des taches a caché ce qu'il aime.
+# Le vert : trois terriers où le Roi des taches a caché ce qu'il aime. Le rouge : la Mine dans le noir, ses lampes, et Fusain devant la forge.
 
 static func creer(o: Dictionary, monde) -> Node3D:
 	match o["genre"]:
 		"terrier": return [TerrierNoir, TerrierBouche, TerrierVoleuse][int(o["id"])].new(monde, o)
 		"empreintes": return Empreintes.new(monde, o)
+		"lampe_mine": return LampeMine.new(monde, o)
+		"foyer": return Foyer.new(monde)
 	return null
 
 static func au_sol(monde, p: Vector3) -> Vector3:
 	var s := ObjetsH.sol(monde, p, 3.0, 8.0)
 	return p if s == Vector3.INF else s
+static func forge() -> bool: return Jeu.fait("soufflets") or Jeu.pigment("rouge")      # rallumée ?
 static func terriers() -> int: return range(3).filter(func(i): return Jeu.fait("terrier_%d" % i)).size()
 const TRESORS := ["la pelote", "le crayon mâchouillé", "la pantoufle"]
 
@@ -413,7 +416,7 @@ class Roi extends CharacterBody3D:
 			monde.lieu.add_child.call_deferred(n)
 			var a: float = cap + [-1.0, 0.75, 1.75][i]
 			n.position = ObjetsQ.au_sol(monde, global_position + Vector3(sin(a), 0.4, cos(a)) * [1.55, 1.5, 1.6][i])
-			n.rotation.y = i * 1.9; n.scale = Vector3.ONE * 1.35
+			n.position.y -= 0.05; n.rotation.y = i * 1.9; n.scale = Vector3.ONE * 1.35
 	func commence() -> void:                 # après sa tirade
 		mode = "vise"; t = 0.0; bonds = 0; serie = 0
 		Trace.essai = "vert"                 # ici, le bleu posé sur du jaune donne du vert, même si l'on ne sait pas encore le faire
@@ -589,3 +592,122 @@ class Anneau extends Node3D:
 		var d := h.global_position - global_position
 		if not _fait and absf(Vector2(d.x, d.z).length() - r) < 0.45 and absf(d.y) < 0.45 and h.is_on_floor(): _fait = true; h.blesser(global_position)
 		if r > 9.0: queue_free()
+
+# ---------------------------------------------------------------- le rouge : les lampes de la Mine. Du jaune au pied, et la mèche prend pour de bon
+class LampeMine extends StaticBody3D:
+	const TEINTE := Color("ffd08a")
+	var monde
+	var id := 0
+	var allumee := false
+	var taille := 0.8
+	var rayon := 0.35
+	var lampe: ShaderMaterial
+	var jour: OmniLight3D
+	var halo: MeshInstance3D
+	var _f := 0.0
+	func _init(w, o: Dictionary) -> void: monde = w; id = int(o["id"]); allumee = o.get("allumee", false)
+	func cle() -> String: return "lampe_mine_%d" % id
+	func _ready() -> void:
+		add_to_group("lampes_mine")
+		add_to_group("frappable")
+		collision_layer = 1; collision_mask = 0
+		set_meta("matiere", "metal")
+		var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 0.2 * taille; s.height = 3.0 * taille; c.shape = s; c.position.y = 1.5 * taille; add_child(c)
+		var m := Corps.new("lanterne")
+		add_child(m)
+		m.scale = Vector3.ONE * taille; m.rotation.y = position.x * 1.7
+		var haut := 0.0
+		for q in m.find_children("*", "MeshInstance3D", true, false):
+			haut = maxf(haut, q.get_aabb().end.y)
+			for i in q.mesh.get_surface_count():
+				var x: Material = q.get_active_material(i)
+				if x is ShaderMaterial and x.get_shader_parameter("lueur") != null and float(x.get_shader_parameter("lueur")) > 1.0: lampe = x
+		jour = OmniLight3D.new()
+		jour.light_color = TEINTE; jour.omni_range = 11.0; jour.omni_attenuation = 0.9; jour.shadow_enabled = false
+		jour.distance_fade_enabled = true; jour.distance_fade_begin = 55.0; jour.distance_fade_length = 15.0
+		add_child(jour)
+		jour.position.y = 2.6
+		halo = MeshInstance3D.new()
+		var q := QuadMesh.new(); q.size = Vector2.ONE * 2.6; halo.mesh = q
+		var h := ShaderMaterial.new(); h.shader = preload("res://shaders/halo.gdshader"); h.set_shader_parameter("flaque", false)
+		halo.material_override = h; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		halo.position.y = haut * 0.80 * taille
+		add_child(halo)
+		if Jeu.fait(cle()) or ObjetsQ.forge(): allumee = true
+		_f = 1.0 if allumee else 0.0
+		_montre()
+	func _montre() -> void:
+		if lampe: lampe.set_shader_parameter("lueur", 1.6 * _f)
+		jour.light_energy = 6.0 * _f; jour.visible = _f > 0.01
+		halo.visible = _f > 0.01
+		(halo.material_override as ShaderMaterial).set_shader_parameter("force", 0.55 * _f)
+	func allume(seule := true) -> void:
+		if allumee: return
+		allumee = true
+		Jeu.son("lampe", randf_range(0.95, 1.1), 0.8 if seule else 0.4)
+		Formes.particules(monde.lieu, halo.global_position, TEINTE, 12, 2.6, 0.07, 0.6, true)
+		if not seule: return
+		Jeu.faire(cle())
+		if not Jeu.fait("lampe_mine"): Jeu.faire("lampe_mine"); Jeu.message.emit("La mèche a pris. Cette lampe-là ne s'éteindra plus !", 3.0)
+	func _physics_process(dt: float) -> void:
+		if allumee and _f < 1.0: _f = minf(1.0, _f + 2.5 * dt); _montre()
+		if allumee or (Engine.get_physics_frames() + id * 2) % 6: return
+		if monde.heros.global_position.distance_to(global_position) > 12.0: return
+		for k in 13:
+			var p := global_position + (Vector3.ZERO if k == 0 else Vector3(cos(k * 1.047), 0, sin(k * 1.047)) * (0.6 if k < 7 else 1.15))
+			if monde.trace.ici(p) == "jaune" and monde.trace.force(p) > 0.0: allume(); return
+	func frappe(_genre: String, h) -> void:              # un coup de pinceau jaune fait aussi l'affaire
+		if not allumee and h.couleur == "jaune" and h.depense(1.0): allume()
+	func coeur() -> Vector3: return global_position + Vector3.UP * 1.0
+
+# quand la forge se rallume, les lampes prennent l'une après l'autre, de la forge jusqu'à l'entrée
+static func toutes_les_lampes(monde) -> void:
+	var l: Array = monde.get_tree().get_nodes_in_group("lampes_mine")
+	l.sort_custom(func(a, b): return a.global_position.z < b.global_position.z)
+	for x in l:
+		if not is_instance_valid(x): return
+		if not x.allumee: x.allume(false); await monde.get_tree().create_timer(0.02 if Jeu.vite else 0.16).timeout
+
+# la gueule de la forge : un trou noir, puis le premier feu du jeu (il garde sa vraie couleur, comme un pigment)
+class Foyer extends Node3D:
+	var monde
+	var trou: Node3D
+	var flammes: Node3D
+	var jour: OmniLight3D
+	var _f := 0.0
+	var age := 0.0
+	func _init(w) -> void: monde = w
+	func _ready() -> void:
+		add_to_group("foyer")
+		var noir := Formes.matiere(Color("17131c"), 0.0, false); noir.set_shader_parameter("vivant", 1.0)
+		trou = Formes.noeud(self, Vector3(0, 0, 0.0))
+		Formes.pose(trou, Formes.cylindre(1.68, 1.68, 0.10, 34), noir, Vector3(0, 2.2, 0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		var b := BoxMesh.new(); b.size = Vector3(3.36, 1.5, 0.10); Formes.pose(trou, b, noir, Vector3(0, 1.45, 0))
+		flammes = Formes.noeud(self, Vector3(0, 0.72, 0.12))
+		for i in 7:
+			var m := Formes.matiere([Color("ec4a34"), Color("ffc93a"), Color("f58a2a")][i % 3], 1.0, false)
+			m.set_shader_parameter("vivant", 2.0)
+			Formes.pose(flammes, Formes.tour([Vector2(0.0, 0.0), Vector2(0.30, 0.20), Vector2(0.22, 0.55), Vector2(0.0, 1.15)], 10), m, Vector3(-1.2 + 0.4 * i, 0, 0.06 * (i % 3)), Vector3(1.25, [1.7, 2.3, 2.0][i % 3], 0.5))
+		jour = OmniLight3D.new()
+		jour.light_color = Color("ff8a48"); jour.set_meta("vraie", jour.light_color)      # (une vraie lumière rouge, même si le monde ne connaît pas encore cette couleur)
+		jour.omni_range = 22.0; jour.shadow_enabled = false
+		jour.distance_fade_enabled = true; jour.distance_fade_begin = 55.0; jour.distance_fade_length = 15.0
+		add_child(jour); jour.position = Vector3(0, 3.0, 1.0)
+		_f = 1.0 if ObjetsQ.forge() else 0.0
+		_montre()
+	func _montre() -> void:
+		trou.visible = _f < 0.5
+		flammes.visible = _f > 0.0
+		flammes.scale = Vector3(1, maxf(0.01, _f), 1)
+	func _process(dt: float) -> void:
+		age += dt
+		if _f < 1.0:
+			jour.light_energy = 0.0; jour.visible = false
+			if not ObjetsQ.forge(): return
+			_f = minf(1.0, _f + 1.4 * dt); _montre()
+		jour.visible = true
+		jour.light_energy = 5.0 * _f * (0.94 + 0.06 * sin(age * 7.0) * sin(age * 3.1))
+		for i in flammes.get_child_count():
+			var x: Node3D = flammes.get_child(i)
+			x.scale.y = [1.7, 2.3, 2.0][i % 3] * (0.88 + 0.16 * sin(age * (6.0 + i) + i * 1.7))
+			x.rotation.z = 0.10 * sin(age * 4.3 + i * 2.1)

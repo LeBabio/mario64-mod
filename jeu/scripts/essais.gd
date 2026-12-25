@@ -95,6 +95,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	if q in ["bleu", "tout"]:
 		Jeu.partie["pigments"].append("bleu")
 		Jeu.partie["etapes"]["galerie"] = 1
+	if q in ["rouge", "orange", "ombre", "tout"]: Jeu.partie["etapes"]["soufflets"] = 1
 	if q in ["vert", "rouge", "orange", "tout"]: for x in ["roi_vu", "terrier_0", "terrier_1", "terrier_2", "roi_leve", "roi"]: Jeu.partie["etapes"][x] = 1
 	if q in ["vert", "rouge"]:
 		Jeu.partie["pigments"] = ["jaune", "bleu", "vert"] + (["rouge"] if q == "rouge" else [])
@@ -2376,6 +2377,21 @@ func g_mine() -> void:
 	await toile_vers("mine")
 	verifie("arrivée dans la mine", Jeu.fait("mine") and h.etat == Heros.E.SOL and h.controle, h.global_position)
 	sans_ennemis()
+	verifie("il y fait noir", monde.sombre == 1.0 and monde.env.ambient_light_energy < 0.2, monde.env.ambient_light_energy)
+	var ll := get_tree().get_nodes_in_group("lampes_mine")
+	verifie("seules les lampes de l'entrée brûlent", ll.size() == 14 and ll.filter(func(x): return x.allumee).size() == 2, ll.size())
+	var l2: Node3D = ll.filter(func(x): return x.id == 2)[0]
+	await pose(l2.global_position + Vector3(-0.8, 0.3, 0.9)); h.couleur = "bleu"; await applique(4); await images(20)
+	verifie("le bleu n'allume pas une lampe", not l2.allumee)
+	monde.trace.effacer(l2.global_position, 4.0); h.couleur = "jaune"; await applique(4); await images(20)
+	verifie("un peu de jaune à son pied, et elle prend", l2.allumee and Jeu.fait("lampe_mine_2"))
+	var l3: Node3D = ll.filter(func(x): return x.id == 3)[0]
+	Jeu.partie["etapes"]["don_coup"] = 1
+	await pose(l3.global_position + Vector3(0, 0.3, 1.3), PI); await tape("coup", 4); await images(20)
+	verifie("un coup de pinceau jaune aussi", l3.allumee)
+	monde.charger("mine"); await images(10); sans_ennemis()
+	verifie("elles restent allumées", get_tree().get_nodes_in_group("lampes_mine").filter(func(x): return x.allumee and not x.is_queued_for_deletion()).size() == 4)
+	h.remplir_pots()
 	# le soufflet de la treille
 	await grimpe(objet(ObjetsC.Lierre), 8.0)
 	var s0 := objet(ObjetsC.Soufflet, 0)
@@ -2404,12 +2420,36 @@ func g_mine() -> void:
 	verifie("sur la colonne du puits", h.global_position.y > s2.global_position.y - 0.4, [h.global_position, s2.global_position])
 	await cours(s2.global_position, 60, 0.4); va(Vector3.ZERO); await images(6); await pilon()
 	await scene_finie()
-	verifie("les trois soufflets : la forge se rallume", Jeu.fait("soufflets") and h.controle)
+	verifie("trois soufflets, et la forge ne prend pas", not Jeu.fait("soufflets") and h.controle and monde.sombre == 1.0)
+	verifie("l'objectif parle de Fusain", "Fusain" in monde.histoire.objectif(), monde.histoire.objectif())
+	verifie("pas encore de pigment", not objet(Objets.Pigment).actif)
+	await _duel_a_la_forge()
+	verifie("Fusain se pousse, la forge se rallume", Jeu.fait("soufflets") and Jeu.fait("fusain2") and h.controle)
+	verifie("il prête son bâton", Pinceaux.a("fusain"))
+	await images(200)
+	verifie("la Mine sort du noir, toutes les lampes brûlent", monde.sombre == 0.0 and monde.env.ambient_light_energy > 0.6 and get_tree().get_nodes_in_group("lampes_mine").all(func(x): return x.allumee), monde.env.ambient_light_energy)
 	var p := objet(Objets.Pigment)
 	await images(10); verifie("le pigment rouge apparaît", p.actif)
 	h.placer(p.global_position - Vector3.UP * 0.5, 0.0); await images(10); await scene_finie()
 	verifie("le rouge est revenu", Jeu.pigment("rouge") and h.controle, Jeu._pal)
 func histoire_n() -> int: return monde.histoire.soufflets()
+func _duel_a_la_forge() -> void:                 # Fusain, assis devant la forge froide ; une manche lui suffit pour cet essai
+	var l := get_tree().get_nodes_in_group("rival").filter(func(x): return not x.is_queued_for_deletion())
+	verifie("Fusain est assis devant la forge", l.size() == 1 and l[0].forge and l[0].modele.geste == "assis", l.size())
+	if l.is_empty(): return
+	var f: Duel = l[0]
+	await pose(f.place + Vector3(0.4, 0.3, 2.0), PI); await images(20)
+	Jeu.reponse = 1; await tape("parler"); await scene_finie()
+	verifie("il refuse de bouger, et on peut attendre", f.mode == "attend" and Jeu.fait("duel_parle") and f.modele.geste == "assis")
+	Jeu.reponse = 0; await images(10); await tape("parler"); await attend(func(): return f.mode == "compte", 900)
+	verifie("la craie éclaire l'arène", monde.env.ambient_light_energy > 0.3 or monde._jour()[3] > 0.3)
+	f.ratees = 6; f.points = [1, 0]
+	for m in 2:
+		await attend(func(): return f.mode in ["joue", "attend"], 900)
+		if f.mode == "attend": break
+		await _joue_duel(f, true); print("      manche : ", f.combien)
+		await images(120)
+	await attend(func(): return f.mode == "attend" and h.controle and not monde.occupe and not monde.histoire.scene, 2400)
 
 func g_mine2() -> void:                         # les éclats de la mine
 	await lieu("mine", "rouge"); sans_ennemis(); Jeu.partie["etapes"]["mine"] = 1; await images(5)
@@ -4233,6 +4273,14 @@ func captures(args: Array) -> void:
 		"ombre_k": func(): await _loge_vue(2, 4),
 		"ombre_l": func(): await _ami_vue(0),
 		"ombre_m": func(): await _ami_vue(2),
+		"forge_loin": func(): var f := await _forge_vue(); await pose(f.place + Vector3(1.2, 0.3, 8.0), PI); await images(30),
+		"forge_pres": func(): var f := await _forge_vue(); await pose(f.place + Vector3(0.4, 0.3, 2.2), PI); monde.histoire.fusain_duel(f); await images(70),
+		"forge_craie": func(): var f := await _forge_vue(); f.pose_arene(); f.commence(); await attend(func(): return f.mode == "joue", 400); await _joue_un_peu(f, 260),
+		"forge_derriere": func(): var f := await _forge_vue(); Jeu.vite = false; Jeu.passe_dialogues = false; monde.histoire._debut(); monde.histoire._la_forge(f); await images(100),
+		"forge_feu": func(): await _forge_scene(470),
+		"forge_lampes": func(): await _forge_scene(800),
+		"forge_joues": func(): await _forge_scene(1130),
+		"forge_joues2": func(): await _forge_scene(1420),
 		"duel_a": func(): var f := await _duel_vue(false); await pose(f.place + Vector3(0.4, 0.3, 2.2), PI); monde.histoire.fusain_duel(f); await images(70),
 		"duel_b": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 500),
 		"duel_c": func(): var f := await _duel_vue(true); await _joue_un_peu(f, 330); Input.action_release("peindre"); f.bond = 0.0; f._bondit(); await images(26),
@@ -5287,6 +5335,15 @@ func g_punaise() -> void:
 	await pose(p.global_position + Vector3(0, 0.1, 1.3), PI); await tape("coup"); await images(10)
 	verifie("deux coups, et elle éclate", not is_instance_valid(p) or p.is_queued_for_deletion())
 
+func _forge_vue() -> Duel:
+	await lieu("mine", "vert/mine,soufflet_mine_0,soufflet_mine_1,soufflet_mine_2"); sans_ennemis(); await images(8)
+	return get_tree().get_nodes_in_group("rival")[-1]
+func _forge_scene(n: int) -> void:                 # la scène, sans attendre qu'on lise les bulles
+	var f := await _forge_vue()
+	Jeu.vite = false; Jeu.passe_dialogues = false; monde.ui.auto = 0.8      # (les pages se tournent toutes seules)
+	monde.histoire._debut(); monde.histoire._la_forge(f)
+	await images(n)
+	monde.ui.auto = 0.0
 func _duel_vue(joue: bool) -> Duel:
 	await lieu("mine", "rouge"); Jeu.faire("fusain1"); Jeu.faire("duel_vu"); monde.charger("mine"); await images(8); sans_ennemis()
 	var f: Duel = get_tree().get_nodes_in_group("rival")[-1]
@@ -5344,12 +5401,12 @@ func _mesure_duel(moyen: bool) -> void:
 			await lieu("mine", "rouge"); Jeu.faire("fusain1"); monde.charger("mine"); await images(8); sans_ennemis()
 			var f: Duel = get_tree().get_nodes_in_group("rival")[-1]
 			seed(m * 7 + 1)
-			f.pose_arene(); f.commence(); f.manche = m
+			f.forge = true; f.pose_arene(); f.commence(); f.manche = m
 			await attend(func(): return f.mode == "joue", 400)
 			await _joue_duel(f, true, moyen)
 			print("      mesure ", "moyen" if moyen else "bon", ", manche ", m + 1, " : ", f.combien)
 			await images(5)
-func g_duel() -> void:
+func g_duel() -> void:                               # au bord du gouffre : une vieille partie, où la forge brûle déjà ; ou pour rejouer
 	await lieu("mine", "rouge"); Jeu.faire("fusain1"); monde.charger("mine"); await images(8); sans_ennemis()
 	var l := get_tree().get_nodes_in_group("rival")
 	verifie("Fusain attend au bord du gouffre", l.size() == 1 and l[0] is Duel)

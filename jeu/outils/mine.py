@@ -179,9 +179,9 @@ def mine():
         if n % 2 == 0:
             ob("lumiere", x * 0.93, z, 2.2, couleur=Cs[k], portee=12.0, force=6.0)
         n += 1
-    for (x, z) in ((2.8, 38), (-2.8, 22), (2.6, -16), (-2.8, -30), (-26, 5.4), (26, 4.2), (5.6, 60), (-5.6, 60)):
-        ob("decor", x, z, nom="lanterne", taille=0.8, solide=0.2)
-        ob("lumiere", x, z, 2.6, couleur="ffd08a", portee=11.0, force=6.0)
+    # les lampes : celles de l'entrée brûlent encore ; les autres attendent un peu de jaune (scripts/objets_gardiens.gd), ou la forge
+    for k, (x, z) in enumerate(((5.6, 60), (-5.6, 60), (2.8, 38), (-2.8, 22), (15.5, 9.5), (-16.5, 9.0), (-26, 5.4), (26, 4.2), (2.6, -16), (-2.8, -30), (-33.5, 16.0), (39.0, 13.0), (4.8, -43.5), (-28.0, -43.4))):
+        ob("lampe_mine", x, z, id=k, allumee=k < 2)
     # les stalactites (la hauteur de la voûte est cherchée dans le champ), les stalagmites, les champignons
     def voute(x, z):
         y = np.arange(9.0, 41.0, 0.25)
@@ -231,7 +231,7 @@ def mine():
     ob("lumiere", 0, 64.0, 2.6, couleur="fff0c8", portee=13.0, force=9.0)
     # la forge
     ob("pigment", 0, -46.5, 1.5, couleur="rouge", condition="soufflets", sauf="pigment:rouge")
-    ob("lumiere", 0, -49.5, 3.0, couleur="ff9a4a", portee=22.0, force=12.0, condition="soufflets")
+    ob("foyer", 0, -55 + 4.60, y=4.0)                            # la gueule du four : noire et froide, puis pleine de feu
     # le puits d'air chaud
     ob("brasero", 45.5, 7.5, id=0, haut=30.0, r=2.6)
     pose("mine", "corniche", 51.2, 10.0, 0, 25.5, r=3.4)
@@ -241,7 +241,8 @@ def mine():
     ob("eclat", 0, 47, 1.5, id=2, nom="Les perles", condition="perles")
     ob("eclat", 50.6, 9.8, y=25.5 + 1.4, id=3, nom="Le puits d'air chaud")
     ob("eclat", -38, -46, 1.5, id=4, nom="La galerie murée")
-    ob("duel", 4.5, 19.0, y=H(4.5, 19.0))                        # Fusain, au bord du gouffre, une fois la course du bourg gagnée et la forge rallumée
+    ob("duel", 0.0, -45.6, y=H(0, -45.6), forge=True)            # Fusain, assis devant la forge froide, une fois les trois soufflets en marche
+    ob("duel", 4.5, 19.0, y=H(4.5, 19.0))                        # et au bord du gouffre, ensuite, pour rejouer
     ob("eclat", 0, -55, y=4 + 10.6 + 1.3, id=5, nom="Le chapeau du fourneau")
     ob("papier", -24.5, -46, 0.0, id=0, l=6.4, h=5.4, angle=90)
     # avec le violet, on revient : la réserve, derrière les barreaux

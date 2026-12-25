@@ -37,6 +37,7 @@ uniform float dents = 0.0;                     // les dents serrées
 uniform float langue = 0.0;                    // le bout de la langue, au coin
 uniform float coin = 0.0;                      // la bouche de travers
 uniform float ampleur = 0.0;                   // une plus grande bouche
+uniform float feu_joues = 0.0;                 // des joues que le feu prête : rouges même quand on n'a pas encore le rouge
 uniform float gonfle = 0.0;                    // les joues gonflées
 uniform float pres = 0.0;
 uniform vec3 teinte : source_color = vec3(1.0);         // la peau d'un buvard : ce qu'il a bu
@@ -184,6 +185,7 @@ void fragment() {
 	else if (vivant > 0.5 && vivant < 1.5) sa.x = couleur_vive(c, pm);
 	crayon = 1.0 - sa.x;
 	vec3 a = mix(au_crayon(c, 0.0), c, sa.x), sec = a;
+	if (feu_joues > 0.0) a = mix(a, vec3(0.96, 0.44, 0.30), feu_joues * 0.80 * (1.0 - smoothstep(0.45, 1.25, length(jo))) * (1.0 - dedans));
 	EMISSION = sous_l_eau(a, pm, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * 0.35;
 	ALBEDO = mix(sec, a, vivant > 1.5 ? 0.45 : 1.0);
 	ROUGHNESS = 1.0;

@@ -567,7 +567,7 @@ func degele(d: float) -> void:
 	tw.tween_property(v, "modulate:a", 0.0, d).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(v.queue_free)
 
-func couvert() -> bool: return voile.visible and float(voile.material.get_shader_parameter("couvre")) > 0.6 or feuille.visible and feuille.modulate.a > 0.6
+func couvert() -> bool: return voile.visible and voile.material.get_shader_parameter("couvre") != null and float(voile.material.get_shader_parameter("couvre")) > 0.6 or feuille.visible and feuille.modulate.a > 0.6
 var _vieille: TextureRect                              # la dernière image d'avant la coupe, qui s'efface
 func fondu(d := 0.45) -> void:
 	if DisplayServer.get_name() == "headless": return

@@ -1497,6 +1497,14 @@
 "empreintes":[
 "J-177",
 "des traces de pattes"
+],
+"lampe_mine":[
+"J-178",
+"une lampe de la Mine"
+],
+"foyer":[
+"J-179",
+"la gueule de la forge"
 ]
 },
 "sons":{

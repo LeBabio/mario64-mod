@@ -784,6 +784,7 @@ func _vise_anneau(dt: float, dir: Vector3) -> void:
 	var vers := dir if dir.length() > 0.25 else avant()
 	var mieux := INF
 	for a in get_tree().get_nodes_in_group("anneaux"):
+		if not a.is_visible_in_tree(): continue
 		if a == anneau or a == _c_quitte and _c_repos > 0.0 or not a.libre(): continue
 		var d: Vector3 = a.point() - m
 		var n := d.length()

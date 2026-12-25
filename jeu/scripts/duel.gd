@@ -1,6 +1,6 @@
 class_name Duel
 extends Rival
-# La deuxième rencontre avec Fusain, dans la Mine : un duel de pinceaux. Il dessine une arène au-dessus du gouffre, des pavés à six côtés.
+# La deuxième rencontre avec Fusain, dans la Mine : il est assis devant la forge et ne veut pas qu'on la rallume. Alors, un duel de pinceaux. Il dessine une arène au-dessus du gouffre, des pavés à six côtés.
 # Lui les noircit en courant ; Ocre les colorie. À la fin de la manche, celui qui en a le plus gagne. Deux manches gagnées, et c'est fini.
 # Ce que Fusain ne sait pas faire : une couleur qui fait le tour d'un trou le remplit toute seule.
 
@@ -13,7 +13,8 @@ const VITE := [5.7, 6.2, 6.6]                        # il s'applique de plus en 
 const VOISINS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)]
 
 var rayon := 0.8
-var place := Vector3.ZERO                            # où il attend, au bord du gouffre
+var place := Vector3.ZERO                            # où il attend : devant la forge froide, puis au bord du gouffre
+var forge := false
 var mode := "attend"                                 # attend, compte, joue, fini
 var paves: Array[Pave] = []
 var index := {}
@@ -31,9 +32,13 @@ var _rond: MeshInstance3D
 var _craie: MeshInstance3D                           # un cercle de craie à ses pieds : sur ses pavés noirs, on le perdrait de vue
 var _bout := -1
 
+func _init(w, o := {}) -> void:
+	super(w)
+	forge = o.get("forge", false)
 func _ready() -> void:
 	super()
 	place = global_position
+	if forge: cap = 0.0; modele.geste = "assis"
 	add_to_group("frappable")
 func centre() -> Vector3: return global_position + Vector3.UP * 0.9
 func _exit_tree() -> void:
@@ -70,8 +75,12 @@ func pose_arene() -> void:
 	var mat := Formes.matiere(Color("fffaf0"), 0.6, false); mat.set_shader_parameter("vivant", 1.0)
 	_craie = Formes.pose(self, a, mat, Vector3.UP * 0.06, Vector3(1, 0.3, 1))
 	en_cours = self
+	get_tree().call_group("anneaux", "hide")             # (les chaînes du compas pendent juste là)
+	if niveau.sombre > 0.0: niveau.jour_doux(0.3)
 func ote_arene() -> void:
 	en_cours = null
+	get_tree().call_group("anneaux", "show")
+	if niveau and niveau.sombre > 0.0: niveau.jour_doux(0.3)
 	if niveau and niveau.cam: niveau.cam.dessus = null
 	if is_instance_valid(arene):
 		for p in paves: Formes.particules(niveau.lieu, p.global_position, CHARBON if p.a_qui() != 1 else Color("fffaf0"), 3, 2.0, 0.1)
@@ -150,7 +159,7 @@ func prepare() -> void:
 	niveau.cam.dessus = CENTRE
 	Jeu.message.emit(["Première manche", "Deuxième manche", "La dernière !"][mini(manche, 2)], 1.6)
 func vite() -> float:                                   # quand il mène de loin, il fait le malin et il traîne ; après chaque duel perdu, il ralentit un peu
-	return (VITE[mini(manche, 2)] - 0.4 * mini(ratees, 4)) * clampf(1.0 - 0.012 * (combien[1] - combien[0]), 0.5, 1.06) * Jeu.allure()
+	return (VITE[mini(manche, 2)] - 0.4 * mini(ratees + 2 * int(forge), 6)) * clampf(1.0 - 0.012 * (combien[1] - combien[0]), 0.5, 1.06) * Jeu.allure()
 
 func joue(dt: float) -> void:
 	var h: Heros = niveau.heros
@@ -159,7 +168,7 @@ func joue(dt: float) -> void:
 		"attend":
 			arret(dt)
 			var d := h.global_position.distance_to(global_position)
-			if d < 16.0 and not Jeu.fait("duel_vu") and not niveau.occupe and not niveau.histoire.scene:
+			if d < 16.0 and not forge and not Jeu.fait("duel_vu") and not niveau.occupe and not niveau.histoire.scene:
 				Jeu.faire("duel_vu"); Jeu.message.emit("Il y a une silhouette toute noire, au bord du gouffre...", 3.0)
 			if d < 2.7 and h.etat == E.SOL and not niveau.occupe and not niveau.histoire.scene:
 				niveau.ui.invite(self)
