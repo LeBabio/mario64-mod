@@ -45,3 +45,28 @@ Ne pas dévoiler : les pouvoirs, les mélanges, qui a effacé. Le petit audit v�
 *Mesuré sur la carte* : 286 m en ligne droite pour tout le trajet, environ 40 s de course ; mais **sept étapes** avant de peindre : l'ardoise, le verre, l'huile, la mèche, la montée, la cloche, la Lanterne.
 *Proposé* : garder au clocher le verre d'Ambre (sur le chemin), la montée, la tache et la cloche ; reporter l'huile et la mèche à un petit phare sur l'île du bourg, après le jaune, facultatif.
 Ne pas le confondre avec les trois phares du dernier chapitre (rouge, vert, bleu).
+
+## Troisième réponse du joueur (même jour)
+- **L'épreuve : le réveil du Jardin**, avec une ou deux bêtises de Garance pour faire rire. **Choisie.**
+- **De quoi se recharger** pendant ce début, pour qui veut juste peindre par terre. Vérifier ce qui est activé et désactivé à ce moment-là.
+- **Le jaune : seulement l'ascension du clocher**, sans rien aller chercher (la quête lui a paru longue). **Toute la quête (verre, huile, mèche) part au petit phare**, avec une récompense à trouver.
+- **Avant le jaune, tout est guidé** : c'est encore le tutoriel. Un seul ennemi, placé exprès sur le chemin : une tache grise ; on comprend qu'on ne peut que lui sauter dessus. Pas d'autre ennemi, rien d'autre d'accessible.
+  « On ne doit pas être perdu dans la ville avec des indications faibles. »
+
+*Aujourd'hui, avant le jaune* : cinq taches au Jardin, quatre dans le bourg (BOU-N3 à N6), une au pied du clocher (CLO-N1) ; douze maisons du bourg ouvertes. Sauter sur une tache l'étourdit 3,5 s.
+
+*Proposé, à valider*
+| La veille | |
+|---|---|
+| Activé | les six couleurs, peindre le sol et les croquis, la grande palette de Garance dans l'herbe (marcher dessus remplit tout), les gouttes ; la nuit ne tombe que quand on dit à Garance qu'on a fini |
+| Désactivé | les pouvoirs (lueur, glisse, brûlure, rebond, étincelle, ombre), les mélanges au sol, les ennemis, les éclats, les perles, les coins oubliés |
+
+Du réveil au jaune :
+1. Le Jardin : aucun ennemi. Les bêtes figées, puis la toile du bourg.
+2. L'arrivée : tout en haut du clocher, un petit point jaune, seule couleur du paysage. Plume vole devant et attend.
+3. La première tache, dans un passage étroit : on lui saute sur la tête, on passe. « Si seulement on avait du jaune... »
+4. La place : les habitants figés, les portes fermées (la phrase « Pas un bruit » existe déjà pour six maisons).
+5. Le clocher : ouvert. La montée, la grosse tache qui étouffe la Lanterne, la cloche, le jaune.
+Pas de rue barrée : le joueur ne veut pas se sentir enfermé. Plume rappelle celui qui s'éloigne.
+
+Le petit phare, après le jaune : l'ardoise d'Ambre, le verre et sa tache (cette fois, on a du jaune), l'huile, la mèche. Récompense proposée : un éclat, et un bocal plus grand.
