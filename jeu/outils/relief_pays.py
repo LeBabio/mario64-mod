@@ -131,6 +131,13 @@ def _tracer():
         FILS[k] = Fil(LISSES[k][0])
 
 
+def _cols():
+    return [[q[:2] for q in ROUTES["vallee"][0]]]
+
+
+COLS = _cols()                                             # le chemin qui continue au-delà du carré (lointains.py)
+
+
 def cote_sud(x, z):
     """Distance à la mer du sud (négative dedans). Une plage au milieu ; ailleurs, des falaises."""
     large = 1 - np.exp(-((x - 50) / 42.0) ** 2)                                          # (devant le pont, la côte ne bouge pas)
@@ -213,6 +220,11 @@ def plateau(x, z):
     return np.minimum(s, o)
 
 
+def dechire(x, z):
+    """Au-delà du bord déchiré de la feuille, au nord (positif : personne n'a encore peint)."""
+    return -104 + 4.0 * np.sin(x / 15.0) + 2.0 * np.sin(x / 5.7) + 26 * lisse(-46, -84, x) - 10 * lisse(-90, -150, x) - z
+
+
 def nu(x, z):
     """Le terrain, sans les routes ni l'eau."""
     x, z = np.asarray(x, float), np.asarray(z, float)
@@ -237,7 +249,7 @@ def nu(x, z):
     y = y * (1 - t) + haut * t
     y = y + 2.2 * lisse(-13, -3, p) * (1 - t) * lisse(-60, -44, x)                       # l'éboulis, au pied
     # au nord, le bord déchiré de la feuille
-    n = -104 + 4.0 * np.sin(x / 15.0) + 2.0 * np.sin(x / 5.7) + 26 * lisse(-46, -84, x) - 10 * lisse(-90, -150, x) - z
+    n = dechire(x, z)
     y = y + (11 + (2.4 * np.sin(x / 9.0) + 1.6 * np.sin(x / 3.3)) * lisse(26, 4, n)) * lisse(-1.0, 4.0, n) + 5 * lisse(6, 60, n) * (1 + 0.8 * bruit2(x, z, 30, 5) + 0.3 * bruit2(x, z, 11, 6))
     # à l'est, derrière la montagne, des falaises
     e = x - 184 + 3.0 * np.sin(z / 11.0) + 1.5 * np.sin(z / 4.3) + 14 * lisse(60, 110, z)

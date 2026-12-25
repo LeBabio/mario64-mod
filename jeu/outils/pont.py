@@ -15,7 +15,7 @@ from sculpture import V, boite, boudin, boule, oeuf, tour, unir
 MER = -0.8                                                   # la mer, au bourg comme au Grand Pays
 L, TRAVEE = 120.0, 15.0
 DEBUT, CAP0 = (-32.51, -52.73), 25.0                         # devant la porte du nord ; le cap tourne doucement jusqu'au plein nord
-ARRIVEE_GP = (0.0, 127.0)                                    # l'autre bout, au Grand Pays
+ARRIVEE_GP = (50.0, 153.5)                                    # l'autre bout, au Grand Pays
 LARG = 2.75                                                  # demi-largeur, parapets compris
 TOUR = L / 2
 

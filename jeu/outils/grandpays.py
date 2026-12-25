@@ -30,7 +30,6 @@ from sculpture import V, boite, boudin, oeuf, unir
 
 relief, masques = R.relief, R.masques
 RUES = R.RUES
-COLS = [[q[:2] for q in R.ROUTES["vallee"][0]]]                              # (le chemin qui continue au-delà du carré : lointains.py)
 YM = R.Y_MONT
 A_MINE = 185.0                                             # l'entrée de la Mine, dans le repère de la montagne
 COULEURS = ("e2503c", "f2b63c", "4a8fd8", "6cb04a", "9a70d0", "f08a3c", "f07aa0", "3fb0a8")

@@ -30,20 +30,20 @@ TEXTURES = os.path.join(ICI, "..", "assets", "textures")
 SORTIE = os.path.join(NIVEAUX, "loin")
 # où est chaque maquette, dans le repère du Grand Pays : x, y, z, angle (degrés, autour de y)
 DEC = pont.DEC
-COLLINES, VALLEE = (-262.0, 128.0, 108.0), (292.0, 104.0, 100.0)            # x, z, rayon du pied
+VALLEE = (357.0, 116.0, 100.0)                               # x, z, rayon du pied
 N_NORD, N_SUD = 35, 23                                       # la suite du pont, qu'on ne fait que voir : du bourg vers la côte peinte (panorama.py) ; du Grand Pays vers l'île, qui est loin
 _S = (-float(pont.D_AXE[0][0]), -float(pont.D_AXE[0][1]))                    # la direction de l'île, vue du Grand Pays
 _L = N_SUD * pont.TRAVEE
 PLACES = dict(grandpays=(0, 0, 0, 0), arriere=(0, 0, 0, 0), bourg=(DEC[0] + _S[0] * _L, 0, DEC[2] + _S[1] * _L, 0),
               pont_nord=(DEC[0] + float(pont.FIN[0]), 0, DEC[2] + float(pont.FIN[1]), 0),
               pont_sud=(DEC[0] + pont.DEBUT[0], 0, DEC[2] + pont.DEBUT[1], math.degrees(math.atan2(-_S[0], -_S[1]))),
-              collines=(COLLINES[0], -1.0, COLLINES[1], 12.0), vallee=(VALLEE[0], 0.2, VALLEE[1], 214.0),
+              vallee=(VALLEE[0], 0.2, VALLEE[1], 214.0),
               fete=(DEC[0] - 250.0, 42.0, DEC[2] + 120.0, 70.0), iles=(DEC[0] + 210.0, 74.0, DEC[2] + 40.0, 30.0))
 # ce qu'on voit de chaque lieu
-VUES = dict(bourg=["pont_nord"], grandpays=["arriere", "collines", "vallee", "bourg", "pont_sud"])
+VUES = dict(bourg=["pont_nord"], grandpays=["arriere", "vallee", "bourg", "pont_sud"])
 SANS = {"pont_travee", "pont_tour", "pont_vantail", "guirlande", "banc", "barque", "chateau_sable", "massif", "eau"}
-PIED = dict(collines=(86, 104), vallee=(76, 92))                 # (la Fête, elle, est vraiment posée dans le ciel)
-ROCHE = dict(grandpays="dcc09a", collines="e6b48a", vallee="e2b98c", fete="e8b890")
+PIED = dict(vallee=(76, 92))                 # (la Fête, elle, est vraiment posée dans le ciel)
+ROCHE = dict(grandpays="dcc09a", vallee="e2b98c", fete="e8b890")
 VERTS = ("6ea83f", "82b84a", "5d9838", "93c052")
 
 
@@ -264,44 +264,41 @@ def disque(x, z, d):
 
 def haut_arriere(x, z):
     """La hauteur du pays, au-delà du carré du Grand Pays. Au bord du carré : exactement celle du Grand Pays."""
-    import grandpays as G
+    import relief_pays as G
     from bourg import bruit2
     dehors = np.maximum(np.abs(x), np.abs(z)) - G.D
     y0 = G.relief(x, z)
     coll = 9 + 5.5 * bruit2(x, z, 95, 21) + 2.5 * bruit2(x, z, 38, 22)
-    nord = lisse(-170, -300, z)
-    coll = coll + 30 * nord * (0.6 + 0.4 * bruit2(x, z, 120, 23)) ** 2                 # au nord, des montagnes
-    dc, dv = disque(x, z, COLLINES), disque(x, z, VALLEE)
-    for (d, y) in ((dc, -1.0), (dv, 0.0)):
-        w = lisse(26, 0, d)
-        coll = coll * (1 - w) + (y - 1.2) * w                                          # (la maquette se pose là)
-    # la terre : la côte sud continue vers les Collines et vers la Vallée ; à l'ouest, la baie
-    cs = 132 + 2.5 * np.sin(x / 17.0) + 1.1 * np.sin(x / 6.3 + 1) - z
-    cs = cs - 0.16 * np.maximum(np.abs(x) - 190, 0)
-    ouest = np.minimum(z - (74 + 9 * bruit2(x, z, 60, 24)), 420 + x)
-    baie = np.maximum(x + 112 + 6 * bruit2(x, z, 40, 25) + 0.62 * np.maximum(-150 - z, 0), ouest)      # (au-delà de -112, il n'y a de la terre qu'au sud)
-    terre = np.minimum(cs, baie)
+    nord = lisse(10, 90, G.dechire(x, z))
+    coll = coll * (1 - nord) + (21 + 9 * bruit2(x, z, 80, 23) + 26 * lisse(-230, -420, z) * (0.6 + 0.4 * bruit2(x, z, 120, 26)) ** 2) * nord       # au nord : du papier froissé, que personne n'a peint
+    coll = coll + 13 * lisse(205, 260, x) * lisse(70, -10, z) * (1 - nord) * (0.6 + 0.4 * bruit2(x, z, 70, 27))                                    # derrière la montagne pliée, d'autres montagnes
+    dv = disque(x, z, VALLEE)
+    w = lisse(26, 0, dv)
+    coll = coll * (1 - w) - 1.2 * w                                                    # (la maquette se pose là)
+    # la terre : la côte sud continue vers la Vallée ; à l'ouest, rien que la mer
+    cs = G.cote_sud(x, z) + 0.10 * np.maximum(x - 220, 0) + 5 * bruit2(x, z, 60, 24) * lisse(200, 240, x)
+    co = G.cote_ouest(x, z) + 9 * bruit2(x, z, 60, 25) * lisse(-200, -240, z) - 0.45 * np.maximum(-230 - z, 0)
+    terre = np.minimum(cs, co)
     fondu = lambda a, b, k: np.maximum(a, b) + k * np.maximum(0, 1 - np.abs(a - b) / k) ** 2 / 4
-    terre = fondu(terre, -dc - 4, 18)
     terre = fondu(terre, -dv - 4, 18)
     y = coll * lisse(-1, 26, terre) + np.interp(terre, (-22, -8, 0, 6), (-7.0, -3.4, -0.9, 0.6)) * (1 - lisse(4, 16, terre))
     w = lisse(0, 34, dehors)
     y = y0 * (1 - w) + y * w
-    # les deux cols : le chemin continue au creux des collines, jusqu'à la porte des Collines et à celle de la Vallée
+    # le col : le chemin continue au creux des collines, jusqu'à la porte de la Vallée
     d = au_col(x, z)
     k = lisse(17, 4, d) * lisse(-1, 5, dehors)
     return y * (1 - k) + (y0 * (1 - w) + 3.5 * w) * k
 
 
 def au_col(x, z):
-    import grandpays as G
+    import relief_pays as G
     from bourg import dist_rue
     return np.min([dist_rue(x, z, p) for p in G.COLS], axis=0)
 
 
 def chemins(ax, y):
-    """Le ruban des deux chemins, posé sur le maillage (ax, y : la grille d'arriere())."""
-    import grandpays as G
+    """Le ruban du chemin, posé sur le maillage (ax, y : la grille d'arriere())."""
+    import relief_pays as G
     n = len(ax)
     Y = y.reshape(n, n)
     G_ = np.sign(ax) * np.where(np.abs(np.abs(ax) - G.D) < 2.51, G.D - 0.6, np.abs(ax))
@@ -312,7 +309,7 @@ def chemins(ax, y):
         a, b, c, d = Y[j, i], Y[j, i + 1], Y[j + 1, i], Y[j + 1, i + 1]
         return np.where(u + v <= 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
     M = []
-    for (p, large) in ((G.COLS[0], 1.9), (G.COLS[1], 1.8)):
+    for (p, large) in ((G.COLS[0], 1.8),):
         P = np.array(p, float)
         s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
         q = np.arange(0, s[-1], 1.0)
@@ -341,9 +338,9 @@ def chemins(ax, y):
 
 
 def arriere():
-    import grandpays as G
+    import relief_pays as G
     from bourg import bruit2
-    E, p = 470.0, 5.0
+    E, p = 560.0, 5.0
     ax = np.arange(-E, E + 0.1, p)
     n = len(ax)
     X, Z = np.meshgrid(ax, ax)
@@ -372,6 +369,8 @@ def arriere():
     C = C * (1 - s) + hexa("efd9a8") * s
     r = (1 - lisse(0.72, 0.86, N[:, 1]))[:, None]
     C = C * (1 - r) + hexa("d9c2a0") * r
+    pap = lisse(-0.6, 0.6, G.dechire(x, z))[:, None]                                    # au nord du bord déchiré, la feuille est blanche
+    C = C * (1 - pap) + hexa("f3ecdc") * (0.90 + 0.10 * lisse(0.6, 0.95, N[:, 1]))[:, None] * pap
     v = np.stack([x, y, z], 1)
     # de petits bois
     g = np.random.default_rng(8)
@@ -379,10 +378,10 @@ def arriere():
     M = [(v, N, C, T)] + chemins(ax, y)
     bois = 0
     while bois < 420:
-        a, c = g.uniform(-400, 400, 2)
-        if max(abs(a), abs(c)) < G.D + 12 or bruit2(np.array(a), np.array(c), 60, 34) < 0.12:
+        a, c = g.uniform(-470, 470, 2)
+        if max(abs(a), abs(c)) < G.D + 12 or G.dechire(np.array(a), np.array(c)) > -6 or bruit2(np.array(a), np.array(c), 60, 34) < 0.12:
             continue
-        if min(disque(a, c, COLLINES), disque(a, c, VALLEE)) < 10 or au_col(np.array(a), np.array(c)) < 10:
+        if disque(a, c, VALLEE) < 10 or au_col(np.array(a), np.array(c)) < 10:
             continue
         h = float(haut_arriere(np.array(a), np.array(c)))
         if h < 2.5:
@@ -394,13 +393,13 @@ def arriere():
     m = ensemble(M)
     v = m[0]
     # la peinture s'arrête : au nord, et tout au bout à l'est et à l'ouest
-    q = np.maximum(np.maximum(lisse(-250, -400, v[:, 2]), lisse(330, 455, np.abs(v[:, 0]))), lisse(300, 420, np.hypot(v[:, 0], np.minimum(v[:, 2], 0))))
+    q = np.maximum(np.maximum(lisse(-290, -450, v[:, 2]), lisse(440, 550, np.abs(v[:, 0]))), lisse(370, 500, np.hypot(v[:, 0], np.minimum(v[:, 2], 0))))
     return ecrit("arriere", m, q)
 
 
 def murs():
     """On ne marche pas dans le pays qui continue : des murs invisibles, là où l'on pourrait y aborder à la nage."""
-    import grandpays as G
+    import relief_pays as G
     c = 5.0
     ax = np.arange(-G.D - 95 + c / 2, G.D + 95, c)
     X, Z = np.meshgrid(ax, ax)
@@ -422,7 +421,7 @@ def murs():
 
 
 # (le nombre de triangles du sol, les mètres carrés par triangle, la taille des plus petites choses qu'on garde)
-REGLAGES = dict(grandpays=(24000, 1.6, 1.3), bourg=(9000, 0.9, 1.0), collines=(8000, 4.0, 2.6), vallee=(8000, 4.0, 2.6), fete=(3000, 3.0, 2.0), iles=(3000, 3.0, 1.6), pont_nord=None, pont_sud=None)
+REGLAGES = dict(grandpays=(24000, 1.6, 1.3), bourg=(9000, 0.9, 1.0), vallee=(8000, 4.0, 2.6), fete=(3000, 3.0, 2.0), iles=(3000, 3.0, 1.6), pont_nord=None, pont_sud=None)
 
 
 def un(nom):
