@@ -539,6 +539,37 @@ func montre_croquis(i: int) -> void:                 # la page trouvée, en gran
 		t.tween_interval(2.6)
 		t.tween_property(b, "modulate:a", 0.0, 0.4)
 
+func montre_feuille(image: Texture2D, titre_: String, sous := "") -> void:      # une image au mur, qu'on regarde de près
+	bandeau.text = titre_
+	bandeau2.text = sous
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Papeterie.Page.new(Vector2(18, 18), false))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var im := TextureRect.new()
+	im.texture = image
+	im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	im.custom_minimum_size = Vector2(600, 450)
+	im.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(im)
+	tableau.add_child(p)
+	p.size = p.get_combined_minimum_size()
+	p.position = Vector2((tableau.size.x - p.size.x) / 2, tableau.size.y * 0.42 - p.size.y / 2)
+	p.pivot_offset = p.size / 2
+	p.rotation = -0.02
+	p.modulate.a = 0.0
+	var tw := create_tween().set_parallel()
+	for x in [p, bandeau, bandeau2]: x.modulate.a = 0.0; tw.tween_property(x, "modulate:a", 1.0, 0.25)
+	await tw.finished
+	var t := 0.1 if Jeu.vite else 4.0
+	while t > 0.0:
+		await get_tree().process_frame
+		t -= get_process_delta_time()
+		if t < 3.4 and ["saut", "coup", "parler", "bas"].any(func(a): return Input.is_action_just_pressed(a)): break
+	tw = create_tween().set_parallel()
+	for x in [p, bandeau, bandeau2]: tw.tween_property(x, "modulate:a", 0.0, 0.3)
+	await tw.finished
+	p.queue_free()
+
 # une tache jaune vient de s'allumer devant nous : tout devient clair, puis ça revient doucement
 var _clair: ColorRect
 func eblouir(force := 0.93) -> void:

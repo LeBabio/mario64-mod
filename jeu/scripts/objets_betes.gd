@@ -79,7 +79,7 @@ class Bete extends CharacterBody3D:
 			_va("rode")
 		d = h.global_position - global_position
 		plat = Vector3(d.x, 0, d.z)
-		libre = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
+		libre = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue()
 		return plat.length() < 60.0
 	func flane(dt: float, allure_: float, loin := 6.0) -> void:                # elle se promène autour de chez elle
 		vit = allure_ if fmod(age, 6.0) < 4.2 else 0.0
@@ -400,7 +400,7 @@ class Faufil extends Node3D:
 		var d := h.global_position - global_position
 		var plat := Vector3(d.x, 0, d.z)
 		if plat.length() > 60.0: return
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle() and Poursuite.en_cours == null      # (pendant la poursuite de Fusain, ils se tiennent tranquilles)
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue() and Poursuite.en_cours == null      # (pendant la poursuite de Fusain, ils se tiennent tranquilles)
 		if petit.visible: _petite_bete(dt, h, d, plat); return
 		# --- l'ombre
 		var but := 0.0; var gu := 0.15

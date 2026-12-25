@@ -188,7 +188,8 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	infos = _pret["infos"]
 	if Jeu.fait("nuit"): Jeu.partie["etapes"]["ici_" + n] = 1
 	fond = infos["fond"]
-	eaux = infos["eaux"]
+	eaux = infos["eaux"].duplicate()
+	parcelles = null
 	papier = []
 	gouttes = 0
 	lieu = Node3D.new()
@@ -257,6 +258,9 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 			var b := BoxShape3D.new()
 			b.size = Vector3(w[2] - w[0], 0.4, w[3] - w[1])
 			papier.append(_solide(b, m.position - Vector3.UP * 0.2))
+	if infos.has("parcelles"):
+		parcelles = Parcelles.new(self)
+		lieu.add_child(parcelles)
 	mer = Mer.new(self) if Mer.de(infos) else null
 	if mer: lieu.add_child(mer)
 	mat_encre.set_shader_parameter("mer", mer.y if mer else -1000.0)
@@ -327,6 +331,7 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	lecon = Lecon.new(self) if n == "bourg" and Lecon.en_cours() else null
 	if lecon: lieu.add_child(lecon)
 	Galerie.regle(self, n)
+	if parcelles: parcelles.souleve()
 	if not Jeu.essais: add_child(Prechauffe.new(self))
 
 func _cadre() -> Rect2:                               # le lieu vu du ciel, en carré
@@ -366,6 +371,7 @@ func noirceur() -> float: return 1.0 if nom == "mine" and not ObjetsQ.forge() el
 var lecon: Lecon                                      # les taches de la place, juste après le jaune
 var broussaille: Broussaille                          # les buissons et les fleurs du lieu, qui freinent
 var ombres: Ombres                                    # ce que le violet couche par terre
+var parcelles: Parcelles                              # la carte qu'on peint (le Grand Pays)
 var debouts := []                                     # ce qui pourrait se coucher : [la fiche, ce qu'on voit, ce qu'on touche]
 static func _souple(tex: String) -> ShaderMaterial:   # des fleurs : elles s'écartent quand Ocre passe
 	if not _matieres.has("s_" + tex):
@@ -724,8 +730,8 @@ func jour_doux(d: float) -> void:
 
 func eau_a(p: Vector3) -> float:
 	if papier.size() > 0: return -INF
-	for w in eaux:
-		if p.x > w[0] and p.x < w[2] and p.z > w[1] and p.z < w[3] and p.y < w[4] + 0.2: return w[4]
+	for w in eaux:                                    # (une sixième valeur : l'eau est ronde)
+		if p.x > w[0] and p.x < w[2] and p.z > w[1] and p.z < w[3] and p.y < w[4] + 0.2 and (w.size() < 6 or Vector2(p.x - (w[0] + w[2]) / 2, p.z - (w[1] + w[3]) / 2).length() < w[5]): return w[4]
 	return mer.niveau(p) if mer else -INF
 
 func aller(vers: String, par := "") -> void:
@@ -840,6 +846,7 @@ func goutte_utile(k: String) -> bool:                  # (pour le foulard aimant
 	if k in Jeu.POTS: return Jeu.partie["pots"][k] < Jeu.pot_plein() - 0.2
 	return Jeu.RECETTES.has(k) and Jeu.fait("don_couteau") and Jeu.RECETTES[k].any(goutte_utile)
 # quelqu'un parle, ou une scène se joue : personne n'attaque
+func hors_de_vue() -> bool: return parle() or parcelles != null and parcelles.cache(heros.global_position)      # les ennemis ne l'embêtent pas : on se parle, ou il est dans les blés
 func parle() -> bool: return occupe or histoire != null and histoire.scene or ui != null and ui.boite.visible
 
 # la vraie couleur de chaque goutte : près de l'eau, bleue ; près d'une lampe, jaune ; près du feu, rouge ; et ailleurs, de tout

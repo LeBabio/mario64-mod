@@ -5,12 +5,13 @@ render_mode cull_disabled, specular_disabled, depth_draw_always, blend_mix;
 varying vec3 pm;
 varying float pied;
 varying float crayon;
+uniform vec2 portee = vec2(48.0, 74.0);      // d'ici à là, elle rentre dans le sol
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	pied = clamp(VERTEX.y / 0.32, 0.0, 1.0);
 	float s = sin(TIME * 1.7 + p.x * 0.35 + p.z * 0.25) + 0.5 * sin(TIME * 3.1 + p.x * 1.3);
 	VERTEX.x += s * 0.16 * VERTEX.y;
-	VERTEX *= 1.0 - smoothstep(48.0, 74.0, distance(p, CAMERA_POSITION_WORLD));      // au loin, elle rentre dans le sol
+	VERTEX *= 1.0 - smoothstep(portee.x, portee.y, distance(p, CAMERA_POSITION_WORLD));      // au loin, elle rentre dans le sol
 	if (distance(p, frole.xyz) < 1.5) VERTEX += (inverse(MODEL_MATRIX) * vec4(ecarte((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz) * vec3(0.8, 1.0, 0.8) * pied, 0.0)).xyz;
 	NORMAL = normalize((vec4(0.0, 1.0, 0.0, 0.0) * MODEL_MATRIX).xyz);
 	pm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

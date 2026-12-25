@@ -29,12 +29,13 @@ func _init(w, n: String) -> void:
 	custom_minimum_size = Vector2(COTE, COTE)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
+static func vue_faite(i: int) -> bool: return Jeu.fait("vue_%d" % i) or Jeu.fait("t_sienne_%d" % i)      # (on a regardé d'ici, ou peint la table)
 # un endroit de la carte est-il déjà dessiné ? (dans le Grand Pays : seulement ce qu'on a regardé d'un point de vue)
 func dessine(p: Vector2) -> bool:
 	if points(infos).is_empty(): return true
 	for i in infos["vues"].size():
 		var z: Array = infos["vues"][i]
-		if Jeu.fait("t_sienne_%d" % i) and p.distance_to(Vector2(z[3], z[4])) < float(z[5]): return true
+		if vue_faite(i) and p.distance_to(Vector2(z[3], z[4])) < float(z[5]): return true
 	return false
 
 # a-t-on déjà trouvé ce secret ?
@@ -70,7 +71,7 @@ func _ready() -> void:
 		var l := PackedVector3Array()
 		for i in infos["vues"].size():
 			var z: Array = infos["vues"][i]
-			if Jeu.fait("t_sienne_%d" % i): var p := ici(z[3], z[4]) / COTE; l.append(Vector3(p.x, p.y, float(z[5]) / carre(infos).size.x))
+			if vue_faite(i): var p := ici(z[3], z[4]) / COTE; l.append(Vector3(p.x, p.y, float(z[5]) / carre(infos).size.x))
 		m.set_shader_parameter("nb", l.size())
 		while l.size() < 8: l.append(Vector3(9, 9, 0))
 		m.set_shader_parameter("zones", l)
@@ -115,7 +116,7 @@ func _draw() -> void:
 	if not points(infos).is_empty():
 		for i in infos["vues"].size():
 			var z: Array = infos["vues"][i]
-			if Jeu.fait("t_sienne_%d" % i): _mot(ici(z[3], z[4]) + Vector2(0, 34), z[6], 19)
+			if vue_faite(i): _mot(ici(z[3], z[4]) + Vector2(0, 34), z[6], 19)
 	# les chemins vers les autres lieux
 	for o in infos["objets"]:
 		if o["genre"] not in ["passage", "sortie"] or not o.has("vers"): continue

@@ -88,7 +88,7 @@ class Buvard extends CharacterBody3D:
 		t += dt
 		age += dt
 		_regarde -= dt
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue()
 		var av := Vector3(sin(cap), 0, cos(cap))
 		var vit := 0.0
 		var hum := 0.0

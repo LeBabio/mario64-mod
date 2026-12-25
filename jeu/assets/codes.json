@@ -210,9 +210,9 @@
 145.0
 ],
 "grandpays":[
--225.46,
--150.0,
-450.91
+-263.71,
+-200.0,
+527.41
 ],
 "collines":[
 -104.0,
@@ -1891,6 +1891,7 @@
 "grotte":"grotte",
 "grue":"grue",
 "guirlande":"guirlande",
+"haie":"haie",
 "haies":"labyrinthe de haies",
 "hall":"le hall (murs, plafond)",
 "helice":"hélice",
@@ -2055,6 +2056,7 @@
 "phare":"phare",
 "piece":"la pièce (murs, sol)",
 "piedestal":"piédestal",
+"pieux":"pieux",
 "pile":"pile de livres",
 "pilier":"pilier",
 "pinceau":"pinceau géant (la poutre)",

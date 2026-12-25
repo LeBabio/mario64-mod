@@ -143,6 +143,7 @@ class Nenuphars extends Reveil:
 			var f := Feuille.new()
 			f.r = float(q[3]) if q.size() > 3 else 1.3
 			f.position = pt(q) - position
+			f.riviere = o.get("eau", "") == "riviere"
 			if o.has("bond"): f.set_meta("rebond", float(o["bond"])); f.set_meta("droit", 1)      # (celui-là renvoie)
 			add_child(f)
 			feuilles.append(f)
@@ -154,6 +155,7 @@ class Nenuphars extends Reveil:
 				Jeu.son("pousse", 1.0 + 0.08 * i)
 			if is_instance_valid(feuilles[i]): feuilles[i].ouvre(vite)
 class Feuille extends ObjetsC.Porteur:
+	var riviere := false                # (posé sur la rivière du Grand Pays : il monte et descend avec elle)
 	var r := 1.3
 	var y0 := 0.0
 	var vy := 0.0
@@ -193,6 +195,9 @@ class Feuille extends ObjetsC.Porteur:
 		var d := h.global_position - global_position
 		var dessus: bool = h.is_on_floor() and absf(d.y) < 0.35 and Vector2(d.x, d.z).length() < r + 0.1
 		var but := y0 + 0.03 * sin(age * 1.3) - (0.16 if dessus else 0.0)
+		if riviere:
+			var pc = get_parent().monde.parcelles
+			if pc: but += maxf(-5.6, pc.y_riviere() - float(get_parent().monde.infos["riviere"]["y"]))
 		vy += ((but - position.y) * 60.0 - vy * 7.0) * dt
 		position.y += vy * dt
 

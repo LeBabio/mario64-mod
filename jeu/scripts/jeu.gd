@@ -7,7 +7,7 @@ signal compte_change
 const REGLAGES := "user://reglages.json"
 var partie_n := 1                  # la partie ouverte (il y en a trois)
 const VERSION := 3                 # 3 : la vie, les bocaux et la peinture ont changé ; une partie plus ancienne recommence (l'ancien fichier est gardé à côté)
-const VIDE := {"niveau": 1, "eveilles": {}, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "maisons_su": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "ombres": {}, "version": VERSION, "recits": {}, "bancs": {}}
+const VIDE := {"niveau": 1, "eveilles": {}, "eclats": {}, "miroirs": {}, "pigments": [], "etapes": {}, "parcelles": {}, "lieu": "jardin", "bocal": 0, "maisons": {}, "maisons_su": {}, "achats": {}, "porte": {}, "croquis": [], "choix": {}, "cadeaux": {}, "temps": 0.0, "pots": {"jaune": 0.0, "bleu": 0.0, "rouge": 0.0}, "perles": {}, "coins": {}, "seches": {}, "ombres": {}, "version": VERSION, "recits": {}, "bancs": {}}
 const PIGMENTS := ["jaune", "bleu", "vert", "rouge", "violet"]              # les couleurs du monde (une valeur chacune dans les shaders)
 const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la palette : trois primaires, et entre deux, leur mélange
 const CONTRAIRES := {"violet": "jaune", "jaune": "violet", "orange": "bleu", "bleu": "orange", "rouge": "vert", "vert": "rouge"}      # chaque encre, et la couleur qui lui manque

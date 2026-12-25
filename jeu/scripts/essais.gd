@@ -73,7 +73,11 @@ func _ready() -> void:
 	get_tree().quit(1 if rates else 0)
 
 # où en est la partie : "veille", "gris", "jaune", "bleu", "tout"
-func etat(q: String) -> void:                              # « tout+e » : avec tous les éclats ; « tout/outremer » : avec cette étape
+func etat(q: String) -> void:                              # « tout+e » : avec tous les éclats ; « tout/outremer » : avec cette étape ; « tout@champ=jaune,riviere=bleu » : des parcelles peintes
+	if "@" in q:
+		etat(q.get_slice("@", 0))
+		for x in q.get_slice("@", 1).split(","): Parcelles.ordonne(x.get_slice("=", 0), x.get_slice("=", 1))
+		return
 	if "/" in q:
 		etat(q.get_slice("/", 0))
 		for x in q.get_slice("/", 1).split(","): Jeu.partie["etapes"][x] = 1
@@ -5169,6 +5173,26 @@ func captures(args: Array) -> void:
 			for x in monde.lieu.find_children("*", "Node3D", true, false): if x is ObjetsO.Coin or x is ObjetsO.Seche: x.visible = false
 			await images(12)
 			n = "m_" + l
+		elif n.begins_with("table"):                  # la carte qu'on peint -> table:n:état (on est dessus), table_pres:n:état (à côté)
+			var a: PackedStringArray = n.split(":")
+			await lieu("grandpays", a[2] if a.size() > 2 else "tout+e"); sans_ennemis(); Jeu.partie["etapes"]["carte_peinte"] = 1
+			var q: Maquette = get_tree().get_nodes_in_group("maquettes").filter(func(x): return x.id == int(a[1]))[0]
+			await pose(q.global_position + q.vers_la_vue() * (q.large + 0.75), atan2(-q.vers_la_vue().x, -q.vers_la_vue().z)); await images(20)
+			if a[0] == "table":
+				Jeu.vite = false; q.ouvre(); await images(150)
+				if a.size() > 3: for k in int(a[3]): await tape("arriere", 3); await images(12)
+			elif a[0] == "table_loin": monde.ui.visible = false; var v := q.vers_la_vue(); _oeil(q.global_position + v * 7.0 + Vector3(v.z, 0, -v.x) * 3.0 + Vector3.UP * 3.4, q.global_position + Vector3.UP * 0.9); await images(60)
+			else: await images(60)
+			if a[0] == "table_nue":                         # pour les croquis (outils/croquis_carte.py) : la table seule, et où sont ses parcelles
+				Jeu.vite = false; monde.ui.visible = false; h.visible = false; monde.plume.visible = false; q._cadre(false)
+				var v := q.vers_la_vue(); _oeil(q.global_position + v * q.large * 1.55 + Vector3.UP * (Maquette.HAUT + q.large * 1.9), q.global_position + v * 0.06 * q.large + Vector3.UP * (Maquette.HAUT + 0.03))
+				for x in monde.lieu.get_children(): if x is CanvasItem or x is Objets.Goutte: x.visible = false
+				await images(30)
+				var l := {}
+				for k in q.liste: var c: Vector3 = q.en(k); var w := Vector3(v.z, 0, -v.x); l[k] = [monde.cam.oeil.unproject_position(c), monde.cam.oeil.unproject_position(c + w * q.rayon(k) * q.e), monde.cam.oeil.unproject_position(c - v * q.rayon(k) * q.e)].map(func(p): return [p.x, p.y])
+				l["bord"] = range(72).map(func(i): var p: Vector2 = monde.cam.oeil.unproject_position(q.global_position + Vector3(sin(TAU * i / 72.0), 0, cos(TAU * i / 72.0)) * q.large + Vector3.UP * Maquette.HAUT); return [p.x, p.y])
+				FileAccess.open(dossier + "/croquis_%s.json" % a[1], FileAccess.WRITE).store_string(JSON.stringify(l))
+			n = n.replace(":", "_").replace("@", "_").replace("=", "_").replace(",", "_")
 		elif n.begins_with("e:"):                     # la caméra d'un réveil -> e:lieu:éclat
 			var a: PackedStringArray = n.split(":")
 			await lieu(a[1], "tout+e")

@@ -152,13 +152,21 @@ def arbres(objets):
         n = bv / np.array(haut)
         n /= np.linalg.norm(n, axis=1, keepdims=True)
         M.append((v + p, n, np.tile(c, (len(v), 1)) * (0.86 + 0.20 * (bv[:, 1:2] * 0.5 + 0.5)), bt))
-    for o in objets:
+    bosquets = [dict(genre="arbre", nom=o["nom"], pos=q[:3], taille=q[3]) for o in objets if o["genre"] == "foret" for q in o["pts"]]
+    for o in list(objets) + bosquets:
         if o["genre"] not in ("arbre", "decor"):
             continue
         p, s = np.array(o["pos"], float), float(o.get("taille", 1.0))
         if o["genre"] == "arbre":
             c = hexa(VERTS[int(r.integers(4))])
-            for k in range(3):
+            if o.get("nom") in ("arbre_c", "arbre_d"):         # un sapin : un cône
+                q = np.arange(8) * math.pi / 4
+                b = np.stack([np.cos(q) * 1.7 * s, 0 * q + 1.1 * s, np.sin(q) * 1.7 * s], 1)
+                v = np.concatenate([b, np.tile([[0, 6.6 * s, 0]], (8, 1))]) + p
+                n = np.stack([np.cos(q), 0 * q + 0.35, np.sin(q)], 1) / 1.06
+                M.append((v, np.concatenate([n, n]), np.concatenate([np.tile(hexa("2f6f55"), (8, 1)), np.tile(hexa("59ad79"), (8, 1))]), np.array([(i, i + 8, (i + 1) % 8) for i in range(8)])))
+            else:
+              for k in range(3):
                 a = k * 2.1 + p[0]
                 met(p + np.array([math.cos(a) * 0.95, 3.6 + 0.55 * k, math.sin(a) * 0.95]) * s, 1.55 * s, c, (1, 0.86, 1))
             q = np.arange(6) * math.pi / 3
@@ -244,6 +252,42 @@ def lieu(nom, faces_sol, grain, mini):
         t = np.array([(0, 1 + (i + 1) % 28, 1 + i) for i in range(28)])
         M.append((v, np.tile([0, 1.0, 0], (29, 1)), np.tile(hexa("3f97b8"), (29, 1)), t))
     return ensemble(M + arbres(d["objets"]))
+
+
+def maquette(i):
+    """La carte qu'on peint (scripts/parcelles.gd) : ce qui dépasse du sol autour d'un point de vue, réduit à ce qu'on en voit sur une table."""
+    d = json.load(open(os.path.join(NIVEAUX, "grandpays.json")))
+    o = zlib.decompress(open(os.path.join(NIVEAUX, "grandpays.bin"), "rb").read())
+    lit = lambda k, n, c, t="<f4": np.frombuffer(o, t, n * c, int(k)).reshape(n, c).astype(float if t == "<f4" else np.int64)
+    q = d["maquettes"][i]
+    (cx, cz), r = q["centre"], q["r"]
+    mini, grain = 0.045 * r, (r / 62) ** 2 * 2.6
+    moy, M = {}, []
+    for b in d["batis"]:
+        if b["nom"] in SANS or b["nom"] in ("haie", "banc", "copeau") or b.get("mobile") or b["nom"].startswith("lampadaire"):
+            continue
+        for s in b["surfaces"]:
+            tex = s["tex"]
+            if tex == "eau" or tex.startswith("sol"):
+                continue
+            v, n, c, t = lit(s["v"], s["ns"], 3), lit(s["n"], s["ns"], 3), lit(s["col"], s["ns"], 4)[:, :3], lit(s["i"], s["nt"], 3, "<i4")
+            g = v[t].mean(1)
+            t = t[np.hypot(g[:, 0] - cx, g[:, 2] - cz) < r * 0.985]
+            if len(t) == 0 or np.ptp(v[t].reshape(-1, 3), axis=0).max() < mini:
+                continue
+            if tex not in moy:
+                moy[tex] = moyenne("uni" if tex in ("verre", "vitre") else tex)
+            c = c * moy[tex]
+            g = np.unique(np.round(c * 14).astype(int), axis=0, return_inverse=True)[1].reshape(-1)
+            for k in np.unique(g):
+                w, u = gros_morceaux(v, t[g[t[:, 0]] == k], mini * 0.55)
+                if len(u):
+                    a = np.linalg.norm(np.cross(w[u[:, 1]] - w[u[:, 0]], w[u[:, 2]] - w[u[:, 0]]), axis=1).sum() / 2
+                    M.append(reduit(v, n, c, t, min(max(14, a / grain), 700), (w, u)))
+    pres = lambda p: math.hypot(p[0] - cx, p[2] - cz) < r * 0.96
+    M += arbres([x for x in d["objets"] if x["genre"] == "arbre" and pres(x["pos"])] + [dict(x, pts=[p for p in x["pts"] if pres(p)]) for x in d["objets"] if x["genre"] == "foret"])
+    v, n, c, t = ensemble(M)
+    return "maquette_%d" % i, ecrit("maquette_%d" % i, (v - [cx, 0, cz], n, c, t))
 
 
 def ecrit(nom, m, voile=None):
@@ -432,11 +476,15 @@ def un(nom):
 
 
 if __name__ == "__main__":
-    L = sys.argv[1:] or list(REGLAGES) + ["arriere"]
+    L = sys.argv[1:] or list(REGLAGES) + ["arriere", "maquettes"]
+    maq = "maquettes" in L
+    L = [n for n in L if n != "maquettes"]
     ch = os.path.join(SORTIE, "index.json")
     index = json.load(open(ch))["maquettes"] if os.path.exists(ch) else {}
     with ProcessPoolExecutor(3) as ex:
         index.update(dict(ex.map(un, L)))
+        if maq:
+            index.update(dict(ex.map(maquette, range(6))))
     vues = {}
     for (n, ns) in VUES.items():
         o = PLACES[n] if n != "bourg" else (DEC[0], 0, DEC[2], 0)

@@ -164,7 +164,7 @@ class Pays:
         T = Delaunay(P).simplices
         a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
         s = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
-        T = np.where((s > 0)[:, None], T[:, [0, 2, 1]], T)[np.abs(s) > 1e-4]                     # (le même sens que terrain())
+        T = np.where((s < 0)[:, None], T[:, [0, 2, 1]], T)[np.abs(s) > 1e-4]                     # (le même sens que terrain())
         x, z, e = P[:, 0], P[:, 1], 0.12
         y = f(x, z)
         nn = np.stack([-(f(x + e, z) - f(x - e, z)) / (2 * e), np.ones(len(x)), -(f(x, z + e) - f(x, z - e)) / (2 * e)], 1)

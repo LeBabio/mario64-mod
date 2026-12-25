@@ -76,7 +76,10 @@ class Vue extends Node3D:
 		monde = w
 		o = d
 		id = int(d["id"])
-	func vu() -> bool: return Jeu.fait("t_sienne_%d" % id)
+	func vu() -> bool: return Jeu.fait("t_sienne_%d" % id)      # (le croquis est retrouvé : scripts/maquette.gd)
+	func croquis() -> Texture2D:
+		var f := "res://assets/textures/croquis_carte_%d.webp" % id
+		return load(f) if ResourceLoader.exists(f) else null
 	func zone() -> Array: return monde.infos["vues"][id]
 	func _ready() -> void:
 		add_to_group("vues")
@@ -89,6 +92,13 @@ class Vue extends Node3D:
 			Formes.pose(self, Formes.boite(Vector3(0.10, 0.74, 0.09)), or_, Vector3(s * 0.46, 1.52, 0))
 			Formes.pose(self, Formes.boite(Vector3(1.02, 0.10, 0.09)), or_, Vector3(0, 1.52 + s * 0.36, 0))
 			for q in [-1, 1]: Formes.pose(self, Formes.boule(0.085, 10), or_, Vector3(s * 0.46, 1.52 + q * 0.36, 0))
+		var cr := croquis()                                    # le croquis de Garance, punaisé dans le cadre
+		if cr:
+			var q := QuadMesh.new(); q.size = Vector2(0.88, 0.68)
+			var mc := ShaderMaterial.new()
+			mc.shader = preload("res://shaders/feuille.gdshader")
+			mc.set_shader_parameter("image", cr)
+			for s in [0.0, PI]: Formes.pose(self, q, mc, Vector3(0, 1.52, 0.012 if s == 0.0 else -0.012), Vector3.ONE, Vector3(0, s, 0))
 		Formes.pose(self, Formes.cylindre(0.05, 0.04, 3.4, 8), bois, Vector3(0.72, 1.7, 0))
 		Formes.pose(self, Formes.boule(0.10, 12), or_, Vector3(0.72, 3.44, 0))
 		fanion = Formes.noeud(self, Vector3(0.72, 3.05, 0))
@@ -124,12 +134,12 @@ class Vue extends Node3D:
 	func _physics_process(_dt: float) -> void:
 		var h: Heros = monde.heros
 		if monde.occupe or monde.histoire.scene or h.global_position.distance_to(global_position) > 2.0: return
-		monde.ui.invite(self, "regarder" if vu() else "dessiner ce qu'on voit")
+		monde.ui.invite(self, "regarder le croquis")
 		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): regarde()
 	func regarde() -> void:
 		var z := zone()
 		var his = monde.histoire
-		var neuf := not vu()
+		var neuf := not Jeu.fait("vue_%d" % id)
 		var but := Vector3(z[3], global_position.y * 0.35, z[4])
 		var a := global_position + Vector3.UP * 1.9
 		var d := (but - a).normalized()
@@ -140,13 +150,12 @@ class Vue extends Node3D:
 		await his.attend(1.4)
 		if neuf:
 			Jeu.son("vue")
-			Habitants.trouve("sienne", id, monde)
-			_teinte()
-		await his.attend(2.8)
+			Jeu.faire("vue_%d" % id)
+		await his.attend(2.4)
+		if croquis(): await monde.ui.montre_feuille(croquis(), "Le croquis de Garance", z[6])
 		his._fin()
 		monde.cam.derriere()
-		if neuf and id_seul(): await his.dit([["plume", "Un cadre vide, planté pile au bon endroit. On regarde dedans, et... on voit mieux."], ["plume", "Quelqu'un dessine ce pays. Il faut lui raconter ce qu'on a vu !"]])
-	func id_seul() -> bool: return Habitants.trouves("sienne") == 1 and not Jeu.fait("vu_sienne")
+		if neuf and not Jeu.fait("carte_peinte"): await his.dit([["plume", "C'est l'écriture de Garance, au dos : « Le pays, comme je le veux. »", "curieux"], ["plume", "Et là, sur la table, il y a le même, en papier mâché. Sauf qu'il ne ressemble pas au croquis. Tu vois ce que je vois ?"]])
 
 # ---------------------------------------------------------------- un cerf-volant, au bout de son fil
 class CerfVolant extends Node3D:
@@ -277,7 +286,7 @@ class TailleCrayon extends CharacterBody3D:
 		var plat := Vector3(d.x, 0, d.z)
 		if plat.length() > 60.0: return
 		var vers := atan2(plat.x, plat.z)
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue()
 		var hum := 0.2; var penche := 0.0; var tasse := 1.0; var pas := 0.0
 		var av := Vector3(sin(cap), 0, cos(cap))
 		match mode:
@@ -456,7 +465,7 @@ class Punaise extends CharacterBody3D:
 		if plat.length() > 60.0: return
 		t += dt
 		age += dt
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue()
 		var av := Vector3(sin(cap), 0, cos(cap))
 		var hum := 0.3
 		match mode:

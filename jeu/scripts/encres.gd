@@ -120,7 +120,7 @@ class Monstre extends CharacterBody3D:
 		t += dt; age += dt
 		if is_on_floor() and t > 0.25 and monde.trace.fraiche(global_position) == "jaune": revient(); return
 		var but := 0.0
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue()
 		match mode:
 			"nait": if t > 0.7: mode = "rode"
 			"rode":

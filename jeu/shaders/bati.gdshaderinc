@@ -23,6 +23,8 @@ uniform float etendue = 0.0;
 #ifdef PAR_COUCHE
 uniform int presence = 7;             // dans quelles couches il existe : 1 l'esquisse, 2 la peinture, 4 le blanc
 #endif
+uniform vec4 enduit = vec4(0.0);      // une parcelle de la carte qu'on peint : sa teinte, et combien elle couvre
+uniform vec3 enduit_ou = vec3(0.0);   // où (x, z), et jusqu'où
 uniform float lavis = 0.0;            // la ville retrouve sa teinte de sépia, en rond autour de « lavis_ou »
 uniform vec3 lavis_ou = vec3(0.0);
 varying vec3 pm;
@@ -89,6 +91,11 @@ void fragment() {
 		vc = mix(vc, k.rgb, k.a);
 	}
 	vec3 peint = m.rgb * vc;
+	if (enduit.a > 0.0) {
+		float d = length(pm.xz - enduit_ou.xy) + (bruit(pm.xz * 0.8) - 0.5) * 1.5 + (bruit(pm.xz * 3.1) - 0.5) * 0.4;
+		float k = enduit.a * smoothstep(enduit_ou.z, enduit_ou.z - 0.35, d);
+		peint = mix(peint, enduit.rgb * (0.30 + 0.62 * dot(m.rgb, vec3(0.30, 0.55, 0.15))) * (0.90 + 0.2 * bruit(pm.xz * vec2(0.5, 4.0))), k);
+	}
 	if (lavis > 0.0) {
 		float d = distance(pm, lavis_ou) + bruit(pm.xz * 0.9 + pm.y * 1.1) * 3.0;
 		float k = smoothstep(lavis, lavis - 1.6, d);

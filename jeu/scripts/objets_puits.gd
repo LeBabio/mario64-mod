@@ -604,7 +604,7 @@ class Sepiole extends Node3D:
 		age += dt
 		attend = maxf(0.0, attend - dt)
 		_boing = maxf(0.0, _boing - dt * 2.0)
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue()
 		var hum := 0.1
 		if sous():
 			vy = 0.0

@@ -533,7 +533,7 @@ class Tache extends CharacterBody3D:
 					if Vector2(r.x, r.z).length() < 1.3: _curieuse = 0.0
 				if encre == "vert": vit = _petits_bonds(dt)
 				elif encre == "bleu": vit = 0.0; cap += 0.9 * sin(age * 0.8) * dt; _patine(Vector3(sin(cap), 0, cos(cap)) * 4.2, 9.0, dt)
-				if plat.length() < {"bleu": 11.0, "jaune": 10.0, "rouge": 10.0}.get(encre, 8.5) and absf(d.y) < 3.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle():
+				if plat.length() < {"bleu": 11.0, "jaune": 10.0, "rouge": 10.0}.get(encre, 8.5) and absf(d.y) < 3.0 and h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue():
 					mode = "vu"
 					t = 0.0
 					vy = 6.0
@@ -1016,7 +1016,7 @@ class Gomme extends CharacterBody3D:
 		if plat.length() > 60.0: return
 		if plat.length() < 9.0 and not Jeu.fait("vu_gomme"): Jeu.faire("vu_gomme")
 		var vers := atan2(plat.x, plat.z)
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.hors_de_vue()
 		var vit := 0.0
 		var penche := 0.0                     # couchée sur le ventre : 1
 		var tasse := 1.0
@@ -1722,7 +1722,9 @@ class Roue extends Node3D:                    # la roue du moulin : ses planches
 	var rayons: Node3D
 	var a := 0.0
 	var tourne := false
-	func _init(_w, o: Dictionary) -> void: r = o["r"]
+	var monde
+	var riviere := false               # celle du moulin du Grand Pays ne tourne que si la rivière coule (parcelles.gd)
+	func _init(w, o: Dictionary) -> void: monde = w; r = o["r"]; riviere = o.get("eau", "") == "riviere"
 	func _ready() -> void:
 		tourne = Jeu.pigment("bleu")
 		rayons = Formes.noeud(self)
@@ -1752,6 +1754,7 @@ class Roue extends Node3D:                    # la roue du moulin : ses planches
 			planches.append(p)
 		_physics_process(0.0)
 	func _physics_process(dt: float) -> void:
+		if riviere: tourne = monde.parcelles != null and monde.parcelles.niveau > 0.75
 		if tourne: a -= TAU / 24.0 * dt
 		elif dt > 0.0: return
 		rayons.rotation.x = -a

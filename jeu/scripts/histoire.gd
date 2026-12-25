@@ -801,6 +801,37 @@ func arrivee_grandpays() -> void:
 	_fin()
 	monde.cam.derriere()
 
+# la première fois qu'on se penche sur une table (scripts/maquette.gd) : on est déjà dans la scène, la caméra est au-dessus
+func lecon_carte(m: Maquette) -> void:
+	Jeu.faire("carte_peinte")
+	if m.id == 0:
+		await dit([["sienne", "Doucement ! C'est du papier mâché. J'y ai passé deux hivers."],
+			["sienne", "C'est tout le pays, en petit. Et le croquis, punaisé là, il est de Garance : le pays comme elle le voulait."],
+			["plume", "Sur le croquis, il y a de l'eau dans la rivière. Et sur la table, un grand trou sec.", "curieux"],
+			["sienne", "Alors mets-y du bleu ! Moi, je n'ose plus. La dernière fois, il m'a échappé une goutte de jaune, et il a poussé du blé dans mes chaussures. Dans les vraies."]])
+	else:
+		await dit([["plume", "Le pays, en petit ! Et un croquis de Garance, punaisé à côté.", "emerveille"], ["plume", "Ils ne se ressemblent pas tout à fait. On dirait que quelqu'un attend qu'on finisse. Un coup de pinceau, pour voir ?", "malin"]])
+
+const RETROUVES := {
+	1: [["plume", "Une colline, là où il n'y en avait pas ! Les crayons ont dû se pousser.", "rit"]],
+	2: [["plume", "Tu sens ? Il fait chaud, d'un coup. L'herbe tire vers le ciel.", "surpris"]],
+	3: [["plume", "Une colline, de l'eau, du blé. Trois carrés, trois couleurs, et plus une seule place vide.", "content"], ["plume", "Sur du papier blanc, en plus. Garance n'avait jamais osé venir jusqu'ici."]],
+	4: [["plume", "Le blé du moulin ! Il l'attendait, ce blé. Et la pierre haute a une épaule où s'appuyer.", "content"]],
+	5: [["plume", "La mare est pleine ! Et l'encrier a un bouchon en papier. Du papier... dans de l'eau. Hm hm.", "malin"]]}
+func carte_retrouvee(m: Maquette) -> void:                # le pays ressemble au croquis : on est toujours dans la scène (la maquette la referme)
+	var n := Habitants.trouves("sienne")
+	if n == 1 and m.id == 0:
+		await dit([["plume", "Ça coule. Ça coule POUR DE VRAI ! On a peint une rivière !", "emerveille"],
+			["sienne", "Le pont de papier s'est relevé, tu as vu ? Une règle et un pinceau : c'est Garance qui les avait posés là. On peut passer, maintenant."],
+			["sienne", "J'ai posé cinq autres tables, sur les hauteurs. Elles ont un fanion rouge. Il faudrait que j'y monte, mais j'ai le vertige. Une cartographe qui a le vertige, oui. Tu peux rire."]])
+	elif RETROUVES.has(m.id): await dit(RETROUVES[m.id])
+	if n == 6: await dit([["plume", "Six tables ! Le pays est comme sur les croquis. Sienne va tomber de sa chaise. Enfin, non : elle est déjà par terre.", "rit"]])
+	elif not _reste_possible() and not Jeu.fait("dit_reste_carte"):
+		Jeu.faire("dit_reste_carte")
+		await dit([["plume", "Les autres croquis ont des couleurs qu'on n'a pas encore. On reviendra : une table, ça ne bouge pas.", "pensif"]])
+func _reste_possible() -> bool:                           # y a-t-il encore un croquis qu'on peut réussir avec nos couleurs ?
+	return monde.infos["maquettes"].any(func(d): return not Jeu.fait("t_sienne_%d" % int(d["id"])) and d["croquis"].values().all(func(k): return Jeu.a_couleur(k)))
+
 func _conseil_pays() -> String:
 	if Jeu.fait("cadenas") and not Jeu.fait("porte_nord"):
 		if Jeu.geste("coup"): return "Le cadenas ! Tu sais lever ton pinceau, maintenant. Va lui dire bonjour, à la porte du nord !"
@@ -811,7 +842,8 @@ func _conseil_pays() -> String:
 	if monde.nom == "mine" and not Jeu.pigment("rouge"): return _conseil_rouge()
 	if monde.nom == "grandpays":
 		if not Jeu.geste("carte"): return "Il y a quelqu'un au carrefour, avec une table pleine de papiers. Allons lui parler, je n'aime pas me perdre."
-		if Habitants.trouves("sienne") < 2: return "Les fanions rouges, sur les hauteurs, ce sont les points de vue de Sienne. De là-haut, on verra mieux où aller !"
+		if Parcelles.etat("riviere") != "bleu" and Habitants.trouves("sienne") < 1: return "Ce grand trou sec, c'était une rivière. Sur la table de Sienne, tout en haut de la crête, elle est en papier. Avec un peu de bleu dessus... On essaie ?"
+		if Habitants.trouves("sienne") < 2: return "Les fanions rouges, sur les hauteurs, ce sont les tables de Sienne. De là-haut, on voit mieux où aller. Et on peut peindre !"
 	if Jeu.pigment("vert"): return "Il nous manque le rouge. La Mine est à l'est du Grand Pays, au pied de la montagne pliée. Suis la flèche rouge !"
 	if Jeu.pigment("rouge"): return "Il nous manque le vert. Les Collines sont à l'ouest du Grand Pays, au bout de la forêt des crayons. Suis la flèche verte !"
 	return "Le vert à l'ouest, dans les Collines. Le rouge à l'est, dans la Mine. Du vert, ça fait grimper. Du rouge, ça fait planer. À toi de voir !"

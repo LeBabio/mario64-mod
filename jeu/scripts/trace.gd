@@ -2,8 +2,8 @@ class_name Trace
 extends Node
 # Ce qu'Ocre peint : la traînée au sol (une carte vue du ciel, lue par les shaders et par le jeu) et les maisons repeintes.
 
-const T := 1024                       # l'image, vue du ciel
-const G := 384                        # la grille que le jeu consulte (qu'y a-t-il sous mes pieds ?)
+static var T := 1024                  # l'image, vue du ciel (plus fine pour un très grand lieu : ouvrir)
+static var G := 384                        # la grille que le jeu consulte (qu'y a-t-il sous mes pieds ?)
 const COULEURS := ["ocre", "jaune", "bleu", "vert", "rouge", "violet", "orange"]
 const TEINTES := {"ocre": Color(0.5, 0.5, 0.5), "jaune": Color("ffc928"), "bleu": Color("3fa0ea"), "vert": Color("5fbf4a"), "rouge": Color("ec4a34"), "violet": Color("9a6ae0"), "orange": Color("f58a2a")}
 const MURS := {"jaune": Color("ffd766"), "bleu": Color("86c4f2"), "vert": Color("a4da8c"), "rouge": Color("f78c78"), "violet": Color("c3a4f0"), "orange": Color("f9b178")}
@@ -43,6 +43,8 @@ func ouvrir(nom: String, c: Rect2) -> void:
 	ecrire()
 	_nom = nom
 	cadre = c
+	T = 1280 if c.size.x > 320.0 else 1024
+	G = 480 if c.size.x > 320.0 else 384
 	_touches = {}
 	if not _gardees.has(nom) and not Jeu.essais: _lire(nom)
 	if _gardees.has(nom) and not Jeu.essais:

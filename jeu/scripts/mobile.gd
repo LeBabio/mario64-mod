@@ -12,6 +12,7 @@ extends AnimatableBody3D
 #   cloche   : se balance de « a » radians autour de x : c'est la corde qui le lui dit (objets_lanterne.gd)
 #   pendule  : se balance de « angle » degrés, en « duree » secondes
 #   onde     : monte et descend de « amp » mètres, en « duree » secondes (l'écharpe du dragon)
+#   flottant : couché au fond de la rivière du Grand Pays (« sec » : x, y, z, angle), il monte avec elle et se met en travers (parcelles.gd)
 #   tirette  : rentré de « vers » ; il sort quand on tire la languette « id », pour « duree » secondes
 #   charniere : se lève de « angle » degrés autour de x, comme une tirette ; reste ouvert tant qu'Ocre est dans « garde » ([place, rayon])
 
@@ -93,6 +94,15 @@ func bouge(dt: float) -> void:
 		"arc":
 			rotation.y = _r0 + deg_to_rad(float(m["angle"])) * smoothstep(0.07, 0.93, 0.5 - 0.5 * cos(TAU * t / float(m["duree"])))
 		"onde": position = _p0 + Vector3.UP * float(m["amp"]) * sin(TAU * t / float(m["duree"]))
+		"flottant":
+			var pc: Parcelles = monde().parcelles
+			var niv := pc.niveau if pc else 1.0
+			var s: Array = m["sec"]
+			var u := smoothstep(0.12, 1.0, niv)                 # (il décolle du fond quand l'eau l'atteint)
+			position = Vector3(s[0], s[1], s[2]).lerp(_p0, u)
+			position.y = maxf(lerpf(s[1], _p0.y, u), (pc.y_riviere() if pc else -99.0) + 0.12 * u) if u > 0.0 else float(s[1])
+			position.y += 0.05 * sin(t * 1.3) * u
+			rotation = Vector3(0.012 * sin(t * 0.9) * u, deg_to_rad(wrapf(float(s[3]) - float(m["a"]), -90.0, 90.0)) * (1.0 - u), 0.015 * sin(t * 1.1) * u)
 		"tirette":
 			tire = maxf(0.0, tire - dt)
 			_k = move_toward(_k, 1.0 if tire > 0.0 else 0.0, dt / 0.8)

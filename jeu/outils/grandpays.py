@@ -126,6 +126,7 @@ def grandpays(sol):
     ye = W.socle(*ENCRIER, 13.4, 16.9, 4.0)
     W.socle(*CRETE, 4.5, None, 4.0)
     W.socle(*CHENE, 6.0, None, 5.0)
+    W.socle(-134.0, 37.4, 3.8, None, 4.5)                  # la table des Collines, au plus haut
     W.socle(*LABY, R_LABY + 1.0, None, 4.5)
     yr = W.socle(*ROI, 16.5, None, 5.0)
     yg = W.socle(*GROTTE, 8.6, None, 4.0)
@@ -154,6 +155,8 @@ def grandpays(sol):
     W.lieu = "collines"
     vues |= les_collines(W, met, route, yr, yg, yf, ym, xt)
     W.lieu = None
+    for (a, b, _) in vues.values():
+        W.sans += [(a[0], a[2], 4.0), (b[0], b[2], 5.0)]
     routes_habitees(W, met, route)
     W.batir()
     W.terrain_fin(R.bassin, [(x, z, r) for (x, z, r) in PARCELLES.values()], bord=197.0, ecart=0.10, fond=-3.0)
@@ -234,8 +237,8 @@ def le_sud(W, met, route, g):
     W.chemins["anneaux"] = [[c9[0], c9[1], c9[2]]] + [list(a) for a in A] + [[round(float(p[0]), 3), c9[1] + 6.4, round(float(p[1]), 3)]]
     # ---- la rivière : ce qui flotte (couché au fond, tant qu'elle est à sec), des rochers, l'aiguille du lac
     zr = 52.6
-    ob("flottant", X_GUE, zr, y=Y_RIV, quoi="regle", l=20.0, angle=0, sec=[X_GUE - 1.0, R.Y_LIT + 0.35, zr, 84])
-    ob("flottant", -37.6, 61.0, y=Y_RIV, quoi="pinceau", l=17.0, angle=132, sec=[-37.6, R.Y_LIT + 0.7, 61.0, 38])
+    for (f, l, x, z, a, sec) in (("regle", 20, X_GUE, zr, 0, [X_GUE - 1.0, R.Y_LIT + 0.35, zr, 84]), ("pinceau", 17, -37.6, 61.0, 132, [-37.6, R.Y_LIT + 0.7, 61.0, 38])):
+        W.plan.append(("geants", f, dict(l=l), x, z, a, Y_RIV + 0.12, dict(mobile=dict(type="flottant", sec=sec, a=a))))
     for (x, z, k) in ((14.0, 41.5, 0), (10.0, 38.4, 1), (-53.4, 91.0, 2)):
         W.plan.append(("pays", "rocher_plat", dict(r=1.6, h=7.4, graine=k), x, z, 40 * k, Y_RIV + 0.45, {}))
     ob("perle", 10.0, 38.4, y=Y_RIV + 1.5)
@@ -502,8 +505,8 @@ def les_collines(W, met, route, yr, yg, yf, ym, xt):
         ob("tache", x, z, 0.2, encre=e)
     ob("tache", PITON[0] - 12, PITON[1] - 4, 0.2, encre="orange", sauf="colline")
     ob("gomme", -104, 4, 1.0, si="blanc_bourg")
-    xv, zv = -109.6, 21.0
-    return {4: ((xv, H(xv, zv), zv), (xv - 2.6, H(xv - 2.6, zv + 1.6), zv + 1.6), 1.0)}
+    xv, zv = -135.0, 36.3
+    return {4: ((xv, H(xv, zv), zv), (xv + 2.0, H(xv + 2.0, zv + 2.1), zv + 2.1), 1.0)}
 
 
 def apres_collines(W, route, yf, ym):
@@ -616,7 +619,7 @@ def les_bois(W, route):
         q = k % 7
         t = round(float(g.uniform(0.85, 1.4)), 2)
         if q < 4:
-            foret.setdefault(("arbre", "arbre_b", "arbre", "arbre_c")[q], []).append((a, c, t))
+            foret.setdefault(("arbre_a", "arbre_b", "arbre_a", "arbre_c")[q], []).append((a, c, t))
         else:
             W.ob("decor", a, c, -0.06, nom="buisson" if q < 6 else "rocher", taille=t)
         W.sans.append((a, c, 1.2 if q < 4 else 0.6))
@@ -641,13 +644,15 @@ def infos(W, vues, ye):
     maquettes, liste = [], []
     for i in range(6):
         (titre, (cx, cz), r, qui, croquis), ((x, y, z), (mx, my, mz), t) = VUES[i], vues[i]
+        a = math.degrees(math.atan2(mx - x, mz - z)) % 360
+        q = {0: 1.9, 3: 1.9, 4: 1.9, 5: 1.5}.get(i, 0.0)                # le cadre se range sur le côté : devant la table, il y a Ocre
+        x, z = x - q * math.cos(math.radians(a)) + 0.35 * q * math.sin(math.radians(a)), z + q * math.sin(math.radians(a)) + 0.35 * q * math.cos(math.radians(a))
         W.ob("vue", x, z, y=y, id=i, titre=titre)
         W.sans.append((x, z, 5.0))
         liste.append([round(x, 2), round(y, 2), round(z, 2), cx, cz, r, titre])
         q = np.linspace(-r, r, 49)
         X, Z = np.meshgrid(q + cx, q + cz)
         h = np.maximum(W.haut(X, Z), -7.0)
-        a = math.degrees(math.atan2(mx - x, mz - z)) % 360
         maquettes.append(dict(id=i, pos=[round(mx, 3), round(my, 3), round(mz, 3)], angle=round(a, 1), t=t, centre=[cx, cz], r=r, n=49, h=np.round(h * 100).astype(int).ravel().tolist(), parcelles=list(qui), croquis=croquis, titre=titre))
     arrivee = [50.0, H(50, 153.5) + 0.4, 153.5]
     arr = dict(bourg=[*arrivee, 180], collines=[TOILE[0], H(TOILE[0], TOILE[1] - 6.0) + 0.4, TOILE[1] - 6.0, 180])
@@ -689,7 +694,7 @@ def finir_sol():
     X, Z = np.meshgrid(ax.astype("float32"), ax.astype("float32"))
     C_, t = im[..., :3].copy(), im[..., 3].copy()
     # ---- la plaine du sud : une couverture de champs, avec ses coutures
-    champs = gris(np.minimum.reduce([lisse(-34, -16, X4) * lisse(152, 138, X4) * 9 - 4.5, T_ - 1.4, S_ - 2.6, np.where(Z4 > 55, 9, -9), 6 - np.maximum(Z4 - 126, 0), np.hypot(X4 - FORET[0], Z4 - FORET[1]) - 25]))
+    champs = gris(np.minimum.reduce([lisse(-34, -16, X4) * 9 - 4.5 + 2.4 * b[::4, ::4], T_ - 1.4, S_ - 2.6, np.where(Z4 > 55, 9, -9), 6 - np.maximum(Z4 - 126, 0) + 3.4 * b[::4, ::4], np.hypot(X4 - FORET[0], Z4 - FORET[1]) - 25]))
     u, v = X * 0.97 + Z * 0.24 + 1.6 * b, -X * 0.24 + Z * 0.97 + 1.2 * np.roll(b, 300, 0)
     cu, cv = 23.0, 17.0
     i, j = np.floor(u / cu + 0.5 * (np.floor(v / cv) % 2)).astype(int), np.floor(v / cv).astype(int)
