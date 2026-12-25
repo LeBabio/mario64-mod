@@ -75,6 +75,7 @@ func _ready() -> void:
 # où en est la partie : "veille", "gris", "jaune", "bleu", "tout"
 func etat(q: String) -> void:                              # « tout+e » : avec tous les éclats ; « tout/outremer » : avec cette étape ; « tout@champ=jaune,riviere=bleu » : des parcelles peintes
 	if "@" in q:
+		q = q.replace("~", "=")
 		etat(q.get_slice("@", 0))
 		for x in q.get_slice("@", 1).split(","): Parcelles.ordonne(x.get_slice("=", 0), x.get_slice("=", 1))
 		return
@@ -10798,3 +10799,156 @@ func _vue_eau(k: int) -> void:                                 # 1 l'eau claire 
 	_oeil(c + Vector3(-3.0, 7.5, 12.0), c + Vector3(-1.0, 0, 0))
 	if k == 1: Input.action_press("peindre"); await cours(c + Vector3(1.5, 0, 1.0), 200, 0.4); Input.action_release("peindre"); return
 	h._eau_t = Time.get_ticks_msec() * 0.001; h._grand_seau(); await attend(func(): return monde.trace.lave > 6.0, 200)
+
+# ================================================================ lot 6c : la carte qu'on peint
+func table(i: int) -> Maquette: return monde.parcelles.maquettes.filter(func(m): return m.id == i)[0]
+func _a_table(i: int) -> Maquette:                          # se mettre devant la table, du bon côté
+	var m := table(i)
+	await pose(m.global_position + m.vers_la_vue() * (m.large + 0.65) + Vector3.UP * 0.5, 0.0)
+	return m
+func _attend_table(m: Maquette) -> bool:                    # on peut peindre (la leçon est finie)
+	return await attend(func(): return m.ouverte and m.panneau != null and m.panneau.visible and not m.panneau.muet, 900)
+func _peint_table(m: Maquette, q: String, c: String) -> void:          # avec les vraies touches : viser, choisir, peindre
+	for k in 8:
+		if m.liste[m.choisi] == q: break
+		await tape("droite", 3); await images(4)
+	for k in 8:
+		if m.encre == c: break
+		await tape("arriere", 3); await images(4)
+	await tape("peindre", 3); await images(6)
+	await attend(func(): return not m.ouverte or m.panneau != null and m.panneau.visible and not m.panneau.muet, 900)
+func g_carte_peinte() -> void:
+	await lieu("grandpays", "bleu/porte_nord,grandpays"); sans_ennemis()
+	verifie("six tables", monde.parcelles.maquettes.size() == 6)
+	verifie("la rivière est à sec", monde.parcelles.niveau == 0.0 and monde.eau_a(Vector3(50, 0, 50)) < -20.0, monde.eau_a(Vector3(50, 0, 50)))
+	var m := await _a_table(0)
+	verifie("on tient devant la table", h.is_on_floor() and h.global_position.distance_to(m.global_position) < m.large + 1.2, h.global_position.distance_to(m.global_position))
+	await tape("parler"); verifie("la table s'ouvre", m.ouverte)
+	verifie("la leçon, puis on peint", await _attend_table(m) and Jeu.fait("carte_peinte"))
+	verifie("deux choses à peindre sur la première table", m.liste.size() == 2, m.liste)
+	for k in 6:
+		if m.liste[m.choisi] == "riviere": break
+		await tape("droite", 3); await images(4)
+	verifie("la rivière ne connaît que le bleu", m.couleurs() == ["bleu", ""], m.couleurs())
+	await _peint_table(m, "riviere", "bleu")
+	verifie("la rivière coule", Parcelles.etat("riviere") == "bleu", Parcelles.etat("riviere")); await images(200)
+	verifie("   pour de vrai", monde.parcelles.niveau > 0.98 and absf(monde.eau_a(Vector3(50, 0, 50)) - 0.9) < 0.1, [monde.parcelles.niveau, monde.eau_a(Vector3(50, 0, 50))])
+	verifie("le croquis n'est pas encore bon", not m.reussi() and m.ouverte)
+	verifie("on choisit parmi ses couleurs, pas les autres", await _ouvre_sur(m, "champ") and m.couleurs() == ["jaune", "bleu", ""], m.couleurs())
+	await _peint_table(m, "champ", "bleu"); await images(60)
+	verifie("le champ peut devenir un étang", Parcelles.etat("champ") == "bleu" and m.ouverte and not m.reussi())
+	await _peint_table(m, "champ", "jaune"); await fini()
+	verifie("le champ en blé : c'est le croquis de Garance", m.reussi() and Parcelles.etat("champ") == "jaune" and Habitants.trouves("sienne") == 1, Habitants.trouves("sienne"))
+	verifie("   la table se referme, Ocre reprend la main", not m.ouverte and h.controle and h.visible and not monde.histoire.scene)
+	await tape("parler"); await _attend_table(m)
+	verifie("on peut y revenir", m.ouverte)
+	await _peint_table(m, "champ", ""); await images(100)
+	verifie("l'éponge : comme avant", Parcelles.etat("champ") == "" and m.ouverte and monde.parcelles.l["champ"].c == "")
+	verifie("   le croquis reste gagné", m.reussi())
+	await _peint_table(m, "riviere", ""); await images(200)
+	verifie("   la rivière se vide", monde.parcelles.niveau < 0.02 and monde.eau_a(Vector3(50, 0, 50)) < -20.0)
+	await tape("bas", 3); await fini()
+	verifie("on s'en va quand on veut", not m.ouverte and h.controle)
+	# les autres tables : on y tient, elles s'ouvrent, le croquis se réussit
+	await lieu("grandpays", "tout"); sans_ennemis()
+	Jeu.partie["etapes"]["carte_peinte"] = 1
+	for i in 6:
+		m = await _a_table(i)
+		var la := h.is_on_floor() and h.global_position.distance_to(m.global_position) < m.large + 1.2
+		await tape("parler"); await _attend_table(m)
+		verifie("table %d : on y tient, elle s'ouvre" % i, la and m.ouverte, [h.global_position.snapped(Vector3.ONE * 0.1), m.global_position.snapped(Vector3.ONE * 0.1)])
+		if not m.ouverte: continue
+		for q in m.o["croquis"]:
+			if m.ouverte: await _peint_table(m, q, m.o["croquis"][q])
+		await fini()
+		verifie("   son croquis : %s" % m.o["titre"], m.reussi() and h.controle, m.liste.map(func(q): return [q, Parcelles.etat(q)]))
+	verifie("les six croquis", Habitants.trouves("sienne") == 6)
+	h.placer(monde.histoire.qui("sienne").global_position + Vector3(1.6, 0.4, 0), -PI / 2) if monde.histoire.has_method("qui") else null
+	await monde.histoire.parler("sienne"); await images(10)
+	verifie("Sienne : la carte est finie", Jeu.fait("q_sienne"))
+	Jeu.sauver(); monde.charger("grandpays"); await images(10)
+	verifie("tout reste peint quand on revient", monde.parcelles.niveau == 1.0 and monde.parcelles.l["clairiere"].c == "vert" and monde.parcelles.l["vents"].chaud > 0.0)
+func _ouvre_sur(m: Maquette, q: String) -> bool:
+	if not m.ouverte: await tape("parler"); await _attend_table(m)
+	for k in 8:
+		if m.liste[m.choisi] == q: return true
+		await tape("droite", 3); await images(4)
+	return m.liste[m.choisi] == q
+
+func g_parcelles() -> void:                                  # ce que chaque couleur fait dans le vrai pays
+	await lieu("grandpays", "tout"); sans_ennemis()
+	for n in monde.parcelles.l:
+		var p: Parcelles.Parcelle = monde.parcelles.l[n]
+		var c := p.global_position
+		# telle quelle : on la traverse sans la sentir
+		await pose(c + Vector3(0, 0.5, p.r + 1.6), PI)
+		var ybas := 99.0; var bute := 0
+		for k in 400:
+			var av := h.global_position
+			vers(c - Vector3(0, 0, p.r + 1.6)); await images(1)
+			ybas = minf(ybas, h.global_position.y - c.y)
+			if k > 20 and av.distance_to(h.global_position) < 0.03: bute += 1
+			if h.global_position.z < c.z - p.r - 1.0: break
+		verifie("%s, sans couleur : on passe dessus" % n, h.global_position.z < c.z - p.r - 0.8 and ybas > -0.8 and bute < 10, [snappedf(ybas, 0.01), bute, h.global_position.snapped(Vector3.ONE * 0.1)])
+		# en vert : on monte sur la colline, et elle est haute
+		monde.parcelles.change(n, "vert", 0.0); await images(3)
+		var v := Vector3(sin(p.vers), 0, cos(p.vers))
+		await pose(c - v * (p.r + 0.8) + Vector3.UP * 0.6, 0.0)
+		var haut := -9.0
+		for k in 400:
+			vers(c + v * p.r * 0.66); await images(1)
+			haut = maxf(haut, h.global_position.y - c.y)
+			if (h.global_position - c).dot(v) > p.r * 0.62: break
+		va(Vector3.ZERO); await images(20)
+		verifie("   en vert : on monte à pied en haut de la colline", h.is_on_floor() and h.global_position.y - c.y > 3.9, snappedf(h.global_position.y - c.y, 0.01))
+		# en bleu : on y nage, et on en ressort
+		monde.parcelles.change(n, "bleu", 0.0); await images(3)
+		await pose(c + Vector3(0, 0.4, 0), 0.0); await images(60)
+		var nage: bool = h.etat == Heros.E.NAGE
+		var sort := false
+		for k in 500:
+			vers(c - v * (p.r + 3.0)); Input.action_release("saut")
+			if h.etat == Heros.E.NAGE and k % 30 == 29: Input.action_press("saut")
+			await images(1)
+			if (h.global_position - c).dot(-v) > p.r + 0.6 and h.is_on_floor(): sort = true; break
+		Input.action_release("saut")
+		verifie("   en bleu : on y nage, et on en ressort", nage and sort, [nage, h.global_position.snapped(Vector3.ONE * 0.1), h.etat])
+		# en jaune : plus haut qu'Ocre, on n'y voit plus rien
+		monde.parcelles.change(n, "jaune", 0.0); await images(3)
+		await pose(c + Vector3(0, 0.4, 0), 0.0)
+		verifie("   en jaune : caché dans le blé", monde.hors_de_vue() and h.is_on_floor())
+		await pose(c - v * (p.r + 1.5) + Vector3.UP * 0.5, 0.0)
+		verifie("   ... et plus au bord", not monde.hors_de_vue())
+		# en rouge : l'air chaud porte
+		monde.parcelles.change(n, "rouge", 0.0); await images(3)
+		await pose(c + Vector3(0, 0.4, 0), 0.0)
+		haut = -9.0
+		for k in 700:
+			if h.vy < 1.0 and not Input.is_action_pressed("saut"): Input.action_press("saut")
+			elif h.is_on_floor(): Input.action_release("saut")
+			vers(c); if Vector2(c.x - h.global_position.x, c.z - h.global_position.z).length() < 0.6: va(Vector3.ZERO)
+			await images(1)
+			haut = maxf(haut, h.global_position.y - c.y)
+		Input.action_release("saut")
+		verifie("   en rouge : l'air chaud porte jusqu'en haut", haut > p.haut_air - 3.0, [snappedf(haut, 0.1), p.haut_air])
+		monde.parcelles.change(n, "", 0.0); await images(3)
+func g_riviere() -> void:                                    # à sec : un mur ; pleine : un chemin
+	await lieu("grandpays", "bleu/porte_nord,grandpays"); sans_ennemis()
+	await pose(Vector3(50, 4.0, 64), PI)
+	for k in 500: vers(Vector3(50, 0, 30)); if k % 40 == 39: Input.action_press("saut"); await images(6); Input.action_release("saut"); await images(1)
+	verifie("à sec : on ne traverse pas", h.global_position.z > 43.0 and h.global_position.y < 1.5, h.global_position.snapped(Vector3.ONE * 0.1))
+	va(Vector3.ZERO); await images(80)
+	verifie("   on n'est pas puni d'être descendu", h.controle and h.is_on_floor() and h.vie > 1.0, [h.vie, h.controle, h.is_on_floor(), h.etat, h.global_position])
+	var r := false
+	for q in [Vector2(60, 50), Vector2(72, 50), Vector2(80, 55), Vector2(73, 61.5), Vector2(66, 68), Vector2(58, 71.5), Vector2(50, 70)]: await cours(Vector3(q.x, 0, q.y), 300, 1.2)
+	r = h.global_position.y > 1.6
+	verifie("   on en ressort du même côté", r, h.global_position.snapped(Vector3.ONE * 0.1))
+	monde.parcelles.change("riviere", "bleu", 0.0); await images(120)
+	for q in [["la règle", Vector3(50, 4, 66), Vector3(50, 0, 36)], ["le pinceau", Vector3(-28.4, 5, 71.2), Vector3(-46.9, 0, 50.7)]]:
+		await pose(q[1], PI); await images(10)
+		var mouille := false
+		for k in 500:
+			vers(q[2]); await images(1)
+			if h.etat == Heros.E.NAGE: mouille = true
+			if Vector2(q[2].x - h.global_position.x, q[2].z - h.global_position.z).length() < 1.0: break
+		verifie("pleine : on passe à pied sec sur %s" % q[0], not mouille and Vector2(q[2].x - h.global_position.x, q[2].z - h.global_position.z).length() < 1.5, [mouille, h.global_position.snapped(Vector3.ONE * 0.1)])

@@ -645,7 +645,7 @@ def infos(W, vues, ye):
     for i in range(6):
         (titre, (cx, cz), r, qui, croquis), ((x, y, z), (mx, my, mz), t) = VUES[i], vues[i]
         a = math.degrees(math.atan2(mx - x, mz - z)) % 360
-        q = {0: 1.9, 3: 1.9, 4: 1.9, 5: 1.5}.get(i, 0.0)                # le cadre se range sur le côté : devant la table, il y a Ocre
+        q = {0: 1.9, 1: 1.7, 2: -1.7, 3: 1.9, 4: 1.9, 5: 1.5}[i]                # le cadre se range sur le côté : devant la table, il y a Ocre
         x, z = x - q * math.cos(math.radians(a)) + 0.35 * q * math.sin(math.radians(a)), z + q * math.sin(math.radians(a)) + 0.35 * q * math.cos(math.radians(a))
         W.ob("vue", x, z, y=y, id=i, titre=titre)
         W.sans.append((x, z, 5.0))
