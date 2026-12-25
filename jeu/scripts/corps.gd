@@ -8,7 +8,7 @@ const VISAGES := {
 	"garance": {"taille": Vector2(0.43, 0.36), "oeil": Vector2(0.100, 0.004), "grand": Vector2(0.037, 0.054), "iris": Color("a5642c"), "sourcil": Color("a82740"), "bouche_y": -0.102, "bouche_l": 0.030, "joues": 0.9},
 	"petite": {"taille": Vector2(0.47, 0.37), "oeil": Vector2(0.110, 0.002), "grand": Vector2(0.043, 0.062), "iris": Color("a5642c"), "sourcil": Color("a82740"), "bouche_y": -0.108, "bouche_l": 0.028},
 	"tache": {"encre": 1.0, "taille": Vector2(0.68, 0.46), "oeil": Vector2(0.128, 0.034), "grand": Vector2(0.088, 0.108), "iris": Color("2a1c5a"), "cil": Color("2a1f5e"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.052, "croc": 1.0},
-	"roi": {"encre": 1.0, "taille": Vector2(0.62, 0.42), "oeil": Vector2(0.122, 0.046), "grand": Vector2(0.080, 0.098), "iris": Color("2a1c5a"), "cil": Color("2a1f5e"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.056, "croc": 1.0},
+	"roi": {"encre": 1.0, "taille": Vector2(0.62, 0.42), "oeil": Vector2(0.122, 0.046), "grand": Vector2(0.080, 0.098), "iris": Color("4a1018"), "cil": Color("5a1418"), "genre": 2, "rose": Color("ff8fc0"), "joues": 0.9, "humeur": 0.4, "bouche_y": -0.112, "bouche_l": 0.056, "croc": 1.0},
 	"chat": {"taille": Vector2(0.66, 0.44), "oeil": Vector2(0.128, 0.052), "grand": Vector2(0.076, 0.094), "iris": Color("3f8f4a"), "cil": Color("6b3410"), "genre": 2, "rose": Color("ff8f8f"), "joues": 0.8, "bouche_y": -0.072, "bouche_l": 0.040},
 	"gomme": {"taille": Vector2(0.70, 0.42), "oeil": Vector2(0.150, 0.010), "grand": Vector2(0.044, 0.064), "cil": Color("6b2440"), "sourcil": Color("b84560"), "genre": 1, "rose": Color("ff5f86"), "bouche_y": -0.082, "bouche_l": 0.040, "humeur": 0.4},
 	"taillecrayon": {"taille": Vector2(0.72, 0.30), "oeil": Vector2(0.150, 0.012), "grand": Vector2(0.070, 0.092), "iris": Color("2a4a8a"), "cil": Color("5a3410"), "sourcil": Color("a8641a"), "rose": Color("ff8a5c"), "bouche_y": -0.40, "bouche_l": 0.001, "joues": 0.9, "humeur": 0.3},
@@ -174,6 +174,8 @@ func _ready() -> void:
 					mat.set_shader_parameter("vent", 1.0)
 					mat.next_pass = trait_.duplicate()
 					mat.next_pass.set_shader_parameter("vent", 1.0)
+		if nom == "roi":                                   # (une encre rouge : les réglages de l'encre sont faits pour la violette)
+			mat.set_shader_parameter("encre_bas", Vector3(1.24, 1.26, 1.20)); mat.set_shader_parameter("encre_haut", Vector3(0.90, 0.80, 0.80))
 		mat.set_shader_parameter("vivant", 2.0 if a_ocre else 1.0 if vivant else 0.0)
 		mat.set_shader_parameter("doux", 0.24)
 		mi.set_surface_override_material(i, mat)

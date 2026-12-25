@@ -264,6 +264,7 @@ func melange_vu(p: Vector3, k: String, obtenu: String) -> void:
 		if not r.is_empty(): Remous.sur(niveau, r.position, r.normal, Jeu.POTS if obtenu == "ocre" else Jeu.RECETTES[obtenu], obtenu)
 	if obtenu == "ocre":
 		if not Jeu.fait("couleur_juste") and not niveau.occupe and not niveau.histoire.scene: niveau.histoire.trouve_juste.call_deferred(p, k, niveau.trace.dessous)
+	elif obtenu == Trace.essai: get_tree().call_group("roi", "vert_vu", p)      # (le premier vert du jeu)
 	elif not Jeu.fait("vu_melange_sol"):
 		Jeu.faire("vu_melange_sol")
 		Jeu.message.emit("%s sur %s : au sol aussi, ça fait %s !" % [_du(k), _du(_autre(obtenu, k)).to_lower(), _du(obtenu).to_lower()], 3.2)

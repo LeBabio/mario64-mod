@@ -35,14 +35,14 @@ const GESTES := [
 	["Les grandes ailes", "planer, sans rien faire de plus", "planer, sans rien faire de plus", "Plume attend le vent : on plane presque deux fois plus loin.", "don:ailes:quelqu'un de la même feuille que Plume, très haut dans la nuit"],
 	["Changer de verre", "F (en l'air : E)", "croix vers le haut (en l'air : Y)", "La lanterne éclaire en rouge, en vert ou en bleu. Une chose colorée ne tient que dans la lumière de sa couleur.", "fait:lanterne:une vieille lanterne, à la toute fin du voyage"],
 	["La couleur juste", "peindre une couleur sur le mélange des deux autres", "peindre une couleur sur le mélange des deux autres", "Jaune, bleu et rouge au même endroit : chaque chose retrouve sa vraie couleur.", "fait:couleur_juste:les trois couleurs, au même endroit"],
-	["Coucher une chose dans son ombre", "peindre en violet à son pied", "peindre en violet à son pied", "Elle tombe du côté qu'on peint. On passe à travers ; violet en main, on marche dessus. Du jaune la relève.", "violet"],
+	["Coucher une chose à plat", "peindre en violet à son pied", "peindre en violet à son pied", "Elle tombe du côté qu'on peint. On passe à travers ; violet en main, on marche dessus. Du jaune la relève.", "violet"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
 const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder", "stick droit", "souris"], ["Sauter", "A", "Espace"], ["Coup de pinceau (au sol, en courant, en l'air)", "X ou B", "clic gauche ou J"],
 	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
-const SUITE := 24                      # (à partir de ce moment-là, l'onglet « la suite »)
+const SUITE := 25                      # (à partir de ce moment-là, l'onglet « la suite »)
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
@@ -58,7 +58,8 @@ const MOMENTS := [
 	["Le coup de pinceau est appris", "bourg", ["fusain_vu", "fusain_parle", "fusain1", "don_coup"], [], 8],
 	["Le Grand Pays", "grandpays", ["porte_nord"], [], 8],
 	["Les Collines : le vert d'abord", "collines", ["grandpays", "collines"], [], 9],
-	["Le vert est revenu", "grandpays", ["roi_vu", "roi"], ["vert"], 14],
+	["Les Collines : les trois trésors du Roi sont trouvés", "collines", ["roi_vu", "terrier_0", "terrier_1", "terrier_2"], [], 10, [0.0, 3.6, -36.0]],
+	["Le vert est revenu", "grandpays", ["roi_leve", "roi"], ["vert"], 14],
 	["La Mine", "mine", ["mine"], [], 14],
 	["Le rouge est revenu, le Blanc aussi", "bourg", ["soufflets", "chapitre2", "blanc_bourg"], ["rouge"], 19],
 	["Fusain, le duel au-dessus du gouffre", "mine", ["fusain1", "don_coup"], [], 19],
@@ -670,7 +671,7 @@ static func infos_de(n: String) -> Dictionary:
 	return _infos[n]
 func _c_perles() -> void:                             # ce qui reste à trouver, lieu par lieu, pour les couleurs qu'on connaît
 	texte("Tu as %d perles dans ta bourse. Elles servent à Mimosa, au marché." % int(Jeu.partie["bocal"]), 22, ROUGE)
-	var g := grille(2, 40, 6)
+	var g := grille(2, 26, 6)
 	var maisons := {}
 	for q in LIEUX:
 		if infos_de(q[0])["objets"].is_empty(): continue
@@ -685,9 +686,9 @@ func _c_perles() -> void:                             # ce qui reste à trouver,
 func _ligne_perles(g: Control, nom: String, l: Array, vu: bool, cle := "") -> void:
 	var b := HBoxContainer.new()
 	b.custom_minimum_size = Vector2(500, 32)
-	b.add_theme_constant_override("separation", 6)
+	b.add_theme_constant_override("separation", 4)      # (six couleurs et les coins oubliés doivent tenir sur la ligne)
 	g.add_child(b)
-	texte(nom, 20, ENCRE if vu else Color("a89c92"), b).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texte(nom, 19, ENCRE if vu else Color("a89c92"), b).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not vu: return
 	for x in l:
 		var a: bool = Jeu.a_couleur(x[0])
@@ -698,10 +699,10 @@ func _ligne_perles(g: Control, nom: String, l: Array, vu: bool, cle := "") -> vo
 		s.set_border_width_all(3)
 		s.set_corner_radius_all(12)
 		p.add_theme_stylebox_override("panel", s)
-		p.custom_minimum_size = Vector2(23, 23)
+		p.custom_minimum_size = Vector2(21, 21)
 		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.add_child(p)
-		texte("%d/%d" % x[1] if a else "?", 19, Papeterie.vert() if a and x[1][0] == x[1][1] else ENCRE, b).custom_minimum_size.x = 38
+		texte("%d/%d" % x[1] if a else "?", 19, Papeterie.vert() if a and x[1][0] == x[1][1] else ENCRE, b).custom_minimum_size.x = 35
 	for x in [["tache2", Oublis.coins_faits(cle), Oublis.COINS.get(cle, []).size()]]:      # les coins oubliés (après le violet)
 		if x[2] == 0 or not Jeu.a_couleur("violet"): continue
 		var t := TextureRect.new()

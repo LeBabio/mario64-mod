@@ -128,7 +128,7 @@ class Fontaine extends Node3D:
 		var fait: bool = Jeu.partie["pigments"].has("vert")
 		if fait: for i in 2: Jeu.faire("source_verte_%s_%d" % [monde.nom, i])
 		if fait: arrive = [true, true]; _regle({"qa": 1.0, "qb": 1.0, "tour": 1.0, "mele": 1.0})
-		if Jeu.fait("roi"): _place()
+		if Jeu.fait("roi") or fait: _place()
 		else:
 			corps.visible = false
 			corps.position.y = -4.0

@@ -895,21 +895,21 @@ def roi():
     H = ["corps", "haut"]
     b = fondre(0.12, oeuf((0, 0.40, -0.06), (0.430, 0.300, 0.450)), oeuf((0, 0.62, 0.07), (0.345, 0.285, 0.315)))
     f = fondre(0.05, b, chemin([(0, 0.85, 0.04), (0.01, 0.95, 0.02), (0.05, 1.00, -0.01)], [0.075, 0.045, 0.024]))
-    p.piece("encre", "6a55c4", f, H + ["pointe"], 0.018, 2600, 0.09, matiere="encre", zone=z)
-    p.piece("ventre", "9484e0", garder(gonfler(b, 0.004), oeuf((0, 0.26, 0.38), (0.24, 0.17, 0.20))), H, 0.015, 500, 0.09, zone=z, trait=0, matiere="encre")
+    p.piece("encre", "e8492f", f, H + ["pointe"], 0.018, 2600, 0.09, matiere="encre", zone=z)
+    p.piece("ventre", "f59078", garder(gonfler(b, 0.004), oeuf((0, 0.26, 0.38), (0.24, 0.17, 0.20))), H, 0.015, 500, 0.09, zone=z, trait=0, matiere="encre")
     for (c, s) in (("G", 1), ("D", -1)):                   # deux grandes oreilles molles, la gauche plus longue que l'autre
         e = 0.07 if c == "G" else 0.0
         o = fondre(0.03, oeuf((s * 0.415, 0.665 - e * 0.5, 0.05), (0.075, 0.205 + e, 0.125), rot(0, 0, s * 20)), oeuf((s * 0.33, 0.83, 0.04), (0.10, 0.065, 0.09), rot(0, 0, s * -30)))
-        p.piece("oreille", "4a3a9e", o, ["or" + c], 0.015, 620, 0.05, matiere="encre", zone=z)
+        p.piece("oreille", "b02a20", o, ["or" + c], 0.015, 620, 0.05, matiere="encre", zone=z)
     for k, (x, z_) in P.items():
         g = fondre(0.03, boudin((x, 0.22, z_), (x, 0.07, z_ + 0.01), 0.088, 0.092), oeuf((x, 0.060, z_ + 0.045), (0.108, 0.066, 0.130)))
-        p.piece("patte", "5746b0", garder(g, lambda q: 0.004 - q[:, 1]), ["pied" + k, "corps"], 0.015, 420, 0.05, matiere="encre", zone=z)
-    p.piece("queue", "6a55c4", chemin([(0, 0.44, -0.42), (0.03, 0.56, -0.58), (0.07, 0.72, -0.655), (0.12, 0.88, -0.62)], [0.080, 0.062, 0.050, 0.034]), ["queue", "queue2"], 0.014, 460, 0.06, matiere="encre", zone=z)
-    # les deux traits rageurs, au crayon rouge : ils lui passent sur le dos
+        p.piece("patte", "c93a28", garder(g, lambda q: 0.004 - q[:, 1]), ["pied" + k, "corps"], 0.015, 420, 0.05, matiere="encre", zone=z)
+    p.piece("queue", "e8492f", chemin([(0, 0.44, -0.42), (0.03, 0.56, -0.58), (0.07, 0.72, -0.655), (0.12, 0.88, -0.62)], [0.080, 0.062, 0.050, 0.034]), ["queue", "queue2"], 0.014, 460, 0.06, matiere="encre", zone=z)
+    # les deux traits rageurs, au crayon noir : ils lui passent sur le dos
     tr = [garder(gonfler(b, 0.012), lambda q, a=a: np.maximum(np.abs((q[:, 2] + 0.17) * np.cos(a) + q[:, 0] * np.sin(a)) - 0.026, 0.42 - q[:, 1])) for a in (0.62, -0.50)]
-    p.piece("traits", "e2492f", unir(*tr), ["corps"], 0.013, 900, 0.09, zone=z, trait=0)
-    p.piece("truffe", "2a1c5a", oeuf((0.012, 0.600, 0.395), (0.050, 0.034, 0.030)), ["haut"], 0.010, 160, 0.05, zone=z, trait=0)
-    frimousse(p, "visage", "6a55c4", f, (0, 0.63), 0.62, 0.42, H + ["pointe"], 34, 26, 0.007, 0.09)
+    p.piece("traits", "3a1a26", unir(*tr), ["corps"], 0.013, 900, 0.09, zone=z, trait=0)
+    p.piece("truffe", "4a1018", oeuf((0.012, 0.600, 0.395), (0.050, 0.034, 0.030)), ["haut"], 0.010, 160, 0.05, zone=z, trait=0)
+    frimousse(p, "visage", "e8492f", f, (0, 0.63), 0.62, 0.42, H + ["pointe"], 34, 26, 0.007, 0.09)
     p.ecrire()
 
 

@@ -95,6 +95,7 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	if q in ["bleu", "tout"]:
 		Jeu.partie["pigments"].append("bleu")
 		Jeu.partie["etapes"]["galerie"] = 1
+	if q in ["vert", "rouge", "orange", "tout"]: for x in ["roi_vu", "terrier_0", "terrier_1", "terrier_2", "roi_leve", "roi"]: Jeu.partie["etapes"][x] = 1
 	if q in ["vert", "rouge"]:
 		Jeu.partie["pigments"] = ["jaune", "bleu", "vert"] + (["rouge"] if q == "rouge" else [])
 		for x in ["galerie", "mimosa", "safran_vu", "chapitre1", "porte_nord", "roi"] + (["chapitre2"] if q == "rouge" else []): Jeu.partie["etapes"][x] = 1
@@ -2143,38 +2144,39 @@ func g_vallee() -> void:
 func g_collines() -> void:                      # le chapitre 2 : le Roi, le chêne, le labyrinthe, le verger
 	await lieu("galerie", "bleu")
 	verifie("sans éclats, le tableau du vert reste voilé", monde.lieu.get_children().filter(func(x): return x is Objets.Cadre).size() == 3)
-	Jeu.partie["etapes"]["chapitre1"] = 1; Jeu.partie["eclats"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [0, 1, 2]}
+	Jeu.partie["etapes"]["chapitre1"] = 1; Jeu.partie["etapes"]["porte_nord"] = 1; Jeu.partie["eclats"] = {"jardin": [0, 1, 2, 3, 4], "bourg": [0, 1, 2]}
 	monde.charger("galerie"); await images(6)
 	verifie("avec huit éclats, le voile s'envole", monde.lieu.get_children().filter(func(x): return x is Objets.Cadre).size() == 2)
 	await toile_vers("collines"); await scene_finie()
 	verifie("arrivée dans les Collines", monde.nom == "collines" and h.controle and h.etat == Heros.E.SOL and Jeu.fait("collines"), h.global_position)
 	sans_ennemis()
-	# le Roi
+	# le Roi : il dort sur la source, et il ne bougera pas
 	var r: Node3D = get_tree().get_nodes_in_group("roi")[0]
 	await pose(Vector3(0, 3.4, -51)); await images(20); await scene_finie()
-	verifie("le Roi se réveille", Jeu.fait("roi_vu") and r.mode in ["vise", "bond"], r.mode)
-	r.vh = Vector3.ZERO; var c0: int = r.coups
-	r.mode = "pose"; r.t = 0.0; await images(2); h.placer(r.global_position + Vector3(0, 4, 0), 0.0); h.vy = -3.0; await images(30)
-	verifie("sans jaune, il ne sent rien", r.coups == c0)
-	for k in 3:
-		for i in 900:                               # il tourne autour en peignant, jusqu'à ce que le Roi retombe dans le jaune
-			if r.mode == "ebloui": break
-			h.couleur = "jaune"; h.remplir_pots(); Input.action_press("peindre")
-			var a := i * 0.035 + k
-			vers(Vector3(sin(a) * 6.5, 3, -60 + cos(a) * 6.5)); await images(1)
-		Input.action_release("peindre"); va(Vector3.ZERO)
-		verifie("ébloui par le jaune, %d" % (k + 1), r.mode == "ebloui", r.mode)
-		h.placer(r.global_position + Vector3(0, 4.5, 0), 0.0); await images(12); await images(40)
-		verifie("touché, %d" % (k + 1), r.coups == k + 1 or r.mode == "ami", [r.coups, r.mode])
-	await images(90); await scene_finie()
-	verifie("le Roi devient un ami", Jeu.fait("roi") and r.mode == "ami" and h.controle, r.mode)
+	verifie("le Roi ne se lève même pas", Jeu.fait("roi_vu") and r.mode == "dort" and h.controle, r.mode)
+	verifie("il reste trois terriers à trouver", "0 / 3" in monde.histoire.objectif(), monde.histoire.objectif())
+	await images(40); verifie("on peut rester près de lui sans qu'il se réveille", r.mode == "dort", r.mode)
+	await terriers()
+	# ses trésors : là, il se lève
+	await pose(Vector3(0, 3.4, -51)); await images(20); await scene_finie()
+	verifie("ses trésors le réveillent", Jeu.fait("roi_leve") and r.mode in ["vise", "bond"] and h.controle, r.mode)
+	h.invincible = 9999.0
+	_flaque(r.global_position, "jaune", 1.6); r.mode = "bond"; r.t = 1.0; r.vh = Vector3.ZERO; await images(4)
+	verifie("le jaune ne lui fait rien", r.mode == "pose" and r.coups == 0, r.mode)
+	_flaque(r.global_position, "bleu", 1.6); r.mode = "bond"; r.t = 1.0; r.vh = Vector3.ZERO; await images(4)
+	verifie("sur le bleu, il glisse, et c'est tout", r.mode == "glisse" and r.coups == 0, r.mode)
+	monde.trace.effacer(r.global_position, 14.0)
+	for n in 3:
+		await vert_sous_le_roi(r)
+		verifie("du bleu sur du jaune : le vert l'envoie en l'air, %d" % (n + 1), r.coups == n + 1, [r.coups, r.mode])
+		if n < 2: await attend(func(): return r.mode == "sonne", 260); verifie("il retombe, tout étourdi, %d" % (n + 1), r.mode == "sonne", r.mode); await attend(func(): return r.mode == "vise", 260)
+	h.invincible = 0.0
+	verifie("on ne sait toujours pas faire du vert tout seul", not Jeu.a_couleur("vert"))
 	var fo := objet(ObjetsM.Fontaine)
-	await images(20); verifie("le bassin est sorti de terre, avec ses deux sources", fo.corps.visible and fo.sources.size() == 2 and absf(fo.corps.position.y) < 0.05, fo.corps.position)
-	await source_verte(fo, 0, "bleu"); verifie("du bleu sur la source jaune : rien", not fo.sources[0].vif)
-	await source_verte(fo, 0, "jaune"); await images(30); verifie("la source jaune coule", fo.sources[0].vif and fo.arrive[0] and not Jeu.a_couleur("vert"))
-	verifie("la palette pressent le vert", Jeu.pressent("vert"))
-	await source_verte(fo, 1, "bleu"); await images(30); await scene_finie(); await images(330)
-	verifie("le vert est revenu", Jeu.pigment("vert") and Jeu._pal[2] == 1.0 and h.controle, Jeu._pal)
+	await attend(func(): return Jeu.a_couleur("vert"), 900); await scene_finie(); await images(330)
+	verifie("le Roi devient un ami, à côté de la source", Jeu.fait("roi") and r.mode == "ami" and r.global_position.distance_to(fo.global_position) > 4.0, [r.mode, r.global_position])
+	verifie("le bassin sort de terre, là où il était assis, et ses deux sources coulent", fo.corps.visible and absf(fo.corps.position.y) < 0.05 and fo.sources.size() == 2 and fo.sources[0].vif and fo.sources[1].vif, fo.corps.position)
+	verifie("le vert est revenu", Jeu.pigment("vert") and Jeu._pal[2] == 1.0 and h.controle and Trace.essai == "", [Jeu._pal, Trace.essai])
 	monde.recharger(); await images(10); sans_ennemis()
 	verifie("le Roi est toujours là, en ami", get_tree().get_nodes_in_group("roi")[-1].mode == "ami")
 	await parle_a("pistache"); verifie("Pistache est chez lui", Jeu.fait("pistache"))
@@ -2183,6 +2185,70 @@ func g_collines() -> void:                      # le chapitre 2 : le Roi, le ch�
 	await pose(Vector3(c[0].x * 1.0, c[0].y - 1.0, c[0].z) + Vector3(c[0].x - 4.0, 0, c[0].z - 2.0) * 0.55); await images(20)
 	if await suit("le grand chêne", c):
 		await cours(eclat(1), 60, 0.4); va(Vector3.ZERO); await images(200); verifie("éclat du grand chêne", Jeu.a("eclats", "collines", 1), h.global_position)
+
+func terrier(k: int) -> Node3D: return get_tree().get_nodes_in_group("terriers").filter(func(x): return x.k == k)[0]
+func ramasse_tresor(k: int) -> void:                # il sort du trou, il roule ; on va le chercher
+	await attend(func(): return not get_tree().get_nodes_in_group("tresors").is_empty(), 120); await images(60)
+	for x in get_tree().get_nodes_in_group("tresors"): await cours(x.global_position, 200, 0.7)
+	va(Vector3.ZERO); await attend(func(): return Jeu.fait("terrier_%d" % k), 60); await scene_finie()
+	verifie("%s : trouvé" % ObjetsQ.TRESORS[k], Jeu.fait("terrier_%d" % k) and h.controle, h.global_position)
+func terriers() -> void:                           # comme un joueur : à pied, avec du jaune et du bleu, sans jamais donner un coup de pinceau
+	# le noir : un trait jaune devant l'entrée
+	var a := terrier(0); var av: Vector3 = a.global_basis.z.normalized(); var co := av.cross(Vector3.UP)
+	await pose(a.bouche(2.2) + co * 2.5 + Vector3.UP * 0.5, atan2(-co.x, -co.z)); h.couleur = "bleu"; h.remplir_pots(); await images(12)
+	Input.action_press("peindre"); await cours(a.bouche(1.4) - co * 2.5, 200, 0.6); Input.action_release("peindre"); va(Vector3.ZERO); await images(12)
+	verifie("terrier noir : le bleu n'éclaire rien", not a.vide)
+	await pose(a.bouche(2.6) + co * 2.5 + Vector3.UP * 0.5, atan2(-co.x, -co.z)); h.couleur = "jaune"; h.remplir_pots(); await images(12)
+	var n0 := get_tree().get_nodes_in_group("taches").size()
+	Input.action_press("peindre"); await cours(a.bouche(2.6) - co * 2.5, 200, 0.6); Input.action_release("peindre"); va(Vector3.ZERO); await images(12)
+	verifie("terrier noir : le jaune y fait entrer la lumière, deux taches en sortent", a.vide and get_tree().get_nodes_in_group("taches").size() == n0 + 2, get_tree().get_nodes_in_group("taches").size() - n0)
+	sans_ennemis(); await ramasse_tresor(0)
+	# le bouché : la pierre ne bouge pas ; sur un trait bleu, elle glisse
+	a = terrier(1); av = a.global_basis.z.normalized(); co = av.cross(Vector3.UP)
+	var pi_: Node3D = a.pierre; var p0 := pi_.global_position
+	await pose(p0 + co * 3.0 + Vector3.UP * 0.4, atan2(-co.x, -co.z)); await cours(p0, 60, 0.4); va(Vector3.ZERO); await images(20)
+	verifie("terrier bouché : la pierre est trop lourde", pi_.global_position.distance_to(p0) < 0.05 and not a.vide, pi_.global_position - p0)
+	await pose(p0 + av * 1.75 + co * 1.5 + Vector3.UP * 0.4, atan2(-co.x, -co.z)); h.couleur = "bleu"; h.remplir_pots(); await images(12)
+	Input.action_press("peindre"); await cours(p0 + av * 1.6 - co * 1.2, 100, 0.4); await cours(p0 - co * 5.0, 200, 0.5); await cours(p0 - co * 1.6, 200, 0.4); Input.action_release("peindre"); va(Vector3.ZERO)
+	await pose(p0 + co * 2.6 + Vector3.UP * 0.4, atan2(-co.x, -co.z)); await images(8)
+	await cours(p0 - co * 0.4, 70, 0.3); va(Vector3.ZERO); await images(90)
+	verifie("terrier bouché : sur du bleu, elle glisse", a.vide and pi_.global_position.distance_to(p0) > 1.7, pi_.global_position - p0)
+	await ramasse_tresor(1)
+	# la voleuse : un trait jaune au milieu de sa route, puis un autre derrière elle
+	a = terrier(2)
+	var c := Vector3.ZERO
+	for q in a.trous: c += q / 3.0
+	await pose(c + Vector3.UP * 0.4); h.couleur = "jaune"; var ok_ := false; var x: Node3D = a.v
+	h.invincible = 99.0
+	for i in 2400:                                    # il court autour du milieu en peignant : elle finit par buter sur le trait, des deux côtés
+		if not is_instance_valid(x): ok_ = true; break
+		h.remplir_pots(); Input.action_press("peindre")
+		var g := i * 0.05
+		if x.mode == "hesite": vers(x.global_position + ((x.chez.trous[x.vers] as Vector3) - x.global_position).normalized() * 1.0)      # (il passe derrière elle)
+		else: vers(c + Vector3(sin(g), 0, cos(g)) * 2.0)
+		await images(1)
+	Input.action_release("peindre"); va(Vector3.ZERO)
+	verifie("la voleuse est prise entre deux traits jaunes", ok_ and a.vide)
+	h.invincible = 0.0
+	await ramasse_tresor(2); sans_ennemis()
+	verifie("les trois trésors", ObjetsQ.terriers() == 3 and "Rapporter" in monde.histoire.objectif(), monde.histoire.objectif())
+func vert_sous_le_roi(r: Node3D) -> void:          # un rond jaune, le même en bleu, et on reste au milieu
+	var n0: int = r.coups
+	for essai in 14:
+		if r.coups > n0: break
+		var c: Vector3 = monde.histoire.h.global_position
+		c = r.depart + (c - r.depart).limit_length(7.0); c.y = r.depart.y
+		for k in ["jaune", "bleu"]:
+			h.couleur = k; h.remplir_pots(); Input.action_press("peindre")
+			for i in 34:
+				if r.coups > n0: break
+				var g := TAU * i / 26.0
+				vers(c + Vector3(sin(g), 0, cos(g)) * 1.5); await images(1)
+			Input.action_release("peindre"); await images(1)
+		for i in 60:
+			if r.coups > n0: break
+			vers(c, clampf(h.global_position.distance_to(c), 0.0, 1.0)); await images(1)
+	va(Vector3.ZERO)
 
 func source_verte(fo: Node3D, i: int, c: String) -> void:
 	var q: Node3D = fo.sources[i]; var d: Vector3 = q.corps.global_basis.z
@@ -4228,6 +4294,15 @@ func captures(args: Array) -> void:
 			h.placer(c + Vector3(0.3, 0.2, 9.0), PI); await images(30)
 			for x in get_tree().get_nodes_in_group("taches"): x.set_physics_process(false); x.corps.global_rotation.y = 0.0
 			_oeil(c + Vector3(0.0, 1.5, 4.6), c + Vector3(0.0, 0.5, 0.0)); await images(20),
+		"terrier_noir": func(): await _vue_terrier(0, Vector3(3.4, 2.4, 5.6)),
+		"terrier_pierre": func(): await _vue_terrier(1, Vector3(3.4, 2.6, 6.0)),
+		"terrier_voleuse": func(): await _vue_terrier(2, Vector3(4.0, 3.0, 9.0)),
+		"roi_dort": func(): await _vue_roi("dort"),
+		"roi_vise": func(): await _vue_roi("vise"),
+		"roi_vole": func(): await _vue_roi("vole"),
+		"roi_sonne": func(): await _vue_roi("sonne"),
+		"roi_ami": func(): await _vue_roi("ami"),
+		"roi_rouge": func(): await _vue_roi("rouge"),
 		"couche_tonneau": func(): await _vue_couche("bourg", "tonneau", 0, 0.7),
 		"couche_arbre": func(): await _vue_couche("collines", "arbre", 0, 0.7),
 		"couche_crayon": func(): await _vue_couche("grandpays", "crayon", 6, 0.7),
@@ -9517,3 +9592,19 @@ func g_libre() -> void:                                         # LIBRE="lieu;x,
 				s.transform = Transform3D(Basis.IDENTITY, r.position + Vector3.UP * 1.15)
 				if monde.get_world_3d().direct_space_state.intersect_shape(s, 2).is_empty(): l.append([o.distance_to(p), snapped(o.x, 0.1), snapped(o.z, 0.1)])
 		l.sort(); print("LIBRE ", q, " ", l.slice(0, 5))
+func _vue_terrier(k: int, d: Vector3) -> void:
+	await lieu("collines", "bleu/collines,roi_vu"); sans_ennemis(); await images(20)
+	var a := terrier(k); var b := a.global_basis.orthonormalized()
+	_pose_ocre(a.global_position + b * Vector3(-2.2, 0.3, 4.2), atan2(b.x.x, b.x.z)); h.couleur = "bleu" if k == 1 else "jaune"; h.remplir_pots(); await images(5)
+	if k == 2: await attend(func(): return a.v.mode == "court" and a.v.t > 0.15, 300)
+	var c: Vector3 = a.v.global_position if k == 2 else a.global_position
+	monde.ui.visible = false; _oeil(a.global_position + b * d + Vector3.UP * 0.2, c + Vector3.UP * 0.8); await images(1 if k == 2 else 20)
+func _vue_roi(m: String) -> void:
+	await lieu("collines", "bleu/collines,roi_vu,roi_leve" + (",terrier_0,terrier_1,terrier_2" if m not in ["dort", "ami"] else "") if m not in ["ami", "rouge"] else ("vert" if m == "ami" else "tout")); sans_ennemis(); await images(20)
+	var r: Node3D = get_tree().get_nodes_in_group("roi")[0]
+	_pose_ocre(Vector3(-2.5, 3.3, -53.0), PI); await images(10)
+	if m not in ["dort", "ami", "rouge"]:
+		await scene_finie(); await images(10)
+		r.commence(); _flaque(r.global_position, "jaune", 2.0); monde.trace.poser(_bas(r.global_position), "bleu", 1.7)
+		if m != "vise": r.mode = "bond"; r.t = 1.0; r.vh = Vector3.ZERO; await images(26 if m == "vole" else 140)
+	monde.ui.visible = false; _oeil(Vector3(5.5, 7.0, -48.5), Vector3(0.6, 5.6 if m == "vole" else 3.8, -59.5)); await images(3)

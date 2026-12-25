@@ -1489,6 +1489,14 @@
 "verrou":[
 "J-175",
 "une barre de bois en travers d'une barrière"
+],
+"terrier":[
+"J-176",
+"un terrier du Roi des taches"
+],
+"empreintes":[
+"J-177",
+"des traces de pattes"
 ]
 },
 "sons":{
@@ -2014,6 +2022,7 @@
 "tabouret":"tabouret",
 "tas":"tas de blanc",
 "tasse":"tasse",
+"taupiniere":"taupiniere",
 "terrain":"le sol (tout le terrain)",
 "terrasse":"terrasse de la tour",
 "terrasse0":"terrasse de la tour, morceau 1",
@@ -2022,6 +2031,7 @@
 "terrasse3":"terrasse de la tour, morceau 4",
 "terrasse4":"terrasse de la tour, morceau 5",
 "terrasse5":"terrasse de la tour, morceau 6",
+"terrier":"terrier",
 "tete_dragon":"tête du dragon",
 "theatre":"théâtre",
 "tiroirs":"tiroirs",

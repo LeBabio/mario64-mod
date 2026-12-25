@@ -123,13 +123,14 @@ static func melange(dessous: String, k: String) -> String:
 	if dessous == "" or dessous == k or dessous == "ocre" or k == "ocre": return k
 	if (complements(dessous, k) or complements(k, dessous)) and Jeu.POTS.all(Jeu.a_couleur): return k if is_instance_valid(courante) and courante.sans_juste else "ocre"
 	for m in Jeu.RECETTES:
-		if not Jeu.a_couleur(m): continue
+		if not Jeu.a_couleur(m) and m != essai: continue
 		if dessous == m and Jeu.RECETTES[m].has(k): return m                       # (il y en a déjà dedans)
 		if Jeu.RECETTES[m].has(k) and Jeu.RECETTES[m].has(dessous): return m
 	return k
 
 # la peinture est fraîche tant qu'on tient le pinceau : ce qui vient de retrouver sa couleur la garde, jusqu'au prochain trait
 var _frais := {}
+static var essai := ""                                 # un mélange qu'on ne sait pas encore faire, mais que cet endroit laisse passer (le Roi des taches)
 var sans_juste := false                                # (pendant un combat où la couleur du sol compte)
 func nouveau_trait() -> void: _frais = {}
 var dessous := ""                                      # ce qu'il y avait sous le dernier coup, là où ça s'est mélangé

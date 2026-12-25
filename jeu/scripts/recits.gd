@@ -126,6 +126,7 @@ const TOUS := [
 		["marine_amie", "Trois ronds de lumière, et elle a vu où elle habitait. Elle a rendu le bleu elle-même. Le lac entier est devenu de l'eau, et l'eau, c'est elle."]]},
 	{"k": "roi", "nom": "Le Roi des taches", "corps": "roi", "vu": "roi_vu", "l": [
 		["", "Il s'est assis sur la source du vert, et il ne veut plus bouger. Il a une couronne, et cinq pattes."],
+		["terrier_0&terrier_1&terrier_2", "Il cachait trois trésors dans trois terriers : une pelote, un crayon mâchouillé, une pantoufle. Tous les trois étaient à elle."],
 		["roi", "C'est le tout premier chien que Garance ait dessiné. Elle l'a barré de deux traits. Depuis, il se couronne tout seul."],
 		["roi_nom", "Sous le dessin, elle avait écrit « chien ». Ocre lui a donné un vrai nom : %s. Un chien qui a un nom, ça suit quelqu'un. C'est la règle."]]},
 	{"k": "fusain", "nom": "Fusain", "corps": "fusain", "vu": "fusain_parle", "l": [
@@ -339,6 +340,7 @@ static func _nuit_de_fete(his, f: int) -> void:
 
 # ================================================================ le Roi des taches : un nom, et un compagnon
 static func roi(his) -> bool:
+	if not Jeu.fait("roi"): return false
 	if not Jeu.fait("roi_nom"):
 		if not Jeu.a_couleur("vert") or not Jeu.fait("roi_parle"):
 			Jeu.faire("roi_parle")

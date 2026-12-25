@@ -182,14 +182,19 @@ func objectif() -> String:
 	return monde.finale.objectif()
 
 func _objectif_pays() -> String:                         # l'acte 2 : deux couleurs à trouver, dans l'ordre qu'on veut
+	if monde.nom == "collines" and not Jeu.fait("roi") and not Jeu.pigment("vert"): return _objectif_roi()      # (on y est peut-être venu par sa toile)
 	if not Jeu.fait("cadenas") and not Jeu.fait("porte_nord"): return "Rentrer à Bourg-Palette"
 	if not Jeu.fait("porte_nord"): return "Donner un coup de pinceau au cadenas de la porte du nord" if Jeu.geste("coup") else "Trouver qui a dessiné un cadenas sur la porte du nord"
 	if not Jeu.fait("grandpays"): return "Passer la porte du nord, entre la Galerie et le théâtre"
-	var v := "Suivre la forêt des crayons, à l'ouest, jusqu'aux Collines" if not Jeu.fait("collines") else ("Trouver qui a pris le vert, au nord des Collines" if not Jeu.fait("roi") else "Fabriquer du vert : peindre les deux sources du bassin, derrière le Roi")
+	var v := "Suivre la forêt des crayons, à l'ouest, jusqu'aux Collines" if not Jeu.fait("collines") else (_objectif_roi() if not Jeu.fait("roi") else "Fabriquer du vert : peindre les deux sources du bassin, devant le Roi")
 	var g := "Trouver l'entrée de la Mine, sous la montagne pliée, à l'est" if not Jeu.fait("mine") else ("Remettre en marche les soufflets de la forge (%d / 3)" % soufflets() if not Jeu.fait("soufflets") else "Ramasser le pigment rouge, devant la forge")
 	if Jeu.pigment("vert") or monde.nom == "mine" and not Jeu.pigment("rouge"): return g
 	if Jeu.pigment("rouge") or monde.nom == "collines": return v
 	return "Chercher le vert à l'ouest, ou le rouge à l'est du Grand Pays"
+
+func _objectif_roi() -> String:
+	if ObjetsQ.terriers() == 3: return "Rapporter ses trois trésors au Roi des taches, dans sa clairière" if Jeu.fait("roi_vu") else "Suivre les traces de pattes, au nord des Collines"
+	return "Trouver les trois terriers du Roi, dans les Collines (%d / 3)" % ObjetsQ.terriers() if Jeu.fait("roi_vu") else "Trouver qui a pris le vert, au nord des Collines"
 
 # ce que Plume conseille quand on l'appelle sans avoir personne devant soi
 func conseil() -> void:
@@ -1052,19 +1057,68 @@ func arrivee_collines() -> void:
 	monde.cam.derriere()
 
 func _conseil_vert() -> String:
-	return "Les traces d'encre vont vers le nord, derrière le grand chêne. Prends du jaune sur ton pinceau, on ne sait jamais." if not Jeu.fait("roi") else ("Le bassin, derrière le Roi ! Il y a un soleil gravé d'un côté, et une goutte de l'autre. Un soleil, c'est jaune... Peins les deux pierres !" if Jeu.pigment("bleu") else "Il nous faut du bleu pour ce bassin.")
+	if Jeu.fait("roi"): return "Le bassin, devant le Roi ! Il y a un soleil gravé d'un côté, et une goutte de l'autre. Un soleil, c'est jaune... Peins les deux pierres !"
+	var n := ObjetsQ.terriers()
+	if n == 3: return "On a ses trois trésors ! On va les lui rapporter, au nord. Il sera content. ...Non ?"
+	if not Jeu.fait("roi_vu"): return "Les grosses traces vont vers le nord, derrière le grand chêne. Cinq pattes... Je me demande qui a cinq pattes."
+	for x in [[0, "Il y a un terrier à l'ouest, près du chemin de la grotte. Il y fait noir comme dans un encrier. Un peu de jaune devant l'entrée, et on y verrait clair !"],
+		[1, "Un terrier est bouché par une grosse pierre, à l'est, derrière la colline. On ne peut pas la porter. Mais sur du bleu, tout glisse !"],
+		[2, "Une petite tache court d'un trou à l'autre, au sud, derrière la ferme. Peins du jaune sur sa route : elle n'osera plus passer."]]:
+		if not Jeu.fait("terrier_%d" % x[0]): return x[1]
+	return ""
+
+# un trésor de plus
+func terrier_vide(k: int) -> void:
+	var n := ObjetsQ.terriers()
+	_debut()
+	var a := Vector3(sin(h.cap), 0, cos(h.cap)); var p := h.global_position
+	h.modele.geste = "surpris"
+	plan(p + a * 3.0 + a.cross(Vector3.UP) * 1.3 + Vector3.UP * 1.7, p + Vector3.UP * 1.0)
+	monde.ui.nouveau("Un trésor du Roi" if Jeu.fait("roi_vu") else "Un trésor caché", ["Une pelote", "Un crayon mâchouillé", "Une pantoufle"][k], "%d / 3" % n, "")
+	await attend(0.6)
+	var l: Array = [["plume", ["De la laine, toute mordillée. Et il y a des traces de pattes partout autour. Cinq par cinq.", "Un vieux crayon, plein de traces de dents. Regarde, il y a un « G » gravé dessus. C'est celui de Garance !",
+		"La pantoufle de Garance ! Elle la cherche depuis des années. Tous les matins, elle saute sur un pied."][k]]]
+	if n == 3: l.append(["plume", "Et de trois ! " + ("On va les lui rapporter. Il sera content. ...Non ?" if Jeu.fait("roi_vu") else "Suivons les traces, vers le nord. Je veux savoir à qui c'est.")])
+	await dit(l)
+	_fin()
+	monde.cam.derriere()
+
+# la première rencontre : il ne se lève même pas
+func roi_dort(r: Node3D) -> void:
+	_debut()
+	var p := r.global_position
+	var d := (h.global_position - p).normalized()
+	plan(p + d * 9.0 + Vector3(2.5, 2.2, 0), p + Vector3(0, 1.8, 0))
+	await _roi_qui()
+	await dit([["roi", "La source du vert, je me suis assis dessus. Elle est à moi. Et je ne bougerai pas. JAMAIS."], ["plume", "Il est plus lourd qu'une colline... On ne le poussera pas, celui-là.", "inquiet"],
+		["roi", "Et pas la peine de chercher mes trois trésors, dans mes trois terriers ! Vous ne les trouverez pas. Bonne nuit."]])
+	Jeu.faire("roi_vu")
+	r.mode = "dort"; r.t = 0.0
+	plan(h.global_position + d * 3.2 + d.cross(Vector3.UP) * 1.2 + Vector3.UP * 1.8, h.global_position + Vector3.UP * 1.2)
+	await dit([["plume", "...Ocre. Il vient de nous dire qu'il a trois trésors. Dans trois terriers.", "surpris"], ["plume", "Et regarde par terre : il a laissé des traces de pattes partout !"]])
+	_fin()
+	monde.cam.derriere()
+	Jeu.message.emit("Trois terriers à trouver, dans les Collines", 3.5)
+
+func _roi_qui() -> void:
+	await dit([["roi", "MMMH. Qui marche sur mon herbe ?", "peur"], ["roi", "Un pinceau. Un PINCEAU ! C'est avec ça qu'elle m'a barré. Deux traits, et hop, à la corbeille !"],
+		["roi", "Moi, le tout premier chien qu'elle ait dessiné ! Bon, d'accord, j'ai cinq pattes et pas de museau. Et alors ?"]])
 
 func roi_defi(r: Node3D) -> void:
 	_debut()
 	var p := r.global_position
 	var d := (h.global_position - p).normalized()
 	plan(p + d * 9.0 + Vector3(2.5, 2.2, 0), p + Vector3(0, 1.8, 0))
-	if not Jeu.fait("roi_vu"):
-		await dit([["roi", "MMMH. Qui marche sur mon herbe ?", "peur"], ["roi", "Un pinceau. Un PINCEAU ! C'est avec ça qu'elle m'a barré. Deux traits, et hop, à la corbeille !"],
-			["roi", "Moi, le tout premier chien qu'elle ait dessiné ! Bon, d'accord, j'ai cinq pattes et pas de museau. Et alors ?"], ["roi", "Et la source du vert, je me suis assis dessus. Elle est à moi. Viens me faire bouger !"],
-			["plume", "Il est énorme ! Et il ne sent pas les coups... Mais les taches n'aiment pas la lumière. Peins du jaune par terre, et fais-le retomber dessus !"]])
-		Jeu.faire("roi_vu")
+	if not Jeu.fait("roi_vu"): await _roi_qui()
+	if not Jeu.fait("roi_leve"):
+		Jeu.son("murmure", 0.6, 0.5)
+		await dit([["roi", "MMMH ? Ça sent la laine. Ça sent le vieux crayon. Ça sent... LA PANTOUFLE ?!", "surpris"], ["plume", "On te rapporte tes trésors ! On a pensé que..."],
+			["roi", "MES TRÉSORS ! C'est tout ce qui me reste d'elle ! On ne touche pas à MES TRÉSORS !", "peur"]])
+		monde.cam.secoue(0.5); Jeu.son("pilon", 0.6)
+		await dit([["plume", "Il s'est levé ! Mais il ne sent pas les coups, et le jaune ne lui fait rien...", "inquiet"], ["plume", "Regarde ta palette, Ocre. Entre le jaune et le bleu, il y a un « ? ». Je crois que c'est le moment d'essayer !"]])
+		Jeu.faire("roi_leve")
 	else: await dit([["roi", "Encore toi ? MMMH !", "decide"]])
+	Jeu.faire("roi_vu")
 	_fin()
 	if Jeu.couleurs_a_soi().has("jaune"): h.couleur = "jaune"
 	h.remplir()
@@ -1075,28 +1129,41 @@ func roi_defi(r: Node3D) -> void:
 func roi_battu(r: Node3D) -> void:
 	_debut()
 	Jeu.couper_musique(0.5)
-	await attend(1.2)
-	var p := r.global_position
-	h.placer(p + Vector3(0, 0.3, 4.2), PI)
-	plan(p + Vector3(4.4, 2.2, 5.6), p + Vector3(0, 1.2, 1.2))
-	await dit([["roi", "Ouille. Ouille ouille. Je vois des soleils partout.", "oh"], ["roi", "Tu ne m'effaces pas ? ...Elle, elle m'aurait effacé."],
-		["plume", "Personne ne va t'effacer. Regarde-moi : je suis un bout de tableau déchiré, et je vole très bien."],
-		["roi", "Hmm. Je l'aime bien, ce petit pli. Bon. Je me pousse. J'étais assis sur la source : ça me chatouillait."], ["roi", "Et si tu la retrouves, dis-lui que son premier chien garde ses collines."]])
+	var p: Vector3 = r.depart
+	h.placer(p + Vector3(-1.4, 0.3, 8.6), PI)
+	h.modele.geste = "surpris"
+	plan(p + Vector3(2.6, 0.9, 12.5), p + Vector3(0, 8.0, 0))
+	await attend(1.7)
+	await dit([["plume", "Il s'envole ! OCRE ! Il s'envole ! C'est ton vert qui a fait ça !", "surpris"]])
+	h.modele.geste = ""
+	r._ami()                                          # il retombe à côté de la source, et il y reste
+	var q: Vector3 = r.global_position
+	r.global_position = q + Vector3.UP * 14.0
+	r.vy = -18.0
+	plan(q + Vector3(4.6, 2.6, 7.4), q + Vector3(-1.2, 1.2, 0))
+	await attend(0.75)
+	r.global_position = q
+	Jeu.son("pilon", 0.6); monde.cam.secoue(0.5)
+	Formes.poussiere(monde.lieu, q)
+	await attend(0.9)
+	await dit([["roi", "Ouh là. OUH LÀ. J'ai vu le verger. J'ai vu le bourg. J'ai vu mon coussin, d'en haut !", "oh"], ["roi", "...Encore ! Non. Pas encore. Attends que mon ventre redescende."],
+		["roi", "Et tu ne m'effaces pas ? ...Elle, elle m'aurait effacé."], ["plume", "Personne ne va t'effacer. Regarde-moi : je suis un bout de tableau déchiré, et je vole très bien."],
+		["roi", "Hmm. Je l'aime bien, ce petit pli. Et tu m'as RAPPORTÉ mes affaires. D'habitude, on les jette."]])
 	h.modele.geste = "salue"
 	await attend(0.8)
 	var f: Node3D = get_tree().get_first_node_in_group("fontaine_verte")
-	if f:                                             # le bassin sort de terre
+	if f:                                             # là où il était assis, le bassin sort de terre
 		var c := f.global_position
-		vol(vue(c + Vector3(7, 5.5, 13), c + Vector3(0, 0.8, 0)), vue(c + Vector3(3, 4.5, 11), c + Vector3(0, 0.6, 0)), 7.0)
+		vol(vue(c + Vector3(6, 5.5, 12.5), c + Vector3(0, 0.8, 0)), vue(c + Vector3(2, 6.5, 11.5), c + Vector3(0, 0.6, 0)), 9.0)
 		await attend(0.8)
-		f.sort()
-		await attend(3.2)
-		await dit([["roi", "Il n'y a jamais eu de vert dans le sol, tu sais. Il y avait du jaune d'un côté, du bleu de l'autre."], ["roi", "Et là où ils se rencontraient... Mais les deux sources sont à sec."],
-			["plume", "Deux pierres gravées : un soleil, et une goutte d'eau. Ocre, tu as justement du jaune et du bleu !"]])
+		await f.sort()
+		await dit([["roi", "Ah. Voilà. Ça me chatouillait, aussi."], ["roi", "Il n'y a jamais eu de vert dans le sol, tu sais. Il y a du jaune d'un côté, du bleu de l'autre. Et moi, j'étais assis au milieu."]])
+		for s in f.sources: Jeu.faire(s.cle()); s._eveille(false)
+		await dit([["plume", "Du jaune... et du bleu... C'est ce que tu as fait par terre, Ocre ! Exactement pareil !", "emerveille"], ["roi", "Et si tu la retrouves, dis-lui que son premier chien garde ses collines."]])
+		while not (f.arrive[0] and f.arrive[1]): await get_tree().process_frame
 	Habitants.donner({"pot": 1}, monde)
-	_fin()
-	monde.cam.derriere()
-	Jeu.musique(monde.air())
+	scene = false                                     # (le bassin prend la suite : melange())
+	if f == null or Jeu.pigment("vert"): _fin(); monde.cam.derriere(); Jeu.musique(monde.air())
 
 # --- le Grand Buvard (chapitre 5)
 func tampon_defi(t: Node3D) -> void:
@@ -1175,7 +1242,10 @@ func _tampon() -> void:
 	else: await dit([[["tampon", "Assieds-toi, si tu veux. Je me balance tout seul."], ["tampon", "Les manivelles de l'horloge ? Elles tournent, maintenant ! Pardon. J'étais assis sur le mécanisme."]][randi() % 2]])
 
 func _roi() -> void:
-	if not Jeu.pigment("vert"): await dit([["roi", "Ton vert ? Fais-le toi-même ! Du jaune sur le soleil, du bleu sur la goutte. Je te regarde."]])
+	if not Jeu.fait("roi"):
+		var n := ObjetsQ.terriers()
+		await dit([["roi", ["MMMH. Je dors. Ma pelote dort, mon crayon dort, ma pantoufle dort. Chacun dans son terrier.", "MMMH... Tu sens la poussière de terrier, toi. Pourquoi tu sens la poussière de terrier ?", "MMMH ? Il manque quelque chose... Non. J'ai dû rêver."][mini(n, 2)]]])
+	elif not Jeu.pigment("vert"): await dit([["roi", "Ton vert ? Fais-le toi-même ! Du jaune sur le soleil, du bleu sur la goutte. Je te regarde."]])
 	elif not Jeu.a("eclats", "collines", 5): await dit([["roi", "Tu vois la pierre haute, à l'est de chez moi ? Un tapis de feuilles ne suffit pas."], ["roi", "Il faut tomber dessus de tout son poids. Moi, je sais faire ça très bien."]])
 	else: await dit([["roi", "MMMH. Belle journée. Tu sais que l'herbe, c'est meilleur dehors que dedans ?"]])
 

@@ -25,6 +25,9 @@ RUES = [(lisser_pts(p), w) for (p, w) in (
     ([(-2, 8), (-10, -8), (-6, -26), (-1, -42), (0, -55)], 1.8), ([(8, -4), (24, -12), (40, -20), (52, -24)], 1.4), ([(-12, -14), (-28, -28), (-42, -38)], 1.3), ([(3, 14), (14, 8), (30, 2.5), (48, 6), (66, 13), (84, 15), (112, 15)], 1.7))]
 
 # la colline que Garance avait tracée sous le verger : un chemin qui monte en s'enroulant autour d'un piton (scripts/objets_recits.gd)
+TERRIERS = ((-41.0, -13.0, 60), (37.0, -39.0, 25))          # le noir, le bouché : x, z, vers où regarde la bouche
+TROUS = ((26.0, 66.0),)                                     # la voleuse : trois trous autour d'ici
+TRACES = (((-6, -24), (-6, -34), (-1.5, -48)), ((-22, -21), (-29, -17), (-35.5, -10)), ((41, -21), (41, -28), (40.5, -33.5)), ((13.5, 53), (18, 59), (22, 64)))
 BUTTE = dict(x=18.0, z=-22.0, y0=2.04, y1=30.70, depart=60.0, tours=1.2, r0=12.5, pas=2.45)
 
 
@@ -86,6 +89,27 @@ def grotte():
     A = solide("roche", "e2b98c", f, (-9, -2.2, -8), (9, 7.6, 8), 0.20, 5000, 0.30)
     m = lambda p: np.maximum(np.abs(dehors(p) - 0.05) - 0.16, 4.6 + 0.5 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 6) - p[:, 1])
     return [A[0], P_("uni", "7dbb45", m, (-9, 3.6, -8), (9, 7.8, 8), 0.16, 2200)], [A[1]]
+
+
+def terrier(l=2.4, h=1.9):
+    """Une butte de terre et d'herbe, avec un trou rond en +z. On ne peut pas y entrer : dans les chocs, le trou est plein."""
+    butte = lambda p: (np.sqrt((p[:, 0] / l) ** 2 + ((p[:, 1] + 0.25) / h) ** 2 + (p[:, 2] / (l * 0.92)) ** 2) - 1.0) * 1.7 + 0.07 * np.sin(p[:, 0] * 3.1 + 1) * np.sin(p[:, 2] * 2.7) + 0.05 * np.sin(p[:, 1] * 5)
+    trou = lambda p: np.maximum(np.hypot(p[:, 0], p[:, 1] - 0.52) - 0.74 - 0.05 * np.sin(np.arctan2(p[:, 1] - 0.5, p[:, 0]) * 5), 0.15 - p[:, 2])
+    b = lambda p: smax(butte(p), -trou(p), 0.14)
+    A = [P_("roche", "b98a5e", b, (-l - 0.4, -0.6, -l - 0.4), (l + 0.4, h + 0.3, l + 0.4), 0.10, 3200)]
+    herbe = lambda p: np.maximum(np.abs(butte(p) - 0.05) - 0.10, np.maximum(0.92 + 0.22 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 7) - p[:, 1], -(np.hypot(p[:, 0], p[:, 1] - 0.52) - 0.98)))
+    A.append(P_("uni", "7dbb45", herbe, (-l - 0.4, 0.4, -l - 0.4), (l + 0.4, h + 0.4, l + 0.4), 0.10, 1600))
+    A.append(P_("uni", "2c2028", lambda p: np.maximum(np.hypot(p[:, 0], p[:, 1] - 0.52) - 0.80, np.abs(p[:, 2] - 0.35) - 0.12), (-1, -0.5, 0.1), (1, 1.5, 0.6), 0.09, 120))   # le fond, tout noir
+    r = unir(*[boudin((x0, y0, l * 0.90), (x1, y1, l * 0.99), 0.045, 0.02) for (x0, y0, x1, y1) in ((-0.55, 1.16, -0.30, 0.72), (0.10, 1.30, 0.16, 0.86), (0.52, 1.18, 0.40, 0.80))])
+    A.append(P_("bois", "8a5f3c", r, (-0.8, 0.5, l * 0.8), (0.8, 1.5, l * 1.1), 0.04, 300))
+    S = [maille(butte, (-l - 0.4, -0.6, -l - 0.4), (l + 0.4, h + 0.3, l + 0.4), 0.26, 700)]
+    return A, S
+
+
+def taupiniere():
+    """Un trou de tache : un petit tas de terre, et du noir au milieu. On marche dessus sans rien sentir."""
+    tas = lambda p: smax((np.hypot(p[:, 0], p[:, 2]) - 1.02 + 1.35 * p[:, 1] + 0.05 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 7)) * 0.6, 0.52 - np.sqrt(p[:, 0] ** 2 + p[:, 2] ** 2 + (p[:, 1] - 0.42) ** 2), 0.06)
+    return [P_("roche", "b98a5e", tas, (-1.2, -0.15, -1.2), (1.2, 0.55, 1.2), 0.07, 900), P_("uni", "2c2028", tour([(-0.05, 0.60), (0.07, 0.60)]), (-0.7, -0.1, -0.7), (0.7, 0.12, 0.7), 0.06, 100)], []
 
 
 def souche(r=1.2, h=1.1):
@@ -161,6 +185,9 @@ def collines(sol):
     W.socle(*ROI, 16, 3.0, 6)
     W.socle(*GROTTE, 9.0, 3.4, 4)
     W.socle(*FERME, 9.0, 3.6, 5)
+    W.socle(*TROUS[0], 5.6, None, 4)
+    for (x, z, a) in TERRIERS:
+        W.socle(x, z, 3.4, None, 3)
     W.socle(FERME[0] + 13, FERME[1] - 9, 5.0, 3.6, 5)
     W.socle(FALAISE[0] - 4.5, FALAISE[1], 4.0, 2.5, 3)
     ob, H = W.ob, W.H
@@ -182,6 +209,18 @@ def collines(sol):
     W.sans += [(*ROI, 15.5), (FALAISE[0] - 3, FALAISE[1], 5.0)]
     xl = FALAISE[0] - 2.2                                  # une dalle de roche bien droite, pour la treille
     W.plan.append(("vallee", "roche_lierre", dict(l=8.0, h=12.05, prof=5.0, c="e2b98c", fond=3.0, graine=2), xl, FALAISE[1], 270, 2.5, {}))
+    # les trois terriers du Roi, et les traces de pattes qui y mènent (scripts/objets_gardiens.gd)
+    for k, (x, z, a) in enumerate(TERRIERS):
+        W.plan.append(("collines", "terrier", {}, x, z, a, None, {}))
+        W.sans.append((x, z, 7.5 if k else 5.5))
+        ob("terrier", x, z, id=k, angle=a)
+    W.sans.append((*TROUS[0], 9.0))
+    tr = [(TROUS[0][0] + 3.9 * math.sin(math.radians(q)), TROUS[0][1] + 3.9 * math.cos(math.radians(q))) for q in (20, 140, 260)]
+    for (x, z) in tr:
+        W.plan.append(("collines", "taupiniere", {}, x, z, 0, None, {}))
+    ob("terrier", *TROUS[0], id=2, trous=[[round(x, 2), round(float(H(x, z)) + 0.06, 3), round(z, 2)] for (x, z) in tr])
+    for pts in TRACES:
+        ob("empreintes", *pts[0], pts=[list(q) for q in pts])
     # la ferme
     W.plan.append(("bati", "maison", dict(a=3.4, b=2.8, h=3.0, ht=3.3, mur="f7e6c4", tuile="c8553d", volet="5f9c3f", fleur="f2b63c", graine=11), *FERME, 200, 3.6, {}))
     W.plan.append(("bati", "maison", dict(a=2.0, b=2.0, h=3.6, ht=3.0, toit="cone", mur="f3c9a0", tuile="7fa64a", volet="8a5233", chem=None, graine=12), FERME[0] - 6.6, FERME[1] - 1.8, 160, 3.6, {}))
@@ -245,8 +284,8 @@ def collines(sol):
     ob("passage", 93.0, 15.0, l=4.2, angle=270, vers="grandpays")
     ob("curieux", 82.0, 18.4, portee=2.4, qui="plume", texte=["Par ce col, on retourne au Grand Pays. On voit déjà les pointes des crayons !"])
     ob("roi", *ROI, y=3.0)
-    # le bassin aux deux sources, derrière lui : le jaune d'un côté, le bleu de l'autre, et du vert au milieu
-    bx, bz = ROI[0], ROI[1] - 9.5
+    # le bassin aux deux sources, sous lui : le jaune d'un côté, le bleu de l'autre, et du vert au milieu
+    bx, bz = ROI                                           # (là où il était assis)
     sources, rigoles = [], []
     for s in (-1, 1):
         sx, sz = bx + 8.2 * s, bz + 2.6
