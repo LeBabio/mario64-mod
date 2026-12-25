@@ -46,5 +46,7 @@ La Mine est vraiment sombre tant que la forge est éteinte : la peinture jaune y
 ## 4.4 Les nouveaux ennemis
 Le Pot de colle (Fête), le Faufil (Coulisses), le Caméléon de carton (Rêve), l'Agrafeuse (Livre animé), le Rouleau adhésif (Sépia). Description : `couleurs_combat.md`. Chacun a son histoire (`recits.md`).
 
+*État : faits.* `scripts/objets_betes.gd`, `shaders/faufil.gdshader` ; essais `colle faufil agrafeuse ruban cameleon` ; un raccourci chacun dans l'atelier (F2, Histoire).
+
 ## Avant de livrer
 Aucun ennemi ne ferme le chemin de l'histoire avant qu'on ait sa couleur. On rejoue tout avec un seul bocal, au plus dur. La série complète passe.

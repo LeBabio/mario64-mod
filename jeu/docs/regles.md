@@ -160,6 +160,11 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
 - Le **taille-crayon** (Grand Pays, forêt des crayons) charge tout droit, lame en avant. On s'écarte : il se coince, et là, on le bat.
 - Le **buvard** (Sépia, et les deux premiers étages du dernier tableau) ne prend pas de vie : il **boit** dans le pot le plus plein, gonfle, change de couleur et se sauve. On l'éclate, et
   tout revient dans les pots, avec un peu plus. De la peinture par terre l'attire encore mieux : c'est un bon leurre.
+- Le **pot de colle** (Fête) ne fait pas mal : il adore Ocre et se colle à ses jambes. On court lentement, on ne saute presque plus. On l'amène à quelqu'un d'autre.
+- Le **Faufil** (Coulisses) : une ombre énorme qu'on ne peut pas toucher. Dans un rond de jaune ou sous un projecteur, c'est une toute petite bête timide.
+- L'**agrafeuse** (Livre animé) tire cinq agrafes, puis elle est vide. Une agrafe plantée dans un mur est un barreau d'échelle.
+- Le **rouleau adhésif** (Sépia) laisse derrière lui un ruban qui colle. On le fait tourner autour d'une lanterne jusqu'au bout.
+- Le **caméléon de carton** (Rêve) prend la couleur du sol. On peint sous lui, puis on lui donne la couleur contraire.
 
 **Les grands combats** : deux dans le jeu, chacun une affaire de couleurs, et aucun ne se gagne en tapant plus fort.
 - Le **Roi des taches** (Collines) : rouge, et rien ne l'arrête que le vert, qu'on n'a pas encore. Du bleu sur du jaune, sous lui, et le premier vert du jeu l'envoie en l'air.

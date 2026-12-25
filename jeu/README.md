@@ -47,7 +47,7 @@ Cobalt, un astronome qui a peur du noir, les raccroche à son plafond et retourn
 
 **Le bourg qui se répare** : six chantiers dessinés par ses habitants, à payer en perles (balançoire, fontaine à robinets, banc d'où l'on choisit l'heure, manège, maison d'Ocre, kiosque à musique).
 
-**Des histoires, pas des listes** : chaque habitant, chaque sorte d'ennemi et chaque grande figure a la sienne, écrite au fur et à mesure dans le carnet (40 pages). Le fil de chacun : `docs/recits.md`.
+**Des histoires, pas des listes** : chaque habitant, chaque sorte d'ennemi et chaque grande figure a la sienne, écrite au fur et à mesure dans le carnet (46 pages). Le fil de chacun : `docs/recits.md`.
 
 **Toutes les portes s'ouvrent** : 24 intérieurs, du moulin à la cabane des enfants. Seul l'atelier de Garance est fermé à clé.
 

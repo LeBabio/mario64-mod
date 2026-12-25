@@ -1,7 +1,7 @@
 # Les histoires de chacun
 
 Le fil de chaque habitant, de chaque ennemi, de chaque grande figure. **Ce document raconte tout, sauf la fin du jeu** (elle est dans `histoire.md`).
-Les textes : `scripts/recits.gd`. Ce qu'on voit dans le monde : `scripts/objets_recits.gd`. Le carnet, page **Histoires**, les écrit au fur et à mesure (41 pages).
+Les textes : `scripts/recits.gd`. Ce qu'on voit dans le monde : `scripts/objets_recits.gd`. Le carnet, page **Histoires**, les écrit au fur et à mesure (46 pages).
 
 ## La règle
 Une histoire n'est pas une liste de choses à ramasser. Elle a **un manque** (un goût, un nom, une ombre), **un geste** qui sert à quelque chose, et **quelqu'un qui change**.

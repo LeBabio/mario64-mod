@@ -120,6 +120,9 @@ func etat(q: String) -> void:                              # « tout+e » : avec
 	Galerie.deja()
 func lieu(n: String, q := "gris", par := "") -> void:
 	etat(q)
+	if OS.get_environment("DUR") == "1":                 # DUR=1 : tout au plus dur, avec les plus petits bocaux et deux pastilles (docs/lot4.md)
+		Jeu.partie["niveau"] = 2
+		Jeu.partie["cadeaux"].erase("vie"); Jeu.partie["cadeaux"].erase("pot"); Jeu.partie["achats"].erase("pot")
 	h.remplir_pots()
 	monde.charger(n, par)
 	await images(6)
@@ -2633,6 +2636,7 @@ func g_stands() -> void:                         # les trois stands de la Fête,
 	verifie("un coup de gong, et ça commence", s.reste > 40.0, s.reste)
 	await _tape_carton(s, false)
 	verifie("la mauvaise couleur ne compte pas", s.points == 0, s.points)
+	verifie("pendant qu'on joue, aucun pot de colle ne vient se coller", h.colle < 0.05, h.colle)
 	for i in 12:
 		if s.points >= 8 or s.reste <= 0.0: break
 		await _tape_carton(s, true)
@@ -4074,6 +4078,11 @@ func _vue_encre(k: String, mode: String, n: int) -> void:             # une tach
 	if mode == "lutte": var y := await _nouvelle("bleu", c + Vector3(0.4, 0, -1.7)); y.sage = false; x.global_position = y.global_position + Vector3(0.7, 0, 0)
 	_oeil(c + Vector3(3.6, 1.9, 4.4), c + Vector3(-0.2, 0.5, -0.6)); await images(n)
 
+func _vue_moment(nom: String) -> void:                               # ce qu'on voit en arrivant par un raccourci de l'atelier
+	for i in Menus.MOMENTS.size():
+		if nom in Menus.MOMENTS[i][0]: monde.ui.menus.moment(i); break
+	h.invincible = 99.0; await images(40)
+
 func _vue_bete(k: int) -> void:                                     # les cinq derniers venus, en pleine action
 	var lieux_ := {1: ["fete", "tout/don_coup,eveil_vermeil,eveil_carmin,vu_vermeil,vu_colle,colle_ami"], 2: ["coulisses", "tout/don_coup,coulisses,ombre_vue,vu_faufil"], 4: ["livre", "livre6/don_coup,vu_agrafeuse,vu_barreau"], 5: ["sepia", "sepia/couche_1,couche_2,couche_3,don_coup,vu_adhesif,adhesif_accroche"], 7: ["reve", "tout/don_coup,vu_cameleon,cameleon_teint"]}
 	lieux_[3] = lieux_[2]; lieux_[6] = lieux_[5]; lieux_[8] = lieux_[7]
@@ -4872,6 +4881,11 @@ func captures(args: Array) -> void:
 		"bete6": func(): await _vue_bete(6),
 		"bete7": func(): await _vue_bete(7),
 		"bete8": func(): await _vue_bete(8),
+		"mom_colle": func(): await _vue_moment("pot de colle"),
+		"mom_faufil": func(): await _vue_moment("Faufil"),
+		"mom_cameleon": func(): await _vue_moment("caméléon"),
+		"mom_agrafeuse": func(): await _vue_moment("agrafeuse"),
+		"mom_adhesif": func(): await _vue_moment("adhésif"),
 		"nouveaux": func():                                 # les cinq ennemis du lot 4 : de face, puis de dos
 			await lieu("jardin", "tout"); h.visible = false; monde.ui.visible = false; monde.plume.visible = false
 			for x in monde.lieu.get_children(): if x is Objets.Goutte: x.queue_free()
@@ -9976,21 +9990,22 @@ func g_colle() -> void:                                            # le Pot de c
 	monde.trace.effacer(h.global_position, 6.0); await images(60)
 	verifie("et l'on court comme avant", h.colle == 0.0)
 	# une tache : il s'y colle, et elle ne bouge plus
-	x._repu = 0.0; await pose(x.global_position + Vector3(1.6, 0.3, 0), 0.0); await attend(func(): return x.mode == "colle", 400)
+	for q in _betes("colles"): if q != x: q.queue_free()
+	var libre_ := _bas(Vector3(0, 0, 42)); x._repu = 0.0; x.global_position = libre_ + Vector3(-1.6, 0.2, 0); x.depart = x.global_position; await pose(libre_ + Vector3.UP * 0.3, 0.0); await attend(func(): return x.mode == "colle", 400)
 	verifie("il revient toujours", x.mode == "colle", x.mode)
 	await images(60); var ta := _tache(h.global_position + Vector3(1.3, 0.2, 0)); await images(8)
-	await attend(func(): return x.mode == "sur", 60)
+	await attend(func(): return x.mode == "sur", 60); await images(30)
 	verifie("une tache passe : il préfère la tache", x.mode == "sur" and h.colle < 0.8, x.mode)
 	await images(60)
 	verifie("la tache est collée sur place", is_instance_valid(ta) and ta.mode == "sonnee", ta.mode if is_instance_valid(ta) else "?")
 	ta.queue_free(); await images(10)
 	# Vermeil
-	x._repu = 0.0; await pose(x.global_position + Vector3(1.6, 0.3, 0), 0.0); await attend(func(): return x.mode == "colle", 400)
+	x._repu = 0.0; x.global_position = libre_ + Vector3(-1.6, 0.2, 0); x.depart = x.global_position; await pose(libre_ + Vector3.UP * 0.3, 0.0); await attend(func(): return x.mode == "colle", 400)
 	var ve: Node3D = get_tree().get_nodes_in_group("pantins").filter(func(q): return q.qui == "vermeil")[0]
 	verifie("Vermeil est réveillé", not ve.fige)
 	await images(60); await pose(ve.global_position + Vector3(0, 0.2, 3.4), PI); x.t = 1.0; await images(4)
 	await cours(ve.global_position, 300, 1.7); va(Vector3.ZERO)
-	await attend(func(): return x.mode == "content", 120)
+	await attend(func(): return x.mode == "content", 120); await images(30)
 	verifie("on l'amène à Vermeil : il change de jambes", x.mode == "content" and x.ami == ve and Jeu.fait("colle_%d_vermeil" % x.id), x.mode)
 	verifie("on est libre, et ce n'est plus un ennemi", h.colle < 0.7 and not x.is_in_group("ennemis") and not x.is_in_group("frappable"))
 	await pose(ve.global_position + Vector3(8, 0.4, 3), 0.0); await images(120)

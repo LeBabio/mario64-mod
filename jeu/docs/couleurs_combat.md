@@ -66,12 +66,13 @@ partout : il va tout droit et sort.
 
 *Tout ce tableau est fait* (`encres.gd`, `sol.gd`, `Objets.Tache`), et le violet sur n'importe quoi aussi (`ombres.gd`).
 
-## De nouveaux ennemis (à faire : lot 4, 4.4)
-- **Le Faufil** (Coulisses) : une ombre énorme, qu'on ne peut pas toucher. Un cercle jaune ou un projecteur : c'est une minuscule bestiole très timide, qui se sauve.
-- **Le Pot de colle** (Fête) : il adore Ocre et se colle à ses jambes ; on court lentement, on ne saute plus. Le frapper colle le pinceau. On l'amène à quelqu'un d'autre : il s'y colle, content.
-- **L'Agrafeuse** (Livre animé) : cinq agrafes, puis elle est vide. Celles qui se plantent dans un mur font une échelle.
-- **Le Rouleau adhésif** (Sépia) : il file en laissant un ruban collant. On le fait tourner autour d'un poteau jusqu'à ce qu'il soit tout déroulé.
-- **Le Caméléon de carton** (Rêve) : il prend la couleur du sol. On peint le sol sous lui, on le voit changer, puis on lui donne la couleur contraire.
+## Les nouveaux ennemis (faits : `objets_betes.gd`)
+Aucun ne ferme le chemin de l'histoire : on peut tous les contourner. Aucun ne se bat en tapant plus fort.
+- **Le Faufil** (Coulisses) : une ombre énorme, qu'on ne peut pas toucher. Un trait de jaune ne l'arrête pas. Un **rond** de jaune ou un projecteur : c'est une minuscule bestiole très timide, qui se sauve. Si on s'accroupit, elle revient, et elle devient une amie qui nous suit. Pendant la poursuite de Fusain, ils se tiennent tranquilles.
+- **Le Pot de colle** (Fête) : il adore Ocre et se colle à ses jambes ; on court lentement, on ne saute plus. Le frapper colle le pinceau. On l'amène à quelqu'un d'autre : il s'y colle, content, et il y reste pour toujours. Une tache fait l'affaire aussi, et elle ne bouge plus. Le bleu frais, l'eau et l'ombre le font lâcher ; près d'un stand, il lâche tout seul et attend son tour.
+- **L'Agrafeuse** (Livre animé) : cinq agrafes, puis elle est vide. Un petit « clic » prévient avant chaque agrafe. Celles qui se plantent dans un mur font une échelle : c'est comme ça qu'on monte chercher la perle du toit de la ville blanche. Là, elle se recharge toujours.
+- **Le Rouleau adhésif** (Sépia) : il file en laissant un ruban collant. On le fait tourner autour d'une lanterne jusqu'à ce qu'il soit tout déroulé. Les deux ont toujours une lanterne dégagée tout près.
+- **Le Caméléon de carton** (Rêve) : il prend la couleur du sol. Seuls ses yeux se voient. On peint le sol sous lui, on le voit changer, puis on lui donne la couleur contraire : il devient arlequin, et il est ravi.
 
 ## Les autres
 Punaise : un coup de pinceau la retourne, ou du vert la fait sauter ; puis on lui saute dessus. Taille-crayon : l'esquiver, ou du bleu au sol. Gomme : aucune couleur ne l'arrête, elle s'use en mangeant la peinture. Buvard : la mauvaise

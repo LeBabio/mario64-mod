@@ -42,7 +42,7 @@ const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder",
 	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
-const SUITE := 28                      # (à partir de ce moment-là, l'onglet « la suite »)
+const SUITE := 29                      # (à partir de ce moment-là, l'onglet « la suite »)
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
@@ -66,10 +66,13 @@ const MOMENTS := [
 	["La Fête Foraine", "fete", ["bourg_sauve", "fete"], [], 20],
 	["La Fête : les trois stands sont ouverts", "fete", ["brasero_fete_0", "brasero_fete_1", "brasero_fete_2"], [], 20, [0.0, 0.3, 24.0]],
 	["La Fête : la roue des couleurs est entière", "fete", ["quartier_0", "quartier_1", "quartier_2"], [], 21, [-4.0, 0.3, 24.0]],
+	["La Fête : un pot de colle t'adore", "fete", [], [], 21, [-14.0, 0.4, 30.5]],
 	["Chapitre 4 : les Coulisses", "coulisses", ["roue_rouge", "roue_jaune", "chapitre3", "coulisses"], ["orange"], 24],
 	["Les Coulisses : Garance s'est enfuie, Fusain a tout vu", "coulisses", ["projecteur_coulisses_0", "projecteur_coulisses_1", "projecteur_coulisses_2", "ombre_vue"], [], 26, [0.6, 0.3, 37.4]],
 	["Les Coulisses : les deux voiles sont descendus", "coulisses", ["poursuite_vue", "poursuite_parle", "fusain3"], [], 27, [0.0, 1.6, 4.0]],
+	["Les Coulisses : une ombre énorme, le Faufil", "coulisses", [], [], 27, [-15.5, 0.4, -12.5]],
 	["Le violet, et le Rêve", "reve", [], ["violet"], 28],
+	["Le Rêve : un caméléon de carton", "reve", [], [], 29, [14.4, -2.4, 14.4]],
 	["Après le chapitre 4", "bourg", ["reve", "petite", "chapitre4", "don_couteau"], [], 34],
 	["Le Reflet, au fond du lac de la Vallée", "reflet", [], [], 34],
 	["Le vieux puits du bourg, et sa toile déchirée", "bourg", ["cadre_puits"], [], 34],
@@ -80,7 +83,9 @@ const MOMENTS := [
 	["Chapitre 5 : le dernier morceau de la Galerie", "galerie", [], [], 34],
 	["Le Livre animé, première page", "livre", ["lutrin", "livre"], [], 34],
 	["Le Livre animé, la ville sans nom", "livre", ["page_livre_1", "page_livre_2", "page_livre_3", "page_livre_4", "page_livre_5", "page_livre_6"], [], 38],
+	["Le Livre animé : l'agrafeuse", "livre", [], [], 38, [70.5, 0.5, -131.0]],
 	["Sépia, la ville aux trois couches", "sepia", ["couteau_blanc", "gratter", "sepia", "don_couches"], [], 41],
+	["Sépia : le rouleau adhésif", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3"], [], 42, [2.5, 1.8, 42.5], 2],
 	["Sépia, le Grand Buvard sur la place haute", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul"], [], 43, [0.0, 22.6, -75.4]],
 	["Sépia, l'horloge est réglée : la tour", "sepia", ["vu_bosse", "couche_1", "couche_2", "couche_3", "tilleul", "tampon_vu", "tampon", "horloge"], [], 45],
 	["Après le chapitre 5", "bourg", ["chapitre5"], [], 48],
@@ -1190,6 +1195,7 @@ func moment(i: int, ou := "") -> void:                # un moment de l'histoire 
 	Galerie.deja()
 	monde.charger(ou if ou != "" else MOMENTS[i][1])
 	if ou == "" and MOMENTS[i].size() > 5: monde.heros.placer(Vector3(MOMENTS[i][5][0], MOMENTS[i][5][1], MOMENTS[i][5][2]), PI); monde.cam.derriere()      # (tout près de ce qu'on veut essayer)
+	if ou == "" and MOMENTS[i].size() > 6 and monde.couches: monde.couches.met(MOMENTS[i][6])
 	Jeu.couleurs()
 	Jeu.sauver()
 	continuer()

@@ -148,6 +148,11 @@ class Colle extends Bete:
 		if fete:
 			_recul = global_position
 			Jeu.son("boing", 1.3, 0.8)
+	func _au_jeu(h: Heros) -> bool:                        # à un stand, ou devant la roue des couleurs : il attend son tour. Pareil si l'autre pot est déjà collé : jamais deux à la fois
+		if mode != "colle" and h.colle > 0.3: return true
+		for g in ["stands", "roue_couleurs"]:
+			for n in get_tree().get_nodes_in_group(g): if n.global_position.distance_to(h.global_position) < 7.0: return true
+		return false
 	func _place(q: Node3D, r: float, a: float) -> Vector3: return q.global_position + Vector3(sin(a), 0, cos(a)) * r
 	func _lache(pourquoi: String) -> void:
 		monde.heros.colle = 0.0
@@ -161,6 +166,7 @@ class Colle extends Bete:
 			"eau": Betes.premiere("colle_eau", "Dans l'eau, la colle ne tient pas. Il t'attend au bord, un peu vexé.")
 			"ombre": Betes.premiere("colle_ombre", "On ne colle pas une ombre. Il se demande où tu es passé.")
 			"dort": _va("dort"); Jeu.son("menu", 0.5, 0.4)
+			"jeu": Betes.premiere("colle_jeu", "« Un jeu ! » Le pot de colle te lâche. Il attend son tour, bien sage.")
 	func _physics_process(dt: float) -> void:
 		if not sent(dt) and mode != "sur": return
 		var h: Heros = monde.heros
@@ -171,7 +177,7 @@ class Colle extends Bete:
 			"rode":
 				flane(dt, 1.2)
 				pas = vit * 7.0
-				if libre and _repu <= 0.0 and plat.length() < 11.0 and absf(d.y) < 2.5 and h.is_on_floor():
+				if libre and _repu <= 0.0 and plat.length() < 11.0 and absf(d.y) < 2.5 and h.is_on_floor() and not _au_jeu(h):
 					_va("vu"); vy = 5.5; vit = 0.0
 					Jeu.son("cadeau", 1.5, 0.45); Betes.coeurs(monde, global_position + Vector3.UP * 1.1)
 					Betes.premiere("vu_colle", "Un pot de colle ! Il t'adore déjà. S'il t'attrape, il ne te lâchera plus...")
@@ -183,13 +189,14 @@ class Colle extends Bete:
 				vit = move_toward(vit, SUIT, 16.0 * dt); pas = 16.0; bras = 1.35 + 0.2 * sin(age * 12.0); sourire = 1.0
 				cap = rotate_toward(cap, atan2(plat.x, plat.z), 3.6 * dt)
 				if fmod(t, 0.7) < dt: Betes.coeurs(monde, global_position + Vector3.UP * 1.2, 1)
-				if not libre or plat.length() > 17.0 or global_position.distance_to(depart) > 34.0: _va("rode")
+				if not libre or _au_jeu(h) or plat.length() > 17.0 or global_position.distance_to(depart) > 34.0: _va("rode")
 				elif plat.length() < 0.95 and absf(d.y) < 0.9 and h.etat in DEBOUT: _attrape(h)
 			"colle":
 				if not is_instance_valid(h) or h.etat not in DEBOUT: _lache("ombre" if h.etat == Heros.E.OMBRE else "eau"); return
 				_bleu = _bleu + dt if h.is_on_floor() and monde.trace.fraiche(h.global_position) == "bleu" else 0.0
 				if _bleu > 0.3: _lache("bleu"); return
 				if t > TIENT: _lache("dort"); return
+				if _au_jeu(h): _lache("jeu"); return
 				if not monde.parle(): h.colle = 1.0
 				global_position = _place(h, 0.34, h.cap + _angle)
 				cap = h.cap + _angle + PI
@@ -348,6 +355,11 @@ class Faufil extends Node3D:
 		if r.is_empty() or r.normal.y < 0.6: return Vector3.INF
 		_sol = r.normal
 		return r.position
+	func _rond_jaune() -> bool:                              # du jaune frais sous lui ET autour : un simple trait ne l'arrête pas
+		if monde.trace.fraiche(global_position) != "jaune": return false
+		var n := 0
+		for k in 4: if monde.trace.fraiche(global_position + Vector3(sin(PI * k / 2.0), 0, cos(PI * k / 2.0)) * 0.62) == "jaune": n += 1
+		return n >= 3
 	func _projecteur() -> bool:                              # dans le rond d'un projecteur allumé
 		for x in get_tree().get_nodes_in_group("projecteurs"):
 			if x.allume() and Vector2(global_position.x - x.o["vise"][0], global_position.z - x.o["vise"][2]).length() < 3.4: return true
@@ -384,7 +396,7 @@ class Faufil extends Node3D:
 		var d := h.global_position - global_position
 		var plat := Vector3(d.x, 0, d.z)
 		if plat.length() > 60.0: return
-		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle()
+		var libre: bool = h.etat not in [Heros.E.FIGE, Heros.E.OMBRE] and not monde.parle() and Poursuite.en_cours == null      # (pendant la poursuite de Fusain, ils se tiennent tranquilles)
 		if petit.visible: _petite_bete(dt, h, d, plat); return
 		# --- l'ombre
 		var but := 0.0; var gu := 0.15
@@ -421,7 +433,7 @@ class Faufil extends Node3D:
 		_gueule = lerpf(_gueule, gu, 1.0 - exp(-12.0 * dt))
 		rotation.y = cap
 		# en pleine lumière, assez longtemps : elle se troue, et il ne reste que lui
-		var clair: bool = monde.trace.fraiche(global_position) == "jaune" or _projecteur()
+		var clair := _rond_jaune() or _projecteur()
 		_clair = move_toward(_clair, LUMIERE if clair else 0.0, dt * (1.0 if clair else 0.7))
 		if clair and _clair > 0.05 and fmod(age, 0.12) < dt: Formes.particules(monde.lieu, global_position + Vector3(randf_range(-1.5, 1.5), 0.2, randf_range(-1.5, 1.5)), Color("ffe08a"), 2, 2.0, 0.09, 0.5)
 		if _clair >= LUMIERE: _montre(true); return
