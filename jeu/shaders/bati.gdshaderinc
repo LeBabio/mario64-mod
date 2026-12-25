@@ -5,6 +5,8 @@ uniform bool par_uv = false;
 uniform bool sol = false;
 uniform bool falaise = false;         // les pentes raides du terrain montrent la roche
 uniform sampler2D image_roche : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool a_plat = false;         // de la roche : ce qui est à plat (le dessus, le sol d'une grotte) a son propre dessin, sans les couches
+uniform sampler2D image_dessus : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 teinte_roche : source_color = vec3(0.86, 0.68, 0.50);
 uniform float lueur = 0.0;
 uniform bool souple = false;         // des fleurs : elles s'écartent
@@ -36,7 +38,8 @@ vec4 matiere(vec2 uv, vec3 pos, vec3 nor) {
 	vec3 p = pos * echelle;
 	vec3 b = pow(abs(normalize(nor)), vec3(6.0));
 	b /= b.x + b.y + b.z;
-	return texture(image, p.zy * vec2(1.0, -1.0)) * b.x + texture(image, p.xz) * b.y + texture(image, p.xy * vec2(1.0, -1.0)) * b.z;
+	vec4 d = a_plat ? texture(image_dessus, p.xz) : texture(image, p.xz);
+	return texture(image, p.zy * vec2(1.0, -1.0)) * b.x + d * b.y + texture(image, p.xy * vec2(1.0, -1.0)) * b.z;
 }
 void fragment() {
 #ifdef PAR_COUCHE

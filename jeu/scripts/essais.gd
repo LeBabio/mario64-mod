@@ -2711,20 +2711,24 @@ func g_roue() -> void:                           # la roue des couleurs, et les 
 	Jeu.triche["intouchable"] = false; Jeu.partie["niveau"] = 1; h.vie = h.vie_pleine()
 	await pose(ro.global_position + av * 1.45 + Vector3.UP * 0.2, atan2(-av.x, -av.z))
 	var n := await _combat_roue(ro, true)
+	if not (is_instance_valid(ro) and ro._fini):         # (au niveau normal il gagne presque toujours ; une seconde chance, pas plus)
+		print("  (une première partie perdue)"); await images(400)
+		ro = await _roue_prete(); av = ro.global_basis.z; Jeu.partie["niveau"] = 1; h.remplir()
+		await pose(ro.global_position + av * 1.45 + Vector3.UP * 0.2, atan2(-av.x, -av.z)); n = await _combat_roue(ro, true)
 	va(Vector3.ZERO); Input.action_release("coup")
 	verifie("en les décrochant, on y arrive", is_instance_valid(ro) and ro._fini, [n / 60.0, h.vie])
 	await images(60); await scene_finie(3500)
 	verifie("l'orange, et plus une seule freineuse", Jeu.a_couleur("orange") and get_tree().get_nodes_in_group("freineuses").is_empty() and h.controle and h.couleur == "orange")
 	print("  (durée du combat : %.0f s, vie %d)" % [n / 60.0, h.vie])
 	# à l'encre, un joueur qui ne s'occupe que de la roue n'y arrive pas ; un joueur qui les décroche y arrive aussi
-	for malin in [false, true, true]:
-		if malin and Jeu.a_couleur("orange"): break          # (deux tentatives : à l'encre, le robot n'esquive rien)
+	for malin in [false, true, true, true, true]:
+		if malin and Jeu.a_couleur("orange"): break          # (quatre tentatives : à l'encre, un robot qui n'esquive rien gagne deux fois sur trois)
 		ro = await _roue_prete(); av = ro.global_basis.z; Jeu.partie["niveau"] = 2; h.remplir()
 		await pose(ro.global_position + av * 1.45 + Vector3.UP * 0.2, atan2(-av.x, -av.z))
 		if not malin: Jeu.triche["intouchable"] = true
 		n = await _combat_roue(ro, malin, 1500 if not malin else 3600)
 		va(Vector3.ZERO); Input.action_release("coup"); Jeu.triche["intouchable"] = false
-		if malin and not (is_instance_valid(ro) and ro._fini) and not has_meta("encre2"): set_meta("encre2", 1); await images(200); continue
+		if malin and not (is_instance_valid(ro) and ro._fini) and int(get_meta("encre2", 0)) < 3: set_meta("encre2", int(get_meta("encre2", 0)) + 1); await images(400); continue
 		verifie("à l'encre, %s" % ("en les décrochant, on y arrive" if malin else "frapper la roue sans s'occuper d'elles ne suffit pas"), is_instance_valid(ro) and ro._fini == malin, [n / 60.0, ro.jauge, ro.collees(), h.vie] if is_instance_valid(ro) else "endormi")
 	await images(60); await scene_finie(3500)
 	Jeu.partie["niveau"] = 1

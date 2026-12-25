@@ -112,8 +112,33 @@ def roche():
     ecrire("roche", v, np.maximum(0.60 * L(0.055, 0.015, np.minimum(u, 1 - u)) * L(-0.5, 0.6, bruit(40, 14, 28)), 0.55 * L(2.75, 3.1, fissure)))
 
 
+def dessus():
+    """Le dessus d'un rocher, le sol d'une grotte : de la pierre usée par les pas, quelques fissures qui s'arrêtent, des cailloux."""
+    g = np.random.default_rng(41)
+    P = g.uniform(0, 1, (13, 2))
+    tous = np.concatenate([P + [a, b] for a in (-1, 0, 1) for b in (-1, 0, 1)])
+    w = np.column_stack([(X + 0.020 * bruit(34, 34, 42) + 0.006 * bruit(9, 9, 43)).ravel(), (Y + 0.020 * bruit(34, 34, 44) + 0.006 * bruit(9, 9, 45)).ravel()])
+    d, i = cKDTree(tous).query(w, k=2)
+    e = (d[:, 1] - d[:, 0]).reshape(T, T)
+    ton = np.tile(g.uniform(0.89, 0.99, len(P)), 9)[i[:, 0]].reshape(T, T)
+    v = 0.945 + (ton - 0.94) * L(0.0, 0.05, e)
+    v = v * (1 + 0.026 * bruit(40, 40, 46) + 0.016 * bruit(7, 7, 47))
+    ici = L(0.1, 0.8, bruit(46, 46, 48))                      # (une fissure sur deux, et elle s'amincit avant de finir)
+    trait = 0.62 * ici * L(0.004 + 0.014 * ici, 0.002, e)
+    v = v * (1 - 0.13 * ici * L(0.045, 0.0, e))
+    for _ in range(26):                                       # les cailloux : une ombre dessous, un dessus clair, un trait
+        x, y, r, a = g.uniform(0, 1), g.uniform(0, 1), g.uniform(0.008, 0.021), g.uniform(0, np.pi)
+        dx, dy = (X - x + 0.5) % 1 - 0.5, (Y - y + 0.5) % 1 - 0.5
+        q = np.hypot(dx * np.cos(a) + dy * np.sin(a), (dy * np.cos(a) - dx * np.sin(a)) * 1.45) / r
+        v = v * (1 - 0.20 * L(1.9, 0.9, np.hypot(dx - 0.004, dy - 0.006) / r))
+        m = L(1.05, 0.93, q)
+        v = v * (1 - m) + m * (0.99 - 0.13 * L(-0.5, 1.0, (dx + dy) / r))
+        trait = np.maximum(trait * (1 - m), 0.72 * L(0.80, 0.94, q) * L(1.14, 1.02, q))
+    ecrire("dessus", v, trait)
+
+
 if __name__ == "__main__":
-    for f in (crepi, uni, bois, tuile, pierre, roche):
+    for f in (crepi, uni, bois, tuile, pierre, roche, dessus):
         f()
     Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(os.path.join(SORTIE, "carte_vide.png"))
     print("matières peintes")

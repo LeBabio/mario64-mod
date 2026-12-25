@@ -353,6 +353,9 @@ static func matiere_bati(tex: String) -> Material:
 			m.set_shader_parameter("sol", tex.begins_with("sol"))
 			m.set_shader_parameter("image_roche", load("res://assets/textures/b_roche.png"))
 			m.set_shader_parameter("echelle", MOTIF.get(tex, 0.5))
+			if tex == "roche":
+				m.set_shader_parameter("a_plat", true)
+				m.set_shader_parameter("image_dessus", load("res://assets/textures/b_dessus.png"))
 			m.set_shader_parameter("lueur", {"verre": 0.55, "lune": 0.42}.get(tex, 0.0))
 		_matieres["b_" + tex] = m
 	return _matieres["b_" + tex]

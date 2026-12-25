@@ -561,7 +561,7 @@ class Freineuse extends Objets.Tache:
 	func sonne(d := Vector3.ZERO) -> void:
 		if mode == "colle": d = (global_position - roue.global_position) * Vector3(1, 0, 1); d = d.normalized() * 10.0; vy = 5.0
 		super(d)
-		t = [0.0, 0.4, 0.9][Jeu.niveau()]                              # (celles-ci se remettent plus vite que les autres)
+		t = [0.0, 0.4, 0.55][Jeu.niveau()]                              # (celles-ci se remettent plus vite que les autres)
 	func frappe(g: String, h) -> void:                      # accrochée, elle ne lâche que si l'on se tourne vers elle : un coup dans la roue ne suffit pas
 		if mode == "colle" and g == "coup":
 			var d: Vector3 = (global_position - h.global_position) * Vector3(1, 0, 1)
