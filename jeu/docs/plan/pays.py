@@ -1,14 +1,15 @@
-"""docs/nouveau_pays.md -> docs/plan/pays.html (puis : node pays.js -> docs/nouveau_pays.pdf)"""
-import os, re, html
+"""docs/<nom>.md -> docs/plan/pays.html (puis : node pays.js <nom> -> docs/<nom>.pdf) ; nom : nouveau_pays, nouvelle_mine"""
+import os, re, html, sys
+NOM = sys.argv[1] if len(sys.argv) > 1 else "nouveau_pays"
 ICI = os.path.dirname(os.path.abspath(__file__))
-t = open(os.path.join(ICI, "..", "nouveau_pays.md")).read()
+t = open(os.path.join(ICI, "..", NOM + ".md")).read()
 gras = lambda s: re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(s, quote=False))
 out, L, i = [], t.split("\n"), 0
 while i < len(L):
     l = L[i]
     if l.startswith("# "): out.append("<h1>%s</h1>" % gras(l[2:]))
     elif l.startswith("## "): out.append("<h2>%s</h2>" % gras(l[3:]))
-    elif l.startswith("!["): out.append('<img src="carte_pays.png">')
+    elif l.startswith("!["): out.append('<img src="%s">' % os.path.basename(l[l.index("](") + 2:-1]))
     elif l.startswith("|"):
         R = []
         while i < len(L) and L[i].startswith("|"):
