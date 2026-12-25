@@ -191,10 +191,10 @@ class Appel extends StaticBody3D:
 	var rayon := 1.3
 	func frappe(genre: String, _h) -> void:
 		if genre != "pilon": return
-		t = float(o["duree"])
+		t = float(o["duree"]) * Jeu.large()
 		Jeu.son("cadeau", 1.5, 0.35); Jeu.son("chauffe" if o.get("motif", "") == "feu" else "nuage")
 		var l := get_tree().get_nodes_in_group("nuages").filter(func(n): return n.o.get("appel", "") == o["cle"])
-		for i in l.size(): l[i].viens(t, 0.12 * i)
+		for i in l.size(): l[i].viens(t, 0.12 * i)      # (le tic-tac du bouton dit la vérité, à toutes les difficultés)
 	func _physics_process(dt: float) -> void:
 		dessus.position.y = move_toward(dessus.position.y, 0.06 if t > 0.0 else 0.2, dt * 0.8)
 		if t <= 0.0: return
@@ -255,7 +255,7 @@ class Nuage extends ObjetsC.Porteur:
 		tw.tween_property(corps, "scale", Vector3.ONE * 0.02, 0.25)
 		tw.tween_callback(func(): if reste < 0.0 and o.has("appel"): visible = false)
 	func viens(d: float, retard: float) -> void:
-		reste = d * Jeu.large() + retard
+		reste = d + retard
 		attend = maxf(retard, 0.02)
 		if not visible: corps.scale = Vector3.ONE * 0.02
 	func _physics_process(dt: float) -> void:

@@ -164,7 +164,7 @@ func au_sol(maxi := 240) -> void:
 		await images(1)
 		if h.etat in [Heros.E.SOL, Heros.E.BAS, Heros.E.CORNICHE]: return
 func sans_ennemis() -> void:
-	for g in ["taches", "punaises", "buvards", "monstres"]:
+	for g in ["taches", "punaises", "buvards", "monstres", "colles", "faufils", "agrafeuses", "adhesifs", "cameleons"]:
 		for t in get_tree().get_nodes_in_group(g): t.queue_free()
 
 # court vers p (en 2D) ; saute quand il est à moins de "saut" mètres du bord donné
@@ -3225,7 +3225,9 @@ func g_reve3() -> void:                         # la constellation, le cauchemar
 	# rattrapé : on revient au début du chemin
 	await en_reve(); q = get_tree().get_nodes_in_group("cauchemar")[0]
 	await pose(q.pts[6] + Vector3(0, 0.4, 0), PI); var v0 := h.vie; await images(260)
-	verifie("rattrapé, on recommence au début", q.mode == "dort" and (h.global_position - q.pts[0]).length() < 6.0 and h.vie < v0, [q.mode, h.global_position, h.vie])
+	verifie("rattrapé, on recommence au début", q.mode == "dort" and (h.global_position - q.pts[0]).length() < 6.0 and h.vie == v0 - 1, [q.mode, h.global_position, h.vie])
+	h.vie = 1; h.invincible = 0.0; await pose(q.pts[6] + Vector3(0, 0.4, 0), PI); await images(260)
+	verifie("rattrapé avec une seule pastille : on recommence, sans s'évanouir", is_instance_valid(q) and monde.nom == "reve" and q.mode == "dort" and h.vie == 1, h.vie)
 
 func g_pouvoirs() -> void:                      # le vert et le rouge
 	await lieu("vallee", "vert"); sans_ennemis(); await images(10)
@@ -4092,7 +4094,7 @@ func _vue_bete(k: int) -> void:                                     # les cinq d
 		1:
 			_seul(Betes.Colle); var x: Betes.Colle = _betes("colles")[0]
 			await pose(x.global_position + Vector3(1.5, 0.3, 0.6), 0.6); await attend(func(): return x.mode == "colle", 400); await images(14)
-			_oeil(h.global_position + Vector3(1.6, 1.3, 2.6), h.global_position + Vector3(0, 0.6, 0)); va(Vector3(0.3, 0, 1).normalized() * 0.4); await images(6)
+			_oeil(h.global_position + Vector3(-2.6, 1.2, -1.6), h.global_position + Vector3(0, 0.5, 0)); va(Vector3(0.3, 0, 1).normalized() * 0.4); await images(6)
 		2, 3:
 			_seul(Betes.Faufil); var x: Betes.Faufil = _betes("faufils")[0]
 			await pose(x.global_position + Vector3(6.0, 0.3, 2.0), -1.9); await attend(func(): return x.mode == "court" and x.global_position.distance_to(h.global_position) < 4.6, 500)
@@ -4881,6 +4883,10 @@ func captures(args: Array) -> void:
 		"bete6": func(): await _vue_bete(6),
 		"bete7": func(): await _vue_bete(7),
 		"bete8": func(): await _vue_bete(8),
+		"mom_histoires": func():
+			await lieu("bourg", "tout"); await images(20); await scene_finie()
+			for e in Recits.TOUS: if e["vu"] != "": Jeu.partie["etapes"][e["vu"]] = 1
+			monde.ui.ouvrir_menu(); var m: Menus = monde.ui.menus; m._onglet = 1; m._va(m._carnet); await images(20),
 		"mom_colle": func(): await _vue_moment("pot de colle"),
 		"mom_faufil": func(): await _vue_moment("Faufil"),
 		"mom_cameleon": func(): await _vue_moment("caméléon"),
@@ -9264,7 +9270,7 @@ func _joue_marine(m, maxi := 3600, peint := true) -> Array:         # jusqu'au p
 	var sauts := 0
 	var n := 0
 	var sens := 1.0
-	while n < maxi and m.coups == c0 and m.en_cours():
+	while n < maxi and is_instance_valid(m) and m.coups == c0 and m.en_cours():
 		n += 1
 		if trace_ and (n % 30 == 0 or m.mode != _m_avant): print("   %4d %s t=%.1f d=%.1f jaune=%.1f etat=%d" % [n, m.mode, m.t, Vector2(h.global_position.x - m.global_position.x, h.global_position.z - m.global_position.z).length(), float(Jeu.partie["pots"]["jaune"]), h.etat]); _m_avant = m.mode
 		var p: Vector3 = m.global_position
@@ -9333,6 +9339,13 @@ func g_marine() -> void:
 		var pot := float(Jeu.partie["pots"]["jaune"])
 		trace_ = true
 		r = await _joue_marine(m)
+		for encore in 4:                                   # évanoui (au plus dur, deux pastilles) : on revient, et les ronds déjà faits sont là
+			if is_instance_valid(m) and m.coups == n + 1: break
+			await attend(func(): return ObjetsD.marine(monde) != null and h.controle and not monde.occupe, 900); await images(20); m = ObjetsD.marine(monde); sans_ennemis()
+			print("  évanoui au rond %d : il en reste %d" % [n + 1, m.coups])
+			if m.coups != n: break
+			h.remplir_pots(); await pose(m.global_position + (m.global_position * Vector3(1, 0, 1)).normalized() * 6.0 + Vector3.UP * 0.4); await attend(m.en_cours, 400); await scene_finie()
+			r = await _joue_marine(m)
 		print("  rond %d : %.1f s, %d de vie, %d plis sautés, jaune %.1f -> %.1f" % [n + 1, r[0] / 60.0, r[1], r[2], pot, float(Jeu.partie["pots"]["jaune"])])
 		verifie("rond %d fermé autour d'elle" % (n + 1), m.coups == n + 1 and m.mode == "touchee", [m.mode, m.coups, r])
 		if n == 0:
@@ -9631,6 +9644,7 @@ func g_sols() -> void:                                          # ce que la pein
 	x = await _nouvelle("violet", c + Vector3(0.6, 0.2, -5.0), "court"); x.sage = true; x.cap = 0.0; x.poussee = Vector3(0, 0, 10)
 	await attend(func(): return x.sol.glisse > 0.0, 60); var perdu := false
 	for i in 120: await images(1); perdu = perdu or x.sol.perdu; if x.sol.glisse == 0.0: break
+	await images(14)
 	verifie("dans une grande flaque, elle file tout droit et elle en sort", perdu and x.global_position.z > c.z + 2.6 and absf(x.global_position.x - c.x) < 2.0, [perdu, x.global_position - c]); x.queue_free()
 	# le rouge : un bond en arrière
 	c = _arene(); for i in 7: _flaque(c + Vector3(-3.0 + i, 0, 0), "rouge", 0.8)

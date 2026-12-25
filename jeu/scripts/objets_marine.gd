@@ -372,8 +372,8 @@ class Marine extends Node3D:
 		else: tete = "inquiet"
 		var tapes: Array = TAPES[mini(coups, 2)]
 		bras = 1.0
-		if _tapes < tapes.size():
-			var r: float = tapes[_tapes] / a - t
+		if _tapes < tapes.size() and tapes[_tapes] / minf(a, 1.0) < total - 1.0:      # (au plus dur, ses plis courent plus vite ; mais entre deux, on a toujours le temps d'un rond)
+			var r: float = tapes[_tapes] / minf(a, 1.0) - t
 			if r < 0.7: bras = -1.0; tete = "decide"          # elle lève les bras : c'est le signal
 			if r <= 0.0:
 				_tapes += 1; bras = 0.0; _pli()

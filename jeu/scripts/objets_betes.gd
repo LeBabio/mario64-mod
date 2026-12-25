@@ -150,6 +150,7 @@ class Colle extends Bete:
 			Jeu.son("boing", 1.3, 0.8)
 	func _au_jeu(h: Heros) -> bool:                        # à un stand, ou devant la roue des couleurs : il attend son tour. Pareil si l'autre pot est déjà collé : jamais deux à la fois
 		if mode != "colle" and h.colle > 0.3: return true
+		for x in get_tree().get_nodes_in_group("defi"): if x.reste > 0.0: return true      # (les dix ballons de Vermeil)
 		for g in ["stands", "roue_couleurs"]:
 			for n in get_tree().get_nodes_in_group(g): if n.global_position.distance_to(h.global_position) < 7.0: return true
 		return false

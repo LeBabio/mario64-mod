@@ -882,7 +882,7 @@ func _montre_etal(k: String, boutique: bool) -> void:
 var _figure: Cabine.Figurine
 var _lit := ""                                         # la dernière histoire lue
 func _c_histoires() -> void:
-	texte("Les histoires de chacun : %d finies sur %d.  Un point rouge : il y a du nouveau." % [Recits.finies(monde), Recits.TOUS.size()], 20)
+	texte("Les histoires de chacun : %d finie%s sur %d.  Un point rouge : il y a du nouveau." % [Recits.finies(monde), "s" if Recits.finies(monde) > 1 else "", Recits.TOUS.size()], 20)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 26)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -890,7 +890,7 @@ func _c_histoires() -> void:
 	var g := GridContainer.new()
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 5)
-	g.add_theme_constant_override("v_separation", 8)
+	g.add_theme_constant_override("v_separation", 4)      # (douze rangées : la page garde sa taille)
 	g.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(g)
 	var d := VBoxContainer.new()

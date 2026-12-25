@@ -99,7 +99,7 @@ def iles():
         q = (C[0] + ux * s - uz * w, C[2] + (D[2] - C[2]) * (s - 2.0) / (n - 5.0), C[1] + uz * s + ux * w)
         appel.append([round(c, 3) for c in q])
         ob("nuage", *q, r=1.55, appel="iles", toujours="eclat:iles:0", **(dict(vue=[8.0, 11.0, -14.0, 11.0, 3.0, -34.0], dit="Les nuages ne s'en vont plus : le chemin du sommet reste ouvert") if k == 0 else {}))
-    ob("appel", C[0], C[2], C[1], cle="iles", duree=8.0)
+    ob("appel", C[0], C[2], C[1], cle="iles", duree=10.0)
     # de la girouette au puits d'air : deux nuages qui se promènent et se croisent
     dx, dz = F[0] - D[0], F[1] - D[1]
     n = math.hypot(dx, dz)

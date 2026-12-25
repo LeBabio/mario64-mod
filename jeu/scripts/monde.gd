@@ -461,7 +461,7 @@ func _siege(s: Siege, d: Dictionary) -> void:
 const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise", "sepiole", "oursin", "buvard", "faufil", "agrafeuse", "adhesif"]      # (le pot de colle et le caméléon ne font de mal à personne très longtemps : ils restent)
 func _poser(o: Dictionary) -> Node3D:
 	if o["genre"] in ENNEMIS and not o.get("reste", false) and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
-	if Jeu.triche["paix"] and o["genre"] in ENNEMIS: return null
+	if Jeu.triche["paix"] and (o["genre"] in ENNEMIS or o["genre"] in ["colle", "cameleon"]): return null
 	if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): return null
 	var x: Node3D = Objets.creer(o, self)
 	if x:

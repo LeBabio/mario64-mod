@@ -591,7 +591,7 @@ class Cauchemar extends Node3D:
 						Formes.particules(monde.lieu, b.global_position, Color("fbf6ec"), 8, 4.0, 0.16)
 						b.create_tween().tween_property(b, "scale", Vector3.ONE * 0.01, 0.35)
 				if loin < 2.4 and h.etat != Heros.E.FIGE:
-					h.blesser(gomme.global_position, 2)
+					h.blesser(gomme.global_position, mini(1, h.vie - 1))      # (on revient au début du chemin : c'est déjà bien assez. Jamais la dernière pastille)
 					_rattrape()
 				elif ou >= pts.size() - 2 and h.is_on_floor():
 					mode = "fini"

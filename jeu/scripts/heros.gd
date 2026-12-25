@@ -1265,7 +1265,7 @@ func rebond() -> void:                                    # sur la tête d'un en
 
 func blesser(depuis: Vector3, force := 1) -> bool:
 	if Jeu.triche["intouchable"] or invincible > 0.0 or _souffle > 0.0 or niveau and niveau.parle() or etat in [E.FIGE, E.AVION, E.PILON, E.OMBRE]: return false
-	force = force if Jeu.niveau() == 2 else 1                          # (à l'encre, les gros coups des derniers lieux valent deux)
+	force = force if Jeu.niveau() == 2 else mini(force, 1)                          # (à l'encre, les gros coups des derniers lieux valent deux)
 	vie = maxi(0, vie - force)
 	_calme = 0.0
 	Jeu.compte_change.emit()

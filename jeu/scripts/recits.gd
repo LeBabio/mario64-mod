@@ -126,7 +126,7 @@ const TOUS := [
 	{"k": "adhesifs", "nom": "Les rouleaux adhésifs", "corps": "adhesif", "vu": "vu_adhesif", "l": [
 		["", "Sépia partait en morceaux. Alors ils ont fait le tour des maisons, et encore un tour, et encore un. Ils collent tout, pour que rien ne se perde."],
 		["adhesif_fini", "Tout au bout du ruban, il y a quelqu'un de très léger, qui n'avait jamais vu dehors."]]},
-	{"k": "cameleons", "nom": "Les caméléons de carton", "corps": "cameleon", "vu": "vu_cameleon", "l": [
+	{"k": "cameleons", "nom": "Les caméléons", "corps": "cameleon", "vu": "vu_cameleon", "l": [
 		["", "Garance les avait découpés avant de choisir la couleur. Elle a hésité si longtemps qu'ils ont pris celle de la table."],
 		["cameleon_ami", "On lui a donné deux couleurs qui ne vont pas ensemble. Il a dit oui aux deux. Les autres sont venues toutes seules."]]},
 	# ---- les grandes figures
