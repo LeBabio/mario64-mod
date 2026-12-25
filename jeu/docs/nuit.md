@@ -45,4 +45,4 @@ Sur la lune, elle essaie d'éteindre la lune. Trop grosse. « Je n'y arriverai j
 Elle a peur de la lumière, Cobalt a peur du noir. Elle part vivre à l'observatoire : une seule étoile allumée, ni trop, ni trop peu. Tous les deux dorment enfin.
 
 ## Nombres
-5 éclats (115 en tout), 6 perles (217), 2 coins oubliés, 2 fiches d'histoires (Cobalt, Mouchette).
+5 éclats, 6 perles, 2 coins oubliés, 2 fiches d'histoires (Cobalt, Mouchette).

@@ -56,7 +56,7 @@ Je préfère le dire avant que tu joues.
 2. **Un seul vrai combat** : le Roi des taches. *Réglé dans la nuit* : le **Grand Buvard**, au chapitre 5, sur la place haute de Sépia. Il a sa musique, son histoire, et il se gagne en comprenant les mélanges.
 3. **Peu de nouveaux ennemis après le Grand Pays.** *En partie réglé* : les petits **buvards** boivent dans les pots, à Sépia et dans le dernier chapitre. Les derniers chapitres reposent quand même surtout sur les énigmes.
 4. **Trois outils promis n'existent pas** : l'éponge, le pochoir, le compas. *En partie réglé* : le **compas** est là, avec ses anneaux à la Mine, à la Fête et dans le Grand Pays, et un tableau caché fait pour lui, la Nuit étoilée.
-5. **Beaucoup de choses à trouver** : 115 éclats, 217 perles, 36 coins. L'histoire n'en demande qu'une petite partie, mais le carnet peut impressionner.
+5. **Beaucoup de choses à trouver** : 116 éclats, 231 perles, 36 coins. L'histoire n'en demande qu'une petite partie, mais le carnet peut impressionner.
 6. **Beaucoup à lire** : environ 800 répliques. Elles sont courtes et se passent d'un bouton, mais dis-moi si c'est trop.
 
 ## Ce que j'aimerais que tu regardes en premier

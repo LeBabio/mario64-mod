@@ -17,7 +17,7 @@ le bourg change et l'histoire avance.
 *En italique : à inventer. Les autres partent d'une idée du mod.*
 
 ## Ce qui fait durer
-- Une centaine d'éclats (115 aujourd'hui, entre parenthèses dans le tableau).
+- Une centaine d'éclats (116 aujourd'hui, entre parenthèses dans le tableau).
 - Des **tableaux voilés**, raccourcis vers les lieux trouvés à pied, ou qui s'ouvrent au fil des éclats : 8 pour le vert, 14 pour le rouge, 24 pour le violet. Ensuite, les éclats repeignent le **grand portrait** (*fait*), et chaque étape raconte un peu de Garance.
 - Des **retours** : chaque couleur ouvre des passages dans les anciens lieux (treilles et bourgeons pour le vert, braséros et murs de papier pour le rouge, ombres et barreaux pour le violet).
 - Le bourg vivant : des habitants réveillés à chaque couleur, avec leurs petites demandes ; des maisons à repeindre.

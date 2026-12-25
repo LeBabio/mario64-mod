@@ -464,7 +464,7 @@ class Faufil extends Node3D:
 	func _petite_bete(dt: float, h: Heros, d: Vector3, plat: Vector3) -> void:
 		var but := 0.0; var hum := -0.7; var yeux := 1.0; var assis := 0.0; var tremble := 0.0
 		var pres: bool = plat.length() < 5.5 and absf(d.y) < 1.5
-		var doux: bool = h.etat in [Heros.E.BAS, Heros.E.ASSIS] and h.v < 1.0
+		var doux: bool = h.etat in [Heros.E.BAS, Heros.E.OMBRE, Heros.E.ASSIS] and h.v < 1.0
 		match mode:
 			"tremble":
 				tremble = 1.0

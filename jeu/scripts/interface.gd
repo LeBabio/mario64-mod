@@ -862,7 +862,7 @@ func fermer_menu() -> void: await menus.ferme()
 
 # --- la boutique de Mimosa : elle ne prend que les perles. [nom, titre, prix, combien, ce que ça fait]
 const ETAL := [["pot", "Des bocaux plus grands", 5, 2, "Chaque bocal garde un peu plus de peinture"], ["medium", "L'huile lente", 6, 2, "Ta peinture sèche moins vite : son pouvoir dure plus longtemps"],
-	["brosse", "Des poils plus longs", 8, 1, "Tous tes pinceaux peignent un quart plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
+	["brosse", "Des poils plus longs", 8, 1, "Tous tes pinceaux savent peindre un quart plus large"], ["aimant", "Le foulard aimanté", 8, 1, "Les gouttes viennent à toi quand tu passes à côté"],
 	["grelot", "Le grelot à perles", 6, 1, "Il tinte près d'une perle : plus c'est vite, plus c'est près"],
 	["beret:2f5fb8", "Béret de minuit", 3, 1, "Bleu comme juste avant les étoiles"], ["beret:4f8f3a", "Béret des bois", 3, 1, "On dirait un petit buisson"], ["beret:3a3540", "Béret d'encre", 3, 1, "Les taches le regardent avec respect"],
 	["blouse:7a4fb0", "Blouse de théâtre", 4, 1, "Elle a déjà joué trois pièces"], ["blouse:e08a2c", "Blouse de carnaval", 4, 1, "Elle sent encore la barbe à papa"], ["blouse:arc", "Blouse arc-en-ciel", 0, 1, "Cinq lieux ont retrouvé toutes leurs couleurs"],

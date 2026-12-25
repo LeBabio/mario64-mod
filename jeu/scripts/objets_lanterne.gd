@@ -1,11 +1,9 @@
 class_name ObjetsF
-# La Lanterne du bourg, démontée pour le grand nettoyage : l'ardoise d'Ambre à la porte du clocher, les trois pièces à retrouver (le verre chez Ambre,
-# l'huile dans la cave de Mimosa, la mèche sur le toit du théâtre), la grosse tache couchée dessus, la corde de la cloche, et la Lanterne qu'on remonte.
-const PIECES := {"verre": "le verre", "huile": "l'huile", "meche": "la mèche"}
+# La Lanterne du bourg : la grosse tache couchée dessus, la corde de la cloche, et la Lanterne qu'on rallume (le chemin jusque-là : scripts/matin.gd).
+# Et les trois morceaux du petit phare, pour plus tard : le verre chez Ambre, l'huile dans la cave de Mimosa, la mèche sur le toit du théâtre (la suite : scripts/port.gd).
 
 static func creer(o: Dictionary, monde) -> Node3D:
 	match o["genre"]:
-		"ardoise": return Ardoise.new()
 		"piece_lanterne": return Verre.new(monde) if o["k"] == "verre" else Meche.new(monde)
 		"robinet": return Robinet.new(monde, o)
 		"dormeuse": return Dormeuse.new(monde)
@@ -13,65 +11,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"lanterne_haut": return LanterneHaut.new(monde)
 	return null
 
-static func trouvees() -> int: return PIECES.keys().filter(func(k): return Jeu.fait("piece_" + k)).size()
-static func manque() -> String:
-	var l: Array = PIECES.keys().filter(func(k): return not Jeu.fait("piece_" + k)).map(func(k): return PIECES[k])
-	return "" if l.is_empty() else l[0] if l.size() == 1 else ", ".join(l.slice(0, -1)) + " et " + l[-1]
-static func objectif() -> String:
-	if not Jeu.fait("ardoise_lue") and trouvees() < 3: return "Rallumer la Lanterne, tout en haut du clocher"
-	if trouvees() < 3: return "Remonter la Lanterne : il manque %s (%d / 3)" % [manque(), trouvees()]
-	if Jeu.fait("tache_reveillee"): return "Remonter la Lanterne, avec le verre, l'huile et la mèche"
-	return "Réveiller la tache couchée sur la Lanterne" if Jeu.fait("dormeuse_vue") else "Porter le verre, l'huile et la mèche tout en haut du clocher"
-static func conseil(hi) -> String:
-	if hi.monde.nom == "clocher":
-		if Jeu.fait("tache_reveillee"): return "Elle est partie ! Vite, la Lanterne : le verre, l'huile, la mèche."
-		if Jeu.fait("dormeuse_vue"): return ["Elle dort comme une pierre. Il faudrait un sacré vacarme pour la réveiller... Dis, la cloche, là, elle a une corde !",
-			"Tire la corde, puis attends que la poignée remonte tout en haut, et tire encore. Trois fois de suite, sans perdre l'élan !"][hi.suite("cloche", 2)]
-		return "Monte de corniche en corniche. Quand il n'y en a plus, prends le grand engrenage : il tourne, il t'emmènera de l'autre côté."
-	if not Jeu.fait("ardoise_lue") and trouvees() < 3: return "La Lanterne est tout en haut du clocher, au nord-est de la place. On entre par la porte du bas."
-	if trouvees() == 3: return "On a tout ! Le clocher est au nord-est de la place. On monte !"
-	var l := []
-	if not Jeu.fait("piece_verre"): l.append("Le verre est chez Ambre. Sa maison est au sud-est du bourg, juste après la place du marché." if hi.monde.nom == "bourg" else "Le verre doit être quelque part au milieu de toutes ces lanternes.")
-	if not Jeu.fait("piece_huile"): l.append({"maison_cave": "Tu entends ? Ça goutte. De l'huile, ça glisse, et ça vient d'en haut.", "maison_boulangerie": "La cave ? Il y a une trappe dans le plancher, juste là."}.get(hi.monde.nom, "L'huile est dans la cave de Mimosa. C'est la boulangerie, au bord de la place, avec un store."))
-	if not Jeu.fait("piece_meche"): l.append("La mèche sèche sur le toit du théâtre, au nord-ouest. On repeignait la corniche : il doit rester des planches, derrière.")
-	return l[hi.suite("pieces", l.size())]
-
 # ---------------------------------------------------------------- les scènes
-static func ardoise(hi) -> void:
-	hi._debut()
-	var p: Node3D = null
-	for x in hi.monde.lieu.get_children(): if x is Ardoise: p = x
-	hi.h.visible = false                     # (le nez sur l'ardoise : on la lit par ses yeux)
-	if p: hi.plan(p.global_position + p.global_basis * Vector3(0.10, 1.40, 1.75), p.global_position + p.global_basis * Vector3(0.0, 1.24, 0))
-	Jeu.son("menu")
-	if not Jeu.fait("ardoise_lue"):
-		await hi.dit([["", "Une ardoise, accrochée à la poignée. C'est l'écriture d'Ambre, celle qui allume les lanternes."],
-			["", "« GRAND NETTOYAGE ! La Lanterne est démontée. Le verre est chez moi. L'huile est dans la cave de Mimosa. La mèche sèche sur le toit du théâtre. »"],
-			["", "« On remonte tout demain matin. »"],
-			["plume", "Demain matin... C'était ce matin. Alors elle était éteinte, cette nuit-là. La seule nuit de l'année !"],
-			["plume", "Quatre étages les mains vides, ça ne sert à rien. Trouvons les trois morceaux, et on la remontera nous-mêmes !"],
-			["plume", "Et attention aux taches. On ne peut rien leur faire, pour l'instant : on passe derrière, ou on court."]])
-		Jeu.faire("ardoise_lue")
-	else: await hi.dit([["", "« Le verre est chez moi. L'huile est dans la cave de Mimosa. La mèche sèche sur le toit du théâtre. »"], ["plume", "Il nous manque encore %s." % manque()]])
-	hi.h.visible = true
-	hi._fin()
-	hi.monde.cam.derriere()
-	Jeu.compte_change.emit()
-
-static func prend(hi, k: String, x: Node3D, dit: Array) -> void:
-	hi._debut()
-	hi.h.figer()
-	Jeu.faire("piece_" + k)
-	Jeu.sauver()
-	Jeu.son("cadeau")
-	Formes.particules(hi.monde.lieu, hi.h.global_position + Vector3.UP * 2.0, Color("fff3d0"), 20, 5.0, 0.10, 0.7, true)
-	if x: x.queue_free()
-	hi.monde.ui.banniere(PIECES[k].substr(0, 1).to_upper() + PIECES[k].substr(1), Color("6d5a55"), "pour la Lanterne  ·  %d / 3" % trouvees())
-	await hi.attend(1.9)
-	hi.h.liberer()
-	await hi.dit(dit + ([["plume", "Et de trois ! On a tout. Au clocher, maintenant, jusqu'en haut !"]] if trouvees() == 3 else []))
-	hi._fin()
-
 static func reveil(hi, x: Dormeuse) -> void:              # troisième coup de cloche : elle se lève d'un bond
 	var h: Heros = hi.h
 	hi._debut()
@@ -115,22 +55,6 @@ static func rallumer(hi, x: LanterneHaut) -> void:
 	h.liberer()
 	hi._fin()
 	await hi.pigment("jaune", p + Vector3.UP * 0.6)
-
-# ---------------------------------------------------------------- l'ardoise, à la porte du clocher
-class Ardoise extends Node3D:
-	func _ready() -> void:
-		var n := Formes.noeud(self, Vector3(0, 1.42, 0.30))
-		n.rotation = Vector3(-0.05, 0, 0.07)
-		var bois := Formes.matiere(Color("b98552")); var craie := Formes.matiere(Color("f4efe2"), 0.0, false)
-		Formes.pose(n, Formes.boite(Vector3(0.98, 0.72, 0.04)), Formes.matiere(Color("3d3a44")))
-		for s in [-1.0, 1.0]:
-			Formes.pose(n, Formes.boite(Vector3(1.08, 0.07, 0.07)), bois, Vector3(0, 0.37 * s, 0.01))
-			Formes.pose(n, Formes.boite(Vector3(0.07, 0.80, 0.07)), bois, Vector3(0.50 * s, 0, 0.01))
-			Formes.pose(n, Formes.cylindre(0.012, 0.012, 0.52, 5), craie, Vector3(0.23 * s, 0.53, 0), Vector3.ONE, Vector3(0, 0, 0.98 * s))
-		for i in 4: Formes.pose(n, Formes.boite(Vector3([0.66, 0.52, 0.60, 0.34][i], 0.028, 0.01)), craie, Vector3([0.0, -0.07, -0.03, -0.16][i], 0.22 - 0.13 * i, 0.025))
-		var t := TorusMesh.new(); t.inner_radius = 0.055; t.outer_radius = 0.075; t.rings = 16; t.ring_segments = 5      # un petit soleil, à la craie
-		Formes.pose(n, t, craie, Vector3(0.28, -0.20, 0.025), Vector3(1, 0.4, 1), Vector3(PI / 2, 0, 0))
-		for i in 8: Formes.pose(n, Formes.boite(Vector3(0.05, 0.018, 0.01)), craie, Vector3(0.28 + 0.115 * cos(TAU * i / 8), -0.20 + 0.115 * sin(TAU * i / 8), 0.025), Vector3.ONE, Vector3(0, 0, TAU * i / 8))
 
 # ---------------------------------------------------------------- le verre : retourné sur la table d'Ambre, avec une tache dessous
 class Verre extends Node3D:
@@ -178,18 +102,19 @@ class Verre extends Node3D:
 		h.cap = atan2(-d.x, -d.z)
 		hi.plan(p + d * 1.9 + d.cross(Vector3.UP) * 1.5 + Vector3.UP * 1.0, p + Vector3.UP * 0.25)
 		monde.plume.but = p - d.cross(Vector3.UP) * 1.5 + Vector3.UP * 0.9
-		await hi.dit([["", "Un mot est collé sur le verre : « NE PAS SOULEVER ! Elle voulait souffler mes lanternes. »"], ["plume", "C'est bien le verre de la Lanterne. Et il n'y en a pas d'autre... Tu es prêt à courir ?"]])
+		await hi.dit([["", "Un mot est collé sur le verre : « NE PAS SOULEVER ! Elle voulait souffler mes lanternes. »"], ["plume", ("C'est bien le verre du petit phare." if Jeu.fait("ardoise_lue") else "Un verre de lampe, tout entier. C'est rare.") + " Et la tache, dessous, est violette ! Prépare ton jaune..."]])
 		hi._fin()
 		Jeu.faire("piece_verre"); Jeu.sauver()
 		Jeu.son("verre"); Jeu.son("cadeau", 1.0, 0.7)
-		monde.ui.banniere("Le verre", Color("6d5a55"), "pour la Lanterne  ·  %d / 3" % ObjetsF.trouvees())
+		monde.ui.banniere("Le verre", Color("6d5a55"), Port.sous_titre())
 		var x := Objets.Tache.new(monde)
 		x.position = position + Vector3.UP * 0.05
 		monde.lieu.add_child(x)
 		x.vy = 7.5; x.mode = "vu"; x.t = -0.7
 		x.set_meta("genre", "tache"); x.set_meta("code", "maison_lanternes")
 		Jeu.son("boing", 0.9)
-		Jeu.message.emit("Elle est furieuse ! La porte, vite !", 3.0)
+		Jeu.message.emit("Elle est furieuse ! Un trait de jaune, ou la porte, vite !", 3.0)
+		if not Port.suite_piece().is_empty(): monde.get_tree().create_timer(4.0).timeout.connect(func(): if is_instance_valid(hi) and not hi.scene and not monde.occupe: hi.dit(Port.suite_piece()))
 		queue_free()
 
 # ---------------------------------------------------------------- la mèche : pendue à une ficelle, sur le faîte du théâtre
@@ -216,7 +141,7 @@ class Meche extends Node3D:
 		if h.global_position.distance_to(global_position + Vector3.UP * 0.4) > 1.25: return
 		set_physics_process(false)
 		while h.etat not in [Heros.E.SOL, Heros.E.GLISSE] or not h.controle or monde.histoire.scene: await get_tree().physics_frame
-		await ObjetsF.prend(monde.histoire, "meche", self, [["plume", "La mèche ! Elle est sèche, et bien raide. Et d'ici, tu as vu ? On voit tout le bourg. Enfin, tous ses traits."]])
+		await Port.prend(monde.histoire, "meche", self, [["plume", "La mèche ! Elle est sèche, et bien raide. Et d'ici, tu as vu ? On voit tout le bourg, jusqu'à la mer."]])
 
 # ---------------------------------------------------------------- les robinets de la cave : du sirop, du vinaigre, et de l'huile tout en haut
 class Robinet extends Node3D:
@@ -232,7 +157,7 @@ class Robinet extends Node3D:
 		Formes.pose(self, Formes.cylindre(0.045, 0.045, 0.30, 10), cuivre, Vector3(0, 0, 0.12), Vector3.ONE, Vector3(PI / 2, 0, 0))
 		Formes.pose(self, Formes.cylindre(0.05, 0.035, 0.15, 10), cuivre, Vector3(0, -0.07, 0.25))
 		Formes.pose(self, Formes.gelule(0.03, 0.22), cuivre, Vector3(0, 0.10, 0.17), Vector3.ONE, Vector3(0, 0, PI / 2 + 0.3))
-		if k != "huile" or Jeu.essais and Jeu.vite and false: return
+		if k != "huile": return
 		var h: Dictionary = monde.heros._rayon(global_position + global_basis.z * 0.28, global_position + global_basis.z * 0.28 + Vector3.DOWN * 6.0) if monde.heros.is_inside_tree() else {}
 		bas = h.position.y if not h.is_empty() else 0.02
 		var m := Formes.matiere(Color("8a7f5a"), 0.0, false); m.set_shader_parameter("brillant", 1.0)
@@ -269,7 +194,7 @@ class Robinet extends Node3D:
 				monde.histoire.dit([["", "ATCHOUM !", "aie"], ["plume", "Du vinaigre ! Même moi, ça me pique, et je n'ai pas de nez. Ce n'est pas celui-là."]])
 			_:
 				Jeu.son("gorgee", 1.2)
-				await ObjetsF.prend(monde.histoire, "huile", null, [["plume", "Ça glisse, ça brille, ça ne sent rien : c'est l'huile ! Verse-la dans ton bocal. Pour une fois qu'il est vide, ça tombe bien."]])
+				await Port.prend(monde.histoire, "huile", null, [["plume", "Ça glisse, ça brille, ça ne sent rien : c'est l'huile ! Et ce gros bocal, sur l'étagère, il est vide. Remplis-le bien."]])
 
 # ---------------------------------------------------------------- la grosse tache, couchée sur la Lanterne : elle dort, et rien ne la réveille, sauf la cloche
 class Dormeuse extends StaticBody3D:

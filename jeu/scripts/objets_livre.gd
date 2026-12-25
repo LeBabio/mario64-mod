@@ -308,7 +308,7 @@ class Cocotte extends CharacterBody3D:
 		var d := global_position - h.global_position
 		var plat := Vector2(d.x, d.z).length()
 		if plat > 45.0: return
-		var bas: bool = h.etat == Heros.E.BAS                       # accroupi, on fait moins de bruit
+		var bas: bool = h.etat in [Heros.E.BAS, Heros.E.OMBRE]                       # accroupi, on fait moins de bruit
 		var vit := 0.0
 		if plat < 0.95 and absf(d.y) < 1.2 and not monde.histoire.scene: prise(); return
 		match mode:

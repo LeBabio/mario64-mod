@@ -1006,6 +1006,7 @@ func _physics_process(dt: float) -> void:
 		Jeu._g("pale", pale)
 	_guette -= dt
 	if _guette <= 0.0: _guette = 2.0; Recits.guette(self)
+	if _guette == 2.0 and not Jeu.fait("atelier_offert") and heros.controle and not occupe and not histoire.scene and heros.etat == Heros.E.SOL and Jeu.tout_trouve(): histoire.atelier_offert()
 	# personne devant soi : on demande conseil à Plume
 	if heros.controle and not occupe and not histoire.scene and heros.etat == Heros.E.SOL and not ui.invite_active() and Input.is_action_just_pressed("parler"):
 		histoire.conseil()

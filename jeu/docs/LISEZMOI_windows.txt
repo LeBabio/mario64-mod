@@ -11,14 +11,15 @@ MANETTE (style Xbox)
   RT (tenir)     peindre                   croix G / D    changer de couleur
   Y              parler, entrer, ou un conseil de Plume
   RB             camera derriere           Start / Select pause / carnet
+  en peignant, croix haut / bas : un trait plus large ou plus fin
 
 CLAVIER ET SOURIS
   ZQSD courir, souris camera, V voir par ses yeux, Espace sauter, clic gauche pinceau, Maj s'accroupir,
   E parler ou entrer, R camera derriere, clic droit ou K (tenir) peindre, C ou X changer de couleur,
-  Echap pause, F1 carnet.
+  Echap pause, F1 carnet. En peignant, la molette change la largeur du trait.
 
 POUR ESSAYER LE JEU VITE : L'ATELIER
-  F2, ou menu pause puis "Atelier (developpeur)" :
+  F2 l'ouvre (il n'est plus dans les menus : dans le jeu fini, il faudra un code secret, ou avoir tout trouve) :
   - Lieux : aller partout.          - Histoire : partir de n'importe quel moment du jeu (remplace la partie en cours).
   - Donner : couleurs, perles, eclats, croquis.   - Gestes : tous les gestes, un par un ou d'un coup.
   - Pouvoirs : voler, ne rien craindre, peinture sans fin, sauts en l'air, vitesse du jeu, collisions visibles.
@@ -44,9 +45,18 @@ ENCORE LA PEINTURE
 - Ce que tu peins reste peint, meme quand tu reviens plus tard.
 - L'eau sans bleu n'est que du papier : on marche dessus. Avec le bleu, c'est de la vraie eau, et on nage.
 
-LE PREMIER ACTE (nouveau)
-- Le matin, la Lanterne du clocher est en morceaux : lis l'ardoise sur la porte. Un verre, de l'huile, une meche a retrouver dans le bourg.
+LE DEBUT (tout nouveau)
+- La veille, on peint ! Chaque pot rapporte donne sa couleur, puis Garance prete toute sa palette.
+- Les croquis gris du jardin se reveillent dans la couleur que tu leur donnes. La nuit ne tombe que quand tu dis a Garance que tu as fini.
+- Le matin, tout est gris. Un petit point jaune brille en haut du clocher : c'est la qu'il faut aller.
+- Une seule tache sur le chemin. Tu ne peux rien contre elle : saute-lui sur la tete, et passe.
 - En haut, quelqu'un dort sur la Lanterne. On ne peut pas la battre : il faut la reveiller.
+
+LE PETIT PHARE (nouveau)
+- Apres le jaune, au bout de la jetee de l'ouest. Il lui manque un verre, de l'huile et une meche. Rien n'oblige a le rallumer.
+- Pour y aller tout de suite : F2, Histoire, "Le petit phare...".
+
+LA SUITE DU PREMIER ACTE
 - Avec le jaune, la Galerie est doree. Chaque nouvelle couleur y entre avec toi, la fois d'apres.
 - Dans la Vallee, trois miroirs dorment. Chacun attend quelque chose : des lampions, un peu d'argent, un rayon de soleil.
 - Quand ils sont reveilles, va marcher sur le lac de papier... Quelqu'un y garde le bleu.

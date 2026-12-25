@@ -13,7 +13,7 @@ const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la 
 const CONTRAIRES := {"violet": "jaune", "jaune": "violet", "orange": "bleu", "bleu": "orange", "rouge": "vert", "vert": "rouge"}      # chaque encre, et la couleur qui lui manque
 const RECETTES := {"vert": ["jaune", "bleu"], "violet": ["bleu", "rouge"], "orange": ["rouge", "jaune"]}
 var partie := VIDE.duplicate(true)
-var reglages := {"dessin": 1.0, "sensibilite": 1.0, "suivi": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9, "plein": false, "finesse": 1.0, "souple": true, "cadence": 60, "retournement": 1.0}
+var reglages := {"dessin": 1.0, "sensibilite": 1.0, "suivi": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9, "plein": false, "finesse": 1.0, "souple": true, "cadence": 60, "retournement": 1.0, "atelier": false}
 var triche := {"vol": false, "intouchable": false, "peinture": false, "sauts": false, "infos": false, "collisions": false, "paix": false}      # (l'atelier du développeur ; jamais enregistré)
 var manette := false
 # --- la difficulté, propre à chaque partie, et qu'on change quand on veut (Réglages)
@@ -278,6 +278,12 @@ func noter(genre: String, niveau: String, id: int) -> void:
 func nombre(genre: String, niveau: String) -> int:
 	return partie[genre].get(niveau, []).size()
 
+const ESSAI := true                             # la version que le joueur essaie : F2 à F6 marchent toujours. À mettre à « false » le jour où le jeu sort : il faudra alors le code, ou tout avoir retrouvé.
+func outils_ouverts() -> bool: return ESSAI or essais or bool(reglages["atelier"])
+func tout_trouve() -> bool:                      # la récompense de ceux qui n'ont rien laissé : l'atelier (scripts/histoire.gd, atelier_offert)
+	if total_eclats() < Histoire.TOTAL or perles_trouvees() < Histoire.PERLES: return false
+	var c := Oublis.coins_en_tout()
+	return c[0] >= c[1]
 func total_eclats() -> int:
 	var n := 0
 	for k in partie["eclats"]: n += partie["eclats"][k].size()
@@ -405,10 +411,10 @@ func pressent(k: String) -> bool:                # un mélange qu'on ne connaît
 	return RECETTES.has(k) and not a_couleur(k) and RECETTES[k].all(a_couleur)
 func bouche(k: String) -> String: return ("l'" if k == "orange" else "le ") + k
 func pots_a_soi() -> Array: return POTS.filter(func(k): return couleurs_a_soi().has(k))
-# un bocal : 20 mètres de trait au début, 60 à la fin. Huit agrandissements : quatre grands combats, deux habitants, deux chez Mimosa
+# un bocal : 20 mètres de trait au début, 60 à la fin. Dix agrandissements : cinq avec les grands moments, deux habitants, le petit phare, deux chez Mimosa
 const BOCAL := 12.0
-const BOCAL_PLUS := 3.0
-func bocal_n() -> int: return mini(8, int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)))
+const BOCAL_PLUS := 2.4
+func bocal_n() -> int: return mini(10, int(partie["achats"].get("pot", 0)) + int(partie["cadeaux"].get("pot", 0)))
 func pot_plein() -> float: return BOCAL + BOCAL_PLUS * bocal_n()
 func peut_payer(k: String, x: float) -> bool: return triche["peinture"] or GrandPortrait.sans_fin() or MELANGES[k].keys().all(func(p): return float(partie["pots"][p]) >= MELANGES[k][p] * x)
 func payer(k: String, x: float) -> void:

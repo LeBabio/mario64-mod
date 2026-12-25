@@ -4,7 +4,8 @@ extends Node
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
 	"cobalt": "Cobalt, astronome de jour", "mouchette": "Mouchette, éteignoir", "remige": "Rémige", "pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "grain": "Grain", "bulle": "Bulle", "ficelle": "Ficelle", "noyau": "Noyau", "mousse": "Mousse", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "marine": "Marine", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
-const TOTAL := 115                  # les éclats de tout le jeu
+const TOTAL := 116                  # les éclats de tout le jeu
+const PERLES := 231                 # et les perles
 # la couleur de chacun : sans elle, il reste un dessin immobile
 const COULEUR := {"sienne": "jaune", "mimosa": "jaune", "safran": "jaune", "miel": "jaune", "indigo": "bleu", "pistache": "vert", "carmin": "rouge", "vermeil": "rouge", "lilas": "violet", "basile": "jaune", "ambre": "jaune", "azur": "bleu", "cobalt": "bleu", "olive": "vert", "cerise": "rouge", "prune": "violet"}
 const MANQUE := {"jaune": "le jaune", "bleu": "le bleu", "vert": "le vert", "rouge": "le rouge", "violet": "le violet"}
@@ -255,6 +256,7 @@ func conseil() -> void:
 	elif monde.nom == "puits": s = Puits.conseil(monde)
 	elif monde.nom == "nuit": s = Nuit.conseil(monde)
 	elif monde.nom == "bourg" and Jeu.fait("galerie") and GrandPortrait.attend() and suite("portrait", 2) == 0: s = "Le grand portrait, devant la Galerie... Tu ne trouves pas qu'il a bougé ? Allons voir de plus près !"
+	elif Port.attend() and suite("fil_port", 3) == 0 and Port.fil(self) != "" or Port.attend() and monde.nom in ["maison_cave", "maison_lanternes"] and Jeu.fait("ardoise_lue"): s = Port.fil(self)
 	elif Puits.fil(monde) != "" and suite("fil_puits", 2) == 0: s = Puits.fil(monde)      # (une fois sur deux : l'histoire d'abord)
 	elif Nuit.fil(monde) != "" and suite("fil_nuit", 2) == 0: s = Nuit.fil(monde)
 	elif monde.nom == "jardin" and not Jeu.fait("bourg"): s = "Le chevalet ! La toile du bourg est encore bonne. Cours et saute dedans, tête la première !"
@@ -438,7 +440,7 @@ func melange(k: String, p: Vector3) -> void:
 	monde.ui.gestes_de.call_deferred(k)
 	await dit([["plume", {"vert": "Et maintenant, ton pinceau le fait tout seul : un peu de jaune, un peu de bleu, et hop, du vert ! Ça pousse : peins un tapis de feuilles, saute dessus, et il te renvoie en l'air. Une attaque au sol, et c'est encore plus haut. Et sur une treille nue... du lierre !",
 		"orange": "De l'orange ! Du rouge pour la chaleur, du jaune pour la lumière : ça fait une étincelle. Elle s'envole, et elle allume de loin ce que tu ne peux pas toucher.",
-		"violet": "Du violet, la couleur des ombres. Tant que tu l'as en main, les ombres te portent... et les mots cachés se montrent. Et regarde ton ombre à toi : reste accroupi, et tu te couches dedans ! Plus rien ne t'arrête, ni rideau, ni barreau."}[k]]])
+		"violet": "Du violet, la couleur des ombres. Tant que tu l'as en main, les ombres te portent... et les mots cachés se montrent. Et regarde ton ombre à toi : accroupis-toi, et hop, tu es dedans ! Plus rien ne t'arrête, ni rideau, ni barreau. Mais ça boit du violet..."}[k]]])
 	if Jeu.couleurs_a_soi().size() == 6: await dit([["plume", "Attends... Ta palette est complète ! Trois primaires, trois mélanges. Et regarde les gouttes : il n'y en a plus une seule de grise !", "rit"]])
 	else: await dit([["plume", "Tu as vu ? Les gouttes et les perles %s qui dormaient par ici viennent de se montrer. Il doit y en avoir aussi là où on est déjà passés !" % PLURIEL[k]]])
 	_fin()
@@ -1186,6 +1188,19 @@ func _conseil_vert() -> String:
 	return ""
 
 # un trésor de plus
+func atelier_offert() -> void:                         # tout est retrouvé, partout : la clé de l'atelier
+	Jeu.faire("atelier_offert"); Jeu.reglages["atelier"] = true
+	_debut()
+	var a := Vector3(sin(h.cap), 0, cos(h.cap)); var p := h.global_position
+	h.modele.geste = "surpris"
+	plan(p + a * 3.0 + a.cross(Vector3.UP) * 1.3 + Vector3.UP * 1.7, p + Vector3.UP * 1.0)
+	monde.plume.but = p + a * 0.9 - a.cross(Vector3.UP) * 0.7 + Vector3.UP * 1.5
+	await dit([["plume", "Attends... Compte avec moi. Plus un éclat, plus une perle, plus un seul coin oublié.", "surpris"], ["plume", "Il ne manque plus rien. Nulle part ! Tu as TOUT retrouvé !", "content"],
+		["plume", "Alors tiens. C'est la toute dernière clé. Elle n'ouvre pas une porte... elle ouvre l'atelier. L'endroit où ce monde se fabrique."], ["plume", "Là-bas, tout est permis. Même voler sans moi !"]])
+	monde.ui.banniere("La clé de l'atelier", Color("6d5a55"), "L'atelier est dans le menu de pause")
+	Jeu.son("cadeau"); Jeu.sauver()
+	_fin()
+
 func terrier_vide(k: int) -> void:
 	var n := ObjetsQ.terriers()
 	_debut()
@@ -1759,7 +1774,7 @@ func _conseil_violet() -> String:
 			[2, "Un projecteur est tout en haut de la montagne de carton. Il y a un creux dans chaque crête : on passe de l'une à l'autre."]]:
 			if not Jeu.fait("projecteur_coulisses_%d" % x[0]): return x[1]
 	if monde.nom == "coulisses":
-		if not Jeu.fait("reve"): return "La petite tente rayée, à l'ouest : sa loge. Prends le violet, reste accroupi, et glisse-toi."
+		if not Jeu.fait("reve"): return "La petite tente rayée, à l'ouest : sa loge. Prends le violet, accroupis-toi, et glisse-toi."
 		return ["Elle a écrit quelque chose, tout près de l'entrée. On ne le voit qu'avec du violet.", "Il y a d'autres mots cachés. Regarde au dos de la grande toile.", "Des mots, encore... Sous la scène, peut-être ? Il y a une grille, dans le plancher.", "Plus qu'un mot. Tu as bien regardé dans la loge ?", "On a lu tous ses mots. Elle n'est pas fâchée contre nous, tu sais."][mini(4, mots())]
 	if monde.nom == "reve":
 		if not Jeu.fait("petite"): return "Il y a quelqu'un, là-bas, avec une lampe. Une petite fille !"
@@ -2260,4 +2275,4 @@ func _lilas() -> void:
 		Jeu.faire("lilas")
 		await dit([["lilas", "...treize ! Où en étais-je ? Ah, l'ourlet. Tiens, il fait jour ?"], ["lilas", "Oh, tu as du violet ! Alors tu vois les ombres. Un bon tailleur coud toujours l'ombre avec l'habit, tu sais. Sinon, elle bâille."],
 			["lilas", "Garance venait souvent me voir, avant. Elle regardait mes coutures. « Et si on voit le point de travers ? » Je lui disais : c'est à ça qu'on reconnaît la main."]])
-	else: await dit([["lilas", "Une ombre bien cousue, ça passe partout. Sous les portes, entre les barreaux... Reste accroupi, avec du violet, et laisse-toi aller."]])
+	else: await dit([["lilas", "Une ombre bien cousue, ça passe partout. Sous les portes, entre les barreaux... Accroupis-toi, avec du violet, et laisse-toi aller."]])

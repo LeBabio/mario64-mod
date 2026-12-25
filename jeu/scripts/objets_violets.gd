@@ -51,6 +51,7 @@ class Passable extends StaticBody3D:
 	func _ready() -> void:
 		collision_layer = 8
 		collision_mask = 0
+		add_to_group("passables")
 		bati()
 	func bati() -> void: pass
 	func boite(t: Vector3, p: Vector3) -> void:
@@ -70,7 +71,7 @@ class Passable extends StaticBody3D:
 				dit[monde.nom + mot_sans] = 1
 				Jeu.message.emit(mot_sans, 3.0)
 		elif h.couleur != "violet": monde.ui.invite_mur(global_position + Vector3.UP * 1.4, "passer au violet")
-		else: Jeu.message.emit("%s (tenir) : se coucher dans son ombre" % Jeu.touche("bas"), 0.3)
+		else: Jeu.message.emit("%s (tenir) : devenir une ombre" % Jeu.touche("bas"), 0.3)
 
 class Rideau extends Passable:
 	var l := 4.0

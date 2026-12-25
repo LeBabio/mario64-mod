@@ -43,7 +43,7 @@ Une tache qui touche sa **couleur contraire, fraîche**, tremble puis explose de
 | Rouge | recule d'un bond | le brûle aussi | le papier brûle ; une pierre plate chauffe, l'air chaud porte |
 | Vert | rebondit | rebondit ; grimpe sur un mur peint | une caisse saute sur place, avec ce qui est dessus |
 | Orange | l'étincelle renverse, de loin ; le bruit attire les autres | | allume et fait sauter |
-| Violet | devient un monstre des ombres | se couche dans son ombre | devient une ombre |
+| Violet | devient un monstre des ombres | se couche dans son ombre, tout de suite (Maj), tant qu'il a du violet | devient une ombre |
 
 **Le vert, tranché et validé** : au sol il rebondit, sur un mur il fait grimper (le lierre, déjà dans le jeu). Pas de ralentissement : le jaune arrête déjà. Ce qui fait rebondir : de grosses feuilles qui poussent dans la peinture, comme le tapis de feuilles des Collines.
 Sans double ni triple saut, c'est le vert qui rend la hauteur.
@@ -91,7 +91,7 @@ Jardin, bourg, clocher seulement. 1. Les règles de l'audit (vie, bocaux, sauts,
 début. 5. Les trois défauts. Puis une version à essayer, avant le bleu et le reste. Les anciennes parties repartent de zéro. Le manuel ne bouge pas. **Fait.**
 
 ## Deuxième lot : le premier acte jusqu'au bleu. **Fait.**
-La Lanterne démontée et ses trois pièces, la grosse tache réveillée par la cloche, la Galerie au crayon, les trois aventures de la Vallée, **Marine** la gardienne du bleu, et les premières **taches orange** (sur la rive du lac, une fois le bleu trouvé).
+La grosse tache réveillée par la cloche, la Galerie au crayon, les trois aventures de la Vallée, **Marine** la gardienne du bleu, (la Lanterne démontée et ses trois pièces sont parties au petit phare, après le jaune : `debut.md`) et les premières **taches orange** (sur la rive du lac, une fois le bleu trouvé).
 
 ### Marine (`scripts/objets_marine.gd`, essai `marine`)
 - **Avant les trois miroirs**, une ombre timide sous le papier, qui s'écarte. Au troisième miroir, les rayons entrent dans le lac : on la voit, et ce qu'elle serre.

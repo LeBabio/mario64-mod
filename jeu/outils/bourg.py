@@ -23,6 +23,7 @@ import bati as B
 import mer
 import muraille as M
 import pont
+import port
 from bati import Piece, Toit, arche, maille, murs, ry, smax
 from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, onduler, rot, tour, unir
 
@@ -49,6 +50,7 @@ RUES = [([(0, 62), (2.5, 54), (-1.5, 44), (1.5, 34), (0, 24), (0, 12)], 2.7, Tru
         ([(8, -8), (17, -17), (25, -25), (30, -29)], 2.0, True), ([(0, -11), (0, -23)], 3.2, True), ([(-12, -2), (-22, -5), (-29, -10)], 1.8, True),
         ([(-8, 9), (-15, 14), (-21, 19)], 1.9, True), ([(12, 3), (22, 3), (30, 4)], 2.4, True), ([(-20, 18), (-24, 9), (-32, 8.5), (-38, 9.0)], 1.4, False),
         ([(0.6, 36.6), (-5, 35.6), (-10.3, 34.3)], 1.5, False),
+        ([(-38, 9.0), (-44.5, 7.9), (-49.5, 6.4), (-53.6, 5.6)], 1.3, False),      # (vers la jetée du petit phare)
         ([(-16.6, -24.6), (-20.6, -30), (-25, -37), (-28.4, -44), (-31.4, -50.4), (-32.6, -53.0)], 2.1, False)]
 COMBE = (0.2, 61.2)                                          # le bout de la rue du sud : une terrasse ronde au-dessus de la plage, et la toile du Jardin
 PORTE_N, A_NORD = (-30.4, -48.2), 25.0                      # la porte du nord, et l'angle vers la ville
@@ -656,7 +658,7 @@ def fabrique(args):
     nom, k = args
     f = {"maison": B.maison, "clocher": clocher, "galerie": galerie, "moulin": moulin, "theatre": theatre, "fontaine": fontaine, "etal": etal, "arcade": arcade, "echafaudage": echafaudage,
          "ponton": ponton, "banc": banc, "tonneau": tonneau, "massif": massif, "guirlande": guirlande, "porte_nord": porte_nord, "vantail": vantail, "puits": puits, "portique": portique, "kiosque": kiosque, "tonnelle": tonnelle,
-         "pan": M.pan, "tourelle": M.tourelle, "terrasse": M.terrasse, "barque": M.barque_retournee, "parasol": M.parasol, "chateau_sable": M.chateau_sable,
+         "pan": M.pan, "tourelle": M.tourelle, "terrasse": M.terrasse, "barque": M.barque_retournee, "parasol": M.parasol, "chateau_sable": M.chateau_sable, "jetee": port.jetee, "petit_phare": port.phare,
          "pont_travee": pont.travee, "pont_tour": pont.tour_du_milieu, "pont_vantail": pont.vantail}[nom]
     return f(**k)
 
@@ -940,6 +942,8 @@ def remparts(sans, nord, yn):
 
 
 MURS = {}
+A_PHARE, R_PHARE, Y_PHARE = 276, 66.4, 0.10                    # le petit phare, au bout de la jetée de l'ouest (outils/port.py)
+au_phare = lambda x, z: tuple(np.array(pol(A_PHARE, R_PHARE + z)) + np.array(pol(A_PHARE + 90, x)))      # x : vers la droite quand on regarde la mer
 
 
 def plage(sans):
@@ -950,6 +954,8 @@ def plage(sans):
         x, z = sur_plage(a, b)
         out.append((nom, k, x, z, tour_, None, {}))
         sans.append((x, z, 2.2))
+    out += [("jetee", {}, *pol(A_PHARE, R_PHARE), A_PHARE, Y_PHARE, {}), ("petit_phare", {}, *pol(A_PHARE, R_PHARE), A_PHARE, Y_PHARE, {})]
+    sans += [(-44.5, 7.9, 2.0), (-49.5, 6.4, 2.4), (*au_phare(0, -12), 3.0)]
     return out
 
 
@@ -1103,6 +1109,12 @@ def bourg(peindre):
     ob("premiere", -1.0, 42.4, sauf="pigment:jaune")      # la première tache, celle à qui l'on ne peut que sauter sur la tête ; elle y est encore quand on revient avec du jaune
     mx, mz = sur_theatre(-2.5, 0.0)
     ob("piece_lanterne", mx, mz, y=yt + 7.62, angle=round(at, 1), k="meche", si="pigment:jaune", sauf="piece_meche")      # la mèche sèche sur le faîte du théâtre
+    x, z = au_phare(0, -1.10)                                # le petit phare : l'ardoise dans sa niche, la lampe en haut, les bateaux autour (scripts/port.gd)
+    ob("ardoise", x, z, y=Y_PHARE, angle=A_PHARE + 180)
+    x, z = au_phare(0, 0)
+    ob("phare_lampe", x, z, y=Y_PHARE + port.HAUT + 0.90, angle=A_PHARE + 180)
+    x, z = au_phare(0, 15)
+    ob("flottille", x, z, y=pont.MER, angle=A_PHARE)
     tx, tz = math.sin(math.radians(at)) * 3.34, math.cos(math.radians(at)) * 3.34
     ob("porte", THEATRE[0] + tx, THEATRE[1] + tz, y=yt, angle=round(at, 1), taille=0.95, vers="maison_theatre", cle="pigment:violet", texte="Le théâtre. « Relâche jusqu'au retour des ombres. » Bon.")
     ob("porte", MOULIN[0], MOULIN[1] - 3.46, y=ym, angle=180, nu=True, vers="maison_moulin", cle="pigment:bleu", texte="Une voix, tout au fond : « La roue attend l'eau, la meule attend la roue, et moi j'attends la meule. Revenez avec de l'eau ! »", gris=GRIS)
@@ -1222,7 +1234,7 @@ def MOINEAUX(ph, yg):
 
 
 def eclats_et_rouges(ob, ph, yc, yg, yt):
-    """Les six éclats du bourg et ses perles."""
+    """Les dix éclats du bourg et ses perles."""
     ob("eclat", 0, 15.8, 1.4, id=0, nom="Les couleurs des maisons", condition="facades")
     ob("eclat", LAC[0] - 1.0, LAC[1] + 3.0, 1.0, id=1, nom="Au fond du trou de la palette")
     a = math.radians(250)
@@ -1236,6 +1248,7 @@ def eclats_et_rouges(ob, ph, yc, yg, yt):
     ob("eclat", 0, GALERIE[1], y=yg + 14.0, id=6, nom="Le chapeau de la Galerie")
     ob("eclat", -4.0, 9.6, 1.4, id=7, nom="Cinq murs de papier", condition="bourg_sauve")
     ob("eclat", 12.0, -5.0, 1.4, id=8, nom="Suis-moi si tu peux", condition="fusain1")      # (en haut du parcours de Fusain ; ici, si on l'a laissé là-haut)
+    ob("eclat", *au_phare(0, -6.6), y=Y_PHARE + 1.4, id=9, nom="Le petit phare", condition="phare_bourg")
     ob("grand_portrait", 10.4, -16.4, angle=318)                               # devant la Galerie, sur l'herbe : il se peint au fil des éclats
     ob("fusain", 12.0, -5.0, y=0.0, angle=200, si="cadenas|porte_nord", sauf="fusain1")
     ob("fusain_ami", 14.0, -5.8, y=0.0, angle=230, si="fusain3", sauf="sixieme_vu&!sixieme")      # (parti se cacher : objets_recits.gd, Cachette)

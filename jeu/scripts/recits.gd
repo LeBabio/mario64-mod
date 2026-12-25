@@ -48,6 +48,7 @@ const TOUS := [
 		["q_basile", "Six lettres de Garance, que personne n'avait reçues. Il les a toutes distribuées, même celles qu'elle n'osait pas envoyer."]]},
 	{"k": "ambre", "nom": "Ambre", "corps": "pantin_ambre", "vu": "eveil_ambre", "l": [
 		["", "Elle allume les lanternes, de la plus proche à la plus seule."],
+		["phare_bourg", "Le petit phare de la jetée s'est remis à tourner sans elle. Elle a demandé à tout le bourg qui l'avait remonté. Tout le monde regardait ailleurs, avec le sourire."],
 		["q_ambre", "Le bourg n'a plus un seul coin noir. Elle dit que c'était surtout pour les autres. Elle dort quand même avec une lampe."]]},
 	{"k": "azur", "nom": "Azur", "corps": "pantin_azur", "vu": "eveil_azur", "l": [
 		["", "Mousse sans navire. Garance l'a peint avec l'eau du pinceau : il est si clair qu'il ne pense qu'à la mer."],

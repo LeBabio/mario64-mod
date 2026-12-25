@@ -152,6 +152,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		tangage -= e.relative.y * s * (-1.0 if Jeu.reglages["inverse_y"] else 1.0)
 		_repos = 0.0
 	if e is InputEventMouseButton and e.pressed:
+		var cran := 1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0
+		if cran != 0 and cible.regle_trait(cran): return      # (pendant qu'il peint, la molette règle la largeur du trait)
 		if premiere: return
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: distance = maxf(4.0, distance - 0.7)
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: distance = minf(12.0, distance + 0.7)

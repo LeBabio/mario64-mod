@@ -5,7 +5,7 @@ class_name Oublis
 # (Les places viennent de : godot -- --places <lieu>)
 
 # combien d'éclats par lieu (vérifié par les essais)
-const ECLATS := {"jardin": 8, "bourg": 9, "vallee": 7, "grandpays": 8, "collines": 7, "mine": 7, "fete": 7, "coulisses": 8, "reve": 6, "livre": 7, "sepia": 7, "iles": 2, "cuisine": 2, "bibliotheque": 2, "reflet": 7, "puits": 7, "nuit": 5, "dernier": 3, "dernier_nuit": 3, "dernier_crayon": 3}
+const ECLATS := {"jardin": 8, "bourg": 10, "vallee": 7, "grandpays": 8, "collines": 7, "mine": 7, "fete": 7, "coulisses": 8, "reve": 6, "livre": 7, "sepia": 7, "iles": 2, "cuisine": 2, "bibliotheque": 2, "reflet": 7, "puits": 7, "nuit": 5, "dernier": 3, "dernier_nuit": 3, "dernier_crayon": 3}
 const COINS := {
 	"jardin": [[Vector3(25, 0, -9), 4.4, "Ici, j'ai renversé mon thé. La tache avait la forme d'un chat. Je l'ai laissée."],
 		[Vector3(-24.2, 0, -21.8), 4.4, "Le premier arbre que j'ai réussi. J'avais oublié ses racines, alors j'ai mis de l'herbe par-dessus."],

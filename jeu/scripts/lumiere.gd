@@ -134,7 +134,7 @@ func _physics_process(_dt: float) -> void:
 	ici_static = verre
 	var h: Heros = monde.heros
 	if not h.controle or monde.occupe or monde.histoire.scene or h.etat in [Heros.E.FIGE, Heros.E.BLESSE]: return
-	if Input.is_action_just_pressed("gratter") or Input.is_action_just_pressed("parler") and not h.is_on_floor() and h.etat != Heros.E.NAGE: change()
+	if Input.is_action_just_pressed("gratter") and not Input.is_action_pressed("peindre") or Input.is_action_just_pressed("parler") and not h.is_on_floor() and h.etat != Heros.E.NAGE: change()
 
 # ---------------------------------------------------------------- un vitrail : une dalle ronde, une dalle carrée, un mur
 class Vitrail extends AnimatableBody3D:

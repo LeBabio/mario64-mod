@@ -59,6 +59,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = Observatoire.creer(o, monde)
 	if x == null: x = ObjetsF.creer(o, monde)
 	if x == null: x = Matin.creer(o, monde)
+	if x == null: x = Port.creer(o, monde)
 	if x == null: x = ObjetsG.creer(o, monde)
 	if x == null: x = ObjetsD.creer(o, monde)
 	if x == null: x = ObjetsQ.creer(o, monde)
@@ -1635,7 +1636,7 @@ class Porte extends StaticBody3D:             # vers : elle mène quelque part ;
 			ouverte = _dos >= 0.8
 			if ouverte: monde.ui.invite(self, "entrer à reculons, sans regarder")
 			elif _dos > 0.0: return
-		if not (ouverte and timide): monde.ui.invite(self, ("sortir" if o["vers"] in DEHORS and monde.infos.get("interieur", false) else "entrer") if ouverte else ("lire l'ardoise" if o.has("scene") else "frapper à la porte" if o.has("nu") else "regarder"))
+		if not (ouverte and timide): monde.ui.invite(self, ("sortir" if o["vers"] in DEHORS and monde.infos.get("interieur", false) else "entrer") if ouverte else ("frapper à la porte" if o.has("nu") else "regarder"))
 		if monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"):
 			if ouverte:
 				if o.has("timide"): Jeu.faire(o["timide"])
@@ -1645,7 +1646,6 @@ class Porte extends StaticBody3D:             # vers : elle mène quelque part ;
 					await monde.histoire.dit([["plume", "Fermé à clé, comme tou... Attends. La clé est sur la porte."], ["plume", "Il y a un petit mot, avec : « Pour Ocre. Entre quand tu veux. »"]])
 				Jeu.son("porte")
 				monde.aller(o["vers"])
-			elif o.get("scene", "") == "ardoise": ObjetsF.ardoise(monde.histoire)
 			else:
 				if o.has("nu"): Jeu.son("chute", 1.7, 0.7)
 				monde.histoire.dit([[o.get("qui", "plume") if Jeu.fait("plume") else "", o.get("texte", "C'est fermé.") if Jeu.pigment("jaune") or not o.has("gris") else o["gris"]]])

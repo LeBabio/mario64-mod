@@ -12,7 +12,7 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 ## Ce qu'on peut jouer
 1. **La veille** : le Jardin de l'Atelier en couleurs, Garance, et trois pots à rapporter (les premiers gestes).
 2. **La Nuit Blanche**, puis l'arrivée à **Bourg-Palette**, devenu un croquis : une île, une plage, et une mer de papier. Ses habitants sont figés.
-3. **La Lanterne démontée** : il lui manque un verre (chez Ambre), de l'huile (dans la cave de Mimosa) et une mèche (sur le toit du théâtre). Puis le clocher, de corniche en engrenage : tout en haut,
+3. **Le clocher** : un seul chemin, une première tache (on ne peut que l'étourdir), puis la montée, de corniche en engrenage : tout en haut,
    une énorme tache dort sur la Lanterne, et seule la grosse cloche peut la réveiller. C'est le pigment **jaune**, et la première leçon : le trait, puis le cercle.
 4. **La Galerie**, tout au crayon : le gardien réveillé ouvre la porte ; un tableau est ouvert, trois sont voilés. Chaque couleur trouvée n'y peint que ses propres choses.
 5. **La Vallée du Miroir** : trois petites aventures pour réveiller trois miroirs (un chemin de lanternes, trois taches à libérer, un rayon à guider). La lumière traverse alors le lac de papier, et quelqu'un attend
@@ -57,7 +57,7 @@ Cobalt, un astronome qui a peur du noir, les raccroche à son plafond et retourn
 
 Ce que je pense du jeu, sans complaisance : `docs/audit_gameplay.md`.
 
-115 éclats en tout : 8 au jardin, 9 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, 7 au Reflet, 7 au Puits, 5 dans la Nuit étoilée, et 2 dans chacun des trois petits tableaux cachés. Chaque éclat repeint son coin ; chaque
+116 éclats en tout : 8 au jardin, 10 au bourg, 8 dans le Grand Pays, 7 dans la Vallée, 7 dans les Collines, 7 dans la Mine, 7 à la Fête, 8 dans les Coulisses, 6 dans le Rêve, 7 dans le Livre animé, 7 à Sépia, 9 dans le dernier tableau, 7 au Reflet, 7 au Puits, 5 dans la Nuit étoilée, et 2 dans chacun des trois petits tableaux cachés. Chaque éclat repeint son coin ; chaque
 pigment rend une couleur au monde entier (cinq pigments : jaune, bleu, vert, rouge, violet), réveille les habitants qui en portent, donne un pouvoir au
 pinceau et ouvre des passages dans les anciens lieux. Tant que le bleu manque, l'eau est du papier : on marche dessus.
 

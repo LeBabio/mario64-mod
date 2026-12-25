@@ -38,6 +38,7 @@ const DIT := {
 		["", ["Une lettre, ça ne pèse rien. Dix lettres, ça pèse déjà quelqu'un."]]],
 	"ambre": [
 		["bourg_sauve", ["Quand le Blanc est revenu, mes lanternes n'ont pas bougé. Pas une. C'est ton jaune, ça tient !"]],
+		["phare_bourg", ["Quelqu'un a remonté mon petit phare. Le verre, l'huile, la mèche, tout ! Ce n'est pas moi. Tu n'as rien vu, toi ? Tu as de l'huile, là, sur la manche."]],
 		["", ["Il faut les allumer dans l'ordre : de la plus proche à la plus seule."]]],
 	"azur": [
 		["pigment:rouge", ["Un jour, je partirai. Loin ! Au moins jusqu'à l'autre bord du lac."]],

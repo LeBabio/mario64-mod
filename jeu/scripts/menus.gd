@@ -38,20 +38,22 @@ const GESTES := [
 	["Changer de verre", "F (en l'air : E)", "croix vers le haut (en l'air : Y)", "La lanterne éclaire en rouge, en vert ou en bleu. Une chose colorée ne tient que dans la lumière de sa couleur.", "fait:lanterne:une vieille lanterne, à la toute fin du voyage"],
 	["La couleur juste", "peindre une couleur sur le mélange des deux autres", "peindre une couleur sur le mélange des deux autres", "Jaune, bleu et rouge au même endroit : chaque chose retrouve sa vraie couleur.", "fait:couleur_juste:les trois couleurs, au même endroit"],
 	["Coucher une chose à plat", "peindre en violet à son pied", "peindre en violet à son pied", "Elle tombe du côté qu'on peint. On passe à travers ; violet en main, on marche dessus. Du jaune la relève.", "violet"],
-	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
+	["Devenir une ombre", "le violet en main, Maj (tenir)", "le violet en main, LB (tenir)", "Tu passes sous tout. Espace pour en jaillir ; garde Maj, et tu y retombes. Sans violet, plus d'ombre.", "violet"],
+	["Marcher sur les ombres", "le violet en main", "le violet en main", "Celles des autres te portent.", "violet"],
 ]
 const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder", "stick droit", "souris"], ["Sauter", "A", "Espace"], ["Coup de pinceau (au sol, en courant, en l'air)", "X ou B", "clic gauche ou J"],
-	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
+	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Largeur du trait, en peignant", "croix haut / bas", "molette"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
-const SUITE := 29                      # (à partir de ce moment-là, l'onglet « la suite »)
+const SUITE := 30                      # (à partir de ce moment-là, l'onglet « la suite »)
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
 	["Le bourg, sans aucune couleur", "bourg", ["bourg"], [], 0],
-	["Au pied du clocher : une goutte de jaune, tout là-haut", "bourg", ["tache_vue", "tache_passee"], [], 0, [27.2, 3.4, -28.6]],
+	["Au pied du clocher : le jaune, tout là-haut", "bourg", ["tache_vue", "tache_passee"], [], 0, [27.2, 3.4, -28.6]],
 	["Tout en haut du clocher, la grosse tache dort", "clocher", [], [], 0, [1.6, 23.6, -6.6]],
 	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
+	["Le petit phare : on a le verre, l'huile et la mèche", "bourg", ["lecon_vue", "lecon", "ardoise_lue", "piece_verre", "piece_huile", "piece_meche"], [], 3, [-51.8, 0.6, 5.6]],
 	["La Galerie est ouverte", "galerie", ["lecon_vue", "lecon", "safran_vu", "galerie", "mimosa", "boutique"], [], 4],
 	["La Vallée : on y arrive, les trois miroirs dorment", "vallee", [], [], 4],
 	["La Vallée : les miroirs sont réveillés, Marine attend", "vallee", ["vallee_vue", "ombre_du_lac", "lampions_vallee", "tain_vallee", "rayon_vallee"], [], 5, [1.0, 1.4, 34.0]],
@@ -381,7 +383,7 @@ func _ecran() -> void:
 	if range(1, 4).any(func(i): return not Jeu.fiche(i).is_empty()): bouton("Mes parties", func(): ouvre(_parties), "", 400, 26)
 	bouton("Réglages", func(): ouvre(_reglages), "", 400, 26)
 	bouton("Commandes", func(): ouvre(_commandes), "", 400, 26)
-	bouton("Atelier (développeur)", func(): ouvre(_atelier), "", 400, 26)
+	if Jeu.reglages["atelier"]: bouton("L'atelier", func(): ouvre(_atelier), "", 400, 26)
 	bouton("Quitter", func(): Jeu.sauver(); Jeu.ecrit_tout(); get_tree().quit(), "", 400, 26)
 	if Jeu.rangees:                                        # une seule fois : une partie d'avant la refonte ne peut plus continuer
 		Jeu.rangees = false
@@ -524,7 +526,7 @@ func _pause() -> void:
 	var ici: bool = monde.nom in ["jardin", "bourg"]
 	var retour_: String = monde.nom if ici else monde.infos.get("retour", "bourg")
 	bouton("Recommencer ce lieu" if ici else ("Retourner au bourg" if retour_ == "bourg" else "Retourner à la Galerie"), func(): ferme(); monde.aller(retour_), "Rien de ce que tu as trouvé ne se perd")
-	bouton("Atelier (développeur)", func(): ouvre(_atelier), "Se déplacer partout, tout débloquer, voir les collisions")
+	if Jeu.reglages["atelier"]: bouton("L'atelier", func(): ouvre(_atelier), "Se déplacer partout, tout débloquer, voir les collisions")
 	bouton("Écran titre", au_titre, "La partie est enregistrée")
 	bouton("Quitter le jeu", func(): Jeu.sauver(); Jeu.ecrit_tout(); get_tree().quit(), "La partie est enregistrée")
 	description()
@@ -871,6 +873,9 @@ func _montre_etal(k: String, boutique: bool) -> void:
 		var manque: int = e["prix"] - int(Jeu.partie["bocal"])
 		_fiche[2].text = "Il te manque %d perle%s." % [manque, "s" if manque > 1 else ""] if manque > 0 else "Il l'essaie... Tu le prends ?" if e["tenue"] else "Tu as de quoi le prendre."
 	elif e["porte"] and k != "pinceau:": _fiche[2].text = "Encore une fois pour le ranger."
+	if e["a"] and k.begins_with("pinceau:") and not e["cache"]:
+		var n := k.get_slice(":", 1)
+		_fiche[2].text = "Trait de %s à %s m. En peignant : %s." % [Pinceaux.en_metres(Pinceaux.mini_(n)), Pinceaux.en_metres(Pinceaux.maxi_(n)), "la croix" if Jeu.manette else "la molette"] if Pinceaux.reglable(n) else "Trait de %s m, pour l'instant." % Pinceaux.en_metres(Pinceaux.maxi_(n))
 	var geste := ""
 	if e["tenue"] and not e["cache"]:
 		var t := k.split(":")
@@ -1019,6 +1024,7 @@ func _promesses() -> Array:                            # [ce qu'on lit, la coule
 		var d: Dictionary = Habitants.QUETES[q]
 		l.append(["%s  -  %s : %d / %d%s" % [Histoire.NOMS[q], d["quoi"], Habitants.trouves(q), d["nb"], "   (promesse tenue)" if fini else ("   (à lui rapporter)" if Habitants.trouves(q) >= int(d["nb"]) else "")], Papeterie.vert() if fini else ROUGE, "" if fini else d["debut"][1]])
 	if Jeu.partie["etapes"].has("ici_bourg") and not Jeu.fait("miel") and Jeu.pigment("jaune") and Jeu.fait("nuit"): l.append(["Miel  -  ses amis perdus : %d trouvé%s, %d ramené%s, sur 5" % [Ribambelle.trouves(), "s" if Ribambelle.trouves() > 1 else "", Ribambelle.rendus(), "s" if Ribambelle.rendus() > 1 else ""], ROUGE, ""])
+	if Jeu.fait("ardoise_lue") and not Jeu.fait("phare_bourg"): l.append(["Le petit phare de la jetée  -  %d / 3" % Port.trouvees(), ROUGE, "Il manque %s." % Port.manque() if Port.trouvees() < 3 else "Tout est trouvé : il n'y a plus qu'à monter."])
 	if Jeu.fait("cadre_puits") and not Jeu.fait("vu_puits"):
 		l.append(["Le vieux puits  -  " + ("recoller le tableau, tout au fond" if Jeu.fait("a_coin") else "le ballon, à donner à Miel" if Jeu.fait("a_ballon") else "un ballon de Vermeil, contre la moitié de tableau de Miel" if Jeu.fait("veut_ballon") else "une toile à qui il manque la moitié"), ROUGE, ""])
 	return l
@@ -1216,7 +1222,28 @@ func suivant(groupe: String) -> void:
 	monde.cam.derriere()
 	Jeu.message.emit("%s   (%d / %d)" % [str(x.get("titre") if x.get("titre") else (x.get("qui") if x.get("qui") else groupe)), i % l.size() + 1, l.size()], 2.0)
 
+# le code secret, à l'écran titre ou en pause, aux flèches ou à la croix : haut, haut, bas, bas, gauche, droite, gauche, droite. Il ouvre l'atelier pour de bon.
+const CODE := [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT]
+var _tape_ := []
+func _ecoute(e: InputEvent) -> void:
+	if Jeu.reglages["atelier"] or not e.is_pressed() or not (ui._titre_ouvert or ouvert() and _page == Callable(self, "_pause")): return
+	var k := 0
+	if e is InputEventKey: k = e.physical_keycode
+	elif e is InputEventJoypadButton: k = {JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN, JOY_BUTTON_DPAD_LEFT: KEY_LEFT, JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT}.get(e.button_index, 0)
+	if k == 0: return
+	_tape_.append(k)
+	if _tape_.size() > CODE.size(): _tape_.pop_front()
+	if _tape_ != CODE: return
+	_tape_ = []; Jeu.reglages["atelier"] = true; Jeu.ecrit_tout(); Jeu.son("cadeau")
+	_rouvre.call_deferred()
+func _rouvre() -> void:
+	if ui._titre_ouvert and _pile.is_empty(): ouvre_titre()
+	elif ouvert(): refait()
+
 func raccourci(e: InputEvent) -> bool:                # F1 : le carnet ; F2 : l'atelier ; F3 : voler ; F4 : le prochain éclat ; F5 : les codes du manuel ; F6 : une photo
+	_ecoute(e)
+	if e is InputEventJoypadButton and e.pressed and not ouvert() and Input.is_action_pressed("peindre") and e.button_index in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN]:
+		if monde.heros.regle_trait(1 if e.button_index == JOY_BUTTON_DPAD_UP else -1): return true
 	if e.is_action_pressed("aide") and not ui._titre_ouvert:
 		if ouvert(): ferme()
 		elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible: _pile = []; _onglet = 0; _va(_carnet)
@@ -1228,7 +1255,7 @@ func raccourci(e: InputEvent) -> bool:                # F1 : le carnet ; F2 : l'
 		elif not monde.occupe and not monde.histoire.scene and not ui.boite.visible and (Jeu.geste("carte") or Jeu.essais):
 			_pile = []; _onglet = 5; _lieu_carte = ""; Jeu.son("carte", 1.1, 0.7); _va(_carnet)
 		return true
-	if not (e is InputEventKey and e.pressed) or ui._titre_ouvert: return false
+	if not (e is InputEventKey and e.pressed) or ui._titre_ouvert or not Jeu.outils_ouverts(): return false
 	match e.physical_keycode:
 		KEY_F2:
 			if ouvert(): ferme()

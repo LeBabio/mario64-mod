@@ -345,6 +345,26 @@ func couleur_vive() -> Color:
 	if couleur == "ocre": return Color.from_hsv(fmod(Time.get_ticks_msec() * 0.00022, 1.0), 0.62, 1.0)      # la couleur juste : toutes à la fois
 	return Color("b9b2a4") if couleur == "" else Histoire.TEINTES[couleur]
 
+# --- la largeur du trait : pendant qu'il peint, la molette ou la croix la change (scripts/pinceaux.gd). Un anneau la montre au sol.
+var _anneau: MeshInstance3D
+var _anneau_t: Tween
+func regle_trait(d: int) -> bool:
+	if not controle or not _tenu("peindre") or couleur in ["", "orange", "eau"]: return false
+	if not Pinceaux.reglable(): Jeu.message.emit("Ton trait est encore tout fin. Il s'élargira en route.", 1.6); return true
+	if Pinceaux.choisit(Pinceaux.cran() + d): Jeu.son("tic", 0.8 + 0.12 * Pinceaux.cran(), 0.7)
+	Jeu.message.emit("Trait : " + ["le plus fin", "fin", "moyen", "large", "le plus large"][Pinceaux.cran()], 1.0)
+	if not is_instance_valid(_anneau):
+		_anneau = MeshInstance3D.new(); _anneau.mesh = TorusMesh.new(); _anneau.mesh.rings = 40; _anneau.mesh.ring_segments = 6
+		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.no_depth_test = true
+		_anneau.material_override = m; _anneau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _anneau.scale.y = 0.4
+		add_child(_anneau); _anneau.position = Vector3(0, 0.06, 0)
+	var r := 0.95 * Pinceaux.large()
+	_anneau.mesh.inner_radius = r - 0.035; _anneau.mesh.outer_radius = r + 0.035
+	_anneau.material_override.albedo_color = couleur_vive().darkened(0.25); _anneau.visible = true
+	if _anneau_t: _anneau_t.kill()
+	_anneau_t = create_tween(); _anneau_t.tween_interval(0.5); _anneau_t.tween_property(_anneau.material_override, "albedo_color:a", 0.0, 0.35); _anneau_t.tween_callback(_anneau.hide)
+	return true
+
 func depense(x: float) -> bool:
 	if couleur == "eau": return true                     # (de l'eau, il y en a toujours)
 	if Duel.en_cours and Duel.en_cours.mode == "joue": return true      # pendant le duel, la peinture ne manque pas
@@ -375,7 +395,7 @@ var _t_sec := 0.0
 const FOND := 4.5
 func _revient(dt: float) -> void:
 	for p in Jeu.pots_a_soi():
-		if float(Jeu.partie["pots"][p]) < FOND and not _tenu("peindre"): Jeu.partie["pots"][p] = float(Jeu.partie["pots"][p]) + 0.6 * dt
+		if float(Jeu.partie["pots"][p]) < FOND and not _tenu("peindre") and etat != E.OMBRE: Jeu.partie["pots"][p] = float(Jeu.partie["pots"][p]) + 0.6 * dt
 	if etat == E.NAGE and Jeu.pots_a_soi().has("bleu"): Jeu.verser("bleu", 2.5 * dt)      # l'eau est pleine de bleu
 
 func _lance_etincelle() -> void:
@@ -435,6 +455,7 @@ func _physics_process(dt: float) -> void:
 	_sonne = maxf(0.0, _sonne - dt)
 	_garde_coup = _garde_coup + dt if _tenu("coup") and not _appui("coup") else 0.0
 	ebloui = maxf(0.0, ebloui - dt)
+	if _ombre_finie and not _tenu("bas"): _ombre_finie = false
 	_sol_brulant(dt)
 	_passe = maxf(0.0, _passe - dt)
 	if Jeu.triche["vol"] and controle: _vole_libre(dt); return
@@ -554,7 +575,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 			_saute(SAUT_1 + v * BONUS_COURSE, avant() * v, "saut", true)
 			Jeu.son("saut")
 		return
-	if Poursuite.en_cours and _tenu("bas") and ombre_possible():      # pendant la poursuite, il s'aplatit en pleine course
+	if _tenu("bas") and not _ombre_finie and ombre_possible():      # avec le violet : tout de suite une ombre, même en pleine course
 		_ombre_debut()
 		return
 	if _appui("bas") or (_tenu("bas") and t > 0.1 and m < 0.1):
@@ -623,7 +644,7 @@ func _bas(dt: float, dir: Vector3) -> void:
 	if fixe_t > 0.0: _fixe(dt); return
 	v = move_toward(v, 0.0, 10.0 * dt)
 	if v < 1.7 and _flacon(): return
-	if t > 0.2 and v < 4.0 and ombre_possible():
+	if _tenu("bas") and not _ombre_finie and ombre_possible():
 		_ombre_debut()
 		return
 	if dir.length() > 0.3 and v < 1.6:
@@ -646,7 +667,11 @@ func _bas(dt: float, dir: Vector3) -> void:
 		_va(E.AIR)
 	elif not _tenu("bas"): _va(E.SOL)
 
-# --- le violet : accroupi, il se couche dans son ombre
+# --- le violet : Maj, et il est une ombre, sans attendre. Il en saute, et s'il garde Maj, il y retombe. Il laisse du violet derrière lui :
+# sans peinture, plus d'ombre, sauf là où il y en a déjà une (son propre trait, le pied d'un rideau ou d'une grille). On ne reste donc jamais coincé.
+var _ombre_finie := false               # le violet a manqué : il faut lâcher Maj avant de recommencer
+var _ombre_ok := Vector3.ZERO           # le dernier endroit où il aurait pu se relever
+var _ombre_retour := -1.0               # plus de violet là où il ne peut pas se relever : il y revient
 var ebloui := 0.0                       # un projecteur vient d'effacer son ombre
 func eblouit() -> void:
 	_va(E.SOL); v = 0.0; t_sol = 9.0; ebloui = 0.8
@@ -655,7 +680,15 @@ func eblouit() -> void:
 func ombre_possible() -> bool:
 	if ebloui > 0.0: return false
 	if Poursuite.contour: return true                      # (Fusain lui a prêté un contour)
-	return Jeu.fait("nuit") and Jeu.partie["pigments"].has("violet") and (couleur == "violet" or niveau and niveau.trace.ici(global_position) == "violet")
+	if not (Jeu.fait("nuit") and Jeu.partie["pigments"].has("violet")): return false
+	return niveau and niveau.trace.ici(global_position) == "violet" or couleur == "violet" and (_assez_de_violet() or _ombre_offerte(global_position))
+func _assez_de_violet() -> bool:                        # (à sec, il faut attendre que le fond du bocal revienne, comme pour peindre)
+	if Jeu.triche["peinture"] or GrandPortrait.sans_fin(): return true
+	return Jeu.MELANGES["violet"].keys().all(func(p): return float(Jeu.partie["pots"][p]) >= (HUMIDE if sec.has(p) else 0.7 * COUT_OMBRE))
+func _ombre_offerte(p: Vector3) -> bool:                # il y a déjà une ombre ici
+	if Poursuite.contour or niveau and niveau.trace.ici(p) == "violet": return true
+	for x in get_tree().get_nodes_in_group("passables"): if x.global_position.distance_squared_to(p) < 400.0 and x.pres(x.to_local(global_position)): return true
+	return false
 
 func _ombre_debut() -> void:
 	_va(E.OMBRE)
@@ -664,7 +697,7 @@ func _ombre_debut() -> void:
 	collision_mask = 1
 	modele.visible = false
 	ombre.sort()
-	_fait = 0.0
+	_fait = 0.0; _ombre_ok = global_position; _ombre_retour = -1.0
 	Jeu.son("ombre")
 	Formes.particules(get_parent(), global_position, Color("4a4658") if Poursuite.contour else Color("5a3a9a"), 14, 4.0, 0.12)
 	if niveau and not Poursuite.contour: niveau.trace.pose_pure(global_position, "violet", 0.8)
@@ -673,7 +706,7 @@ func _ombre_fin() -> void:
 	_forme.height = 1.5
 	_coll.position.y = 0.75
 	modele.visible = true
-	ombre.visible = false
+	ombre.visible = false; _ombre_retour = -1.0
 	Formes.particules(get_parent(), global_position, Color("4a4658") if Poursuite.contour else Color("5a3a9a"), 14, 5.0, 0.12)
 
 # y a-t-il la place de se relever ?
@@ -686,14 +719,32 @@ func debout_possible() -> bool:
 	q.collision_mask = 25
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
+func _ombre_seche() -> void:                            # plus de violet
+	_ombre_finie = true
+	for p in Jeu.MELANGES["violet"]: if float(Jeu.partie["pots"][p]) < 0.4 * COUT_OMBRE: sec[p] = true
+	Jeu.son("menu", 0.5)
+	Jeu.message.emit("Plus de violet : plus d'ombre. Du bleu et du rouge, et ça repart !", 3.0)
+	if debout_possible(): t_sol = 9.0; v = 0.0; _va(E.SOL)
+	else: _ombre_retour = 0.0; v = 0.0
+
 func _ombre(dt: float, dir: Vector3) -> void:
+	if _ombre_retour >= 0.0:                            # il revient d'où il est entré, puis il se relève
+		_ombre_retour += dt
+		var d := _ombre_ok - global_position
+		if d.length() < 0.06 or _ombre_retour > 1.5: global_position = _ombre_ok; t_sol = 9.0; _va(E.SOL)
+		else: global_position += d.limit_length(9.0 * dt)
+		return
 	if t > 0.12 and debout_possible() and Jeu.geste("fixatif") and _appui("coup") and niveau.trace.a_fixer(global_position):      # (sur du violet, accroupi, il est déjà une ombre : il en sort pour souffler)
 		_va(E.BAS)
 		if _flacon(): return
 	if dir.length() > 0.05: cap = rotate_toward(cap, atan2(dir.x, dir.z), 14.0 * dt)
 	v = move_toward(v, minf(1.0, dir.length()) * OMBRE_V * (Poursuite.en_cours.glisse(global_position) if Poursuite.en_cours else 1.0), 42.0 * dt)
-	if t > 0.12 and (_tampon > 0.0 or not _tenu("bas")) and debout_possible():
-		if _tampon > 0.0:                                   # il jaillit
+	if Engine.get_physics_frames() % 4 == 0 and is_on_floor() and debout_possible(): _ombre_ok = global_position
+	if (_tampon > 0.0 or t > 0.12 and not _tenu("bas")) and debout_possible():
+		if _tampon > 0.0 and t < 0.25 and v > 3.0 and Jeu.geste("long"):      # Maj puis Espace en pleine course : le saut en longueur, comme avec les autres couleurs
+			_saute(SAUT_LONG, avant() * clampf(v * 1.5, 8.4, V_LONG), "long", false)
+			Jeu.son("saut2", 0.9)
+		elif _tampon > 0.0:                                 # il jaillit
 			_saute(SAUT_ARRIERE, avant() * v * 0.7, "haut", false)
 			Jeu.son("saut3", 0.9)
 		else:
@@ -704,7 +755,9 @@ func _ombre(dt: float, dir: Vector3) -> void:
 	if _fait > 0.6:
 		_fait = 0.0
 		if not Poursuite.contour:
-			Jeu.payer("violet", 0.6 * COUT_OMBRE)              # (l'ombre ne s'arrête jamais faute de peinture)
+			if not _ombre_offerte(global_position + avant() * 0.7):
+				if not Jeu.peut_payer("violet", 0.6 * COUT_OMBRE): _ombre_seche(); return
+				Jeu.payer("violet", 0.6 * COUT_OMBRE)
 			if niveau: niveau.trace.pose_pure(global_position, "violet", 0.75)
 		Jeu.son("peinture", 0.7, 0.35)
 	_avance(avant() * v + Vector3(0, -3.0, 0))
@@ -1082,6 +1135,7 @@ func _atterrit() -> void:
 	_mur_t = 0.0
 	Jeu.son("chute", 0.8 if dure else 1.15, 1.0 if dure else 0.55)
 	Formes.particules(get_parent(), global_position, Color(0.96, 0.92, 0.84), 10 if dure else 5, 3.0, 0.1, 0.35)
+	if _tenu("bas") and not _ombre_finie and ombre_possible(): _ombre_debut(); return      # il retombe droit dans son ombre
 	_va(E.SOL)
 
 const AVION_V := 11.6                  # l'avion de papier : il file, et descend d'un mètre tous les trois mètres

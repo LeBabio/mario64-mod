@@ -55,7 +55,7 @@
 143.35
 ],
 "bourg":[
--95.16,
+-99.63,
 -115.31,
 190.31
 ],
@@ -1476,7 +1476,7 @@
 ],
 "piece_lanterne":[
 "J-165",
-"une pièce de la Lanterne"
+"une pièce du petit phare"
 ],
 "robinet":[
 "J-166",
@@ -1565,6 +1565,14 @@
 "palette_garance":[
 "J-187",
 "la grande palette de Garance"
+],
+"phare_lampe":[
+"J-188",
+"la lampe du petit phare"
+],
+"flottille":[
+"J-189",
+"les bateaux de papier"
 ]
 },
 "sons":{
@@ -2016,6 +2024,7 @@
 "pas_creuse":"marche creusée",
 "pas_mur":"pas mur",
 "passerelle":"passerelle",
+"petit_phare":"petit phare",
 "phare":"phare",
 "piece":"la pièce (murs, sol)",
 "piedestal":"piédestal",
