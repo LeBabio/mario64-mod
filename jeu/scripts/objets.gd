@@ -28,9 +28,11 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"decor": return Decor.new(o)
 		"miroir": return Miroir.new(monde, o)
 		"caisse": return Caisse.new(monde)
-		"arbre": return Decor.new({"nom": ["arbre_a", "arbre_b"][absi(int(o["pos"][0] * 7.0 + o["pos"][2] * 3.0)) % 2], "taille": o["taille"], "solide": 0.34})
+		"arbre": return Decor.new({"nom": o["nom"] if o.has("nom") else ["arbre_a", "arbre_b"][absi(int(o["pos"][0] * 7.0 + o["pos"][2] * 3.0)) % 2], "taille": o["taille"], "solide": 0.34})
 		"toile": return Toile.new(monde, o)
 		"sortie": return Sortie.new(monde, o)
+		"foret": return Foret.new(monde, o)
+		"cascade": return Cascade.new(monde, o)
 		"grand_portrait":
 			var gp := GrandPortrait.new()
 			gp.monde = monde; gp.o = o

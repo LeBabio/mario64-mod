@@ -93,10 +93,9 @@ class Pays:
                 w, nn = v[sj, si].reshape(-1, 3), Nn[sj, si].reshape(-1, 3)      # (les pentes raides : en roche, dans bati.gdshader)
                 surf.append(N.surface("sol_" + self.nom, w, nn, uv[sj, si].reshape(-1, 2), np.tile((255, 255, 255, 0), (len(w), 1)), t))
                 coll.append(w[t].reshape(-1, 3))
-        if mur:                                                # au bord du monde, un mur qu'on ne voit pas
-            A = np.linspace(0, 2 * math.pi, 65)
-            for a, b in zip(A[:-1], A[1:]):
-                p, q = [V(math.sin(u) * mur, 0, math.cos(u) * mur) for u in (a, b)]
+        if mur is not None:                                    # au bord du monde, un mur qu'on ne voit pas : un rayon, ou un contour fermé [(x, z)...]
+            C = [V(math.sin(u) * mur, 0, math.cos(u) * mur) for u in np.linspace(0, 2 * math.pi, 65)] if isinstance(mur, (int, float)) else [V(x, 0, z) for (x, z) in list(mur) + [mur[0]]]
+            for p, q in zip(C[:-1], C[1:]):
                 coll.append(np.array([p + V(0, -40, 0), q + V(0, -40, 0), q + V(0, 90, 0), p + V(0, -40, 0), q + V(0, 90, 0), p + V(0, 90, 0)]))
         if bord:
             q = np.arange(-bord, bord + 0.01, 3.0)
@@ -165,6 +164,13 @@ class Pays:
                 self.ob("decor", x, z, -0.06, nom="buisson" if k < 4 else "rocher", taille=round(g.uniform(0.8, 1.5), 2))
                 self.sans.append((x, z, 0.5))
             fait += 1
+
+    def foret(self, nom, pts, solide=None):
+        """Beaucoup d'arbres d'un coup (scripts/foret.gd) : pts = [(x, z, taille)...]. solide : le rayon du tronc, là où l'on peut marcher."""
+        g = np.random.default_rng(len(pts))
+        L = [[round(float(x), 2), round(self.H(x, z) - 0.15 * t, 2), round(float(z), 2), round(float(t), 2), round(float(g.uniform(0, 6.28)), 2)] for (x, z, t) in pts]
+        if L:
+            self.O.append(dict(genre="foret", pos=[0, 0, 0], nom=nom, pts=L, **({} if solide is None else dict(solide=solide))))
 
     def ote(self, x, z, r):
         """Ôte les arbres, buissons et rochers semés au hasard autour d'un point (sans déplacer les autres)."""

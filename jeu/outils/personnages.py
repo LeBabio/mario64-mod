@@ -1836,7 +1836,38 @@ def smax_(a, b, k):
     return b + (a - b) * h + k * h * (1 - h)
 
 
-TOUS = dict(croquis_vivants=croquis_vivants, palette_garance=palette_garance, ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, colle=colle, faufil=faufil, cameleon=cameleon, agrafeuse=agrafeuse, adhesif=adhesif, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, marine=marine, coquilles=coquilles, recits=recits)
+def sapins():
+    """Les sapins de la montagne : des jupes rondes, l'une sur l'autre, au bord en festons qui retombe."""
+    SEUL = {"corps": (None, (0, 0, 0), (0, 1, 0))}
+    O = ["corps"]
+    z = ((-2.4, -.4, -2.4), (2.4, 9, 2.4))
+    for nom, graine, H, R, verts in (("arbre_c", 2, 6.4, 1.75, ("2f6f55", "3c8560", "4f9c6a", "69b276")), ("arbre_d", 5, 8.0, 1.60, ("2a6458", "367a62", "478f6b", "5fa877"))):
+        g = np.random.default_rng(graine)
+        p = Perso(nom, SEUL, haut=H)
+        p.piece("tronc", "7d5140", onduler(fondre(0.12, tour([(-0.25, 0.36), (0.15, 0.25), (1.2, 0.19), (2.2, 0.15)]),
+                *[chemin([(0, 0.28, 0), (0.42 * np.cos(a), 0.0, 0.42 * np.sin(a)), (0.62 * np.cos(a), -0.15, 0.62 * np.sin(a))], [0.17, 0.09, 0.04]) for a in (0.5, 2.4, 4.4)]), 0.015, 8, graine), O, 0.045, 420, zone=z)
+        n = 4 if H < 7 else 5
+        for k in range(n):
+            u = k / (n - 0.0)
+            y0, y1 = 1.05 + (H - 1.9) * u, 1.05 + (H - 1.9) * min(1.0, u + 1.55 / n) + 0.9 * (k == n - 1)
+            r0, nf, ph, dx = R * (1 - 0.80 * u), 9 - k, g.uniform(0, 6), g.normal(0, 0.05, 2)
+            def f(q, y0=y0, y1=y1, r0=r0, nf=nf, ph=ph, dx=dx):
+                x, h, w = q[:, 0] - dx[0], q[:, 1], q[:, 2] - dx[1]
+                a = np.arctan2(w, x) + ph
+                r = np.hypot(x, w)
+                fest = np.abs(np.sin(a * nf / 2)) ** 0.7                    # les festons
+                t_ = np.clip((h - y0) / (y1 - y0), -0.3, 1)
+                env = r0 * np.clip(1 - t_, 0, 1.3) ** 0.86 * (0.90 + 0.10 * fest) + 0.13
+                bas = y0 + 0.30 * r0 * (0.55 - 0.75 * fest) * np.clip(r / r0, 0, 1.2) ** 2 + 0.34 * r0 * np.clip(1 - r / r0, 0, 1)      # creux dessous, les pointes retombent
+                return 0.06 * np.logaddexp(np.logaddexp((r - env) * 0.72 / 0.06, (bas - h) * 0.8 / 0.06), (np.hypot(r, np.maximum(h - y1 + 0.12, 0)) - 0.15 - 9 * (h < y1 - 0.12)) / 0.06)
+            c = verts[min(k, 3)]
+            v, nr, t2 = mailler(onduler(f, 0.022, 7.5, graine + k), 0.075, int(1500 - 190 * k), z)
+            hb = np.clip((v[:, 1] - y0 + 0.2) / (y1 - y0), 0, 1)
+            p.brut("feuilles_%d" % k, c, v, nr, t2, O, matiere="feuilles", trait=1.0, fonce=[("1f4a4a", 0.75 * (1 - np.clip(hb / 0.30, 0, 1)) ** 1.4), ("9ad08c", 0.42 * np.clip((hb - 0.25) / 0.75, 0, 1))])
+        p.ecrire()
+
+
+TOUS = dict(sapins=sapins, croquis_vivants=croquis_vivants, palette_garance=palette_garance, ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, colle=colle, faufil=faufil, cameleon=cameleon, agrafeuse=agrafeuse, adhesif=adhesif, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, marine=marine, coquilles=coquilles, recits=recits)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

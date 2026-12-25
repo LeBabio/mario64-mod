@@ -702,12 +702,16 @@ class Niveau:
         self.batis.append(d)
 
 
+_ondes = {}
+
+
 def bruit2(x, z, e, g):
-    r = np.random.default_rng(g)
+    if g not in _ondes:                                     # (trois tirages par onde, toujours les mêmes pour une même graine)
+        r = np.random.default_rng(g)
+        _ondes[g] = [(r.uniform(0, 6.28), r.uniform(0.7, 1.4), r.uniform(0, 6.28)) for _ in range(5)]
     s = 0
-    for k in range(5):
-        a = r.uniform(0, 6.28)
-        s = s + np.sin((x * math.cos(a) + z * math.sin(a)) * 6.28 / (e * r.uniform(0.7, 1.4)) + r.uniform(0, 6.28))
+    for (a, l, d) in _ondes[g]:
+        s = s + np.sin((x * math.cos(a) + z * math.sin(a)) * 6.28 / (e * l) + d)
     return s / 5
 
 
