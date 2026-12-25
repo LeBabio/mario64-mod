@@ -141,7 +141,7 @@ TEXTURES = [
     (700, "Matières calculées (pas d'image : c'est un programme qui les dessine)",
      [("@eau", "l'eau"), ("@papier", "l'eau en papier (avant le bleu)"), ("@herbe", "l'herbe"), ("@ciel", "le ciel"), ("@verre", "les vitres et les lampes"), ("@miroir", "l'eau du Reflet"), ("@vitrail", "le verre coloré"), ("@encre_mer", "la mer d'encre du Livre"),
       ("@voile", "les voiles et rideaux"), ("@ombre", "les ombres où l'on marche"), ("@filet", "la couleur qui coule dans une rigole"), ("@charbon", "la trace de Fusain"), ("@mots", "les mots cachés"), ("@seche", "les grosses gouttes sèches"), ("@encre", "le trait de crayon autour des formes"),
-      ("@visage", "les visages"), ("@perso", "la peau et les habits des personnages"), ("@blanc", "le Blanc : ce qui n'est pas encore repeint")]),
+      ("@visage", "les visages"), ("@perso", "la peau et les habits des personnages"), ("@blanc", "le Blanc : ce qui n'est pas encore repeint"), ("@vitre", "les vitres éclairées du pont")]),
 ]
 FIGURES = [
     (100, "Personnages", [("ocre", "Ocre"), ("plume", "Plume"), ("garance", "Garance"), ("petite", "la petite (au Rêve)"), ("fusain", "Fusain, le rival")]

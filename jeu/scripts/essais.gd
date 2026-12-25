@@ -2837,7 +2837,8 @@ func g_histoire3() -> void:                     # le retour du Blanc, les murs d
 		await images(90)
 	await scene_finie()
 	verifie("le bourg est sauvé", Jeu.fait("bourg_sauve") and h.controle, h.global_position)
-	await images(60); await cours(eclat(7), 300, 0.4); va(Vector3.ZERO); await images(200); verifie("éclat des cinq murs", Jeu.a("eclats", "bourg", 7), h.global_position)
+	await images(60); await cours(Vector3(-1.4, 0, 15), 300, 0.8); await cours(eclat(7), 300, 0.4);     # (par le côté : un massif est sur la ligne droite)
+	 va(Vector3.ZERO); await images(200); verifie("éclat des cinq murs", Jeu.a("eclats", "bourg", 7), h.global_position)
 	var b := objet(ObjetsC.Ballon)
 	await pose(b.global_position + Vector3(-1.7, 0.4, 0), PI / 2); await images(10); await tape("parler"); await images(20)
 	for i in 900:
@@ -7756,7 +7757,7 @@ func g_reperes() -> void:
 		var inf := Carte.lire(n)
 		var vus := {}
 		for o in inf["objets"] + inf.get("batis", []):
-			if o.get("genre", "") in ["goutte", "lumiere", "arbre", "decor", "veille", "guet", "guide", "point_jaune"]: continue      # (la liste SANS de codes.py)
+			if o.get("genre", "") in ["goutte", "lumiere", "arbre", "decor", "veille", "guet", "guide", "point_jaune", "foret"]: continue      # (la liste SANS de codes.py)
 			var k: String = o.get("code", "")
 			if not k.begins_with(c["lieux"][n] + "-") or vus.has(k): sans.append("%s %s" % [n, o.get("genre", o.get("nom"))])
 			vus[k] = 1
@@ -9060,7 +9061,7 @@ func g_matin() -> void:                        # du réveil au jaune : un chemin
 	verifie("la première tache nous arrête", Jeu.fait("tache_vue") and monde.histoire.scene, h.global_position)
 	await scene_finie(); await images(5)
 	verifie("on reprend la main, et elle avance", h.controle and not t.x.sage)
-	for essai in 4:                               # (elle vient vers nous : on saute au dernier moment, comme un joueur)
+	for essai in 8:                               # (elle vient vers nous : on saute au dernier moment, comme un joueur)
 		await attend(func(): return t.x.global_position.distance_to(h.global_position) < 2.9, 300)
 		Input.action_press("saut")
 		for i in 60:

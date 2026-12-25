@@ -132,12 +132,19 @@ LES HISTOIRES (nouveau)
 - Chaque habitant et chaque ennemi a la sienne. Le carnet (F1), page "Histoires", les ecrit au fur et a mesure.
 - Certaines taches, gommes, punaises n'attaquent pas : parle-leur.
 
-L'ILE ET LA MER (nouveau)
-- Le bourg est une ile. La mer n'a pas de bord : tu peux partir dans tous les sens.
+L'ILE ET LA MER (refait)
+- Le bourg est une ile. La mer n'a pas de bord, mais on ne contourne plus la muraille : elle continue dans l'eau en recifs, et une vague te ramene.
+- Au loin, la cote est maintenant peinte, dans la brume, bien plus loin qu'avant.
 - Tant que le bleu n'est pas revenu, c'est du papier : marche dessus, et regarde ce qui se passe quand tu vas trop loin.
 - Avec le bleu, on nage. Trop loin, Ocre se fatigue et coule : il se reveille sur la plage, sans rien perdre.
 - La muraille du nord a deux bastions : monte, on voit le pont et l'autre rive.
-- La grande porte donne sur un long pont. Tout se fait a pied, sans ecran de chargement.
+- La grande porte donne sur un long pont. Au milieu, une tour : on entre, la porte se ferme, l'autre s'ouvre, et on est de l'autre cote.
+
+LA VALLEE DU MIROIR (refaite)
+- On arrive en haut, sous une arche, au-dessus du lac. Falaises, foret, montagnes, cascade et petit pont sont nouveaux.
+- L'observatoire est tout neuf, dehors. Les miroirs, le lac et leurs mecanismes n'ont pas change.
+- Pour y aller tout de suite : F2, Lieux, "La Vallee du Miroir".
+- Le Grand Pays, les Collines et la Mine sont encore les anciens : ils sont en travaux.
 - Au sud-est du Grand Pays, un col mene a la Vallee du Miroir.
 
 LE GRAND PAYS
