@@ -334,8 +334,8 @@ func _cadre() -> Rect2:                               # le lieu vu du ciel, en c
 	var m := b.get_center()
 	return Rect2(m.x - c / 2, m.z - c / 2, c, c)
 
-func _faces(octets: PackedByteArray, c: Dictionary) -> PackedVector3Array:
-	return _pret["faces"][int(c["debut"])] if _pret["faces"].has(int(c["debut"])) else Avance.faces(octets, c)
+func _faces(octets: PackedByteArray, c: Dictionary) -> Array:
+	return _pret["faces"][int(c["debut"])] if _pret["faces"].has(int(c["debut"])) else Avance.decoupe(Avance.faces(octets, c))
 
 # un bâtiment sculpté (outils/bourg.py) : un maillage par matière, et ses collisions
 const MOTIF := {"crepi": 0.30, "roche": 0.24, "uni": 0.5, "bois": 0.55, "pierre": 0.42, "touches": 0.17, "lune": 0.13, "feuille": 0.21}
@@ -428,15 +428,10 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 		mi.position = -(pied if d.has("page") else axe)
 		pli.add_child(mi)
 	if d.has("collision") and mob:
-		var deja := n.get_child_count()
-		Avance.garnit(n, _faces(octets, d["collision"]))
-		for i in range(deja, n.get_child_count()): n.get_child(i).position = -axe
+		for l in _faces(octets, d["collision"]): Avance._ajoute(n, Avance._forme(l)).position = -axe
 	elif d.has("collision"):
 		var c: StaticBody3D = _pret["corps"].get(int(d["collision"]["debut"]))
-		if c:                                                   # (bâti d'avance, en marchant ; s'il manque des morceaux, on les pose)
-			var f := _faces(octets, d["collision"])
-			for i in range(c.get_child_count(), Avance.morceaux(f)): Avance._ajoute(c, Avance.forme(f, i))
-		else: c = Avance.garnit(Avance.corps(), _faces(octets, d["collision"]))
+		c = Avance.garnit(c if c else Avance.corps(), _faces(octets, d["collision"]))          # (bâti d'avance, en marchant ; s'il manque des morceaux, on les pose)
 		lieu.add_child(c)
 		corps = c
 		if d.has("fin"): c.collision_layer = 16      # (un poteau : Ocre s'y cogne, la caméra l'ignore)

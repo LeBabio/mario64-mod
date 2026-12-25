@@ -45,9 +45,9 @@ static func _pas(budget: int) -> void:
 			_boite["corps"][k] = corps()
 			PhysicsServer3D.body_set_space(_boite["corps"][k].get_rid(), _atelier)
 		var c: StaticBody3D = _boite["corps"][k]
-		var f: PackedVector3Array = _boite["faces"][k]
-		if c.get_child_count() < morceaux(f): _ajoute(c, forme(f, c.get_child_count()))          # (un grand sol : un morceau à la fois)
-		if c.get_child_count() >= morceaux(f): _suite.pop_back()
+		var l: Array = _boite["faces"][k]
+		if c.get_child_count() < l.size(): _ajoute(c, _forme(l[c.get_child_count()]))          # (un grand sol : un morceau à la fois)
+		if c.get_child_count() >= l.size(): _suite.pop_back()
 static func range() -> void:                          # on quitte la partie : plus rien ne traîne
 	oublie()
 	if _atelier.is_valid(): PhysicsServer3D.free_rid(_atelier)
@@ -76,15 +76,47 @@ static func _ajoute(c: Node3D, f: Shape3D) -> CollisionShape3D:
 	c.add_child(cs)
 	return cs
 # Un grand sol d'un seul tenant arrête l'image plus d'un dixième de seconde pendant que le moteur le prépare. Il est fait de morceaux, toujours les mêmes, qu'on arrive en marchant ou par le menu.
-const MORCEAU := 3000 * 3              # (trois sommets par triangle)
-static func morceaux(f: PackedVector3Array) -> int: return maxi(1, ceili(f.size() / float(MORCEAU)))
-static func forme(f: PackedVector3Array, i: int) -> ConcavePolygonShape3D:
+# On découpe en carrés, vus du ciel, et un triangle va dans tous les carrés qu'il touche : sans cela, un rayon qui tombe pile sur l'arête commune à deux morceaux passerait entre les deux.
+const MORCEAU := 3000                  # (en triangles)
+static func decoupe(f: PackedVector3Array) -> Array:
+	var n := f.size() / 3
+	if n <= MORCEAU: return [f]
+	var x0 := PackedFloat32Array(); var x1 := PackedFloat32Array(); var z0 := PackedFloat32Array(); var z1 := PackedFloat32Array(); var tous := PackedInt32Array()
+	x0.resize(n); x1.resize(n); z0.resize(n); z1.resize(n); tous.resize(n)
+	for i in n:
+		var a := f[i * 3]; var b := f[i * 3 + 1]; var c := f[i * 3 + 2]
+		x0[i] = minf(a.x, minf(b.x, c.x)) - 0.02; x1[i] = maxf(a.x, maxf(b.x, c.x)) + 0.02
+		z0[i] = minf(a.z, minf(b.z, c.z)) - 0.02; z1[i] = maxf(a.z, maxf(b.z, c.z)) + 0.02
+		tous[i] = i
+	var l := []
+	_carres(f, tous, [x0, x1, z0, z1], l, 0)
+	return l
+static func _carres(f: PackedVector3Array, tr: PackedInt32Array, q: Array, l: Array, fois: int) -> void:
+	if tr.size() <= MORCEAU or fois > 3:
+		var g := PackedVector3Array(); g.resize(tr.size() * 3)
+		for i in tr.size():
+			var t := tr[i] * 3
+			g[i * 3] = f[t]; g[i * 3 + 1] = f[t + 1]; g[i * 3 + 2] = f[t + 2]
+		l.append(g)
+		return
+	var x0: PackedFloat32Array = q[0]; var x1: PackedFloat32Array = q[1]; var z0: PackedFloat32Array = q[2]; var z1: PackedFloat32Array = q[3]
+	var ax := INF; var bx := -INF; var az := INF; var bz := -INF
+	for i in tr: ax = minf(ax, x0[i]); bx = maxf(bx, x1[i]); az = minf(az, z0[i]); bz = maxf(bz, z1[i])
+	var nc := maxf(2.0, tr.size() / (MORCEAU * 0.6)); var cote := maxf(sqrt((bx - ax) * (bz - az) / nc), 0.5)
+	var nx := maxi(1, ceili((bx - ax) / cote)); var nz := maxi(1, ceili((bz - az) / cote))
+	var dx := (bx - ax) / nx; var dz := (bz - az) / nz
+	var cases: Array[PackedInt32Array] = []; cases.resize(nx * nz)
+	for i in tr:
+		for u in range(int((x0[i] - ax) / dx), mini(int((x1[i] - ax) / dx), nx - 1) + 1):
+			for v in range(int((z0[i] - az) / dz), mini(int((z1[i] - az) / dz), nz - 1) + 1): cases[v * nx + u].append(i)
+	for c in cases: if not c.is_empty(): _carres(f, c, q, l, fois + 1)
+static func _forme(f: PackedVector3Array) -> ConcavePolygonShape3D:
 	var s := ConcavePolygonShape3D.new()
 	s.backface_collision = true
-	s.set_faces(f if morceaux(f) == 1 else f.slice(i * MORCEAU, mini((i + 1) * MORCEAU, f.size())))
+	s.set_faces(f)
 	return s
-static func garnit(c: Node3D, f: PackedVector3Array) -> Node3D:
-	for i in morceaux(f): _ajoute(c, forme(f, i))
+static func garnit(c: Node3D, l: Array) -> Node3D:       # (s'il en a déjà, on pose seulement ceux qui manquent)
+	for i in range(c.get_child_count(), l.size()): _ajoute(c, _forme(l[i]))
 	return c
 
 static func oublie() -> void:
@@ -108,7 +140,7 @@ static func _fait(n: String, b: Dictionary) -> void:
 		for s in x["surfaces"]:
 			d["mailles"].append(maille(s, d["octets"], d["lods"], i) if la else null)
 			i += 1
-		if la and x.has("collision") and not x.has("mobile"): d["faces"][int(x["collision"]["debut"])] = faces(d["octets"], x["collision"])
+		if la and x.has("collision") and not x.has("mobile"): d["faces"][int(x["collision"]["debut"])] = decoupe(faces(d["octets"], x["collision"]))
 	b.merge(d)
 
 static func image(tex: String) -> String: return "res://assets/textures/b_%s" % ("uni.png" if tex == "verre" else tex + (".webp" if tex.begins_with("sol") else ".png"))

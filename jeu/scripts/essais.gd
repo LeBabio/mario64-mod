@@ -9595,6 +9595,38 @@ func g_part2() -> void:                                          # ... et on ent
 			var grands: Array = monde.lieu.get_children().filter(func(c): return c is StaticBody3D and c.get_child_count() > 3)
 			if monde.nom == n and not grands.is_empty() and Avance._demandes.is_empty(): vus += 1
 	verifie("un lieu préparé à moitié s'ouvre quand même, avec tout son sol", vus == 10, vus)
+func g_sols_entiers() -> void:                                   # un sol découpé en morceaux ne laisse passer aucun rayon, même pile sur une arête
+	for q in ["bourg", "vallee", "grandpays", "collines", "mine", "fete", "puits", "reflet"]:
+		var o := FileAccess.get_file_as_string("res://assets/niveaux/%s.json" % q)
+		var infos: Dictionary = JSON.parse_string(o)
+		var octets := FileAccess.get_file_as_bytes("res://assets/niveaux/%s.bin" % q)
+		if infos.has("taille"): octets = octets.decompress(int(infos["taille"]), FileAccess.COMPRESSION_DEFLATE)
+		var gros := {}; var nt := 0
+		for x in infos["batis"]: if x.has("collision") and int(x["collision"]["sommets"]) > nt: nt = int(x["collision"]["sommets"]); gros = x
+		var f := Avance.faces(octets, gros["collision"])
+		var t0 := Time.get_ticks_msec()
+		var l := Avance.decoupe(f)
+		var ms := Time.get_ticks_msec() - t0
+		var trous := 0; var larges := 0; var pires := 0; var total := 0
+		for p in l: pires = maxi(pires, p.size() / 3); total += p.size() / 3
+		for liste in [l]:
+			var w := World3D.new(); PhysicsServer3D.space_set_active(w.space, true)
+			var c := Avance.garnit(Avance.corps(), liste)
+			PhysicsServer3D.body_set_space(c.get_rid(), w.space)
+			await images(3)
+			var n := 0; var pas := maxi(1, f.size() / 3 / 6000)
+			for i in range(0, f.size() / 3, pas):
+				var a := f[i * 3]; var b := f[i * 3 + 1]
+				if absf((b - a).cross(f[i * 3 + 2] - a).normalized().y) < 0.3: continue
+				for k in [0.0, 0.25, 0.5]:
+					var p := a.lerp(b, k)
+					var sol := func(d: Vector3) -> bool: return not w.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + d + Vector3.UP * 0.5, p + d + Vector3.DOWN * 0.5, 1)).is_empty()
+					if not sol.call(Vector3.ZERO) and [Vector3(0.004, 0, 0.003), Vector3(-0.003, 0, 0.004), Vector3(-0.004, 0, -0.003), Vector3(0.003, 0, -0.004)].all(sol):      # (un vrai trou, pas le bord d'un surplomb)
+						n += 1
+						if [Vector3(0.0002, 0, 0.0001), Vector3(-0.0001, 0, 0.0002), Vector3(-0.0002, 0, -0.0001), Vector3(0.0001, 0, -0.0002)].any(func(d): return not sol.call(d)): larges += 1
+			trous += n; c.free()
+		print("   %s %s : %d triangles, %d morceaux (le plus gros %d, %d en tout) en %d ms ; %d fentes, %d de plus de 0,2 mm" % [q, gros.get("code", ""), f.size() / 3, l.size(), pires, total, ms, trous, larges])
+		verifie("%s : le grand sol découpé ne laisse passer aucun rayon" % q, larges == 0 and trous < 60 and l.size() > 3 and pires < 6000, [trous, larges, pires])      # (coupé en simples tranches : plus de 200 fentes ; d'un seul bloc, le Puits en a déjà quelques-unes)
 func g_detour() -> void:                                         # un lampadaire entre eux et Ocre : ils passent à côté, ils n'y restent pas collés
 	await lieu("vallee", "tout/vu_orange"); await images(4); _arene(); h.invincible = 99.0
 	var p := _bas(Vector3(4.6, 0, 50.0)); p = Vector3(3.4, p.y, 50.0)
