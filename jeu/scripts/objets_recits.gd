@@ -561,9 +561,9 @@ class Copeau extends Quidam:
 				var d := (_cote() - global_position) * Vector3(1, 0, 1)
 				# il contourne le crayon, jamais au travers
 				var c := (global_position - crayon.global_position) * Vector3(1, 0, 1)
-				if c.length() < 4.5 and d.length() > 3.0: d = d.normalized() + c.normalized() * 1.2
-				if (_cote() - global_position).length() < 0.6: mode = "vise"; t = 0.0
+				if d.length() < 0.6: mode = "vise"; t = 0.0
 				else:
+					if c.length() < 4.5 and d.length() > 3.0: d = d.normalized() + c.normalized() * 1.2
 					cap = rotate_toward(cap, atan2(d.x, d.z), 9.0 * dt); _avance(5.0, dt); bouge = 1.0
 			"vise":
 				var p := plat()

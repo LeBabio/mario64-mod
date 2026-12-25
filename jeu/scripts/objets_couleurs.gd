@@ -311,9 +311,9 @@ class Papier extends Peignable:
 		q.subdivide_width = int(l * 2)
 		q.subdivide_depth = int(h * 2)
 		Formes.pose(feuille, q, mat, Vector3(0, h / 2, 0.0))
-		if o.has("mouille"): add_to_group("suit_la_carte"); if Parcelles.etat(o["mouille"]) == "bleu": eveil.call_deferred(true)
+		if o.has("parcelle"): add_to_group("suit_la_carte"); if Parcelles.etat(o["parcelle"]) == "bleu": eveil.call_deferred(true)
 	func carte_change() -> void:                           # l'eau est montée jusqu'à lui : il se détrempe, et s'en va
-		if o.has("mouille") and Parcelles.etat(o["mouille"]) == "bleu" and collision_layer != 0:
+		if o.has("parcelle") and Parcelles.etat(o["parcelle"]) == "bleu" and collision_layer != 0:
 			collision_layer = 0
 			Jeu.son("papier", 0.7)
 			create_tween().tween_property(feuille, "scale:y", 0.02, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)

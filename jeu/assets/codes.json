@@ -215,9 +215,9 @@
 527.41
 ],
 "collines":[
--104.0,
--105.0,
-210.0
+-263.71,
+-200.0,
+527.41
 ],
 "mine":[
 -76.0,
@@ -348,7 +348,7 @@
 ],
 "sol_collines":[
 "T-206",
-"sol des Collines"
+"sol des Collines (avant le nouveau pays)"
 ],
 "sol_fete":[
 "T-207",

@@ -7,11 +7,14 @@
 
 Les codes des choses sont écrits dans les fichiers des lieux (clé « code »). Le registre (outils/codes.json) garde les numéros d'une version à l'autre :
 une chose déplacée garde le sien, une chose retirée ne rend pas le sien. À relancer après avoir refait un lieu :   python3 outils/codes.py
+Un lieu refait de zéro : python3 outils/codes.py --refaits grandpays collines   (une seule fois : chaque chose reprend le numéro d'une ancienne de la même sorte, où qu'elle soit)
+Une région (les Collines, dans le Grand Pays : clé « regions » du lieu) garde ses codes à elle.
 """
 import json
 import math
 import os
 import re
+import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 JEU = os.path.join(ICI, "..")
@@ -50,8 +53,39 @@ LETTRE = {g: l for d in TOUS_GENRES for l, s in d.items() for g in s.split()}
 SANS = {"goutte", "lumiere", "arbre", "decor", "veille", "guet", "guide", "point_jaune", "foret"}                 # trop nombreux : ils ont le code de leur sorte (J-..., F-...)
 
 
+REGIONS = dict(collines="grandpays")                       # la région -> le lieu où elle est
+
+
+def brut(n):
+    return json.load(open(os.path.join(NIVEAUX, REGIONS.get(n, n) + ".json")))
+
+
+def dedans(bord, x, z):
+    r = False
+    for (a, b), (c, d) in zip(bord, bord[1:] + bord[:1]):
+        if (b > z) != (d > z) and x < (c - a) * (z - b) / (d - b) + a:
+            r = not r
+    return r
+
+
+def region(d, n, o, bati):
+    """À quel lieu du manuel cette chose appartient : le sien, ou la région où elle est."""
+    if not bati:
+        return o.get("lieu", n)
+    for r, q in d.get("regions", {}).items():
+        if dedans(q["bord"], o["pos"][0], o["pos"][2]):
+            return r
+    return n
+
+
 def lire(n):
-    return json.load(open(os.path.join(NIVEAUX, n + ".json")))
+    """Ce qui est dans ce lieu du manuel : une région n'a que ses choses, et le lieu qui l'entoure ne les a plus. La carte reste celle du lieu entier."""
+    d = brut(n)
+    if "regions" in d:
+        d["objets"] = [o for o in d["objets"] if region(d, REGIONS.get(n, n), o, False) == n]
+        d["batis"] = [b for b in d.get("batis", []) if region(d, REGIONS.get(n, n), b, True) == n]
+        d["titre"] = d["regions"][n]["titre"] if n in REGIONS else d["titre"]
+    return d
 
 
 def cle(o):
@@ -60,11 +94,11 @@ def cle(o):
     return o.get("quete", o.get("qui", o.get("vers", o.get("pinceau", o.get("don", "")))))
 
 
-def numerote(anciens, choses):
+def numerote(anciens, choses, refait=False):
     """choses : [(sorte, position, numéro voulu ou None)]. Rend leurs numéros ; anciens : [[sorte, x, y, z, numéro]], mis à jour."""
     r = [None] * len(choses)
     libres = [list(a) for a in anciens]
-    for tour in (0.02, 8.0):                                   # d'abord celles qui n'ont pas bougé, puis les plus proches de la même sorte
+    for tour in (0.02, 8.0) + ((1e9,) if refait else ()):                                   # d'abord celles qui n'ont pas bougé, puis les plus proches de la même sorte
         for i, (s, p, _) in enumerate(choses):
             if r[i] is not None:
                 continue
@@ -87,26 +121,29 @@ def numerote(anciens, choses):
 
 def tout():
     reg = json.load(open(REGISTRE)) if os.path.exists(REGISTRE) else {}
+    refaits = sys.argv[2:] if "--refaits" in sys.argv else []
     bilan = {}
-    for n, pre in LIEUX.items():
-        d = lire(n)
+    for n in LIEUX:
+        if n in REGIONS:
+            continue
+        d = brut(n)
         avant = json.dumps(d, ensure_ascii=False)
-        R = reg.setdefault(n, {})
         par = {}
         for o in d["objets"]:
             o.pop("code", None)
             g = o["genre"]
             if g in SANS:
                 continue
-            par.setdefault(LETTRE[g], []).append((o, "%s/%s" % (g, cle(o)), o["pos"], int(o["id"]) + 1 if g in ("eclat", "perle", "croquis") else None))
+            par.setdefault((region(d, n, o, False), LETTRE[g]), []).append((o, "%s/%s" % (g, cle(o)), o["pos"], int(o["id"]) + 1 if g in ("eclat", "perle", "croquis") else None))
         for b in d.get("batis", []):
             b.pop("code", None)
-            par.setdefault("B", []).append((b, b["nom"], b["pos"], None))
-        for l, choses in par.items():
-            nums, perdus = numerote(R.get(l, []), [c[1:] for c in choses])
+            par.setdefault((region(d, n, b, True), "B"), []).append((b, b["nom"], b["pos"], None))
+        for (lieu, l), choses in par.items():
+            R = reg.setdefault(lieu, {})
+            nums, perdus = numerote(R.get(l, []), [c[1:] for c in choses], lieu in refaits)
             R[l] = [[c[1], *[round(float(q), 2) for q in c[2]], k] for c, k in zip(choses, nums)] + perdus
             for c, k in zip(choses, nums):
-                c[0]["code"] = "%s-%s%d" % (pre, l, k)
+                c[0]["code"] = "%s-%s%d" % (LIEUX[lieu], l, k)
             bilan[l] = bilan.get(l, 0) + len(choses)
         apres = json.dumps(d, ensure_ascii=False)
         if apres != avant:
@@ -120,7 +157,7 @@ def tout():
 TEXTURES = [
     (100, "Matières des bâtiments et des rochers", [("b_crepi.png", "crépi"), ("b_pierre.png", "pierre"), ("b_bois.png", "bois"), ("b_tuile.png", "tuile"), ("b_roche.png", "roche"), ("b_uni.png", "uni : la couleur du modèle, sans motif"), ("b_touches.png", "touches de pinceau (la Nuit étoilée)"), ("b_lune.png", "la lune"), ("b_dessus.png", "le dessus des rochers et le sol de la Mine"), ("b_feuille.png", "le feuillage des grands arbres")]),
     (200, "Sols peints", [("b_sol_%s.webp" % n, t) for n, t in (("jardin", "sol du Jardin"), ("bourg", "sol du Bourg"), ("vallee", "sol de la Vallée"), ("reflet", "sol du Reflet"), ("grandpays", "sol du Grand Pays"),
-                                                                 ("collines", "sol des Collines"), ("fete", "sol de la Fête"), ("livre", "pages du Livre"), ("sepia", "sol de Sépia"), ("pont", "les dalles du grand pont"))]),
+                                                                 ("collines", "sol des Collines (avant le nouveau pays)"), ("fete", "sol de la Fête"), ("livre", "pages du Livre"), ("sepia", "sol de Sépia"), ("pont", "les dalles du grand pont"))]),
     (300, "Tableaux où l'on entre", [("toile_%s" % n, t) for n, t in (("jardin.png", "le Jardin"), ("bourg.png", "le Bourg"), ("galerie.png", "la Galerie"), ("vallee.png", "la Vallée"), ("reflet.png", "le Reflet"), ("collines.png", "les Collines"),
                                                                        ("mine.png", "la Mine"), ("fete.png", "la Fête"), ("coulisses.png", "les Coulisses"), ("sepia.png", "Sépia"), ("iles.png", "les Îles du Ciel"), ("cuisine.png", "la Cuisine géante"),
                                                                        ("bibliotheque.png", "la Bibliothèque géante"), ("maison_cave.png", "la cave"), ("maison_biblio.png", "chez Safran"), ("dernier.png", "le Grand Essai"), ("dernier_nuit.png", "l'Essai de la nuit"),
@@ -215,7 +252,7 @@ def pour_le_jeu():
             tex[f[1:]] = c
     fig = {f: [c, t] for (f, c), t in zip(numeros(FIGURES, "F").items(), [t for _, _, l in FIGURES for _, t in l])}
     noms_d = {b["nom"] for n in LIEUX for b in lire(n).get("batis", [])}
-    json.dump(dict(lieux=LIEUX, cadres={n: cadre(lire(n)) for n in LIEUX}, textures=tex, figures=fig, sortes={g: [c, SORTES[g][0]] for g, c in sortes().items()}, sons=numeros(SONS, "SON"), decors={n: nom_decor(n, DECORS) for n in sorted(noms_d)}),
+    json.dump(dict(lieux=LIEUX, cadres={n: cadre(brut(n)) for n in LIEUX}, textures=tex, figures=fig, sortes={g: [c, SORTES[g][0]] for g, c in sortes().items()}, sons=numeros(SONS, "SON"), decors={n: nom_decor(n, DECORS) for n in sorted(noms_d)}),
               open(os.path.join(JEU, "assets", "codes.json"), "w"), ensure_ascii=False, indent=0, separators=(",", ":"))
 
 

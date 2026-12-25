@@ -729,6 +729,8 @@ def vignette_t(f):
             return photo(MAT[f][0], 260, carre=MAT[f][1], cle="mat_" + f[1:])
         return photo("t_" + f[1:], 300)
     q = os.path.join(JEU, codes.image_texture(f))
+    if not os.path.exists(q):                                # (retirée depuis : les anciennes Collines)
+        return ""
     pale = f.startswith("menu/") and not f.startswith(("menu/i_", "menu/feuille.", "menu/perle"))       # (du blanc, que le jeu colorie : sur du bleu gris, pour le voir)
     return image(q, 300, cle=("texs_" if pale else "tex_") + f.replace("/", "_"), **({"fond": (92, 108, 134)} if pale else {}))
 
@@ -738,7 +740,7 @@ def cat_textures(cache=False):
     for b, titre, l in codes.TEXTURES:
         c = []
         for f, t in l:
-            if CACHE(f) != cache:
+            if CACHE(f) != cache or f[0] != "@" and not os.path.exists(os.path.join(JEU, codes.image_texture(f))):
                 continue
             p = os.path.join(JEU, codes.image_texture(f) or "")
             info = "%d × %d" % Image.open(p).size if f[0] != "@" else "calculée"

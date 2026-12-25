@@ -17,9 +17,8 @@ AUTRES = dict(bourg=dict(jaune=4, orange=4, violet=4), grandpays=dict(bleu=4, ro
               maison_biblio=dict(orange=1), maison_envers=dict(violet=1))
 # sous des choses qu'on peut coucher dans leur ombre (scripts/ombres.gd) : une couleur qu'on ne trouve pas ailleurs dans le lieu, pour qu'on se demande où elles sont
 DESSOUS = dict(bourg=("bleu", [(-36.0, 0.198, 6.6), (-51.25, -0.341, 28.41)]),                                        # un tonneau, une barque de la plage
-               collines=("violet", [(-16.184, 2.969, -63.694), (16.184, 2.998, -63.694)]),                                # deux souches du grand chêne
                vallee=("violet", [(-54.0, 1.25, 8.4), (50.02, 2.065, -20.235)]),                                  # deux aiguilles
-               grandpays=("violet", [(19.0, 0.485, 124.2), (-37.0, -0.295, 127.0), (107.324, 3.819, 47.172), (66.0, 4.361, -62.0)]),    # deux barques retournées, un wagonnet, un bouchon
+               # (le Grand Pays et les Collines : grandpays.py)
                mine=("bleu", [(3.6, -0.029, 53.5), (52.0, -0.118, 12.0)]),                                          # un wagonnet, un cristal
                fete=("vert", [(-33.4, -0.13, 27.2), (-27.0, 0.032, 31.0)]))                                         # un panneau d'affiches, un étal
 NOMS = dict(jaune="jaunes", bleu="bleues", rouge="rouges", vert="vertes", orange="orange", violet="violettes")

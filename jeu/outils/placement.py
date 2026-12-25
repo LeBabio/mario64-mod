@@ -180,7 +180,7 @@ def regarde(lieu):
 
 if __name__ == "__main__":
     sys.path.insert(0, ICI)
-    for lieu in sys.argv[1:] or ["jardin", "bourg", "vallee", "collines", "grandpays", "mine", "fete", "coulisses", "sepia", "reflet"]:
+    for lieu in sys.argv[1:] or ["jardin", "bourg", "vallee", "grandpays", "mine", "fete", "coulisses", "sepia", "reflet"]:
         L = regarde(lieu)
         print("== %s : %d" % (lieu, len(L)))
         for (k, t) in sorted(L):

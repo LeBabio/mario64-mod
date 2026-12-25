@@ -30,6 +30,7 @@ from sculpture import V, boite, boudin, oeuf, unir
 
 relief, masques = R.relief, R.masques
 RUES = R.RUES
+hauteur = R.relief                                        # (outils/placement.py : les pentes des routes)
 YM = R.Y_MONT
 A_MINE = 185.0                                             # l'entrée de la Mine, dans le repère de la montagne
 COULEURS = ("e2503c", "f2b63c", "4a8fd8", "6cb04a", "9a70d0", "f08a3c", "f07aa0", "3fb0a8")
@@ -177,7 +178,7 @@ def le_sud(W, met, route, g):
     for (x, z, y, r, k) in ((29.4, 164.6, 0.45, 1.6, 4), (25.6, 168.0, 1.9, 1.5, 5), (21.4, 171.6, 3.3, 1.7, 6)):      # des rochers, de plus en plus hauts : une perle au bout
         W.plan.append(("pays", "rocher_plat", dict(r=r, h=y + 7.5, graine=k), x, z, 47 * k, y, {}))
     ob("perle", 21.4, 171.6, y=3.3 + 1.0)
-    for (x, z, a, c) in ((69.0, 154.2, 62, "4a78b0"), (13.0, 157.0, 205, "d8573f")):
+    for (x, z, a, c) in ((69.0, 154.2, 62, "4a78b0"), (29.0, 158.0, 205, "d8573f")):
         W.plan.append(("muraille", "barque_retournee", dict(c=c), x, z, a, None, {}))
         W.sans.append((x, z, 3.0))
     # ---- la crête : le poteau, Sienne et sa table
@@ -242,6 +243,7 @@ def le_sud(W, met, route, g):
     for (x, z, k) in ((14.0, 41.5, 0), (10.0, 38.4, 1), (-53.4, 91.0, 2)):
         W.plan.append(("pays", "rocher_plat", dict(r=1.6, h=7.4, graine=k), x, z, 40 * k, Y_RIV + 0.45, {}))
     ob("perle", 10.0, 38.4, y=Y_RIV + 1.5)
+    ob("perle", -38.0, 104.0, 1.0)                          # sur la berge, derrière les crayons
     ob("eclat", LAC[0] + 4.0, LAC[1] - 1.0, 1.2, id=3, nom="Au fond du lac plié")
     # ---- les cerfs-volants, autour du grand champ
     x0, z0, r0 = PARCELLES["champ"]
@@ -326,7 +328,7 @@ def le_plateau(W, met, route, hc, ye, g):
     W.chemins["livres"] = livres
     ob("eclat", ENCRIER[0] - 2.0 * s, ENCRIER[1] - 2.0 * c, y=ye + 1.6, id=5, nom="Dans l'encrier")
     ob("lumiere", ENCRIER[0], ENCRIER[1], y=ye + 6.0, couleur="9ab0ff", portee=13.0, force=5.0)
-    ob("papier", ENCRIER[0] + 10.1 * s, ENCRIER[1] + 10.1 * c, y=ye - 0.25, id=0, l=6.3, h=6.3, angle=330, rond=True, mouille="encre")
+    ob("papier", ENCRIER[0] + 10.1 * s, ENCRIER[1] + 10.1 * c, y=ye - 0.25, id=0, l=6.3, h=6.3, angle=330, rond=True, parcelle="encre")
     # ---- le Grand Cadre
     met("grand_cadre", *CADRE, 0, hc - 0.4, 0.0)
     met("treillage", CADRE[0], CADRE[1] - 1.42, 180, hc - 0.4, 0.0)
@@ -388,13 +390,13 @@ def les_collines(W, met, route, yr, yg, yf, ym, xt):
     souches = []
     for k in range(14):
         a = 2 * math.pi * k / 14
-        if abs(math.degrees(a)) < 20 or abs(math.degrees(a) - 360) < 20:
+        if math.degrees(a) < 33 or math.degrees(a) > 340:       # (par là entre le chemin)
             continue
         x, z = ROI[0] + 16.6 * math.sin(a), ROI[1] + 16.6 * math.cos(a)
         W.plan.append(("collines", "souche", dict(r=0.9 + 0.25 * (k % 3), h=0.8 + 0.4 * (k % 2)), x, z, 30 * k, None, {}))
         W.sans.append((x, z, 1.8))
         souches.append((x, H(x, z), z))
-    W.dessous_ouest = [souches[2], souches[-3]]
+    W.dessous_ouest = [souches[0], souches[-3]]
     W.sans.append((*ROI, 15.5))
     ob("roi", *ROI, y=yr)
     bx, bz = ROI                                           # le bassin aux deux sources, sous lui : le jaune d'un côté, le bleu de l'autre, et du vert au milieu
@@ -568,7 +570,7 @@ def routes_habitees(W, met, route):
     # ---- ceux qui rôdent, au sud
     for (x, z, e) in ((62, 100, "violet"), (30, 86, "orange"), (72, 28, "violet"), (12, 22, "orange"), (104, -8, "violet"), (-26, 30, "orange"), (122, 84, "violet"), (96, 46.5, "orange")):
         ob("tache", x, z, 0.2, encre=e)
-    for (x, z, k) in ((-4, 112, 0), (-24, 104, 1), (2, 98, 0), (-20, 120, 0)):
+    for (x, z, k) in ((0.5, 111.6, 0), (-24, 104, 1), (2, 98, 0), (-20, 120, 0)):
         ob("taillecrayon", x, z, 0.1, **(dict(avale="crayon") if k else {}))      # (le gourmand : scripts/pinceaux.gd)
     for (x, z) in ((46, 88), (84, 24)):
         ob("gomme", x, z, 1.0, si="blanc_bourg")
@@ -658,9 +660,9 @@ def infos(W, vues, ye):
     arr = dict(bourg=[*arrivee, 180], collines=[TOILE[0], H(TOILE[0], TOILE[1] - 6.0) + 0.4, TOILE[1] - 6.0, 180])
     arr["galerie"] = arr["collines"]
     import perles
-    perles.DESSOUS["grandpays"] = ("violet", [(69.0, H(69.0, 154.2), 154.2), (13.0, H(13.0, 157.0), 157.0)] + [tuple(map(float, q)) for q in W.dessous])
+    perles.DESSOUS["grandpays"] = ("violet", [(69.0, H(69.0, 154.2), 154.2), (29.0, H(29.0, 158.0), 158.0)] + [tuple(map(float, q)) for q in W.dessous])
     perles.DESSOUS["collines"] = ("violet", [tuple(map(float, q)) for q in W.dessous_ouest])
-    return dict(titre="Le Grand Pays", arrivee=arrivee, fond=-30, rayon=460, rayon_eclat=44, musique="grandpays", ambiance_eau=True, retour="bourg", roche="dcc09a", vues=liste,
+    return dict(titre="Le Grand Pays", feuille="pays", arrivee=arrivee, fond=-30, rayon=460, rayon_eclat=44, musique="grandpays", ambiance_eau=True, retour="bourg", roche="dcc09a", vues=liste,
                 mer=dict(mer.rivage("grandpays", D, W.haut, pont.DEC, dehors=lointains.haut_arriere, evite=lambda x, z: R.sable(x) < 0.5), murs=lointains.murs(), sources=[]), arrivees=arr,
                 parcelles=parcelles, riviere=riviere, maquettes=maquettes,
                 regions=dict(collines=dict(titre="Les Collines", musique="collines", bord=[[round(float(a), 1), round(float(b), 1)] for (a, b) in R.RIVIERE if a < 4] + [[-74, 205], [-205, 205], [-205, -205], [-49, -205], [-49, -10], [-30, 10], [-10, 30]])))
