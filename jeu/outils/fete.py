@@ -139,6 +139,7 @@ def boucle_train():
 
 def fete(sol):
     W = Pays("fete", D, relief, masques)
+    for (x, z, r) in ((-14.5, 16.8, 5.0), (8.2, 18.0, 3.2), (10.5, -19.0, 1.6), (21.75, -22.57, 2.1)): W.socle(x, z, r)      # les stands, et le rond des palets
     if sol:
         return W.peindre(3072, lambda x, z: lisse(52, 60, np.hypot(x, z)))
     ob, H = W.ob, W.H
@@ -153,6 +154,11 @@ def fete(sol):
     # le manège et le chapiteau
     ob("manege", *MANEGE, y=0.1, r=6.0, vitesse=0.32)
     ob("roue_couleurs", -6.9, 19.4, angle=32)                    # l'orange : des quartiers rouges, des quartiers jaunes, et on la lance
+    # les trois stands : chacun a son lampion, et pour lot un quartier de la roue
+    ob("stand", -14.5, 16.8, id=0, angle=38)                     # le tape-taches
+    ob("stand", 8.2, 18.0, id=1, angle=343)                      # le marteau
+    ob("stand", 10.5, -19.0, id=2, angle=287.6)                  # les palets : la cible est à onze mètres, derrière une barrière
+    W.sans += [(-14.5, 16.8, 6.2), (8.2, 18.0, 4.4), (10.5, -19.0, 3.6), (14.0, -20.0, 5.0), (18.0, -21.4, 5.0), (21.5, -22.5, 3.6)]
     ob("meche", 2.7, 13.4)                                       # le mât du feu d'artifice : sa mèche est trop haute pour le pinceau
     pose("fete", "chapiteau", *CHAPI, 0, 0.0)
     ob("bourgeon", CHAPI[0], CHAPI[1] + 4.0, y=0.0, id=0, force=20.0)
@@ -209,17 +215,17 @@ def fete(sol):
     ob("eclat", 0, 30, 1.5, id=1, nom="Les perles", condition="perles")
     ob("ballon", -7.5, 49.5, vers="bourg", retour=1)
     ob("pantin", 5.0, 33.0, qui="carmin", angle=200)
-    for (ax, az, bx, bz) in ((-4.6, 43, -13, 34.6), (5, 45, 13, 36.6), (-13, 12, -13, -10), (13, 12, 13, -10), (-6, -13, -15, -24), (6, -13, 14, -24)):
+    for (ax, az, bx, bz) in ((-4.6, 43, -13, 34.6), (5, 45, 13, 36.6), (-13, 12, -13, -10), (13, 12, 13, -10), (-6, -13, -15, -24), (6, -13, 8.4, -27.0)):
         ob("guirlande", ax, az, vers=[bx - ax, H(bx, bz) - H(ax, az), bz - az], h=4.8)
         W.sans += [(ax, az, 0.5), (bx, bz, 0.5)]
     W.sans += [(5, 33, 1)]
     for k, (x, z, a) in enumerate(((-8.5, 29, 90), (8.5, 28, 270), (-8.0, -14.5, 60), (8.0, -14.5, 300), (13.5, 10, 230), (-14, 9, 130))):
         pose("bourg", "etal", x, z, a, None, 2.4, c1=("e2564a", "4f86c8", "f2b63c")[k % 3], graine=k)
-    for k, (x, z) in enumerate(((-4.0, 46), (4.0, 46), (-13, 40), (15, 27), (-20, -16), (20, -20), (-30, 12), (13, -33), (-14, -30))):
+    for k, (x, z) in enumerate(((-4.0, 46), (4.0, 46), (-13, 40), (15, 27), (-20, -16), (15.5, -13.6), (-30, 12), (13, -33), (-14, -30))):
         pose("bourg", "massif", x, z, 0, None, 1.5, c=("e8566c", "f2b63c", "9a70d0", "5a90e0")[k % 4], graine=k % 4, l=1.0)
     for (x, z, a) in ((-12.6, -3, 80), (12.4, -4, 280), (-4, 16.5, 170), (4, 16.5, 190), (-22, -3.1, 340)):
         pose("bourg", "banc", x, z, a, None, 1.2)
-    for (x, z) in ((3.6, 44), (-3.6, 44), (3.6, 20), (-3.6, 20), (-12.5, 5.5), (12.5, 4), (-24, -4.5), (20, 0.4), (4, -24), (-4, -24), (26, 38), (-16, 35)):
+    for (x, z) in ((3.6, 44), (-3.6, 44), (3.6, 25.5), (-3.6, 25.5), (-12.5, 5.5), (12.5, 4), (-24, -4.5), (20, 0.4), (4, -24), (-4, -24), (26, 38), (-16, 35)):
         ob("decor", x, z, nom="lanterne", taille=0.95, solide=0.2)
         W.sans.append((x, z, 0.7))
     for (x, z, y) in ((ROUE[0], ROUE[1], 14.6), (MANEGE[0] + 4.4, MANEGE[1], 1.6), (CHAPI[0], CHAPI[1] + 4.0, 5.2), (vol[0][0] - 0.9, vol[0][2], vol[0][1] + 0.9), (36, -6, 1.2), (-50, 20, None), (-8.5, 29, 3.9), (10, -52, None)):

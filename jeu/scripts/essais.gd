@@ -2570,6 +2570,161 @@ func g_fete3() -> void:                         # le chapiteau et les montgolfi�
 	b = objet(ObjetsC.Brasero, 5); await allume(b, Vector3(1.5, 0.3, 0.8))
 	await plane_vers(b, Vector3(24, 0, 48), 22.5); verifie("retour à la Fête", h.global_position.z < 58.0 and h.global_position.y > -3.0, h.global_position)
 
+func _fete_stands(n := 3) -> void:              # la Fête, n lampions allumés
+	await lieu("fete", "rouge"); Jeu.partie["etapes"]["fete"] = 1
+	for k in n: Jeu.partie["etapes"]["brasero_fete_%d" % k] = 1
+	Jeu.partie["pigments"] = ["jaune", "bleu", "vert", "rouge"]; Jeu.partie["cadeaux"]["pot"] = 3
+	monde.charger("fete"); await images(8); sans_ennemis(); h.remplir_pots(); Jeu.triche["peinture"] = true
+func stand(k: int) -> Stands.Stand:
+	for s in get_tree().get_nodes_in_group("stands"): if s.k == k and not s.is_queued_for_deletion(): return s
+	return null
+func _face(p: Vector3, d: float) -> void:        # se placer devant un point, tourné vers lui
+	var v := h.global_position - p; v.y = 0.0
+	await pose(p + (v.normalized() if v.length() > 0.3 else Vector3.BACK) * d + Vector3.UP * 0.2, atan2(-v.x, -v.z))
+func _tape_carton(s: Stands.TapeTaches, juste: bool) -> bool:
+	for i in 400:
+		var c := s.cartons.filter(func(x): return x.encre != "" and x.haut > 0.95 and x._tenue - x._t > 1.0 and x._rit <= 0.0)
+		if c.is_empty():
+			await images(1)
+			if s.reste <= 0.0: return false
+		else:
+			var p: Vector3 = c[0].global_position; var d: Vector3 = (s.global_position - p); d.y = 0.0
+			h.placer(p + d.normalized() * 1.15 + Vector3.UP * 0.05, atan2(-d.x, -d.z))
+			h.couleur = Jeu.CONTRAIRES[c[0].encre] if juste else c[0].encre if Jeu.a_couleur(c[0].encre) and Jeu.CONTRAIRES[c[0].encre] != c[0].encre else "bleu"
+			if not juste and h.couleur == Jeu.CONTRAIRES[c[0].encre]: h.couleur = "jaune"
+			await images(2); await tape("coup", 3); await images(24)
+			return true
+	return false
+func g_stands() -> void:                         # les trois stands de la Fête, et leurs lots
+	await _fete_stands(0)
+	verifie("les trois stands sont là, fermés, avec leur lot", range(3).all(func(k): return stand(k) != null and not stand(k).ouvert() and stand(k).lot.visible))
+	var ro := objet(ObjetsM.Roue)
+	verifie("la roue n'a plus qu'un quartier", ro.quarts.filter(func(q): return q.visible).size() == 1 and not ro.entiere())
+	var m: Stands.Marteau = stand(1)
+	h.placer(m.to_global(Vector3(0, 3.0, 0)), 0.0); await images(4); h._va(Heros.E.PILON); await images(60)
+	verifie("fermé : le curseur ne bouge pas", m._monte == 0.0 and not Jeu.fait("quartier_1"), m._monte)
+	await allume(objet(ObjetsC.Brasero, 1)); await images(20)
+	verifie("un lampion, un stand ouvert", stand(1).ouvert() and not stand(0).ouvert() and float(m.ampoules.get_shader_parameter("lueur")) > 1.0)
+	# --- le marteau
+	await pose(m.to_global(Vector3(0, 0.5, 0)), 0.0); await images(20)
+	await tape("saut", 12); await tape("bas", 4); await images(80)
+	verifie("un simple saut : pas assez haut", not Jeu.fait("quartier_1") and m.essais == 1, m.essais)
+	h.couleur = "vert"
+	var pv := m.to_global(Vector3(0.0, 0.3, 2.35))
+	for q in [Vector3.ZERO, Vector3(0.4, 0, 0), Vector3(-0.4, 0, 0), Vector3(0, 0, 0.4)]: monde.trace.poser(ObjetsQ.au_sol(monde, pv + q + Vector3.UP), "vert", 0.7)
+	await pose(pv, 0.0); await au_sol()
+	Input.action_press("saut")                       # du sol, et sans le lâcher : le premier saut retombe sur le vert, le vert renvoie très haut
+	for i in 240:
+		await images(1)
+		var c := m.to_global(Vector3(0, 0, 0)) - h.global_position; c.y = 0.0
+		va(c.limit_length(1.0) if h.global_position.y > m.global_position.y + 2.8 else Vector3.ZERO)
+		if h.global_position.y > m.global_position.y + 7.5 and c.length() < 0.6: break
+	verifie("le vert fait monter au-dessus du plateau", h.global_position.y > m.global_position.y + 6.3, h.global_position.y - m.global_position.y)
+	Input.action_release("saut"); va(Vector3.ZERO); await tape("bas", 4)
+	await attend(func(): return Jeu.fait("quartier_1"), 300)
+	verifie("DING : le quartier du marteau", Jeu.fait("quartier_1"), m._haut)
+	await images(20); await scene_finie(2500)
+	verifie("le quartier est sur la roue", ro.quarts.filter(func(q): return q.visible).size() == 2 and not m.lot.visible and h.controle)
+	# --- le tape-taches
+	await allume(objet(ObjetsC.Brasero, 0)); await images(20)
+	var s: Stands.TapeTaches = stand(0)
+	verifie("quatre encres au tape-taches", s.encres().size() == 4, s.encres())
+	h.global_position = s.gong.global_position + Vector3(1, 0, 1); await _face(s.gong.global_position, 1.3); await tape("coup", 3); await images(10)
+	verifie("un coup de gong, et ça commence", s.reste > 40.0, s.reste)
+	await _tape_carton(s, false)
+	verifie("la mauvaise couleur ne compte pas", s.points == 0, s.points)
+	for i in 12:
+		if s.points >= 8 or s.reste <= 0.0: break
+		await _tape_carton(s, true)
+	verifie("huit taches en carton", Jeu.fait("quartier_0"), [s.points, s.reste])
+	await images(20); await scene_finie(2500)
+	# --- les palets
+	await allume(objet(ObjetsC.Brasero, 2)); await images(20)
+	var p: Stands.Palets = stand(2)
+	h.global_position = p.to_global(Vector3(0, 0.3, 1.2)); await _face(p.palet.global_position, 1.1); await tape("coup", 3); await images(30)
+	await attend(func(): return p.palet.mode == "pret", 400)
+	verifie("sans trait, le palet s'arrête tout de suite et revient", not Jeu.fait("quartier_2") and p.essais == 1 and p.palet.position.length() < 0.4, p.palet.position)
+	var pts := [Vector3(0, 0, -0.6), Vector3(1.4, 0, -2.4), Vector3(2.9, 0, -4.4), Vector3(3.1, 0, -6.4), Vector3(1.9, 0, -8.0)]
+	for i in pts.size() - 1:
+		for j in 12: monde.trace.poser(ObjetsQ.au_sol(monde, p.to_global(pts[i].lerp(pts[i + 1], j / 12.0)) + Vector3.UP), "bleu", 0.45)
+	await tape("coup", 3)
+	await attend(func(): return p.palet.mode == "arrete" or Jeu.fait("quartier_2"), 600)
+	verifie("le long du trait bleu, il contourne la barrière et finit dans le rond", Jeu.fait("quartier_2"), p.to_local(p.palet.global_position))
+	await images(20); await scene_finie(2500)
+	verifie("les trois quartiers : la roue est entière", ro.entiere() and ro.quarts.all(func(q): return q.visible) and h.controle, monde.histoire.objectif())
+	Jeu.triche["peinture"] = false
+
+func _roue_prete() -> ObjetsM.Roue:
+	await _fete_stands(3)
+	for k in 3: Jeu.partie["etapes"]["quartier_%d" % k] = 1
+	for c in ["rouge", "jaune"]: Jeu.partie["etapes"]["roue_" + c] = 1
+	monde.charger("fete"); await images(8); sans_ennemis(); h.remplir_pots()
+	return objet(ObjetsM.Roue)
+func _combat_roue(ro: ObjetsM.Roue, malin: bool, maxi := 3600) -> int:      # un robot : il frappe la roue ; malin, il décroche aussi celles qui s'y collent
+	var av: Vector3 = ro.global_basis.z
+	for i in maxi:
+		if not is_instance_valid(ro): return i          # (Ocre s'est endormi : le lieu a été refait)
+		if Jeu.a_couleur("orange") or monde.histoire.scene: return i
+		var but: Vector3 = ro.global_position + av * 1.45; var vise: Vector3 = ro.global_position
+		if malin:
+			var l := ro.freineuses().filter(func(x): return x.collee())
+			if not l.is_empty():
+				l.sort_custom(func(x, y): return x.global_position.distance_to(h.global_position) < y.global_position.distance_to(h.global_position))
+				vise = l[0].global_position; var w: Vector3 = vise - ro.global_position; w.y = 0.0
+				but = vise + (w.normalized() * 0.8 + av * (0.8 if w.dot(av) > -0.3 else -0.8))
+		var d := but - h.global_position; d.y = 0.0
+		if d.length() > 0.45 and malin: vers(but)
+		else: va(Vector3.ZERO); h.cap = atan2(vise.x - h.global_position.x, vise.z - h.global_position.z)
+		if i % 24 == 0 and d.length() < 1.0: Input.action_press("coup")
+		elif i % 24 == 4: Input.action_release("coup")
+		await images(1)
+	va(Vector3.ZERO); Input.action_release("coup")
+	return maxi
+func g_roue() -> void:                           # la roue des couleurs, et les taches qui veulent l'arrêter
+	var ro: ObjetsM.Roue = await _roue_prete()
+	var av: Vector3 = ro.global_basis.z
+	await pose(ro.global_position + av * 1.45 + Vector3.UP * 0.2, atan2(-av.x, -av.z))
+	Jeu.triche["intouchable"] = true
+	for i in 3: await tape("coup", 3); await images(18)
+	verifie("dès qu'elle tourne, trois taches arrivent", ro.assaut and ro.freineuses().size() == 3, [ro.vitesse, ro.freineuses().size()])
+	await attend(func(): return ro.collees() == 3, 600)
+	verifie("elles se collent à la roue", ro.collees() == 3, ro.freineuses().map(func(x): return x.mode))
+	for i in 10: await tape("coup", 3); await images(18)
+	verifie("tant qu'elles y sont, elle ne tourne pas assez vite", ro.vitesse < ObjetsM.Roue.VITE and ro.jauge < 0.35, [ro.vitesse, ro.jauge])
+	var f: Stands.Freineuse = ro.freineuses()[0]
+	h.global_position = f.global_position + av * 1.2; await _face(f.global_position, 1.15); await tape("coup", 3); await images(6)
+	verifie("un coup de pinceau la décroche", f.mode == "sonnee", f.mode)
+	# du rouge sur leur chemin
+	f.global_position = ro.global_position + av * 7.0 + Vector3.UP * 0.5; f.mode = "roue"; f.t = 0.0
+	for i in 17: monde.trace.poser(ObjetsQ.au_sol(monde, ro.global_position + av * 4.2 + ro.global_basis.x * (i - 8) * 0.4 + Vector3.UP), "rouge", 0.45)
+	h.placer(ro.global_position - av * 3.0 + Vector3.UP * 0.3, 0.0)
+	var pres := 99.0; var recule := false
+	for i in 90: await images(1); pres = minf(pres, (f.global_position - ro.global_position).dot(av)); recule = recule or f.mode == "sonnee"
+	verifie("un trait rouge la fait reculer", recule and pres > 2.8, [pres, f.mode])
+	await pose(ro.global_position + av * 30.0 + Vector3.UP * 0.6, 0.0); await images(200)
+	verifie("on s'en va : elles aussi", not ro.assaut and ro.freineuses().is_empty() and ro.jauge == 0.0)
+	# le vrai combat
+	Jeu.triche["intouchable"] = false; Jeu.partie["niveau"] = 1; h.vie = h.vie_pleine()
+	await pose(ro.global_position + av * 1.45 + Vector3.UP * 0.2, atan2(-av.x, -av.z))
+	var n := await _combat_roue(ro, true)
+	va(Vector3.ZERO); Input.action_release("coup")
+	verifie("en les décrochant, on y arrive", is_instance_valid(ro) and ro._fini, [n / 60.0, h.vie])
+	await images(60); await scene_finie(3500)
+	verifie("l'orange, et plus une seule freineuse", Jeu.a_couleur("orange") and get_tree().get_nodes_in_group("freineuses").is_empty() and h.controle and h.couleur == "orange")
+	print("  (durée du combat : %.0f s, vie %d)" % [n / 60.0, h.vie])
+	# à l'encre, un joueur qui ne s'occupe que de la roue n'y arrive pas ; un joueur qui les décroche y arrive aussi
+	for malin in [false, true, true]:
+		if malin and Jeu.a_couleur("orange"): break          # (deux tentatives : à l'encre, le robot n'esquive rien)
+		ro = await _roue_prete(); av = ro.global_basis.z; Jeu.partie["niveau"] = 2; h.remplir()
+		await pose(ro.global_position + av * 1.45 + Vector3.UP * 0.2, atan2(-av.x, -av.z))
+		if not malin: Jeu.triche["intouchable"] = true
+		n = await _combat_roue(ro, malin, 1500 if not malin else 3600)
+		va(Vector3.ZERO); Input.action_release("coup"); Jeu.triche["intouchable"] = false
+		if malin and not (is_instance_valid(ro) and ro._fini) and not has_meta("encre2"): set_meta("encre2", 1); await images(200); continue
+		verifie("à l'encre, %s" % ("en les décrochant, on y arrive" if malin else "frapper la roue sans s'occuper d'elles ne suffit pas"), is_instance_valid(ro) and ro._fini == malin, [n / 60.0, ro.jauge, ro.collees(), h.vie] if is_instance_valid(ro) else "endormi")
+	await images(60); await scene_finie(3500)
+	Jeu.partie["niveau"] = 1
+
 func g_histoire3() -> void:                     # le retour du Blanc, les murs de papier, la montgolfière, le feu d'artifice
 	await lieu("galerie", "rouge"); for x in ["mine", "soufflets", "chapitre2", "collines"]: Jeu.partie["etapes"][x] = 1
 	await images(5); await porte_vers("bourg"); await scene_finie()
@@ -2598,14 +2753,14 @@ func g_histoire3() -> void:                     # le retour du Blanc, les murs d
 	sans_ennemis()
 	for i in 3:
 		await allume(objet(ObjetsC.Brasero, i)); await images(5); await scene_finie()
-	verifie("trois lampions : Carmin demande une étincelle", monde.histoire.lampions() == 3 and not Jeu.fait("chapitre3") and not Jeu.a_couleur("orange"))
+	verifie("trois lampions : les trois stands sont ouverts", monde.histoire.lampions() == 3 and get_tree().get_nodes_in_group("stands").all(func(s): return s.ouvert()) and not Jeu.a_couleur("orange"))
+	for s in get_tree().get_nodes_in_group("stands"): s.remporte(); await images(20); await scene_finie(2500)
+	verifie("les trois quartiers sont sur la roue", Stands.gagnes() == 3 and h.controle, monde.histoire.objectif())
 	var ro := objet(ObjetsM.Roue); var av: Vector3 = ro.global_basis.z
 	for c in ["rouge", "jaune"]:
 		await pose(ro.global_position + av * 2.0 + Vector3.UP * 0.3, atan2(-av.x, -av.z)); h.couleur = c; await applique(6); await images(20)
 		verifie("la roue : les quartiers %ss" % c, Jeu.fait("roue_" + c), h.global_position - ro.global_position)
-	for i in 14:
-		if Jeu.a_couleur("orange") or monde.histoire.scene: break
-		await pose(ro.global_position + av * 1.3 + Vector3.UP * 0.2, atan2(-av.x, -av.z)); await tape("coup", 3); await images(12)
+	Jeu.triche["intouchable"] = true; await pose(ro.global_position + av * 1.45 + Vector3.UP * 0.2, atan2(-av.x, -av.z)); await _combat_roue(ro, true); va(Vector3.ZERO); Input.action_release("coup"); Jeu.triche["intouchable"] = false
 	await images(60); await scene_finie(2500)
 	verifie("lancée assez vite, la roue fait de l'orange", Jeu.a_couleur("orange") and h.couleur == "orange" and h.controle, ro.vitesse)
 	var me := objet(ObjetsM.Meche)
@@ -4270,6 +4425,31 @@ func captures(args: Array) -> void:
 		"contour_fin": func(): await _contour_fin("s'efface", 30),
 		"contour_fin2": func(): await _contour_fin("au bourg", 60),
 		"contour_voiles": func(): await _contour_fin("Les voilà", 60),
+		"stand0": func(): await _fete_stands(3); await _oeil(stand(0).to_global(Vector3(4.6, 3.6, 8.2)), stand(0).to_global(Vector3(-0.2, 1.3, -1.0))),
+		"stand0b": func():
+			await _fete_stands(3); var s: Stands.TapeTaches = stand(0); await pose(s.to_global(Vector3(0, 0.5, 0)), s.rotation.y + PI); s.commence()
+			await images(150); await _oeil(s.to_global(Vector3(1.6, 2.6, 5.4)), s.to_global(Vector3(0, 0.9, -0.6))),
+		"stand1": func(): await _fete_stands(3); await pose(stand(1).to_global(Vector3(0, 0.6, 0)), stand(1).rotation.y); await _oeil(stand(1).to_global(Vector3(1.8, 3.6, 11.5)), stand(1).to_global(Vector3(-0.7, 3.7, 0))),
+		"stand2": func(): await _fete_stands(3); await pose(stand(2).to_global(Vector3(0.0, 0.4, 1.3)), stand(2).rotation.y + PI); await _oeil(stand(2).to_global(Vector3(1.6, 3.2, 6.0)), stand(2).to_global(Vector3(-0.8, 0.7, -3.5))),
+		"stand2b": func(): await _fete_stands(3); await _oeil(stand(2).to_global(Vector3(6.5, 6.6, 1.0)), stand(2).to_global(Vector3(0.0, 0.2, -6.0))),
+		"stand_ferme": func(): await _fete_stands(0); await _oeil(stand(0).to_global(Vector3(3.6, 2.2, 7.0)), stand(0).to_global(Vector3(-0.2, 1.7, -1.0))),
+		"roue1": func(): await _fete_stands(3); var r := objet(ObjetsM.Roue); await _oeil(r.to_global(Vector3(2.4, 2.4, 6.5)), r.to_global(Vector3(0, 1.8, 0))),
+		"roue4": func():
+			var r: ObjetsM.Roue = await _roue_prete(); await pose(r.to_global(Vector3(0.6, 0.2, 2.6)), r.rotation.y + PI); r.vitesse = 12.0
+			await images(110); r.vitesse = 16.0; r.jauge = 0.5; await _oeil(r.to_global(Vector3(3.4, 2.8, 6.8)), r.to_global(Vector3(0, 1.5, 0))),
+		"roue5": func():
+			var r: ObjetsM.Roue = await _roue_prete(); await pose(r.to_global(Vector3(0.6, 0.2, 2.6)), r.rotation.y + PI); r.vitesse = 12.0
+			await images(200); r.jauge = 1.5; Jeu.vite = true
+			for i in 900:
+				if i % 12 == 0 and not Jeu.partie["pigments"].has("orange"): await tape("parler", 2)
+				else: await images(1)
+				if Jeu.partie["pigments"].has("orange"): break
+			for i in 240:
+				if i % 20 == 0: await tape("parler", 2)
+				else: await images(1)
+				var l := get_tree().get_nodes_in_group("freineuses")
+				if not l.is_empty() and monde.cam.fixe != null and float(l[0].peau.matieres[0].get_shader_parameter("vivant")) > 1.5: break
+			await images(20),
 		"ombre_a": func(): var f := await _poursuite(); await pose(f.place + Vector3(-1.0, 0.3, 2.2), PI); monde.histoire.fusain_ombre(f); await images(70),
 		"ombre_b": func(): var f := await _poursuite(); f.commence(0); await images(90); await _suit_ombre(f, 130),
 		"ombre_c": func(): var f := await _poursuite(); f.commence(0); await images(60); await _suit_ombre(f, 330),

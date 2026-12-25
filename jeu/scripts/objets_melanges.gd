@@ -196,17 +196,24 @@ class Fontaine extends Node3D:
 # ---------------------------------------------------------------- l'orange : une roue, des quartiers rouges, des quartiers jaunes ; lancée très vite, l'œil mélange tout seul
 class Roue extends ObjetsC.Peignable:
 	const HAUT := 2.25
-	const R := 1.75
 	const VITE := 17.0
+	const TIENT := 8.0                     # (en secondes) il faut tenir la vitesse, tant qu'on ne connaît pas l'orange
 	var roue: Node3D
 	var mats := {}
+	var quarts := []                       # quatre quartiers ; trois sont des lots, dans les stands
+	var boules := []                       # les huit boules dorées du bord : elles s'allument une à une
 	var vitesse := 0.0
 	var rayon := 2.1
+	var jauge := 0.0                       # combien d'orange est déjà fait
+	var assaut := false                    # les freineuses sont là
 	var _k := 0.0
 	var _son := 0.0
-	var _dit := false
+	var _renfort := 0.0
+	var _loin := 0.0
+	var _fini := false
 	func cle() -> String: return "roue_couleurs"
 	func a(k: String) -> bool: return Jeu.fait("roue_" + k)
+	func entiere() -> bool: return Stands.gagnes() == 3
 	func construit() -> void:
 		add_to_group("roue_couleurs")
 		portee = 3.0
@@ -218,19 +225,13 @@ class Roue extends ObjetsC.Peignable:
 		Formes.pose(self, Formes.boite(Vector3(1.7, 0.14, 0.20)), fonce, Vector3(0, 0.20, -0.62))
 		roue = Formes.noeud(self, Vector3(0, HAUT, 0.16))
 		Formes.pose(self, Formes.cylindre(0.10, 0.10, 0.9, 12), fonce, Vector3(0, HAUT, -0.05), Vector3.ONE, Vector3(PI / 2, 0, 0))
-		for i in 8:                                          # un quartier sur deux pour chaque couleur
-			var k: String = ["rouge", "jaune"][i % 2]
-			if not mats.has(k): mats[k] = ObjetsM._vive(_pale(k), 0.08, false)
-			Formes.pose(roue, _quartier(TAU * i / 8.0, TAU / 8.0), mats[k])
-			var aj := TAU * i / 8.0
-			Formes.pose(roue, Formes.boite(Vector3(R - 0.1, 0.045, 0.16)), fonce, Vector3(cos(aj), sin(aj), 0) * (R + 0.1) / 2, Vector3.ONE, Vector3(0, 0, aj))
-		var t := TorusMesh.new()
-		t.inner_radius = R - 0.04; t.outer_radius = R + 0.16; t.rings = 48; t.ring_segments = 10
-		Formes.pose(roue, t, bois, Vector3(0, 0, 0.0), Vector3.ONE, Vector3(PI / 2, 0, 0))
+		for k in ["rouge", "jaune"]: mats[k] = ObjetsM._vive(_pale(k), 0.08, false)
+		for i in 4:
+			var q := Stands.quart(mats, i)
+			roue.add_child(q[0]); quarts.append(q[0]); boules.append_array(q[1])
+			q[0].visible = i == 3 or Stands.gagne(i)
 		Formes.pose(roue, Formes.boule(0.20, 14), or_, Vector3(0, 0, 0.14), Vector3(1, 1, 0.7))
-		for i in 8:
-			var an := TAU * i / 8.0
-			Formes.pose(roue, Formes.boule(0.11, 10), or_, Vector3(cos(an) * (R + 0.18), sin(an) * (R + 0.18), 0.0))
+		roue.rotation.z = _repos()
 		collision_layer = 1
 		var c := CollisionShape3D.new()
 		var b := BoxShape3D.new()
@@ -238,26 +239,19 @@ class Roue extends ObjetsC.Peignable:
 		c.shape = b
 		c.position.y = 1.8
 		add_child(c)
+	func _repos() -> float:                    # il lui manque des morceaux : le plus lourd pend en bas
+		var s := Vector2.ZERO
+		for i in 4: if quarts[i].visible: s += Vector2.from_angle(PI / 2 * i + PI / 4)
+		return 0.0 if s.length() < 0.1 else -PI / 2 - s.angle()
 	func _ready() -> void:
 		collision_mask = 0
 		construit()
 		vif = a("rouge") and a("jaune")
-		if vif: add_to_group("frappable")
-		else: add_to_group("peignables")
+		add_to_group("frappable")
+		if not vif: add_to_group("peignables")
 	func _pale(k: String) -> Color: return ObjetsM._teinte(k) if a(k) else Color("efe6d6").lerp(ObjetsM._teinte(k), 0.24)
-	func _quartier(d: float, l: float) -> ArrayMesh:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for f in [1.0, -1.0]:
-			st.set_normal(Vector3(0, 0, f))
-			for i in 8:
-				var x := d + l * i / 8.0; var y := d + l * (i + 1) / 8.0
-				var q := [Vector3(0, 0, 0.07 * f), Vector3(cos(x) * R, sin(x) * R, 0.07 * f), Vector3(cos(y) * R, sin(y) * R, 0.07 * f)]
-				if f > 0: q = [q[0], q[2], q[1]]
-				for p in q: st.add_vertex(p)
-		return st.commit()
 	func devant(h) -> bool:
-		if vif: return false
+		if vif or not entiere(): return false
 		var manque: Array = ["rouge", "jaune"].filter(func(k): return not a(k))
 		couleur = h.couleur if manque.has(h.couleur) else manque[0]
 		return super.devant(h)
@@ -271,25 +265,81 @@ class Roue extends ObjetsC.Peignable:
 		vif = a("rouge") and a("jaune")
 		if vif:
 			remove_from_group("peignables")
-			add_to_group("frappable")
 			Jeu.message.emit("Elle est belle ! Maintenant, tape dessus pour la lancer !", 3.0)
-	func frappe(_g: String, _h) -> void:
+	func remet(i: int) -> void:                # un quartier revient à sa place
+		var r0: float = roue.rotation.z
+		quarts[i].visible = true
+		vitesse = 0.0
+		Formes.particules(monde.lieu, roue.global_position + global_basis.z * 0.3, Color("ffe08a"), 22, 5.0, 0.11, 0.7, true)
+		Jeu.son("engrenage", 0.7); Jeu.son("coince", 0.8, 0.6)
+		create_tween().tween_method(func(x): roue.rotation.z = lerp_angle(r0, _repos(), x), 0.0, 1.0, 1.6).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	func frappe(g: String, _h) -> void:
+		if g != "coup": return
+		if not entiere():
+			Jeu.son("engrenage", 0.8)
+			create_tween().tween_method(func(x): roue.rotation.z = _repos() + 0.5 * exp(-3.0 * x) * sin(x * 11.0), 0.0, 1.6, 1.6)
+			var n := 3 - Stands.gagnes()
+			Jeu.message.emit("Il lui manque %s." % ("encore un quartier" if n == 1 else ("deux quartiers" if n == 2 else "trois quartiers")), 2.2)
+			return
+		if not vif: return
 		vitesse = minf(vitesse + 4.6, 27.0)
 		Jeu.son("roue", 0.8 + vitesse * 0.025, 0.8)
 		Formes.particules(monde.lieu, roue.global_position + global_basis.z * 0.3, ObjetsM._teinte("orange" if vitesse > VITE else ["rouge", "jaune"][randi() % 2]), 8, 4.0, 0.09, 0.5)
-		if vitesse > 8.0 and not _dit and not Jeu.a_couleur("orange"): _dit = true; Jeu.message.emit("Plus vite ! Ça commence à se mélanger !", 2.0)
+	# --- elles arrivent de partout pour l'arrêter
+	func freineuses() -> Array: return get_tree().get_nodes_in_group("freineuses").filter(func(x): return not x.is_queued_for_deletion())
+	func collees() -> int: return freineuses().filter(func(x): return x.collee()).size()
+	func _arrive(n: int) -> void:
+		var pris: Array = freineuses().map(func(x): return x.place)
+		for i in n:
+			var place := 0
+			while pris.has(place): place += 1
+			if place > 5: return
+			pris.append(place)
+			var x := Stands.Freineuse.new(monde, self, place)
+			var an: float = [1.9, -1.9, 2.6, -2.6, 1.3, PI][place]     # (par les côtés et par-derrière : de face, un seul coup les prendrait avec la roue)
+			var p := global_position + global_basis * (Vector3(sin(an), 0, cos(an)) * 11.0)
+			x.position = ObjetsQ.au_sol(monde, p + Vector3.UP * 1.5) + Vector3.UP * 0.6
+			monde.lieu.add_child(x)
+			x.vy = 7.0
+			Formes.particules(monde.lieu, x.position, Color("8f8a86"), 14, 4.0, 0.12)
+			Jeu.son("splotch", randf_range(0.9, 1.2), 0.5)
+	func _combat(dt: float) -> void:
+		var h: Heros = monde.heros
+		if not assaut:
+			if vitesse < 8.0: return
+			assaut = true; _loin = 0.0; _renfort = 0.0
+			Jeu.message.emit("Des taches ! Elles veulent arrêter la roue ! Tape-les, ou barre-leur la route avec du rouge !", 4.5)
+			Jeu.musique("combat")
+			_arrive(3)
+			return
+		_loin = _loin + dt if h.global_position.distance_to(global_position) > 22.0 else 0.0
+		if _loin > 2.0: _abandonne(); return
+		_renfort += dt
+		var veut: int = 3 + int(jauge > 0.45) + int(jauge > 0.75 and Jeu.niveau() == 2)
+		if _renfort > 2.0 and freineuses().size() < veut: _renfort = 0.0; _arrive(1)
+		if vitesse >= VITE: jauge += dt / TIENT * Jeu.large()
+		else: jauge = maxf(0.0, jauge - 0.04 * dt)
+		if jauge >= 1.0: _melange()
+	func _abandonne() -> void:
+		assaut = false; jauge = 0.0
+		for x in freineuses(): x.s_en_va()
+		Jeu.musique(monde.air())
 	func _process(dt: float) -> void:
-		vitesse = maxf(0.0, vitesse - (0.5 + 0.16 * vitesse) * dt)
+		if not entiere(): return
+		vitesse = maxf(0.0, vitesse - (0.5 + (0.16 + [0.24, 0.30, 0.36][Jeu.niveau()] * (collees() if assaut else 0)) * vitesse) * dt)
 		roue.rotation.z -= vitesse * dt
-		var k := smoothstep(7.0, VITE, vitesse) if vif else 0.0
+		if vif and not _fini and not Jeu.a_couleur("orange") and not monde.histoire.scene and not monde.occupe: _combat(dt)
+		var k := smoothstep(7.0, VITE, vitesse) * (1.0 if Jeu.a_couleur("orange") else 0.35 + 0.65 * jauge) if vif else 0.0
 		if absf(k - _k) > 0.004:
 			_k = k
 			for q in mats: mats[q].set_shader_parameter("teinte", ObjetsM._teinte(q).lerp(ObjetsM._teinte("orange"), k))
 			for q in mats: mats[q].set_shader_parameter("lueur", 0.08 + 0.5 * k)
-		if vif and vitesse >= VITE and not Jeu.a_couleur("orange") and not monde.histoire.scene and not monde.occupe: _melange()
+		for i in 8: boules[i].set_shader_parameter("lueur", 1.5 * clampf(jauge * 8.0 - i, 0.0, 1.0) + 0.1)
 	func _melange() -> void:
 		var h: Heros = monde.heros
+		_fini = true
 		monde.histoire._debut()
+		for x in freineuses(): x.set_physics_process(false)
 		var c := roue.global_position
 		monde.histoire.vol(monde.histoire.vue(c + global_basis * Vector3(1.8, 0.6, 6.5), c), monde.histoire.vue(c + global_basis * Vector3(0.4, 0.3, 4.4), c), 2.6)
 		var tw := create_tween()

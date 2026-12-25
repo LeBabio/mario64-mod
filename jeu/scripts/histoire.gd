@@ -163,7 +163,7 @@ func objectif() -> String:
 	if not Jeu.fait("blanc_bourg"): return "Rentrer à Bourg-Palette"
 	if not Jeu.fait("bourg_sauve"): return "Brûler les murs de papier du bourg (%d / 5)" % papiers()
 	if not Jeu.fait("fete"): return "Prendre la montgolfière, à l'entrée du bourg"
-	if not Jeu.fait("chapitre3"): return "Allumer les trois lampions de la Fête (%d / 3)" % lampions() if lampions() < 3 else ("Fabriquer de l'orange : peindre la roue des couleurs, et la faire tourner" if not Jeu.a_couleur("orange") else "Allumer la mèche, en haut du mât, avec une étincelle")
+	if not Jeu.fait("chapitre3"): return "Allumer les lampions, et regagner les quartiers de la roue (%d / 3)" % Stands.gagnes() if Stands.gagnes() < 3 else ("Fabriquer de l'orange : peindre la roue des couleurs, la lancer, et ne laisser personne la freiner" if not Jeu.a_couleur("orange") else "Allumer la mèche, en haut du mât, avec une étincelle")
 	if not Jeu.pigment("violet"):
 		if Jeu.total_eclats() < 24 and not Jeu.fait("coulisses"): return "Trouver des éclats pour dévoiler le dernier tableau (%d / 24)" % Jeu.total_eclats()
 		if not Jeu.fait("coulisses"): return "Sauter dans le tableau du violet, à la Galerie"
@@ -1356,8 +1356,13 @@ func _conseil_rouge() -> String:
 	if not Jeu.fait("blanc_bourg"): return "Carmin doit être réveillée ! Rentrons au bourg, je veux voir sa tête."
 	if not Jeu.fait("bourg_sauve"): return "Il reste %d murs de papier, du côté du couchant. Le rouge les brûle. Approche, et peins !" % (5 - papiers())
 	if not Jeu.fait("fete"): return "La montgolfière est près de l'arcade, à l'entrée du bourg. En route pour la Fête !"
-	if lampions() < 3: return "Trois lampions à allumer : deux près de l'entrée, et un devant le chapiteau. Du rouge, et hop !"
-	if not Jeu.a_couleur("orange"): return "La roue des couleurs, près de l'allée ! Une moitié en rouge, l'autre en jaune, et puis tape dessus : il faut qu'elle tourne vite, vite, vite !"
+	for x in [[0, "Au tape-taches, ne regarde pas la tache : regarde sa couleur ! La violette craint le jaune, l'orange craint le bleu, la verte craint le rouge, et la rouge craint le vert."],
+		[1, "Le marteau : il faut tomber de haut. Très haut. Un peu de vert à côté du plateau, tu rebondis en gardant le saut appuyé, et une fois là-haut, tu te laisses tomber dessus !"],
+		[2, "Les palets : trace un chemin bleu qui contourne la barrière. Le palet le suit ! Mais il file encore un peu après, alors arrête ton trait avant le rond."]]:
+		if not Stands.gagne(x[0]) and Stands.ouvert(x[0]): return x[1]
+	if Stands.gagnes() < 3: return "Il reste un lampion éteint%s. Du rouge, et hop, son stand s'ouvre !" % (", devant le chapiteau" if not Stands.ouvert(2) else ", près de l'entrée")
+	if not (Jeu.fait("roue_rouge") and Jeu.fait("roue_jaune")): return "La roue est entière ! Des quartiers rouges, des quartiers jaunes : à toi de peindre."
+	if not Jeu.a_couleur("orange"): return "Tape dans la roue, et garde-la bien lancée ! Si des taches s'y collent, un coup de pinceau. Ou un grand trait rouge devant : ça les brûle, elles reculent."
 	if not Jeu.fait("chapitre3"): return "La mèche est en haut du mât, devant le manège. Prends l'orange, vise, et envoie une étincelle !"
 	return "Le rouge ouvre des chemins partout : un braséro au jardin, un près du lac de la Vallée, un mur de papier dans les Collines... Il nous reste des éclats à trouver !"
 
@@ -1568,26 +1573,58 @@ func arrivee_fete() -> void:
 	Jeu.faire("fete")
 	vol(vue(Vector3(6, 5, 58), Vector3(-6, 7, 20)), vue(Vector3(22, 24, 44), Vector3(-8, 6, -6)), 9.0)
 	await attend(2.0)
-	await dit([["plume", "La Fête Foraine ! Elle flotte au-dessus des nuages. Garance disait que c'était plus joyeux comme ça.", "emerveille"], ["carmin", "Te voilà ! Les manèges tournent, la roue aussi. Mais les trois lampions refusent de s'allumer, et sans lampions, pas de feu d'artifice !"],
-		["plume", "Trois lampions, un peu de rouge... On devrait s'en sortir."]])
+	await dit([["plume", "La Fête Foraine ! Elle flotte au-dessus des nuages. Garance disait que c'était plus joyeux comme ça.", "emerveille"], ["carmin", "Te voilà ! Les manèges tournent, la roue aussi. Mais mes trois lampions refusent de s'allumer. Et un stand sans lampion, c'est un stand fermé."],
+		["carmin", "Le pire, c'est les lots. J'ai mis ma roue des couleurs en lots. Un quartier dans chaque stand."], ["plume", "Tu as découpé ta roue ?", "surpris"], ["carmin", "Ça faisait rêver ! Et puis personne ne gagne jamais."],
+		["plume", "Trois lampions, un peu de rouge... et trois quartiers à gagner. Ocre, on va lui faire une surprise."]])
 	_fin()
 	monde.cam.derriere()
 
-func brasero_allume() -> void:
-	if monde.nom != "fete" or Jeu.fait("chapitre3"): return
-	var n := lampions()
-	if n < 3:
-		if n > 0: Jeu.message.emit("Lampions allumés : %d / 3" % n, 2.5)
-		return
+func brasero_allume() -> void:                          # un lampion : son stand s'ouvre
+	if monde.nom != "fete": return
+	for s in get_tree().get_nodes_in_group("stands"): if s.ouvert() and s.ampoules.get_shader_parameter("lueur") < 0.5: s.ouvre()
+
+# un quartier de gagné : il se décroche, il traverse la Fête, et il reprend sa place sur la roue
+func quartier(s: Node3D) -> void:
+	while scene or monde.occupe: await get_tree().process_frame
 	_debut()
-	await attend(1.0)
-	var r: Node3D = get_tree().get_first_node_in_group("roue_couleurs")
-	await dit([["carmin", "Les trois lampions ! Parfait ! Et maintenant... la mèche ! Elle est... Oh. Elle est tout en haut du mât."], ["carmin", "Qui a eu cette idée ? ...C'est moi. Il me faudrait une étincelle qui vole."]])
-	if r and not Jeu.a_couleur("orange"):
-		var c := r.global_position
-		vol(vue(c + r.global_basis * Vector3(3, 3.0, 9), c + Vector3(0, 2.0, 0)), vue(c + r.global_basis * Vector3(1, 2.6, 7), c + Vector3(0, 2.0, 0)), 5.0)
-		await dit([["carmin", "Tu vois ma roue ? Une moitié rouge, une moitié jaune. Enfin, avant. Elle a déteint."], ["carmin", "Quand elle tourne très vite, l'œil n'a pas le temps : il mélange tout seul. Peins-la, et tape dedans !"],
-			["plume", "Du rouge et du jaune... Le « ? » de ta palette ! Celui qui est entre les deux !"]])
+	var r: Node3D = Stands.roue(monde)
+	var p: Vector3 = s.lot.global_position
+	var f: Vector3 = s.lot.get_parent().global_basis.z.normalized()
+	h.placer(h.global_position, h.cap); h.figer()
+	vol(vue(p + f * 5.6 + Vector3(0, 0.7, 0), p + Vector3(0, -0.1, 0)), vue(p + f * 4.6 + Vector3(0, 0.3, 0), p + Vector3(0, 0.5, 0)), 2.4)
+	await attend(0.8)
+	Jeu.son("pigment")
+	var q: Node3D = Stands.quart(Stands.pales())[0]
+	monde.lieu.add_child(q)
+	q.global_position = p + Vector3(0, -0.3, 0); q.scale = Vector3.ONE * 0.62
+	s.lot.visible = false
+	var tw := create_tween().set_parallel()
+	tw.tween_property(q, "position", q.position + Vector3(0, 5.0, 0) + f * 1.5, 0.05 if Jeu.vite else 1.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(q, "rotation:z", q.rotation.z + 9.0, 0.05 if Jeu.vite else 1.5).set_ease(Tween.EASE_IN)
+	await tw.finished
+	var c: Vector3 = r.roue.global_position; var b: Basis = r.global_basis
+	vol(vue(c + b * Vector3(2.4, 0.9, 6.8), c), vue(c + b * Vector3(1.2, 0.3, 5.4), c), 3.4)
+	q.position = c + b * Vector3(-3.0, 6.5, 3.0); q.rotation = Vector3(0, r.rotation.y, 0)
+	tw = create_tween().set_parallel()
+	tw.tween_property(q, "position", c + b * Vector3(0, 0, 0.3), 0.05 if Jeu.vite else 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(q, "scale", Vector3.ONE, 0.05 if Jeu.vite else 0.9)
+	tw.tween_property(q, "rotation:z", TAU + PI / 2 * s.k + r.roue.rotation.z, 0.05 if Jeu.vite else 0.9)
+	await tw.finished
+	q.queue_free()
+	r.remet(s.k)
+	await attend(1.1)
+	var n := Stands.gagnes()
+	if n < 3: monde.ui.banniere("Un quartier de la roue !", TEINTES["jaune"], "%d / 3" % n)
+	match s.k:
+		0: await dit([["plume", "Huit sur huit ! La violette craint le jaune, l'orange craint le bleu, la verte et la rouge se craignent l'une l'autre... Je crois que je vais m'en souvenir !", "rit"]])
+		1: await dit([["carmin", "Qui a fait DING ? Personne n'a jamais fait DING ! Je croyais que la cloche était collée !"]])
+		2: await dit([["plume", "Pile dans le rond ! Il a suivi ton trait comme un petit train.", "rit"]])
+	if n == 3:
+		vol(vue(c + b * Vector3(-2.6, 1.6, 8.0), c + Vector3(0, -0.4, 0)), vue(c + b * Vector3(-1.0, 0.6, 6.4), c + Vector3(0, -0.3, 0)), 7.0)
+		await dit([["carmin", "Trois lots sur trois ! On ne m'avait jamais fait ça. Il va falloir que j'en invente d'autres."], ["carmin", "Ma roue ! Entière ! Et toute pâle. Des quartiers rouges, des quartiers jaunes... Enfin, avant. Elle a déteint."],
+			["carmin", "Quand elle tourne très vite, l'œil n'a pas le temps : il mélange tout seul. Peins-la, et tape dedans !"], ["plume", "Du rouge et du jaune... Le « ? » de ta palette ! Celui qui est entre les deux !"],
+			["carmin", "Et garde un œil sur les côtés. Chaque fois que je la lance, il y a des taches qui accourent et qui se collent dessus. Elles veulent l'arrêter. Je n'ai jamais compris pourquoi."]])
+	h.liberer()
 	_fin()
 	monde.cam.derriere()
 
@@ -1599,7 +1636,19 @@ func _apres_orange() -> void:
 	h.controle = false
 	monde.plume.saute_a(h.global_position + Vector3(1.6, 2.4, 1.0))
 	plan(h.global_position + Vector3(2.6, 1.9, 3.8), h.global_position + Vector3(0.2, 1.2, 0))
-	await dit([["carmin", "ORANGE ! Regarde-moi ça ! Allez, la mèche ! Elle est en haut du mât, devant le manège !", "rit"]])
+	var l := get_tree().get_nodes_in_group("freineuses")
+	if not l.is_empty():                                     # elles étaient grises : l'orange leur rend leur vraie couleur, et c'est justement celle qu'elles craignent
+		var r: Node3D = Stands.roue(monde)
+		var c: Vector3 = r.roue.global_position
+		plan(c + r.global_basis * Vector3(3.6, 0.5, 5.6), c + r.global_basis * Vector3(-0.3, -0.7, 0))
+		for x in l: x.teindre(true)
+		await dit([["plume", "Bleues ! Elles étaient BLEUES ! Voilà pourquoi elles avaient si peur que la roue tourne !", "surpris"]])
+		for x in l:
+			if is_instance_valid(x) and not x.is_queued_for_deletion(): x.guerit()
+			await attend(0.22)
+		await attend(0.7)
+	plan(h.global_position + Vector3(2.6, 1.9, 3.8), h.global_position + Vector3(0.2, 1.2, 0))
+	await dit([["carmin", "ORANGE ! Regarde-moi ça ! Allez, la mèche ! Elle est tout en haut du mât, devant le manège. Qui a eu cette idée ? ...C'est moi. Mais maintenant, tu as une étincelle qui vole !", "rit"]])
 
 func feu_artifice() -> void:
 	_debut()
@@ -1633,8 +1682,9 @@ func feu_artifice() -> void:
 func _carmin() -> void:
 	if monde.nom != "fete" and not deux_couleurs(): await dit([["carmin", "J'ai dormi debout tout ce temps ? Avec le marteau à la main ? Merci de m'avoir rallumée, Ocre !"], ["carmin", "Je prépare une fête. Une GROSSE fête. J'ai le feu, j'ai le bruit... Il me manque du vert, pour les guirlandes. Tu vois quelqu'un qui en aurait ?"]])
 	elif monde.nom != "fete": await dit([["carmin", "Regarde-moi ce papier, partout ! Donne-moi un briquet et je... Ah, tu as mieux. Vas-y, brûle-moi ça !"]])
-	elif lampions() < 3: await dit([["carmin", "Trois lampions : deux par ici, un devant le chapiteau. Un coup de rouge dans chacun, et tu vas voir ce que tu vas voir."]])
-	elif not Jeu.a_couleur("orange"): await dit([["carmin", "Ma roue ! Du rouge d'un côté, du jaune de l'autre, et tape dessus jusqu'à ce qu'elle ronfle !"]])
+	elif lampions() < 3: await dit([["carmin", "Trois lampions : deux par ici, un devant le chapiteau. Un coup de rouge dans chacun, et les stands ouvrent !"]])
+	elif Stands.gagnes() < 3: await dit([["carmin", ["Mes lots ? Toujours pendus. Trois quartiers de roue. Personne ne gagne jamais, je te dis.", "Un quartier de gagné ! C'est la chance du débutant.", "Deux ! Bon. Je commence à transpirer."][Stands.gagnes()]]])
+	elif not Jeu.a_couleur("orange"): await dit([["carmin", "Ma roue ! Du rouge d'un côté, du jaune de l'autre, et tape dessus jusqu'à ce qu'elle ronfle ! Et si des taches s'y collent, tape-les aussi !"]])
 	elif not Jeu.fait("chapitre3"): await dit([["carmin", "La mèche est en haut du mât. Approche, saute, et lance ton étincelle. Et bouche-toi les oreilles !"]])
 	elif not Jeu.a("eclats", "fete", 4): await dit([["carmin", "Tu vois le braséro, au bout du chemin de l'est ? On s'y élance, et on plane de ballon en ballon. Moi, je suis trop lourde."]])
 	else: await dit([["carmin", "Une fête réussie, c'est une fête où il reste des miettes. Regarde : il y en a partout !"]])

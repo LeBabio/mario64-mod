@@ -87,6 +87,7 @@ SORTES = dict(
     lampion=("un lampion de la fête du lac", "Il brille tant que le jaune peint à son pied est frais. Il faut les sept à la fois."),
     terrier=("un terrier du Roi des taches", "Un trésor est caché au fond. Le noir : du jaune devant l'entrée. Le bouché : la pierre glisse sur du bleu. La voleuse : du jaune sur sa route."),
     lampe_mine=("une lampe de la Mine", "Du jaune à son pied, ou un coup de pinceau jaune : elle s'allume pour de bon. Elles prennent toutes quand la forge se rallume."),
+    stand=("un stand de la Fête", "Fermé tant que son lampion est éteint. Son lot : un quartier de la roue des couleurs."),
     foyer=("la gueule de la forge", "Noire tant qu'elle est froide. Le feu qu'on y voit ensuite est la première chose rouge du jeu."),
     empreintes=("des traces de pattes", "Elles vont cinq par cinq. Elles mènent aux terriers, et chez le Roi."),
     verrou=("une barre de bois en travers d'une barrière", "On la soulève d'un seul côté : c'est un raccourci qu'on s'ouvre soi-même."),
