@@ -41,7 +41,7 @@ const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder",
 	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
-const SUITE := 23                      # (à partir de ce moment-là, l'onglet « la suite »)
+const SUITE := 24                      # (à partir de ce moment-là, l'onglet « la suite »)
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
@@ -50,7 +50,8 @@ const MOMENTS := [
 	["Tout en haut du clocher, la grosse tache dort", "clocher", [], [], 0, [1.6, 23.6, -6.6]],
 	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
 	["La Galerie est ouverte", "galerie", ["lecon_vue", "lecon", "safran_vu", "galerie", "mimosa", "boutique"], [], 4],
-	["La Vallée : les trois miroirs sont réveillés", "vallee", ["vallee_vue", "ombre_du_lac", "lampions_vallee", "tain_vallee", "rayon_vallee"], [], 5, [1.0, 1.4, 34.0]],
+	["La Vallée : on y arrive, les trois miroirs dorment", "vallee", [], [], 4],
+	["La Vallée : les miroirs sont réveillés, Marine attend", "vallee", ["vallee_vue", "ombre_du_lac", "lampions_vallee", "tain_vallee", "rayon_vallee"], [], 5, [1.0, 1.4, 34.0]],
 	["Un cadenas sur la porte du nord", "bourg", ["chapitre1"], ["bleu"], 8],
 	["Fusain, le rival, attend au bourg", "bourg", ["cadenas"], [], 8],
 	["Le coup de pinceau est appris", "bourg", ["fusain_vu", "fusain_parle", "fusain1", "don_coup"], [], 8],
@@ -1035,8 +1036,9 @@ func _reglages() -> void:
 			reglage("Culbute de la caméra, au Reflet", "oui" if r["retournement"] > 0.5 else "non", func(_s): r["retournement"] = 0.0 if r["retournement"] > 0.5 else 1.0, "Non : la caméra reste droite quand on traverse l'eau")
 		1:
 			reglage("Plein écran", "oui" if r["plein"] else "non", func(_s): r["plein"] = not r["plein"]; Jeu.regler_image())
-			reglage("Dessin", "complet" if r["dessin"] > 0.5 else "léger", func(_s): r["dessin"] = 0.0 if r["dessin"] > 0.5 else 1.0; monde.dessin(), "Léger : sans ombres ni petite herbe, si le jeu rame")
+			reglage("Dessin", "complet" if r["dessin"] > 0.5 else "léger", func(_s): r["dessin"] = 0.0 if r["dessin"] > 0.5 else 1.0; monde.dessin(), "Léger : ombres plus courtes et pas de petite herbe, si le jeu rame")
 			reglage("Finesse de l'image", pc.call(r["finesse"]), func(s): r["finesse"] = FINESSES[posmod(_rang(FINESSES, r["finesse"]) + s, 4)]; Jeu.regler_image(), "Plus bas : plus rapide, un peu plus flou")
+			reglage("S'allège toute seule", "oui" if r["souple"] else "non", func(_s): r["souple"] = not r["souple"]; Jeu.allege = 1.0; Jeu.souple_repart(); Jeu.regler_image(), "Si le jeu ralentit, l'image devient un peu moins fine, le temps qu'il faut")
 			reglage("Images par seconde", "sans limite" if int(r["cadence"]) == 0 else str(int(r["cadence"])), func(s): r["cadence"] = CADENCES[posmod(_rang(CADENCES, r["cadence"]) + s, 4)]; Jeu.regler_image())
 		2:
 			reglage("Musique", pc.call(r["musique"]), func(s): r["musique"] = clampf(r["musique"] + 0.1 * s, 0.0, 1.0); Jeu.regler_musique())
@@ -1176,7 +1178,7 @@ func moment(i: int, ou := "") -> void:                # un moment de l'histoire 
 	for k in i + 1:
 		for e in MOMENTS[k][2]: Jeu.partie["etapes"][e] = 1
 		for c in MOMENTS[k][3]: if not Jeu.partie["pigments"].has(c): Jeu.partie["pigments"].append(c)
-	if Jeu.pigment("bleu") or MOMENTS[i][1] == "vallee": for m in 3: Jeu.noter("miroirs", "vallee", m)
+	if Jeu.fait("rayon_vallee"): for m in 3: Jeu.noter("miroirs", "vallee", m)      # (seulement après les trois aventures : avant, il faut les réveiller)
 	donne_eclats(MOMENTS[i][4])
 	monde.heros.remplir()
 	monde.heros.remplir_pots()

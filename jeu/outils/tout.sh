@@ -7,6 +7,7 @@ python3 outils/bourg.py
 python3 outils/jardin.py
 python3 outils/interieurs.py
 python3 outils/maisons.py
+python3 outils/chez.py
 python3 outils/croquis.py
 python3 outils/vallee.py
 python3 outils/iles.py

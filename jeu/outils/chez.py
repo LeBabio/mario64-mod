@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Les autres maisons : une pièce derrière chaque porte du jeu. Mêmes règles que maisons.py (des maisons de poupée, meublées avec ses meubles).
+Les autres maisons : une pièce derrière chaque porte du jeu. Mêmes règles que maisons.py (des pièces rondes, meublées avec ses meubles).
 Chacune a une raison de s'ouvrir, une chose à regarder et une petite bêtise.
 
     python3 outils/chez.py [auberge …]      # puis : godot --headless --path jeu -s outils/lods.gd -- maison_auberge …

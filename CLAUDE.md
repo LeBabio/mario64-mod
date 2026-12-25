@@ -62,6 +62,7 @@ La Vallée du Miroir (niveau 66, `voyage_vallee.lua`, derrière la porte du nord
 ## Le jeu indépendant (`jeu/`)
 
 **Avant de se lancer dans une demande : en faire un résumé, et attendre que le joueur le valide** (demande du 24 décembre).
+**Plus de vidéo, sauf s'il la demande** (25 décembre) : à la fin de chaque livraison, lui dire par écrit où chaque chose a changé.
 
 Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jour dans son propre dépôt. Les six chapitres et le Grand Pays sont jouables, jusqu'à la fin et après.
 - L'histoire, les personnages et les cinq pigments : `jeu/docs/histoire.md`. S'y tenir ; ne pas révéler la fin (Ocre) dans les messages sans prévenir.
@@ -87,6 +88,7 @@ Jeu Godot 4.8 tiré des idées du mod (voir `jeu/README.md`), à déplacer un jo
 - Les lieux sont sculptés par `jeu/outils/` : `bati.py` (les formes), `bourg.py`, `jardin.py`, `interieurs.py`, `vallee.py`, `collines.py`, `mine.py`, `fete.py`, `coulisses.py`, `reve.py`, `maisons.py` (intérieurs), `iles.py`, `cuisine.py`, `bibliotheque.py`, `livre.py`, `grandpays.py` (briques communes : `pays.py`), puis `lods.gd`. Les `.bin` ne sont pas dans le dépôt : `jeu/outils/tout.sh <godot>` les refabrique.
 - **L'île, la mer, le pont** (`jeu/docs/ile.md`) : `mer.py` (rivage), `scripts/mer.gd` (les règles : papier qui blanchit, noyade, réveil sur la plage), `muraille.py`, `pont.py` (bâti deux fois, au bourg et au Grand Pays, au même endroit),
   `avance.gd` + `Monde.glisser` (on change de lieu sous la tour, sans rideau), `lointains.py` + `lointains.gd` (les autres lieux vus de loin, et le pays qui continue ; à relancer pour un lieu refait, après ses `lods`). Essais `mer` et `col`.
+- **La caméra ne sort jamais d'une pièce** (demande du joueur) : dans un lieu `interieur`, elle bute sur les murs (couche 16 comprise), monte vers le plafond et s'écarte du mur (`camera.gd`, `_sous_le_plafond`, `_ecarte`). **Plume ne traverse pas les murs** : `plume.gd`, `_se_place`, `_chemin`, `_avance`. Essais `dedans`, `plume_murs`.
 - L'encre d'une tache colore tout son corps : `Corps.encrer`. Les visages (`shaders/visage.gdshader`) sont tirés vers la caméra pour ne pas s'enfoncer dans la peau simplifiée des versions allégées.
 - **La place de chaque chose** (demande du joueur) : rien ne se pose au hasard. Pas d'objet dans un autre, pas de banc tourné vers un mur ni loin de tout, pas d'arbre ni de pot de fleurs au
   milieu d'un chemin ; les routes se suivent, mènent quelque part et n'ont ni creux ni bosse sans raison ; chaque chose est dans un endroit qui lui va. À vérifier pour chaque lieu nouveau ou modifié :

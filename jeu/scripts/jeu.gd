@@ -13,7 +13,7 @@ const ROUE := ["jaune", "vert", "bleu", "violet", "rouge", "orange"]       # la 
 const CONTRAIRES := {"violet": "jaune", "jaune": "violet", "orange": "bleu", "bleu": "orange", "rouge": "vert", "vert": "rouge"}      # chaque encre, et la couleur qui lui manque
 const RECETTES := {"vert": ["jaune", "bleu"], "violet": ["bleu", "rouge"], "orange": ["rouge", "jaune"]}
 var partie := VIDE.duplicate(true)
-var reglages := {"dessin": 1.0, "sensibilite": 1.0, "suivi": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9, "plein": false, "finesse": 1.0, "cadence": 60, "retournement": 1.0}
+var reglages := {"dessin": 1.0, "sensibilite": 1.0, "suivi": 1.0, "inverse_y": false, "musique": 0.7, "sons": 0.9, "plein": false, "finesse": 1.0, "souple": true, "cadence": 60, "retournement": 1.0}
 var triche := {"vol": false, "intouchable": false, "peinture": false, "sauts": false, "infos": false, "collisions": false, "paix": false}      # (l'atelier du développeur ; jamais enregistré)
 var manette := false
 # --- la difficulté, propre à chaque partie, et qu'on change quand on veut (Réglages)
@@ -162,7 +162,10 @@ func fiche(i: int) -> Dictionary:                        # une partie, telle qu'
 		Trace.oublier(i)
 		rangees = true
 		return {}
-	return VIDE.duplicate(true).merged(d, true)
+	var p := VIDE.duplicate(true).merged(d, true)
+	# une partie du premier lot : les miroirs s'y réveillaient d'un coup, sans leur aventure. S'il manque encore le bleu, ils se rendorment
+	if not p["pigments"].has("bleu") and not ["lampions_vallee", "tain_vallee", "rayon_vallee"].any(func(e): return p["etapes"].has(e)): p["miroirs"].erase("vallee")
+	return p
 var rangees := false                                      # (l'écran titre le dit une fois)
 func ouvrir(i: int) -> void:
 	ecrit_tout()                                          # (d'abord celle qu'on quitte, tant que c'est encore elle)
@@ -206,12 +209,47 @@ func _process(dt: float) -> void:
 	if _fil >= 0 and WorkerThreadPool.is_task_completed(_fil): _attend_fil()
 	if _a_ecrire and _fil < 0 and _depuis_ecrit > 0.5: _lance_ecriture()
 	if fait("accueil") and not get_tree().paused: partie["temps"] = float(partie.get("temps", 0.0)) + minf(dt, 0.1)
+	if reglages["souple"] and not essais and not get_tree().paused and DisplayServer.window_is_focused():
+		_t_souple += dt
+		if _t_souple >= 1.0:
+			_t_souple = 0.0
+			var ecran := DisplayServer.screen_get_refresh_rate()
+			var cible := minf(float(reglages["cadence"]) if int(reglages["cadence"]) > 0 else 60.0, ecran if ecran > 1.0 else 60.0)
+			if souple(float(Engine.get_frames_per_second()), cible): regler_image()
+
+# le jeu peine ? l'image devient un peu moins fine, juste ce qu'il faut ; elle redevient fine quand tout va bien
+var allege := 1.0
+var _t_souple := 0.0
+var _peine := 0
+var _aise := 0
+var _attente := 8                                      # (secondes : on vient d'arriver, tout se prépare)
+var _cale := 1.0                                       # plus fin que ça, il peinait déjà
+var _fps0 := 0.0
+var _vains := 0                                        # alléger n'y a rien changé : ce n'est pas l'image qui coûte
+func souple_repart() -> void: _attente = 8; _peine = 0; _aise = 0; _cale = 1.0; _vains = 0
+func souple(fps: float, cible: float) -> bool:         # une fois par seconde ; vrai : la finesse a changé
+	if _attente > 0: _attente -= 1; return false
+	if _vains >= 2: return false
+	_peine = _peine + 1 if fps < cible * 0.8 else maxi(0, _peine - 1)
+	_aise = _aise + 1 if fps > cible * 0.95 else 0
+	if _peine >= 3 and allege > 0.6:
+		_vains = _vains + 1 if _fps0 > 0.0 and fps < _fps0 * 1.06 else 0
+		_fps0 = fps; _peine = 0; _aise = 0; _attente = 2
+		if _vains >= 2: allege = 1.0; return true
+		_cale = allege
+		allege = maxf(0.6, allege - 0.13)
+		return true
+	if _aise >= 25 and allege < 1.0 and allege + 0.07 < _cale:
+		_aise = 0; _fps0 = 0.0
+		allege = minf(1.0, allege + 0.07)
+		return true
+	return false
 func regler_image() -> void:
 	if essais: return
 	var w := get_window()
 	var plein := w.mode == Window.MODE_FULLSCREEN
 	if plein != reglages["plein"]: w.mode = Window.MODE_FULLSCREEN if reglages["plein"] else Window.MODE_WINDOWED
-	w.scaling_3d_scale = float(reglages["finesse"])
+	w.scaling_3d_scale = float(reglages["finesse"]) * (allege if reglages["souple"] else 1.0)
 	Engine.max_fps = int(reglages["cadence"])
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if int(reglages["cadence"]) == 0 else DisplayServer.VSYNC_ENABLED)
 

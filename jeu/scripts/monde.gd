@@ -303,10 +303,12 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	var cle := par if par != "" else _depuis
 	if infos.get("arrivees", {}).has(cle): a = infos["arrivees"][cle]
 	heros.placer(Vector3(a[0], a[1], a[2]), deg_to_rad(a[3] if a.size() > 3 else infos["angle"]))
+	if infos.has("dehors"): _entre_d_un_pas()
 	heros.visible = true
 	heros.pesanteur = float(infos.get("pesanteur", 1.0))
 	if heros.vie <= 0 or _depuis == "": heros.remplir()             # (changer de lieu ne soigne plus)
 	plume.visible = Jeu.fait("plume")
+	Jeu.souple_repart()
 	plume.saute_a(heros.global_position + Vector3(1, 2, 0))
 	cam.derriere()
 	Jeu.partie["lieu"] = n if not infos.get("interieur", false) or n == "galerie" else infos.get("dehors", "bourg")
@@ -473,6 +475,7 @@ func dessin() -> void:                                # complet, ou léger pour 
 	get_viewport().msaa_3d = Viewport.MSAA_4X if beau else Viewport.MSAA_DISABLED
 	get_viewport().mesh_lod_threshold = 2.5 if beau else 4.0     # (deux fois moins de triangles qu'à 1, et l'œil n'y voit rien)
 	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if beau else DirectionalLight3D.SHADOW_ORTHOGONAL
+	soleil.directional_shadow_max_distance = 90.0 if beau else 40.0
 
 func recharger() -> void:                             # même endroit, objets remis à jour
 	var p := heros.global_position
@@ -528,6 +531,15 @@ func poussee_a(p: Vector3) -> float:
 
 func _rayon_eclat() -> float: return float(infos.get("rayon_eclat", 20.0))
 
+func _entre_d_un_pas() -> void:
+	var l := lieu
+	var p := heros.global_position
+	for i in 2: await get_tree().physics_frame             # (que les murs soient là)
+	if lieu != l or Vector2(heros.global_position.x - p.x, heros.global_position.z - p.z).length() > 0.2 or histoire.scene: return
+	var k: float = cam._avance_libre(p + Vector3.UP * 0.8, heros.avant() * 1.1, 0.42, 25)
+	heros.placer(p + heros.avant() * k, heros.cap)
+	cam.derriere()
+	plume.saute_a(heros.global_position + Vector3(1, 2, 0))
 func _solide(f: Shape3D, p := Vector3.ZERO) -> StaticBody3D:
 	var corps := Avance.corps(f)
 	corps.position = p

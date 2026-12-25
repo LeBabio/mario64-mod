@@ -77,6 +77,10 @@ func derriere() -> void:
 	_pivot = cible.global_position + Vector3.UP * 1.45
 	_recul = distance
 	_avance_ = Vector3.ZERO
+	_monte = 0.0; _decale = Vector3.ZERO
+	if _dedans() and is_inside_tree():                 # on entre chez quelqu'un : elle est tout de suite à sa place
+		for k in 24: _ecarte(0.05); _sous_le_plafond(distance, 0.05)
+		_recul = _libre(lacet, distance, tangage + _monte)
 
 var _jusque := 0.0
 var jumelles := false            # l'œil à la longue-vue
@@ -301,23 +305,22 @@ func _bouge(dt: float) -> void:
 	var dist := lerpf(distance, minf(distance, 4.3), _assis)              # (assis sur un banc : elle s'approche)
 	_danse = move_toward(_danse, 1.0 if cible.etat == Heros.E.FIGE else 0.0, dt * 1.6)
 	dist = lerpf(dist, 4.6, smoothstep(0.0, 1.0, _danse))
-	var tang := _avec_l_eau(dt)
+	_ecarte(dt)
+	var tang := _avec_l_eau(dt) if not _dedans() else _sous_le_plafond(dist, dt)
 	var base := Basis.from_euler(Vector3(tang, lacet, 0))
 	var recul := base * Vector3(0, 0, 1)
 	var libre := _libre(lacet, dist, tang)              # ne pas passer dans les murs
-	var mur := _mur
 	_recul = libre if libre < _recul else lerpf(_recul, libre, 1.0 - exp(-5.0 * dt))
 	_secousse = maxf(0.0, _secousse - dt * 1.3)
 	var sec := Vector3(randf() - 0.5, randf() - 0.5, 0) * _secousse * 0.5
-	global_transform = Transform3D(base, _pivot + recul * _recul)
+	global_transform = Transform3D(base, _pivot + _decale + recul * _recul)
 	oeil.position = sec * clampf(_recul - 0.6, 0.0, 1.0)      # (collée à un mur, elle ne tremble pas : elle passerait à travers)
 	oeil.near = 0.03 if _recul < 1.6 else 0.08
-	if mur < _recul and cible.niveau.infos.get("interieur", false): oeil.near = clampf(_recul - mur - 0.05, 0.08, _recul - 0.7)      # (l'œil est derrière le mur : ni la porte, ni la lampe du seuil devant l'image)
 	cible.cache = _recul < 0.95
 	var pr := clampf((1.9 - _recul) / 0.9, 0.0, 0.85)
 	cible.modele.peau.pres(pr); cible.modele.pinceau.pres(pr)
 	if pr > 0.0: _efface = _recul + 0.8
-	oeil.fov = lerpf(oeil.fov, 62.0 + (6.0 if cible.figure == "long" and cible.etat == Heros.E.AIR else 0.0), 1.0 - exp(-6.0 * dt))
+	oeil.fov = lerpf(oeil.fov, 62.0 + (10.0 * (1.0 - smoothstep(2.6, 4.6, _recul)) if _dedans() else 0.0) + (6.0 if cible.figure == "long" and cible.etat == Heros.E.AIR else 0.0), 1.0 - exp(-6.0 * dt))
 
 # il nage : elle reste du même côté de la surface que lui (dessous s'il plonge, dessus s'il flotte), jamais à cheval
 var _eau := 0.0
@@ -336,7 +339,7 @@ func _avec_l_eau(dt: float) -> float:
 var _serre := 0.0
 var _place_ = null                                  # [de combien tourner, à quelle hauteur]
 func _a_l_etroit(dt: float) -> void:
-	if _repos < 0.45 or _recentre > 0.0 or cible.etat == Heros.E.FIGE or _recul > distance * 0.55:
+	if _repos < 0.45 or _recentre > 0.0 or cible.etat == Heros.E.FIGE or _recul > distance * (0.30 if _dedans() else 0.55):
 		_serre = 0.0; _place_ = null; return
 	if _place_ == null or _serre > 0.2:
 		_serre = 0.0
@@ -388,14 +391,29 @@ func _de_face(dt: float) -> void:
 func _libre(angle: float, d: float, tang := -0.25) -> float:
 	if d <= 1.0: d = distance
 	var chemin := Basis.from_euler(Vector3(tang, angle, 0)) * Vector3(0, 0, 1) * d
-	var l := _avance_libre(_pivot, chemin, RAYON)
-	# une petite pièce : elle reste dedans tant qu'il y a la place ; sinon elle recule derrière le mur, qu'on ne voit pas de dos (une maison de poupée)
-	if cible and cible.niveau and cible.niveau.infos.get("interieur", false):
-		_mur = _avance_libre(_pivot, chemin, RAYON, 25)
-		l = minf(l, maxf(_mur, DEDANS))
-	return l
-const DEDANS := 3.4
-var _mur := INF                                     # à quelle distance est le mur, dans une petite pièce
+	return _avance_libre(_pivot + _decale, chemin, RAYON, 25 if _dedans() else 9)      # (dans une maison, les murs de la pièce comptent aussi : on ne voit jamais dehors)
+func _dedans() -> bool: return cible != null and cible.niveau != null and cible.niveau.infos.get("interieur", false)
+
+# dans une petite pièce, un mur tout près dans le dos : au lieu de coller à Ocre, elle monte vers le plafond et regarde plus d'en haut
+const ASSEZ := 3.0
+var _monte := 0.0
+var _decale := Vector3.ZERO                         # (Ocre a le dos au mur : elle regarde un peu devant lui, et d'en haut, au lieu de lui rentrer dedans)
+func _ecarte(dt: float) -> void:
+	var but := Vector3.ZERO
+	if _dedans():
+		var dos := Vector3(sin(lacet), 0, cos(lacet))
+		var manque := 1.5 - _avance_libre(_pivot, dos * 1.5, RAYON, 25)
+		if manque > 0.05: but = -dos * _avance_libre(_pivot, -dos * manque * 0.75, RAYON, 25)
+	_decale = _decale.lerp(but, 1.0 - exp(-7.0 * dt)) if _decale.distance_squared_to(but) > 0.0001 else but
+func _sous_le_plafond(d: float, dt: float) -> float:
+	var vise := 0.0
+	var mieux := minf(_libre(lacet, d, tangage), ASSEZ)
+	for x in [-0.2, -0.4, -0.6, -0.8, -1.0]:
+		if mieux >= ASSEZ or tangage + x < -1.30: break
+		var l := minf(_libre(lacet, d, tangage + x), ASSEZ)
+		if l > mieux + 0.15: mieux = l; vise = x
+	_monte = lerpf(_monte, vise, 1.0 - exp(-5.0 * dt))
+	return clampf(tangage + _monte, -1.35, 0.95)
 
 const RAYON := 0.30              # la place qu'il lui faut : un peu plus que le bord de l'image, tout près
 # jusqu'où une boule peut-elle aller ? Attention : le moteur ignore un mur que la boule touche déjà au départ. On la rapetisse donc
@@ -425,6 +443,6 @@ func _avance_libre(de: Vector3, chemin: Vector3, rayon: float, masque := 9) -> f
 # d'Ocre jusqu'au point qu'on regarde : s'il y a un mur entre les deux, on reste de ce côté-ci
 func _devant_le_mur(de: Vector3, a: Vector3) -> Vector3:
 	if cible.etat == Heros.E.OMBRE: return a
-	return de + (a - de).normalized() * _avance_libre(de, a - de, 0.30)
+	return de + (a - de).normalized() * _avance_libre(de, a - de, 0.30, 25 if _dedans() else 9)
 
 func derriere_doux() -> void: _tourne = 0.0; _recentre = 1.0; _doux = 6.0

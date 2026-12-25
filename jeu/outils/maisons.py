@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-L'intérieur des maisons du bourg : des pièces rondes, meublées, qu'on regarde comme une maison de poupée (un mur vu de dehors ne se dessine pas,
-et la caméra passe au travers). Chacune cache un croquis perdu.
+L'intérieur des maisons du bourg : des pièces rondes, meublées. La caméra reste dedans, avec Ocre (camera.gd, _dedans) : on ne voit jamais la pièce de dehors. Chacune cache un croquis perdu.
 
     python3 outils/maisons.py [boulangerie …]      # puis : godot --headless --path jeu -s outils/lods.gd -- maison_boulangerie …
 
@@ -324,7 +323,7 @@ class Salle:
         if poutres:
             for x in (-3.6, 0.0, 3.6):
                 self.P.append(P_("bois", SOMBRE, boite((x, H - 0.06, 0), (0.15, 0.17, Z - 0.05), 0.05), (x - 0.3, H - 0.4, -Z - 0.1), (x + 0.3, H + 0.2, Z + 0.1), 0.10, 200))
-        # les collisions : le sol et le plafond, et le mur, que la caméra ignore
+        # les collisions : le sol et le plafond, et le mur (à part : couche 16)
         f = np.array([[x, 0, z] for (x, z) in self.bord[:-1]])
         n = len(f)
         v = np.concatenate([[[0, 0, 0]], f * 1.05])
@@ -394,7 +393,7 @@ class Salle:
         self.S += [(v @ R.T + V(x, y, z), n @ R.T, t) for (v, n, t) in m[1]]
 
     def mur(self, P, u, a, y):
-        """Accroche au mur nord (a = 0), ouest (90), est (-90) ou sud (180), à u du milieu. Rien ne se voit de dehors."""
+        """Accroche au mur nord (a = 0), ouest (90), est (-90) ou sud (180), à u du milieu. """
         z, b = self._contre(u, a)                            # (le mur est courbe : on se tourne comme lui, et on s'avance pour que les bords ne rentrent pas dedans)
         c, s = math.cos(math.radians(b)), math.sin(math.radians(b))
         X = np.concatenate([k.v[:, 0] for k in P])
@@ -403,7 +402,7 @@ class Salle:
         dehors = ry(a) @ V(0, 0, -1)
         for k in P:
             q = k.place(tuple(d), ry(a))
-            q.t = q.t[(q.n[q.t].mean(1) @ dehors) < -0.12]
+            q.t = q.t[(q.n[q.t].mean(1) @ dehors) < 0.75]      # (seul le dos, contre le mur, ne se dessine pas)
             if len(q.t):
                 self.P.append(q)
 

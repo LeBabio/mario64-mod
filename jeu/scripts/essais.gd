@@ -1129,11 +1129,22 @@ func g_menus() -> void:
 	var v0: float = Jeu.reglages["sensibilite"]
 	appuie.call("Vitesse de la caméra")
 	verifie("un réglage change", Jeu.reglages["sensibilite"] > v0)
+	# l'image qui s'allège toute seule
+	var joue := func(fps: Callable, n: int) -> void: for i in n: Jeu.souple(fps.call(Jeu.allege), 60.0)
+	Jeu.allege = 1.0; Jeu.souple_repart(); joue.call(func(_a): return 60.0, 60); verifie("le jeu va bien : l'image reste fine", Jeu.allege == 1.0)
+	Jeu.souple_repart(); joue.call(func(a): return minf(60.0, 42.0 / (a * a)), 120); var fin := Jeu.allege
+	verifie("il peine : l'image s'allège, puis ne bouge plus", fin < 0.95 and fin > 0.6, fin)
+	joue.call(func(a): return minf(60.0, 42.0 / (a * a)), 120); verifie("elle ne fait pas le yoyo", is_equal_approx(fin, Jeu.allege), Jeu.allege)
+	Jeu.allege = 1.0; Jeu.souple_repart(); joue.call(func(_a): return 30.0, 60); verifie("si ça n'y change rien, elle redevient fine", Jeu.allege == 1.0, Jeu.allege)
+	Jeu.souple_repart()
 	Jeu.reglages["sensibilite"] = v0; m.ferme(); await images(10)
 	# l'atelier
 	for i in Menus.MOMENTS.size():
 		m.moment(i); await images(30)
 		await scene_finie()
+		if Menus.MOMENTS[i][1] == "vallee":                   # (jamais Marine avant les trois miroirs)
+			var mo := ObjetsD.marine(monde); var eveil := Jeu.nombre("miroirs", "vallee")
+			verifie("Marine attend seulement si les trois miroirs sont éveillés (%d)" % eveil, (mo == null and Jeu.pigment("bleu")) or (mo != null and (mo.mode in ["attend", "amie"]) == (eveil >= 3)), [mo.mode if mo else "", eveil])
 		verifie("moment « %s »" % Menus.MOMENTS[i][0], monde.nom == Menus.MOMENTS[i][1] and Jeu.total_eclats() >= Menus.MOMENTS[i][4] and h.controle, [monde.nom, Jeu.total_eclats(), Jeu.partie["pigments"].size(), monde.histoire.objectif()])
 	await lieu("bourg", "tout"); await images(5)
 	Jeu.triche["vol"] = true
@@ -4329,6 +4340,20 @@ func captures(args: Array) -> void:
 		"ch_balancoire2": func(): await _tout_construit("bourg", "bleu"); var b = get_tree().get_first_node_in_group("balancoire"); await pose(b.to_global(Vector3(0, 0.5, 1.2)), b.global_rotation.y + PI); await images(20); await tape("parler", 2); await _balance(b),
 		"ch_vol": func(): await _tout_construit("bourg", "bleu"); var b = get_tree().get_first_node_in_group("balancoire"); await pose(b.to_global(Vector3(0, 0.5, 1.2)), b.global_rotation.y + PI); await images(20); await tape("parler", 2); await _balance(b); await tape("saut", 2); await images(34),
 		"ch_soir": func(): await _tout_construit("bourg", "tout"); Jeu.partie["heure"] = "soir"; monde.jour_doux(0.1); await images(20); await _sur_le_banc(Vector3(1.9, 2.3, -4.4), Vector3(-0.6, 1.0, 6.0)),
+		"ded_entree": func(): await lieu("maison_boulangerie", "tout"); await images(40),
+		"ded_dos": func(): await lieu("maison_boulangerie", "tout"); await images(20); await _dos(Vector3(0.4, 0.2, 3.9), PI, 0.0),
+		"ded_coin": func(): await lieu("maison_ocre", "tout"); await images(20); await _dos(Vector3(3.4, 0.2, 3.0), -2.4, 0.8),
+		"ded_nord": func(): await lieu("maison_tailleur", "tout"); await images(20); await _dos(Vector3(0.0, 0.2, -3.2), 0.0, PI),
+		"ded_petit": func(): await lieu("maison_timide", "tout"); await images(40),
+		"ded_vent": func(): await lieu("maison_vent", "tout"); await images(20); await _dos(Vector3(1.6, 0.2, 1.6), PI, 0.6),
+		"ded_ouest": func(): await lieu("maison_enfants", "tout"); await images(20); await _dos(Vector3(-4.6, 0.2, 0.6), PI * 0.5, -PI * 0.5),
+		"ded_serre": func(): await lieu("maison_serre", "tout"); await images(40),
+		"mer_soir": func(): await lieu("bourg", "tout"); monde.passe_heure("soir", 0.05); await images(20); _oeil(Vector3(62, 6, 40), Vector3(110, 0, 30)); await images(20),
+		"mer_nuit": func(): await lieu("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(62, 6, 40), Vector3(110, 0, 30)); await images(20),
+		"mer_nuit2": func(): await lieu("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(-60, 12, 70), Vector3(0, 3, 0)); await images(20),
+		"mer_soir2": func(): await lieu("bourg", "tout"); monde.passe_heure("soir", 0.05); await images(20); _oeil(Vector3(-28, 9, -50), Vector3(-34, 4, -120)); await images(20),
+		"col_dehors": func(): await lieu("grandpays", "tout"); _oeil(Vector3(78, 9, 66), Vector3(104, 6, 100)); await images(20),
+		"col_ouest": func(): await lieu("grandpays", "tout"); _oeil(Vector3(-104, 9, 78), Vector3(-160, 4, 122)); await images(20),
 		"ch_soir2": func(): await _tout_construit("bourg", "tout"); Jeu.partie["heure"] = "soir"; monde.passe_heure("soir", 0.05); await images(20); _oeil(Vector3(2, 7, 40), Vector3(-6, 4, 10)); await images(20),
 		"ch_nuit": func(): await _tout_construit("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(2, 7, 40), Vector3(-6, 4, 10)); await images(20),
 		"ch_nuit2": func(): await _tout_construit("bourg", "tout"); monde.passe_heure("nuit", 0.05); await images(20); _oeil(Vector3(4, 3.4, 36.5), Vector3(-6.6, 2.4, 46.2)); await images(20),
@@ -9105,3 +9130,48 @@ func demo_ile4() -> void:                                      # du Grand Pays �
 func demo_gal1() -> void:                                      # la Galerie tout au crayon, et le jaune qui entre avec Ocre
 	await _gris("galerie", ["lecon", "lecon_vue", "galerie"]); Jeu.partie["pigments"] = ["jaune"]
 	monde.charger("galerie", "bourg"); await images(6); await monde.histoire.arrivee("galerie"); await images(70)
+
+# ce que voit la caméra : dans une maison, l'œil est toujours du même côté des murs qu'Ocre ; et Plume aussi, partout
+func _un_mur(a: Vector3, b: Vector3, masque := 25) -> bool: return not h.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, masque)).is_empty()
+func _dos(p: Vector3, cap: float, lacet: float) -> void:      # Ocre là, l'œil derrière un mur s'il pouvait
+	await pose(p, cap); monde.cam.lacet = lacet; monde.cam.tangage = -0.32
+	for i in 60: monde.cam._repos = 0.0; await images(1)
+func g_dedans() -> void:
+	var pieces := Array(DirAccess.get_files_at("res://assets/niveaux")).filter(func(f): return f.begins_with("maison_") and f.ends_with(".json")).map(func(f): return f.get_basename())
+	pieces.append("galerie"); pieces.append("clocher")
+	var part := OS.get_environment("PART")                  # (en deux moitiés : PART=0 ou 1)
+	for n in pieces:
+		if part != "" and pieces.find(n) % 2 != int(part): continue
+		await lieu(n, "tout"); sans_ennemis(); await images(20)
+		var c = monde.cam; var pl: Plume = monde.plume
+		var dehors := 0; var perdue := 0; var colle := 0; var vus := 0; var entree: float = c._recul
+		for i in 220:
+			if i % 44 == 0: va(Vector3.FORWARD.rotated(Vector3.UP, i * 1.7))
+			c.lacet += 0.11; c._repos = 0.0; await images(1)
+			if monde.nom != n: await lieu(n, "tout"); sans_ennemis()
+			if monde.histoire.scene or monde.occupe or c.fixe != null: continue
+			var t: Vector3 = h.global_position + Vector3.UP * 1.0
+			vus += 1
+			if _un_mur(t, c.oeil.global_position, 16) or _un_mur(c._pivot, c.oeil.global_position): dehors += 1      # (un meuble entre les deux, plus bas que l'œil : ce n'est rien)
+			if _un_mur(t, pl.global_position, 16): perdue += 1
+			if c._recul < 1.2: colle += 1
+		va(Vector3.ZERO)
+		verifie("%s : l'œil reste dans la pièce" % n, dehors < 3 and vus > 60, [dehors, vus])
+		verifie("%s : Plume aussi" % n, perdue < 6, perdue)
+		verifie("%s : en entrant, on voit Ocre" % n, entree > 1.9, "%.2f, collée %d fois sur %d" % [entree, colle, vus])
+
+func g_plume_murs() -> void:                            # dehors : on longe les maisons, on tourne au coin des rues
+	await lieu("bourg", "tout"); sans_ennemis()
+	var pl: Plume = monde.plume
+	for m in [3, 6, 9]:
+		var a: Vector3 = devant_maison(m, 0.7, 0.0); var f: Vector3 = (devant_maison(m, 3.0, 0.0) - devant_maison(m, 1.0, 0.0)).normalized()
+		await pose(a + Vector3.UP * 0.4, atan2(f.x, f.z)); pl.saute_a(h.global_position + Vector3(1, 2, 0)); await images(20)
+		var mal := 0; var loin := 0.0
+		for i in 240:
+			va((f.cross(Vector3.UP) * (1.0 if i < 130 else -1.0) - f * 0.35)); await images(1)
+			var d := PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); b.radius = 0.12; d.shape = b; d.collision_mask = 9; d.transform.origin = pl.global_position
+			if not h.get_world_3d().direct_space_state.intersect_shape(d, 1).is_empty(): mal += 1
+			loin = maxf(loin, pl.global_position.distance_to(h.global_position))
+		va(Vector3.ZERO)
+		verifie("le long de la maison %d, Plume n'entre pas dans le mur" % m, mal < 3, mal)
+		verifie("et elle ne se perd pas", loin < 6.0, loin)

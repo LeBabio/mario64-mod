@@ -96,6 +96,17 @@ static func lire_lods(chemin: String) -> Array:
 	var n := f.get_64()
 	return bytes_to_var(f.get_buffer(f.get_length() - 8).decompress(n, FileAccess.COMPRESSION_DEFLATE))
 
+static func tableaux_loin(dossier: String, n: String, m: Dictionary) -> Array:      # (une maquette de lointains.gd)
+	var o := FileAccess.get_file_as_bytes(dossier + n + ".bin").decompress(int(m["taille"]), FileAccess.COMPRESSION_DEFLATE)
+	var ns := int(m["ns"])
+	var t := []
+	t.resize(Mesh.ARRAY_MAX)
+	t[Mesh.ARRAY_VERTEX] = o.slice(0, ns * 12).to_vector3_array()
+	t[Mesh.ARRAY_NORMAL] = o.slice(ns * 12, ns * 24).to_vector3_array()
+	t[Mesh.ARRAY_COLOR] = o.slice(ns * 24, ns * 40).to_color_array()
+	t[Mesh.ARRAY_INDEX] = o.slice(ns * 40).to_int32_array()
+	return t
+
 static func charger(n: String) -> Dictionary:
 	if _cache.has(n): return _cache[n]
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/persos/%s.json" % n))

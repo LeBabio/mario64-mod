@@ -20,17 +20,9 @@ static func prepare(n: String) -> Dictionary:
 	if a(n): for v in index()["vues"][n]: d[v[0]] = _mailles[v[0]] if _mailles.has(v[0]) else maille(v[0])
 	return d
 static func maille(n: String) -> ArrayMesh:
-	var m: Dictionary = index()["maquettes"][n]
-	var o := FileAccess.get_file_as_bytes(DOSSIER + n + ".bin").decompress(int(m["taille"]), FileAccess.COMPRESSION_DEFLATE)
-	var ns := int(m["ns"])
-	var t := []
-	t.resize(Mesh.ARRAY_MAX)
-	t[Mesh.ARRAY_VERTEX] = o.slice(0, ns * 12).to_vector3_array()
-	t[Mesh.ARRAY_NORMAL] = o.slice(ns * 12, ns * 24).to_vector3_array()
-	t[Mesh.ARRAY_COLOR] = o.slice(ns * 24, ns * 40).to_color_array()
-	t[Mesh.ARRAY_INDEX] = o.slice(ns * 40).to_int32_array()
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, t)
+	var lods := Corps.lire_lods(DOSSIER + n + "_lods.bin")               # (de loin, dix fois moins de triangles)
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Corps.tableaux_loin(DOSSIER, n, index()["maquettes"][n]), [], lods[0] if lods else {})
 	return am
 
 func _init(w, pret: Dictionary) -> void:

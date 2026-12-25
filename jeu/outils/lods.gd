@@ -34,6 +34,14 @@ func _init() -> void:
 		for b in infos["batis"]:
 			for s in b["surfaces"]: l.append(allege(Corps.tableaux_bati(s, o)) if s["tex"] not in ["eau"] and not infos.get("poupee", false) else {})
 		ecrire("res://assets/niveaux/%s_lods.bin" % n, l)
+	var loin := "res://assets/niveaux/loin/"
+	var vues: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(loin + "index.json"))["maquettes"]
+	for f in DirAccess.get_files_at(loin):               # les lieux vus de loin (après lointains.py) : « -- loin »
+		var n := f.get_basename()
+		if f.ends_with(".bin") and not n.ends_with("_lods") and (demande.is_empty() or demande.has("loin")):
+			var l := [allege(Corps.tableaux_loin(loin, n, vues[n]))]
+			print("   ", l[0].values().map(func(x): return x.size() / 3))
+			ecrire(loin + n + "_lods.bin", l)
 	if not OS.get_cmdline_user_args().is_empty() and not OS.get_cmdline_user_args().has("persos"): quit(); return
 	for f in DirAccess.get_files_at("res://assets/persos"):
 		if not f.ends_with(".json"): continue
