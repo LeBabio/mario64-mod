@@ -3,7 +3,7 @@ extends Node
 # L'histoire : qui dit quoi, à quel moment, et les scènes. (docs/histoire.md raconte le tout.)
 
 const NOMS := {"sienne": "Sienne, cartographe", "garance": "Garance", "plume": "Plume", "mimosa": "Mimosa, boulangère", "safran": "Safran, gardien de la Galerie", "indigo": "Indigo, pêcheur",
-	"cobalt": "Cobalt, astronome de jour", "mouchette": "Mouchette, éteignoir", "remige": "Rémige", "pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "grain": "Grain", "bulle": "Bulle", "ficelle": "Ficelle", "noyau": "Noyau", "mousse": "Mousse", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "marine": "Marine", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
+	"cobalt": "Cobalt, astronome de jour", "mouchette": "Mouchette, éteignoir", "remige": "Rémige", "grenat": "Grenat, aiguilleur", "pistache": "Pistache, jardinier", "carmin": "Carmin, forgeronne", "lilas": "Lilas, tailleur", "miel": "Miel", "enfant": "Un petit pantin", "grain": "Grain", "bulle": "Bulle", "ficelle": "Ficelle", "noyau": "Noyau", "mousse": "Mousse", "roi": "Le Roi des taches", "vermeil": "Vermeil, forain", "petite": "Une petite fille", "fusain": "Fusain", "basile": "Basile, facteur", "ambre": "Ambre, allumeuse de lanternes", "azur": "Azur, mousse", "olive": "Olive", "cerise": "Cerise, fleuriste", "prune": "Prune, musicienne", "muscade": "Muscade, boulangère", "bistre": "Bistre, horloger", "cannelle": "Cannelle, lavandière", "noisette": "Noisette", "aube": "Aube", "brune": "Brune", "outremer": "Outremer", "marine": "Marine", "voix": "Une voix", "": "", "pate": "Pâté", "mie": "Mie, une gomme", "copeau": "Copeau, taille-crayon", "pique": "Pique, une punaise", "huitplis": "Huit-Plis", "doute": "Un tout petit doute", "ombre": "L'ombre de Lilas", "tampon": "Le Grand Buvard"}
 const TOTAL := 116                  # les éclats de tout le jeu
 const PERLES := 231                 # et les perles
 # la couleur de chacun : sans elle, il reste un dessin immobile
@@ -1445,9 +1445,11 @@ func _conseil_rouge() -> String:
 	if not Jeu.pigment("rouge"):
 		if Jeu.fait("soufflets"): return "La forge ronfle ! Le pigment brille juste devant."
 		if soufflets() == 3: return "Fusain est assis devant la forge, au fond de la Mine. Il n'a pas l'air de vouloir bouger. Sur ses pavés, fais le tour d'un trou, et il se remplit tout seul !"
-		if monde.nom == "mine" and not Jeu.fait("lampe_mine"): return "On n'y voit rien ! Ton jaune éclaire, mais il sèche. Au pied d'une lampe, par contre... Essaie voir."
-		for x in [[0, "Il y a un soufflet en haut du gros rocher, dans la grande salle, à l'ouest. " + ("Du vert sur la treille, et tu grimpes !" if Jeu.pigment("vert") else "On n'a pas de vert pour la treille... Mais les cristaux font un escalier. Un escalier bancal.")], [1, "Un soufflet dort au milieu du lac de cristal, à l'ouest. On peut nager jusqu'à son rocher."],
-			[2, "Un soufflet est perché sur une colonne, dans le puits, à l'est. " + ("Peins du vert au pied, et rebondis en gardant le saut appuyé." if Jeu.pigment("vert") else "Les cristaux tournent autour : saute de l'un à l'autre, et ne regarde pas en bas. Moi, je regarde pour toi.")]]:
+		if monde.nom == "mine" and not Jeu.fait("wagonnet"): return "Le wagonnet attend à la gare, juste devant l'entrée. Saute dedans, et va tout droit !"
+		if monde.nom == "mine" and not Jeu.fait("lampe_mine") and randf() < 0.5: return "On n'y voit rien ! Le wagonnet jaune éclaire loin. Et du jaune au pied d'une lampe, ça l'allume pour de bon."
+		for x in [[0, "Le premier soufflet est dans la galerie noire, à l'ouest. Peins le wagonnet en jaune : il voit clair, et il prend les voies à la lampe jaune."],
+			[1, "Un soufflet nous attend de l'autre côté du lac. Peins le wagonnet en bleu avant l'aiguillage, et fonce : il saute par-dessus l'eau !"],
+			[2, "Le dernier est en haut du puits, à l'est. En jaune dans le tunnel, puis vite, un coup de bleu : la voie bleue monte en spirale, et le grand tremplin est tout au bout !"]]:
 			if not Jeu.fait("soufflet_mine_%d" % x[0]): return x[1]
 	if not Jeu.fait("blanc_bourg"): return "Carmin doit être réveillée ! Rentrons au bourg, je veux voir sa tête."
 	if not Jeu.fait("bourg_sauve"): return "Il reste %d murs de papier, du côté du couchant. Le rouge les brûle. Approche, et peins !" % (5 - papiers())
@@ -1470,13 +1472,15 @@ func _vol_puis_ocre(a: Transform3D, b: Transform3D, d: float) -> void:
 func arrivee_mine() -> void:
 	_debut()
 	Jeu.faire("mine")
-	vol(vue(Vector3(5, 4.5, 62), Vector3(0, 3, 40)), vue(Vector3(2.5, 3.4, 52), Vector3(0, 2.6, 34)), 6.0)
+	vol(vue(Vector3(9, 5.0, 112), Vector3(2, 1.5, 94)), vue(Vector3(7.5, 3.2, 104), Vector3(3, 1.0, 88)), 6.0)
 	await attend(1.6)
 	await dit([["plume", "La Mine de Cristal. D'habitude, on entend le marteau de Carmin jusqu'ici."], ["plume", "Et d'habitude, on y voit.", "inquiet"]])
-	vol(vue(Vector3(14, 11, 20), Vector3(-4, 1, -8)), vue(Vector3(5, 9, 20), Vector3(-1, 3, -20)), 8.0)
+	vol(vue(Vector3(-30, 13, 30), Vector3(8, 0, -6)), vue(Vector3(-22, 10, 26), Vector3(6, 4, -14)), 9.0)
 	await dit([["plume", "C'est la forge qui donne la lumière, tout au fond. Garance y faisait cuire son rouge. Elle s'est éteinte, et le reste avec."],
-		["plume", "Il lui faut de l'air. Trois soufflets, je crois : un en haut d'une treille, un sur l'eau, un dans le grand puits. Saute dessus de tout ton poids !"],
-		["plume", "Et garde du jaune. Ton trait éclaire un moment, et les lampes n'attendent que ça.", "malin"]])
+		["plume", "Il lui faut de l'air. Trois soufflets, je crois : un dans la galerie noire, un de l'autre côté du lac, un tout en haut du grand puits. Saute dessus de tout ton poids !"]])
+	plan(Vector3(7.8, 2.4, 100.5), Vector3(3.9, 0.9, 96.5))
+	await dit([["plume", "C'est loin, tout ça. Heureusement, regarde : quelqu'un a laissé un wagonnet !", "emerveille"],
+		["plume", "On saute dedans, on va tout droit. Et si tu lui donnais un coup de pinceau ? Les lampes des aiguillages ont chacune leur couleur...", "malin"]])
 	_fin()
 	monde.cam.derriere()
 
@@ -1488,14 +1492,14 @@ func soufflet() -> void:
 	await attend(1.0)
 	monde.poser_genre("duel")
 	var l := OmniLight3D.new()                            # le temps de la scène, juste de quoi deviner
-	l.light_color = Color(0.72, 0.78, 1.0); l.omni_range = 15.0; l.light_energy = 3.0; l.position = Vector3(3.0, 9.0, -40.0)
+	l.light_color = Color(0.72, 0.78, 1.0); l.omni_range = 15.0; l.light_energy = 3.0; l.position = Vector3(3, 12.2, -83)
 	monde.lieu.add_child(l)
-	vol(vue(Vector3(9, 9, -36), Vector3(0, 7, -53)), vue(Vector3(4.2, 5.9, -39.5), Vector3(0, 5.4, -48)), 6.0)
+	vol(vue(Vector3(9, 12.2, -79), Vector3(0, 10.2, -96)), vue(Vector3(4.2, 9.1, -82.5), Vector3(0, 8.6, -91)), 6.0)
 	await attend(1.0)
 	for i in 3:                                          # la forge tousse
 		Jeu.son("soufflet", 0.8 + 0.1 * i, 0.9)
-		Formes.poussiere(monde.lieu, Vector3(0, 5.2, -49.0), 12)
-		Formes.particules(monde.lieu, Vector3(0, 5.6, -49.6), Color("ffb45a"), 7, 4.0, 0.08, 0.7)
+		Formes.poussiere(monde.lieu, Vector3(0, 8.4, -92), 12)
+		Formes.particules(monde.lieu, Vector3(0, 8.8, -92.6), Color("ffb45a"), 7, 4.0, 0.08, 0.7)
 		await attend(0.75)
 	await dit([["plume", "L'air arrive ! Allez, la forge, allez... Pourquoi elle ne prend pas ?", "curieux"],
 		["plume", "Attends. Il y a quelqu'un d'assis juste devant. Quelqu'un de tout noir.", "surpris"]])
@@ -1511,7 +1515,7 @@ func _la_forge(f: Duel) -> void:
 	plan(p + Vector3(5.6, 3.0, 9.0), p + Vector3(0, 2.0, -1.0))
 	await monde.ui.rideau(0.0, 0.5)
 	await dit([["fusain", "Vas-y. Allume. Je me mets derrière. ...C'est juste pour voir si tu te brûles."]])
-	vol(vue(Vector3(7.5, 7.4, -36), Vector3(0, 6.4, -53)), vue(Vector3(4.5, 6.2, -40), Vector3(0, 6.6, -53)), 5.0)
+	vol(vue(Vector3(7.5, 10.6, -79), Vector3(0, 9.6, -96)), vue(Vector3(4.5, 9.4, -83), Vector3(0, 9.8, -96)), 5.0)
 	await attend(0.8)
 	Jeu.son("soufflet", 0.7)
 	await attend(0.7)
@@ -1519,10 +1523,10 @@ func _la_forge(f: Duel) -> void:
 	Jeu.son("feu", 0.6)
 	monde.cam.secoue(0.4)
 	monde.jour_doux(2.6)
-	Formes.particules(monde.lieu, Vector3(0, 6.5, -50), Color("ff9a3c"), 40, 9.0, 0.2)
+	Formes.particules(monde.lieu, Vector3(0, 9.7, -93), Color("ff9a3c"), 40, 9.0, 0.2)
 	await attend(1.7)
 	await dit([["plume", "Elle se rallume ! Et regarde ce qui sort du four !", "emerveille"]])
-	vol(vue(Vector3(5, 13, 10), Vector3(0, 3, -30)), vue(Vector3(3, 10, 44), Vector3(0, 3, 8)), 5.0)
+	vol(vue(Vector3(-34, 20, -26), Vector3(4, 2, 8)), vue(Vector3(-36, 14, 24), Vector3(8, 2, -6)), 5.0)
 	ObjetsQ.toutes_les_lampes(monde)
 	await attend(3.6)
 	# le feu lui prête des joues, le temps d'une phrase
@@ -1550,7 +1554,7 @@ func _baton_de_fusain() -> void:
 
 func _apres_rouge() -> void:
 	h.controle = false
-	await _vol_puis_ocre(vue(Vector3(12, 12, -34), Vector3(0, 7, -54)), vue(Vector3(8, 9, 30), Vector3(0, 4, -10)), 7.0)
+	await _vol_puis_ocre(vue(Vector3(12, 15.2, -77), Vector3(0, 10.2, -97)), vue(Vector3(-30, 13, 28), Vector3(6, 2, -8)), 7.0)
 	await dit([["plume", "Tout ce rouge ! J'ai chaud aux plis. Pas trop près du four, hein, je suis en papier."], ["plume", "Carmin doit être debout, maintenant. Et si Carmin est debout, il y aura une fête. Elle ne sait rien faire doucement !"]]
 		+ ([["plume", "Rentrons au bourg !"]] if deux_couleurs() else [["plume", "Mais une fête sans feuilles aux guirlandes, ça ne ressemble à rien. Il nous faut le vert. Il est à l'autre bout du pays."]]))
 	await _ruban()

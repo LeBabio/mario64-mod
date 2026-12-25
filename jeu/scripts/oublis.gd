@@ -19,7 +19,7 @@ const COINS := {
 	"collines": [[Vector3(-79, 9.4, 93), 4.6, "Ici poussera quelque chose. Je ne sais pas encore quoi."],
 		[Vector3(-97, 13.08, 41), 4.6, "Une colline, c'est une ligne qui respire."],
 		[Vector3(-126, 12.13, 57), 4.4, "J'aimais bien me perdre, avant. Alors j'ai peint de quoi."]],
-	"mine": [[Vector3(46, 0.1, 10), 4.2, "J'ai eu peur du noir, alors j'y ai mis des cristaux."],
+	"mine": [[Vector3(-98, 1.98, -21), 3.8, "J'ai eu peur du noir, alors j'y ai mis des cristaux."],
 		[Vector3(-12, 4, -50), 4.2, "Le wagonnet ne devait servir qu'une fois. Ils en ont fait trois tours, puis cent."],
 		[Vector3(28.1, 0, 50.1), 4.0, "On ne voit jamais le fond d'une mine. C'est bien pratique, quand on peint mal les fonds."]],
 	"fete": [[Vector3(38.4, 0.1, 32.6), 4.6, "J'avais mangé trop de barbe à papa pour peindre ce coin. Ça se voit."],
@@ -46,7 +46,7 @@ const COINS := {
 }
 # LES LIEUX RENDUS : quand un lieu a tous ses éclats et tous ses coins, il retrouve toutes ses couleurs. Un arc-en-ciel y reste, trois perles,
 # et la blouse arc-en-ciel au cinquième. L'arc : [centre, rayon] ; sans rien, il est au nord, loin derrière.
-const ARCS := {"mine": [Vector3(0, -1, 4), 19.0], "coulisses": [Vector3(0, 0, -18), 26.0], "cuisine": [Vector3(0, 0, -14), 24.0], "bibliotheque": [Vector3(0, 0, -10), 18.0],
+const ARCS := {"mine": [Vector3(-6, -1, 2), 27.0], "coulisses": [Vector3(0, 0, -18), 26.0], "cuisine": [Vector3(0, 0, -14), 24.0], "bibliotheque": [Vector3(0, 0, -10), 18.0],
 	"iles": [Vector3(0, 30, -90), 110.0], "puits": [Vector3(0, 20, 0), 20.0], "nuit": [Vector3(0, 4, -150), 96.0], "livre": [Vector3(20, -10, -190), 120.0], "reve": [Vector3(0, -6, -190), 110.0]}
 const BLOUSE_A := 5
 static func rendus() -> int: return ECLATS.keys().filter(func(n): return Jeu.fait("rendu_lieu_" + n)).size()
@@ -55,13 +55,13 @@ const SECHES := {
 	"bourg": [[Vector3(20.9, 0.06, 17.2), "violet", "souffle", 2, 11.0], [Vector3(10.5, 0.99, -31.5), "vert", "perles", 2]],
 	"vallee": [[Vector3(33.5, 1.5, 34.9), "vert", "perles", 2], [Vector3(-35.8, 1.27, -16.2), "violet", "souffle", 3, 13.0]],
 	"collines": [[Vector3(-92, 11.35, 23), "orange", "souffle", 3, 13.0], [Vector3(-96, 11.36, -32), "vert", "perles", 2]],
-	"mine": [[Vector3(-19, 0, 8), "violet", "perles", 2], [Vector3(4, 0.06, -12), "orange", "perles", 2]],
+	"mine": [[Vector3(12, 0, 108), "violet", "perles", 2], [Vector3(25, 0.01, -24), "orange", "perles", 2]],
 	"fete": [[Vector3(36, -0.2, -2), "orange", "souffle", 3, 14.0], [Vector3(18, -0.13, 26), "violet", "perles", 2]],
 	"coulisses": [[Vector3(-14, 0, 28.6), "vert", "perles", 2], [Vector3(25.5, 0, -5), "violet", "souffle", 2, 9.0]],
 	"grandpays": [[Vector3(-10, 3.0, 15), "orange", "souffle", 3, 14.0], [Vector3(-22, 16.47, -33), "violet", "perles", 2], [Vector3(100, 15.67, -29), "vert", "perles", 2]],
 }
 # HUITRES : une grosse huître par lac. Elle ne s'ouvre qu'au grand souffle d'Outremer (l'objet : ObjetsU.GrosseHuitre), et garde trois perles.
-const HUITRES := {"jardin": Vector3(-22.3, -6.17, 22.3), "bourg": Vector3(-29, -4.2, 21.6), "vallee": Vector3(12, -5.6, 15), "mine": Vector3(-46.5, -6.4, 12.2), "grandpays": Vector3(114, -6.2, 44)}
+const HUITRES := {"jardin": Vector3(-22.3, -6.17, 22.3), "bourg": Vector3(-29, -4.2, 21.6), "vallee": Vector3(12, -5.6, 15), "mine": Vector3(-103, -6.8, 50), "grandpays": Vector3(114, -6.2, 44)}
 static func huitres() -> int: return HUITRES.keys().filter(func(n): return Jeu.fait("huitre_" + n)).size()
 const PAR_LIEU := 2                                       # les perles offertes quand un lieu n'a plus de coin oublié
 

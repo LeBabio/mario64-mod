@@ -164,6 +164,11 @@ const TOUS := [
 		["pendue_mine|pendue_fete|pendue_grandpays", "Une étoile tombée pend à son plafond. Il a éteint trois lampes pour mieux la voir. Il dit que c'est pour l'huile."],
 		["nuit_ouverte", "Il a éteint la dernière. Ce n'était pas noir, c'était bleu. Bleu comme lui. Il a retourné le tableau tout seul."],
 		["cobalt_fini", "Il dort, maintenant. Il rate quatre cents nuages chaque matin, et ça lui est bien égal."]]},
+	{"k": "grenat", "nom": "Grenat", "corps": "pantin_grenat", "vu": "grenat_repond", "l": [
+		["", "Aiguilleur de la Mine. Il sait où va chaque wagonnet, et jamais qui est dedans. Personne n'avait sonné depuis si longtemps qu'il les croyait vides."],
+		["grenat_vu", "Garance a dessiné les rails et la cabine, avec lui dedans. Elle n'a pas pensé au voyageur. Alors il tend l'oreille, et il compte les rails."],
+		["grenat_demande", "Il connaît la voie du haut par cœur : elle part de la forge, elle monte, et puis plus rien. Il n'a jamais su où elle finissait."],
+		["grenat_voyage", "« Il y avait quelqu'un, dans le wagonnet ? » « Il y avait moi. » Il n'est pas remonté. Il attend tout le monde en bas, de face, une ardoise à la main."]]},
 	{"k": "mouchette", "nom": "Mouchette", "corps": "@mouchette", "vu": "nuit_vue", "l": [
 		["", "Un éteignoir de laiton, avec des pieds. Elle s'assoit sur les étoiles pour les souffler. Il y en a dix mille, et elle est vexée par chacune."],
 		["mouchette_part", "Garance l'a dessinée un soir où elle voulait dormir. Et après, elle a peint tout le ciel. Mouchette n'a jamais fermé l'œil."],
@@ -656,4 +661,5 @@ static func parle(qui: String, his) -> bool:
 		"indigo": return await indigo(his)
 		"pistache": return await pistache(his)
 		"cobalt": return await Nuit.cobalt(his)
+		"grenat": return await Grenat.parle(his)
 	return false

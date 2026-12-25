@@ -29,6 +29,7 @@ const RALE := {
 	"cerise": ["Au moins, d'ici, je vois si les tiges sont coupées droit."],
 	"prune": ["Même mon accordéon est à plat. Écoute. Non, justement."],
 	"cobalt": ["Tiens. D'ici, on voit encore mieux le ciel."],
+	"grenat": ["L'oreille par terre, on entend encore mieux les rails. Ce n'est pas une raison."],
 	"vermeil": ["Mesdames et messieurs, l'homme le plus plat du monde ! Bon. Relève-moi."],
 	"sienne": ["Une carte se pose à plat. Une cartographe, non."]}
 const RALE_TOUS := ["Je suis tout plat ! Un peu de jaune, s'il te plaît !", "On ne marche pas sur les gens. Même quand ils sont des ombres.", "Je te parle d'en bas. Penche-toi, au moins."]

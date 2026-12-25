@@ -5,7 +5,7 @@ extends Rival
 # Ce que Fusain ne sait pas faire : une couleur qui fait le tour d'un trou le remplit toute seule.
 
 static var en_cours: Duel = null                    # (le pinceau et la grille de peinture passent par lui pendant le duel)
-const CENTRE := Vector3(0, 7.5, 5)
+const CENTRE := Vector3(-25, 8.5, 0)
 const RANGS := 5
 const PAS := 1.8                                     # d'un pavé à l'autre
 const MANCHE := 40.0

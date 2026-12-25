@@ -4726,6 +4726,20 @@ func captures(args: Array) -> void:
 		"veille16": func(): await _scene_palette(420),
 		"veille17": func(): await _scene_palette(560),
 		"veille12": func(): await _vue_veille(Vector3(2, 2.0, 12), Vector3(-6, 0.5, 10)); Jeu.partie["etapes"]["nuit"] = 1; Jeu.partie["etapes"]["plume"] = 1; monde.charger("jardin"); await images(4); h.visible = false; _oeil(Vector3(9.5, 2.0, 9.0), Vector3(3.5, 0.5, 4.0)); await images(80),
+		"wagon1": func(): await _photo_wagon("bleu", "gare", 3.0, "bleu", 90),
+		"wagon2": func(): await _photo_wagon("bleu", "noire", 30.0, "jaune", 120),
+		"wagon3": func(): await _photo_wagon("tout", "gouffre", 60.0, "bleu", 150),
+		"wagon4": func(): await _photo_wagon("tout", "viaduc", 20.0, "bleu", 110),
+		"wagon5": func(): await _photo_wagon("bleu", "lac", 20.0, "bleu", 130),
+		"wagon6": func(): await _photo_wagon("tout", "ligne", 40.0, "vert", 1),
+		"grenat1": func(): await _planche_corps(["pantin_grenat", "pantin_cobalt", "pantin_grenat", "outil_lanterne"], 1.0, 0.45),
+		"grenat2": func(): await lieu("mine", "tout/porte_nord,grandpays,mine,grenat_repond"); sans_ennemis(); var g := Grenat.homme(monde); h.placer(g.global_position + Vector3(1.2, 0.1, -0.4), -1.6); monde.ui.visible = false; await images(50); _oeil(g.global_position + Vector3(2.9, 1.7, 3.1), g.global_position + Vector3(0.2, 0.8, 0)); await images(30),
+		"grenat3": func(): await _photo_grenat("montee", 96.0, 0),
+		"grenat4": func(): await _photo_grenat("lanternes", 40.0, 40),
+		"grenat5": func(): await _photo_quai(),
+		"fissure1": func(): await lieu("mine", "tout+9/porte_nord,grandpays,mine"); sans_ennemis(); monde.ui.visible = false; h.placer(Vector3(19.0, 0.2, 33.6), PI); await images(30); _oeil(Vector3(15.5, 5.0, 36.5), Vector3(21.0, 0.4, 26.0)); await images(20),
+		"colonnes1": func(): await lieu("mine", "tout+9/porte_nord,grandpays,mine"); sans_ennemis(); monde.ui.visible = false; h.placer(Vector3(-36.0, 0.2, 9.0), PI); await images(30); _oeil(Vector3(-24.0, 6.0, 16.5), Vector3(-41.0, 7.5, 0.0)); await images(20),
+		"lanternes1": func(): await _photo_grenat("montee", 50.0, 0),
 		"mines1": func(): await _planche_mines(["calme", "content", "rit", "emerveille", "curieux", "pensif", "malin", "applique"]),
 		"mines2": func(): await _planche_mines(["decide", "fonce", "effort", "apnee", "aie", "inquiet", "peur", "surpris"]),
 		"mines3": func(): await _planche_mines(["oh", "triste", "fatigue", "baille", "leger", "dort"]),
@@ -11130,6 +11144,112 @@ func g_wagonnet() -> void:
 	verifie("un saut, et on en descend", h.etat == Heros.E.AIR and w.pilote == null and h.global_position.y > de.y, "%s" % h.etat)
 	Jeu.partie["barrages"].erase("mine")
 	fini()
+# --- les vraies voies de la Mine : un pilote qui va toujours dans le même sens, et qui peint quand on le lui dit
+# plan : { voie: couleur à prendre en y roulant } ; fin : la voie où l'on veut arriver ; renvoie le temps, ou -1
+func _pilote(w: Wagonnet, fin: String, plan_ := {}, secondes := 60.0, saute := false, bout := 1.5) -> float:
+	var sg: float = w.regard
+	for i in int(secondes * 60):
+		if w.pilote != h: return -1.0
+		sg = w.regard
+		if plan_.has(w.voie.id) and w.couleur != plan_[w.voie.id]: w.peins(plan_[w.voie.id])
+		if w.voie.id == fin and (w.s > w.voie.long - bout if sg > 0.0 else w.s < bout): va(Vector3.ZERO); return i / 60.0
+		if saute:
+			for q in w.voie.trous:
+				var d: float = ((q[0] if sg > 0.0 else q[1]) - w.s) * sg
+				if d > 0.5 and d < 1.6 and w.hy <= 0.0: Input.action_press("saut"); break
+			if w.hy > 0.0: Input.action_release("saut")
+		var tg := w.tangente() * sg
+		va(Vector3(tg.x, 0, tg.z).normalized()); await images(1)
+	va(Vector3.ZERO); Input.action_release("saut")
+	return -1.0
+func _dans_le_wagon(voie: String, s: float, sens := 1.0) -> Wagonnet:
+	var w := ObjetsW.wagon(monde)
+	if w.pilote == null: w.appelle_ici(voie, s); w.monte(h); await images(3)
+	else: w.appelle_ici(voie, s)
+	w.regard = sens; w.couleur = ""; w._teint()
+	return w
+func _photo_wagon(etat_: String, voie: String, s: float, couleur: String, combien: int) -> void:
+	await lieu("mine", etat_ + "/porte_nord,grandpays,mine,don_coup"); sans_ennemis()
+	var w := await _dans_le_wagon(voie, s); w.peins(couleur)
+	monde.cam.derriere()
+	for i in combien:
+		var tg := w.tangente() * w.regard; va(Vector3(tg.x, 0, tg.z).normalized()); await images(1)
+func _photo_quai() -> void:
+	await lieu("mine", "tout+9/porte_nord,grandpays,mine,grenat_repond,grenat_vu,soufflets,grenat_monte,grenat_voyage,descente"); Jeu.partie["descente"] = 41.3; sans_ennemis()
+	for x in get_tree().get_nodes_in_group("ardoises_mine"): x.ecris()
+	monde.ui.visible = false; h.placer(Vector3(-19.4, 0.5, 81.2), 1.4); await images(40)
+	_oeil(Vector3(-13.4, 2.4, 79.6), Vector3(-18.4, 1.2, 84.0)); await images(20)
+func _photo_grenat(voie: String, s: float, roule: int) -> void:
+	await lieu("mine", "tout+9/porte_nord,grandpays,mine,don_coup,grenat_repond,grenat_vu,soufflets,grenat_monte"); sans_ennemis()
+	var w := await _dans_le_wagon(voie, s); w.peins("jaune")
+	monde.cam.derriere()
+	for i in 30 + roule:
+		var tg := w.tangente() * w.regard
+		va(Vector3(tg.x, 0, tg.z).normalized() if i >= 30 else Vector3.ZERO); await images(1)
+	if roule == 0:
+		var b := w.global_basis
+		_oeil(w.global_position + b.z * 3.4 + b.x * 2.4 + Vector3.UP * 2.0, w.global_position + Vector3.UP * 0.9); await images(20)
+func g_mine_voies() -> void:
+	await lieu("mine", "bleu/porte_nord,grandpays,mine,don_coup,lampe_mine"); sans_ennemis()
+	var w: Wagonnet = ObjetsW.wagon(monde)
+	verifie("un wagonnet attend à la gare", w != null and w.voie.id == "gare" and w.global_position.distance_to(h.global_position) < 22.0)
+	for q in monde.infos["voies"]:
+		var mal := []
+		for p in q["pts"]:
+			var r := PhysicsRayQueryParameters3D.create(Vector3(p[0], p[1] + 0.6, p[2]), Vector3(p[0], p[1] + 2.6, p[2]), 1)
+			var t: Dictionary = monde.get_world_3d().direct_space_state.intersect_ray(r)
+			if t and not (t.collider is ObjetsW.Barrage) and t.collider != w: mal.append("%.0f %.0f %.0f" % p)
+		verifie("rien en travers de la voie « %s »" % q["id"], mal.is_empty(), "%d : %s" % [mal.size(), mal.slice(0, 4)])
+	w = await _dans_le_wagon("gare", 4.0)
+	var t := await _pilote(w, "ligne", {}, 40.0, false, 1.0)
+	verifie("sans couleur, le tremplin du quai l'arrête", t < 0.0 and w.voie.id == "quai", "%s %.0f" % [w.voie.id, w.s])
+	w = await _dans_le_wagon("gare", 4.0); w.peins("bleu")
+	t = await _pilote(w, "ligne", {}, 40.0, false, 3.0)
+	verifie("bleu : il saute, et arrive à l'aiguillage", t > 0.0, "%.0f s" % t)
+	w.peins("jaune"); w._place(1.0)
+	t = await _pilote(w, "noire", {}, 90.0)
+	verifie("jaune : le tunnel, la galerie noire, jusqu'à la forge", t > 0.0, "%.0f s, %s %.0f" % [t, w.voie.id, w.s])
+	w = await _dans_le_wagon("ligne", 2.0); w.peins("bleu")
+	t = await _pilote(w, "lac", {}, 60.0)
+	verifie("bleu : par-dessus le lac", t > 0.0, "%.0f s, %s %.0f" % [t, w.voie.id, w.s])
+	t = await _pilote(w, "rive", {}, 60.0)
+	verifie("bleu : et l'on revient par la rive", t > 0.0, "%.0f s, %s %.0f" % [t, w.voie.id, w.s])
+	w = await _dans_le_wagon("ligne", 2.0); w.peins("jaune")
+	t = await _pilote(w, "gouffre", {"tunnel": "jaune", "gouffre": "bleu"}, 20.0, false, 1.5)
+	w = await _dans_le_wagon("tunnel", 4.0); w.peins("jaune")
+	t = await _pilote(w, "tunnel", {}, 30.0, false, 8.0); w.peins("bleu")
+	t = await _pilote(w, "gouffre", {}, 90.0)
+	verifie("jaune puis bleu : la spirale, le grand tremplin, le balcon", t > 0.0, "%.0f s, %s %.0f / %.0f" % [t, w.voie.id, w.s, w.voie.long])
+	fini()
+func g_mine_voies2() -> void:
+	await lieu("mine", "tout"); sans_ennemis()
+	var w := await _dans_le_wagon("ligne", 2.0); w.peins("vert")
+	var t := await _pilote(w, "raccourci", {}, 60.0, true)
+	verifie("vert : le raccourci, de bond en bond", t > 0.0, "%.0f s, %s %.0f" % [t, w.voie.id, w.s])
+	w = await _dans_le_wagon("noire", 200.0); w.peins("rouge")
+	t = await _pilote(w, "muree", {}, 40.0)
+	verifie("rouge : le papier brûle, la galerie murée s'ouvre", t > 0.0 and Jeu.a("barrages", "mine", 0), "%.0f s, %s %.0f" % [t, w.voie.id, w.s])
+	w = await _dans_le_wagon("gare", 4.0); w.peins("violet")
+	t = await _pilote(w, "reserve", {}, 40.0)
+	verifie("violet : sous les barreaux, jusqu'à la réserve", t > 0.0, "%.0f s, %s %.0f" % [t, w.voie.id, w.s])
+	# la grande descente : de la forge à la gare
+	w = await _dans_le_wagon("noire", 226.0); w.peins("bleu")
+	t = await _pilote(w, "montee", {}, 60.0)
+	verifie("la forge brûle : la barrière est levée, on monte", t > 0.0, "%.0f s, %s %.0f" % [t, w.voie.id, w.s])
+	t = await _pilote(w, "viaduc", {}, 60.0, false, 4.0)
+	verifie("bleu : le viaduc", t > 0.0, "%.0f s, %s %.0f" % [t, w.voie.id, w.s])
+	w.peins("jaune")
+	t = await _pilote(w, "lanternes", {}, 40.0, false, 92.0)
+	verifie("jaune : les lanternes", t > 0.0, "%.0f s, %s %.0f / %.0f" % [t, w.voie.id, w.s, w.voie.long])
+	w.peins("rouge")
+	for i in 600:
+		var tg := w.tangente(); va(Vector3(tg.x, 0, tg.z).normalized()); await images(1)
+		if w.s > 60.0: break
+	verifie("rouge : la feuille brûle", w.s > 60.0, "%.0f" % w.s)
+	w.peins("bleu")
+	t = await _pilote(w, "lanternes", {}, 40.0)
+	verifie("bleu : par-dessus la gare, jusqu'au quai d'honneur", t > 0.0, "%.0f s, %s %.0f / %.0f" % [t, w.voie.id, w.s, w.voie.long])
+	fini()
 func g_plateau_blanc() -> void:
 	await lieu("grandpays", "bleu/porte_nord,grandpays,don_coup"); sans_ennemis()
 	var c: Corbeille = genre("corbeille")[0]; var b: Corbeille.Boule = c.boule
@@ -11189,3 +11309,120 @@ func g_plateau_blanc() -> void:
 		va(e.normalized()); await images(1)
 	va(Vector3.ZERO); await images(20)
 	verifie("on marche dessus, au-dessus du vide, jusqu'à la perle", h.global_position.distance_to(fin) < 2.4, h.global_position - fin)
+# --- Grenat, l'aiguilleur : il n'entend que des wagonnets ; on sonne, il répond ; puis on l'emmène
+func g_grenat() -> void:
+	await lieu("mine", "bleu/porte_nord,grandpays,mine,don_coup,lampe_mine"); sans_ennemis()
+	var p := Grenat.homme(monde)
+	verifie("Grenat est dans sa cabine", p != null and p.visible and p.global_position.distance_to(Vector3(2.5, 2.7, 26.3)) < 0.6, p.global_position if p else null)
+	await parle_a("grenat", Vector3(0, 0.1, 1.2))
+	verifie("il écoute, mais on ne s'est pas encore rencontrés", not Jeu.fait("grenat_vu"))
+	var w := await _dans_le_wagon("ligne", 1.0)
+	var d0 := 99.0
+	for q in monde.infos["voies"]: if q["id"] == "ligne": for c in q["pts"]: d0 = minf(d0, Vector3(c[0], c[1], c[2]).distance_to(p.global_position))
+	verifie("la voie passe devant sa cabine", d0 < 10.0, "%.1f m" % d0)
+	w.peins("jaune")
+	for i in 120:
+		var tg := w.tangente(); va(Vector3(tg.x, 0, tg.z).normalized()); await images(1)
+		if Jeu.fait("grenat_appelle"): break
+	verifie("il entend rouler, et il appelle", Jeu.fait("grenat_appelle"), "%s %.0f, à %.1f m" % [w.voie.id, w.s, w.global_position.distance_to(p.global_position)])
+	await tape("parler"); await images(4); va(Vector3.ZERO)
+	verifie("un coup de cloche : il répond", Jeu.fait("grenat_repond") and h.wagon == w)
+	await tape("bas"); await images(70)
+	Jeu.reponse = 1; await parle_a("grenat", Vector3(0, 0.1, 1.2)); Jeu.reponse = 0
+	verifie("on s'est vus", Jeu.fait("grenat_vu"))
+	await parle_a("grenat", Vector3(0, 0.1, 1.2))
+	verifie("il renseigne, mais il ne quitte pas sa cabine", not Jeu.fait("grenat_monte") and p.visible)
+	verifie("sa page est dans le carnet", Recits.TOUS.any(func(r): return r["k"] == "grenat"))
+	fini()
+func g_grenat2() -> void:
+	await lieu("mine", "tout/porte_nord,grandpays,mine,don_coup,lampe_mine,grenat_repond,grenat_vu,soufflets"); sans_ennemis()
+	for i in 3: Jeu.faire("soufflet_mine_%d" % i)
+	Jeu.reponse = 1; await parle_a("grenat", Vector3(0, 0.1, 1.2)); Jeu.reponse = 0
+	verifie("on peut lui dire non", Jeu.fait("grenat_demande") and not Jeu.fait("grenat_monte"))
+	await parle_a("grenat", Vector3(0, 0.1, 1.2)); await images(20)
+	var w := ObjetsW.wagon(monde); var p := Grenat.homme(monde)
+	verifie("il monte : on est à la forge, lui devant", Jeu.fait("grenat_monte") and h.wagon == w and w.voie.id == "montee" and w.passager != null and not p.visible, "%s %.1f" % [w.voie.id, w.s])
+	w.peins("bleu"); w.regard = 1.0
+	var t := await _pilote(w, "montee", {}, 60.0)
+	verifie("le temps court", w.chrono > 5.0 and monde.ui.visible, "%.1f" % w.chrono)
+	t = await _pilote(w, "viaduc", {}, 60.0, false, 4.0)
+	w.peins("jaune"); t = await _pilote(w, "lanternes", {}, 40.0, false, 92.0)
+	w.peins("rouge")
+	for i in 600:
+		var tg := w.tangente(); va(Vector3(tg.x, 0, tg.z).normalized()); await images(1)
+		if w.s > 60.0: break
+	w.peins("bleu")
+	for i in 2400:
+		var tg := w.tangente(); va(Vector3(tg.x, 0, tg.z).normalized()); await images(1)
+		if Jeu.fait("descente"): break
+	va(Vector3.ZERO); await scene_finie(); await images(10)
+	verifie("la grande descente, avec lui", Jeu.fait("descente") and Jeu.fait("grenat_voyage"), "%s %.0f, %.1f s" % [w.voie.id, w.s, Jeu.partie.get("descente", 0.0)])
+	verifie("il reste sur le quai, debout", p.visible and w.passager == null and p.global_position.distance_to(Grenat.QUAI[0]) < 0.5, p.global_position)
+	verifie("Ocre aussi est sur le quai", h.wagon == null and h.is_on_floor() and h.global_position.y > 0.3 and h.global_position.distance_to(p.global_position) < 3.0, h.global_position)
+	var a: Node3D = get_tree().get_nodes_in_group("ardoises_mine")[0]
+	verifie("l'ardoise porte le temps", a.visible and "%.1f" % float(Jeu.partie["descente"]) in a.t.text, a.t.text)
+	verifie("un éclat attend sur le chapeau de cuivre", genre("eclat").any(func(e): return e.global_position.distance_to(Vector3(-19.6, 3.0, 84.0)) < 4.0 and e.visible))
+	await parle_a("grenat", Vector3(0, 0.1, 1.2))
+	# revenir : il y est toujours
+	await lieu_garde("mine"); await images(20)
+	verifie("en revenant à la Mine, il est encore sur son quai", Grenat.homme(monde).global_position.distance_to(Grenat.QUAI[0]) < 0.5)
+	fini()
+# --- les trois épreuves : la fissure (large), les colonnes (vert, deux fois), les lanternes (orange, du wagonnet)
+func g_mine_epreuves() -> void:
+	await lieu("mine", "tout/porte_nord,grandpays,mine,don_coup"); sans_ennemis()
+	var f = genre_de(ObjetsW.Fissure); var perle := func(e): return get_tree().get_nodes_in_group("perles_ici").filter(func(x): return x.apres == e and x.visible)
+	verifie("la fissure est là, sa perle non", f != null and perle.call("fissure_mine").is_empty())
+	for passe in [[0, false, "un trait fin : elle a tout bu avant la fin"], [Pinceaux.CRANS, true, "un trait large : la peinture arrive au cristal"]]:
+		Jeu.partie["pigments"] = ["jaune", "bleu", "rouge", "vert", "orange", "violet"]
+		Pinceaux.choisit(passe[0]); Jeu.partie.get_or_add("epais", {})[Pinceaux.mien()] = passe[0]
+		var dir: Vector3 = f.global_basis.z
+		await pose(f.global_position - dir * 1.2 + Vector3.UP * 0.2, atan2(dir.x, dir.z)); h.couleur = "jaune"; h.remplir_pots()
+		Input.action_press("peindre")
+		for i in 260:
+			h.remplir_pots(); va(dir); await images(1)
+			if f.to_local(h.global_position).z > f.long + 0.1: break
+		Input.action_release("peindre"); va(Vector3.ZERO); await images(20)
+		verifie(passe[2], f.fini() == passe[1], "largeur %.2f, reste %s" % [Pinceaux.large(), f.bouts.map(func(b): return "%.1f" % b[1])])
+		await images(200)
+	verifie("la perle jaune apparaît", not perle.call("fissure_mine").is_empty())
+	# les colonnes
+	var P1 := Vector3(-43.0, 7.3, 2.0); var P2 := Vector3(-37.5, 14.2, -1.0)
+	var pied := ObjetsQ.au_sol(monde, Vector3(-41.2, 3.0, 6.2))
+	var haut := await _bond_vert(pied, P1)
+	verifie("un rebond du sol : on est sur la petite colonne", absf(h.global_position.y - P1.y) < 0.6 and _plat(h.global_position, P1) < 2.4, "%s, %.1f m" % [h.global_position, haut])
+	haut = await _bond_vert(ObjetsQ.au_sol(monde, P1 + Vector3(-0.5, 2.0, 0.2)), P2)
+	verifie("un rebond de la petite : on est sur la grande", absf(h.global_position.y - P2.y) < 0.7 and _plat(h.global_position, P2) < 2.4, "%s, %.1f m" % [h.global_position, haut])
+	fini()
+func _plat(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
+func _bond_vert(pied: Vector3, but: Vector3) -> float:                 # peindre en vert, sauter dessus en gardant le saut, et viser le haut
+	await pose(pied + Vector3.UP * 0.1, atan2(but.x - pied.x, but.z - pied.z)); await _peins_ici("vert", 24)
+	await images(10); Input.action_press("saut")
+	var haut := 0.0
+	for i in 300:
+		await images(1)
+		haut = maxf(haut, h.global_position.y - pied.y)
+		if h.global_position.y > but.y + 0.4 or (h.vy < 4.0 and h.global_position.y > pied.y + 3.0):
+			var d := but - h.global_position; d.y = 0.0
+			va(d.normalized() if d.length() > 0.5 else Vector3.ZERO)
+		if h.is_on_floor() and h.global_position.y > pied.y + 4.0: break
+	Input.action_release("saut"); va(Vector3.ZERO); await images(12)
+	return haut
+func genre_de(c) -> Node3D:
+	for x in monde.lieu.get_children(): if is_instance_of(x, c): return x
+	return null
+func g_mine_lanternes() -> void:
+	await lieu("mine", "tout/porte_nord,grandpays,mine,don_coup"); sans_ennemis()
+	var l = genre_de(ObjetsW.Lanternes); var places := [32.0, 55.0, 79.0, 103.0]
+	verifie("quatre lanternes éteintes au-dessus de la montée", l != null and l.feux.size() == 4 and not l.fini())
+	var w := await _dans_le_wagon("montee", 6.0); h.couleur = "orange"; h.remplir_pots(); await images(15)
+	await tape("coup"); await images(4)
+	verifie("un coup d'orange : le wagonnet est orange", w.couleur == "orange", w.couleur)
+	var tire := 0; var k := 0; var vus := []
+	for i in 3000:
+		var tg := w.tangente(); va(Vector3(tg.x, 0, tg.z).normalized()); await images(1)
+		vus.append(l.feux.filter(func(x): return x[2] > 0.0).size())
+		if k < 4 and w.s >= places[k] - 0.6: h.remplir_pots(); await tape("coup"); k += 1; tire += 1
+		if w.voie.id != "montee" or l.fini(): break
+	verifie("quatre étincelles, une par lanterne : elles brûlent toutes", l.fini(), "tirées %d, au plus %s allumées, %s %.0f" % [tire, vus.max(), w.voie.id, w.s])
+	verifie("la perle orange apparaît", not get_tree().get_nodes_in_group("perles_ici").filter(func(x): return x.apres == "lanternes_mine" and x.visible).is_empty())
+	fini()

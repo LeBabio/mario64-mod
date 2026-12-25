@@ -215,6 +215,29 @@ def mine():
     pose("mine", "corniche", 112.6, 9.6, 0, 36.0, r=3.4)
     ob("eclat", 112.2, 9.4, y=36.0 + 1.4, id=3, nom="Le puits d'air chaud")
     ob("ciel_puits", 100.0, 6.0, y=47.0, r=15.0)
+    # ---------------------------------------------------------------- Grenat, dans sa cabine ; son ardoise l'attend sur le quai d'honneur (scripts/grenat.gd)
+    ob("grenat", 2.5, 26.3, y=H(3.0, 26.0) + 2.70, angle=215)
+    ob("ardoise_mine", -17.5, 87.5, y=0.41, angle=125)
+    # ---------------------------------------------------------------- trois épreuves, jamais obligatoires (scripts/objets_mine.gd) ; au bout de chacune, une perle
+    ob("fissure", 21.0, 32.5, y=0.0, angle=180, long=11.0)
+    ob("perle", 23.2, 21.6, y=H(23.2, 21.6) + 1.0, teinte="jaune", apres="fissure_mine")
+    pose("pays", "aiguille", -43.0, 2.0, 0, H(-43.0, 2.0) - 0.3, h=round(7.3 - H(-43.0, 2.0) + 0.3, 2), r=2.2, c="a8b4d4", mousse="d6ac7a", graine=2)
+    pose("pays", "aiguille", -37.5, -1.0, 0, H(-37.5, -1.0) - 0.3, h=round(14.2 - H(-37.5, -1.0) + 0.3, 2), r=2.2, c="a8b4d4", mousse="d6ac7a", graine=0)
+    ob("perle", -37.5, -1.0, y=14.2 + 1.1, teinte="vert")
+    W.chemins["colonnes"] = [[-43.0, 7.3, 2.0], [-37.5, 14.2, -1.0]]
+    lv = []
+    Pm, lm = R.voie("montee"), R.longueurs(R.voie("montee"))
+    for s0 in (32, 55, 79, 103):                                  # onze mètres droit devant, là où la voie tourne
+        k = int(np.argmin(np.abs(lm - s0)))
+        t = Pm[k + 1] - Pm[k - 1]
+        q = Pm[k] + 11.0 * np.array([t[0], 0, t[2]]) / math.hypot(t[0], t[2]) + np.array([0, 3.3, 0])
+        y = np.arange(q[1] + 1, q[1] + 25, 0.25)
+        c = G.champ(np.stack([np.full_like(y, q[0]), y, np.full_like(y, q[2])], 1))
+        lv.append([round(float(a), 2) for a in q] + [round(float(y[np.argmax(c < 0)] - q[1]) if (c < 0).any() else 12.0, 1)])
+    ob("lanternes_voie", lv[0][0], lv[0][2], y=lv[0][1], ou=lv)
+    W.chemins["lanternes_mine"] = [q[:3] for q in lv]
+    k = int(np.argmin(np.abs(lm - (lm[-1] - 7.0))))
+    ob("perle", float(Pm[k][0]), float(Pm[k][2]), y=float(Pm[k][1]) + 1.5, teinte="orange", apres="lanternes_mine")
     ob("passage", 87.7, -32.0, y=24.7, l=2.2, angle=0, vers="grandpays", par="mine_haut")
     ob("lumiere", 88.0, -30.5, y=27.0, couleur="d8ecff", portee=12.0, force=8.0)
     # ---------------------------------------------------------------- la forge
@@ -308,7 +331,7 @@ def mine():
     for (x, z, a) in ((9.6, 99.0, 262), (-9.5, 101.5, 110)):
         W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
     # ---------------------------------------------------------------- les perles, les gouttes, et ceux qui rôdent
-    for (x, z, y) in ((-19.0, 99.0, 1.0), (58.0, 86.5, 1.0), (-36.0, 12.5, 1.0), (G.LAC[0] - 5.0, G.LAC[1] - 4.0, -4.6), (-106.0, -14.0, 1.0), (108.5, -2.0, 1.0), (22.0, -104.0, 1.0), (36.0, -14.0, 1.0)):
+    for (x, z, y) in ((-36.0, 12.5, 1.0), (G.LAC[0] - 5.0, G.LAC[1] - 4.0, -4.6), (-106.0, -14.0, 1.0), (108.5, -2.0, 1.0), (22.0, -104.0, 1.0)):
         ob("perle", x, z, y=max(y, H(x, z) + 0.9) if y > 0 else y)
     for (x, z, e) in ((-9, 80, "vert"), (-35, -9, "vert"), (30, -17, "vert"), (-98, -36, "vert"), (-30, 18, "orange"), (11, 78, "violet")):
         ob("tache", x, z, 0.2, encre=e)

@@ -23,7 +23,7 @@ const VUES := {
 	"maison_cabane": [Vector3(2.8, 2.7, 4.4), Vector3(-0.8, 1.0, -3)], "maison_theatre": [Vector3(0.0, 3.4, 6.8), Vector3(0, 2.2, -4)], "maison_moulin": [Vector3(-1.8, 3.0, 4.2), Vector3(0.6, 1.7, -2)], "maison_vent": [Vector3(1.2, 2.2, 3.9), Vector3(-0.4, 2.0, -3)],
 	"maison_atelier": [Vector3(1.6, 3.0, 5.2), Vector3(-0.8, 1.1, -3.4)], "maison_ferme": [Vector3(1.6, 2.7, 4.4), Vector3(-0.4, 1.0, -3.4)], "maison_phare": [Vector3(0.6, 2.8, 4.2), Vector3(0, 1.7, -3)],
 	"vallee": [Vector3(6, 22, 76), Vector3(0, 5, -10)], "reflet": [Vector3(6, 20, 74), Vector3(-2, 6, -10)], "puits": [Vector3(-8.4, 30.0, -4.6), Vector3(1.0, 26, 0)], "grandpays": [Vector3(60, 42, 150), Vector3(50, 6, 20)], "collines": [Vector3(-100, 24, 128), Vector3(-110, 14, 40)],
-	"mine": [Vector3(5, 10, 23), Vector3(-4, 1.5, -14)], "fete": [Vector3(8, 20, 70), Vector3(0, 9, -10)], "coulisses": [Vector3(4, 13, 42), Vector3(-2, 5, -10)], "reve": [Vector3(6, 24, 74), Vector3(0, 14, -20)],
+	"mine": [Vector3(-30, 15, 30), Vector3(14, -2, -12)], "fete": [Vector3(8, 20, 70), Vector3(0, 9, -10)], "coulisses": [Vector3(4, 13, 42), Vector3(-2, 5, -10)], "reve": [Vector3(6, 24, 74), Vector3(0, 14, -20)],
 	"livre": [Vector3(-17, 14, 34), Vector3(4, 3, -4)], "sepia": [Vector3(10, 26, 78), Vector3(0, 12, -10)], "iles": [Vector3(-26, 34, 40), Vector3(-2, 22, -2)], "cuisine": [Vector3(5, 11, 13), Vector3(-3, 8.5, -14)],
 	"bibliotheque": [Vector3(6, 13, 11), Vector3(-6, 9, -12)], "dernier": [Vector3(10, 16, 66), Vector3(-2, 6, 0)], "dernier_nuit": [Vector3(4, 13, 52), Vector3(-2, 3, -6)], "dernier_crayon": [Vector3(40, 40, 60), Vector3(0, 24, 0)],
 	"dernier_page": [Vector3(0, 9, 34), Vector3(0, 4, -10)], "nuit": [Vector3(-20, 14, 30), Vector3(4, 22, -50)]}

@@ -10,6 +10,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"tache": return Tache.new(monde, o.get("encre", "violet"))
 		"gomme": return Gomme.new(monde)
 		"pantin": return Pantin.new(monde, o)
+		"grenat": return Grenat.Homme.new(monde, {"qui": "grenat"}.merged(o))
 		"duel":                                          # devant la forge froide, quand les trois soufflets marchent ; ensuite au bord du gouffre, pour qui veut rejouer
 			if o.get("forge", false): return Duel.new(monde, o) if monde.histoire.soufflets() == 3 and not ObjetsQ.forge() else null
 			return Duel.new(monde, o) if ObjetsQ.forge() and (Jeu.fait("fusain2") or Jeu.fait("fusain1") and Jeu.pigment("rouge")) else null
@@ -1211,6 +1212,8 @@ class Pantin extends AnimatableBody3D:
 	var _joie := 0.0
 	var _coup := 0.0
 	var _dy := 0.0
+	var leve := 0.0                    # une scène lui dit de lever sa lanterne (Grenat)
+	var _haut := 0.0                   # où elle en est
 	func _init(w, o: Dictionary) -> void:
 		monde = w
 		qui = o["qui"]
@@ -1414,6 +1417,10 @@ class Pantin extends AnimatableBody3D:
 				if c > 0.6 and _coup < 0.6 and plat < 20.0 and not marche: Formes.particules(monde.lieu, global_position + global_basis.z * 0.5 + Vector3.UP * 0.8, Color("f6e2bf"), 5, 1.6, 0.045, 0.6)
 				_coup = c
 			"panier": bg = Vector3(-0.15 + w * 0.3, 0, 0.25); ag = Vector3(-1.25, 0, 0); bd.x -= 0.1
+			"lanterne":                              # il écoute, la tête penchée, une main à l'oreille ; et quand quelqu'un sonne, il lève sa lampe
+				bd = Vector3(-0.45, 0, -0.12).lerp(Vector3(-2.35 + 0.10 * sin(age * 5.0), 0, -0.30), _haut); ad = Vector3(-0.55, 0, 0).lerp(Vector3(-0.35, 0, 0), _haut)
+				bg = Vector3(-0.9, 0, 1.15).lerp(Vector3(-0.2, 0, 0.3), _haut); ag = Vector3(-0.5, 0, -2.0).lerp(Vector3(-0.35, 0, 0), _haut)
+				te.z = lerpf(-0.20 + 0.03 * sin(age * 0.9), 0.0, _haut); te.y += lerpf(0.25, 0.0, _haut)
 		if _joie > 0.0:                          # il saute, bras en l'air, en regardant ses mains
 			_joie -= dt
 			_dy = 0.42 * absf(sin(_joie * 6.4))

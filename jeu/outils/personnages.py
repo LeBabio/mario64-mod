@@ -793,6 +793,21 @@ def pantins():
         yield "plastron", "9fd4f2", devant(gonfler(p.habit, 0.012), 0.062, 0.19, 0.66), J
         yield "astres", "ffcb3d", garder(gonfler(p.habit, 0.017), lambda q: np.min([np.linalg.norm(q - V(*c), axis=1) - r for (c, r) in (((0.16, 0.32, 0.19), 0.040), ((-0.17, 0.42, 0.13), 0.034), ((-0.13, 0.24, 0.23), 0.028), ((0.20, 0.50, 0.03), 0.032), ((0.0, 0.52, 0.19), 0.030))], 0)), J
 
+    def aiguilleur(p):
+        """Grenat : une casquette de chemin de fer, de grands favoris blancs, et les plus grandes oreilles du pays (il écoute toute la journée)."""
+        R, N, B = "8a2f3f", "3c3450", "fff3df"
+        yield "casquette", R, fondre(0.03, tour([(1.155, 0.283), (1.225, 0.290)], c=(0, 0, -0.012)), oeuf((0, 1.285, -0.005), (0.335, 0.075, 0.315), rot(-7, 0, 0))), T
+        yield "bandeau", N, garder(tour([(1.150, 0.296), (1.212, 0.301)], c=(0, 0, -0.012)), lambda q: np.abs(q[:, 1] - 1.182) - 0.030), T
+        yield "visiere", N, garder(oeuf((0, 1.165, 0.225), (0.215, 0.026, 0.165), rot(13, 0, 0)), lambda q: 0.10 - q[:, 2]), T
+        yield "roue", "ffcb3d", unir(anneau((0, 1.262, 0.312), 0.047, 0.013, rot(80, 0, 0)), boule((0, 1.262, 0.314), 0.018), boudin((-0.045, 1.262, 0.314), (0.045, 1.262, 0.314), 0.008), boudin((0, 1.217, 0.314), (0, 1.307, 0.310), 0.008)), T
+        yield "oreilles", BOIS, symetrique(ronger(oeuf((0.350, 1.035, -0.015), (0.128, 0.150, 0.062), rot(0, 24, -8)), oeuf((0.368, 1.035, 0.048), (0.078, 0.098, 0.040), rot(0, 24, -8)))), T
+        yield "conques", "e59a78", symetrique(oeuf((0.362, 1.032, 0.012), (0.074, 0.094, 0.030), rot(0, 24, -8))), T
+        yield "favoris", B, symetrique(fondre(0.03, chemin([(0.268, 1.075, 0.085), (0.285, 0.965, 0.100), (0.262, 0.860, 0.130), (0.215, 0.800, 0.165)], [0.030, 0.062, 0.070, 0.030]))), T
+        yield "sourcils", B, symetrique(chemin([(0.055, 1.120, 0.283), (0.115, 1.142, 0.268), (0.170, 1.115, 0.240)], [0.014, 0.021, 0.010])), T
+        yield "echarpe", "ffcb3d", fondre(0.03, garder(anneau((0, 0.745, 0.0), 0.140, 0.052, rot(6, 0, 0), (1.05, 0.8, 1)), lambda q: q[:, 1] - 0.9), chemin([(0.075, 0.735, 0.140), (0.105, 0.640, 0.205), (0.120, 0.520, 0.228)], [0.046, 0.044, 0.038])), C
+        yield "boutons", "ffcb3d", unir(*[oeuf((-0.02, y, z), (0.022, 0.022, 0.014)) for (y, z) in ((0.60, 0.190), (0.51, 0.212), (0.42, 0.222))]), J
+
+    pantin("grenat", "a83246", dict(large=1.12, manches=True, bas="3c4a6b", pieds="6a4a3a"), aiguilleur)
     pantin("cobalt", "3f6fd6", dict(large=1.02, robe=True, manches=True, pieds="6a4a3a"), astronome)
     pantin("aube", "ffc46b", dict(large=0.94, robe=True, manches=True, pieds="e2664a"), jumelle(1, "f59a5a", "ffe27a", "ff8fa8"))
     pantin("brune", "7a78dc", dict(large=0.94, robe=True, manches=True, pieds="4a3a86"), jumelle(-1, "3f3a78", "f2ecff", "b79cf5"))
@@ -862,6 +877,9 @@ def outils():
     objet("pelle", ("manche", "a9743f", boudin((0, -0.55, 0), (0, 0.72, 0), 0.018), 0.012, 240), ("plat", "c98a52", fondre(0.03, boite((0, 0.94, 0), (0.145, 0.19, 0.012), 0.010), boudin((0, 0.70, 0), (0, 0.78, 0), 0.030)), 0.012, 400),
           ("miche", "d98a3c", garder(oeuf((0, 0.95, 0.045), (0.115, 0.135, 0.070)), lambda q: -q[:, 2]), 0.012, 500), ("croute", "f6dca6", garder(gonfler(oeuf((0, 0.95, 0.045), (0.115, 0.135, 0.070)), 0.004), lambda q: np.maximum(np.min([np.abs(q[:, 0] + q[:, 1] - 0.95 - k) for k in (-0.09, 0.0, 0.09)], 0) - 0.010, 0.05 - q[:, 2])), 0.008, 260))
     objet("cle", ("fer", "e0b04a", unir(boudin((0, 0.0, 0), (0, 0.24, 0), 0.016), symetrique(anneau((0.052, 0.30, 0), 0.046, 0.015, rot(90, 0, 0)))), 0.008, 500, dict(matiere="metal")))
+    objet("lanterne", ("cuivre", "c98a3a", unir(anneau((0, 0.0, 0), 0.052, 0.012, rot(90, 0, 0)), tour([(-0.150, 0.030), (-0.135, 0.086), (-0.115, 0.098), (-0.100, 0.050), (-0.060, 0.022), (-0.045, 0.014)]), tour([(-0.390, 0.092), (-0.375, 0.108), (-0.350, 0.104), (-0.340, 0.084)]),
+                                         *[boudin((0.088 * np.cos(a), -0.35, 0.088 * np.sin(a)), (0.088 * np.cos(a), -0.12, 0.088 * np.sin(a)), 0.009) for a in np.arange(4) * 1.5708 + 0.785]), 0.009, 900, dict(matiere="metal")),
+          ("verre", "ffd978", oeuf((0, -0.235, 0), (0.074, 0.110, 0.074)), 0.010, 400, dict(matiere="lampe", trait=0)))
     objet("battoir", ("bois", "c98a52", fondre(0.02, boite((0, 0.28, 0), (0.075, 0.135, 0.020), 0.015), boudin((0, -0.08, 0), (0, 0.16, 0), 0.022)), 0.010, 400))
     objet("craie", ("craie", "fffaf0", boudin((0, 0.0, 0), (0, 0.12, 0), 0.020, 0.017), 0.007, 200))
     objet("ciseaux", ("lames", "dfe4f0", unir(boudin((-0.02, 0.08, 0), (0.035, 0.30, 0), 0.014, 0.008), boudin((0.02, 0.08, 0), (-0.035, 0.30, 0), 0.014, 0.008)), 0.008, 260, dict(matiere="metal")),

@@ -9,6 +9,9 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"aiguillage": return Aiguillage.new(monde, o)
 		"cloche_voie": return Cloche.new(monde, o)
 		"ciel_puits": return Ciel.new(o)
+		"ardoise_mine": return Grenat.Ardoise.new(monde)
+		"fissure": return Fissure.new(monde, o)
+		"lanternes_voie": return Lanternes.new(monde, o)
 	return null
 
 static func reseau(monde) -> Wagonnet.Reseau:
@@ -276,3 +279,145 @@ class Ciel extends Node3D:
 			l.distance_fade_enabled = true; l.distance_fade_begin = 70.0; l.distance_fade_length = 20.0
 			add_child(l)
 	func _process(dt: float) -> void: nuages.rotation.y += 0.012 * dt
+
+# ================================================================ deux épreuves, jamais obligatoires (docs/nouvelle_mine.md)
+static func reussie(monde, etape: String, ou_: Vector3) -> void:
+	Jeu.faire(etape); Jeu.sauver()
+	Jeu.son("vermillon", 1.1); Jeu.son("miroir", 1.2, 0.7)
+	Formes.particules(monde.lieu, ou_ + Vector3.UP, Color("fff0b8"), 30, 6.0, 0.12)
+	for x in monde.get_tree().get_nodes_in_group("perles_ici"): if x.apres == etape: x.montre(true)
+
+# --- la fissure qui boit : la terre sèche avale la peinture par les bords. Un trait fin a disparu avant qu'on arrive au bout ; un trait large tient jusqu'au cristal.
+class Fissure extends Node3D:
+	const PAS := 0.5                       # (on suit la fissure morceau par morceau)
+	const SOIF := 0.46                     # (m/s) ce qu'elle mange, de chaque côté : le trait du début (0,57) n'arrive pas au bout, celui d'après le rouge (0,72) tout juste
+	const BORD := 0.10                     # sous cette demi-largeur, il ne reste rien
+	var monde
+	var long := 11.0
+	var large := 1.7
+	var bouts: Array = []                  # par morceau : [couleur, demi-largeur qui reste, vers où (à gauche ou à droite de l'axe)]
+	var cristal: ShaderMaterial
+	var feu: OmniLight3D
+	var _dit := 0.0
+	func _init(w, o: Dictionary) -> void:
+		monde = w; long = float(o.get("long", 11.0))
+	func fini() -> bool: return Jeu.fait("fissure_mine")
+	func _ready() -> void:
+		var n := int(long / PAS)
+		for i in n: bouts.append(["", 0.0, 0.0])
+		# la terre sèche : une longue flaque sombre et craquelée, un peu en creux
+		var g := RandomNumberGenerator.new(); g.seed = 5
+		var terre := Formes.matiere(Color("4a4266"), 0.0, false); var fente := Formes.matiere(Color("2c2744"), 0.0, false)
+		var bords: PackedVector2Array = []
+		for k in 40:
+			var a := TAU * k / 40.0
+			bords.append(Vector2(sin(a) * large * (1.0 + 0.10 * sin(a * 5.0 + 1.0)), (cos(a) * 0.5 + 0.5) * (long + 1.6) - 0.8))
+		Formes.pose(self, _dalle(bords, 0.0), terre, Vector3(0, 0.018, 0))
+		for k in 26:                              # les craquelures
+			var p := Vector3(g.randf_range(-1.0, 1.0) * large * 0.62, 0.026, g.randf_range(0.2, long - 0.2))
+			Formes.pose(self, Formes.boite(Vector3(0.05 + 0.03 * g.randf(), 0.012, g.randf_range(0.5, 1.3))), fente, p, Vector3.ONE, Vector3(0, g.randf_range(-0.9, 0.9), 0))
+		Formes.pose(self, Formes.boite(Vector3(0.13, 0.014, long)), fente, Vector3(0, 0.030, long / 2))
+		# le cristal assoiffé, tout au bout
+		cristal = Formes.matiere(Color("6e7490")); cristal.set_shader_parameter("brillant", 1.0)
+		for k in 5:
+			var a := TAU * k / 5.0
+			var h := [2.3, 1.5, 1.2, 1.6, 1.1][k] as float
+			Formes.pose(self, Formes.cylindre(0.05, 0.26, h, 6), cristal, Vector3(sin(a) * 0.30 * (1 if k else 0), h * 0.46, long + 1.1 + cos(a) * 0.30 * (1 if k else 0)), Vector3.ONE, Vector3(cos(a), 0, -sin(a)) * (0.34 if k else 0.0))
+		var corps := StaticBody3D.new(); var c := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.62; cy.height = 2.2; c.shape = cy
+		corps.position = Vector3(0, 1.0, long + 1.1); corps.collision_layer = 1; corps.set_meta("matiere", "verre"); corps.add_child(c); add_child(corps)
+		feu = OmniLight3D.new(); feu.position = Vector3(0, 1.8, long + 0.6); feu.omni_range = 11.0; feu.light_energy = 0.0; feu.light_color = Color("9fe8ff"); add_child(feu)
+		if fini(): _allume()
+	func _dalle(b: PackedVector2Array, y: float) -> ArrayMesh:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var t := Geometry2D.triangulate_polygon(b)
+		for i in range(0, t.size(), 3):
+			var o := [b[t[i]], b[t[i + 1]], b[t[i + 2]]]
+			if (o[1] - o[0]).cross(o[2] - o[0]) < 0.0: o.reverse()
+			for q in o: st.set_normal(Vector3.UP); st.add_vertex(Vector3(q.x, y, q.y))
+		return st.commit()
+	func _allume() -> void:
+		cristal.set_shader_parameter("lueur", 0.9); cristal.set_shader_parameter("teinte", Color("9fe8ff")); cristal.set_shader_parameter("vivant", 1.0)
+		create_tween().tween_property(feu, "light_energy", 5.0, 0.05 if Jeu.vite else 1.0)
+	func _physics_process(dt: float) -> void:
+		_dit = maxf(0.0, _dit - dt)
+		var h: Heros = monde.heros
+		var q := to_local(h.global_position)
+		if q.length() > 40.0: return
+		var peint: bool = h.peint and h.couleur not in ["", "eau", "ocre"] and absf(q.y) < 1.2 and absf(q.x) < large + 0.6 and q.z > -0.8 and q.z < long + 0.8
+		if peint:
+			var r := 0.95 * Pinceaux.large()
+			for i in bouts.size():
+				var z := (i + 0.5) * PAS
+				var d := absf(z - q.z)
+				if d >= r: continue
+				var w := sqrt(r * r - d * d)
+				if h.couleur != bouts[i][0] or w > bouts[i][1]: bouts[i] = [h.couleur, w, q.x]
+		# la terre boit : le trait maigrit par les deux bords
+		var bu := false
+		for i in bouts.size():
+			if bouts[i][1] <= 0.0: continue
+			bouts[i][1] -= SOIF * dt * (0.0 if fini() else 1.0 / Jeu.large())
+			var p := to_global(Vector3(bouts[i][2], 0, (i + 0.5) * PAS))
+			if bouts[i][1] < BORD:
+				bouts[i] = ["", 0.0, 0.0]; bu = true
+				monde.trace.effacer(p, 1.7 * PAS)
+				if randf() < 0.5: Formes.particules(monde.lieu, p + Vector3.UP * 0.1, Color("cdbfe6"), 3, 1.4, 0.05, 0.5)
+		if bu and _dit <= 0.0:
+			_dit = 9.0; Jeu.son("goutte", 0.6, 0.6)
+			if not fini(): Jeu.message.emit("La terre boit la peinture par les bords. Un trait plus large tiendrait plus longtemps." + ("     Molette, en peignant : la largeur" if not Jeu.manette else "     Croix, en peignant : la largeur"), 4.5)
+		if not fini() and bouts.size() and not bouts.any(func(x): return x[0] == "" or x[0] != bouts[0][0]):
+			ObjetsW.reussie(monde, "fissure_mine", to_global(Vector3(0, 0.4, long + 1.1)))
+			_allume()
+
+# --- les lanternes éteintes, droit devant dans les virages de la montée : une étincelle au bon moment, et la suivante avant que la première s'éteigne
+class Lanternes extends Node3D:
+	const TIENT := 15.0
+	var monde
+	var o: Dictionary
+	var feux: Array = []                   # [matière, lumière, le temps qui lui reste, sa place]
+	func _init(w, d: Dictionary) -> void: monde = w; o = d
+	func fini() -> bool: return Jeu.fait("lanternes_mine")
+	func _ready() -> void:
+		top_level = true; global_transform = Transform3D.IDENTITY
+		var fer := Formes.matiere(Color("4d4560"))
+		var maillon := TorusMesh.new(); maillon.inner_radius = 0.075; maillon.outer_radius = 0.125; maillon.rings = 12; maillon.ring_segments = 6
+		for p in o["ou"]:
+			var n := Cible.new(self, feux.size())
+			add_child(n); n.position = Vector3(p[0], p[1], p[2])
+			for k in int(float(p[3]) / 0.34): Formes.pose(n, maillon, fer, Vector3(0, 0.86 + 0.17 + 0.34 * k, 0), Vector3.ONE, Vector3(PI / 2, PI / 2 * (k % 2), 0))
+			Formes.pose(n, Formes.tour([Vector2(0.0, 0.82), Vector2(0.12, 0.78), Vector2(0.50, 0.50), Vector2(0.52, 0.44), Vector2(0.0, 0.44)]), fer)
+			Formes.pose(n, Formes.tour([Vector2(0.0, -0.62), Vector2(0.30, -0.60), Vector2(0.44, -0.46), Vector2(0.44, -0.40), Vector2(0.0, -0.40)]), fer)
+			var m := Formes.matiere(Color("8a86a0")); m.set_shader_parameter("brillant", 1.0)
+			Formes.pose(n, Formes.boule(0.46, 18), m, Vector3(0, 0.02, 0))
+			var l := OmniLight3D.new(); l.light_color = Color("ffb45a"); l.omni_range = 13.0; l.light_energy = 0.0; n.add_child(l)
+			feux.append([m, l, 0.0, n])
+			if fini(): _regle(feux.size() - 1, 1.0)
+	func _regle(i: int, k: float) -> void:
+		var f: Array = feux[i]
+		f[0].set_shader_parameter("teinte", Color("8a86a0").lerp(Color("ffb648"), k)); f[0].set_shader_parameter("vivant", 1.0 if k > 0.01 else 0.0); f[0].set_shader_parameter("lueur", 1.4 * k)
+		f[1].light_energy = 5.0 * k
+	func allume(i: int) -> void:
+		if fini(): return
+		if feux[i][2] <= 0.0: Jeu.son("feu", 1.2, 0.7); Jeu.son("carillon", 0.9 + 0.12 * feux.filter(func(f): return f[2] > 0.0).size(), 0.6)
+		feux[i][2] = TIENT * Jeu.large()
+		_regle(i, 1.0)
+		if feux.all(func(f): return f[2] > 0.0):
+			ObjetsW.reussie(monde, "lanternes_mine", feux[i][3].global_position)
+			Jeu.message.emit("Toutes les lanternes de la montée ! Elles ne s'éteindront plus.", 3.5)
+		elif not Jeu.fait("vu_lanternes_mine"): Jeu.faire("vu_lanternes_mine"); Jeu.message.emit("Une lanterne ! Il y en a %d, tout le long de la montée. Elle ne brûlera pas longtemps toute seule..." % feux.size(), 4.5)
+	func _process(dt: float) -> void:
+		if fini(): return
+		for i in feux.size():
+			if feux[i][2] <= 0.0: continue
+			feux[i][2] -= dt
+			_regle(i, 0.0 if feux[i][2] <= 0.0 else clampf(feux[i][2] / 4.0, 0.25, 1.0) * (1.0 if feux[i][2] > 3.0 else 0.75 + 0.25 * sin(feux[i][2] * 22.0)))
+class Cible extends Node3D:                # ce que touche l'étincelle (scripts/objets_couleurs.gd)
+	var couleur := "orange"
+	var au_sol := false
+	var chez: Lanternes
+	var i := 0
+	func _init(c: Lanternes, k: int) -> void: chez = c; i = k
+	func _ready() -> void: add_to_group("peignables")
+	func devant(_h) -> bool: return false
+	func touche(p: Vector3) -> bool: return p.distance_to(global_position) < 1.75
+	func peint_en(_k: String, _b := Vector3.ZERO) -> void: chez.allume(i)

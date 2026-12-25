@@ -19,7 +19,7 @@ AUTRES = dict(bourg=dict(jaune=4, orange=4, violet=4), grandpays=dict(bleu=4, ro
 DESSOUS = dict(bourg=("bleu", [(-36.0, 0.198, 6.6), (-51.25, -0.341, 28.41)]),                                        # un tonneau, une barque de la plage
                vallee=("violet", [(-54.0, 1.25, 8.4), (50.02, 2.065, -20.235)]),                                  # deux aiguilles
                # (le Grand Pays et les Collines : grandpays.py)
-               mine=("bleu", [(3.6, -0.029, 53.5), (52.0, -0.118, 12.0)]),                                          # un wagonnet, un cristal
+               mine=("bleu", [(28.0, -0.09, 27.0), (-100.0, 1.4, 30.0)]),                                            # deux cristaux
                fete=("vert", [(-33.4, -0.13, 27.2), (-27.0, 0.032, 31.0)]))                                         # un panneau d'affiches, un étal
 NOMS = dict(jaune="jaunes", bleu="bleues", rouge="rouges", vert="vertes", orange="orange", violet="violettes")
 

@@ -66,7 +66,7 @@ const MOMENTS := [
 	["Les Collines : les trois trésors du Roi sont trouvés", "collines", ["roi_vu", "terrier_0", "terrier_1", "terrier_2"], [], 10, [-128.0, 6.4, -38.0]],
 	["Le vert est revenu", "grandpays", ["roi_leve", "roi"], ["vert"], 14],
 	["La Mine", "mine", ["mine"], [], 14],
-	["La Mine : la forge est froide, Fusain est assis devant", "mine", ["soufflet_mine_0", "soufflet_mine_1", "soufflet_mine_2"], [], 16, [1.4, 4.8, -41.0]],
+	["La Mine : la forge est froide, Fusain est assis devant", "mine", ["soufflet_mine_0", "soufflet_mine_1", "soufflet_mine_2"], [], 16, [1.4, 8.1, -82.0]],
 	["Le rouge est revenu, le Blanc aussi", "bourg", ["duel_parle", "fusain2", "soufflets", "chapitre2", "blanc_bourg"], ["rouge"], 19],
 	["La Fête Foraine", "fete", ["bourg_sauve", "fete"], [], 20],
 	["La Fête : les trois stands sont ouverts", "fete", ["brasero_fete_0", "brasero_fete_1", "brasero_fete_2"], [], 20, [0.0, 0.3, 24.0]],

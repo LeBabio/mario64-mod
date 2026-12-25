@@ -131,7 +131,7 @@ func _ready() -> void:
 
 func _bati() -> void:
 	caisse = Formes.noeud(self)
-	corps = Corps.new("wagon")
+	corps = Corps.new("wagon", true)                 # (sa couleur commande tout : elle se voit franchement, même dans une mine encore pâle)
 	caisse.add_child(corps)
 	for q in corps.find_children("*", "MeshInstance3D", true, false):
 		for i in q.mesh.get_surface_count():
@@ -139,7 +139,7 @@ func _bati() -> void:
 			if x is ShaderMaterial and x.get_shader_parameter("lueur") != null and float(x.get_shader_parameter("lueur")) > 1.0: lampe = x
 	for x in [-1, 1]:
 		for z in [-0.6, 0.6]:
-			var r := Corps.new("roue_wagon")
+			var r := Corps.new("roue_wagon", true)
 			r.position = Vector3(x * 0.62, 0.27, z); if x > 0: r.rotation.y = PI
 			caisse.add_child(r)
 			roues.append(r)
@@ -172,10 +172,35 @@ func monte(h: Heros) -> void:
 	if monde.cam: monde.cam.derriere_doux()
 	Jeu.son("embarque", 1.0, 0.8)
 	_nez = 0.10
+	if not Jeu.fait("wagonnet"):
+		Jeu.faire("wagonnet")
+		Jeu.message.emit("En avant pour rouler, en arrière pour freiner. %s : descendre. %s : le peindre ! %s : sa cloche." % [Jeu.touche("saut"), Jeu.touche("coup"), Jeu.touche("parler")], 7.0)
 func quitte() -> void:                   # (appelé par Ocre, quand il fait autre chose)
 	pilote = null
+	chrono = -1.0
 	_sort = 0.7
 	_vus.clear()
+# la petite cloche du devant : ding. Quelqu'un l'attend depuis longtemps (scripts/grenat.gd)
+func sonne() -> void:
+	if _cloche > 0.0: return
+	_cloche = 0.5
+	_nez = maxf(_nez, 0.05)
+	Jeu.son("carillon", 1.6, 0.7)
+	for x in get_tree().get_nodes_in_group("aiguilleur"): x.entend(global_position)
+# --- la grande descente : de la forge au quai d'honneur, sans descendre du wagonnet. Le temps part avec lui.
+var chrono := -1.0
+var passager: Node3D = null              # Grenat, la première fois
+func _descente(dt: float) -> void:
+	if voie.id == "montee" and s < DEPART: chrono = 0.0 if regard > 0.0 else -1.0; return
+	if chrono < 0.0: return
+	if voie.id not in ["montee", "viaduc", "lanternes"]: chrono = -1.0; return
+	chrono += dt
+	if voie.id == "lanternes" and s > voie.long - 2.5 and absf(v) < 4.0:
+		var t := chrono
+		chrono = -1.0
+		Grenat.arrive(monde.histoire, t)
+const DEPART := 5.0
+var _cloche := 0.0
 func peins(c: String) -> void:
 	if c in ["", "eau"]: return
 	couleur = c
@@ -299,6 +324,7 @@ func _physics_process(dt: float) -> void:
 	age += dt
 	_sort = maxf(0.0, _sort - dt)
 	_dit = maxf(0.0, _dit - dt)
+	_cloche = maxf(0.0, _cloche - dt)
 	if pilote and not is_instance_valid(pilote): pilote = null
 	if pilote == null:
 		avance(dt, _tout_seul(dt))
@@ -322,6 +348,7 @@ func conduit(dt: float, dir: Vector3, saute: bool) -> void:
 	avance(dt, k, saute)
 	if absf(v) > 3.0 and signf(v) != regard: regard = signf(v)
 	_place(dt)
+	_descente(dt)
 	_bouscule()
 	if bloque and absf(v) < 0.4 and _dit <= 0.0 and absf(k) > 0.3: _dit = 7.0; Jeu.message.emit(_pourquoi(signf(k)), 3.4)
 

@@ -333,6 +333,13 @@ func _dessine() -> void:
 		perles[0] += x[0]; perles[1] += x[1]
 	if Jeu.fait("vu_perle") or int(Jeu.partie["bocal"]) > 0: _compte(Vector2(l - 58, 108), str(int(Jeu.partie["bocal"])), "perle")
 	if perles[1] > 0 and not Jeu.veille() and (perles[0] < perles[1] or Time.get_ticks_msec() - _t_perle < 5000): _mot(Vector2(l - 34, 152), "ici : %d / %d" % perles, 19, false, true)
+	if monde.heros.wagon and monde.heros.wagon.chrono > 0.0:      # la grande descente de la Mine : le temps qui passe, et le meilleur
+		var c := Vector2(l * 0.5, 46)
+		var r := float(Jeu.partie.get("descente", 0.0))
+		_boite(c - Vector2(92, 26), Vector2(184, 52), ENCRE, 24)
+		_boite(c - Vector2(87, 21), Vector2(174, 42), PAPIER, 20)
+		_mot(c + Vector2(0, 11), "%.1f" % monde.heros.wagon.chrono, 30, true)
+		if r > 0.0: _mot(c + Vector2(0, 48), "meilleur : %.1f" % r, 18, false)
 	if is_instance_valid(_duel) and _duel.mode in ["compte", "joue", "fini"]:      # le duel : une barre, deux camps, et le temps
 		var c := Vector2(l * 0.5, 44)
 		var n0: float = _duel.combien[0]; var n1: float = _duel.combien[1]
@@ -821,7 +828,7 @@ func _page() -> void:
 	monde.heros.modele.montre(p[2] if p.size() > 2 else Mines.ecoute(p[1]), 60.0)       # (ce qu'Ocre en pense se lit sur son visage)
 	var c := _qui(p[0])
 	if c: c.parle = p[1].length() / 48.0
-	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "grain": 1.4, "bulle": 1.65, "ficelle": 1.5, "noyau": 1.75, "mousse": 1.55, "safran": 0.75, "fusain": 0.8, "outremer": 0.45, "marine": 0.62, "cobalt": 0.95, "mouchette": 1.9, "remige": 0.7}.get(p[0], 1.0))
+	if p[0] != "": Jeu.son("parle", {"plume": 1.7, "garance": 0.85, "miel": 1.45, "enfant": 1.5, "grain": 1.4, "bulle": 1.65, "ficelle": 1.5, "noyau": 1.75, "mousse": 1.55, "safran": 0.75, "fusain": 0.8, "outremer": 0.45, "marine": 0.62, "cobalt": 0.95, "grenat": 0.8, "mouchette": 1.9, "remige": 0.7}.get(p[0], 1.0))
 
 func _suite() -> void:
 	if boite_texte.visible_characters >= 0 and boite_texte.visible_characters < boite_texte.text.length():

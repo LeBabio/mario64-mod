@@ -405,6 +405,7 @@ func _lance_etincelle() -> void:
 	var e := ObjetsC.Etincelle.new(niveau)
 	e.position = global_position + Vector3.UP * 0.95 + avant() * 0.7
 	e.vitesse = avant() * (15.0 + v * 0.5) + Vector3.UP * 4.2
+	if wagon: e.vitesse += wagon.tangente() * wagon.v; e.position += Vector3.UP * 0.15      # (lancée d'un wagonnet, elle part avec son élan)
 	niveau.lieu.add_child(e)
 
 func maison_devant() -> Dictionary:
@@ -1513,7 +1514,8 @@ func _conduit(dt: float, dir: Vector3) -> void:
 	velocity = w.tangente() * w.v
 	if t < 0.15: return
 	if bond and w.couleur != "vert": _descend(dir, 12.0)
-	elif _appui("bas") or _appui("parler"): _descend(dir, 7.0)
+	elif _appui("bas"): _descend(dir, 7.0)
+	elif _appui("parler"): w.sonne()
 	elif (_appui("coup") or _appui("peindre")) and couleur not in ["", "eau"]:
 		if couleur == "orange" and w.couleur == "orange":
 			if depense(COUT_ETINCELLE): _lance_etincelle()

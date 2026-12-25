@@ -1622,8 +1622,20 @@
 "J-198",
 "rond de ciel"
 ],
-"grenat":[
+"ardoise_mine":[
 "J-199",
+"ardoise de la descente"
+],
+"fissure":[
+"J-200",
+"fissure qui boit"
+],
+"lanternes_voie":[
+"J-201",
+"lanternes de la montée"
+],
+"grenat":[
+"J-202",
 "Grenat, l'aiguilleur"
 ]
 },
