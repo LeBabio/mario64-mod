@@ -28,7 +28,20 @@ Pinceau tenu, la molette (ou la croix, haut et bas) règle l'épaisseur : pas de
 *Aujourd'hui* : trois pages de carnet, Garance, les trois pots, la nuit, le bourg, la Lanterne en morceaux ; on ne peint qu'après la Lanterne (`ouverture.gd`, `objets_lanterne.gd`).
 1. On joue presque tout de suite, dans un Jardin plein de couleurs et de vie.
 2. Chaque pot rapporté donne sa couleur : on peint dès le premier.
-3. Le concours : une grande feuille sur l'herbe, Garance d'un côté, Ocre de l'autre, un modèle à choisir. Pas de perdant. **Ce qu'on a peint se lève et prend vie** (comme le grand coloriage du Livre animé) : c'est ce que raconte le jeu.
+3. L'épreuve : **pas de dessin** (le joueur : « c'est difficile de dessiner, le jeu n'est pas fait pour ça »). Voir « L'épreuve du début ».
 4. Ce qu'on laisse deviner, sans l'expliquer : les couleurs « de tous les jours » n'ont pas de pouvoir, la vraie peinture de Garance, si ; le bourg et sa Lanterne au loin ; quelqu'un qui regarde.
-5. La nuit prend les couleurs une à une, et le dessin en dernier. Au matin, le pinceau ne peint plus, et la palette montre six places vides.
+5. La nuit prend les couleurs une à une, et ce qu'Ocre a réveillé en dernier. Au matin, le pinceau ne peint plus, et la palette montre six places vides.
 Ne pas dévoiler : les pouvoirs, les mélanges, qui a effacé. Le petit audit vérifie aussi que le passage gris, de la nuit à la Lanterne, n'est pas trop long.
+
+## L'épreuve du début : idées à trancher
+- **Le réveil du Jardin** (mon choix) : Garance a semé des croquis gris (grenouille, papillon, chat, moulin...). On court, on leur passe le pinceau : ils prennent la couleur choisie, s'animent, et la gardent toute la partie.
+  La nuit les fige un par un ; chacun se réveille quand sa couleur revient.
+- **Les bêtises de Garance** : elle a mis exprès de mauvaises couleurs (tomates bleues, arbre rose) ; on les trouve et on les corrige.
+- **Chat-peinture** : des bêtes en papier blanc qui se sauvent ; on les attrape au pinceau. (Proche des moutons du Rêve.)
+- La bataille de terrain contre Garance : écartée, c'est déjà le duel de Fusain à la Mine.
+
+## La Lanterne et le petit phare (idée du joueur)
+« Si jamais pour activer la tour et le jaune c'est trop long, la quête, tu la reportes ailleurs, par exemple pour allumer un phare, et rajouter un phare. »
+*Mesuré sur la carte* : 286 m en ligne droite pour tout le trajet, environ 40 s de course ; mais **sept étapes** avant de peindre : l'ardoise, le verre, l'huile, la mèche, la montée, la cloche, la Lanterne.
+*Proposé* : garder au clocher le verre d'Ambre (sur le chemin), la montée, la tache et la cloche ; reporter l'huile et la mèche à un petit phare sur l'île du bourg, après le jaune, facultatif.
+Ne pas le confondre avec les trois phares du dernier chapitre (rouge, vert, bleu).
