@@ -137,8 +137,30 @@ def dessus():
     ecrire("dessus", v, trait)
 
 
+def feuille():
+    """Le feuillage des grands arbres : des touches en forme de feuille, la pointe en bas ; des masses au soleil, d'autres à l'ombre."""
+    g = np.random.default_rng(51)
+    soleil = L(-0.75, 0.75, 0.8 * bruit(40, 32, 52) + 0.45 * bruit(17, 14, 53))
+    ton, trait = 0.90 + 0.02 * bruit(9, 9, 54), np.zeros((T, T))
+    n = 15
+    P = [((i + 0.5 * (j % 2) + g.uniform(-0.38, 0.38)) / n, (j + g.uniform(-0.38, 0.38)) / n) for j in range(n) for i in range(n)]
+    for (x, y) in P:                                          # du haut vers le bas : chacune recouvre un peu celles du dessus
+        a, l, c = g.normal(0, 0.55), g.uniform(0.050, 0.070), g.uniform(0.84, 1.0)
+        dx, dy = (X - x + 0.5) % 1 - 0.5, (Y - y + 0.5) % 1 - 0.5
+        u, v = dx * np.cos(a) + dy * np.sin(a), (dy * np.cos(a) - dx * np.sin(a)) / l
+        q = np.abs(u) / l - 0.46 * np.sqrt(np.clip(1 - v * v, 0, 1)) * (1 - 0.32 * v)
+        m = L(0.03, -0.03, q) * (np.abs(v) < 1)
+        ton = ton * (1 - 0.10 * L(0.20, 0.0, q) * (np.abs(v) < 1.15) * (1 - m))
+        ton = ton * (1 - m) + m * c * (1.02 - 0.12 * L(0.2, -0.9, v)) * (1 - 0.05 * L(0.05, 0.0, np.abs(u) / l))
+        trait = trait * (1 - m)
+        trait = np.maximum(trait, 0.55 * L(0.075, 0.02, np.abs(q)) * L(-0.15, 0.55, v) * (np.abs(v) < 1.02))
+    im = [np.clip(ton * (s + (h - s) * soleil), 0, 1) for s, h in ((0.70, 1.0), (0.81, 1.0), (0.88, 0.80))]
+    im = np.stack(im + [1 - np.clip(trait, 0, 0.95)], -1)
+    Image.fromarray((im * 255).astype(np.uint8), "RGBA").save(os.path.join(SORTIE, "b_feuille.png"))
+
+
 if __name__ == "__main__":
-    for f in (crepi, uni, bois, tuile, pierre, roche, dessus):
+    for f in (crepi, uni, bois, tuile, pierre, roche, dessus, feuille):
         f()
     Image.new("RGBA", (4, 4), (0, 0, 0, 0)).save(os.path.join(SORTIE, "carte_vide.png"))
     print("matières peintes")

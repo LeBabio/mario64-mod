@@ -17,7 +17,7 @@ import bati as B
 import bourg as BG
 from bati import Piece, maille, plan_rond, ry, smax
 from bourg import SORTIE, Niveau, P_, bruit2, dist_rue, lisse, lisser_pts, pol
-from sculpture import V, anneau, boite, boudin, boule, chemin, fondre, oeuf, rot, tour, unir
+from sculpture import FEUILLE, V, anneau, boite, boudin, boule, chemin, fondre, lentilles, oeuf, onduler, rot, tour, unir
 
 
 def solide(tex, c, f, lo, hi, pas, faces, gros=None):
@@ -265,7 +265,7 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
         q = np.hypot(x, p[:, 2]) - R(p[:, 1]) - 0.10 * r * np.sin(a * 5 + p[:, 1] * 0.25) - 0.05 * r * np.sin(a * 9 - p[:, 1] * 0.4)
         return smax(q * 0.72, np.maximum(p[:, 1] - h, -1.5 - p[:, 1]), 0.3)
     g = np.random.default_rng(int(h * 10))
-    br = []
+    br, bouts = [], []
     for i in range(6):
         a, y = 1.05 * i + g.uniform(-0.2, 0.2), h * g.uniform(0.80, 0.94)
         L = couronne * g.uniform(0.7, 0.95)
@@ -280,6 +280,7 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
         a = next((a + e for e in (0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1.0, -1.0) if not gene(a + e)), None)
         if a is None: continue
         br.append(chemin([(0, y, 0), (L * 0.45 * math.sin(a), y + L * 0.22, L * 0.45 * math.cos(a)), (L * math.sin(a), y + L * 0.55, L * math.cos(a))], [r * 0.42, r * 0.26, r * 0.12]))
+        bouts.append((L * math.sin(a), y + L * 0.55, L * math.cos(a)))
     e = couronne + 1.0
     A = solide("bois", ecorce, tronc, (-r * 2.8, -1.4, -r * 2.8), (r * 2.8, h + 0.2, r * 2.8), 0.18, 3600, 0.34)
     P, S = [A[0]], [A[1]]
@@ -295,21 +296,35 @@ def grand_arbre(h=16.0, r=1.6, plateaux=(), couronne=6.0, ecorce="9a6a45", feuil
         P += [K[0].place(c), B_.place(c)]
         S.append((K[1][0] + c, K[1][1], K[1][2]))
     if feuillu:
-        P += feuillage(h, couronne, feuille)
+        P += feuillage(h, couronne, feuille, bouts=bouts)
     return P, S
 
 
-def feuillage(h, R, feuille="6fae45", graine=3):
+def feuillage(h, R, feuille="6fae45", graine=3, bouts=()):
+    """La couronne : trois étages fondus, comme les petits arbres (l'ombre en bas, le soleil en haut), et des feuilles qui dépassent.
+    bouts : le bout des branches, à couvrir."""
     g = np.random.default_rng(graine)
     P = []
-    for i in range(9):
-        a = 2.4 * i
-        d = 0 if i == 0 else R * (0.62 if i < 6 else 0.42)
-        c = V(d * math.sin(a), h + R * (0.75 if i == 0 else 0.42 if i < 6 else 0.05) + g.uniform(-0.4, 0.4), d * math.cos(a))
-        q = R * g.uniform(0.36, 0.46)
-        f = fondre(0.4, *[boule(c + g.normal(0, q * 0.55, 3) * V(1, 0.6, 1), q * g.uniform(0.5, 0.75)) for _ in range(7)])
-        k = "%02x%02x%02x" % tuple(int(np.clip(int(feuille[j:j + 2], 16) * g.uniform(0.88, 1.12), 0, 255)) for j in (0, 2, 4))
-        P.append(P_("uni", k, f, c - q * 2.4, c + q * 2.4, max(0.2, q * 0.13), 900))
+    for k, (y0, nb, d0, r0, m_) in enumerate(((0.12, 7, 0.60, 0.36, (1.00, 1.08, 1.00)), (0.46, 6, 0.46, 0.37, (1.26, 1.26, 1.06)), (0.84, 4, 0.24, 0.33, (1.58, 1.44, 1.16)))):
+        b = [oeuf((0, h + R * y0, 0), (R * (d0 + 0.10), R * 0.33, R * (d0 + 0.10)))]
+        for i in range(nb):
+            a = 6.283 * i / nb + graine + 0.7 * k + g.uniform(-0.18, 0.18)
+            d, r = R * (d0 + g.uniform(-0.07, 0.07)), R * r0 * g.uniform(0.90, 1.10)
+            b.append(oeuf((d * math.sin(a), h + R * (y0 + g.uniform(-0.07, 0.09)), d * math.cos(a)), (r, r * 0.80, r)))
+        for q in bouts:
+            if abs((q[1] - h) / R - y0) < 0.19 or (k == 0 and q[1] < h): b.append(oeuf(q, (R * 0.27, R * 0.22, R * 0.27)))
+        u0 = R / 2.2                                                        # (l'échelle, par rapport à un petit arbre)
+        f = onduler(onduler(fondre(0.12 * u0, *b), 0.040 * u0, 5.5 / u0, k), 0.022 * u0, 13.0 / u0, k + 5)
+        teinte = lambda e: "%02x%02x%02x" % tuple(int(np.clip(int(feuille[j:j + 2], 16) * m * e, 0, 255)) for j, m in zip((0, 2, 4), m_))
+        A = P_("feuille", teinte(1.0), f, (-R * 1.35, h - R * 0.45, -R * 1.35), (R * 1.35, h + R * 1.45, R * 1.35), 0.048 * R, 4600)
+        P.append(A)
+        ou = np.flatnonzero((A.n[:, 1] > -0.35) & (np.hypot(A.v[:, 0], A.v[:, 2]) > R * (0.30 if k < 2 else 0.0)))
+        F_ = []
+        for j in g.choice(ou, min(len(ou), (110, 90, 60)[k]), replace=False):
+            sens = V(0, 1.0, 0) + 0.9 * A.n[j] + g.normal(0, 0.55, 3)
+            u = g.uniform(0.32, 0.50) * (R / 5.6) ** 0.6
+            F_.append((A.v[j] + (A.n[j] * 0.33 + sens * 0.18) * u, A.n[j] + 0.25 * g.normal(0, 1, 3), sens, FEUILLE * (1, u), 0.2 * u))
+        P.append(Piece("uni", teinte(1.16), *lentilles(F_)))
     return P
 
 

@@ -341,7 +341,7 @@ func _forme(octets: PackedByteArray, c: Dictionary) -> ConcavePolygonShape3D:
 	return f
 
 # un bâtiment sculpté (outils/bourg.py) : un maillage par matière, et ses collisions
-const MOTIF := {"crepi": 0.30, "roche": 0.24, "uni": 0.5, "bois": 0.55, "pierre": 0.42, "touches": 0.17, "lune": 0.13}
+const MOTIF := {"crepi": 0.30, "roche": 0.24, "uni": 0.5, "bois": 0.55, "pierre": 0.42, "touches": 0.17, "lune": 0.13, "feuille": 0.21}
 static func matiere_bati(tex: String) -> Material:
 	if not _matieres.has("b_" + tex):
 		var m := ShaderMaterial.new()
