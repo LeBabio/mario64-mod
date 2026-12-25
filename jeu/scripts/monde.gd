@@ -177,7 +177,7 @@ func _papillons(o: Dictionary) -> Dictionary: return {"genre": "papillons", "pos
 var _pret := {"mailles": [], "faces": {}, "corps": {}}             # ce qui a été préparé en marchant (avance.gd)
 func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : on arrive là, en marchant ; ce qui est loin se posera juste après
 	if Regions.DANS.has(n):                            # une région : on charge le pays, et on arrive chez elle
-		if par == "": par = n
+		if par == "": par = nom if nom.begins_with("maison_") else n      # (en sortant d'une maison, on est devant sa porte)
 		n = Regions.pays(n)
 	sous.change_de_lieu()
 	_tard = []

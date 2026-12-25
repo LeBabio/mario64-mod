@@ -18,7 +18,7 @@ Blanc a tout recouvert. Ocre, son apprenti, est le seul à avoir gardé ses coul
 5. **La Vallée du Miroir** : trois petites aventures pour réveiller trois miroirs (un chemin de lanternes, trois taches à libérer, un rayon à guider). La lumière traverse alors le lac de papier, et quelqu'un attend
    dessous : **Marine**, qui serre le **bleu** contre elle. Trois ronds de lumière, et le papier devient de l'eau ; Fusain, au retour, apprend à Ocre le coup de pinceau.
 
-6. **Les Collines** (tableau ouvert avec 8 éclats) : le Roi des taches a avalé le **vert**. Grand chêne, labyrinthe, verger volant.
+6. **Les Collines** (l'ouest du Grand Pays ; leur tableau, ouvert avec 8 éclats, est un raccourci) : le Roi des taches a avalé le **vert**. Grand chêne, labyrinthe, verger volant.
 7. **La Mine de Cristal** (14 éclats) : trois soufflets pour rallumer la forge. C'est le **rouge**.
 8. **Le retour du Blanc** : la moitié du bourg s'efface ; cinq murs de papier à brûler. Puis la montgolfière.
 9. **La Fête Foraine** : grande roue, petit train, dix ballons, montgolfières au large, la roue de l'**orange**, et le feu d'artifice.
@@ -93,7 +93,7 @@ python3 outils/bourg.py [--sol]        # Bourg-Palette (--sol : repeint aussi le
 python3 outils/jardin.py [--sol]       # le Jardin de l'Atelier
 python3 outils/interieurs.py           # la Galerie et le clocher
 python3 outils/textures_bati.py        # les matières des bâtiments
-python3 outils/vallee.py               # la Vallée du Miroir ; de même collines.py, mine.py, fete.py, coulisses.py, reve.py (briques communes : pays.py) ; dernier.py et page.py pour le dernier tableau
+python3 outils/vallee.py               # la Vallée du Miroir ; de même grandpays.py (le pays et ses Collines), mine.py, fete.py, coulisses.py, reve.py (briques communes : pays.py) ; dernier.py et page.py pour le dernier tableau
 python3 outils/lointains.py [lieux]    # les lieux vus de loin (après avoir refait un lieu : lui, puis « arriere » si c'est le Grand Pays)
 python3 outils/peindre_cartes.py <vues># les cartes, d'après des vues du ciel (captures m:bourg, m:grandpays...)
 python3 outils/peindre_monde.py <découpes># la grande toile de la fin, composée avec des découpes du jeu (vues s:… de essais.gd)

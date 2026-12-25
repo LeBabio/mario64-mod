@@ -132,7 +132,7 @@ Tout est dans `docs/ile.md`.
 - **Le bourg est une île** : une plage à l'ouest, au sud et à l'est ; au nord, une muraille avec deux bastions où l'on monte, et la grande porte.
 - **La mer n'a pas de bord.** Sans le bleu, c'est du papier : on marche dessus, mais les vagues s'effacent, tout devient blanc, et à 60 m Plume ramène Ocre sur la plage. Avec le bleu, on nage : à 35 m les vagues grossissent,
   à 50 m Ocre se fatigue, à 75 m il coule et se réveille sur la plage. **On n'y perd rien**, ni vie ni peinture.
-- **Ce qu'on voit au loin existe** : du bourg, le Grand Pays, les Collines, la Vallée et la Fête ; du Grand Pays, le bourg. Au crayon tant qu'on n'y est pas allé, puis avec les couleurs trouvées.
+- **Ce qu'on voit au loin existe** : du bourg, le Grand Pays et ses Collines, la Vallée et la Fête ; du Grand Pays, le bourg. Au crayon tant qu'on n'y est pas allé, puis avec les couleurs trouvées.
 - **La Vallée se rejoint aussi à pied**, par un col au sud-est du Grand Pays. Une barre ferme le portail du côté de la Vallée : on la soulève en venant du pays, une fois pour toutes.
 
 ## Fusain, le rival
@@ -179,7 +179,7 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
 - Les éclats **ne se montrent qu'avec le jaune** ; au premier, Plume explique à quoi ils servent.
 - Un **éclat** repeint pour de bon un coin du lieu, **et il sert** : une chose s'y remet en marche (un courant d'air, un geyser, des nénuphars... `scripts/reveils.gd`), les
   gouttes y repoussent et les ennemis n'y reviennent plus. Un **pigment** rend une couleur au monde entier.
-- Du bourg au Grand Pays, du Grand Pays aux Collines, à la Mine et à la Vallée, **on va à pied**. Un lieu trouvé à pied dévoile son tableau dans la Galerie : c'est un raccourci. On peut
+- Du bourg au Grand Pays, puis à la Mine et à la Vallée, **on va à pied** ; les Collines sont l'ouest du Grand Pays, sans chargement. Un lieu trouvé à pied dévoile son tableau dans la Galerie : c'est un raccourci. On peut
   aussi user le voile avec des éclats (8 pour le vert, 14 pour le rouge). **Le vert et le rouge se font dans l'ordre qu'on veut** : aucun des deux lieux ne demande l'autre couleur.
 - Des **petits tableaux cachés** : une compétence pour y entrer, une compétence en récompense.
   - *Les Îles du Ciel* (derrière le dernier îlot du Jardin) → l'avion de papier.

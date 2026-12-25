@@ -1372,7 +1372,7 @@ func _portes(l: Array) -> void:
 			verifie("%s : des choses à regarder" % n, monde.infos["objets"].filter(func(x): return x["genre"] == "curieux").size() >= 2)
 			var s: Dictionary = monde.infos["objets"].filter(func(x): return x["genre"] == "porte" and x["vers"] == q[0])[0]
 			await _devant_porte(s)
-			verifie("%s : on ressort" % n, await _passe_porte(q[0]), monde.nom)
+			verifie("%s : on ressort" % n, await _passe_porte(Regions.pays(q[0])), monde.nom)
 			await images(10)
 			var p := Vector3(o["pos"][0], o["pos"][1], o["pos"][2])
 			if n != "atelier": verifie("%s : juste devant la porte, dehors" % n, h.global_position.distance_to(p) < 3.2 and h.etat == Heros.E.SOL, h.global_position - p)
@@ -11041,3 +11041,67 @@ func g_regions() -> void:
 func _haut_du_sol(p: Vector3, sauf: Array[RID] = []) -> float:
 	var r := h.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 3.0, p - Vector3.UP * 6.0, 1, sauf))
 	return 99.0 if r.is_empty() else absf(p.y - r.position.y)
+
+# les trois épreuves du plateau blanc : le trait bleu qui guide une boule, le sol vert qui fait monter, le grand crayon couché au-dessus du vide
+func _trace(a: Vector3, b: Vector3, k: String, r := 0.5) -> void:
+	var n := maxi(2, int(a.distance_to(b) / 0.35))
+	for j in n + 1: monde.trace.poser(ObjetsQ.au_sol(monde, a.lerp(b, float(j) / n) + Vector3.UP), k, r)
+func g_plateau_blanc() -> void:
+	await lieu("grandpays", "bleu/porte_nord,grandpays,don_coup"); sans_ennemis()
+	var c: Corbeille = genre("corbeille")[0]; var b: Corbeille.Boule = c.boule
+	var perle := func(): return get_tree().get_nodes_in_group("perles_ici").filter(func(x): return x.apres == Corbeille.FAIT)
+	verifie("la boule attend, posée par terre, et la perle ne se montre pas", b.mode == "pret" and absf(b.global_position.y - ObjetsQ.au_sol(monde, b.global_position + Vector3.UP * 2.0).y) < 0.2 and perle.call().size() == 1 and not perle.call()[0].visible, [b.global_position, perle.call().size()])
+	var vers_c: Vector3 = c.global_position - b.global_position; vers_c.y = 0.0
+	h.global_position = ObjetsQ.au_sol(monde, b.global_position - vers_c.normalized() * 1.3 + Vector3.UP) + Vector3.UP * 0.1
+	await images(10); await _face(b.global_position, 1.2); await tape("coup", 3); await images(20)
+	verifie("un coup de pinceau la fait partir", b.mode != "pret", b.mode)
+	await attend(func(): return b.mode == "pret", 600)
+	verifie("sans trait, elle s'arrête et revient", not Jeu.fait(Corbeille.FAIT) and b.position.distance_to(b._dep) < 0.4, b.position)
+	# un chemin qui contourne la boule de papier coincée au milieu
+	var d := b.global_position; var bouche: Vector3 = c.to_global(Vector3(0, 0, 1.6)); var cote := vers_c.normalized().cross(Vector3.UP) * 3.4
+	var m1: Vector3 = d.lerp(bouche, 0.42) + cote; var m2: Vector3 = c.to_global(Vector3(0, 0, 5.4))
+	var avant := d + (m1 - d).normalized() * 0.3
+	for i in range(1, 17):                                     # (une courbe bien ronde, comme à la main)
+		var u := i / 16.0; var p: Vector3 = (d as Vector3).bezier_interpolate(m1, m2, bouche, u)
+		_trace(avant, p, "bleu"); avant = p
+	h.global_position = ObjetsQ.au_sol(monde, d - (m1 - d).normalized() * 1.3 + Vector3.UP) + Vector3.UP * 0.1
+	await images(10); await _face(b.global_position, 1.2); await tape("coup", 3)
+	await attend(func(): return b.mode in ["arrete", "rangee"], 900)
+	verifie("le long du trait bleu, elle rentre dans la corbeille", Jeu.fait(Corbeille.FAIT) and b.mode == "rangee", [b.mode, c.to_local(b.global_position)])
+	await attend(func(): return perle.call().is_empty() or perle.call()[0].visible, 300)
+	verifie("et une perle bleue paraît", not perle.call().is_empty() and perle.call()[0].visible and perle.call()[0].couleur == "bleu")
+	var q: Vector3 = perle.call()[0].global_position
+	h.global_position = q + Vector3(1.6, 0.2, 1.6); await images(6); await cours(q, 200, 0.6); va(Vector3.ZERO); await images(4)
+	verifie("on la ramasse", perle.call().is_empty())
+	# le crayon scié : trop haut en sautant, juste bien depuis de la peinture verte
+	await lieu("grandpays", "tout"); sans_ennemis()
+	var s := Vector3(-34, 0, -88); s.y = ObjetsQ.au_sol(monde, Vector3(-34, 18, -85.0)).y
+	for vert in [false, true]:
+		h.global_position = s + Vector3(0, 0.2, 3.1); await images(12)
+		if vert: _trace(s + Vector3(-0.5, 0, 3.1), s + Vector3(0.5, 0, 3.1), "vert", 0.8); await images(4)
+		var haut := -99.0
+		Input.action_press("saut"); await images(3)
+		for i in 170:
+			if h.global_position.y > s.y + (6.3 if vert else 1.0) and h.vy < 9.0: va(Vector3(0, 0, -1))
+			await images(1); haut = maxf(haut, h.global_position.y)
+			if h.global_position.y > s.y + 5.7 and h.is_on_floor(): break
+		Input.action_release("saut"); va(Vector3.ZERO); await images(20)
+		if vert: verifie("sur le vert, on y monte", h.is_on_floor() and h.global_position.y > s.y + 5.6, [h.global_position - s, haut - s.y])
+		else: verifie("en sautant, on n'y arrive pas", h.global_position.y < s.y + 2.0 and haut < s.y + 5.0, [h.global_position - s, haut - s.y])
+	# le grand crayon, couché vers l'aiguille
+	var pied := ObjetsQ.au_sol(monde, Vector3(-40.4, 18, -70)); await _recense()
+	var g: Array = monde.ombres.choses.filter(func(x): return x.ou.distance_to(Vector3(-42.2, pied.y, -70)) < 3.0 and x.vue.has_meta("decor"))
+	verifie("le grand crayon se couche", g.size() == 1 and g[0].vu == 1 and g[0].h > 15.0, g.map(func(x): return [x.id, x.vu, x.h]))
+	if g.size() != 1: return
+	h.couleur = "violet"; h.global_position = pied + Vector3(0, 0.2, 0)
+	await images(6)
+	monde.ombres.coucher(g[0], Vector3(-1, 0, 0)); await images(50)
+	verifie("son ombre va jusqu'à l'aiguille", g[0].long > 15.0 and absf(g[0].dir.y) < 0.12, [g[0].long, g[0].dir])
+	h.couleur = "violet"; await images(4)
+	var fin := Vector3(-58, pied.y, -70)
+	for i in 420:
+		var e := fin - h.global_position; e.y = 0.0
+		if e.length() < 0.8 or h.global_position.y < pied.y - 2.0: break
+		va(e.normalized()); await images(1)
+	va(Vector3.ZERO); await images(20)
+	verifie("on marche dessus, au-dessus du vide, jusqu'à la perle", h.global_position.distance_to(fin) < 2.4, h.global_position - fin)

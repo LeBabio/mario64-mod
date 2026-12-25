@@ -33,7 +33,7 @@ le bourg change et l'histoire avance.
 Sur papier : `docs/grand_plan.pdf` (source : `docs/plan/grand.html`). Il complète le tableau ci-dessus :
 - **Le bourg n'est que l'acte 1.** Avec le jaune et le bleu, la porte du nord s'ouvre sur le **Grand Pays**, qu'on explore à pied : l'archipel, les Collines, la Mine,
   la Fête, les Marges. Les grands tableaux de la Galerie deviennent des raccourcis. Le vert et le rouge se font dans l'ordre qu'on veut.
-  *Fait :* la porte du nord, le Grand Pays (8 éclats, six points de vue, la carte de Sienne, les taille-crayons), les passages à pied vers les Collines et la Mine, l'ordre libre.
+  *Fait :* la porte du nord, le Grand Pays (8 éclats, six points de vue, la carte de Sienne, les taille-crayons), le passage à pied vers la Mine, l'ordre libre. Depuis le lot 6 (`nouveau_pays.md`), les Collines sont l'ouest du pays, et le pays se repeint depuis ses maquettes.
 - **Trouver, mélanger, séparer, éclairer** (règles dans `regles.md`). Au début les gouttes sont grises et le pinceau ne peint pas. Les trois primaires se trouvent ; vert, orange et
   violet se fabriquent une première fois à la main (*fait*). Le couteau sépare les gouttes mélangées (*fait*). La lumière et ses trois verres, à la fin du jeu (*fait*, `lumiere.gd`).
 - **Les perles sont l'argent** : uniques, invisibles tant que leur couleur manque (*fait*). Elles réparent aussi le bourg : six chantiers (*fait*, `chantiers.gd`).

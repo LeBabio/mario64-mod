@@ -144,14 +144,21 @@ LA VALLEE DU MIROIR (refaite)
 - On arrive en haut, sous une arche, au-dessus du lac. Falaises, foret, montagnes, cascade et petit pont sont nouveaux.
 - L'observatoire est tout neuf, dehors. Les miroirs, le lac et leurs mecanismes n'ont pas change.
 - Pour y aller tout de suite : F2, Lieux, "La Vallee du Miroir".
-- Le Grand Pays, les Collines et la Mine sont encore les anciens : ils sont en travaux.
 - Au sud-est du Grand Pays, un col mene a la Vallee du Miroir.
 
-LE GRAND PAYS
+LE GRAND PAYS (entierement refait, les Collines sont dedans)
+- Un seul pays, sans chargement au milieu : plage, crete, riviere, foret, montagne, plateau blanc, et les Collines a l'ouest.
+- LA CARTE QU'ON PEINT : a chaque point de vue (fanion rouge), une petite maquette. Ce que tu peins dessus arrive au vrai pays.
+  Jaune : le ble pousse, on s'y cache. Bleu : de l'eau. Vert : le sol gonfle. Rouge : l'air chaud monte. Eponge : comme avant.
+- La premiere maquette, sur la crete, fait couler la riviere : c'est elle qui ouvre le reste du pays.
+- A cote de chaque maquette, un croquis de Garance : quand le pays lui ressemble, le point de vue est reussi. Les six : un eclat.
+- Sur le plateau blanc, trois petites epreuves : une boule a guider avec un trait bleu, un crayon trop haut, un crayon a coucher.
+- Pour y aller tout de suite : F2, Histoire, "Le Grand Pays", "Le Grand Pays : la premiere carte a peindre", "Les Collines : le vert d'abord",
+  et Histoire 2, "Le Grand Pays : les epreuves du plateau blanc".
 - Quand le bleu est revenu, rentre au bourg. Quelqu'un a dessine un cadenas sur la porte du nord, entre la Galerie et le theatre.
   Gagne la course de Fusain : il t'apprend le coup de pinceau, et le cadenas saute.
-- On va a pied aux Collines (a l'ouest, le vert) et a la Mine (a l'est, le rouge), dans l'ordre que tu veux.
-- Au premier carrefour, Sienne donne la carte : M, ou croix vers le bas. Elle se dessine depuis les six points de vue (fanions rouges).
+- Les Collines (a l'ouest, le vert) et la Mine (a l'est, le rouge) se font dans l'ordre que tu veux.
+- Au premier carrefour, Sienne donne la carte : M, ou croix vers le bas. Elle se dessine depuis les six points de vue.
 - Un lieu trouve a pied devoile son tableau a la Galerie : c'est un raccourci.
 - Pour y aller tout de suite : F2, Histoire, "La porte du nord s'ouvre" ou "Le Grand Pays".
 

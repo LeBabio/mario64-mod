@@ -315,7 +315,6 @@ def le_plateau(W, met, route, hc, ye, g):
     s, c = math.sin(math.radians(330)), math.cos(math.radians(330))
     met("encrier", *ENCRIER, 330, ye - 0.35, 11.0)
     met("plume_oie", ENCRIER[0] + 18.0, ENCRIER[1] - 14.0, 200, None, 1.6)
-    ob("perle", ENCRIER[0] + 15.5, ENCRIER[1] - 18.0, 1.0)
     bx, bz = 90.0, -76.0
     met("bouchon", bx, bz, 0, None, 3.6)
     W.dessous += [(bx, H(bx, bz), bz)]
@@ -339,7 +338,26 @@ def le_plateau(W, met, route, hc, ye, g):
     # ---- ce qui traîne sur la table : du papier froissé, une règle, des crayons couchés, des copeaux
     for k, (x, z, r) in enumerate(((-12, -78, 3.4), (-7.0, -82.5, 2.2), (-17.5, -73.5, 1.7), (-24, -62, 2.6), (4, -88, 2.0), (78, -84, 2.8), (83.4, -87.4, 1.8), (98, -88, 2.2), (66, -76.5, 1.5), (-34, -34, 1.9), (10, -48, 1.6))):
         met("froisse", x, z, 50 * k, H(x, z) + r * 0.42, r * 0.95, r=r, graine=k)
-    ob("perle", -34, -88, 1.0)
+    # ---- trois épreuves (docs/audit_epreuves.md). Du vert : un crayon scié, trop haut, et rien qui rebondit à côté : c'est à toi de le peindre
+    met("crayon", -34, -88, 20, None, 3.0, h=6.0, r=1.9, c="4fa860", tete="plat")
+    ob("perle", -34, -88, y=H(-34, -88) + 6.95)
+    ob("curieux", -31.2, -85.8, portee=1.8, qui="plume", texte=["Trop haut pour sauter, et pas un bourgeon à la ronde.", "Si seulement l'herbe rebondissait, juste là, à son pied... Remarque, qui a dit que l'herbe devait pousser toute seule ?"])
+    # du bleu : la corbeille à papier, et la boule qui l'a ratée
+    cx, cz, ca = -26.5, -51.0, 42.0
+    W.sans += [(cx, cz, 4.0), (-14.5, -40.0, 3.0), (-20.6, -46.0, 2.0)]
+    ob("corbeille", cx, cz, angle=ca, boule=[-14.5, round(H(-14.5, -40.0) + 0.02, 3), -40.0])
+    ob("perle", cx + 2.6 * math.sin(math.radians(ca)), cz + 2.6 * math.cos(math.radians(ca)), 1.0, teinte="bleu", apres="corbeille")
+    ob("curieux", -13.2, -38.2, portee=1.9, qui="plume", texte=["Une corbeille à papier, là-bas. Et une boule, ici. Garance visait très mal.", "On ne va pas la porter, elle est plus grosse que toi. Mais ce qui glisse sur ta peinture bleue suit ton trait jusqu'au bout..."])
+    met("froisse", -20.6, -46.0, 30, H(-20.6, -46.0) + 0.5, 1.3, r=1.2, graine=2)
+    # du violet : le plus grand crayon du pays, au bord du vide, et une aiguille, en face, que personne n'a jamais touchée
+    met("crayon", -42.2, -70.0, 10, None, 3.0, h=16.0, r=0.9, c="8a5ac8", tete="pointe")
+    ob("curieux", -38.6, -69.0, portee=1.9, qui="plume", texte=["Seize mètres de haut ! Et de l'autre côté du vide, pile à seize mètres, un rocher. Quelle coïncidence.", "Son ombre est accrochée à son pied. Je dis ça, je ne dis rien."])
+    W.lieu = "collines"
+    ya = H(-58.0, -70.0)
+    W.plan.append(("pays", "aiguille", dict(h=round(H(-42.2, -70.0) - ya + 0.05, 2), r=2.0, graine=3), -58.0, -70.0, 0, ya, {}))
+    W.sans.append((-58.0, -70.0, 3.4))
+    ob("perle", -58.0, -70.0, y=H(-42.2, -70.0) + 1.0)
+    W.lieu = None
     for (x, z, a) in ((-6.0, -56.0, 24), (100.0, -22.0, 78)):
         met("regle", x, z, a, H(x, z) + 0.16, 0.0, l=16.0)
         W.sans += [(x + q * math.sin(math.radians(a)), z + q * math.cos(math.radians(a)), 2.6) for q in (-7, -2.5, 2.5, 7)]
@@ -396,7 +414,7 @@ def les_collines(W, met, route, yr, yg, yf, ym, xt):
         W.plan.append(("collines", "souche", dict(r=0.9 + 0.25 * (k % 3), h=0.8 + 0.4 * (k % 2)), x, z, 30 * k, None, {}))
         W.sans.append((x, z, 1.8))
         souches.append((x, H(x, z), z))
-    W.dessous_ouest = [souches[0], souches[-3]]
+    W.dessous_ouest = [souches[2], souches[-3]]
     W.sans.append((*ROI, 15.5))
     ob("roi", *ROI, y=yr)
     bx, bz = ROI                                           # le bassin aux deux sources, sous lui : le jaune d'un côté, le bleu de l'autre, et du vert au milieu
@@ -543,9 +561,13 @@ def routes_habitees(W, met, route):
                     break
             cote = -cote
     for (n, s, c) in (("arrivee", 20, 1), ("descente", 26, -1), ("ouest", 46, -1), ("ouest", 98, 1), ("est", 40, 1), ("rampe", 88, 1), ("encre", 34, 1), ("vallee", 52, 1), ("vallee", 92, 1), ("foret", 24, -1), ("ferme", 34, 1), ("ferme", -14, -1), ("roi", 42, -1), ("phare", 48, 1), ("laby", 26, 1), ("falaise", 34, -1)):
-        for ds in (0, 2.5, -2.5, 5, -5):
+        def pieds(x, z, a):                                  # (de combien les pieds du banc quittent le sol)
+            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+            return max(abs(H(x + u * ca + v * sa, z - u * sa + v * ca) - H(x, z)) for u in (-0.75, 0.75) for v in (-0.6, 0.6))
+        for ds in (0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6, -6, 8, -8, 10, -10):
             x, z, a = route[n].en(s + ds if s > 0 else s - ds, c, 1.1)
-            if libre(x, z, 1.0) and abs(H(x + 0.8, z) - H(x - 0.8, z)) + abs(H(x, z + 0.8) - H(x, z - 0.8)) < 0.55:
+            plat = max(abs(H(x + u, z + v) + H(x - u, z - v) - 2 * H(x, z)) / 2 for (u, v) in ((2.5, 0), (0, 2.5), (2, 2), (2, -2)))      # (le terrain est en triangles de quelques mètres : sur un pli, il s'écarte du calcul)
+            if libre(x, z, 1.0) and pieds(x, z, a) < 0.11 and plat < 0.10:
                 W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
                 W.sans.append((x, z, 1.2))
                 W.bancs.append((n, round(x, 1), round(z, 1)))
@@ -564,7 +586,7 @@ def routes_habitees(W, met, route):
     ob("geyser", CADRE[0] + 7.0, CADRE[1] + 6.0, 0.0, cle=E % 4, haut=24.0, r=1.7, vue=[CADRE[0] + 24.0, hc + 7, CADRE[1] + 24.0, CADRE[0] + 5.0, hc + 10, CADRE[1] + 2.0], dit="L'air monte au pied du Grand Cadre : saute dedans, il porte jusqu'au bord")
     ob("courant", 0, 0, y=0.0, cle=E % 5, v=15.0, pts=[[101.0, H(101, -53) + 1.8, -53.0], [92, 28, -64], [76, 37, -78], [62, 43, -87], [51.5, hc + 24.0, -90.5]], vue=[112.0, 26.0, -36.0, 86.0, 28.0, -70.0], dit="L'encrier souffle : il emporte jusqu'au Grand Cadre")
     yb = H(*CRETE)
-    ob("longuevue", CRETE[0] + 2.6, CRETE[1] - 0.6, cle=E % 6, angle=205, vue=[CRETE[0] - 6, yb + 4, CRETE[1] + 8, CRETE[0] + 2.6, yb + 1, CRETE[1] - 0.6], dit="La longue-vue de Sienne est installée sur la crête")
+    ob("longuevue", CRETE[0] + 4.0, CRETE[1] - 3.3, cle=E % 6, angle=205, vue=[CRETE[0] - 6, yb + 4, CRETE[1] + 8, CRETE[0] + 4.0, yb + 1, CRETE[1] - 3.3], dit="La longue-vue de Sienne est installée sur la crête")
     xb, zb = -3.0, 124.0
     ob("courant", 0, 0, y=0.0, cle=E % 7, v=13.0, pts=[[xa + 0.8, ya + 1.6, za - 1.6], [xa + 6, ya + 9, za - 14], [xa + 14, max(ya + 9, 17.0), za - 30], [xb, H(xb, zb) + 2.4, zb]], vue=[4.0, 26.0, 158.0, -18.0, 14.0, 152.0], dit="Un petit vent ramène de l'aiguille à la forêt")
     # ---- ceux qui rôdent, au sud
@@ -589,7 +611,6 @@ def routes_habitees(W, met, route):
         for s in np.linspace(a, b, nb):
             x, z, _ = route[n].en(s)
             ob("goutte", x, z, 0.6)
-    ob("perle", -146.0, 101.6, 1.0)
     ob("perle", -178.0, 74.0, 1.0)
     W.lieu = None
     # les passages du pont

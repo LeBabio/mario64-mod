@@ -32,7 +32,7 @@ def semer(lieu, objets):
         if o["genre"] == "vermillon":                       # (l'ancien nom)
             o["genre"] = "perle"
         if o["genre"] == "perle":
-            o["couleur"] = SERIE[lieu]
+            o["couleur"] = o.pop("teinte", SERIE[lieu])        # (teinte : la récompense d'une épreuve, dans une couleur qu'on a déjà)
         if o["genre"] == "eclat" and o.get("condition") in ("vermillon", "perles"):
             o["condition"], o["nom"] = "perles", "Les perles " + NOMS[SERIE[lieu]]
     P = lambda o: np.array(o["pos"], float)

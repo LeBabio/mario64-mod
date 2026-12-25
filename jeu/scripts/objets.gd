@@ -262,6 +262,7 @@ class Perle extends Node3D:
 	var r: MeshInstance3D
 	var dort := false
 	var chez := ""                       # le lieu, ou la région, où elle compte
+	var apres := ""                      # elle attend qu'une chose soit faite (la corbeille du plateau)
 	var dessous := false                 # cachée sous une chose : on la trouve en la couchant dans son ombre (ombres.gd)
 	var age := randf() * 6.0
 	var _pas := 0.0
@@ -270,6 +271,7 @@ class Perle extends Node3D:
 		id = int(o["id"])
 		chez = w.chez(o)
 		dessous = o.get("dessous", false)
+		apres = o.get("apres", "")
 		couleur = o["couleur"]
 	func _ready() -> void:
 		if prise(): queue_free(); return
@@ -295,7 +297,7 @@ class Perle extends Node3D:
 		montre()
 	func prise() -> bool: return Jeu.partie["perles"].get(chez, []).has(id)
 	func montre(fete := false) -> void:
-		var v: bool = Jeu.a_couleur(couleur) and (not dessous or Jeu.a_couleur("violet"))
+		var v: bool = Jeu.a_couleur(couleur) and (not dessous or Jeu.a_couleur("violet")) and (apres == "" or Jeu.fait(apres))
 		if fete and v and not visible and not dessous:
 			Formes.particules(monde.lieu, global_position, Goutte.TEINTES[couleur], 16, 5.0, 0.09, 0.8)
 			m.scale = Vector3.ONE * 0.05

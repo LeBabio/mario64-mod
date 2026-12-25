@@ -7,6 +7,7 @@ SORTES = dict(
     palette_garance=("la grande palette de Garance", "Marcher dans une flaque remplit tous les bocaux, et donne sa couleur au pinceau."),
     lumiere=("lampe, lueur", "Éclaire un coin. Une fois un éclat pris, des gouttes jaunes repoussent près des lampes."),
     foret=("bosquet de sapins", "Sur les pentes et les corniches, au bord du pays."),
+    corbeille=("corbeille et boule de papier", "Trace un trait bleu de la boule à la corbeille, puis un coup de pinceau : elle suit le trait. Récompense : une perle bleue."),
     cascade=("cascade", "Un trait de crayon tant que le bleu n'est pas là ; après, elle coule, et elle gronde de près."),
     arbre=("arbre", "On peut le pousser de l'épaule, il bouge au vent."),
     decor=("petit décor", "Lanterne, buisson ou rocher."),

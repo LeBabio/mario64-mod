@@ -45,7 +45,7 @@ const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder",
 	["S'accroupir (en l'air : attaque au sol)", "LB ou LT", "Maj"], ["Peindre", "RT", "clic droit ou K"], ["Changer de couleur", "croix gauche / droite", "C ou X"], ["Largeur du trait, en peignant", "croix haut / bas", "molette"], ["Parler, regarder, entrer", "Y", "E"],
 	["Remettre la caméra derrière", "RB (tenu : reculer)", "R (tenu : reculer)"], ["Voir par ses yeux", "clic du stick droit", "V"], ["Un conseil de Plume", "Y, sans personne devant", "E, sans personne devant"], ["Pause", "Start", "Échap"], ["Le carnet", "Select", "F1"], ["Atelier du développeur", "Start, puis Atelier", "F2"]]
 # les moments de l'histoire : nom, lieu, ce qui est fait, les pigments, les éclats au moins
-const SUITE := 30                      # (à partir de ce moment-là, l'onglet « la suite »)
+const SUITE := 32                      # (à partir de ce moment-là, l'onglet « la suite »)
 const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
@@ -61,6 +61,7 @@ const MOMENTS := [
 	["Fusain, le rival, attend au bourg", "bourg", ["cadenas"], [], 8],
 	["Le coup de pinceau est appris", "bourg", ["fusain_vu", "fusain_parle", "fusain1", "don_coup"], [], 8],
 	["Le Grand Pays", "grandpays", ["porte_nord"], [], 8],
+	["Le Grand Pays : la première carte à peindre", "grandpays", ["grandpays"], [], 8, [57.0, 10.6, 116.0]],
 	["Les Collines : le vert d'abord", "collines", ["grandpays", "collines"], [], 9],
 	["Les Collines : les trois trésors du Roi sont trouvés", "collines", ["roi_vu", "terrier_0", "terrier_1", "terrier_2"], [], 10, [-128.0, 6.4, -38.0]],
 	["Le vert est revenu", "grandpays", ["roi_leve", "roi"], ["vert"], 14],
@@ -77,6 +78,7 @@ const MOMENTS := [
 	["Les Coulisses : une ombre énorme, le Faufil", "coulisses", [], [], 27, [-15.5, 0.4, -12.5]],
 	["Le violet, et le Rêve", "reve", [], ["violet"], 28],
 	["Le Rêve : un caméléon de carton", "reve", [], [], 29, [14.4, -2.4, 14.4]],
+	["Le Grand Pays : les épreuves du plateau blanc", "grandpays", ["reve", "petite", "chapitre4", "don_couteau"], [], 34, [-10.5, 17.0, -36.0]],
 	["Après le chapitre 4", "bourg", ["reve", "petite", "chapitre4", "don_couteau"], [], 34],
 	["Le Reflet, au fond du lac de la Vallée", "reflet", [], [], 34],
 	["Le vieux puits du bourg, et sa toile déchirée", "bourg", ["cadre_puits"], [], 34],

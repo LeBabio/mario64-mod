@@ -9,6 +9,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 		"punaise": return Punaise.new(monde)
 		"panorama": return Panorama.new(o)
 		"verrou": return Verrou.new(monde, o)
+		"corbeille": return Corbeille.new(monde, o)
 	return null
 
 # ---------------------------------------------------------------- un lointain peint, derrière une porte (outils/peindre_cartes.py)

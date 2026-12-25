@@ -42,7 +42,7 @@ PLACES = dict(grandpays=(0, 0, 0, 0), arriere=(0, 0, 0, 0), bourg=(DEC[0] + _S[0
 # ce qu'on voit de chaque lieu
 VUES = dict(bourg=["pont_nord"], grandpays=["arriere", "vallee", "bourg", "pont_sud"])
 SANS = {"pont_travee", "pont_tour", "pont_vantail", "guirlande", "banc", "barque", "chateau_sable", "massif", "eau"}
-PIED = dict(vallee=(76, 92))                 # (la Fête, elle, est vraiment posée dans le ciel)
+PIED = dict(vallee=(100, 130))                # (la Fête, elle, est vraiment posée dans le ciel)
 ROCHE = dict(grandpays="dcc09a", vallee="e2b98c", fete="e8b890")
 VERTS = ("6ea83f", "82b84a", "5d9838", "93c052")
 
@@ -251,7 +251,14 @@ def lieu(nom, faces_sol, grain, mini):
         v = np.concatenate([[[(x0 + x1) / 2, y, (z0 + z1) / 2]], np.stack([(x0 + x1) / 2 + np.cos(a) * r, 0 * a + y, (z0 + z1) / 2 + np.sin(a) * r], 1)])
         t = np.array([(0, 1 + (i + 1) % 28, 1 + i) for i in range(28)])
         M.append((v, np.tile([0, 1.0, 0], (29, 1)), np.tile(hexa("3f97b8"), (29, 1)), t))
-    return ensemble(M + arbres(d["objets"]))
+    O = d["objets"]
+    if nom in PIED:                                          # les arbres descendent avec le bord ; ceux qui finiraient dans l'eau restent chez eux
+        def pose(p):
+            w = float(lisse(*PIED[nom], math.hypot(p[0], p[2])))
+            return [p[0], p[1] * (1 - w) - 7.0 * w] + list(p[2:]) if w < 0.55 else None
+        O = [dict(o, pos=pose(o["pos"])) if o["genre"] != "foret" else dict(o, pts=[q for q in map(pose, o["pts"]) if q]) for o in O]
+        O = [o for o in O if o["pos"]]
+    return ensemble(M + arbres(O))
 
 
 def maquette(i):

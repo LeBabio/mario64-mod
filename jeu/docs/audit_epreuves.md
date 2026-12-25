@@ -24,10 +24,10 @@ Compté dans les fichiers des lieux (`assets/niveaux/*.json`). **Rien de nouveau
 
 | Trou | Épreuve | Où |
 |---|---|---|
-| Le trait bleu | Une grosse pelote (ou un rocher rond) à envoyer dans un trou en traçant son chemin : elle suit le trait et s'envole au bout | le nouveau pays (lot 6) |
-| Le sol vert | Un rebord trop haut, sans bourgeon à côté : c'est à toi de le peindre | le nouveau pays et la Mine (lot 6) |
+| Le trait bleu | Une grosse pelote (ou un rocher rond) à envoyer dans un trou en traçant son chemin : elle suit le trait et s'envole au bout | **fait** : la boule de papier et la corbeille, au plateau blanc du Grand Pays |
+| Le sol vert | Un rebord trop haut, sans bourgeon à côté : c'est à toi de le peindre | **fait** au plateau blanc (le crayon scié) ; la Mine (lot 6d) |
 | L'orange qui bouge | Des cibles qui passent : un wagonnet, une nacelle, un cerf-volant | la Mine (lot 6) |
-| Coucher pour un éclat | Un crayon géant dont l'ombre fait un pont, mais au bon endroit seulement | le nouveau pays (lot 6) |
+| Coucher pour un éclat | Un crayon géant dont l'ombre fait un pont, mais au bon endroit seulement | **fait** au plateau blanc (le grand crayon violet) |
 | **Le trait fin** | La couture : suivre une ligne cousue dans la terre sans déborder. Plus on est fin, plus c'est facile. La couture se referme, et ce qu'elle tenait s'ouvre | Sépia, le nouveau pays |
 | **Le trait large** | La fissure qui boit : un trait trop fin s'efface avant d'arriver au bout ; il faut large, donc garder de la peinture | la Mine |
 | Le flacon | Un pont de glisse bleue qui sèche trop vite pour un objet lent : il faut le fixer | après Sépia, au retour dans un ancien lieu |
