@@ -1562,16 +1562,20 @@
 "J-186",
 "un croquis de Garance"
 ],
-"palette_garance":[
+"premiere":[
 "J-187",
+"première tache"
+],
+"palette_garance":[
+"J-188",
 "la grande palette de Garance"
 ],
 "phare_lampe":[
-"J-188",
+"J-189",
 "la lampe du petit phare"
 ],
 "flottille":[
-"J-189",
+"J-190",
 "les bateaux de papier"
 ]
 },

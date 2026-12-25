@@ -30,6 +30,7 @@ SORTES = dict(
     enfant=("petit pantin caché", "Un des cinq amis de Miel, au cache-cache."),
     silhouette=("l'ombre de Garance", "On la voit passer aux Coulisses."),
     roi=("le Roi des taches", "Il a avalé le vert. L'éblouir avec du jaune, puis le toucher, trois fois. Il devient un ami."),
+    premiere=("première tache", "La toute première, dans la rue du bourg, avant le jaune. On ne peut que lui sauter sur la tête, et passer."),
     tache=("tache", "Un brouillon vexé qui court vers Ocre. Un coup, un saut dessus, une attaque au sol."),
     gomme=("gomme", "Fait un plat sur Ocre, puis reste sonnée : c'est là qu'on la bat. Debout, on rebondit dessus."),
     punaise=("punaise", "Pointe en l'air. Un coup la retourne : elle fait la toupie, on rebondit très haut. Un deuxième coup la bat."),

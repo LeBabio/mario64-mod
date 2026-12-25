@@ -7750,7 +7750,7 @@ func g_reperes() -> void:
 		var inf := Carte.lire(n)
 		var vus := {}
 		for o in inf["objets"] + inf.get("batis", []):
-			if o.get("genre", "") in ["goutte", "lumiere", "arbre", "decor"]: continue
+			if o.get("genre", "") in ["goutte", "lumiere", "arbre", "decor", "veille", "guet", "guide", "point_jaune"]: continue      # (la liste SANS de codes.py)
 			var k: String = o.get("code", "")
 			if not k.begins_with(c["lieux"][n] + "-") or vus.has(k): sans.append("%s %s" % [n, o.get("genre", o.get("nom"))])
 			vus[k] = 1
