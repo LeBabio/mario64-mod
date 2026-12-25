@@ -204,6 +204,11 @@ _PLATES = {}
 FOND_BASSIN = 3.2                                          # (les mêmes nombres que dans scripts/parcelles.gd)
 
 
+# de petites terrasses, là où quelque chose regarde devant soi : les deux terriers du Roi (le sol montait devant leur bouche)
+TERRASSES = ((-139.2, 28.0, 5.2), (-75.2, -6.3, 5.2))
+_TERRE = []
+
+
 def bassin(x, z):
     """De combien le vrai sol est creusé, sous le couvercle des parcelles : une plage tout autour, puis le fond."""
     b = np.zeros(np.shape(x))
@@ -279,6 +284,11 @@ def relief(x, z):
     k = lisse(9.5, 0.4, dd)
     y = y * (1 - k) + (yy + 0.05 * np.sin(x / 2.1 + z / 2.9)) * k
     y = parcelles(y, x, z)
+    if not _TERRE:
+        _TERRE.extend((tx, tz, r, float(nu(np.array([tx]), np.array([tz]))[0])) for (tx, tz, r) in TERRASSES)
+    for (tx, tz, r, h) in _TERRE:
+        k = lisse(r + 6.0, r, np.hypot(x - tx, z - tz)) * lisse(0.3, 3.0, dd)
+        y = y * (1 - k) + h * k
     # la mer, la rivière et le lac
     cs, co = cote_sud(x, z), cote_ouest(x, z)
     s = sable(x) * lisse(20, 8, cs) * (z > 110)

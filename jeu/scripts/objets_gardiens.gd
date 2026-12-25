@@ -107,6 +107,7 @@ class Terrier extends Node3D:
 # --- 1. le terrier noir : on n'y voit rien, et ça bouge. Du jaune devant la bouche, et la lumière entre
 class TerrierNoir extends Terrier:
 	var yeux := []
+	var _seuil := []
 	var lampe: OmniLight3D
 	func construit() -> void:
 		if vide: return
@@ -121,8 +122,10 @@ class TerrierNoir extends Terrier:
 		t += dt
 		for i in 4: yeux[i].scale.y = 0.08 if fmod(t + (i / 2) * 1.7, 3.4) < 0.14 else 1.3
 		mot("Il fait tout noir, là-dedans. Et quelque chose cligne des yeux...")
-		for q in [0.5, 1.2, 2.0, 2.8]:
-			if monde.trace.fraiche(bouche(q)) == "jaune": _allume(); return
+		if pres() > 9.0: return
+		if _seuil.is_empty(): for q in [0.5, 1.2, 2.0, 2.8]: _seuil.append(ObjetsQ.au_sol(monde, bouche(q)))      # (le vrai sol : il peut monter ou descendre devant l'entrée)
+		for p in _seuil:
+			if monde.trace.fraiche(p) == "jaune": _allume(); return
 	func _allume() -> void:
 		vide = true
 		for x in yeux: x.visible = false

@@ -43,7 +43,7 @@ const GLISSE_MUR := 4.5                # vitesse de chute, collé contre un mur
 const COYOTE := 0.10
 const TAMPON := 0.14
 
-enum E { SOL, AIR, AVION, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT, COMPAS, ASSIS }
+enum E { SOL, AIR, AVION, GLISSE, PILON, PILON_SOL, BAS, CORNICHE, NAGE, BLESSE, FIGE, GRIMPE, OMBRE, VENT, COMPAS, ASSIS, WAGON }
 
 var etat := E.AIR
 var t := 0.0                           # temps passé dans l'état
@@ -426,6 +426,7 @@ func _va(e: int) -> void:
 	etat = e
 	if e != E.AIR: plane = false
 	if e != E.ASSIS and siege: siege.quitte(); siege = null
+	if e != E.WAGON and wagon: wagon.quitte(); wagon = null
 	if e != E.COMPAS and anneau: _decroche()                  # (blessé, emporté, figé : il lâche)
 	if e == E.AVION: _touches.clear()
 	avion = e == E.AVION
@@ -466,7 +467,7 @@ func _physics_process(dt: float) -> void:
 	if cam and cam.premiere and controle and etat == E.SOL and (v < 0.6 or _appui("coup")): cap = wrapf(cam.lacet + PI, -PI, PI)      # il se tourne vers ce qu'on regarde
 	var eau: float = niveau.eau_a(global_position) if niveau else -INF
 	if etat == E.AIR and figure == "long" and vy < 0.0 and eau > -INF and global_position.y < eau + 0.05 and _ricochets < 3 and Jeu.geste("ricochet"): _ricoche(eau)
-	elif eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE, E.VENT, E.COMPAS]:       # (en train de sauter hors de l'eau : on le laisse partir)
+	elif eau - global_position.y > (1.15 if vy < 4.0 else 1.7) and etat not in [E.NAGE, E.FIGE, E.VENT, E.COMPAS, E.WAGON]:       # (en train de sauter hors de l'eau : on le laisse partir)
 		if vy < -6.0:
 			Jeu.son("plouf")
 			Formes.particules(get_parent(), Vector3(global_position.x, eau, global_position.z), Color(0.75, 0.92, 0.95), 18, 6.0)
@@ -490,6 +491,7 @@ func _physics_process(dt: float) -> void:
 		E.VENT: _vent(dt)
 		E.COMPAS: _balance(dt, dir)
 		E.ASSIS: _sieger(dir)
+		E.WAGON: _conduit(dt, dir)
 	_vise_anneau(dt, vise)
 	_coup(dt)
 	_t_sec = maxf(0.0, _t_sec - dt)
@@ -1494,6 +1496,40 @@ func _sieger(dir: Vector3) -> void:
 		_va(E.AIR)
 		figure = "saut"; vy = 4.6; vh = Vector3(sin(a), 0, cos(a)) * 2.6; v = 2.6
 		Jeu.son("saut", 1.1, 0.5)
+# --- dans le wagonnet de la Mine (scripts/wagonnet.gd) : il suit sa voie, Ocre tient les commandes
+var wagon: Wagonnet = null
+func entre_wagon(w: Wagonnet) -> void:
+	_va(E.WAGON)
+	wagon = w
+	v = 0.0; vy = 0.0; vh = Vector3.ZERO; velocity = Vector3.ZERO
+	figure = ""; _tampon = 0.0
+func _conduit(dt: float, dir: Vector3) -> void:
+	if not is_instance_valid(wagon): wagon = null; _va(E.AIR); return
+	var w := wagon
+	var bond := _appui("saut")
+	w.conduit(dt, dir, bond and w.couleur == "vert")
+	global_position = w.siege()
+	cap = w.rotation.y
+	velocity = w.tangente() * w.v
+	if t < 0.15: return
+	if bond and w.couleur != "vert": _descend(dir, 12.0)
+	elif _appui("bas") or _appui("parler"): _descend(dir, 7.0)
+	elif (_appui("coup") or _appui("peindre")) and couleur not in ["", "eau"]:
+		if couleur == "orange" and w.couleur == "orange":
+			if depense(COUT_ETINCELLE): _lance_etincelle()
+		elif w.couleur != couleur and depense(COUT_WAGON): w.peins(couleur); _coup_wagon = 0.3
+	_coup_wagon = maxf(0.0, _coup_wagon - dt)
+const COUT_WAGON := 1.0
+var _coup_wagon := 0.0
+func _descend(dir: Vector3, haut: float) -> void:              # il saute du wagonnet, avec l'élan qu'il a
+	var w := wagon
+	var va := w.tangente() * w.v
+	_va(E.AIR)
+	global_position += Vector3.UP * 0.35
+	figure = "saut"; vy = haut + maxf(0.0, va.y) * 0.5
+	vh = (Vector3(va.x, 0, va.z) * 0.75 + dir * 4.6).limit_length(11.0)
+	v = Vector2(vh.x, vh.z).length()
+	Jeu.son("saut", 1.05)
 func _fige(dt: float) -> void:
 	if niveau and niveau.eau_a(global_position) > global_position.y + 1.0: vy = 0.0
 	else: vy = maxf(vy - 30.0 * dt, -20.0)

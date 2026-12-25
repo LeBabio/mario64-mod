@@ -8148,6 +8148,7 @@ func g_puits_h() -> void:                                 # Outremer dans le lac
 	verifie("son ventre nous renvoie en l'air", haut > 7.5, haut)
 	var b0 := int(Jeu.partie["bocal"])
 	for l in Oublis.HUITRES:
+		if l == "grandpays": Jeu.partie["parcelles"]["riviere"] = "bleu"      # (sa rivière est à sec tant qu'on ne l'a pas peinte)
 		if monde.nom != l: await lieu_garde(l)
 		var g = get_tree().get_first_node_in_group("grosses_huitres")
 		var p: Vector3 = g.global_position + Vector3(1.5, 0.9, 1.5)
@@ -11046,6 +11047,89 @@ func _haut_du_sol(p: Vector3, sauf: Array[RID] = []) -> float:
 func _trace(a: Vector3, b: Vector3, k: String, r := 0.5) -> void:
 	var n := maxi(2, int(a.distance_to(b) / 0.35))
 	for j in n + 1: monde.trace.poser(ObjetsQ.au_sol(monde, a.lerp(b, float(j) / n) + Vector3.UP), k, r)
+# --- le wagonnet : un petit circuit dans le vide, au-dessus de la Mine
+func _circuit() -> Wagonnet:
+	var ligne := func(a: Vector3, b: Vector3) -> Array:
+		var n := int(a.distance_to(b) / 0.5)
+		return range(n + 1).map(func(i): var p: Vector3 = a.lerp(b, i / float(n)); return [p.x, p.y, p.z])
+	var o := Vector3(0, 60, 0)
+	var L := [
+		{"id": "a", "de": "gare", "vers": "n1", "pts": ligne.call(o, o + Vector3(0, 0, -30))},
+		{"id": "j", "de": "n1", "vers": "fj", "couleur": "jaune", "pts": ligne.call(o + Vector3(0, 0, -30), o + Vector3(-20, 0, -50))},
+		{"id": "b", "de": "n1", "vers": "fb", "couleur": "bleu", "trous": [[18.0, 27.0, "tremplin"]], "pts": ligne.call(o + Vector3(0, 0, -30), o + Vector3(0, 0, -80))},
+		{"id": "v", "de": "n1", "vers": "fv", "couleur": "vert", "trous": [[14.0, 18.5, "trou"]], "pts": ligne.call(o + Vector3(0, 0, -30), o + Vector3(20, 0, -60))},
+		{"id": "r", "de": "n1", "vers": "fr", "barrages": [[10.0, "papier", 77]], "pts": ligne.call(o + Vector3(0, 0, -30), o + Vector3(-8, 0, -60))}]
+	var w := Wagonnet.new(monde, Wagonnet.Reseau.new(L), "a", 1.0)
+	monde.lieu.add_child(w)
+	return w
+func _au_bout(w: Wagonnet, dir: Vector3, n: int, fin := "") -> void:
+	for i in n:
+		va(dir); await images(1)
+		if fin != "" and w.voie.id == fin and w.s > w.voie.long - 1.0: break
+	va(Vector3.ZERO)
+func g_wagonnet() -> void:
+	await lieu("mine", "tout"); sans_ennemis()
+	var w := _circuit()
+	await images(4)
+	await pose(w.global_position + Vector3(0, 2.4, 0.0), 180.0)
+	await images(50)
+	verifie("on tombe dedans, et on est aux commandes", h.etat == Heros.E.WAGON and w.pilote == h, "%s" % h.etat)
+	await _au_bout(w, Vector3(0, 0, -1), 60)
+	verifie("en avant, il accélère", w.v > 4.0, "%.1f" % w.v)
+	verifie("jamais plus vite que sa couleur ne le permet", w.v <= Wagonnet.LENT + 0.1, "%.1f" % w.v)
+	await images(20)
+	await _au_bout(w, Vector3(0, 0, 1), 90)
+	verifie("en arrière, il freine et recule", w.v < 0.0 or w.s < 1.5, "v %.1f s %.1f" % [w.v, w.s])
+	h.couleur = "jaune"; await images(2); await tape("coup", 4)
+	verifie("un coup de pinceau le peint", w.couleur == "jaune", w.couleur)
+	await _au_bout(w, Vector3(0, 0, -1), 500, "j")
+	verifie("jaune : l'aiguillage le mène sur la voie jaune", w.voie.id == "j", w.voie.id)
+	verifie("au butoir, il s'arrête", w.s > w.voie.long - 1.2, "%.1f / %.1f" % [w.s, w.voie.long])
+	# bleu : sans élan, le tremplin l'arrête ; avec, il passe
+	w.appelle_ici("a", 2.0); h.couleur = "bleu"; await images(2); await tape("coup", 4)
+	verifie("bleu", w.couleur == "bleu", w.couleur)
+	var vmax := 0.0
+	for i in 420:
+		va(Vector3(0, 0, -1)); await images(1); vmax = maxf(vmax, w.v)
+		if w.voie.id == "b" and w.s > 40.0: break
+	va(Vector3.ZERO)
+	verifie("bleu : il file", vmax > 14.0, "%.1f" % vmax)
+	verifie("bleu : il a sauté le tremplin", w.voie.id == "b" and w.s > 27.0, "%s %.1f" % [w.voie.id, w.s])
+	w.appelle_ici("b", 15.5); await images(3)
+	await _au_bout(w, Vector3(0, 0, -1), 90)
+	verifie("bleu, sans élan : il s'arrête au bord", w.voie.id == "b" and w.s < 18.05 and w.s > 16.5 and w.bloque, "%.2f" % w.s)
+	await _au_bout(w, Vector3(0, 0, 1), 110); await _au_bout(w, Vector3(0, 0, -1), 260)
+	verifie("il recule, prend son élan, et passe", w.voie.id == "b" and w.s > 27.0, "%s %.1f" % [w.voie.id, w.s])
+	# jaune, sur la voie bleue : il ne passe pas
+	w.appelle_ici("b", 6.0); w.peins("jaune"); await _au_bout(w, Vector3(0, 0, -1), 200)
+	verifie("jaune : le tremplin l'arrête, sans qu'il tombe", w.s < 18.05 and w.global_position.y > 60.0, "%.2f" % w.s)
+	# vert : il faut sauter au bon moment
+	w.appelle_ici("a", 2.0); w.peins("vert")
+	for i in 600:
+		va(Vector3(0, 0, -1).lerp(Vector3(0.55, 0, -0.83), 1.0 if w.voie.id == "v" else 0.0)); await images(1)
+		if w.voie.id == "v" and w.s > 13.6: break
+	verifie("vert : sa voie", w.voie.id == "v", w.voie.id)
+	await images(40)
+	verifie("vert, sans sauter : il s'arrête au bord", w.s < 14.05, "%.2f" % w.s)
+	await _au_bout(w, Vector3(-0.55, 0, 0.83), 90)
+	var saute := false
+	for i in 400:
+		va(Vector3(0.55, 0, -0.83)); await images(1)
+		if w.voie.id == "v" and w.s > 11.5 and not saute and w.v > 5.0: saute = true; await tape("saut", 2)
+		if w.voie.id == "v" and w.s > 24.0: break
+	va(Vector3.ZERO)
+	verifie("vert : un bond, et il passe le trou", w.voie.id == "v" and w.s > 18.5, "%s %.1f" % [w.voie.id, w.s])
+	# rouge : le papier brûle
+	w.appelle_ici("r", 2.0); w.peins("bleu"); await _au_bout(w, Vector3(-0.26, 0, -0.96), 150)
+	verifie("le papier arrête le bleu", w.s < 10.0, "%.1f" % w.s)
+	w.appelle_ici("r", 2.0); w.peins("rouge"); await _au_bout(w, Vector3(-0.26, 0, -0.96), 200)
+	verifie("rouge : il brûle le papier et passe", w.s > 12.0 and Jeu.a("barrages", "mine", 77), "%.1f" % w.s)
+	# en descendre
+	var de := h.global_position
+	await tape("saut", 3); await images(10)
+	verifie("un saut, et on en descend", h.etat == Heros.E.AIR and w.pilote == null and h.global_position.y > de.y, "%s" % h.etat)
+	Jeu.partie["barrages"].erase("mine")
+	fini()
 func g_plateau_blanc() -> void:
 	await lieu("grandpays", "bleu/porte_nord,grandpays,don_coup"); sans_ennemis()
 	var c: Corbeille = genre("corbeille")[0]; var b: Corbeille.Boule = c.boule

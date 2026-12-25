@@ -28,5 +28,5 @@ Ordre : finir le lot 5, puis la mer et la Vallée, puis le pays, puis la Mine.
 ## Où on en est
 - **6c, le nouveau Grand Pays (Collines comprises) : fait** (25 décembre) : plan et chiffres dans `nouveau_pays.md` ; terrain `relief_pays.py`, objets `grandpays.py`, carte qu'on peint `scripts/parcelles.gd`, croquis `croquis_carte.py`, régions `scripts/regions.gd`, boule et corbeille `scripts/corbeille.gd`.
 - **6b, la Vallée : fait** (25 décembre).
-- **6d, la Mine autour du wagonnet : à faire** ; un plan écrit d'abord, envoyé au joueur.
+- **6d, la Mine autour du wagonnet : commencée** ; plan `nouvelle_mine.md` (envoyé au joueur le 25 décembre), réseau et reste à faire `mine_reseau.md`, conduite `scripts/wagonnet.gd`.
 - **6a, la mer et le passage : fait** (25 décembre) : récifs, vague qui ramène, côte peinte, Tour du Pli (`docs/ile.md`).
