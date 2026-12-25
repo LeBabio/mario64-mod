@@ -364,6 +364,7 @@ func _physics_process(dt: float) -> void:
 	_sonne = maxf(0.0, _sonne - dt)
 	_garde_coup = _garde_coup + dt if _tenu("coup") and not _appui("coup") else 0.0
 	ebloui = maxf(0.0, ebloui - dt)
+	_sol_brulant(dt)
 	_passe = maxf(0.0, _passe - dt)
 	if Jeu.triche["vol"] and controle: _vole_libre(dt); return
 	collision_mask = 17 if etat == E.OMBRE or _passe > 0.0 else 25
@@ -1260,6 +1261,28 @@ func blesser(depuis: Vector3, force := 1) -> bool:
 	invincible = 1.8
 	_va(E.BLESSE)
 	return true
+
+# du rouge tout frais, des braises : ça pique ! un petit bond, et un quart de pastille (on n'en meurt pas)
+var _brulure := 0.0
+func se_brule() -> void:
+	if _brulure > 0.0 or invincible > 0.0 or Jeu.triche["intouchable"] or etat not in [E.SOL, E.BAS, E.GLISSE, E.PILON_SOL] or niveau and niveau.parle(): return
+	_brulure = 1.1
+	if quarts > 0: quarts -= 1
+	elif vie > 1: vie -= 1; quarts = 3
+	_calme = 0.0
+	Jeu.compte_change.emit()
+	Jeu.son("feu", 1.7, 0.6); Jeu.son("mal", 1.35, 0.5)
+	Formes.particules(get_parent(), global_position + Vector3.UP * 0.2, Jeu.connue(Color("ff8a4a")), 12, 4.0, 0.09, 0.5)
+	if niveau and niveau.trace.fraiche(global_position) == "rouge" and not Jeu.fait("vu_brulure"):
+		Jeu.faire("vu_brulure")
+		Jeu.message.emit("Aïe ! Le rouge frais brûle tout le monde, toi aussi. Saute par-dessus, ou attends qu'il sèche.", 4.5)
+	_saute(8.5, avant() * v, "haut", false)
+	modele.montre("surpris", 0.7)
+func _sol_brulant(dt: float) -> void:
+	_brulure = maxf(0.0, _brulure - dt)
+	if niveau == null or _brulure > 0.0 or not is_on_floor() or Duel.en_cours or GrandPortrait.sans_fin(): return
+	var tr: Trace = niveau.trace
+	if not tr.sans_juste and tr.fraiche(global_position) == "rouge" and tr.age(global_position) > 1.0: se_brule()
 
 # un choc renverse un tiers du bocal le plus plein : par terre, exactement ce qu'on a perdu, le temps de le reprendre
 func _renverse() -> void:

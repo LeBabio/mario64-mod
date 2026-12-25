@@ -219,11 +219,19 @@ class TailleCrayon extends CharacterBody3D:
 	var _penche := 0.0
 	var _tasse := 1.0
 	var _dit := false
+	var sol: Sol
+	var _recul := Vector3.ZERO
 	var avale := ""                                       # celui qui a avalé un pinceau de la collection : il est plus gros, et ça dépasse
 	func _init(w, a := "") -> void:
 		monde = w
 		avale = a if not Pinceaux.a(a) else ""
+	# --- ce que le sol lui fait (Sol) : au bout du bleu, il se plante, la lame coincée
+	func expulse(e: Vector3) -> void: _va("coince"); vit = 0.0; _recul = e * 0.6; _tasse = 0.6; Jeu.son("coince", 1.1)
+	func recule(e: Vector3) -> void: _va("derape"); vit = 0.0; _recul = e
+	func bondit() -> void: if mode in ["fonce", "vu"]: _va("derape"); vit *= 0.5
+	func revenu() -> void: _va("coince"); t = 1.4; vit = 0.0; vy = 4.0
 	func _ready() -> void:
+		sol = Sol.new(self, monde, ["jaune"])
 		for g in ["frappable", "ennemis", "taillecrayons"]: add_to_group(g)
 		collision_layer = 0
 		collision_mask = 1
@@ -324,7 +332,11 @@ class TailleCrayon extends CharacterBody3D:
 					Jeu.son("boing", 1.2, 0.6)
 		av = Vector3(sin(cap), 0, cos(cap))
 		vy = maxf(vy - 28.0 * dt, -25.0)
-		velocity = av * vit * Jeu.allure() + Vector3(0, vy, 0)
+		_recul = _recul.move_toward(Vector3.ZERO, 16.0 * dt)
+		velocity = av * vit * Jeu.allure() + _recul + Vector3(0, vy, 0)
+		if mode != "coince" or sol.glisse > 0.0: velocity = sol.pas(dt, velocity)
+		if sol.glisse > 0.0: cap = atan2(sol.dir.x, sol.dir.z); penche = -0.2
+		if process_mode == PROCESS_MODE_DISABLED: return
 		move_and_slide()
 		if is_on_floor(): vy = maxf(vy, -1.0) if vy < 0 else vy
 		if mode == "fonce" and t > 0.10:
@@ -401,12 +413,20 @@ class Punaise extends CharacterBody3D:
 	var vy := 0.0
 	var vit := 0.0
 	var elan := Vector3.ZERO
+	var sol: Sol
+	var _recul := Vector3.ZERO
 	var depart := Vector3.ZERO
 	var _r := 0.0                              # 0 : la pointe en l'air ; 1 : retournée
 	var _tour := 0.0
 	var _tasse := 1.0
 	func _init(w) -> void: monde = w
+	# --- ce que le sol lui fait (Sol) : du vert, ou le bout du bleu, et la voilà sur le dos
+	func expulse(e: Vector3) -> void: _retourne(e * 0.5)
+	func recule(e: Vector3) -> void: _recul = e
+	func bondit() -> void: _retourne(Vector3(velocity.x, 0, velocity.z))
+	func revenu() -> void: _va("releve"); vy = 4.0
 	func _ready() -> void:
+		sol = Sol.new(self, monde, ["jaune"])
 		for g in ["frappable", "ennemis", "punaises"]: add_to_group(g)
 		collision_layer = 0
 		collision_mask = 1
@@ -464,7 +484,13 @@ class Punaise extends CharacterBody3D:
 				velocity = Vector3.ZERO
 				if t > 0.5: _va("rode")
 		vy = maxf(vy - 26.0 * dt, -25.0)
+		_recul = _recul.move_toward(Vector3.ZERO, 16.0 * dt)
+		velocity += _recul
 		velocity.y = vy
+		if mode == "rode":
+			velocity = sol.pas(dt, velocity)
+			if sol.glisse > 0.0: cap = atan2(sol.dir.x, sol.dir.z)
+			if process_mode == PROCESS_MODE_DISABLED: return
 		move_and_slide()
 		if is_on_floor(): vy = maxf(vy, -1.0) if vy < 0 else vy
 		if toupie() and is_on_wall(): elan = elan.bounce(get_wall_normal()) * 0.8
@@ -496,11 +522,13 @@ class Punaise extends CharacterBody3D:
 	func frappe(genre: String, h) -> void:
 		if toupie() and t > 0.35: eclate(true); return
 		if toupie(): return
-		_va("toupie")
 		var d: Vector3 = global_position - h.global_position
 		d.y = 0
-		elan = d.normalized() * (3.4 if genre != "pilon" else 0.0)
 		vy = 3.0
+		_retourne(d.normalized() * (3.4 if genre != "pilon" else 0.0))
+	func _retourne(e: Vector3) -> void:
+		_va("toupie")
+		elan = e
 		Jeu.son("toupie")
 		Formes.particules(monde.lieu, global_position + Vector3.UP * 0.5, Color("ffe08a"), 10, 4.0, 0.08)
 		if not Jeu.fait("vu_punaise"):

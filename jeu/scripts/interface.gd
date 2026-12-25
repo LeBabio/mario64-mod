@@ -532,6 +532,20 @@ func montre_croquis(i: int) -> void:                 # la page trouvée, en gran
 		t.tween_interval(2.6)
 		t.tween_property(b, "modulate:a", 0.0, 0.4)
 
+# une tache jaune vient de s'allumer devant nous : tout devient clair, puis ça revient doucement
+var _clair: ColorRect
+func eblouir(force := 0.93) -> void:
+	if _clair == null:
+		_clair = ColorRect.new()
+		_clair.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_clair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_clair); move_child(_clair, 0)             # (sous les pastilles et les bocaux)
+	_clair.color = Color(1.0, 0.97, 0.86, 0.0)
+	var tw := _clair.create_tween()
+	tw.tween_property(_clair, "color:a", force, 0.22)
+	tw.tween_interval(0.35 * Jeu.allure())
+	tw.tween_property(_clair, "color:a", 0.0, 1.5 * Jeu.allure()).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 func rideau(but: float, duree: float) -> void:
 	voile.visible = true
 	voile.material.set_shader_parameter("rapport", tableau.size.x / tableau.size.y)

@@ -159,7 +159,7 @@ func au_sol(maxi := 240) -> void:
 		await images(1)
 		if h.etat in [Heros.E.SOL, Heros.E.BAS, Heros.E.CORNICHE]: return
 func sans_ennemis() -> void:
-	for g in ["taches", "punaises", "buvards"]:
+	for g in ["taches", "punaises", "buvards", "monstres"]:
 		for t in get_tree().get_nodes_in_group(g): t.queue_free()
 
 # court vers p (en 2D) ; saute quand il est à moins de "saut" mètres du bord donné
@@ -9036,7 +9036,7 @@ func g_orange() -> void:                                       # les taches oran
 	h.remplir(); var vp := h.vie; h.placer(c + Vector3(0, 0.1, 0), PI); h.invincible = 0.0
 	var x := Objets.Tache.new(monde, "orange"); x.position = c + Vector3(0, 0.2, -4.0); monde.lieu.add_child(x); await images(4)
 	x.mode = "court"; x.t = 0.0
-	var teint: Array = x.peau.matieres.filter(func(m): return m.get_shader_parameter("encre") == 1.0).map(func(m): return m.get_shader_parameter("en")[0])
+	var teint: Array = x.peau.matieres.filter(func(m): return m.get_shader_parameter("encre") == 1.0 and m.get_shader_parameter("en") != null).map(func(m): return m.get_shader_parameter("en")[0])
 	verifie("son corps a la couleur de son encre", not teint.is_empty() and teint.all(func(v): return v.x > 0.8 and v.z < 0.4), teint)
 	await attend(func(): return x.mode == "meche", 200); verifie("tout près, elle gonfle et elle grésille", x.mode == "meche", [x.mode, x.global_position.distance_to(h.global_position)])
 	verifie("elle ne fait pas mal avant d'éclater", h.vie == vp, h.vie)
@@ -9072,6 +9072,153 @@ func g_orange() -> void:                                       # les taches oran
 	x = Objets.Tache.new(monde, "orange"); x.position = Vector3(14, 0.4, 13); monde.lieu.add_child(x); h.placer(Vector3(30.5, 2.6, 21.0), 0.0); h.invincible = 5.0
 	var g := [false]; x.guerie.connect(func(): g[0] = true)
 	await images(120); verifie("l'eau du lac l'éteint", g[0] and not is_instance_valid(x))
+
+# --- les encres et les sols (lot 4)
+func _nouvelle(k: String, p: Vector3, mode := "") -> Objets.Tache:
+	var x := Objets.Tache.new(monde, k); x.sage = true; x.position = _bas(p) + Vector3.UP * 0.1; monde.lieu.add_child(x)
+	await images(8); x.sage = false; x.vy = 0.0; x.t = 0.0
+	if mode != "": x.mode = mode
+	return x
+func _pose_ocre(p: Vector3, angle := PI) -> void: h.placer(_bas(p) + Vector3.UP * 0.05, angle); h.invincible = 99.0
+func _arene() -> Vector3:                                       # un pré plat, sans personne, sans peinture
+	sans_ennemis(); monde.trace.effacer(_bas(Vector3(0, 0, 50)), 16.0); h.remplir()
+	return _bas(Vector3(0, 0, 50))
+func _flaque(p: Vector3, k: String, r := 1.0) -> void: monde.trace.nouveau_trait(); monde.trace.effacer(p, r + 0.3); monde.trace.poser(_bas(p), k, r)
+func g_encres() -> void:                                        # la rouge, la verte, la bleue, la jaune : ce qu'elles font, et comment on les bat
+	await lieu("vallee", "tout/vu_orange"); await images(4)
+	var c := _arene()
+	# la rouge : elle gratte, elle charge tout droit, elle laisse des braises ; du vert sur son chemin et elle s'envole
+	_pose_ocre(c + Vector3(0, 0.1, 5.0), PI); h.invincible = 99.0
+	var x := await _nouvelle("rouge", c + Vector3(0, 0.2, -4.5), "gratte")
+	await attend(func(): return x.mode == "charge", 90); var de := x.global_position
+	verifie("la rouge gratte le sol, puis elle charge", x.mode == "charge", x.mode)
+	await images(14); _pose_ocre(c + Vector3(6, 0.1, 5.0), PI); await attend(func(): return x.mode != "charge", 110)
+	var l := x.global_position - de; l.y = 0.0
+	verifie("elle va loin, et tout droit", l.length() > 6.5 and absf(l.normalized().x) < 0.35, [l, x.mode])
+	var br: Array = monde.lieu.get_children().filter(func(q): return q is Encres.Braises)
+	verifie("elle laisse des braises", br.size() == 1 and br[0].l.size() >= 6, br.size())
+	h.invincible = 0.0; h._brulure = 0.0; h.remplir(); var v0 := h.vie * 4 + h.quarts
+	if br[0].l.size() > 0: h.placer(br[0].l[-1][0] + Vector3.UP * 0.05, 0.0)
+	h.invincible = 0.0; await images(30)
+	verifie("marcher dessus coûte un quart de pastille", h.vie * 4 + h.quarts == v0 - 1, [v0, h.vie * 4 + h.quarts])
+	x.queue_free(); await images(220)
+	verifie("les braises s'éteignent toutes seules", monde.lieu.get_children().filter(func(q): return q is Encres.Braises).is_empty())
+	c = _arene(); _pose_ocre(c + Vector3(0, 0.1, 6.0), PI); h.invincible = 99.0
+	for i in 5: _flaque(c + Vector3(-2.0 + i, 0, 1.5), "vert", 0.9)
+	x = await _nouvelle("rouge", c + Vector3(0, 0.2, -4.5), "gratte"); var g := [false]; x.guerie.connect(func(): g[0] = true)
+	var haut := 0.0
+	for i in 200:
+		if not is_instance_valid(x) or x.is_queued_for_deletion(): break
+		haut = maxf(haut, x.global_position.y - c.y); await images(1)
+	verifie("du vert sur son chemin : elle s'envole et elle éclate en l'air", g[0] and haut > 2.0, [g[0], haut])
+	# la verte : par-dessus les traits ; son ombre dit où
+	c = _arene(); _pose_ocre(c + Vector3(0, 0.1, 4.5), PI); h.invincible = 99.0
+	x = await _nouvelle("vert", c + Vector3(0, 0.2, -4.5), "bond")
+	await attend(func(): return x.cible.visible and not x.is_on_floor(), 90)
+	var ou := x.cible.global_position; await images(8); await attend(func(): return x.is_on_floor(), 120)
+	verifie("la verte retombe là où son ombre l'attendait", Vector2(ou.x - x.global_position.x, ou.z - x.global_position.z).length() < 0.6, [ou, x.global_position])
+	x.queue_free(); c = _arene(); _pose_ocre(c + Vector3(0, 0.1, 4.5), PI); h.invincible = 99.0
+	x = await _nouvelle("vert", c + Vector3(0, 0.2, -4.5), "bond"); g = [false]; x.guerie.connect(func(): g[0] = true)
+	await attend(func(): return x.cible.visible and not x.is_on_floor(), 90); await images(6)
+	_flaque(x.cible.global_position, "rouge", 1.1); await attend(func(): return g[0], 160)
+	verifie("du rouge là où elle retombe : guérie", g[0])
+	# la bleue : elle patine, elle fonce ; l'étincelle, ou une flaque d'orange
+	c = _arene(); _pose_ocre(c + Vector3(0, 0.1, 0), PI); h.invincible = 99.0
+	x = await _nouvelle("bleu", c + Vector3(0, 0.2, -5.0), "tourne"); var vmax := 0.0; var fonce := false
+	for i in 260: await images(1); vmax = maxf(vmax, Vector2(x.velocity.x, x.velocity.z).length()); fonce = fonce or x.mode == "fonce"
+	verifie("la bleue tourne, puis elle fonce, plus vite qu'Ocre", fonce and vmax > Heros.V_MAX * 1.2, [fonce, vmax])
+	verifie("elle ne part pas à l'autre bout du pré", x.global_position.distance_to(c) < 14.0, x.global_position.distance_to(c))
+	g = [false]; x.guerie.connect(func(): g[0] = true)
+	var e := ObjetsC.Etincelle.new(monde); e.position = x.global_position + Vector3(0, 0.6, 1.8); e.vitesse = Vector3(0, 0, -14); monde.lieu.add_child(e); x.elan = Vector3.ZERO; x.mode = "vise"; x.t = -9.0
+	await attend(func(): return g[0], 120); verifie("une étincelle orange, de loin : guérie", g[0])
+	c = _arene(); x = await _nouvelle("bleu", c + Vector3(0, 0.2, -5.0), "fonce"); x.cap = 0.0; x.elan = Vector3(0, 0, 12); g = [false]; x.guerie.connect(func(): g[0] = true)
+	_flaque(c + Vector3(0, 0, -1.0), "orange", 1.5); await attend(func(): return g[0], 130); verifie("une flaque orange sur sa route aussi", g[0])
+	# la jaune : elle s'allume, on n'y voit plus rien ; son ombre, derrière elle, en violet
+	c = _arene(); _pose_ocre(c + Vector3(0, 0.1, 2.0), PI); h.invincible = 99.0
+	x = await _nouvelle("jaune", c + Vector3(0, 0.2, -3.0), "guette"); x.cap = 0.0
+	await attend(func(): return x.mode == "flash", 150); verifie("la jaune gonfle : elle va s'allumer", x.mode == "flash", x.mode)
+	await attend(func(): return x.mode == "eteinte", 90); await images(16)
+	verifie("de face, elle nous éblouit", monde.ui._clair != null and monde.ui._clair.color.a > 0.7, monde.ui._clair.color.a if monde.ui._clair else -1)
+	verifie("son ombre s'étire derrière elle", x.cible.visible and x.cible.global_position.z < x.global_position.z - 0.7, x.cible.global_position - x.global_position)
+	await images(150); verifie("et la vue revient", monde.ui._clair.color.a < 0.05, monde.ui._clair.color.a)
+	h.placer(x.global_position + Vector3(0, 0.1, -4.0), 0.0); x.cap = 0.0; x.mode = "flash"; x.t = 1.0; await images(20)
+	verifie("dans son dos, elle ne nous éblouit pas", monde.ui._clair.color.a < 0.05, monde.ui._clair.color.a)
+	g = [false]; x.guerie.connect(func(): g[0] = true); _flaque(x.global_position + Vector3(0, 0, -1.4), "violet", 0.7)
+	await attend(func(): return g[0], 120); verifie("du violet sur son ombre : guérie", g[0])
+	# deux encres contraires se battent l'une l'autre
+	c = _arene(); _pose_ocre(c + Vector3(0, 0.1, 9.0), PI); h.invincible = 99.0
+	var a := await _nouvelle("orange", c + Vector3(-1.2, 0.2, 0)); var b := await _nouvelle("bleu", c + Vector3(1.2, 0.2, 0)); g = [0]
+	for q in [a, b]: q.guerie.connect(func(): g[0] += 1)
+	a.sonne(Vector3(8, 0, 0)); await attend(func(): return g[0] == 2, 60); verifie("une orange jetée sur une bleue : les deux y passent", g[0] == 2, g[0])
+	a = await _nouvelle("orange", c + Vector3(-1.6, 0.2, 0)); b = await _nouvelle("violet", c + Vector3(1.6, 0.2, 0)); a.sonne(Vector3(8, 0, 0)); await images(50)
+	verifie("deux encres qui ne sont pas contraires : rien", is_instance_valid(a) and is_instance_valid(b)); sans_ennemis()
+
+func g_sols() -> void:                                          # ce que la peinture fraîche fait à tous ceux qui marchent dessus
+	await lieu("vallee", "tout/vu_orange"); await images(4)
+	var c := _arene(); _pose_ocre(c + Vector3(9, 0.1, 9), PI); h.invincible = 99.0
+	# le bleu : on glisse, on suit le trait, on part au bout
+	monde.trace.nouveau_trait()
+	var tr := []
+	for i in 26: var u := i / 25.0; tr.append(_bas(c + Vector3(-3.2 * sin(u * 2.6), 0, -5.0 + 8.0 * u)))
+	for q in tr: monde.trace.poser(q, "bleu", 0.62)
+	_pose_ocre(c + Vector3(-7, 0.1, -9), 0.0)
+	var x := await _nouvelle("violet", tr[0] + Vector3(0, 0.1, -1.0), "court"); x.cap = 0.0; x.sage = true; x.poussee = Vector3(0, 0, 9)
+	var ecart := 0.0; var glisse := 0; var vole := false
+	for i in 200:
+		await images(1)
+		if x.sol.glisse > 0.0 and x.is_on_floor(): glisse += 1; ecart = maxf(ecart, tr.map(func(q): return Vector2(q.x - x.global_position.x, q.z - x.global_position.z).length()).min())
+		elif glisse > 5 and x.sol.glisse == 0.0: vole = x.vy > 0.0 or not x.is_on_floor(); break
+	verifie("sur le bleu, une tache glisse et suit le trait", glisse > 25 and ecart < 1.0, [glisse, ecart])
+	verifie("au bout du trait, elle s'envole", vole and x.global_position.distance_to(tr[-1]) < 2.0, [vole, x.global_position.distance_to(tr[-1])])
+	await images(30); verifie("et elle voit des étoiles", x.mode == "sonnee", x.mode); x.queue_free()
+	# une grande flaque : tout droit, et dehors
+	c = _arene(); monde.trace.nouveau_trait()
+	for i in 9: for j in 9: monde.trace.poser(_bas(c + Vector3(-3.2 + 0.8 * i, 0, -3.2 + 0.8 * j)), "bleu", 0.8)
+	x = await _nouvelle("violet", c + Vector3(0.6, 0.2, -5.0), "court"); x.sage = true; x.cap = 0.0; x.poussee = Vector3(0, 0, 10)
+	await attend(func(): return x.sol.glisse > 0.0, 60); var perdu := false
+	for i in 120: await images(1); perdu = perdu or x.sol.perdu; if x.sol.glisse == 0.0: break
+	verifie("dans une grande flaque, elle file tout droit et elle en sort", perdu and x.global_position.z > c.z + 2.6 and absf(x.global_position.x - c.x) < 2.0, [perdu, x.global_position - c]); x.queue_free()
+	# le rouge : un bond en arrière
+	c = _arene(); for i in 7: _flaque(c + Vector3(-3.0 + i, 0, 0), "rouge", 0.8)
+	_pose_ocre(c + Vector3(0, 0.1, 7.0), PI); x = await _nouvelle("violet", c + Vector3(0, 0.2, -2.6), "court"); var recule := false
+	for i in 120: await images(1); if x.velocity.z < -3.0: recule = true; break
+	verifie("sur le rouge, elle recule d'un bond", recule and x.global_position.z < c.z + 0.3, x.global_position - c); x.queue_free()
+	x = await _nouvelle("orange", c + Vector3(0, 0.2, -2.6), "court"); await attend(func(): return x.global_position.z > c.z + 0.9, 120)
+	verifie("une orange, elle, marche dessus sans rien sentir", x.global_position.z > c.z + 0.9, x.global_position - c); x.queue_free()
+	# le vert : elle rebondit, et elle continue
+	c = _arene(); for i in 7: _flaque(c + Vector3(-3.0 + i, 0, 0), "vert", 0.8)
+	_pose_ocre(c + Vector3(0, 0.1, 8.0), PI); x = await _nouvelle("violet", c + Vector3(0, 0.2, -2.6), "court"); var haut := 0.0
+	for i in 110: await images(1); haut = maxf(haut, x.global_position.y - c.y)
+	verifie("sur le vert, elle rebondit et garde son élan", haut > 1.6 and x.global_position.z > c.z + 1.0, [haut, x.global_position - c]); x.queue_free()
+	# le violet : un monstre des ombres. Il mord, on ne le touche plus ; du jaune le rend
+	c = _arene(); _flaque(c, "violet", 1.2); _pose_ocre(c + Vector3(0, 0.1, 5.0), PI); h.invincible = 99.0
+	x = await _nouvelle("orange", c + Vector3(0, 0.3, 0), "court"); await images(12)
+	var ms := get_tree().get_nodes_in_group("monstres")
+	verifie("sur le violet, un monstre des ombres prend sa place", ms.size() == 1 and not x.visible and not x.is_in_group("frappable"), [ms.size(), x.visible])
+	if ms.size() == 1:
+		var m: Encres.Monstre = ms[0]; h.remplir(); var v0 := h.vie; h.invincible = 0.0
+		await attend(func(): return h.vie < v0, 220); verifie("il mord toujours", h.vie == v0 - 1, [h.vie, m.global_position.distance_to(h.global_position)])
+		await images(70); _flaque(m.global_position, "jaune", 1.4); _pose_ocre(c + Vector3(0, 0.1, 9.0), PI); h.invincible = 99.0; await images(14)
+		verifie("du jaune, et elle redevient une tache qu'on peut toucher", not is_instance_valid(m) and x.visible and x.is_in_group("frappable") and x.can_process(), [is_instance_valid(m), x.visible, x.mode])
+	x.queue_free(); c = _arene(); _flaque(c, "violet", 1.2); x = await _nouvelle("violet", c + Vector3(0, 0.3, 0), "court"); await images(12)
+	verifie("une violette, dans sa propre couleur : rien", x.visible); x.queue_free()
+	c = _arene(); monde.trace.pose_pure(c, "violet", 1.2); x = await _nouvelle("orange", c + Vector3(0, 0.3, 0), "court"); await images(12)
+	verifie("l'ombre d'Ocre, elle, ne fait pas de monstre", x.visible and monde.trace.ici(c) == "violet", [x.visible, monde.trace.ici(c)]); x.queue_free()
+	# Ocre se brûle
+	c = _arene(); _pose_ocre(c + Vector3(0, 0.05, 0), 0.0); h.invincible = 0.0; h._brulure = 0.0; h.remplir(); var q0 := h.vie * 4
+	_flaque(c, "rouge", 1.4); await images(30); verifie("le rouge ne chauffe pas tout de suite", h.vie * 4 + h.quarts == q0)
+	await images(50); verifie("puis il brûle Ocre : un petit bond, un quart de pastille", h.vie * 4 + h.quarts == q0 - 1, [h.vie, h.quarts])
+	h.vie = 1; h.quarts = 0; h._brulure = 0.0; _pose_ocre(c + Vector3(0, 0.05, 0), 0.0); await images(60); verifie("on n'en meurt pas", h.vie == 1, h.vie)
+	# les autres ennemis
+	c = _arene(); _pose_ocre(c + Vector3(0, 0.1, 12.0), PI); h.invincible = 99.0; h.remplir()
+	for i in 12: monde.trace.poser(_bas(c + Vector3(0, 0, -3.0 + 0.5 * i)), "bleu", 0.7)
+	var tc := ObjetsP.TailleCrayon.new(monde); tc.position = c + Vector3(0, 0.3, -5.0); monde.lieu.add_child(tc); await images(10); tc.cap = 0.0; tc.mode = "fonce"; tc.t = 0.0; tc.vit = 9.0
+	await attend(func(): return tc.mode == "coince", 140); verifie("le taille-crayon glisse sur le bleu, et il se coince au bout", tc.mode == "coince", tc.mode); tc.queue_free()
+	c = _arene(); _flaque(c, "vert", 1.5); var pu := ObjetsP.Punaise.new(monde); pu.position = c + Vector3(0, 0.3, 0); monde.lieu.add_child(pu)
+	await attend(func(): return pu.toupie(), 60); verifie("la punaise, sur du vert, se retrouve sur le dos", pu.toupie(), pu.mode); pu.queue_free()
+	c = _arene(); _pose_ocre(c + Vector3(0, 0.1, 14.0), PI); for i in 40: monde.trace.poser(_bas(c + Vector3(-5.0 + 0.25 * i, 0, 0)), "jaune", 0.8)
+	var go := Objets.Gomme.new(monde); go.position = c + Vector3(-5.6, 0.3, 0); go.rotation.y = PI / 2; monde.lieu.add_child(go); await images(420)
+	verifie("la gomme s'use en mangeant le trait", not is_instance_valid(go) or go.usure > 0.4, go.usure if is_instance_valid(go) else "plus rien"); sans_ennemis()
 
 func demo_ora1() -> void:                                      # une tache orange : elle éclate, elle souffle, et le bleu l'éteint
 	await _gris("vallee", ["galerie", "lecon", "lecon_vue", "vallee_vue", "ombre_du_lac", "marine_vue", "marine_amie", "chapitre1", "vu_orange", "tache_guerie"]); Jeu.partie["pigments"] = ["jaune", "bleu"]

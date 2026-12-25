@@ -207,11 +207,16 @@ func _eclaire(p: Vector3) -> void:
 func _lueurs_baissent(dt: float) -> void:
 	for l in _lueurs: l[0].light_energy = move_toward(l[0].light_energy, 1.4 * clampf((l[1] - horloge) / FAIBLIT, 0.0, 1.0), 3.0 * dt)
 
-func pose_pure(p: Vector3, k: String, rayon: float) -> void:      # l'ombre d'Ocre ne se mélange pas : elle recouvre
+func pose_pure(p: Vector3, k: String, rayon: float) -> void:      # l'ombre d'Ocre ne se mélange pas : elle recouvre ; et elle est déjà sèche (elle ne fait rien aux ennemis)
 	var s := sans_juste
 	sans_juste = true
 	poser(p, k, rayon)
 	sans_juste = s
+	if cadre.size.x <= 0.0: return
+	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
+	var q := maxi(1, roundi(rayon * 0.85 / cadre.size.x * G))
+	for y in range(maxi(0, g.y - q), mini(G, g.y + q + 1)):
+		for x in range(maxi(0, g.x - q), mini(G, g.x + q + 1)): if Vector2i(x, y).distance_squared_to(g) <= q * q: fin[y * G + x] = horloge
 
 # ce qu'il y a de frais sous un point ("" : rien, ou de la peinture sèche), et la force qui lui reste (1, puis elle faiblit)
 func force(p: Vector3) -> float:
@@ -220,6 +225,11 @@ func force(p: Vector3) -> float:
 	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
 	if g.x < 0 or g.y < 0 or g.x >= G or g.y >= G: return 0.0
 	return clampf((fin[g.y * G + g.x] - horloge) / FAIBLIT, 0.0, 1.0)
+func age(p: Vector3) -> float:                                    # depuis combien de temps cette peinture est là (elle sèche au bout de duree())
+	if cadre.size.x <= 0.0: return 0.0
+	var g := Vector2i((Vector2(p.x, p.z) - cadre.position) / cadre.size * G)
+	if g.x < 0 or g.y < 0 or g.x >= G or g.y >= G: return 0.0
+	return duree() - (fin[g.y * G + g.x] - horloge)
 func fraiche(p: Vector3) -> String:
 	var k := ici(p)
 	return k if k != "" and force(p) > 0.0 else ""

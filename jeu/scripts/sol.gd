@@ -6,6 +6,7 @@ extends RefCounted
 
 const VITE := 10.5                     # sur le bleu
 const LONG := 5.0                      # une boucle bleue ne le fait pas tourner plus longtemps que ça : il a la tête qui tourne
+const LARGE := 1.8                     # la moitié de la largeur d'une « grande flaque »
 const EVENTAIL := [0.0, 0.24, -0.24, 0.48, -0.48, 0.72, -0.72, 0.96, -0.96, 1.2, -1.2]
 var qui: CharacterBody3D
 var monde
@@ -28,6 +29,9 @@ func pas(dt: float, v: Vector3) -> Vector3:
 	if _repos > 0.0 or not qui.is_on_floor(): return v
 	var plat := Vector3(v.x, 0, v.z)
 	match sous():
+		"violet":                                        # un monstre des ombres prend sa place
+			Encres.noircir(qui, monde)
+			return Vector3.ZERO
 		"bleu":
 			dir = plat.normalized() if plat.length() > 0.4 else Vector3(sin(qui.rotation.y), 0, cos(qui.rotation.y))
 			glisse = maxf(plat.length(), 3.0); _t = 0.0; perdu = false
@@ -66,19 +70,21 @@ func _glissade(dt: float, v: Vector3) -> Vector3:
 	qui.rotation.y = atan2(dir.x, dir.z)
 	return Vector3(dir.x * glisse, v.y, dir.z * glisse)
 
-# où le trait continue-t-il ? la moyenne de ce qui est bleu devant ; du bleu partout : tout droit ; plus rien : zéro
+# où le trait continue-t-il ? la moyenne de ce qui est bleu devant. Du bleu très loin des deux côtés, c'est une grande flaque : il y file tout droit, et il en sort. Plus rien devant : zéro
+func _bleu(p: Vector3) -> bool: return monde.trace.fraiche(p) == "bleu"
 func _suite() -> Vector3:
 	var p := qui.global_position
-	for d in [1.0, 0.55]:
-		var s := Vector3.ZERO
-		var n := 0
-		for a: float in EVENTAIL:
-			var q := dir.rotated(Vector3.UP, a)
-			if monde.trace.fraiche(p + q * d) == "bleu": s += q * (1.4 - absf(a)); n += 1
-		perdu = n >= 10
-		if perdu: return dir
-		if n > 0 and s.length() > 0.05: return s.normalized()
-	return dir if monde.trace.fraiche(p + dir * 0.3) == "bleu" else Vector3.ZERO
+	var cote := dir.cross(Vector3.UP) * LARGE
+	if not perdu: perdu = _bleu(p + dir * 0.8 + cote) and _bleu(p + dir * 0.8 - cote)
+	if not perdu:
+		for d in [1.0, 2.0, 0.55]:                   # (un trait très large remplit tout l'éventail : on regarde plus loin)
+			var s := Vector3.ZERO
+			var n := 0
+			for a: float in EVENTAIL:
+				var q := dir.rotated(Vector3.UP, a)
+				if _bleu(p + q * d): s += q * (1.4 - absf(a)); n += 1
+			if n > 0 and n < EVENTAIL.size() and s.length() > 0.05: return s.normalized()
+	return dir if _bleu(p + dir * 0.3) else Vector3.ZERO
 
 func _sort(v: Vector3) -> Vector3:                      # le bout du trait : il s'envole
 	var e := dir * glisse
