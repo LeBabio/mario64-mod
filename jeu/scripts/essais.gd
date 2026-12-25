@@ -2838,7 +2838,7 @@ func g_histoire3() -> void:                     # le retour du Blanc, les murs d
 	await scene_finie()
 	verifie("le bourg est sauvé", Jeu.fait("bourg_sauve") and h.controle, h.global_position)
 	await images(60); await cours(Vector3(-1.4, 0, 15), 300, 0.8); await cours(eclat(7), 300, 0.4);     # (par le côté : un massif est sur la ligne droite)
-	 va(Vector3.ZERO); await images(200); verifie("éclat des cinq murs", Jeu.a("eclats", "bourg", 7), h.global_position)
+	va(Vector3.ZERO); await images(200); verifie("éclat des cinq murs", Jeu.a("eclats", "bourg", 7), h.global_position)
 	var b := objet(ObjetsC.Ballon)
 	await pose(b.global_position + Vector3(-1.7, 0.4, 0), PI / 2); await images(10); await tape("parler"); await images(20)
 	for i in 900:
