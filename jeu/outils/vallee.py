@@ -486,7 +486,7 @@ def balcon(W):
     W.mets("vallee", "grande_arche", 0, 93.4, 0, Y_BALCON - 0.2)
     for (x, z, a, l) in ((-10.4, 91.9, 10, 3.6), (-3.6, 91.1, 3, 2.0), (3.6, 91.1, -3, 2.0), (10.2, 92.3, -14, 3.4)):
         W.mets("vallee", "murette", x, z, a, Y_BALCON, l=l)
-    W.sans += [(0, 98, 13.0), (0, 103, 6), (-61, 33, 7), (14.5, 74.9, 2)]
+    W.sans += [(0, 98, 13.0), (0, 103, 6), (-61, 33, 7), (8.5, 76.2, 2)]
     W.mets("vallee", "cadran", -4.9, -53.4, 0, 7.2, 1.0)
     for i, (a, g, h) in enumerate(CONTREFORTS):              # les piliers, au pied des falaises
         x, z = pied(a, 1.4)
@@ -613,7 +613,7 @@ def vallee(sol):
     W.plan.append(("pays", "aiguille", dict(h=13.0, r=2.0, graine=5), 21.5, -9.0, 0, -6.0, {}))
     W.plan.append(("bourg", "ponton", {}, 0, 33.5, 180, 0.0, {}))
     W.sans.append((0, 33, 4))
-    for (x, z, a) in ((5.0, 41.5, 200), (-7.9, -56.5, 24), (8.4, -56.2, 336), (-41.5, 12.0, 100), (14.5, 74.9, 180)):
+    for (x, z, a) in ((5.0, 41.5, 200), (-7.9, -56.5, 24), (8.4, -56.2, 336), (-41.5, 12.0, 100), (8.5, 76.2, 180)):
         W.plan.append(("bourg", "banc", {}, x, z, a, None, {}))
         W.sans.append((x, z, 1.4))
     for i, (x, z) in enumerate(((6.6, 65.4), (-3.6, 63.0), (4.8, -48), (-4.8, -48), (9.5, -53), (-9.5, -53), (5.6, 101.0), (-5.6, 101.0))):
