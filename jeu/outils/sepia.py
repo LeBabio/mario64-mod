@@ -725,8 +725,8 @@ def sepia(sol):
     # ---- ceux qui rôdent : chacun dans sa couche
     for (g, c, L) in (("tache", 2, ((-3.0, 44.0), (-24.0, 34.0), (0.0, -20.4), (16.0, -20.0), (2.0, -47.0))), ("gomme", 3, ((-6.0, 43.0), (-20.0, 11.0), (14.0, -12.0), (-6.0, -47.5))),
                       ("taillecrayon", 1, ((2.0, 45.0), (-26.0, 33.0), (10.0, -8.0), (22.0, -46.0))), ("buvard", 3, ((1.6, 81.0), (-8.0, 38.6), (12.0, -3.6), (8.0, -47.0))), ("buvard", 2, ((-28.0, 30.0), (3.2, -23.6)))):
-        for (x, z) in L:
-            ob(g, x, z, 0.2 if g != "gomme" else 1.0, couches=[c])
+        for k, (x, z) in enumerate(L):
+            ob(g, x, z, 0.2 if g != "gomme" else 1.0, couches=[c], **(dict(encre=("jaune", "violet", "orange", "bleu", "rouge")[k]) if g == "tache" else {}))
     ob("tampon", 0, -85.0, 0.05)                      # le Grand Buvard, au milieu de la place haute
     # ---- les gouttes
     for (p, nb) in (([(0, 94), (0, 74)], 5), ([(0, 47), (-8, 41.6)], 3), ([(-20, 36.6), (-27, 30.5)], 3), ([(-28, 15), (-19, 11), (-9, 7)], 6), ([(-10, -6.4), (18, -6.4)], 6), ([(20, -21.6), (-6, -22.0)], 7), ([(-6, -47), (14, -48.6)], 5)):

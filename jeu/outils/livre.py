@@ -765,7 +765,7 @@ def livre():
     pose(3, "plateau", -11.0, 26.5, forme="carton", h=5.6, r=1.3)
     ob(3, "perle", -11.0, 26.5, 6.6, id=4)
     ob(3, "cocotte", -7.4, 24.6, 0.2)
-    ob(3, "tache", 5.0, 9.0, 0.2)
+    ob(3, "tache", 5.0, 9.0, 0.2, encre="vert")
     gouttes(3, [(10, 4), (11.5, 9), (9, 22.5), (2, 24)], 8)
     # --- 4. la roue des saisons
     pose(4, "roue_basse", ROUE[0], ROUE[1], delai=0.5, mobile=dict(type="tour", vit=0.20))
@@ -799,7 +799,7 @@ def livre():
     W.chemins["languette6"] = [pt(5, -11.4, 19.0, 8.6)]
     ob(5, "perle", 1.0, 15.4, 0.9, id=6)
     for (g, u, w) in (("tache", -1.5, 14.0), ("tache", 3.4, 16.6), ("cocotte", 10.0, 26.0), ("cocotte", -10.5, 12.0)):
-        ob(5, g, u, w, 0.2)
+        ob(5, g, u, w, 0.2, **(dict(encre="rouge" if u < 0 else "bleu") if g == "tache" else {}))
     gouttes(5, [(-12, 27), (-9, 32), (-5.5, 34)], 4)
     gouttes(5, [(5.5, 34), (9, 32), (12, 27)], 4)
     # --- 6. la ville sans nom

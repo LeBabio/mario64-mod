@@ -267,10 +267,12 @@ def mine():
     ob("nacelle", 7.0, -1.6, y=0.5, vers=[-14.0, 0.0, 0.0], duree=9.0, r=1.7, teinte="d8924a")
     for (x, z, y) in ((-13.5, 50, 1.0), (13.8, 47, 1.0), (22.0, 12.0, 1.0), (LAC[0] - 7.0, LAC[1] - 3.0, -4.6), (-51, 20.5, 1.0), (40.5, 15.4, 1.0), (8.0, -61, 5.0), (15.5, -45, 5.0)):
         ob("perle", x, z, y=max(y, H(x, z) + 0.9) if y > 0 else y)
-    for (x, z) in ((-6, 46), (8, 44), (18, 1), (-19, 4), (9, -40), (-8, -50), (46, 14)):
-        ob("tache", x, z, 0.2)
-    ob("gomme", 0, 28, 1.0)
-    ob("gomme", 0, -24, 1.0)
+    # une mine de crayon : des taches vertes, et des taille-crayons. Une orange et une violette, venues du dehors
+    for (x, z, e) in ((8, 44, "vert"), (18, 1, "vert"), (9, -40, "vert"), (46, 14, "vert"), (-19, 4, "orange"), (-6, 46, "violet")):
+        ob("tache", x, z, 0.2, encre=e)
+    for (x, z) in ((-8, -50), (0, 28)):
+        ob("taillecrayon", x, z, 0.1)
+    ob("gomme", 0, -24, 1.0, si="blanc_bourg")
     for (pts, nb) in (([(0, 58), (0, 46), (0, 34), (0, 22)], 8), ([(16, 12), (20, 4), (16, -6)], 4), ([(0, -12), (0, -24), (0, -38)], 6), ([(-22, 7), (-33, 8)], 3), ([(22, 6), (34, 6)], 3), ([(-8, -46), (-16, -46)], 3)):
         W.file(pts, nb)
     W.rond(LAC[0], LAC[1], 6.0, 6, y=-3.0)

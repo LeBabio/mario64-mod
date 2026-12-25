@@ -328,8 +328,8 @@ def reflet(sol):
     W.rond(18.0, -8.0, 3.0, 6, y=0.7, **M)
     W.rond(-8.0, -20.0, 3.0, 6, y=0.7, **S)
     # --- des taches : les îles du fond n'ont pas été nettoyées
-    for (x, z, c) in ((-60.0, 16.5, M), (60.0, 16.5, M), (60.5, 12.0, S), (32.5, -54.0, S), (-34.0, -60.5, S), (-38.5, -60.0, M)):
-        ob("tache", x, z, 0.2, **c)
+    for (x, z, c, e) in ((-60.0, 16.5, M, "violet"), (60.0, 16.5, M, "orange"), (60.5, 12.0, S, "bleu"), (32.5, -54.0, S, "violet"), (-34.0, -60.5, S, "jaune"), (-38.5, -60.0, M, "orange")):
+        ob("tache", x, z, 0.2, encre=e, **c)
     # --- ce que chaque éclat remet en marche (scripts/reveils.gd)
     ob("nenuphars", -9.0, 25.0, y=0.12, cle="eclat:reflet:0", bond=17.6, pts=[[-9.0, 0.12, 25.0, 1.7], [9.5, 0.12, 24.0, 1.7]], vue=[2.0, 5.0, 36.0, -5.0, 0.0, 24.0], dit="Des nénuphars bien tendus : ils renvoient haut. De quoi replonger de plus haut !")
     ob("longuevue", ih[0] - 2.6, ih[2] + 2.4, y=ih[1], angle=200, cle="eclat:reflet:1", vue=[ih[0] + 5.0, ih[1] + 4.0, ih[2] + 8.0, ih[0] - 2.6, ih[1] + 1.0, ih[2] + 2.4], dit="Une longue-vue ! D'ici, on voit toutes les marches du soir", **S)

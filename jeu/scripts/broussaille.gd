@@ -48,7 +48,7 @@ func _process(dt: float) -> void:
 func ici(p: Vector3) -> Array:
 	for c in coins:
 		var d: Vector3 = p - c[0]
-		if d.y < -0.5 or d.y > c[2] * 0.8: continue
+		if d.y < -0.5 or d.y > c[2] * 0.8 or c[3] != null and c[3].has_meta("couche"): continue
 		if Vector2(d.x, d.z).length() < c[1]: return c
 	return []
 

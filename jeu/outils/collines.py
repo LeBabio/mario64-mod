@@ -276,12 +276,11 @@ def collines(sol):
                       (c[4][0], c[4][2], c[4][1] + 0.9), (-24, 62, H(-24, 62) + 1.0), (FERME[0], FERME[1] + 5.6, 4.5), (iles[1][0], iles[1][1], iles[1][2] + 0.9),
                       (ROI[0], ROI[1] - 15.0, 4.0), (30, 24, H(30, 24) + 1.0)):
         ob("perle", x, z, y=y)
-    for (x, z) in ((14, 40), (-20, 44), (20, 2), (-24, -18), (40, 20)):
-        ob("tache", x, z, 0.2)
-    for (x, z) in ((30, -18), (-60, -14)):
-        ob("punaise", x, z, 0.2, **(dict(sauf="colline") if x == 30 else {}))
-    ob("gomme", -3, -30, 1.0)
-    ob("gomme", LABY[0], LABY[1] + 9.2, 1.0)
+    # la cour du Roi : ses rouges près de lui, des orange sur les chemins ; et une violette, qui a suivi
+    for (x, z, e) in ((20, 2, "rouge"), (-22, -16.4, "rouge"), (-12, -34, "rouge"), (-60, -14, "rouge"), (14, 40, "orange"), (40, 20, "orange"), (-20, 44, "violet")):
+        ob("tache", x, z, 0.2, encre=e)
+    ob("tache", 30, -18, 0.2, encre="orange", sauf="colline")
+    ob("gomme", -3, -30, 1.0, si="blanc_bourg")
     for (pts, nb) in (([(0, 88), (3, 76), (-3, 58), (2, 40), (2, 24)], 10), ([(-8, 42), (-16, 38), (-30, 26)], 4), ([(-10, -8), (-6, -26), (0, -42)], 5), ([(12, -6), (24, -12), (40, -20), (50, -24)], 6), ([(-20, -20), (-28, -28), (-40, -37)], 3)):
         W.file(pts, nb)
     for r, k in ((18.2, 5), (13.7, 4), (9.2, 3)):

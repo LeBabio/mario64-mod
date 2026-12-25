@@ -227,6 +227,7 @@ func _peindre(_dt: float) -> void:
 	var ou := global_position + avant() * 0.35 * minf(1.0, v / 4.0)
 	var obtenu: String = niveau.trace.poser(ou, couleur, 0.95 * Pinceaux.large(), Pinceaux.trait_(), avant())
 	niveau.trace.boucle(ou, couleur, 0.95 * Pinceaux.large())
+	if niveau.ombres: niveau.ombres.peint(ou, couleur, pas)
 	for x in get_tree().get_nodes_in_group("peignables"):      # une lanterne s'allume quand la lumière passe à son pied
 		if x.au_sol and x.couleur == couleur and Vector2(x.global_position.x - ou.x, x.global_position.z - ou.z).length() < 1.5 and absf(x.global_position.y - ou.y) < 1.6: x.peint_en(couleur, ou)
 	if obtenu != couleur: melange_vu(global_position + avant() * 0.35, couleur, obtenu)

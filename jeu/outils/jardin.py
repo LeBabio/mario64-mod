@@ -365,7 +365,7 @@ def jardin(peindre):
         ob("perle", x, y, z, si="nuit")
     for (x, z) in ((-15, -3), (15, -15), (9, 26), (20, 18), (-9, 27)):
         ob("tache", x, H(x, z), z, si="nuit")
-    ob("gomme", 17, 0, -9, si="nuit")
+    ob("gomme", 17, 0, -9, si="blanc_bourg")          # (personne n'a vu de gomme avant le retour du Blanc)
     for (x, z) in ((12, 5), (10.1, 6.4), (12, 7.8)):
         ob("caisse", x, H(x, z), z)
     for (x, z) in ((-16, 7), (15, 29), (-9, -17), (26.5, -16), (-35, 3), (-6, 37), (37, 12), (18, -35), (-19, -29), (3, 30), (-39, -5), (39, -3), (-12.5, -32), (-31, 27)):

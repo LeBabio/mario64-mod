@@ -1276,8 +1276,10 @@ class Pantin extends AnimatableBody3D:
 		var plat := Vector2(d.x, d.z).length()
 		if plat > 60.0: return
 		var pres: bool = plat < 2.4 and absf(d.y) < 1.5
-		if fige and plat < 7.0 and absf(d.y) < 5.0 and not monde.occupe and not monde.histoire.scene: eveille()
-		if not fige: _vit(dt, d, plat, pres)
+		if has_meta("couche"):                       # couché dans son ombre : il ne bouge plus, mais il parle encore
+			corps.parle = maxf(0.0, corps.parle)
+		elif fige and plat < 7.0 and absf(d.y) < 5.0 and not monde.occupe and not monde.histoire.scene: eveille()
+		if not fige and not has_meta("couche"): _vit(dt, d, plat, pres)
 		if pres and not monde.occupe and not monde.histoire.scene: monde.ui.invite(self)
 		if pres and monde.heros.controle and monde.heros.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): aborde()
 	func aborde() -> void: monde.histoire.parler(qui)
@@ -1579,6 +1581,7 @@ class Decor extends StaticBody3D:
 			b = q if b.size == Vector3.ZERO else b.merge(q)
 		return b
 	func secoue(v: Vector3, force: float) -> void:         # Ocre vient de le traverser
+		if has_meta("couche"): return
 		var d := global_basis.inverse() * v.limit_length(6.0)
 		_pv += Vector2(d.x, d.z) * 0.30 * force
 		set_process(true)

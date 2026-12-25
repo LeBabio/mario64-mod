@@ -193,6 +193,7 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	add_child(lieu)
 	var octets: PackedByteArray = _pret["octets"]
 	facades = {}
+	debouts = []
 	plis = []
 	lavis = {}
 	couches = null
@@ -316,6 +317,8 @@ func charger(n: String, par := "", pres := Vector3.INF) -> void:      # pres : o
 	Jeu.compte_change.emit()
 	broussaille = Broussaille.new(self)
 	lieu.add_child(broussaille)
+	ombres = Ombres.new(self)
+	lieu.add_child(ombres)
 	ObjetsH.chien(self)
 	if n == "bourg": lieu.add_child(Ribambelle.new(self))
 	lecon = Lecon.new(self) if n == "bourg" and Lecon.en_cours() else null
@@ -358,6 +361,8 @@ const SOMBRES := {"maison_cave": 1.0}      # là où il fait noir, le jaune frai
 var sombre := 0.0
 var lecon: Lecon                                      # les taches de la place, juste après le jaune
 var broussaille: Broussaille                          # les buissons et les fleurs du lieu, qui freinent
+var ombres: Ombres                                    # ce que le violet couche par terre
+var debouts := []                                     # ce qui pourrait se coucher : [la fiche, ce qu'on voit, ce qu'on touche]
 static func _souple(tex: String) -> ShaderMaterial:   # des fleurs : elles s'écartent quand Ocre passe
 	if not _matieres.has("s_" + tex):
 		var m: ShaderMaterial = matiere_bati(tex).duplicate()
@@ -441,6 +446,7 @@ func _bati(d: Dictionary, octets: PackedByteArray, lods: Array) -> void:
 			c.set_meta("droit", true)
 	if couches or reflet: (couches if couches else reflet).ajoute_mur(d, n, corps, octets.slice(int(d["collision"]["debut"]), int(d["collision"]["debut"]) + int(d["collision"]["sommets"]) * 12).to_vector3_array() if d.has("collision") else PackedVector3Array())
 	if d.has("page"): plis.append({"d": d, "pli": pli, "corps": corps})
+	elif corps and not mob and not d.has("facade") and not d.has("couches") and not d.has("cote"): debouts.append([d, n, corps])
 	if d.has("facade"): facades[int(d["facade"])] = {"mats": perso.values(), "pos": Vector3(d["pos"][0], d["pos"][1], d["pos"][2])}
 
 func _oubli(x: Node3D, lettre: String, k: int) -> void:
@@ -925,6 +931,7 @@ func cercle_ferme(k: String, b: Dictionary) -> void:
 	Objets.Lueur.sur(self, b["milieu"], Trace.TEINTES[k], b["rayon"] + 0.9)
 	for x in get_tree().get_nodes_in_group("cerclables"):
 		if trace.dans(b, x.global_position): x.au_cercle(k)
+	if ombres: ombres.cercle(k, b)
 	Jeu.partie["cercles"] = int(Jeu.partie.get("cercles", 0)) + 1
 
 func eclat_pris(e: Node3D, id: int, titre: String, rang: int) -> void:

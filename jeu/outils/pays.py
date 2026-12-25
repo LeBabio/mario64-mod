@@ -430,6 +430,21 @@ def poser_phare(W, couleur, x, z, a0, h=12.0):                    # (après W.bo
     W.sans.append((x, z, 7.5))
 
 
+def affichage(graine=0):
+    """Un panneau d'affichage au bord d'un chemin : trois feuilles, chacune avec sa punaise. La face est en +z."""
+    g = np.random.default_rng(graine)
+    P = [P_("bois", "8a5a38", unir(*[boudin((s * 1.02, -0.6, 0), (s * 1.0, 2.35, 0), 0.10, 0.085) for s in (-1, 1)], *[boule((s * 1.0, 2.42, 0), 0.13) for s in (-1, 1)]), (-1.3, -0.8, -0.3), (1.3, 2.7, 0.3), 0.05, 420),
+         P_("bois", "c98f58", boite((0, 1.5, 0), (0.98, 0.62, 0.045), 0.04), (-1.1, 0.8, -0.15), (1.1, 2.2, 0.15), 0.06, 220),
+         P_("bois", "a8553a", lambda p: np.maximum(np.abs(p[:, 1] - 2.44 + 0.10 * p[:, 0] ** 2 + 0.55 * np.abs(p[:, 2])) - 0.045, np.maximum(np.abs(p[:, 0]) - 1.28, np.abs(p[:, 2]) - 0.34)), (-1.4, 1.9, -0.45), (1.4, 2.6, 0.45), 0.05, 420)]
+    for k, x in enumerate((-0.62, 0.02, 0.64)):
+        l, h, y, a = g.uniform(0.21, 0.27), g.uniform(0.27, 0.38), 1.5 + g.uniform(-0.10, 0.12), g.uniform(-9, 9)
+        M = rot(0, 0, a)
+        P.append(P_("uni", ("fdf6e6", "f6dfa6", "e4eef6", "f8dcd2")[(k + graine) % 4], boite((x, y, 0.062), (l, h, 0.012), 0.008, M), (x - 0.5, y - 0.55, 0.0), (x + 0.5, y + 0.55, 0.12), 0.035, 140))
+        P.append(P_("uni", "6b5a72", unir(*[boudin(tuple(M @ V(x0, y0, 0) + V(x, y, 0.078)), tuple(M @ V(x1, y0 - 0.01, 0) + V(x, y, 0.078)), 0.013) for (x0, x1, y0) in ((-l * 0.7, l * 0.6, h * 0.35), (-l * 0.7, l * 0.35, h * 0.0), (-l * 0.7, l * 0.55, -h * 0.35))]), (x - 0.5, y - 0.5, 0.03), (x + 0.5, y + 0.5, 0.13), 0.018, 150))
+        P.append(P_("uni", ("e2503c", "4f7fd0", "f2b63c")[(k + graine) % 3], boule(tuple(M @ V(0, h * 0.82, 0) + V(x, y, 0.10)), 0.052), (x - 0.4, y, 0.0), (x + 0.4, y + 0.55, 0.2), 0.022, 90))
+    return P, [maille(boite((0, 1.1, 0), (1.05, 1.35, 0.09), 0.04), (-1.3, -0.6, -0.3), (1.3, 2.7, 0.3), 0.14, 120)]
+
+
 def cristal(h=2.5, c="8fd6f0", graine=0, n=5):
     """Un bouquet de cristaux, qui luisent."""
     g = np.random.default_rng(graine)

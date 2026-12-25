@@ -3786,6 +3786,28 @@ func _mesure_dormeur() -> void:                            # la peau d'Ocre endo
 	print("NEZ ", lit * Ouverture._nez(h), "  tete ", lit * sk.global_transform * sk.get_bone_global_pose(h.modele.peau.os["tete"].i))
 	print("ICI ", ProjectSettings.globalize_path("user://dormeur.txt"))
 
+func _vue_couche(ou: String, quoi: String, i: int, a: float, debout := false) -> void:
+	await lieu(ou, "tout/vu_pied,vu_couche"); sans_ennemis(); monde.ui.visible = false; await images(4)
+	var c := await _chose(quoi, i); if c.gens != "": _pose_ocre(c.corps.global_position + Vector3(0, 0, 3.0)); await images(30); c.pied = c.corps.global_position
+	var d := Vector3(sin(a), 0, cos(a)); var s := Vector3.UP.cross(d)
+	if debout: c.bu = c.besoin() * 0.6; c.sens = d
+	else: monde.ombres.coucher(c, d)
+	h.placer(_bas(c.pied - d * (c.r + 1.6) + s * 0.6) + Vector3.UP * 0.05, a); h.couleur = "violet"; h.peint = debout
+	var l := maxf(2.6, c.h)
+	_oeil(c.pied + s * (l * 0.9 + 1.2) + Vector3.UP * (l * 0.62 + 1.2) - d * 0.6, c.pied + d * l * 0.4)
+	await images(16 if debout else 30)
+
+func _vue_encre(k: String, mode: String, n: int) -> void:             # une tache en pleine action
+	await lieu("vallee", "tout/vu_orange,vu_rouge,vu_vert,vu_bleu,vu_jaune,vu_monstre,vu_contraires"); sans_ennemis(); monde.ui.visible = false
+	var c := _bas(Vector3(0, 0, 50))
+	_pose_ocre(c + Vector3(0.6, 0, 4.6), PI)
+	if mode == "ombre": _flaque(c, "violet", 1.0)
+	var x: Objets.Tache = await _nouvelle(k, c + Vector3(0, 0, -5.0 if mode == "charge" else (0.0 if mode in ["ombre", "flash"] else -2.6)), mode if mode not in ["ombre", "lutte", ""] else "")
+	x.cap = 0.0
+	if mode == "charge": x.braises = Encres.Braises.new(monde); monde.lieu.add_child(x.braises)
+	if mode == "lutte": var y := await _nouvelle("bleu", c + Vector3(0.4, 0, -1.7)); y.sage = false; x.global_position = y.global_position + Vector3(0.7, 0, 0)
+	_oeil(c + Vector3(3.6, 1.9, 4.4), c + Vector3(-0.2, 0.5, -0.6)); await images(n)
+
 func _planche_mines(noms: Array, qui := "ocre") -> void:               # toutes les expressions, côte à côte
 	await lieu("jardin", "jaune"); sans_ennemis(); monde.ui.visible = false; monde.plume.visible = false
 	h.placer(Vector3(0, 0.2, 0), 0.0); h.visible = false
@@ -4206,6 +4228,18 @@ func captures(args: Array) -> void:
 			h.placer(c + Vector3(0.3, 0.2, 9.0), PI); await images(30)
 			for x in get_tree().get_nodes_in_group("taches"): x.set_physics_process(false); x.corps.global_rotation.y = 0.0
 			_oeil(c + Vector3(0.0, 1.5, 4.6), c + Vector3(0.0, 0.5, 0.0)); await images(20),
+		"couche_tonneau": func(): await _vue_couche("bourg", "tonneau", 0, 0.7),
+		"couche_arbre": func(): await _vue_couche("collines", "arbre", 0, 0.7),
+		"couche_crayon": func(): await _vue_couche("grandpays", "crayon", 6, 0.7),
+		"couche_gens": func(): await _vue_couche("bourg", "gens:olive", 0, 0.7),
+		"couche_pied": func(): await _vue_couche("bourg", "banc", 1, 0.7, true),
+		"couche_lanterne": func(): await _vue_couche("fete", "lanterne", 2, 0.7),
+		"encre_rouge": func(): await _vue_encre("rouge", "charge", 26),
+		"encre_vert": func(): await _vue_encre("vert", "bond", 52),
+		"encre_bleu": func(): await _vue_encre("bleu", "", 60),
+		"encre_jaune": func(): await _vue_encre("jaune", "flash", 56),
+		"encre_ombre": func(): await _vue_encre("orange", "ombre", 40),
+		"encre_lutte": func(): await _vue_encre("orange", "lutte", 14),
 		"hud_tout": func(): await lieu("vallee", "tout"); sans_ennemis(); Jeu.partie["bocal"] = 27; h.couleur = "orange"; monde.cam.fixe = null; monde.cam.derriere(); await images(60),
 		"hud_gris": func(): await lieu("bourg", "gris"); sans_ennemis(); await pose(Vector3(0, 1, 22), PI); monde.cam.fixe = null; monde.cam.derriere(); await images(60),
 		"carnet3": func(): await _menu_vue("bourg", "tout", func():
@@ -9322,3 +9356,109 @@ func g_plume_murs() -> void:                            # dehors : on longe les 
 		va(Vector3.ZERO)
 		verifie("le long de la maison %d, Plume n'entre pas dans le mur" % m, mal < 3, mal)
 		verifie("et elle ne se perd pas", loin < 6.0, loin)
+
+# ------------------------------------------------------------- le violet sur n'importe quoi (scripts/ombres.gd)
+func _recense() -> Dictionary:                                   # tout regarder d'un coup : ce qui se couche, ce qui reste debout
+	await attend(func(): return monde.ombres.actif, 60)
+	var d := {"oui": [], "non": []}
+	for c in monde.ombres.choses:
+		if c.vu == 0: monde.ombres.regarde(c)
+		d["oui" if c.vu == 1 else "non"].append(c)
+	return d
+func g_couche_liste() -> void:                                   # COUCHE=lieu,lieu… : pour voir
+	for n in OS.get_environment("COUCHE").split(","):
+		await lieu(n, "tout"); await images(4)
+		var d: Dictionary = await _recense()
+		var f := func(l: Array) -> String:
+			var k := {}
+			for c in l: var s: String = str(c.id).split("@")[0] if "@" in str(c.id) else (str(c.vue.get_meta("decor", "")) if c.vue and c.vue.has_meta("decor") else str(c.id)); k[s] = k.get(s, 0) + 1
+			return str(k)
+		print("COUCHE ", n, " oui ", d["oui"].size(), " : ", f.call(d["oui"])); print("COUCHE ", n, " non ", d["non"].size(), " : ", f.call(d["non"]))
+func _chose(deb: String, i := 0) -> Ombres.Chose:                 # la i-ème chose qui se couche, dont le nom commence comme ça
+	var d: Dictionary = await _recense()
+	var l: Array = d["oui"].filter(func(c): return str(c.id).begins_with(deb) or c.vue.has_meta("decor") and str(c.vue.get_meta("decor")).begins_with(deb))
+	l.sort_custom(func(a, b): return _seule(a, d["oui"]) > _seule(b, d["oui"]))      # (la plus isolée d'abord : deux tonneaux côte à côte se disputent le pinceau)
+	return l[i] if i < l.size() else null
+func _seule(c: Ombres.Chose, l: Array) -> float: return l.reduce(func(m, x): return m if x == c else minf(m, x.pied.distance_to(c.pied) - x.r), 99.0)
+func _tour_du_pied(c: Ombres.Chose, k: String, a0: float, combien := 14) -> void:      # Ocre marche au pied de la chose, le pinceau baissé
+	h.couleur = k; monde.trace.nouveau_trait()
+	for i in combien:
+		var a := a0 + 0.7 * sin(i * 0.9)
+		var p := _bas(c.pied + Vector3(sin(a), 0, cos(a)) * (c.r + 0.7))
+		monde.trace.poser(p, k, 0.7); monde.ombres.peint(p, k, 0.45)
+		if i % 4 == 0: await images(1)
+		if c.couche != (k == "jaune"): break
+	await images(12)
+func g_couche() -> void:
+	await lieu("bourg", "tout"); await images(4); sans_ennemis()
+	var c := await _chose("tonneau")
+	verifie("un tonneau se couche dans son ombre", c != null)
+	if c == null: return
+	_pose_ocre(c.pied + Vector3(0, 0, c.r + 2.4)); h.couleur = "violet"; await images(14)
+	verifie("violet en main, un pointillé se montre à son pied", monde.ombres._rond.visible and monde.ombres._pres != null)
+	var solide := func() -> bool: return not h._rayon(c.pied + Vector3(0, 0.5, 3.0), c.pied + Vector3(0, 0.5, 0)).is_empty()
+	verifie("debout, il arrête", solide.call())
+	var a := PI * 0.5
+	await _tour_du_pied(c, "violet", a)
+	verifie("peint à son pied, il se couche", c.couche and c.corps.collision_layer == 0, c.bu)
+	verifie("il tombe du côté qu'on a peint", c.dir.dot(Vector3(sin(a), 0, cos(a))) > 0.7, c.dir)
+	verifie("on passe à travers", not solide.call())
+	verifie("on s'en souvient", Jeu.partie["ombres"].get("bourg", {}).has(c.id), Jeu.partie["ombres"])
+	verifie("une goutte jaune attend tout près", is_instance_valid(c.goutte) and c.goutte.vraie == "jaune" and c.goutte.repousse and c.goutte.global_position.distance_to(c.pied) < c.r + 2.6)
+	var sur := c.pied + c.dir * c.long * 0.6
+	h.couleur = "violet"; await images(4)
+	var r: Dictionary = h._rayon(sur + Vector3.UP * 0.4, sur + Vector3.DOWN * 0.1)
+	verifie("violet en main, elle porte", not r.is_empty() and r.collider == c.planche, r)
+	h.couleur = "bleu"; await images(4); r = h._rayon(sur + Vector3.UP * 0.4, sur + Vector3.DOWN * 0.1)
+	verifie("sans violet, ce n'est qu'une ombre", r.is_empty() or r.collider != c.planche)
+	# on s'en va, on revient
+	var id := c.id; monde.charger("clocher"); await images(6); monde.charger("bourg"); await images(4); sans_ennemis(); await _recense(); await images(4)
+	c = monde.ombres.choses.filter(func(x): return x.id == id)[0]
+	verifie("on revient : il est resté couché", c.couche and c.corps.collision_layer == 0)
+	# Ocre est dessus quand il se relève
+	h.placer(c.pied + Vector3.UP * 0.05, 0.0); await images(3)
+	await _tour_du_pied(c, "jaune", 0.0, 8); await images(40)
+	verifie("un peu de jaune le relève", not c.couche and not Jeu.partie["ombres"]["bourg"].has(id))
+	verifie("Ocre n'est pas resté dedans, et il est de nouveau solide", c.corps.collision_layer == 1 and Vector2(h.global_position.x - c.pied.x, h.global_position.z - c.pied.z).length() > c.r + 0.2, h.global_position - c.pied)
+	verifie("il a repris ses couleurs", Ombres._maillages(c.vue).all(func(m): return m.material_override != monde.ombres.mat) and c.vue.global_transform.basis.is_equal_approx(Basis.IDENTITY))
+	# le cercle
+	c = await _chose("arbre", 3); _pose_ocre(c.pied + Vector3(0, 0, 6)); monde.trace.effacer(c.pied, 4.0)
+	await _anneau(c.pied, 1.9, "violet", 1.0, 2.6); await images(10)
+	verifie("entouré de violet, un arbre se couche aussi", c.couche, c.pied)
+	await images(70); monde.trace.effacer(c.pied, 4.0); await _anneau(c.pied, 1.9, "jaune", 1.0, 2.6); await images(10)
+	verifie("entouré de jaune, il se relève", not c.couche)
+	# quelqu'un
+	c = await _chose("gens:mimosa"); _pose_ocre(c.corps.global_position + Vector3(0, 0, -2.2)); await images(20); c.pied = c.corps.global_position
+	await _tour_du_pied(c, "violet", PI)
+	verifie("un habitant se couche dans son ombre", c.couche, [c.vu, c.bu, c.besoin(), c.corps.fige, c.corps.global_position, c.pied, h.global_position])
+	verifie("à plat, elle râle", monde.ombres.rale("mimosa") != "" and monde.ombres.rale("safran") == "")
+	h.placer(_bas(c.pied + Vector3(0, 0, -1.6)) + Vector3.UP * 0.05, 0.0); await images(6)
+	verifie("on peut encore lui parler", monde.ui.invite_active())
+	monde.histoire._debut(); await images(3); verifie("une scène commence : elle est debout", not c.couche and c.corps.collision_layer == 1); monde.histoire._fin()
+	# ce qui reste debout
+	var d: Dictionary = await _recense()
+	verifie("les maisons, le clocher, la fontaine restent debout", d["oui"].all(func(x): return not (x.vue.has_meta("decor") and str(x.vue.get_meta("decor")) in ["maison", "clocher", "fontaine", "galerie", "puits", "terrain", "moulin"])))
+	await lieu("bourg", "rouge"); await images(8)
+	verifie("sans le violet, rien ne se couche", not monde.ombres.actif)
+func g_couche2() -> void:                                         # un crayon géant fait un pont
+	await lieu("grandpays", "tout"); await images(4); sans_ennemis()
+	var d: Dictionary = await _recense(); var l: Array = d["oui"].filter(func(c): return c.vue.has_meta("decor") and c.vue.get_meta("decor") == "crayon")
+	verifie("beaucoup de crayons se couchent", l.size() >= 40, l.size())
+	var rate := []
+	for c in l: 
+		var dir := Vector3(sin(c.pied.x * 7.0), 0, cos(c.pied.x * 7.0))
+		monde.ombres.coucher(c, dir, true)
+		var bout: Vector3 = c.pied + c.dir * c.long
+		if not c.couche or c.long < 0.6 or not is_instance_valid(c.planche) or not bout.is_finite(): rate.append([c.id, c.long])
+	verifie("chacun a son pont", rate.is_empty(), rate)
+	h.couleur = "violet"; await images(4)
+	var grand: Ombres.Chose = l.reduce(func(a, b): return a if a.long > b.long else b)
+	var porte := 0
+	for i in 8:
+		var p := grand.pied + grand.dir * grand.long * (0.1 + 0.1 * i)
+		var r: Dictionary = h._rayon(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.3)
+		if not r.is_empty() and r.collider.get_meta("ombre", false): porte += 1
+	verifie("un grand crayon fait un long pont", grand.long > 9.0 and porte >= 6, [grand.long, porte])
+	for c in l: monde.ombres.relever(c, true)
+	await images(10)
+	verifie("et tous se relèvent", l.all(func(c): return not c.couche and c.corps.collision_layer == 1) and Jeu.partie["ombres"]["grandpays"].is_empty())

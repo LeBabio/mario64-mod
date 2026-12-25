@@ -41,6 +41,7 @@ RUES = [(lisser_pts(p), w) for (p, w) in (
     ([(-2, 74), (20, 66), (44, 58), (68, 56), (88, 52), au_pied(A_MINE, 33.5)], 1.9),
     ([(-1, -40), (22, -46), (42, -60), (58, -72)], 1.6), ([(-2, -42), (-26, -46), (-50, -46), (-76, -50), (-98, -52)], 1.6),
     ([(66, 56), (76, 66.5), (84, 78), (94, 88.7), (110, 105), (128, 113.5), (160, 111), (204, 104)], 1.8))]
+PANNEAUX = ((-30.0, -49.8, 0), (20.5, -50.4, 350), (47.0, -56.4, 235), (-5.4, -64.0, 80))        # les panneaux d'affichage, et leurs punaises
 # le dernier : le col de la Vallée. Les deux cols continuent au-delà du carré, jusqu'aux lieux qu'on voit au loin (lointains.py)
 COLS = (RUES[2][0], RUES[-1][0])
 RUES_BOIS = RUES[:2] + [(lisser_pts([(0, 90), (-20, 84), (-38, 72), (-56, 66), (-74, 72), (-88, 84), (-99, 94.2), (-116, 110)]), 1.9)] + RUES[3:-1]
@@ -526,6 +527,9 @@ def grandpays(sol):
     met("table_cartes", 4.6, 91.6, 205, None, 2.2)
     ob("pantin", 3.4, 89.4, qui="sienne", angle=215)
     ob("curieux", -4.6, 84.2, portee=2.0, qui="plume", texte=["Vert, à l'ouest : « Les Collines, par la forêt ». Rouge, à l'est : « La Mine, sous la montagne ».", "Et la flèche dorée, au nord... « On verra bien. » C'est l'écriture de Garance."])
+    for k, (x, z, a) in enumerate(PANNEAUX):                       # les punaises tiennent les panneaux d'affichage, au bord des chemins
+        W.plan.append(("pays", "affichage", dict(graine=k), x, z, a, None, {}))
+        W.sans.append((x, z, 2.4))
     # ---- la forêt des crayons
     y0 = H(CRAYONS[0][0], CRAYONS[0][1])
     haut = []
@@ -679,17 +683,17 @@ def grandpays(sol):
     for (x, z, y) in ((-28.6, 141.6, 3.3 + 1.0), (X_PONT, ZP, 0.1), (-99.5, 67.5, None), (xn, zn, ym + 5.3 + 1.7), (xp, zp, 1.5 + 1.0), (92.0, -100.5, None), (-121.0, -60.0, 1.3), (-34, -92, None)):
         ob("perle", x, z, 0.0 if y is not None else 1.0, y)
     # ---- ceux qui rôdent
-    for (x, z) in ((-14, 70), (18, 50), (40, 72), (-60, -36), (62, -56), (70, -62), (-86, -46), (10, -70)):
-        ob("tache", x, z, 0.2)
-    for (x, z) in ((-30, -30), (16, -40), (50, -48), (-12, -62)):
+    for (x, z, e) in ((-14, 70, "violet"), (18, 50, "orange"), (40, 72, "violet"), (-60, -36, "orange"), (62, -56, "violet"), (70, -62, "orange"), (-86, -46, "violet"), (10, -70, "orange")):
+        ob("tache", x, z, 0.2, encre=e)
+    for (x, z) in ((-28.0, -44.6), (20.4, -47.0), (43.6, -57.0), (-2.2, -62.0)):
         ob("punaise", x, z, 0.2)
     for (x, z) in ((-58, 72), (-78, 68), (-70, 46), (-94, 74)):
         ob("taillecrayon", x, z, 0.1, **(dict(avale="crayon") if (x, z) == (-70, 46) else {}))      # (le gourmand : scripts/pinceaux.gd)
-    for (a, r, y) in ((120, 24.3, 9), (0, 24.3, 9), (270, 15.3, 18), (140, 15.3, 18)):
+    for (a, r, y, e) in ((120, 24.3, 9, "vert"), (0, 24.3, 9, "rouge"), (270, 15.3, 18, "orange"), (140, 15.3, 18, "violet")):        # sur la montagne : des vertes de la Mine, des rouges des Collines
         x, z = au_pied(a, r)
-        ob("tache", x, z, y=ym + y + 0.2)
+        ob("tache", x, z, y=ym + y + 0.2, encre=e)
     for (x, z) in ((3, 40), (-2, -70), (76, 56)):
-        ob("gomme", x, z, 1.0)
+        ob("gomme", x, z, 1.0, si="blanc_bourg")
     # ---- les gouttes
     for (p, nb) in (([(0, 122), (0, 104)], 4), ([(-1, 80), (-4, 66), (2, 44), (X_PONT, 32)], 7), ([(4, -14), (-3, -34), (1, -56), (-2, -74), (0, -86)], 9), ([(-14, 85), (-38, 72), (-56, 66)], 6), ([(-70, 71), (-86, 82)], 3),
                     ([(12, 68), (44, 58), (68, 56), (90, 50)], 8), ([(8, -43), (42, -60), (56, -70)], 6), ([(-12, -44), (-50, -46), (-76, -50), (-96, -52)], 8)):

@@ -42,6 +42,8 @@ func parler(qui: String) -> void:
 			"cerise": "Cerise, la fleuriste. Même son panier est tout gris.", "prune": "Prune et son accordéon. Tu entends ? Non. Justement."}
 		await dit([["plume", p.get(qui, "Il ne bouge plus...")], ["plume", "%s n'est plus qu'un croquis. Il lui manque %s." % [n, MANQUE[COULEUR[qui]]]]])
 		return
+	var rale: String = monde.ombres.rale(qui) if monde.ombres else ""      # (couché dans son ombre : il râle d'abord)
+	if rale != "": await dit([[qui, rale]])
 	if await Recits.parle(qui, self): return
 	if Habitants.QUETES.has(qui): await Habitants.parler(qui, self); return
 	if Habitants.FICHES.get(qui, {}).has("cherche"): await _sepien(qui); return
@@ -220,6 +222,7 @@ func conseil() -> void:
 func _debut() -> void:
 	scene = true
 	h.controle = false
+	if monde.ombres: monde.ombres.debout_les_gens()
 	monde.ui.cinema(true)
 	for x in get_tree().get_nodes_in_group("gommes"): x.visible = false          # (elles se mettaient devant l'image)
 func _fin() -> void:

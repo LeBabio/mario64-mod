@@ -35,6 +35,7 @@ const GESTES := [
 	["Les grandes ailes", "planer, sans rien faire de plus", "planer, sans rien faire de plus", "Plume attend le vent : on plane presque deux fois plus loin.", "don:ailes:quelqu'un de la même feuille que Plume, très haut dans la nuit"],
 	["Changer de verre", "F (en l'air : E)", "croix vers le haut (en l'air : Y)", "La lanterne éclaire en rouge, en vert ou en bleu. Une chose colorée ne tient que dans la lumière de sa couleur.", "fait:lanterne:une vieille lanterne, à la toute fin du voyage"],
 	["La couleur juste", "peindre une couleur sur le mélange des deux autres", "peindre une couleur sur le mélange des deux autres", "Jaune, bleu et rouge au même endroit : chaque chose retrouve sa vraie couleur.", "fait:couleur_juste:les trois couleurs, au même endroit"],
+	["Coucher une chose dans son ombre", "peindre en violet à son pied", "peindre en violet à son pied", "Elle tombe du côté qu'on peint. On passe à travers ; violet en main, on marche dessus. Du jaune la relève.", "violet"],
 	["Marcher sur les ombres", "le violet en main", "le violet en main", "Et passer entre les barreaux : Maj devant une grille.", "violet"],
 ]
 const COMMANDES := [["Courir", "stick gauche", "ZQSD ou flèches"], ["Regarder", "stick droit", "souris"], ["Sauter", "A", "Espace"], ["Coup de pinceau (au sol, en courant, en l'air)", "X ou B", "clic gauche ou J"],

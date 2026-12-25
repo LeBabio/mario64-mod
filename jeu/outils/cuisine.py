@@ -449,8 +449,8 @@ def cuisine():
         ob("goutte", x, y, z)
     for (x, z) in ((-19.4, -14.6), (-15.0, -12.2)):
         ob("goutte", x, CY - 2.6, z)
-    for (x, y, z) in ((-4.0, 0.1, 0.5), (12.5, 0.1, 6.0), (-23.0, CY + 0.1, -11.5), (TABLE[0] + 0.6, CY + 0.1, TABLE[1] + 5.0)):
-        ob("tache", x, y, z)
+    for (x, y, z, e) in ((-4.0, 0.1, 0.5, "rouge"), (12.5, 0.1, 6.0, "vert"), (-23.0, CY + 0.1, -11.5, "orange"), (TABLE[0] + 0.6, CY + 0.1, TABLE[1] + 5.0, "violet")):
+        ob("tache", x, y, z, encre=e)
     ob("lumiere", TABLE[0], H - 9.0, TABLE[1], couleur="ffd9a0", portee=26.0, force=1.6)
     ob("lumiere", 2.0, 4.0, -5.0, couleur="ff9a4a", portee=16.0, force=1.8)
     ch = dict(tiroirs=[[-26.3, h, CZ + l - 0.8] for (h, l) in ((1.7, 6.6), (3.4, 5.0), (5.1, 3.4), (6.8, 1.8))] + [[-24.0, CY, -10.6]], etagere=[[-10.0, EY, -14.5], [-12.6, EY, -14.4], [-18.6, EY, -14.4], [-20.0, EY + 1.5, -15.1], [-22.6, EY + 3.0, -15.1], [-25.6, EY + 2.7, -15.05]],

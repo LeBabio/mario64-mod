@@ -298,7 +298,7 @@ def vallee(sol):
         ob("tache", x, z, 0.2, encre="orange", si="pigment:bleu")
     ob("punaise", 14, -52, 0.2)
     for (x, z) in ((0, 58), (9.0, -45.6)):
-        ob("gomme", x, z, 1.0)
+        ob("gomme", x, z, 1.0, si="blanc_bourg")
     W.file([(0, 76), (2, 66), (-3, 54), (0, 43)], 8)
     W.file([(-10, 56), (-20, 55)], 3)
     W.file([(-20, 34), (-34, 20), (-39, 0), (-32, -22)], 8)

@@ -1125,8 +1125,11 @@ def bourg(peindre):
     ob("passage", x, z, y=float(pont.tablier(pont.TOUR + 1.4)), l=2.6, angle=0, vers="grandpays", dec=list(pont.DEC), si="porte_nord")      # (au milieu du pont : on ne s'arrête pas)
     for v in (3.4, 9.5):
         ob("decor", *nord(-3.3 if v < 5 else 3.0, v), nom="lanterne", taille=0.95, solide=0.2)
-    ob("gomme", -26.0, -38.0, 3)                        # (derrière le théâtre, loin de la place : Fusain y attend)
-    ob("gomme", 35.5, 24.0, 3)
+    # les gommes n'arrivent qu'avec le retour du Blanc : ce sont elles qui effacent le bourg. Une fois la fête sauvée, il n'en reste que deux, derrière
+    ob("gomme", -26.0, -38.0, 3, si="blanc_bourg")      # (derrière le théâtre, loin de la place : Fusain y attend)
+    ob("gomme", 35.5, 24.0, 3, si="blanc_bourg")
+    for (x, z) in ((-14.0, 20.0), (20.0, -8.0), (2.0, 34.0)):
+        ob("gomme", x, z, 3, si="blanc_bourg", sauf="bourg_sauve")
     for (x, z) in ((13.0, 30.5), (-27.0, -9.0), (10.5, -27.5), (-6.6, 40.0)):
         ob("tache", x, z)
     # au fond du vieux puits : un cadre, et une toile à qui il manque la moitié (scripts/objets_puits.gd)

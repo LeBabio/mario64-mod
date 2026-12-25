@@ -415,9 +415,10 @@ def dernier_nuit():
     ob("arbre", 6.8, -59.0, y=5.9, taille=0.9)
     ob("toile", 0, -65.2, y=6.0, vers="dernier_crayon", angle=0)
     emp("reve", "lune", 4.0, 26.0, -96.0, 0)
-    # --- des taches, qui aiment bien le noir
-    for (x, y, z) in ((3.5, 0, -4.0), (-29.0, 3.0, -0.5), (32.0, 2.2, -2.5), (-1.0, 3.4, -31.0), (3.0, 3.4, -37.6), (4.0, 6.0, -61.0)):
-        ob("tache", x, z, y=y + 0.2)
+    # --- des taches, qui aiment bien le noir : une de chaque encre
+    k_t = 0
+    for (x, y, z) in ((-3.4, 0, -3.6), (-29.0, 3.0, -0.5), (32.0, 2.2, -2.5), (-1.0, 3.4, -31.0), (3.0, 3.4, -37.6), (4.0, 6.0, -61.0)):
+        ob("tache", x, z, y=y + 0.2, encre=("violet", "orange", "rouge", "vert", "bleu", "jaune")[k_t]); k_t += 1
     for (x, y, z, r, nb) in ((0, 0, 0.5, 4.0, 8), (O1[0], 3.0, 0, 4.2, 6), (O3[0], 2.2, 0, 4.2, 6), (0, 3.4, -33.6, 3.4, 6), (0, 6.0, -62.0, 5.4, 8), (-44.0, 9.4, -61.6, 2.4, 5)):
         W.rond(x, z, r, nb, y=y)
     for q in ch["jaune"][:-1] + ch["deux"][:-1] + ch["blanc"][:-1] + ch["trois1"][:-1] + ch["trois2"][:-1] + ch["trois3"][:-1] + ch["verte"][:-1]:

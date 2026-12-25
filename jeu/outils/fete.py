@@ -21,6 +21,7 @@ D, R = 80.0, 60.0
 ROUE, CHAPI, TRAIN, MANEGE = (-38.0, -2.0), (0.0, -38.0), (37.0, -6.0), (0.0, 2.0)
 RUES = [(lisser_pts(p), w) for (p, w) in (([(0, 52), (0, 36), (0, 14)], 2.6), ([(0, -9), (0, -18), (0, -26)], 2.4), ([(-11, 2), (-20, 1), (-28, -2)], 2.0), ([(11, 0), (19, 4), (24, 6)], 2.0),
                                          ([(-3, 30), (-14, 32), (-24, 30)], 1.7), ([(3, 32), (18, 34), (32, 36), (45, 35.6)], 1.7))]
+PANNEAUX = ((25.0, 31.2, 0), (-17.4, -3.4, 0), (-33.4, 27.2, 150))        # les affiches de la fête, au bord des allées ; une punaise devant chacune
 BORD = lambda a: R + 2.2 * np.sin(3 * a + 1) + 1.3 * np.sin(5 * a + 0.4)
 
 
@@ -223,10 +224,13 @@ def fete(sol):
         W.sans.append((x, z, 0.7))
     for (x, z, y) in ((ROUE[0], ROUE[1], 14.6), (MANEGE[0] + 4.4, MANEGE[1], 1.6), (CHAPI[0], CHAPI[1] + 4.0, 5.2), (vol[0][0] - 0.9, vol[0][2], vol[0][1] + 0.9), (36, -6, 1.2), (-50, 20, None), (-8.5, 29, 3.9), (10, -52, None)):
         ob("perle", x, z, y=H(x, z) + 1.0 if y is None else y)
-    for (x, z) in ((-18, -24), (22, 26), (-44, 14), (-16, 44)):
-        ob("tache", x, z, 0.2)
-    ob("punaise", 30, 26, 0.2)
-    ob("gomme", 30, 38, 1.0)                                      # (loin de la roue des couleurs)
+    # la Fête : des bleues, qui patinent partout, et les punaises des affiches. Une orange et une rouge, venues des Collines : elles ont toutes les deux un ennemi ici
+    for (x, z, e) in ((-18, -24, "bleu"), (22, 26, "bleu"), (-44, 14, "bleu"), (-16, 44, "orange"), (30, 40, "rouge")):
+        ob("tache", x, z, 0.2, encre=e)
+    for k, (x, z, a) in enumerate(PANNEAUX):
+        W.plan.append(("pays", "affichage", dict(graine=k + 4), x, z, a, None, {}))
+    for (x, z) in ((27.0, 28.6), (-15.6, -5.6), (-34.6, 25.6)):
+        ob("punaise", x, z, 0.2)
     for (pts, nb) in (([(0, 50), (0, 36), (0, 16)], 8), ([(-14, 2), (-20, 1), (-28, -2)], 4), ([(12, 1), (16, 2.6), (18.4, 3.9)], 3), ([(-6, 31), (-14, 32), (-20, 31)], 4), ([(6, 33), (18, 34), (32, 36), (43, 37)], 7), ([(0, -12), (0, -24)], 3)):
         W.file(pts, nb)
     W.rond(*CHAPI, 7.5, 8, 0.6)
