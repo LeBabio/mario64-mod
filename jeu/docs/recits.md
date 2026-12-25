@@ -35,6 +35,11 @@ Un ennemi est un morceau de dessin qui n'a plus de place. Chaque sorte a son his
 | **Les cocottes** | Des pages qui se sont pliées pour aller voir ailleurs. | **Huit-Plis** (Livre) sent quelque chose d'écrit à l'intérieur d'elle. | **Choix** : la déplier, la laisser, ou lire à travers avec la lanterne. | 3 perles |
 | **Les buvards** | Des feuilles échappées d'un bureau. Ils ne font pas mal : ils ont soif. | Tous : ils cherchent leur tampon. | On calme le Grand Buvard. Deux petits viennent trotter autour de lui. | |
 | **Les sépioles** | Elles ont peur de tout, et lâchent leur encre. | Outremer leur a appris à attendre. | Vider le puits. | |
+| **Les pots de colle** (Fête) | Ils recollaient ce que Garance déchirait. Depuis qu'elle efface, il n'y a plus rien à recoller. Ils aiment tout le monde. | Tous. | Il nous colle aux jambes : on l'amène à Vermeil ou à Carmin, et il change de jambes. | Il y reste pour toujours, content. |
+| **Les Faufils** (Coulisses) | Une minuscule bête timide, qui se fait une grande ombre pour qu'on ne vienne pas voir. | Tous. | Un rond de jaune ou un projecteur, puis on **s'accroupit** : il vient renifler. | Les ombres des Coulisses ne font plus de mal, et ils trottent derrière nous. |
+| **Les agrafeuses** (Livre) | Elles tenaient les pages. Cinq agrafes, qu'elles comptent. | | On les fait tirer dans un mur : une échelle. | |
+| **Les rouleaux adhésifs** (Sépia) | Ils collent tout, pour que rien ne se perde. | Tous : au bout du ruban, il y a quelqu'un. | On les fait tourner autour d'une lanterne jusqu'au bout. | Un petit cœur de carton, léger et content. |
+| **Les caméléons de carton** (Rêve) | Découpés avant que Garance ait choisi la couleur. Ils ont pris celle de la table. | Tous. | Une couleur sous lui, puis sa contraire : il les garde toutes. | Il ne se cache plus, pour toujours. |
 
 ## Les grandes figures
 

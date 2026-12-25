@@ -1194,27 +1194,27 @@ def agrafeuse():
 
 
 def adhesif():
-    """Un rouleau de ruban adhésif, et celui qui vit dedans : le petit cœur de carton reste droit pendant que le rouleau tourne autour de lui."""
+    """Un rouleau de ruban adhésif, et celui qui vit dedans : le petit cœur de carton regarde par le trou, pendant que le rouleau tourne autour de lui."""
     C = (0, 0.55, 0)
-    os_ = {"corps": (None, C, (0, 0.75, 0)), "roue": ("corps", C, (0, 1.0, 0)), "piedG": ("corps", (0.09, 0.32, 0.06), (0.10, 0.18, 0.10)), "piedD": ("corps", (-0.09, 0.32, 0.06), (-0.10, 0.18, 0.10)),
-           "brasG": ("corps", (0.20, 0.55, 0.05), (0.32, 0.55, 0.10)), "brasD": ("corps", (-0.20, 0.55, 0.05), (-0.32, 0.55, 0.10))}
+    os_ = {"corps": (None, C, (0, 0.75, 0)), "roue": ("corps", C, (0, 1.0, 0)), "piedG": ("corps", (0.09, 0.40, 0.12), (0.10, 0.28, 0.20)), "piedD": ("corps", (-0.09, 0.40, 0.12), (-0.10, 0.28, 0.20)),
+           "brasG": ("corps", (0.17, 0.53, 0.14), (0.27, 0.50, 0.24)), "brasD": ("corps", (-0.17, 0.53, 0.14), (-0.27, 0.50, 0.24))}
     p = Perso("adhesif", os_, haut=1.15)
-    z = ((-0.8, -.2, -0.9), (0.8, 1.4, 0.9))
-    ray = lambda q: np.hypot(q[:, 1] - 0.55, q[:, 2])
-    couronne = lambda r0, r1, e: (lambda q: np.maximum(np.maximum(ray(q) - r1, r0 - ray(q)), np.abs(q[:, 0]) - e) - 0.012)
+    z = ((-0.9, -.2, -0.8), (0.9, 1.4, 0.8))
+    ray = lambda q: np.hypot(q[:, 1] - 0.55, q[:, 0])
+    couronne = lambda r0, r1, e: (lambda q: np.maximum(np.maximum(ray(q) - r1, r0 - ray(q)), np.abs(q[:, 2]) - e) - 0.012)
     p.piece("ruban", "f3c26a", couronne(0.365, 0.530, 0.150), ["roue"], 0.017, 2600, 0.05, zone=z)
-    p.piece("tranche", "ffdf9c", unir(*[lambda q, r=r: np.hypot(ray(q) - r, np.abs(q[:, 0]) - 0.163) - 0.011 for r in (0.405, 0.455, 0.505)]), ["roue"], 0.010, 2400, 0.05, zone=z, trait=0)
+    p.piece("tranche", "ffdf9c", unir(*[lambda q, r=r: np.hypot(ray(q) - r, np.abs(q[:, 2]) - 0.163) - 0.011 for r in (0.405, 0.455, 0.505)]), ["roue"], 0.010, 2400, 0.05, zone=z, trait=0)
     p.piece("mandrin", "b98650", couronne(0.325, 0.358, 0.165), ["roue"], 0.013, 1500, 0.05, zone=z)
-    bout = lambda q: np.maximum(np.abs(np.hypot(q[:, 1] - 0.55, q[:, 2]) - 0.555), np.maximum(np.abs(q[:, 0]) - 0.15, np.maximum(0.0 - q[:, 2], 0.85 - q[:, 1]))) - 0.012       # le bout décollé, qui rebique
+    bout = lambda q: np.maximum(np.abs(np.hypot(q[:, 1] - 0.55, q[:, 0]) - 0.555 - 0.10 * np.clip(q[:, 0], 0, 1)), np.maximum(np.abs(q[:, 2]) - 0.15, np.maximum(0.0 - q[:, 0], 0.80 - q[:, 1]))) - 0.012       # le bout décollé, qui rebique
     p.piece("bout", "ffe9b8", bout, ["roue"], 0.013, 700, 0.05, zone=z)
-    # celui du milieu : un bout de carton tout rond
-    b = oeuf((0, 0.55, 0.02), (0.235, 0.235, 0.200))
+    # celui du milieu : un bout de carton tout rond, qui se penche dehors
+    b = oeuf((0, 0.565, 0.075), (0.245, 0.240, 0.215))
     p.piece("coeur", "d8a468", b, ["corps"], 0.013, 1300, 0.05, zone=z)
-    p.piece("touffe", "b98650", chemin([(0, 0.77, 0.02), (0.02, 0.85, 0.02), (0.07, 0.885, 0.03)], [0.030, 0.022, 0.012]), ["corps"], 0.009, 260, 0.03, zone=z)
+    p.piece("touffe", "b98650", chemin([(0, 0.78, 0.14), (0.02, 0.835, 0.17), (0.07, 0.85, 0.21)], [0.030, 0.022, 0.012]), ["corps"], 0.009, 260, 0.03, zone=z)
     for (c, s) in (("G", 1), ("D", -1)):
-        p.piece("bras", "b98650", fondre(0.02, boudin((s * 0.20, 0.55, 0.05), (s * 0.30, 0.55, 0.10), 0.034, 0.034), boule((s * 0.325, 0.55, 0.115), 0.052)), ["bras" + c], 0.010, 340, zone=z)
-        p.piece("pied", "8a5a34", fondre(0.02, boudin((s * 0.09, 0.36, 0.05), (s * 0.095, 0.26, 0.06), 0.032, 0.032), oeuf((s * 0.10, 0.225, 0.090), (0.056, 0.042, 0.080))), ["pied" + c], 0.010, 340, zone=z)
-    frimousse(p, "visage", "d8a468", b, (0, 0.555), 0.40, 0.32, ["corps"], 24, 20, 0.008, 0.05)
+        p.piece("bras", "b98650", fondre(0.02, boudin((s * 0.18, 0.50, 0.14), (s * 0.265, 0.475, 0.235), 0.034, 0.034), boule((s * 0.285, 0.468, 0.255), 0.052)), ["bras" + c], 0.010, 340, zone=z)
+        p.piece("pied", "8a5a34", fondre(0.02, boudin((s * 0.09, 0.40, 0.13), (s * 0.095, 0.30, 0.20), 0.032, 0.032), oeuf((s * 0.10, 0.275, 0.235), (0.056, 0.046, 0.078))), ["pied" + c], 0.010, 340, zone=z)
+    frimousse(p, "visage", "d8a468", b, (0, 0.580), 0.42, 0.32, ["corps"], 24, 20, 0.008, 0.05)
     p.ecrire()
 
 

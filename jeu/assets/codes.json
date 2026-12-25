@@ -576,6 +576,26 @@
 "F-208",
 "le Grand Buvard"
 ],
+"colle":[
+"F-209",
+"le pot de colle"
+],
+"faufil":[
+"F-210",
+"le Faufil"
+],
+"agrafeuse":[
+"F-211",
+"l'agrafeuse"
+],
+"adhesif":[
+"F-212",
+"le rouleau adhésif"
+],
+"cameleon":[
+"F-213",
+"le caméléon de carton"
+],
 "pinceau":[
 "F-301",
 "l'apprenti"
@@ -1509,6 +1529,26 @@
 "stand":[
 "J-180",
 "un stand de la Fête"
+],
+"colle":[
+"J-181",
+"un pot de colle"
+],
+"faufil":[
+"J-182",
+"un Faufil"
+],
+"agrafeuse":[
+"J-183",
+"une agrafeuse"
+],
+"adhesif":[
+"J-184",
+"un rouleau adhésif"
+],
+"cameleon":[
+"J-185",
+"un caméléon de carton"
 ]
 },
 "sons":{

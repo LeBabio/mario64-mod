@@ -192,6 +192,7 @@ class Projecteur extends ObjetsC.Peignable:
 	func construit() -> void:
 		couleur = "jaune"
 		portee = 2.4
+		add_to_group("projecteurs")
 		collision_layer = 1
 		var c := CollisionShape3D.new()
 		var b := CylinderShape3D.new()
@@ -224,6 +225,7 @@ class Projecteur extends ObjetsC.Peignable:
 		l.position = Vector3(0, 0, 1.2)
 		rayon.add_child(l)
 		rayon.visible = false
+	func allume() -> bool: return vif
 	func _vive_(c: Color, l: float) -> ShaderMaterial: return ObjetsV._vive(c, l, false)
 	func consigne() -> String: return "allumer"
 	func eveil(vite: bool) -> void:

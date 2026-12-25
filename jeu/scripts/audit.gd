@@ -442,7 +442,7 @@ func _essaie(a: Vector3, b: Vector3, tot: float, force: float, cote: float, essa
 	return absf(h.global_position.y - b.y) < 0.6 and Vector2(h.global_position.x - b.x, h.global_position.z - b.z).length() < 3.0 and h.etat == Heros.E.SOL
 
 # --fantomes <lieu> : les objets et les bâtis qu'on voit bien, et qu'Ocre traverserait
-const SANS_CORPS := ["goutte", "perle", "eclat", "croquis", "tache", "gomme", "taillecrayon", "punaise", "papillons", "poisson", "geyser", "courant", "ombre", "nenuphars", "souffle"]
+const SANS_CORPS := ["goutte", "perle", "eclat", "croquis", "tache", "gomme", "taillecrayon", "punaise", "colle", "faufil", "agrafeuse", "adhesif", "cameleon", "papillons", "poisson", "geyser", "courant", "ombre", "nenuphars", "souffle"]
 func fantomes(monde, nom: String) -> void:
 	m = monde; h = m.heros
 	ss = h.get_world_3d().direct_space_state

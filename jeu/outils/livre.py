@@ -798,7 +798,8 @@ def livre():
     ob(5, "languette", -11.4, 19.0, 8.6, id=6)
     W.chemins["languette6"] = [pt(5, -11.4, 19.0, 8.6)]
     ob(5, "perle", 1.0, 15.4, 0.9, id=6)
-    for (g, u, w) in (("tache", -1.5, 14.0), ("tache", 3.4, 16.6), ("cocotte", 10.0, 26.0), ("cocotte", -10.5, 12.0)):
+    ob(5, "agrafeuse", -5.4, 13.6, 0.2)               # près du grand carton : ses agrafes y font une échelle
+    for (g, u, w) in (("tache", 3.4, 16.6), ("cocotte", 10.0, 26.0), ("cocotte", -10.5, 12.0)):
         ob(5, g, u, w, 0.2, **(dict(encre="rouge" if u < 0 else "bleu") if g == "tache" else {}))
     gouttes(5, [(-12, 27), (-9, 32), (-5.5, 34)], 4)
     gouttes(5, [(5.5, 34), (9, 32), (12, 27)], 4)
@@ -823,7 +824,10 @@ def livre():
     pose(6, "maison_blanche", 8.0, 14.6, l=4.4, p=3.6, h=2.3, graine=3)
     pose(6, "maison_blanche", 10.4, 21.6, l=3.8, p=3.4, h=4.2, graine=4)
     ob(6, "tirette", 8.0, 14.6, 2.3, id=6)
-    ob(6, "perle", -10.6, 20.4, 5.4, id=7)
+    pose(6, "maison_blanche", 10.6, 27.2, l=3.6, p=2.8, h=6.0, graine=5)       # trop haute pour un saut
+    ob(6, "perle", 10.6, 27.2, 7.0, id=7)
+    ob(6, "agrafeuse", 2.6, 25.8, 0.2, reste=True)                                # (elle revient même quand le coin est repeint : c'est elle, l'échelle)
+    ob(6, "goutte", -10.6, 20.4, 5.4)
     LAMBEAUX = ((-4.0, 31.4, -0.6, 2.4), (-9.2, 37.0, 0.4, 2.5), (-3.8, 42.4, 1.4, 2.6), (-7.4, 53.0, 1.2, 3.0))                    # le dernier : un saut en longueur
     for i, (u, w, y, r) in enumerate(LAMBEAUX):
         pose(6, "lambeau", u, w, y, r=r, graine=i, mobile=dict(type="onde", amp=0.25, duree=5.0 + i, phase=0.3 * i))

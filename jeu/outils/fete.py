@@ -237,6 +237,8 @@ def fete(sol):
         W.plan.append(("pays", "affichage", dict(graine=k + 4), x, z, a, None, {}))
     for (x, z) in ((27.0, 28.6), (-15.6, -5.6), (-34.6, 25.6)):
         ob("punaise", x, z, 0.2)
+    for k, (x, z) in enumerate(((-13.6, 24.6), (10.4, 40.6))):                     # les pots de colle : l'un près de Vermeil, l'autre près de Carmin. Ils cherchent quelqu'un
+        ob("colle", x, z, 0.2, id=k)
     for (pts, nb) in (([(0, 50), (0, 36), (0, 16)], 8), ([(-14, 2), (-20, 1), (-28, -2)], 4), ([(12, 1), (16, 2.6), (18.4, 3.9)], 3), ([(-6, 31), (-14, 32), (-20, 31)], 4), ([(6, 33), (18, 34), (32, 36), (43, 37)], 7), ([(0, -12), (0, -24)], 3)):
         W.file(pts, nb)
     W.rond(*CHAPI, 7.5, 8, 0.6)

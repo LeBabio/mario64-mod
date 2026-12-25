@@ -12,7 +12,7 @@ const PLUME_DIT := "Avec le violet, regarde le pied des choses : c'est là que l
 const COUCHEE := "Couchée dans son ombre ! On passe à travers, et avec le violet en main, on marche dessus. Du jaune la relève."
 const DEBOUT := ["terrasse", "quai", "arcade", "estrade", "pilier", "scene", "passerelle", "ponton"]      # des sols, des portes, ce qui tient un plafond
 # ce qui ne gêne pas : posé près d'une chose, ça ne l'empêche pas de se coucher
-const LEGERS := ["goutte", "arbre", "decor", "tache", "gomme", "taillecrayon", "punaise", "buvard", "sepiole", "oursin", "semis", "moineaux", "papillons", "courant", "nenuphars", "pantin", "caisse", "enfant", "silhouette"]
+const LEGERS := ["goutte", "arbre", "decor", "tache", "gomme", "taillecrayon", "punaise", "buvard", "sepiole", "oursin", "colle", "faufil", "agrafeuse", "adhesif", "cameleon", "semis", "moineaux", "papillons", "courant", "nenuphars", "pantin", "caisse", "enfant", "silhouette"]
 # ce qu'ils disent, à plat par terre
 const RALE := {
 	"mimosa": ["Petit, je suis à plat. Et mes brioches aussi. Ce n'est pas ce que j'appelle une pâte feuilletée."],

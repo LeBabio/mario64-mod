@@ -4074,6 +4074,53 @@ func _vue_encre(k: String, mode: String, n: int) -> void:             # une tach
 	if mode == "lutte": var y := await _nouvelle("bleu", c + Vector3(0.4, 0, -1.7)); y.sage = false; x.global_position = y.global_position + Vector3(0.7, 0, 0)
 	_oeil(c + Vector3(3.6, 1.9, 4.4), c + Vector3(-0.2, 0.5, -0.6)); await images(n)
 
+func _vue_bete(k: int) -> void:                                     # les cinq derniers venus, en pleine action
+	var lieux_ := {1: ["fete", "tout/don_coup,eveil_vermeil,eveil_carmin,vu_vermeil,vu_colle,colle_ami"], 2: ["coulisses", "tout/don_coup,coulisses,ombre_vue,vu_faufil"], 4: ["livre", "livre6/don_coup,vu_agrafeuse,vu_barreau"], 5: ["sepia", "sepia/couche_1,couche_2,couche_3,don_coup,vu_adhesif,adhesif_accroche"], 7: ["reve", "tout/don_coup,vu_cameleon,cameleon_teint"]}
+	lieux_[3] = lieux_[2]; lieux_[6] = lieux_[5]; lieux_[8] = lieux_[7]
+	await lieu(lieux_[k][0], lieux_[k][1]); await images(20); await scene_finie(); monde.ui.visible = false
+	h.invincible = 99.0
+	match k:
+		1:
+			_seul(Betes.Colle); var x: Betes.Colle = _betes("colles")[0]
+			await pose(x.global_position + Vector3(1.5, 0.3, 0.6), 0.6); await attend(func(): return x.mode == "colle", 400); await images(14)
+			_oeil(h.global_position + Vector3(1.6, 1.3, 2.6), h.global_position + Vector3(0, 0.6, 0)); va(Vector3(0.3, 0, 1).normalized() * 0.4); await images(6)
+		2, 3:
+			_seul(Betes.Faufil); var x: Betes.Faufil = _betes("faufils")[0]
+			await pose(x.global_position + Vector3(6.0, 0.3, 2.0), -1.9); await attend(func(): return x.mode == "court" and x.global_position.distance_to(h.global_position) < 4.6, 500)
+			if k == 3:
+				_flaque(h.global_position, "jaune", 2.6); h.invincible = 99.0; await attend(func(): return x.petit.visible, 200); await images(26)
+				_oeil(x.global_position + Vector3(1.2, 1.0, 2.2), x.global_position + Vector3(0, 0.25, 0)); await images(3)
+			else: _oeil(h.global_position + Vector3(3.6, 4.2, 5.0), (h.global_position + x.global_position) * 0.5); await images(3)
+		4:
+			_seul(Betes.Agrafeuse); var x: Betes.Agrafeuse = _betes("agrafeuses").filter(func(q): return q.o.get("reste", false))[0]
+			var t := Vector3(monde.infos["objets"].filter(func(o): return o["genre"] == "perle" and int(o["id"]) == 7)[0]["pos"][0], 0, monde.infos["objets"].filter(func(o): return o["genre"] == "perle" and int(o["id"]) == 7)[0]["pos"][2])
+			var v := ((x.global_position - t) * Vector3(1, 0, 1)); v = Vector3(signf(v.x), 0, 0) if absf(v.x) > absf(v.z) else Vector3(0, 0, signf(v.z))
+			var mur: Dictionary = h._rayon(t + v * 5.0 + Vector3.UP * 0.9, t + Vector3.UP * 0.9)
+			var c := v.cross(Vector3.UP)
+			for i in 3: Betes.Barreau.plante(monde, mur.position + c * (0.5 * (i % 2)) + Vector3.UP * (i * 1.5), mur.normal)
+			x.global_position = _bas(mur.position + v * 5.0); x.depart = x.global_position; h.placer(_bas(mur.position + v * 1.1 + c * 1.2), atan2(v.x, v.z)); h.invincible = 99.0
+			await attend(func(): return x.mode == "vise" and x._tire, 300); await images(6)
+			_oeil(mur.position + v * 4.5 + c * 5.0 + Vector3.UP * 2.4, mur.position + v * 1.8 + Vector3.UP * 1.0); await images(3)
+		5, 6:
+			await couche(2); _seul(Betes.Adhesif); var x: Betes.Adhesif = _betes("adhesifs")[1]
+			var p: Vector3 = x.poteaux.filter(func(q): return q.distance_to(x.global_position) < 7.0)[0]
+			var u := ((p - x.global_position) * Vector3(1, 0, 1)).normalized()
+			await pose(x.global_position - u * 4.5 + Vector3.UP * 0.3, atan2(u.x, u.z)); h.invincible = 99.0
+			await attend(func(): return x.mode == "roule", 200)
+			for i in 900:
+				h.invincible = 99.0
+				var e := h.global_position - p; var w := atan2(e.x, e.z)
+				vers(p + Vector3(sin(w + 0.5), 0, cos(w + 0.5)) * 3.0); await images(1)
+				if k == 5 and x.bouts.size() > 14 or absf(x.tour) > 5.5: break
+			var m := (x.global_position + h.global_position) * 0.5
+			_oeil(m + Vector3(3.4, 3.0, 5.0), m + Vector3(0, 0.4, 0)); await images(3)
+		7, 8:
+			_seul(Betes.Cameleon); var x: Betes.Cameleon = _betes("cameleons")[1]
+			await pose(x.global_position + Vector3(2.8, 0.3, 1.2), -2.0); h.invincible = 99.0
+			if k == 7: await attend(func(): return x.mode == "langue", 400); await images(8)
+			else: _flaque(x.global_position, "vert", 1.3); await images(40)
+			_oeil(x.global_position + Vector3(2.2, 1.9, 4.0), x.global_position + Vector3(1.0, 0.4, 0.4)); await images(3)
+
 func _planche_mines(noms: Array, qui := "ocre") -> void:               # toutes les expressions, côte à côte
 	await lieu("jardin", "jaune"); sans_ennemis(); monde.ui.visible = false; monde.plume.visible = false
 	h.placer(Vector3(0, 0.2, 0), 0.0); h.visible = false
@@ -4817,6 +4864,14 @@ func captures(args: Array) -> void:
 				monde.lieu.add_child(c); c.global_position = Vector3((i % 7) * 1.25 - 3.75 + 0.6 * (i / 7), 0.05 + (0.5 if i == 5 else 0.0), 8.0 - 1.9 * (i / 7)); c.vit(0.01)
 				if c.os.has("brasG"): c.os["brasG"].rotation.z = 0.4; c.os["brasD"].rotation.z = -0.4
 			_oeil(Vector3(0, 1.9, 12.6), Vector3(0, 0.8, 7.0)); await images(4),
+		"bete1": func(): await _vue_bete(1),
+		"bete2": func(): await _vue_bete(2),
+		"bete3": func(): await _vue_bete(3),
+		"bete4": func(): await _vue_bete(4),
+		"bete5": func(): await _vue_bete(5),
+		"bete6": func(): await _vue_bete(6),
+		"bete7": func(): await _vue_bete(7),
+		"bete8": func(): await _vue_bete(8),
 		"nouveaux": func():                                 # les cinq ennemis du lot 4 : de face, puis de dos
 			await lieu("jardin", "tout"); h.visible = false; monde.ui.visible = false; monde.plume.visible = false
 			for x in monde.lieu.get_children(): if x is Objets.Goutte: x.queue_free()
@@ -9884,3 +9939,212 @@ func _vue_roi(m: String) -> void:
 		r.commence(); _flaque(r.global_position, "jaune", 2.0); monde.trace.poser(_bas(r.global_position), "bleu", 1.7)
 		if m != "vise": r.mode = "bond"; r.t = 1.0; r.vh = Vector3.ZERO; await images(26 if m == "vole" else 140)
 	monde.ui.visible = false; _oeil(Vector3(5.5, 7.0, -48.5), Vector3(0.6, 5.6 if m == "vole" else 3.8, -59.5)); await images(3)
+
+# ------------------------------------------------------------------------------------------------ les cinq derniers venus (objets_betes.gd)
+func _betes(groupe: String) -> Array: return get_tree().get_nodes_in_group(groupe).filter(func(x): return not x.is_queued_for_deletion())
+func _seul(classe) -> void:                                        # plus personne d'autre dans les parages
+	for x in get_tree().get_nodes_in_group("ennemis"): if not is_instance_of(x, classe): x.queue_free()
+func g_colle() -> void:                                            # le Pot de colle : il nous aime, il se colle, on lui trouve quelqu'un
+	await lieu("fete", "tout/don_coup,eveil_vermeil,eveil_carmin,vu_vermeil"); await images(10); await scene_finie(); _seul(Betes.Colle); await images(6)
+	var l := _betes("colles")
+	verifie("deux pots de colle à la Fête", l.size() == 2, l.size())
+	var x: Betes.Colle = l[0]
+	await pose(x.global_position + Vector3(6.0, 0.3, 0), -PI / 2)
+	await attend(func(): return x.mode == "court", 200)
+	verifie("il nous voit, il saute de joie, il court", x.mode == "court" and Jeu.fait("vu_colle"), x.mode)
+	await attend(func(): return x.mode == "colle", 300)
+	await images(3)
+	verifie("il se colle à nos jambes", x.mode == "colle" and h.colle > 0.8, [x.mode, h.colle])
+	verifie("il ne fait pas mal", h.vie == h.vie_pleine(), [h.vie, h.quarts])
+	var p0 := h.global_position; va(Vector3(0.3, 0, -1).normalized()); await images(40); var v1 := h.v
+	verifie("on court bien moins vite", v1 < 4.6 and v1 > 2.5, v1)
+	verifie("il suit, collé", x.global_position.distance_to(h.global_position) < 0.6 and h.global_position.distance_to(p0) > 1.5, x.global_position.distance_to(h.global_position))
+	va(Vector3.ZERO); await images(20); var y0 := h.global_position.y; var haut := 0.0
+	Input.action_press("saut")
+	for i in 40: await images(1); haut = maxf(haut, h.global_position.y - y0)
+	Input.action_release("saut")
+	verifie("on ne saute presque plus", haut < 0.75 and haut > 0.1, haut)
+	await images(20); await tape("coup", 3); await images(10)
+	verifie("le frapper colle le pinceau", h.pinceau_colle > 1.0, h.pinceau_colle)
+	h.couleur = "rouge"; await tape("peindre", 20)
+	verifie("un pinceau collé ne peint pas", not h.peint)
+	await images(200)
+	# du bleu frais : la colle ne tient pas
+	_flaque(h.global_position, "bleu", 1.7)
+	await attend(func(): return x.mode != "colle", 90)
+	verifie("sur du bleu frais, il lâche", x.mode != "colle", x.mode)
+	monde.trace.effacer(h.global_position, 6.0); await images(60)
+	verifie("et l'on court comme avant", h.colle == 0.0)
+	# une tache : il s'y colle, et elle ne bouge plus
+	x._repu = 0.0; await pose(x.global_position + Vector3(1.6, 0.3, 0), 0.0); await attend(func(): return x.mode == "colle", 400)
+	verifie("il revient toujours", x.mode == "colle", x.mode)
+	await images(60); var ta := _tache(h.global_position + Vector3(1.3, 0.2, 0)); await images(8)
+	await attend(func(): return x.mode == "sur", 60)
+	verifie("une tache passe : il préfère la tache", x.mode == "sur" and h.colle < 0.8, x.mode)
+	await images(60)
+	verifie("la tache est collée sur place", is_instance_valid(ta) and ta.mode == "sonnee", ta.mode if is_instance_valid(ta) else "?")
+	ta.queue_free(); await images(10)
+	# Vermeil
+	x._repu = 0.0; await pose(x.global_position + Vector3(1.6, 0.3, 0), 0.0); await attend(func(): return x.mode == "colle", 400)
+	var ve: Node3D = get_tree().get_nodes_in_group("pantins").filter(func(q): return q.qui == "vermeil")[0]
+	verifie("Vermeil est réveillé", not ve.fige)
+	await images(60); await pose(ve.global_position + Vector3(0, 0.2, 3.4), PI); x.t = 1.0; await images(4)
+	await cours(ve.global_position, 300, 1.7); va(Vector3.ZERO)
+	await attend(func(): return x.mode == "content", 120)
+	verifie("on l'amène à Vermeil : il change de jambes", x.mode == "content" and x.ami == ve and Jeu.fait("colle_%d_vermeil" % x.id), x.mode)
+	verifie("on est libre, et ce n'est plus un ennemi", h.colle < 0.7 and not x.is_in_group("ennemis") and not x.is_in_group("frappable"))
+	await pose(ve.global_position + Vector3(8, 0.4, 3), 0.0); await images(120)
+	verifie("il reste avec lui", x.global_position.distance_to(ve.global_position) < 0.8, x.global_position.distance_to(ve.global_position))
+	monde.charger("fete"); await images(30)
+	var c := _betes("colles_contents")
+	verifie("et il y est encore à la visite suivante", c.size() == 1 and c[0].global_position.distance_to(c[0].ami.global_position) < 0.8, c.size())
+
+func g_faufil() -> void:                                            # l'ombre énorme et la toute petite bête
+	await lieu("coulisses", "tout/don_coup,coulisses,ombre_vue"); await images(10); await scene_finie(); _seul(Betes.Faufil); await images(8)
+	var l := _betes("faufils")
+	verifie("deux Faufils aux Coulisses", l.size() == 2, l.size())
+	var x: Betes.Faufil = l[0]
+	verifie("on ne peut pas le toucher", not x.is_in_group("frappable") and x.ombre.visible and not x.petit.visible)
+	await pose(x.global_position + Vector3(7.0, 0.3, 0), -PI / 2); await images(4)
+	await attend(func(): return x.mode == "court", 200)
+	verifie("il nous a vus", x.mode == "court" and Jeu.fait("vu_faufil"), x.mode)
+	# un trait ne l'arrête pas
+	var m := (x.global_position + h.global_position) * 0.5
+	for i in 9: monde.trace.nouveau_trait(); monde.trace.poser(_bas(m + Vector3(0, 0, i * 0.5 - 2.0)), "jaune", 0.45)
+	await attend(func(): return x.mode == "mordu", 240)
+	verifie("il passe par-dessus un trait de jaune, et il mord", x.mode == "mordu" and h.vie < h.vie_pleine(), [x.mode, h.vie, h.vie_pleine()])
+	monde.trace.effacer(m, 6.0)
+	# un rond de jaune
+	h.remplir(); h.invincible = 99.0; await attend(func(): return x.mode == "court", 400)
+	for i in 5: for j in 5: monde.trace.nouveau_trait(); monde.trace.poser(_bas(h.global_position + Vector3(i - 2.0, 0, j - 2.0)), "jaune", 0.8)
+	await attend(func(): return not is_instance_valid(x) or x.petit.visible, 400)
+	verifie("dans un rond de jaune, il devient tout petit", is_instance_valid(x) and x.petit.visible and x.mode == "tremble" and Jeu.fait("faufil_vu"), x.mode if is_instance_valid(x) else "?")
+	va(Vector3.ZERO); await attend(func(): return not is_instance_valid(x), 500)
+	verifie("il se sauve et disparaît", not is_instance_valid(x))
+	# le second, sous un projecteur ; et on s'accroupit
+	var y: Betes.Faufil = _betes("faufils")[0]
+	var pr: Node3D = get_tree().get_nodes_in_group("projecteurs")[0]
+	if not pr.vif: pr._eveille(true)
+	var sc := _bas(Vector3(pr.o["vise"][0], 1.5, pr.o["vise"][2])); monde.trace.effacer(sc, 6.0)
+	y.global_position = sc + Vector3(0.6, 0, 0.4); y.depart = y.global_position; y._va("rode")
+	await pose(sc + Vector3(2.4, 0.2, 0), -PI / 2); await attend(func(): return y.petit.visible, 90)
+	verifie("un projecteur fait pareil", y.petit.visible, y.mode)
+	Input.action_press("bas"); await attend(func(): return y.mode == "ami", 700); Input.action_release("bas")
+	verifie("accroupi : il s'approche, et il devient notre ami", y.mode == "ami" and Jeu.fait("faufil_ami"), y.mode)
+	await images(20); await cours(sc + Vector3(-5, 0, 3), 300, 0.6); va(Vector3.ZERO); await images(60)
+	verifie("il trotte derrière nous", y.global_position.distance_to(h.global_position) < 3.4, y.global_position.distance_to(h.global_position))
+	monde.charger("coulisses"); await images(30); await scene_finie()
+	l = _betes("faufils")
+	verifie("à la visite suivante, ils sont petits, et gentils", l.size() == 2 and l.all(func(q): return q.petit.visible and q.mode == "ami" and not q.is_in_group("ennemis")), l.map(func(q): return q.mode))
+
+func g_agrafeuse() -> void:                                         # cinq agrafes, puis plus rien ; et une échelle dans un mur
+	await lieu("livre", "livre6/don_coup"); await images(20); await scene_finie(); await images(60)
+	_seul(Betes.Agrafeuse); await images(6)
+	var l := _betes("agrafeuses")
+	verifie("une agrafeuse à la ville sans nom", l.size() >= 1, l.size())
+	if l.is_empty(): return
+	var x: Betes.Agrafeuse = l.filter(func(q): return q.o.get("reste", false))[0]
+	var pe: Dictionary = monde.infos["objets"].filter(func(o): return o["genre"] == "perle" and int(o["id"]) == 7)[0]
+	var toit := Vector3(pe["pos"][0], pe["pos"][1] - 1.0, pe["pos"][2])
+	var vers_ := (x.global_position - toit) * Vector3(1, 0, 1); vers_ = Vector3(signf(vers_.x), 0, 0) if absf(vers_.x) > absf(vers_.z) else Vector3(0, 0, signf(vers_.z))
+	var pied := _bas(Vector3(toit.x, 1.5, toit.z) + vers_ * 2.5)
+	x.global_position = _bas(pied + vers_ * 6.0) + Vector3.UP * 0.05; x.depart = x.global_position
+	await pose(pied + Vector3.UP * 0.1, atan2(vers_.x, vers_.z)); h.invincible = 99.0
+	await attend(func(): return x.mode == "vise", 200)
+	verifie("elle vise", x.mode == "vise" and Jeu.fait("vu_agrafeuse"), x.mode)
+	x.frappe("coup", h); verifie("de l'acier : on ne lui fait rien", is_instance_valid(x) and x.mode == "vise")
+	# rester devant : l'agrafe fait mal
+	h.invincible = 0.0; await attend(func(): return h.vie < h.vie_pleine(), 240)
+	verifie("une agrafe fait mal", h.vie < h.vie_pleine(), h.vie)
+	h.remplir(); h.invincible = 99.0; x.reste = 5
+	# l'échelle : on saute au « clic », l'agrafe se plante sous nos pieds, on retombe dessus
+	var haut := 0.0
+	var cote := vers_.cross(Vector3.UP)
+	for tour in 14:
+		if not is_instance_valid(x): break
+		if x.mode == "vide": x.reste = 5; x._va("rode")            # (elle recharge)
+		h.invincible = 99.0
+		await attend(func(): return x.mode == "vise" and x._tire, 700)
+		Input.action_press("saut")
+		for i in 26: va(-vers_ * 0.6); await images(1)
+		Input.action_release("saut")
+		for i in 50: va(-vers_ * 0.4); await images(1); if h.is_on_floor(): break
+		va(Vector3.ZERO); await images(4)
+		haut = maxf(haut, h.global_position.y)
+		if h.global_position.y > toit.y - 0.3: break
+	verifie("ses agrafes font une échelle jusqu'au toit", h.global_position.y > toit.y - 0.3, [haut, toit.y, get_tree().get_nodes_in_group("barreaux").size()])
+	verifie("on l'a remarqué", Jeu.fait("vu_barreau"))
+	# vide
+	x.reste = 0; x._va("vide"); await images(10)
+	verifie("vide, elle cliquette pour rien", x.mode == "vide" and x.etoiles.visible)
+	x.frappe("coup", h); await images(4)
+	verifie("et là, un coup de pinceau suffit", not is_instance_valid(x))
+	await attend(func(): return _betes("barreaux").is_empty(), 1900)
+	verifie("les marches s'en vont", _betes("barreaux").is_empty(), _betes("barreaux").size())
+
+func g_ruban() -> void:                                             # le Rouleau adhésif : autour d'un poteau, jusqu'au bout
+	await lieu("sepia", "sepia/couche_1,couche_2,couche_3,don_coup"); await images(20); await scene_finie(); await couche(2)
+	_seul(Betes.Adhesif); await images(6)
+	var l := _betes("adhesifs")
+	verifie("deux rouleaux dans la peinture", l.size() == 2, l.size())
+	var x: Betes.Adhesif = l[0]
+	verifie("il connaît ses lanternes", x.poteaux.size() > 8, x.poteaux.size())
+	var po := x.poteaux.filter(func(p): return p.distance_to(x.global_position) < 7.0)
+	verifie("il y en a une tout près", not po.is_empty()); if po.is_empty(): return
+	var p: Vector3 = po[0]
+	h.invincible = 99.0
+	var u := (p - x.global_position) * Vector3(1, 0, 1); u = u.normalized()
+	await pose(x.global_position - u * 4.5 + Vector3.UP * 0.3, atan2(u.x, u.z)); h.invincible = 99.0
+	await attend(func(): return x.mode == "roule", 200)
+	verifie("il roule sur nous", x.mode == "roule" and Jeu.fait("vu_adhesif"), x.mode)
+	await images(50)
+	verifie("il laisse un ruban", x.bouts.size() > 2 and x.ruban.mesh.get_surface_count() > 0, x.bouts.size())
+	var b = x.bouts.filter(func(q): return q != null)[1]
+	x.process_mode = Node.PROCESS_MODE_INHERIT
+	h.placer(b[0] + Vector3.UP * 0.05, 0.0); await images(6)
+	verifie("le ruban colle aux pieds", h.colle > 0.4, h.colle)
+	x.frappe("coup", h); verifie("le taper colle le pinceau", h.pinceau_colle > 1.0)
+	# on passe tout près de la lanterne, puis on tourne autour
+	var n := 0
+	h.placer(_bas(p + u * 2.2) + Vector3.UP * 0.05, 0.0); h.invincible = 99.0
+	var a := atan2(u.x, u.z)
+	while x.poteau == Vector3.INF and n < 900 and x.mode != "fini":
+		n += 1; h.invincible = 99.0
+		if x.mode == "rode" and x.global_position.distance_to(x.depart) > 1.0 and n % 200 == 0: x.global_position = x.depart
+		vers(p + Vector3(sin(a), 0, cos(a)) * 2.0); await images(1)
+		if n % 8 == 0: a += 0.10
+	verifie("son ruban se prend à la lanterne", x.poteau != Vector3.INF and Jeu.fait("adhesif_accroche"), [n, x.mode])
+	n = 0
+	while x.mode == "roule" and n < 1500:
+		n += 1; h.invincible = 99.0
+		var e := h.global_position - p; var w := atan2(e.x, e.z)
+		vers(p + Vector3(sin(w + 0.7), 0, cos(w + 0.7)) * 3.0); await images(1)
+	va(Vector3.ZERO)
+	verifie("un tour et demi, et il est tout déroulé", x.mode == "fini" and Jeu.fait("adhesif_fini"), [x.mode, x.tour, n])
+	await images(220); h.invincible = 0.0; h.remplir()
+	verifie("il ne fait plus de mal à personne", not x.is_in_group("ennemis") and is_instance_valid(x))
+	await couche(3); verifie("dans le blanc, plus de ruban", not x.ruban.is_visible_in_tree())
+
+func g_cameleon() -> void:                                          # il prend la couleur du sol ; deux couleurs contraires, et il les garde toutes
+	await lieu("reve", "tout/don_coup"); await images(10); await scene_finie(); _seul(Betes.Cameleon); await images(6)
+	var l := _betes("cameleons")
+	verifie("deux caméléons au Rêve", l.size() == 2, l.size())
+	var x: Betes.Cameleon = l[0]
+	verifie("on le voit à peine", x.peau.matieres[0].next_pass == null or x.peau.matieres[0].next_pass.get_shader_parameter("pres") == 1.0)
+	await pose(x.global_position + Vector3(2.6, 0.3, 0), -PI / 2)
+	await attend(func(): return h.vie < h.vie_pleine(), 300)
+	await images(40)
+	verifie("une langue sort du décor", h.vie < h.vie_pleine() and Jeu.fait("vu_cameleon"), [x.mode, h.vie])
+	h.remplir(); await pose(x.global_position + Vector3(6.0, 0.4, 0), -PI / 2); h.invincible = 99.0; await images(60)
+	_flaque(x.global_position, "bleu", 1.6); await images(30)
+	verifie("on peint sous lui : il devient bleu", x.couleur == "bleu" and x._teinte.b > x._teinte.r, [x.couleur, x._teinte])
+	var p0 := x.global_position; await images(30)
+	verifie("le bleu ne le fait pas glisser", x.global_position.distance_to(p0) < 1.4, x.global_position.distance_to(p0))
+	_flaque(x.global_position, "rouge", 1.6); await images(30)
+	verifie("du rouge : il change, c'est tout", x.couleur == "rouge" and x.mode != "tremble", [x.couleur, x.mode])
+	monde.trace.nouveau_trait(); monde.trace.poser(_bas(x.global_position), "vert", 1.5); await images(4)
+	verifie("la couleur contraire : il ne sait plus", x.mode == "tremble", [x.mode, monde.trace.ici(x.global_position)])
+	await attend(func(): return x.mode == "arlequin", 150)
+	verifie("il les a toutes, et il les garde", x.mode == "arlequin" and Jeu.fait("cameleon_%d" % x.id) and not x.is_in_group("ennemis"), x.mode)
+	monde.charger("reve"); await images(30)
+	verifie("et il les a encore à la visite suivante", _betes("cameleons").filter(func(q): return q.mode == "arlequin").size() == 1)

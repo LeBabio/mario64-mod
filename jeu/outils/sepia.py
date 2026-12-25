@@ -727,6 +727,8 @@ def sepia(sol):
                       ("taillecrayon", 1, ((2.0, 45.0), (-26.0, 33.0), (10.0, -8.0), (22.0, -46.0))), ("buvard", 3, ((1.6, 81.0), (-8.0, 38.6), (12.0, -3.6), (8.0, -47.0))), ("buvard", 2, ((-28.0, 30.0), (3.2, -23.6)))):
         for k, (x, z) in enumerate(L):
             ob(g, x, z, 0.2 if g != "gomme" else 1.0, couches=[c], **(dict(encre=("jaune", "violet", "orange", "bleu", "rouge")[k]) if g == "tache" else {}))
+    for (x, z) in ((-1.0, 38.4), (-13.0, 9.6)):
+        ob("adhesif", x, z, 0.2, couches=[2])         # le rouleau adhésif : toujours à côté d'une lanterne dont on peut faire le tour
     ob("tampon", 0, -85.0, 0.05)                      # le Grand Buvard, au milieu de la place haute
     # ---- les gouttes
     for (p, nb) in (([(0, 94), (0, 74)], 5), ([(0, 47), (-8, 41.6)], 3), ([(-20, 36.6), (-27, 30.5)], 3), ([(-28, 15), (-19, 11), (-9, 7)], 6), ([(-10, -6.4), (18, -6.4)], 6), ([(20, -21.6), (-6, -22.0)], 7), ([(-6, -47), (14, -48.6)], 5)):

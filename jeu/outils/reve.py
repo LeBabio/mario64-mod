@@ -432,6 +432,8 @@ def reve():
     for (x, y, z) in ((-46.0, 3.0, 29.0), (T[0] + 7.4, T[1], T[2] + 3.2), (T[0] - 7.0, T[1], T[2] - 3.0), (U[0] + 6.0, U[1], U[2] + 3.0), (F[0] + 6, F[1], F[2] + 1), (10.0, 0.0, 36.0)):
         ob("tache", x, z, y=y + 0.2, encre=("jaune", "orange", "vert", "rouge", "jaune", "violet")[k_t]); k_t += 1
     ob("gomme", T[0] - 5.5, T[2] + 5.6, y=T[1] + 0.8)
+    for k, (x, y, z, c) in enumerate(((T[0] + 1.6, T[1], T[2] + 7.2, "f4eefa"), (U[0] - 1.6, U[1], U[2] + 4.6, "f4eefa"))):
+        ob("cameleon", x, z, y=y + 0.2, id=k, teinte=c)                             # les caméléons : de la couleur du nuage
     W.plan.append(("pays", "cube", dict(c="8fc4f0", points="fffaf0"), X + 3.4, Z - 4.6, 24, MATELAS, {}))          # un cube de bébé, sur la couverture : on s'y assoit
     ob("doute", -4.2, 45.4, y=4.77, angle=35, si="cauchemar")                       # le jour, il tient dans une poche : au bord du lit
     W.batir()

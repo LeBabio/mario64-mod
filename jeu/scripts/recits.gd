@@ -113,6 +113,22 @@ const TOUS := [
 	{"k": "sepioles", "nom": "Les sépioles", "corps": "sepiole", "vu": "vu_sepiole", "l": [
 		["", "Elles vivent dans le puits. Quand elles ont peur, elles lâchent leur encre. Et elles ont peur de tout."],
 		["bonde_puits", "À sec, elles font la crêpe et attendent que ça passe. Outremer dit que c'est une sagesse."]]},
+	{"k": "colles", "nom": "Les pots de colle", "corps": "colle", "vu": "vu_colle", "l": [
+		["", "Quand Garance déchirait une feuille, ils la recollaient. Elle déchirait, ils recollaient. Et puis elle a arrêté de déchirer : elle effaçait."],
+		["colle_ami", "Un pot de colle ne demande pas grand-chose. Quelqu'un. N'importe qui, mais quelqu'un."]]},
+	{"k": "faufils", "nom": "Les Faufils", "corps": "faufil", "vu": "vu_faufil", "taille": 1.5, "l": [
+		["", "Ils vivent derrière la toile, là où la lampe est basse et où les ombres sont très longues. On ne voit jamais qu'elles."],
+		["faufil_vu", "Une petite bête dans le noir se fait une grande ombre, pour qu'on ne vienne pas voir. Tout le monde y croit. Même elle, un peu."],
+		["faufil_ami", "Il fallait se faire plus petit que lui. Personne n'y avait pensé : d'habitude, on court."]]},
+	{"k": "agrafeuses", "nom": "Les agrafeuses", "corps": "agrafeuse", "vu": "vu_agrafeuse", "l": [
+		["", "Elles tenaient les pages du Livre. Garance en arrachait une, elles en remettaient deux. Il ne leur reste jamais que cinq agrafes, et elles les comptent tout haut."],
+		["vu_barreau", "Elles visent mal, et elles visent fort. Le Livre tient encore debout, alors qui a raison ?"]]},
+	{"k": "adhesifs", "nom": "Les rouleaux adhésifs", "corps": "adhesif", "vu": "vu_adhesif", "l": [
+		["", "Sépia partait en morceaux. Alors ils ont fait le tour des maisons, et encore un tour, et encore un. Ils collent tout, pour que rien ne se perde."],
+		["adhesif_fini", "Tout au bout du ruban, il y a quelqu'un de très léger, qui n'avait jamais vu dehors."]]},
+	{"k": "cameleons", "nom": "Les caméléons de carton", "corps": "cameleon", "vu": "vu_cameleon", "l": [
+		["", "Garance les avait découpés avant de choisir la couleur. Elle a hésité si longtemps qu'ils ont pris celle de la table."],
+		["cameleon_ami", "On lui a donné deux couleurs qui ne vont pas ensemble. Il a dit oui aux deux. Les autres sont venues toutes seules."]]},
 	# ---- les grandes figures
 	{"k": "buvards", "nom": "Les buvards", "corps": "buvard", "vu": "vu_buvard", "l": [
 		["", "Des feuilles de buvard, échappées d'un bureau. Ils ne font pas mal : ils ont soif. Ils boivent dans les pots, et ils deviennent tout ronds."],

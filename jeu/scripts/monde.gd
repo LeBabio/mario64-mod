@@ -458,9 +458,9 @@ func _siege(s: Siege, d: Dictionary) -> void:
 	lieu.add_child(s)
 	if reflet: reflet.ajoute(s, d.get("cote"))
 	if couches and d.has("couches"): couches.ajoute(s, d["couches"], d.get("quand", ""))
-const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise", "sepiole", "oursin", "buvard"]
+const ENNEMIS := ["tache", "gomme", "taillecrayon", "punaise", "sepiole", "oursin", "buvard", "faufil", "agrafeuse", "adhesif"]      # (le pot de colle et le caméléon ne font de mal à personne très longtemps : ils restent)
 func _poser(o: Dictionary) -> Node3D:
-	if o["genre"] in ENNEMIS and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
+	if o["genre"] in ENNEMIS and not o.get("reste", false) and protege(Vector3(o["pos"][0], o["pos"][1], o["pos"][2])): return null      # (ce coin est à nous)
 	if Jeu.triche["paix"] and o["genre"] in ENNEMIS: return null
 	if o.has("si") and not vrai(o["si"]) or o.has("sauf") and vrai(o["sauf"]): return null
 	var x: Node3D = Objets.creer(o, self)

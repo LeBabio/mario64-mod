@@ -546,6 +546,8 @@ def coulisses():
     for (x, z, e) in ((-13, 9.5, "jaune"), (13, 13, "jaune"), (19, -4, "jaune"), (-20, -2, "violet"), (8, 28, "bleu")):
         ob("tache", x, z, 0.2, encre=e)
     ob("gomme", 0, 23.0, 1.0)
+    for (x, z) in ((-22.4, -15.6), (29.0, 18.4)):                                    # les Faufils : dans les coins, loin des lanternes
+        ob("faufil", x, z, 0.3)
     for (pts, nb) in (([(0, 38), (0, 30), (0, 17)], 7), ([(14, 0), (20, 4), (28, 8)], 5), ([(-14, 0), (-21, 1), (-28, 2)], 5), ([(-14, -8), (-18, -17), (-10, -18.5)], 5)):
         W.file(pts, nb, y=0.0)
     W.rond(0, 0, 9.0, 12, y=Y_S)

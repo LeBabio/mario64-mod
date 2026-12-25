@@ -72,6 +72,8 @@ var couleur := ""                      # la couleur active ("" : aucune, le pinc
 var peint := false                     # il est en train de peindre
 var _trait := Vector3.INF
 var _glisse_bleu := 0.0
+var colle := 0.0                       # quelque chose le retient par les jambes (le pot de colle, un ruban) : 1, on marche à moitié et on ne saute plus. Ce qui colle le redit à chaque image
+var pinceau_colle := 0.0               # son pinceau est pris dans la colle : ni coup, ni peinture, un moment
 var invincible := 0.0
 var avion := false                     # sur Plume, pliée en avion de papier
 var penche_avion := 0.0
@@ -180,6 +182,10 @@ func _peindre(_dt: float) -> void:
 	var miennes: Array = Jeu.du_pinceau()
 	if not miennes.has(couleur): couleur = miennes[0] if not miennes.is_empty() else ""
 	_revient(_dt)
+	if pinceau_colle > 0.0:                                   # (la touffe est toute collée)
+		peint = false; _trait = Vector3.INF
+		if _appui("peindre"): Jeu.son("splotch", 1.9, 0.35)
+		return
 	if couleur == "":                                         # sans couleur, le pinceau tape mais ne peint pas
 		peint = false
 		if _appui("peindre"): Jeu.son("pinceau", 1.2, 0.6); Jeu.message.emit("Ton pinceau est tout gris : il n'a encore aucune couleur.", 2.2)
@@ -360,6 +366,8 @@ func _tenu(a: String) -> bool: return controle and Input.is_action_pressed(a)
 func _physics_process(dt: float) -> void:
 	t += dt
 	invincible = maxf(0.0, invincible - dt)
+	colle = maxf(0.0, colle - 3.0 * dt)
+	pinceau_colle = maxf(0.0, pinceau_colle - dt)
 	_tampon = TAMPON if _appui("saut") else maxf(0.0, _tampon - dt)
 	_mur_t = maxf(0.0, _mur_t - dt)
 	_raide = maxf(0.0, _raide - dt)
@@ -470,6 +478,7 @@ func _sol(dt: float, dir: Vector3) -> void:
 			cap = rotate_toward(cap, voulu, lerpf(TOURNE_LENT, TOURNE_VITE, k) * dt)
 			var cible := m * V_MAX * (1.0 + 0.45 * _glisse_bleu) * (0.84 if Duel.en_cours and Duel.en_cours.noir(global_position) else 1.0)      # (le charbon colle un peu)
 			if is_on_floor(): cible *= 1.0 + 0.35 * clampf(get_floor_normal().dot(avant()), -0.6, 0.6)
+			cible *= 1.0 - 0.45 * colle
 			if niveau and niveau.broussaille: cible *= 1.0 - 0.58 * niveau.broussaille.dedans      # dans un buisson, dans les fleurs : on avance en écartant les tiges
 			v = move_toward(v, cible, (lerpf(ACC_LENT, ACC_VITE, k) * (1.0 + _glisse_bleu) if v < cible else 20.0) * dt)
 	else:
@@ -536,6 +545,9 @@ func _sol_large() -> bool:                              # (un vitrail peut s'ét
 	return true
 
 func _saute(vitesse: float, h: Vector3, nom: String, coupable: bool) -> void:
+	if colle > 0.6 and _tampon > 0.0:                              # collé : un tout petit bond
+		vitesse = 5.2; h = h.limit_length(3.4); nom = "saut"; coupable = false
+		Jeu.son("splotch", 1.8, 0.4)
 	vy = vitesse
 	vh = h
 	figure = nom
@@ -1200,6 +1212,7 @@ var _a_peint := false
 var _t_sans := 0.0
 func _donner_un_coup() -> void:
 	if coup > 0.12: return
+	if pinceau_colle > 0.0: Jeu.son("splotch", 1.9, 0.35); return
 	if not Jeu.geste("coup"):
 		if Time.get_ticks_msec() * 0.001 > _t_sans and get_tree().get_nodes_in_group("frappable").any(func(o): return o.global_position.distance_to(global_position) < 5.0):
 			_t_sans = Time.get_ticks_msec() * 0.001 + 25.0
