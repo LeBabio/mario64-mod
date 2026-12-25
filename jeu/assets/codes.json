@@ -220,9 +220,9 @@
 527.41
 ],
 "mine":[
--76.0,
--76.0,
-152.0
+-130.0,
+-130.0,
+260.0
 ],
 "fete":[
 -83.0,
@@ -1601,6 +1601,30 @@
 "corbeille":[
 "J-193",
 "corbeille et boule de papier"
+],
+"wagonnet":[
+"J-194",
+"wagonnet"
+],
+"barrage":[
+"J-195",
+"barrage sur la voie"
+],
+"aiguillage":[
+"J-196",
+"aiguillage"
+],
+"cloche_voie":[
+"J-197",
+"cloche du wagonnet"
+],
+"ciel_puits":[
+"J-198",
+"rond de ciel"
+],
+"grenat":[
+"J-199",
+"Grenat, l'aiguilleur"
 ]
 },
 "sons":{
@@ -1813,11 +1837,13 @@
 "bouilloire":"bouilloire",
 "bras":"bras du grand livre",
 "butte":"butte",
+"cabine":"cabine",
 "cadran":"cadran",
 "cadre_toile":"cadre de la grande toile",
 "cadre_vide":"cadre vide",
 "cerf":"cerf-volant",
 "champignons":"champignons",
+"chapeau_four":"chapeau four",
 "chapiteau":"chapiteau",
 "chariot":"chariot de livres",
 "charpente":"charpente au crayon",
@@ -1867,7 +1893,6 @@
 "estrade":"estrade",
 "etage_tour":"marche de la tour blanche",
 "etageres":"étagères",
-"etai":"étai de bois",
 "etal":"étal",
 "etoile":"étoile",
 "famille":"la famille dessinée",
@@ -2093,7 +2118,6 @@
 "pupitre":"pupitre",
 "quai":"quai du ciel",
 "rail":"voie du petit train",
-"rails":"rails",
 "rangee":"rangée d'arbres découpés",
 "rayon":"rayon",
 "rayons0":"les rayons de livres, morceau 1",
@@ -2162,6 +2186,7 @@
 "vague":"vague",
 "vantail":"battant de la porte",
 "velours":"rideau de velours",
+"voies":"voies",
 "voliere":"volière",
 "volute":"plante en volute",
 "wagonnet":"wagonnet"

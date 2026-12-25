@@ -31,7 +31,7 @@ def _spirale():
 # les voies : de, vers, couleur, points (x, z, y), trous [((x, z) du bord, longueur, genre)], barrages [((x, z), genre, numéro)]
 VOIES = dict(
     gare=("butoir", "R", "", [], [], []),
-    quai=("R", "G", "", [(3.4, 68, 0)], [], []),
+    quai=("R", "G", "", [(3.4, 68, 0)], [((3.4, 71), 9, "tremplin")], []),
     ligne=("G", "A", "", [], [], []),
     tunnel=("A", "X", "jaune", [(-9.5, 19.5, 0), (-20, 13.5, 0), (-34, 11, 0.2), (-48, 7.5, 0.6)], [], []),
     lac=("A", "ile", "bleu", [(-14, 21.5, 0), (-28, 25, 0), (-44, 32, 0.4), (-62, 40, 1.2), (-76, 43.5, 2.2), (-88, 44, 3.0)], [((-89, 44), 15, "tremplin")], []),
@@ -47,7 +47,7 @@ VOIES = dict(
     viaduc=("T", "D", "", [(-16, -66, 20.6), (-9, -52, 19.6), (-6, -36, 18.6), (-1, -20, 17.4), (6, -4, 16.2), (10, 12, 14.6)], [((2, -13), 15, "tremplin")], []),
     cul=("D", "cul", "", [], [], []),
     lanternes=("D", "honneur", "jaune", [(11, 40, 12.6), (18, 51, 12), (31, 58, 11.4), (39, 69, 10.8), (39.5, 84, 9.8), (32, 95, 8.4), (22, 98.4, 7.6), (13.2, 98.6, 7.0), (-1.4, 98.6, 3.6), (-9, 97.6, 2.7), (-15.4, 92, 1.4)],
-               [((13, 98.6), 14, "tremplin")], [((39.8, 76), "papier", 2)]),
+               [((13, 98.6), 14, "tremplin")], [((39.8, 76), "feuille", 2)]),
     reserve=("R", "reserve", "violet", [(8, 80, 0), (20, 78.5, 0), (40, 79.5, 0)], [], [((24, 78.6), "grille", 0)]),
 )
 PAS = 0.5
@@ -179,12 +179,9 @@ def dessine(f):
     d = ImageDraw.Draw(im)
     T = {"": "#e8dcc8", "jaune": "#f6c945", "bleu": "#4f9be8", "vert": "#6fc05a", "rouge": "#e2564a", "violet": "#9a6ad8"}
     q = lambda p: ((p[0] - X0) * e, (p[-1] - Z0) * e)
-    try:
-        import mine
-        for (x, y, z, rx, h, rz) in mine.SALLES:
-            d.ellipse([*q((x - rx, z - rz)), *q((x + rx, z + rz))], fill="#4a4458")
-    except Exception:
-        pass
+    import grotte
+    for (x, z, rx, rz, *_) in grotte.SALLES.values():
+        d.ellipse([*q((x - rx, z - rz)), *q((x + rx, z + rz))], fill="#4a4458")
     for k in sorted(VOIES, key=lambda k: voie(k)[:, 1].mean()):
         P, m = voie(k), dans_un_trou(k)
         for i in range(len(P) - 1):

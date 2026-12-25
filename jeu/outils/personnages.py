@@ -1867,7 +1867,48 @@ def sapins():
         p.ecrire()
 
 
-TOUS = dict(sapins=sapins, croquis_vivants=croquis_vivants, palette_garance=palette_garance, ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, colle=colle, faufil=faufil, cameleon=cameleon, agrafeuse=agrafeuse, adhesif=adhesif, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, marine=marine, coquilles=coquilles, recits=recits)
+def wagon():
+    """Le wagonnet de la Mine : une cuve ronde qui prend la couleur qu'on lui donne, une banquette, une lampe devant, une petite cloche. Ses roues sont à part."""
+    SEUL = {"corps": (None, (0, 0, 0), (0, 1, 0))}
+    O = ["corps"]
+    z = ((-1.1, -.1, -1.5), (1.1, 1.8, 1.6))
+    def cuve(e, bas, haut):                                      # une baignoire : ovale, qui s'évase vers le haut
+        def f(q):
+            k = np.clip((q[:, 1] - 0.36) / 0.80, 0, 1)
+            rx, rz = 0.60 + 0.16 * k ** 0.7 + e, 0.90 + 0.20 * k ** 0.7 + e
+            n = (np.abs(q[:, 0] / rx) ** 3.2 + np.abs(q[:, 2] / rz) ** 3.2) ** (1 / 3.2)
+            return np.maximum((n - 1) * 0.62, np.maximum(bas - q[:, 1], q[:, 1] - haut))
+        return f
+    p = Perso("wagon", SEUL, haut=1.4)
+    dehors, dedans = cuve(0, 0.40, 1.10), cuve(-0.085, 0.50, 1.3)
+    coque = lambda q: 0.03 * np.logaddexp(dehors(q) / 0.03, -dedans(q) / 0.03)
+    p.piece("cuve", "ffffff", coque, O, 0.034, 2600, zone=z, matiere="teinte")
+    bord = lambda q: np.hypot(np.maximum(np.abs(cuve(-0.04, -9, 9)(q)) - 0.018, 0), q[:, 1] - 1.11) - 0.05
+    p.piece("bord", "4d5a78", bord, O, 0.03, 1500, zone=z)
+    cercle = lambda q: np.hypot(np.maximum(np.abs(cuve(0.005, -9, 9)(q)) - 0.012, 0), np.maximum(np.abs(q[:, 1] - 0.62) - 0.05, 0)) - 0.018
+    p.piece("cercle", "4d5a78", cercle, O, 0.028, 1400, zone=z)
+    clous = unir(*[oeuf((s * 0.70, 0.62, d), (0.05, 0.05, 0.05)) for s in (-1, 1) for d in (-0.62, 0, 0.62)], *[oeuf((d, 0.62, s * 1.0), (0.05, 0.05, 0.05)) for s in (-1, 1) for d in (-0.32, 0.32)])
+    chassis = unir(boite((0, 0.36, 0), (0.44, 0.07, 1.16), 0.05), *[boudin((-0.62, 0.27, d), (0.62, 0.27, d), 0.05) for d in (-0.6, 0.6)], *[boudin((0, 0.36, s * 1.1), (0, 0.36, s * 1.30), 0.06) for s in (-1, 1)],
+                   *[oeuf((0, 0.36, s * 1.34), (0.15, 0.15, 0.06)) for s in (-1, 1)])
+    p.piece("chassis", "3c4a6b", unir(chassis, clous), O, 0.026, 2000, zone=z)
+    p.piece("banc", "b07a45", boite((0, 0.62, -0.42), (0.56, 0.06, 0.30), 0.05), O, 0.03, 300, zone=z)
+    p.piece("fond", "8a5a36", boite((0, 0.50, 0.05), (0.52, 0.03, 0.80), 0.02), O, 0.04, 200, zone=z)
+    p.piece("patte", "3c4a6b", unir(boudin((0, 1.10, 1.02), (0, 1.26, 1.16), 0.04), anneau((0, 1.28, 1.24), 0.155, 0.03, rot(90, 0, 0)), tour([(1.12, 0.03), (1.16, 0.06), (1.20, 0.02)], (0, 0, 1.2)),
+            boudin((0.50, 1.10, 0.80), (0.50, 1.40, 0.80), 0.028), boudin((0.50, 1.40, 0.80), (0.50, 1.40, 0.98), 0.024)), O, 0.022, 900, zone=z)
+    p.piece("lampe", "ffe2a0", oeuf((0, 1.28, 1.24), (0.14, 0.14, 0.12)), O, 0.026, 400, zone=z, matiere="lampe", trait=0)
+    p.piece("cloche", "f0b84a", unir(tour([(1.17, 0.115), (1.19, 0.118), (1.24, 0.085), (1.33, 0.066), (1.37, 0.03), (1.385, 0.01)], (0.50, 0, 0.98)), oeuf((0.50, 1.165, 0.98), (0.032, 0.032, 0.032))), O, 0.018, 600, zone=z)
+    p.ecrire()
+    p = Perso("roue_wagon", SEUL, haut=0.3)                      # l'axe est le long de x
+    def roue(q):
+        r, x = np.hypot(q[:, 1], q[:, 2]), np.abs(q[:, 0])
+        rayons = np.min([np.hypot(np.abs(q[:, 1] * np.cos(a) - q[:, 2] * np.sin(a)), q[:, 0]) - 0.032 for a in np.arange(3) * np.pi / 3], axis=0)
+        jante = np.maximum(np.abs(r - 0.225) - 0.040, x - 0.055)
+        return np.minimum(np.minimum(jante, np.maximum(np.abs(r - 0.245) - 0.045, np.abs(q[:, 0] + 0.05) - 0.018)), np.minimum(np.maximum(rayons, r - 0.22), np.maximum(r - 0.07, x - 0.085))) - 0.008
+    p.piece("roue", "5a6a86", roue, O, 0.020, 1300, zone=((-.2, -.35, -.35), (.2, .35, .35)))
+    p.ecrire()
+
+
+TOUS = dict(wagon=wagon, sapins=sapins, croquis_vivants=croquis_vivants, palette_garance=palette_garance, ocre=ocre, lit=lit, collection=collection, etal=etal, plume_perdue=plume_perdue, fusain=fusain, garance=garance, petite=petite, pantins=pantins, outils=outils, tache=tache, roi=roi, chat=chat, gomme=gomme, buvard=buvard, tampon=tampon, taillecrayon=taillecrayon, punaise=punaise, colle=colle, faufil=faufil, cameleon=cameleon, agrafeuse=agrafeuse, adhesif=adhesif, plume=plume, decor=decor, outremer=outremer, sepiole=sepiole, marine=marine, coquilles=coquilles, recits=recits)
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     noms = sys.argv[1:] or list(TOUS)

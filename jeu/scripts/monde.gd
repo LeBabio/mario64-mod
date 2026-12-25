@@ -784,7 +784,7 @@ func glisser(vers: String, dec: Vector3) -> void:
 	venu_par_la_tour = true                               # (le nom du pays, et la première fois sa scène : quand il sort de la tour)
 
 # À pied, d'un pays à l'autre : pas de rideau. La dernière image reste à l'écran, le pays d'en face apparaît dessous, et Ocre ne s'arrête pas de marcher.
-func passer(vers: String) -> void:
+func passer(vers: String, par := "") -> void:
 	if occupe: return
 	occupe = true
 	heros.controle = false
@@ -794,7 +794,7 @@ func passer(vers: String) -> void:
 	heros.seul = Vector3(sin(heros.cap), 0, cos(heros.cap)) * 0.8
 	await get_tree().create_timer(0.12).timeout
 	await ui.fige()
-	charger(vers)
+	charger(vers, par)
 	heros.etat = Heros.E.SOL
 	heros.v = allure_
 	heros.seul = Vector3(sin(heros.cap), 0, cos(heros.cap)) * 0.8

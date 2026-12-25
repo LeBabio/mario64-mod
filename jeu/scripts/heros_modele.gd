@@ -49,6 +49,7 @@ var _choc := 0.0; var _choc_v := 0.0      # l'enfoncement à l'atterrissage
 var _vy_avant := 0.0
 var _cap_avant := 0.0
 var _penche := 0.0                        # dans les virages
+var _dans := 0.0                          # dans le wagonnet : il se penche avec lui
 var _elan := 0.0                          # à l'accélération et au freinage
 var _v_avant := 0.0
 var _vel := Vector3.ZERO
@@ -196,6 +197,7 @@ func _quelle(h) -> String:
 		Heros.E.PILON_SOL: return "effort"
 		Heros.E.NAGE: return "apnee" if h.niveau and h.niveau.eau_a(h.global_position) - h.global_position.y > 1.30 else "content"
 		Heros.E.CORNICHE, Heros.E.GRIMPE: return "effort"
+		Heros.E.WAGON: return "content" if not h.wagon or absf(h.wagon.v) < 6.0 else ("emerveille" if h.wagon.hy > 0.35 or h.wagon.tangente().y * h.wagon.v < -1.4 else "rit")
 		Heros.E.COMPAS, Heros.E.VENT: return "leger"
 		Heros.E.GLISSE: return "leger"
 		Heros.E.AIR:
@@ -521,6 +523,21 @@ func anime(h, dt: float) -> void:
 			var u := sin(tps * 2.6); var l := sin(tps * 0.5)
 			bas_y = lerpf(-0.28, -0.60, q); cx = [-1.30 * q - 0.05 * u, -1.30 * q + 0.05 * u]; gx = [(1.05 + 0.42 * u) * q, (1.05 - 0.42 * u) * q]; cz = [0.10, -0.10]
 			bx = [lerpf(-0.9, 0.28, q), lerpf(-0.9, 0.28, q)]; bz = [0.42, -0.42]; ax = [-0.12, -0.12]; tor = Vector3(-0.05 + 0.02 * sin(tps * 1.9), 0, 0.03 * l); tet = Vector3(-0.06, 0.38 * l, 0.05 * l)
+		E.WAGON:                                                         # assis dans le wagonnet : il se penche dans les virages, se cramponne quand ça descend
+			var w: Wagonnet = h.wagon
+			if w:
+				var f: float = clampf(absf(w.v) / Wagonnet.VITE, 0.0, 1.0)
+				var pente: float = clampf(w.tangente().y * signf(w.v), -0.35, 0.35)
+				_dans = lerpf(_dans, -w._incline * 2.2, 1.0 - exp(-6.0 * dt))
+				bas_y = -0.50 + 0.02 * sin(tps * 23.0) * f; bas.x = 0.0
+				cx = [-1.42, -1.42]; gx = [1.30, 1.42]; cz = [0.16, -0.16]
+				var leve: float = smoothstep(0.10, 0.26, -pente) * f                     # (ça descend fort : les bras en l'air !)
+				bx = [lerpf(-0.75, -2.7, leve), lerpf(-0.75, -2.7, leve)]; bz = [lerpf(0.55, 0.45, leve), lerpf(-0.55, -0.45, leve)]; ax = [lerpf(-0.75, -0.2, leve), lerpf(-0.75, -0.2, leve)]
+				tor = Vector3(0.16 * f - 0.10 * leve, 0, _dans); tet = Vector3(-0.10 * f, 0, -0.5 * _dans)
+				if w.hy > 0.35: tor.x = -0.12; bx = [-2.5, -2.5]; bz = [0.6, -0.6]; bas_y += 0.10
+				if h._coup_wagon > 0.0:
+					var c: float = clampf(h._coup_wagon / 0.3, 0.0, 1.0)
+					mode = "peint"; bx[1] = lerpf(-0.6, -2.4, c); ax[1] = -0.3; tor.y = 0.5 * sin(PI * c)
 		E.FIGE:                                                          # un éclat ! un tour sur lui-même, et le pinceau vers le ciel
 			var q := smoothstep(0.0, 0.42, h.t)
 			tour_y = q * TAU if q < 1.0 else 0.0; direct = q < 1.0; saute_y = 0.42 * sin(PI * clampf(h.t / 0.42, 0.0, 1.0))

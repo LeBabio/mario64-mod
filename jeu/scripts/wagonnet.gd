@@ -8,6 +8,7 @@ extends AnimatableBody3D
 
 const LENT := 9.0
 const VITE := 17.0
+const DESCENTE := 8.0                    # ce qu'une pente ajoute, au plus
 const ACCEL := 8.0
 const ACCEL_BLEU := 11.0
 const FREIN := 15.0
@@ -28,7 +29,7 @@ class Voie:
 	var bouts := ["", ""]                # les nœuds, au début et à la fin
 	var couleur := ""                    # celle qu'il faut au wagonnet pour la prendre à un aiguillage ("" : toutes)
 	var trous: Array = []                # [de, à, "tremplin" ou "trou"], en mètres le long de la voie
-	var barrages: Array = []             # [où, "papier" ou "grille", numéro]
+	var barrages: Array = []             # [où, "papier", "feuille", "grille" ou "forge", numéro]
 	func _init(o: Dictionary) -> void:
 		id = o["id"]; bouts = [o["de"], o["vers"]]; couleur = o.get("couleur", "")
 		var n := 0.0
@@ -56,6 +57,7 @@ class Voie:
 class Reseau:
 	var voies: Array[Voie] = []
 	var noeuds := {}                     # nom -> [[voie, bout], ...]
+	var ouverts := {}                    # les feuilles qui viennent de brûler (elles repoussent)
 	func _init(liste: Array) -> void:
 		for o in liste:
 			var x := Voie.new(o)
@@ -75,10 +77,12 @@ class Reseau:
 			var part: Vector3 = q[0].sens(0.0) if q[1] == 0 else -q[0].sens(q[0].long)
 			if part.dot(va) > 0.25: o.append(q)
 		return o
-	# laquelle il prend, selon sa couleur : la sienne d'abord, sinon celle qui accepte tout le monde
+	# laquelle il prend, selon sa couleur : la sienne d'abord, sinon celle qui accepte tout le monde. S'il n'y en a qu'une, il la suit, quelle que soit sa couleur
 	func suite(x: Voie, bout: int, couleur: String) -> Array:
 		var libre := []
-		for q in devant(x, bout):
+		var ch := devant(x, bout)
+		if ch.size() == 1: return ch[0]
+		for q in ch:
 			if q[0].couleur != "" and q[0].couleur == couleur: return q
 			if q[0].couleur == "" and libre.is_empty(): libre = q
 		return libre
@@ -106,7 +110,7 @@ var age := 0.0
 
 var caisse: Node3D
 var roues: Array[Node3D] = []
-var peau: ShaderMaterial
+var corps: Corps
 var lampe: ShaderMaterial
 var phare: SpotLight3D
 var lueur: OmniLight3D
@@ -127,28 +131,28 @@ func _ready() -> void:
 
 func _bati() -> void:
 	caisse = Formes.noeud(self)
-	peau = Formes.matiere(Color("9a7a62")); peau.set_shader_parameter("vivant", 1.0)
-	var fer := Formes.matiere(Color("5a6a86"))
-	for x in [-1, 1]: Formes.pose(caisse, Formes.boite(Vector3(0.10, 0.62, 2.1)), peau, Vector3(x * 0.72, 0.74, 0))
-	for z in [-1, 1]: Formes.pose(caisse, Formes.boite(Vector3(1.5, 0.62, 0.10)), peau, Vector3(0, 0.74, z * 1.0))
-	Formes.pose(caisse, Formes.boite(Vector3(1.44, 0.10, 2.0)), fer, Vector3(0, 0.42, 0))
+	corps = Corps.new("wagon")
+	caisse.add_child(corps)
+	for q in corps.find_children("*", "MeshInstance3D", true, false):
+		for i in q.mesh.get_surface_count():
+			var x: Material = q.get_active_material(i)
+			if x is ShaderMaterial and x.get_shader_parameter("lueur") != null and float(x.get_shader_parameter("lueur")) > 1.0: lampe = x
 	for x in [-1, 1]:
 		for z in [-0.6, 0.6]:
-			var r := Formes.noeud(caisse, Vector3(x * 0.60, 0.27, z))
-			Formes.pose(r, Formes.cylindre(0.27, 0.27, 0.10, 16), fer, Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI / 2))
+			var r := Corps.new("roue_wagon")
+			r.position = Vector3(x * 0.62, 0.27, z); if x > 0: r.rotation.y = PI
+			caisse.add_child(r)
 			roues.append(r)
-	lampe = Formes.matiere(Color("ffe2a0"), 1.2)
-	Formes.pose(caisse, Formes.boule(0.16, 14), lampe, Vector3(0, 1.10, 1.12))
 	phare = SpotLight3D.new()
-	phare.light_color = Color("ffe6a8"); phare.spot_range = 34.0; phare.spot_angle = 38.0; phare.spot_attenuation = 0.7; phare.light_energy = 0.0
-	caisse.add_child(phare); phare.position = Vector3(0, 1.15, 1.1); phare.rotation = Vector3(-0.10, PI, 0)
+	phare.light_color = Color("ffe6a8"); phare.spot_range = 38.0; phare.spot_angle = 40.0; phare.spot_attenuation = 0.7; phare.light_energy = 0.0; phare.shadow_enabled = false
+	caisse.add_child(phare); phare.position = Vector3(0, 1.30, 1.4); phare.rotation = Vector3(-0.10, PI, 0)
 	lueur = OmniLight3D.new()
-	lueur.light_color = Color("ffe0a0"); lueur.omni_range = 6.0; lueur.light_energy = 1.4
-	caisse.add_child(lueur); lueur.position = Vector3(0, 1.6, 0.6)
+	lueur.light_color = Color("ffe0a0"); lueur.omni_range = 7.0; lueur.light_energy = 1.6; lueur.shadow_enabled = false
+	caisse.add_child(lueur); lueur.position = Vector3(0, 1.9, 1.5)
 
 func _teint() -> void:
 	var c: Color = Color("9a7a62") if couleur == "" else Histoire.TEINTES[couleur]
-	peau.set_shader_parameter("teinte", c)
+	for m in corps.teintees: m.set_shader_parameter("teinte", c)
 
 func bleu() -> bool: return couleur == "bleu"
 func occupe() -> bool: return pilote != null
@@ -162,7 +166,7 @@ func _dedans(h: Heros) -> bool:
 	var q := to_local(h.global_position)
 	return absf(q.x) < 0.8 and absf(q.z) < 1.1 and q.y > 0.7 and q.y < 1.5
 func monte(h: Heros) -> void:
-	pilote = h
+	pilote = h; _but = -1.0
 	h.entre_wagon(self)
 	regard = 1.0 if h.avant().dot(tangente()) >= 0.0 else -1.0
 	if monde.cam: monde.cam.derriere_doux()
@@ -182,8 +186,8 @@ func peins(c: String) -> void:
 
 # ---------------------------------------------------------------- ce qu'il y a devant
 func _barre(q: Array) -> bool:           # ce barrage-là l'arrête-t-il ?
-	if Jeu.a("barrages", monde.nom, q[2]): return false
-	return couleur != ("rouge" if q[1] == "papier" else "violet")
+	if ObjetsW.ouvert(monde, reseau, q): return false
+	return couleur != {"papier": "rouge", "feuille": "rouge", "grille": "violet"}.get(q[1], "?")
 # la distance jusqu'à ce qui l'arrêtera, dans le sens où il va (ou INF)
 func _obstacle(sg: float) -> float:
 	var x := voie; var p := s; var dit := 0.0; var g := sg
@@ -216,14 +220,14 @@ func avance(dt: float, k: float, saute := false) -> void:
 		vhy = BOND if couleur == "vert" else 0.0
 		if vhy > 0.0: hy = 0.01; Jeu.son("boing", 1.15, 0.8)
 	if _vol.is_empty():
-		var sommet := VITE if bleu() else LENT
+		var sommet := (VITE if bleu() else LENT) + clampf(-voie.sens(s).y * signf(v) * 55.0, 0.0, DESCENTE)      # (en descente, il se laisse aller)
 		var a := ACCEL_BLEU if bleu() else ACCEL
 		if absf(k) > 0.05: v += k * (a if k * v >= -0.1 else FREIN) * dt * (1.0 if absf(v) < sommet or k * v < 0.0 else 0.0)
 		else: v = move_toward(v, 0.0, 1.6 * dt)
 		if pilote: v -= PENTE * voie.sens(s).y * dt * (1.0 if absf(k) > 0.05 or absf(v) > 0.6 else 0.0)
 		else: v = move_toward(v, 0.0, 9.0 * dt)
 		if absf(v) > sommet: v = move_toward(v, signf(v) * sommet, 5.0 * dt)
-		v = clampf(v, -VITE * 1.15, VITE * 1.15)
+		v = clampf(v, -VITE * 1.4, VITE * 1.4)
 	var sg := signf(v)
 	bloque = false
 	if sg != 0.0 and _vol.is_empty():
@@ -251,7 +255,7 @@ func _deplace(d: float) -> void:
 				if (bord - s) * sg >= -0.02 and (bord - s) * sg <= reste:
 					_vol = t; Jeu.son("elan", 0.9 if bleu() else 1.2); break
 			for b in voie.barrages:
-				if (b[0] - s) * sg > 0.0 and (b[0] - s) * sg <= reste + 1.2 and b[1] == "papier" and couleur == "rouge" and not Jeu.a("barrages", monde.nom, b[2]): _brule(b)
+				if (b[0] - s) * sg > 0.0 and (b[0] - s) * sg <= reste + 1.2 and b[1] in ["papier", "feuille"] and couleur == "rouge" and not ObjetsW.ouvert(monde, reseau, b): _brule(b)
 		var fin: float = voie.long if sg > 0.0 else 0.0
 		var place := (fin - s) * sg
 		if reste < place: s += sg * reste; reste = 0.0
@@ -286,8 +290,9 @@ func _retombe() -> void:
 	Formes.particules(monde.lieu, global_position + Vector3.UP * 0.15, Color("ffd48a"), 10, 3.4, 0.06, 0.35, true)
 
 func _brule(b: Array) -> void:
-	Jeu.noter("barrages", monde.nom, b[2])
-	for x in get_tree().get_nodes_in_group("barrages"): if x.id == b[2]: x.brule()
+	if b[1] == "papier": Jeu.noter("barrages", monde.nom, int(b[2]))
+	else: reseau.ouverts[int(b[2])] = true
+	for x in get_tree().get_nodes_in_group("barrages"): if x.id == int(b[2]): x.brule()
 
 # ---------------------------------------------------------------- à chaque pas
 func _physics_process(dt: float) -> void:
@@ -296,7 +301,7 @@ func _physics_process(dt: float) -> void:
 	_dit = maxf(0.0, _dit - dt)
 	if pilote and not is_instance_valid(pilote): pilote = null
 	if pilote == null:
-		avance(dt, 0.0)
+		avance(dt, _tout_seul(dt))
 		_place(dt)
 		_invite()
 	_phares(dt)
@@ -327,7 +332,7 @@ func _pourquoi(sg: float) -> String:
 			if t[2] == "tremplin": return "Il faut plus d'élan. Recule un bon coup, et fonce !" if bleu() else "C'est trop loin pour lui. Il lui faudrait de la vitesse..."
 			return "Un trou dans la voie. Fais-le sauter juste avant le bord !" if couleur == "vert" else "Un trou dans la voie. S'il pouvait bondir..."
 	for b in voie.barrages:
-		if absf(b[0] - s) < 3.0 and _barre(b): return "Du papier, partout. Ça doit bien brûler." if b[1] == "papier" else "Des barreaux. Même une ombre aurait du mal... quoique."
+		if absf(b[0] - s) < 3.0 and _barre(b): return {"grille": "Des barreaux. Même une ombre aurait du mal... quoique.", "forge": "La barrière est baissée. Elle se lèvera quand le feu brûlera."}.get(b[1], "Du papier, partout. Ça doit bien brûler.")
 	return "L'aiguillage attend une autre couleur." if not reseau.devant(voie, 1 if sg > 0.0 else 0).is_empty() else "C'est le bout de la voie."
 
 func _bouscule() -> void:                # lancé, il fait voler les taches
@@ -351,7 +356,7 @@ func _place(dt: float) -> void:
 	_nez = lerpf(_nez, 0.0, 1.0 - exp(-7.0 * dt))
 	caisse.rotation = Vector3(_nez * sin(age * 22.0) * 0.6 + _nez * 0.5, 0, _incline)
 	caisse.position.y = 0.012 * sin(age * 31.0) * clampf(absf(v) / LENT, 0.0, 1.0) if hy <= 0.0 else 0.0
-	for r in roues: r.rotation.x += v * regard * dt / 0.27
+	for r in roues: r.rotation.x += v * regard * dt / 0.27 * (-1.0 if r.rotation.y > 1.0 else 1.0)
 	var but := 0.0
 	if couleur == "violet" and pilote:
 		for b in voie.barrages: if b[1] == "grille" and absf(b[0] - s) < 4.0: but = 1.0
@@ -369,17 +374,27 @@ func _phares(dt: float) -> void:
 	phare.visible = phare.light_energy > 0.05
 	lueur.omni_range = lerpf(lueur.omni_range, 13.0 if loin else 6.0, 1.0 - exp(-5.0 * dt))
 	var c := 1.0 if not bloque or pilote == null else (1.0 if fmod(age, 0.5) < 0.25 else 0.1)
-	lampe.set_shader_parameter("lueur", (1.8 if loin else 1.1) * c)
+	if lampe: lampe.set_shader_parameter("lueur", (1.8 if loin else 1.1) * c)
 	lueur.light_energy = (3.2 if loin else 1.4) * lerpf(0.4, 1.0, c)
 
 func appelle_ici(id: String, ou_: float) -> void:      # (essais : posé là, avec Ocre dedans)
-	voie = reseau.voie(id); s = ou_; v = 0.0; hy = 0.0; vhy = 0.0; _vol = []; regard = 1.0; _dit = 0.0
+	voie = reseau.voie(id); s = ou_; v = 0.0; hy = 0.0; vhy = 0.0; _vol = []; regard = 1.0; _dit = 0.0; _but = -1.0
 	_place(1.0)
-# une cloche l'appelle : il disparaît, et revient en roulant
-func appelle(id: String, ou_: float) -> void:
+# une cloche l'appelle : il disparaît, et revient en roulant, depuis « de »
+var _but := -1.0
+func vient(ou_: float) -> void: _but = ou_
+func _tout_seul(_dt: float) -> float:
+	if _but < 0.0: return 0.0
+	var d := _but - s
+	if absf(d) < 0.12: _but = -1.0; v = 0.0; Jeu.son("grince", 1.3, 0.3); return 0.0
+	v = signf(d) * minf(7.0, sqrt(2.0 * 6.0 * absf(d)))          # (il arrive, il freine, il s'arrête juste devant)
+	return 0.0
+func appelle(id: String, ou_: float, de := -1.0) -> void:
 	if pilote: return
 	Formes.particules(monde.lieu, global_position + Vector3.UP * 0.8, Color("e8dcc8"), 18, 3.0, 0.12)
-	voie = reseau.voie(id); s = clampf(ou_, 0.0, voie.long); v = 0.0; hy = 0.0; vhy = 0.0; _vol = []
+	voie = reseau.voie(id); s = clampf(de if de >= 0.0 else ou_, 0.0, voie.long); v = 0.0; hy = 0.0; vhy = 0.0; _vol = []
+	_but = clampf(ou_, 0.0, voie.long)
+	regard = signf(_but - s) if absf(_but - s) > 0.2 else regard
 	_place(1.0)
 	Formes.particules(monde.lieu, global_position + Vector3.UP * 0.8, Color("e8dcc8"), 18, 3.0, 0.12)
 	Jeu.son("embarque", 0.9)

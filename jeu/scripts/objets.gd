@@ -65,6 +65,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = ObjetsG.creer(o, monde)
 	if x == null: x = ObjetsD.creer(o, monde)
 	if x == null: x = ObjetsQ.creer(o, monde)
+	if x == null: x = ObjetsW.creer(o, monde)
 	if x == null: x = Betes.creer(o, monde)
 	if x == null: x = Stands.creer(o, monde)
 	if x == null and o["genre"] not in Chantiers.GENRES: x = null
@@ -1668,7 +1669,7 @@ class Passage extends Node3D:                 # une zone qui mène ailleurs dès
 		var d := to_local(monde.heros.global_position)
 		if absf(d.x) < 34.0 and absf(d.z) < 34.0: Avance.prepare(o["vers"])         # (le pays d'à côté se prépare pendant qu'on approche)
 		if absf(d.x) < o["l"] and absf(d.y) < 4.0 and absf(d.z) < 0.8 and not monde.occupe and not monde.histoire.scene:
-			monde.passer(o["vers"])
+			monde.passer(o["vers"], o.get("par", ""))
 
 class Chevalet extends Node3D:                # le dernier tableau, dans la nuit d'avant : encore presque vide
 	func _init(_o) -> void: pass

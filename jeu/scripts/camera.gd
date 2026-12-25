@@ -273,6 +273,12 @@ func _bouge(dt: float) -> void:
 		_recentre -= dt
 		lacet = lerp_angle(lacet, der, 1.0 - exp(-_doux * dt))
 		tangage = lerpf(tangage, -0.32, 1.0 - exp(-_doux * dt))
+	elif cible.etat == Heros.E.WAGON and cible.wagon and _repos > 0.5:      # derrière le wagonnet, le nez dans la pente
+		var w: Wagonnet = cible.wagon
+		var tw: Vector3 = w.tangente() * w.regard
+		var kw := (1.0 - exp(-(1.4 + 0.16 * absf(w.v)) * dt)) * smoothstep(0.5, 1.2, _repos)
+		lacet = lerp_angle(lacet, atan2(-tw.x, -tw.z), kw)
+		tangage = lerpf(tangage, -0.27 + 0.55 * clampf(tw.y, -0.35, 0.35), kw)
 	elif cible.etat == Heros.E.GRIMPE and _repos > 0.5: lacet = lerp_angle(lacet, der, 1.0 - exp(-2.2 * dt))
 	elif _repos > 0.7:
 		var vit := Vector2(cible.velocity.x, cible.velocity.z).length()
@@ -322,7 +328,7 @@ func _bouge(dt: float) -> void:
 	var pr := clampf((1.9 - _recul) / 0.9, 0.0, 0.85)
 	cible.modele.peau.pres(pr); cible.modele.pinceau.pres(pr)
 	if pr > 0.0: _efface = _recul + 0.8
-	oeil.fov = lerpf(oeil.fov, 62.0 + (10.0 * (1.0 - smoothstep(2.6, 4.6, _recul)) if _dedans() else 0.0) + (6.0 if cible.figure == "long" and cible.etat == Heros.E.AIR else 0.0), 1.0 - exp(-6.0 * dt))
+	oeil.fov = lerpf(oeil.fov, 62.0 + (10.0 * (1.0 - smoothstep(2.6, 4.6, _recul)) if _dedans() else 0.0) + (6.0 if cible.figure == "long" and cible.etat == Heros.E.AIR else 0.0) + (12.0 * smoothstep(8.0, 24.0, absf(cible.wagon.v)) if cible.etat == Heros.E.WAGON and cible.wagon else 0.0), 1.0 - exp(-6.0 * dt))
 
 # il nage : elle reste du même côté de la surface que lui (dessous s'il plonge, dessus s'il flotte), jamais à cheval
 var _eau := 0.0
