@@ -9099,6 +9099,12 @@ func demo_val3() -> void:                                      # le rayon de sol
 func _gouttes_ici(p: Vector3, k: String, n: int) -> void:
 	for i in n: var g := Objets.Goutte.new(monde); g.vraie = k; g.teinte = k; g.position = p + Vector3(0.9 * i, 0.5, 0); monde.lieu.add_child(g); g.teinter()
 func g_regles() -> void:                                  # les gouttes, le pinceau à sec, le trait qui grandit, les éclats
+	var sans := []                                   # sans versions réduites, une image vue de loin grésille, et coûte cher
+	for n in DirAccess.get_files_at("res://assets/textures"):
+		if not n.ends_with(".import") or not (n.begins_with("b_") or n.begins_with("toile_")): continue
+		var cf := ConfigFile.new(); cf.load("res://assets/textures/" + n)
+		if not cf.get_value("params", "mipmaps/generate", false): sans.append(n)
+	verifie("les images des lieux ont leurs versions réduites", sans.is_empty(), sans)
 	await lieu("bourg", "gris"); sans_ennemis(); await images(6)
 	var ecl := func(): return get_tree().get_nodes_in_group("eclats").filter(func(e): return e.visible)
 	verifie("avant le jaune, aucun éclat", ecl.call().is_empty() and get_tree().get_nodes_in_group("eclats").size() == 9, ecl.call().size())

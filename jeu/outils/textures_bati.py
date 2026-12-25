@@ -99,7 +99,7 @@ def pierre():
 
 def roche():
     """La roche des falaises : des couches douces, un peu penchées, et quelques fissures."""
-    y = Y + 0.035 * bruit(70, 40, 21) + 0.010 * bruit(18, 12, 22)
+    y = Y + 0.030 * bruit(70, 84, 21) + 0.0035 * bruit(15, 15, 22)      # (trop plissées, les couches se replient et font des nœuds, comme du bois)
     k = y * 5
     g = np.random.default_rng(23)
     ton = g.uniform(0.82, 1.0, 5)
@@ -108,8 +108,12 @@ def roche():
     a, b = ton[i % 5], ton[(i + 1) % 5]
     v = a + (b - a) * L(0.72, 1.0, u)
     v = v * (0.90 + 0.10 * L(0.0, 0.16, u)) * (1 + 0.030 * bruit(26, 7, 24) + 0.014 * bruit(5, 3, 25))
-    fissure = bruit(3.0, 34, 26) + 0.4 * bruit(9, 60, 27)
-    ecrire("roche", v, np.maximum(0.60 * L(0.055, 0.015, np.minimum(u, 1 - u)) * L(-0.5, 0.6, bruit(40, 14, 28)), 0.55 * L(2.75, 3.1, fissure)))
+    P = g.uniform(0, 1, (9, 2))                               # des fissures : le bord de grandes écailles, qui s'amincit et s'arrête
+    tous = np.concatenate([P + [a_, b_] for a_ in (-1, 0, 1) for b_ in (-1, 0, 1)]) * [1, 0.62]
+    w = np.column_stack([(X + 0.016 * bruit(20, 20, 26) + 0.005 * bruit(6, 6, 27)).ravel(), ((Y + 0.016 * bruit(20, 20, 29)) * 0.62).ravel()])
+    d, _ = cKDTree(tous).query(w, k=2)
+    e, ici = (d[:, 1] - d[:, 0]).reshape(T, T), L(0.55, 1.25, bruit(42, 42, 30))
+    ecrire("roche", v, np.maximum(0.60 * L(0.055, 0.015, np.minimum(u, 1 - u)) * L(-0.5, 0.6, bruit(40, 14, 28)), 0.55 * ici * L(0.003 + 0.010 * ici, 0.001, e)))
 
 
 def dessus():
