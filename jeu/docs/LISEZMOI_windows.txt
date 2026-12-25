@@ -176,5 +176,6 @@ SI TU ES PERDU
 
 SI LE JEU RAME
 - Reglages : "Dessin : leger", ou "Finesse de l'image" plus bas.
+  "S'allege toute seule" (deja active) : si le jeu rame, il baisse la finesse tout seul, un cran a la fois.
 
 La partie se sauvegarde toute seule. Une ancienne partie devient la partie 1.

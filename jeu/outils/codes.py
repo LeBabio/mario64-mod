@@ -117,7 +117,7 @@ def tout():
 TEXTURES = [
     (100, "Matières des bâtiments et des rochers", [("b_crepi.png", "crépi"), ("b_pierre.png", "pierre"), ("b_bois.png", "bois"), ("b_tuile.png", "tuile"), ("b_roche.png", "roche"), ("b_uni.png", "uni : la couleur du modèle, sans motif"), ("b_touches.png", "touches de pinceau (la Nuit étoilée)"), ("b_lune.png", "la lune")]),
     (200, "Sols peints", [("b_sol_%s.webp" % n, t) for n, t in (("jardin", "sol du Jardin"), ("bourg", "sol du Bourg"), ("vallee", "sol de la Vallée"), ("reflet", "sol du Reflet"), ("grandpays", "sol du Grand Pays"),
-                                                                 ("collines", "sol des Collines"), ("fete", "sol de la Fête"), ("livre", "pages du Livre"), ("sepia", "sol de Sépia"))]),
+                                                                 ("collines", "sol des Collines"), ("fete", "sol de la Fête"), ("livre", "pages du Livre"), ("sepia", "sol de Sépia"), ("pont", "les dalles du grand pont"))]),
     (300, "Tableaux où l'on entre", [("toile_%s" % n, t) for n, t in (("jardin.png", "le Jardin"), ("bourg.png", "le Bourg"), ("galerie.png", "la Galerie"), ("vallee.png", "la Vallée"), ("reflet.png", "le Reflet"), ("collines.png", "les Collines"),
                                                                        ("mine.png", "la Mine"), ("fete.png", "la Fête"), ("coulisses.png", "les Coulisses"), ("sepia.png", "Sépia"), ("iles.png", "les Îles du Ciel"), ("cuisine.png", "la Cuisine géante"),
                                                                        ("bibliotheque.png", "la Bibliothèque géante"), ("maison_cave.png", "la cave"), ("maison_biblio.png", "chez Safran"), ("dernier.png", "le Grand Essai"), ("dernier_nuit.png", "l'Essai de la nuit"),
