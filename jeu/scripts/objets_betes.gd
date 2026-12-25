@@ -29,6 +29,7 @@ class Bete extends CharacterBody3D:
 	var peau: Corps
 	var etoiles: Node3D
 	var sol: Sol
+	var detour: Detour                     # (pas pour le Rouleau : lui, il s'accroche aux poteaux)
 	var mode := "attend"
 	var t := 0.0
 	var age := randf() * 5.0
@@ -58,6 +59,7 @@ class Bete extends CharacterBody3D:
 		corps.add_child(peau)
 		etoiles = Objets.etourdi(self, 1.35)
 		sol = Sol.new(self, monde, insensible)
+		if not self is Adhesif: detour = Detour.new(self, monde, r + 0.05)
 		cap = rotation.y if o.has("angle") else randf() * TAU
 	func _va(m: String) -> void: mode = m; t = 0.0
 	func expulse(e: Vector3) -> void: _recul = e * 0.6; vit = 0.0
@@ -94,6 +96,7 @@ class Bete extends CharacterBody3D:
 		velocity = av * vit * Jeu.allure() + _recul + Vector3(0, vy, 0)
 		velocity = sol.pas(dt, velocity)
 		if sol.glisse > 0.0: cap = atan2(sol.dir.x, sol.dir.z)
+		elif detour and vit > 0.0 and _recul == Vector3.ZERO: velocity = detour.pas(dt, velocity)
 		if process_mode == PROCESS_MODE_DISABLED: return
 		move_and_slide()
 		if is_on_floor() and vy < 0.0: vy = maxf(vy, -1.0)

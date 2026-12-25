@@ -77,7 +77,8 @@ class Monstre extends CharacterBody3D:
 	var mode := "nait"
 	var dessin: MeshInstance3D
 	var mat := ShaderMaterial.new()
-	func _init(w, x) -> void: monde = w; qui = x
+	var detour: Detour
+	func _init(w, x) -> void: monde = w; qui = x; detour = Detour.new(self, w, 0.45)
 	func _ready() -> void:
 		add_to_group("ennemis")
 		add_to_group("monstres")
@@ -140,7 +141,7 @@ class Monstre extends CharacterBody3D:
 			if mode == "rode": cap += 2.6 * dt
 		vit = move_toward(vit, but, 18.0 * dt)
 		vy = maxf(vy - 28.0 * dt, -25.0)
-		velocity = av * vit * Jeu.allure() + Vector3(0, vy, 0)
+		velocity = detour.pas(dt, av * vit * Jeu.allure() + Vector3(0, vy, 0))
 		move_and_slide()
 		if is_on_floor() and vy < 0.0: vy = -1.0
 		if is_on_wall() and mode == "rode": cap += 2.0 * dt

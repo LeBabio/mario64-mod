@@ -419,7 +419,8 @@ class Punaise extends CharacterBody3D:
 	var _r := 0.0                              # 0 : la pointe en l'air ; 1 : retournée
 	var _tour := 0.0
 	var _tasse := 1.0
-	func _init(w) -> void: monde = w
+	var detour: Detour
+	func _init(w) -> void: monde = w; detour = Detour.new(self, w, 0.5)
 	# --- ce que le sol lui fait (Sol) : du vert, ou le bout du bleu, et la voilà sur le dos
 	func expulse(e: Vector3) -> void: _retourne(e * 0.5)
 	func recule(e: Vector3) -> void: _recul = e
@@ -490,6 +491,7 @@ class Punaise extends CharacterBody3D:
 		if mode == "rode":
 			velocity = sol.pas(dt, velocity)
 			if sol.glisse > 0.0: cap = atan2(sol.dir.x, sol.dir.z)
+			elif _recul == Vector3.ZERO: velocity = detour.pas(dt, velocity)
 			if process_mode == PROCESS_MODE_DISABLED: return
 		move_and_slide()
 		if is_on_floor(): vy = maxf(vy, -1.0) if vy < 0 else vy

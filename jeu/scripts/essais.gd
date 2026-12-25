@@ -9568,13 +9568,38 @@ func g_orange() -> void:                                       # les taches oran
 func _nouvelle(k: String, p: Vector3, mode := "") -> Objets.Tache:
 	var x := Objets.Tache.new(monde, k); x.sage = true; x.position = _bas(p) + Vector3.UP * 0.1; monde.lieu.add_child(x)
 	await images(8); x.sage = false; x.vy = 0.0; x.t = 0.0
-	if mode != "": x.mode = mode
+	if mode != "": x.mode = mode; x.cap = atan2(h.global_position.x - x.global_position.x, h.global_position.z - x.global_position.z)      # (face à Ocre, pas au hasard)
 	return x
 func _pose_ocre(p: Vector3, angle := PI) -> void: h.placer(_bas(p) + Vector3.UP * 0.05, angle); h.invincible = 99.0
 func _arene() -> Vector3:                                       # un pré plat, sans personne, sans peinture
 	sans_ennemis(); monde.trace.effacer(_bas(Vector3(0, 0, 50)), 16.0); h.remplir()
 	return _bas(Vector3(0, 0, 50))
 func _flaque(p: Vector3, k: String, r := 1.0) -> void: monde.trace.nouveau_trait(); monde.trace.effacer(p, r + 0.3); monde.trace.poser(_bas(p), k, r)
+func g_detour() -> void:                                         # un lampadaire entre eux et Ocre : ils passent à côté, ils n'y restent pas collés
+	await lieu("vallee", "tout/vu_orange"); await images(4); _arene(); h.invincible = 99.0
+	var p := _bas(Vector3(4.6, 0, 50.0)); p = Vector3(3.4, p.y, 50.0)
+	for q in [["la tache", "violet"], ["la tache orange", "orange"], ["la gomme", "gomme"], ["le buvard", "buvard"], ["le monstre des ombres", "monstre"]]:
+		_pose_ocre(_bas(p + Vector3(0, 0, 4.6)) + Vector3.UP * 0.1, PI)
+		var x: Node3D
+		var dep := _bas(p + Vector3(0.02, 0, -1.6)) + Vector3.UP * 0.2
+		match q[1]:
+			"gomme": x = Objets.Gomme.new(monde)
+			"buvard": x = ObjetsE.Buvard.new(monde)
+			_: x = await _nouvelle("orange" if q[1] == "monstre" else q[1], dep, "court")
+		if x.get_parent() == null: x.position = dep; monde.lieu.add_child(x); await images(3); x.global_position = dep
+		if q[1] == "monstre": x.rotation.y = 0.0; Encres.noircir(x, monde); await images(2); x = get_tree().get_nodes_in_group("monstres")[0]; x.t = 0.6
+		if q[1] in ["gomme", "monstre"]: x.mode = "court"
+		x.cap = 0.0
+		var touche := false; var n := 0
+		for i in 260:
+			await images(1); n = i
+			if not is_instance_valid(x): break
+			touche = touche or x.is_on_wall()
+			if x.global_position.z > p.z + 1.1: break
+		verifie(q[0] + " contourne le lampadaire", is_instance_valid(x) and touche and x.global_position.z > p.z + 1.1, [touche, n, x.global_position - p if is_instance_valid(x) else "disparue"])
+		if is_instance_valid(x): x.queue_free()
+		for y in get_tree().get_nodes_in_group("ennemis"): y.queue_free()
+		await images(3)
 func g_encres() -> void:                                        # la rouge, la verte, la bleue, la jaune : ce qu'elles font, et comment on les bat
 	await lieu("vallee", "tout/vu_orange"); await images(4)
 	var c := _arene()

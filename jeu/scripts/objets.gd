@@ -426,6 +426,7 @@ class Tache extends CharacterBody3D:
 	var _cote := 1.0
 	var sage := false                  # une scène : elle reste où elle est
 	var sol: Sol
+	var detour: Detour
 	var elan := Vector3.ZERO           # la vitesse d'une bleue ; celle du bond d'une verte
 	var cible: Node3D                  # le rond sombre là où une verte va retomber ; l'ombre d'une jaune, étirée derrière elle
 	var braises: Encres.Braises
@@ -455,6 +456,7 @@ class Tache extends CharacterBody3D:
 		corps.add_child(peau)
 		if encre != "violet": peau.encrer(COULEURS[encre])
 		sol = Sol.new(self, monde, [encre, contraire(), "jaune"] + (["rouge"] if encre == "orange" else []))
+		detour = Detour.new(self, monde)
 		if encre in ["vert", "jaune"]:
 			cible = Encres.rond_sombre(0.62 if encre == "vert" else 0.5)
 			cible.top_level = true; cible.visible = false
@@ -465,6 +467,7 @@ class Tache extends CharacterBody3D:
 	func taille(g: float) -> void:
 		gros = g
 		rayon = 0.5 * g
+		if detour: detour.large = rayon
 		_forme.shape.radius = 0.42 * g; _forme.position.y = 0.42 * g + 0.01
 		peau.scale = Vector3.ONE * 0.98 * g
 		etoiles.position.y = 1.25 * g
@@ -570,6 +573,9 @@ class Tache extends CharacterBody3D:
 		if mode not in ["touchee", "sonnee"] or sol.glisse > 0.0:
 			velocity = sol.pas(dt, velocity)
 			if sol.glisse > 0.0: cap = atan2(sol.dir.x, sol.dir.z); elan = Vector3.ZERO
+			elif vit > 0.0 and mode not in LIBRE and poussee == Vector3.ZERO:                  # un poteau devant elle : elle passe à côté (mais pas sur un trait qui l'arrête)
+				var w := detour.pas(dt, velocity)
+				if w == velocity or not _barre(atan2(w.x, w.z)): velocity = w
 		if process_mode == PROCESS_MODE_DISABLED: return      # (du violet : un monstre des ombres a pris sa place)
 		move_and_slide()
 		if is_on_floor(): vy = maxf(vy, -1.0) if vy < 0 else vy
@@ -936,7 +942,8 @@ class Gomme extends CharacterBody3D:
 	var _bascule := 0.0
 	var _tasse := 1.0
 	var _frotte := 0.0
-	func _init(w) -> void: monde = w
+	var detour: Detour
+	func _init(w) -> void: monde = w; detour = Detour.new(self, w, 0.55)
 	var usure := 0.0                         # chaque bouchée la fait rapetisser ; à 1, il n'en reste que des miettes
 	func _mange(r: float) -> void:             # elle efface la peinture sous elle ; pas au pied d'un lampion, dont la lumière l'éblouit
 		for x in get_tree().get_nodes_in_group("lampions"): if x.global_position.distance_to(global_position) < r + 1.7: return
@@ -1095,6 +1102,7 @@ class Gomme extends CharacterBody3D:
 		if vit > 0.0 and is_on_wall() and mode == "flane": cap += 3.0 * dt
 		vy = maxf(vy - 30.0 * dt, -25.0)
 		velocity = av * vit * Jeu.allure() + (vh if mode == "saute" else Vector3.ZERO) + Vector3(0, vy, 0)
+		if mode == "court": velocity = detour.pas(dt, velocity)
 		move_and_slide()
 		if is_on_floor() and vy < 0.0: vy = -1.0
 		if global_position.y < monde.fond or monde.eau_a(global_position) > global_position.y + 0.5:

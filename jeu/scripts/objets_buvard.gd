@@ -49,7 +49,8 @@ class Buvard extends CharacterBody3D:
 	var _tasse := 1.0
 	var _regarde := 0.0
 	var _gorge := 0.0
-	func _init(w) -> void: monde = w
+	var detour: Detour
+	func _init(w) -> void: monde = w; detour = Detour.new(self, w, 0.45)
 	func _ready() -> void:
 		for g in ["frappable", "ennemis", "buvards"]: add_to_group(g)
 		collision_layer = 0
@@ -131,7 +132,7 @@ class Buvard extends CharacterBody3D:
 				if t > 1.6: _sec()
 		if vit > 0.0 and _vide(av * 0.75): vit = 0.0; cap += 3.2 * dt
 		vy = maxf(vy - 26.0 * dt, -25.0)
-		velocity = av * vit * (Jeu.allure() if mode != "plein" else 1.0) + Vector3(0, vy, 0)
+		velocity = detour.pas(dt, av * vit * (Jeu.allure() if mode != "plein" else 1.0) + Vector3(0, vy, 0))
 		move_and_slide()
 		if is_on_floor(): vy = maxf(vy, -1.0) if vy < 0 else vy
 		if is_on_wall() and mode != "va": cap += 2.6 * dt
