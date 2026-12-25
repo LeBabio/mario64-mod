@@ -738,7 +738,7 @@ func g_bourg() -> void:
 	for g in get_tree().get_nodes_in_group("perles"): if g.couleur != "vert": h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
 	verifie("les autres perles ne donnent pas l'éclat", not monde.condition("perles"))
 	for g in get_tree().get_nodes_in_group("perles"): if g.couleur == "vert": h.placer(g.global_position - Vector3.UP * 0.7, 0.0); await images(4)
-	verifie("les huit vertes, si", monde.condition("perles") and monde.perles_de(monde.infos, "bourg") == [20, 20], monde.perles_de(monde.infos, "bourg"))
+	verifie("les huit vertes, si", monde.condition("perles") and monde.perles_de(monde.infos, "bourg") == [20, 22], monde.perles_de(monde.infos, "bourg"))
 	for i in 6:
 		for e in get_tree().get_nodes_in_group("eclats"):
 			if e.id == i:
@@ -4817,6 +4817,15 @@ func captures(args: Array) -> void:
 				monde.lieu.add_child(c); c.global_position = Vector3((i % 7) * 1.25 - 3.75 + 0.6 * (i / 7), 0.05 + (0.5 if i == 5 else 0.0), 8.0 - 1.9 * (i / 7)); c.vit(0.01)
 				if c.os.has("brasG"): c.os["brasG"].rotation.z = 0.4; c.os["brasD"].rotation.z = -0.4
 			_oeil(Vector3(0, 1.9, 12.6), Vector3(0, 0.8, 7.0)); await images(4),
+		"nouveaux": func():                                 # les cinq ennemis du lot 4 : de face, puis de dos
+			await lieu("jardin", "tout"); h.visible = false; monde.ui.visible = false; monde.plume.visible = false
+			for x in monde.lieu.get_children(): if x is Objets.Goutte: x.queue_free()
+			for i in 10:
+				var c := Corps.new(["colle", "faufil", "cameleon", "agrafeuse", "adhesif"][i % 5], true)
+				monde.lieu.add_child(c); c.global_position = Vector3((i % 5) * 1.35 - 2.7, 0.05, 8.6 - 1.7 * (i / 5)); c.vit(0.01)
+				c.rotation.y = 0.35 if i < 5 else PI * 0.8
+				if i % 5 == 2: c.teint(Color("8fd07a") if i < 5 else Color("f2b63c"))
+			_oeil(Vector3(0, 2.0, 12.4), Vector3(0, 0.5, 7.6)); await images(4),
 		"plume": func(): await lieu("jardin", "gris"); h.placer(Vector3(0, 0.2, 3), 0.5); await images(90); _pres(Vector3(0.9, 1.7, 2.6), 1.3); await images(3),
 	}
 	var noms: Array = args.slice(1) if args.size() > 1 else vues.keys()

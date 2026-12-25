@@ -319,7 +319,7 @@ def vallee(sol):
     for i, (x, z, a) in enumerate(LAMPIONS):
         ob("lampion", x, z, id=i, angle=a)
     ob("lampions_arbre", *ARBRE, chemin="arbre")
-    for i, (x, z) in enumerate(((-57.0, 16.0), (-49.0, -21.0), (-66.0, -24.0))):
+    for i, (x, z) in enumerate(((-57.0, 16.0), (-45.5, -27.0), (-66.0, -24.0))):
         ob("copieuse", x, z, 0.2, id=i, sauf="tain_vallee|copieuse_%d" % i)
     for i, (a, cran, bon) in enumerate(((205, 0, 7), (295, 6, 1), (115, 4, 4), (25, 1, 4))):          # derrière (au soleil), à l'ouest, à l'est (les blocs arrêtent la lumière), devant
         x, z = OBS[0] + 11.5 * math.sin(math.radians(a)), OBS[1] + 11.5 * math.cos(math.radians(a))
