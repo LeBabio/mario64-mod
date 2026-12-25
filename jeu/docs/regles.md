@@ -30,11 +30,11 @@ On peut en dépenser environ 225 : 71 chez Mimosa, 154 dans les six chantiers.
 | Couleur | Comment on l'apprend | Ce qu'elle fait |
 |---|---|---|
 | **Jaune** | primaire : la Lanterne du clocher | lumière : un trait que les taches violettes ne passent pas, un cercle qui se remplit, une lueur dans le noir (voir `docs/couleurs_combat.md`) |
-| **Bleu** | primaire : la Vallée du Miroir ; Marine, sous le lac de papier, le garde | glisse : on court presque moitié plus vite |
-| **Rouge** | primaire : la Mine | chaleur : brûle le papier, allume les braséros ; dans l'air chaud, Plume porte Ocre |
-| **Vert** | jaune + bleu : dans les Collines, deux sources qui coulent dans le même bassin | pousse : un tapis de feuilles qui fait rebondir ; un lierre sur une treille ; les bourgeons s'ouvrent |
-| **Orange** | rouge + jaune : à la Fête, une roue peinte par quartiers, qu'on lance très vite | une étincelle lancée, au sol ou en l'air : elle allume de loin |
-| **Violet** | bleu + rouge : aux Coulisses, deux voiles qu'on fait glisser l'un sur l'autre | ombre : on se couche dans la sienne, on marche sur celles des autres, on lit les mots cachés |
+| **Bleu** | primaire : la Vallée du Miroir ; Marine, sous le lac de papier, le garde | glisse : on court presque moitié plus vite ; un ennemi, ou un palet, suit tout le trait et part en l'air au bout |
+| **Rouge** | primaire : la Mine. Trois soufflets à réparer, le duel avec Fusain, puis la forge | chaleur : brûle le papier, allume les braséros ; dans l'air chaud, Plume porte Ocre. Frais, il brûle ceux qui marchent dessus, **Ocre aussi** (un quart de pastille) : les ennemis reculent d'un bond |
+| **Vert** | jaune + bleu : dans les Collines. Trois terriers où le Roi des taches a caché ce qu'il aime, puis le Roi lui-même : du bleu sur du jaune, sous lui | pousse : un tapis de feuilles qui fait rebondir, Ocre comme les ennemis (saut gardé appuyé : plus de neuf mètres) ; un lierre sur une treille ; les bourgeons s'ouvrent |
+| **Orange** | rouge + jaune : à la Fête. Trois lampions, trois stands, trois quartiers de roue à regagner ; puis la roue, qu'on peint et qu'on garde lancée pendant que des taches s'y accrochent | une étincelle lancée, au sol ou en l'air : elle allume de loin, et renverse un ennemi |
+| **Violet** | bleu + rouge : aux Coulisses. Trois projecteurs, la poursuite de Fusain, puis deux voiles qu'on fait glisser l'un sur l'autre | ombre : on se couche dans la sienne, on marche sur celles des autres, on lit les mots cachés. **Peint au pied d'une chose, il la couche dans son ombre** : on passe à travers, on marche dessus ; du jaune la relève. Un ennemi en ombre mord toujours, et on ne peut plus le toucher |
 | **La couleur juste** | un peu des trois pots : **les trois primaires l'une sur l'autre, par terre** (ou une primaire et le mélange des deux autres : du violet sur du jaune...). On la découvre comme ça, puis elle reste au milieu de la palette | elle rend à chaque chose sa vraie couleur (au milieu de la palette) |
 
 Bouton pinceau tenu (RT, clic droit ou K) : une traînée derrière Ocre (0,6 par mètre). Devant une maison : elle prend la couleur, pour toujours (6). Le croisillon, C ou Tab
@@ -134,14 +134,24 @@ Tout est dans `docs/ile.md`.
 
 ## Fusain, le rival
 - **La course** (bourg, porte du nord ouverte) : suivre ses planches avant qu'elles s'effacent.
-- **Le duel** (Mine, après le rouge) : 91 pavés, 40 secondes, deux manches gagnantes. Peindre un pavé le prend ; en faire le tour remplit l'intérieur ; un coup de pinceau l'étourdit et éclabousse.
+- **Le duel** (Mine, juste avant le rouge : il garde la forge) : 91 pavés, 40 secondes, deux manches gagnantes. Peindre un pavé le prend ; en faire le tour remplit l'intérieur ; un coup de pinceau l'étourdit et éclabousse.
   Il ralentit un peu à chaque duel perdu. On y gagne son bâton (un pinceau).
-- **La poursuite** (Coulisses, après le violet) : trois tronçons, à suivre couché dans son ombre. Un projecteur efface l'ombre (la sienne aussi : il attend) ; un rideau se passe par-dessous ;
+- **La poursuite** (Coulisses, juste avant le violet) : Fusain prête un contour, un trait de charbon autour d'Ocre, et on peut se coucher dans son ombre le temps de le suivre. Trois tronçons. Un projecteur efface l'ombre (la sienne aussi : il attend) ; un rideau se passe par-dessous ;
   sur sa trace de charbon, on glisse plus vite. Trop loin, on reprend au tronçon. Au bout, un éclat.
+
+## Une couleur se mérite
+Chacune a ses étapes, son gardien et son grand moment (`lot4.md`, 4.3 ; code : `objets_gardiens.gd`, `stands.gd`, `duel.gd`, `poursuite.gd`, `objets_marine.gd`).
+
+**Les stands de la Fête** (`stands.gd`), un lampion allumé ouvre le sien :
+- **Le tape-taches** : huit taches en carton, chacune avec la couleur qu'elle craint.
+- **Le marteau** : retomber assis sur le plateau, de plus de six mètres. Du vert à côté, et le saut gardé appuyé.
+- **Les palets** : un seul coup. Le palet suit un trait bleu, et file encore quatre mètres après le bout.
+
+**La roue** : huit secondes à pleine vitesse. Trois à cinq taches s'y accrochent pour la freiner ; on se tourne vers elles et on les décroche, ou on leur barre la route avec du rouge.
 
 ## Les ennemis
 Un ennemi se comprend sans explication, et il est mignon avant d'être méchant. **Chaque sorte a son histoire, et un des siens qu'on peut aider** : `recits.md`.
-- La **tache** (un brouillon vexé) court vers Ocre. Un coup de pinceau, un saut dessus ou une attaque au sol, et elle éclate en couleur.
+- La **tache** (un brouillon vexé) a six encres, une par lieu (`couleurs_combat.md`). Un coup de pinceau ou un saut dessus l'étourdit ; **sa couleur contraire, fraîche, la guérit** : elle tremble, puis éclate en lumière. Grise, elle attend qu'on ait cette couleur. Deux taches de couleurs contraires se battent l'une l'autre.
 - La **gomme** marche sur le sol (rien ne tombe plus du ciel) et efface la peinture sous ses pieds. Quand elle voit Ocre, elle prend son
   élan, un rond rose montre où elle va tomber, et elle fait un plat. Debout, elle est en caoutchouc : on rebondit dessus. À plat ventre et
   sonnée (des étoiles), n'importe quel coup la bat. L'attaque au sol marche toujours.
@@ -152,7 +162,7 @@ Un ennemi se comprend sans explication, et il est mignon avant d'être méchant.
   tout revient dans les pots, avec un peu plus. De la peinture par terre l'attire encore mieux : c'est un bon leurre.
 
 **Les grands combats** : deux dans le jeu, chacun une affaire de couleurs, et aucun ne se gagne en tapant plus fort.
-- Le **Roi des taches** (Collines) : le jaune l'éblouit. On le fait retomber dessus, puis on le touche, trois fois.
+- Le **Roi des taches** (Collines) : rouge, et rien ne l'arrête que le vert, qu'on n'a pas encore. Du bleu sur du jaune, sous lui, et le premier vert du jeu l'envoie en l'air.
 - Le **Grand Buvard** (Sépia, place haute) : sa bulle montre ce qu'il veut boire. On le peint par terre, il roule dessus, il hoquette : on le touche. Une primaire, puis deux (peintes séparées ou déjà mélangées, c'est pareil
   dans son ventre), puis les trois : il devient **brun**, et seul le **couteau** le sépare. Une mauvaise couleur : beurk, il recrache en rond, et on saute par-dessus. Ce qu'il a reçu est gardé, même après une chute. Ensuite : un ami, un
   banc à bascule, et des pots plus grands.

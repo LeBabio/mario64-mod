@@ -64,7 +64,9 @@ partout : il va tout droit et sort.
 
 **Deux taches de couleurs contraires qui se rentrent dedans se battent l'une l'autre.** D'où l'intérêt de faire revenir les anciennes, et d'un trait bleu qui en envoie une dans l'autre.
 
-## De nouveaux ennemis (en réserve, à faire quand on ira dans leur lieu)
+*Tout ce tableau est fait* (`encres.gd`, `sol.gd`, `Objets.Tache`), et le violet sur n'importe quoi aussi (`ombres.gd`).
+
+## De nouveaux ennemis (à faire : lot 4, 4.4)
 - **Le Faufil** (Coulisses) : une ombre énorme, qu'on ne peut pas toucher. Un cercle jaune ou un projecteur : c'est une minuscule bestiole très timide, qui se sauve.
 - **Le Pot de colle** (Fête) : il adore Ocre et se colle à ses jambes ; on court lentement, on ne saute plus. Le frapper colle le pinceau. On l'amène à quelqu'un d'autre : il s'y colle, content.
 - **L'Agrafeuse** (Livre animé) : cinq agrafes, puis elle est vide. Celles qui se plantent dans un mur font une échelle.

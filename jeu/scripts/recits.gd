@@ -30,6 +30,7 @@ const TOUS := [
 		["colline", "La colline n'était pas oubliée : elle était tracée au crayon, et attendait du vert. Il la monte et la redescend toute la journée."]]},
 	{"k": "carmin", "nom": "Carmin", "corps": "pantin_carmin", "vu": "eveil_carmin", "l": [
 		["", "Forgeronne. Elle veut toujours plus de feu, plus de bruit, plus haut."],
+		["fete", "À la Fête, elle a mis sa plus belle roue en lots, un quartier par stand. « Ça faisait rêver ! » Elle n'avait pas prévu que quelqu'un gagnerait."],
 		["bouquet_vu", "Depuis le grand bouquet, Vermeil ne lui parle plus. Elle fait comme si ça lui était égal, et elle tape très fort sur des choses déjà plates."],
 		["bouquet", "Elle ne savait pas qu'il avait peur. « Il aurait pu le dire ! » Et puis, plus bas : « J'aurais pu demander. »"]]},
 	{"k": "vermeil", "nom": "Vermeil", "corps": "pantin_vermeil", "vu": "eveil_vermeil", "l": [

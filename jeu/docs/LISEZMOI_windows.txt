@@ -36,7 +36,7 @@ LA PEINTURE
 - Un point de vie de plus apres chacun des trois grands moments : le bleu, la Fete sauvee, la fin du Reve.
 
 LES PERLES
-- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 217, et chacune est unique.
+- C'est l'argent du jeu : Mimosa, au marche du bourg, ne prend que ca. Il y en a 231, et chacune est unique.
 - On ne voit pas une perle tant que sa couleur manque : reviens dans les anciens lieux !
 - Le carnet (F1), page "Perles", compte ce qui reste, lieu par lieu.
 
@@ -52,6 +52,20 @@ LE PREMIER ACTE (nouveau)
 - Quand ils sont reveilles, va marcher sur le lac de papier... Quelqu'un y garde le bleu.
 - Des taches orange arrivent avec le bleu. Trop pres, elles eclatent ; juste apres, elles sont essoufflees : c'est la qu'il faut du bleu.
 - Pour y aller tout de suite : F2, Histoire, les premiers moments de la liste.
+
+CHAQUE COULEUR SE MERITE (nouveau)
+- Vert (Collines) : le Roi des taches a cache trois tresors dans trois terriers. Ensuite, c'est a lui qu'il faut plaire.
+- Rouge (Mine) : la Mine est dans le noir, le jaune y sert de lampe. Trois soufflets, puis Fusain, puis la forge.
+- Orange (Fete) : trois lampions, trois stands, trois morceaux d'une roue. Et des taches qui ne veulent pas qu'elle tourne.
+- Violet (Coulisses) : trois projecteurs, puis Fusain file dans une ombre. Il faut le suivre.
+- Pour y aller tout de suite : F2, Histoire.
+
+LA PEINTURE FRAICHE AGIT (nouveau) - une vingtaine de secondes, puis elle seche
+- Bleu : un ennemi glisse, suit ton trait, et s'envole au bout.   - Vert : tout ce qui marche dessus rebondit.
+- Rouge : ca brule, toi aussi.                                    - Violet : au pied d'une chose, il la couche dans son ombre.
+- Orange : une etincelle, de loin.                               - Jaune sur une ombre : la chose se releve.
+- Une tache se bat avec sa couleur contraire : violette et jaune, orange et bleu, rouge et vert.
+- Une tache grise : tu n'as pas encore la couleur qu'elle craint. Evite-la.
 
 LES PORTES
 - Au bourg, toutes les maisons s'ouvrent, le theatre et le moulin aussi. Certaines attendent une couleur, ou quelqu'un.

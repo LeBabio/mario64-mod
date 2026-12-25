@@ -41,6 +41,8 @@ Un seul endroit décide de ce que fait le sol à ce qui marche dessus : `scripts
 
 La Mine est vraiment sombre tant que la forge est éteinte : la peinture jaune y sert de lampe.
 
+*État : 4.1, 4.2 et 4.3 sont faits.* Dans la Fête : `scripts/stands.gd` (les trois stands, les freineuses), la roue dans `objets_melanges.gd` ; essais `stands roue`.
+
 ## 4.4 Les nouveaux ennemis
 Le Pot de colle (Fête), le Faufil (Coulisses), le Caméléon de carton (Rêve), l'Agrafeuse (Livre animé), le Rouleau adhésif (Sépia). Description : `couleurs_combat.md`. Chacun a son histoire (`recits.md`).
 

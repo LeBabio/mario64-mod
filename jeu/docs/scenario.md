@@ -41,5 +41,5 @@ Sur papier : `docs/grand_plan.pdf` (source : `docs/plan/grand.html`). Il complè
 - **Des outils** donnés par des personnages (loupe, éponge, pochoir, compas, couteau) et **dix petits tableaux cachés**, qui demandent une compétence et en donnent une.
   *Fait :* la loupe, le couteau, le compas ; les Îles du Ciel, la Cuisine et la Bibliothèque géantes, le Reflet, le Puits, la Nuit étoilée.
 - **Des gens qui ont une histoire** : habitants, ennemis et grandes figures (*fait*, `recits.md`). Le rival : **Fusain**, qui dessine tout en noir et trouve la couleur brouillonne. Première rencontre : une course sur les toits du bourg, quand la porte du nord s'ouvre
-  (*fait*, `course.gd`). Deuxième : un duel de pinceaux au-dessus du gouffre de la Mine, une fois le rouge trouvé (*fait*, `duel.gd`). Troisième : une poursuite
-  d'ombres dans les Coulisses, jusqu'à la loge de Garance, et un choix : des joues roses, des joues orange, ou « tu es fini comme ça » (*fait*, `poursuite.gd`). Après, on le retrouve au bourg.
+  (*fait*, `course.gd`). Deuxième : un duel de pinceaux au-dessus du gouffre de la Mine, juste avant d'allumer la forge (*fait*, `duel.gd`). Troisième : une poursuite
+  d'ombres dans les Coulisses, juste avant le violet, jusqu'à la loge de Garance, et un choix : des joues roses, des joues orange, ou « tu es fini comme ça » (*fait*, `poursuite.gd`). Après, on le retrouve au bourg.
