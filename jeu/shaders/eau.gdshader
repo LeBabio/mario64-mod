@@ -51,6 +51,7 @@ void fragment() {
 	vec2 f = fract(v) - vec2(0.5, 0.15);
 	float arc = 1.0 - smoothstep(0.012, 0.035, abs(length(f * vec2(1.0, 1.25)) - 0.40)) * 1.0;
 	arc *= step(0.0, f.y) * step(0.35, h2(floor(v)));
+	vec4 pal = mix(pal_avant, pal_apres, clamp(pal_plus.w, 0.0, 1.0));
 	vec3 papier = mix(vec3(0.80, 0.778, 0.742), vec3(0.80, 0.755, 0.66), pal.x) * (0.95 + 0.07 * bruit(pm.xz * 9.0)) * (1.0 - 0.45 * arc);
 	float dc = length(pm.xz - choc.xy) - choc.z * (3.0 + choc.w * 0.16);
 	float rond = (1.0 - smoothstep(0.03, 0.10, abs(dc))) + 0.6 * (1.0 - smoothstep(0.03, 0.08, abs(dc + 0.7)));
