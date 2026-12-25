@@ -4688,6 +4688,8 @@ func captures(args: Array) -> void:
 		"hud_quarts": func(): await lieu("jardin", "gris"); h.vie = 1; h.quarts = 2; Jeu.compte_change.emit(); await images(20),
 		"trait_debut": func(): await lieu("jardin", "jaune"); sans_ennemis(); await pose(Vector3(0, 0.4, 6), PI); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(70); Input.action_release("peindre"); va(Vector3.ZERO); await images(20),
 		"trait_fin": func(): await lieu("jardin", "tout"); sans_ennemis(); await pose(Vector3(0, 0.4, 6), PI); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(70); Input.action_release("peindre"); va(Vector3.ZERO); await images(20),
+		"anneau_trait": func(): await _vue_anneau(),
+		"pinceaux_fiche": func(): await _menu_vue("bourg", "tout", func(): monde.ui.menus.affaires(); await images(4)),
 		"gestes_onglet": func(): await _menu_vue("bourg", "jaune", func(): monde.ui.menus.ouvre(monde.ui.menus._atelier); _page_menu(4)),
 		"eveilles1": func(): await _planche_corps(["v_grenouille", "v_canard", "v_papillon", "v_escargot", "v_moulinet", "v_cerfvolant", "v_tomates", "v_mouton"]),
 		"eveilles2": func(): await _planche_corps(["v_grenouille", "v_canard", "v_papillon", "v_escargot", "v_moulinet", "v_cerfvolant", "v_tomates", "v_mouton"], 1.0, 0.8),
@@ -8877,6 +8879,9 @@ func _touche_menu(k: int) -> void:
 func _molette(b: int) -> void:
 	for q in [true, false]:
 		var e := InputEventMouseButton.new(); e.button_index = b; e.pressed = q; Input.parse_input_event(e); await images(2)
+func _vue_anneau() -> void:
+	await lieu("bourg", "tout"); sans_ennemis(); h.couleur = "jaune"; await pose(Vector3(0, 0.4, 26)); Input.action_press("peindre"); va(Vector3(0, 0, -1)); await images(30)
+	h.regle_trait(-1); h.regle_trait(-1); await images(8); va(Vector3.ZERO); await images(3)
 func g_reglages2() -> void:                    # l'atelier caché, et la largeur du trait au choix
 	await lieu("bourg", "jaune"); sans_ennemis(); var m: Menus = monde.ui.menus
 	var a_bouton := func() -> bool: return m._boutons.any(func(b): return is_instance_valid(b) and b.text.contains("atelier"))
