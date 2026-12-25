@@ -98,14 +98,88 @@ class Pays:
             for p, q in zip(C[:-1], C[1:]):
                 coll.append(np.array([p + V(0, -40, 0), q + V(0, -40, 0), q + V(0, 90, 0), p + V(0, -40, 0), q + V(0, 90, 0), p + V(0, 90, 0)]))
         if bord:
-            q = np.arange(-bord, bord + 0.01, 3.0)
-            for f in (lambda u: (u, -bord), lambda u: (u, bord), lambda u: (-bord, u), lambda u: (bord, u)):
-                P = [f(u) for u in q]
-                sec = np.array([self.H(*p) > eau - 0.3 for p in P])
-                for i in range(len(P) - 1):
-                    if sec[max(0, i - 3):i + 5].any():
-                        p, r = [V(x, 0, z) for (x, z) in P[i:i + 2]]
-                        coll.append(np.array([p + V(0, -40, 0), r + V(0, -40, 0), r + V(0, 90, 0), p + V(0, -40, 0), r + V(0, 90, 0), p + V(0, 90, 0)]))
+            coll += self.murs_du_bord(bord, eau)
+        self.pose_terrain(surf, np.concatenate(coll))
+
+    def murs_du_bord(self, bord, eau=-0.8):
+        q, coll = np.arange(-bord, bord + 0.01, 3.0), []
+        for f in (lambda u: (u, 0 * u - bord), lambda u: (u, 0 * u + bord), lambda u: (0 * u - bord, u), lambda u: (0 * u + bord, u)):
+            X, Z = f(q)
+            sec = self.haut(X, Z) > eau - 0.3
+            for i in range(len(q) - 1):
+                if sec[max(0, i - 3):i + 5].any():
+                    p, r = V(X[i], 0, Z[i]), V(X[i + 1], 0, Z[i + 1])
+                    coll.append(np.array([p + V(0, -40, 0), r + V(0, -40, 0), r + V(0, 90, 0), p + V(0, -40, 0), r + V(0, 90, 0), p + V(0, 90, 0)]))
+        return coll
+
+    def terrain_fin(self, creux=None, ronds=(), bord=None, eau=-0.8, ecart=0.07, gros=8, case=40.0, fond=None):
+        """Un très grand terrain : des petits triangles là où le sol tourne (falaises, berges, chemins), de grands là où il est plat.
+        creux(x, z) : de combien le vrai sol est creusé (les bassins des parcelles) ; ronds = [(x, z, rayon)...] : là, des anneaux de points ;
+        fond : sous cette hauteur (le fond de la mer), on se contente de grands triangles."""
+        from scipy.spatial import Delaunay
+        D, N = self.D, self.N
+        f = (lambda x, z: self.haut(x, z) - creux(x, z)) if creux else self.haut
+        p = 0.5                                                # la grille la plus fine
+        n = int(round(2 * D / p))
+        ax = np.linspace(-D, D, n + 1)
+        Y = np.concatenate([f(*np.meshgrid(ax, q)) for q in np.array_split(ax, 12)])
+        dedans = np.zeros(Y.shape, bool)                       # (dans les ronds, les points sont posés à part)
+        for (x, z, r) in ronds:
+            dedans |= (ax[None, :] - x) ** 2 + (ax[:, None] - z) ** 2 < (r + 0.45) ** 2
+        def faute(k):                                          # par case de k pas : de combien quatre coins se trompent
+            m = n // k
+            a, b, c, d = Y[:-1:k, :-1:k][:m, :m], Y[:-1:k, k::k][:m, :m], Y[k::k, :-1:k][:m, :m], Y[k::k, k::k][:m, :m]
+            e, pente = np.zeros((m, m)), np.maximum.reduce([np.abs(b - a), np.abs(c - a), np.abs(d - b), np.abs(d - c)]) / (k * p)
+            u = np.arange(0, k + 1, max(1, k // 4)) / k
+            for i in u:
+                for j in u:
+                    e = np.maximum(e, np.abs(Y[int(j * k)::k, int(i * k)::k][:m, :m] - (a * (1 - i) * (1 - j) + b * i * (1 - j) + c * (1 - i) * j + d * i * j)))
+            if fond is not None:
+                e = np.where(np.maximum.reduce([a, b, c, d]) < fond, e * 0.12, e)
+            return e / (1 + 1.6 * np.minimum(pente, 2.5))
+        k = int(gros / p)
+        ok = np.ones((n // k, n // k), bool)
+        pts = np.zeros((n + 1, n + 1), bool)
+        while True:
+            j, i = np.nonzero(ok)
+            for (dj, di) in ((0, 0), (0, 1), (1, 0), (1, 1)):
+                pts[(j + dj) * k, (i + di) * k] = True
+            if k == 1:
+                break
+            casse = ok & (faute(k) > ecart)
+            casse |= ok & (np.pad(casse, 1)[1:-1, :-2] & np.pad(casse, 1)[1:-1, 2:] | np.pad(casse, 1)[:-2, 1:-1] & np.pad(casse, 1)[2:, 1:-1])
+            k //= 2
+            ok = np.repeat(np.repeat(casse, 2, 0), 2, 1)
+        pts &= ~dedans
+        j, i = np.nonzero(pts)
+        P = [np.stack([ax[i], ax[j]], 1)]
+        for (x, z, r) in ronds:
+            for q in (r, r - 0.6, r - 1.2, r - 1.9, r - 2.7, r - 3.5, r - 4.3, r - 6.5, r - 9.5):
+                if q > 1.5:
+                    m = max(8, int(round(6.2832 * q / (1.5 if q > r - 5 else 2.4))))
+                    a = (np.arange(m) + 0.5 * (int(q * 10) % 2)) * 2 * math.pi / m
+                    P.append(np.stack([x + q * np.cos(a), z + q * np.sin(a)], 1))
+            P.append(np.array([[x, z]]))
+        P = np.concatenate(P)
+        T = Delaunay(P).simplices
+        a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+        s = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
+        T = np.where((s > 0)[:, None], T[:, [0, 2, 1]], T)[np.abs(s) > 1e-4]                     # (le même sens que terrain())
+        x, z, e = P[:, 0], P[:, 1], 0.12
+        y = f(x, z)
+        nn = np.stack([-(f(x + e, z) - f(x - e, z)) / (2 * e), np.ones(len(x)), -(f(x, z + e) - f(x, z - e)) / (2 * e)], 1)
+        nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+        v, uv = np.stack([x, y, z], 1), np.stack([(x + D) / (2 * D), (z + D) / (2 * D)], 1)
+        g = v[T].mean(1)
+        cle = np.floor((g[:, 0] + D) / case).astype(int) * 1000 + np.floor((g[:, 2] + D) / case).astype(int)
+        surf, coll = [], [v[T].reshape(-1, 3)]
+        for q in np.unique(cle):
+            t = T[cle == q]
+            u, r = np.unique(t, return_inverse=True)
+            surf.append(N.surface("sol_" + self.nom, v[u], nn[u], uv[u], np.tile((255, 255, 255, 0), (len(u), 1)), r.reshape(-1, 3)))
+        print("%s : terrain, %d points, %d triangles, %d carrés" % (self.nom, len(P), len(T), len(surf)), flush=True)
+        if bord:
+            coll += self.murs_du_bord(bord, eau)
         self.pose_terrain(surf, np.concatenate(coll))
 
     def pose_terrain(self, surf, coll):
@@ -131,8 +205,10 @@ class Pays:
                 P, S = [q.place((0, 0, 0), Q) for q in P], [(v @ Q.T, n @ Q.T, t) for (v, n, t) in S]
             self.N.bati(f, P, S, (x, self.H(x, z) if y is None else y, z), a, **plus)
 
+    lieu = None                                                # un ancien lieu fondu dans celui-ci (les Collines) : ses éclats, ses perles et ses coins restent les siens
+
     def ob(self, genre, x, z, dy=0.0, y=None, **k):
-        self.O.append(dict(genre=genre, pos=[round(float(x), 3), round((self.H(x, z) if y is None else y) + dy, 3), round(float(z), 3)], **k))
+        self.O.append(dict(genre=genre, pos=[round(float(x), 3), round((self.H(x, z) if y is None else y) + dy, 3), round(float(z), 3)], **(dict(lieu=self.lieu) if self.lieu else {}), **k))
 
     def file(self, pts, nb, dy=0.6, y=None, **k):
         """Des gouttes, en file le long d'un chemin."""
@@ -183,9 +259,14 @@ class Pays:
             infos["arrivees"] = self.arr | infos.get("arrivees", {})
         if herbe:
             infos["herbes"] = BG.herbes(N, self.sans, self.haut, self.masques, *herbe)
-        infos |= dict(objets=self.O, batis=N.batis, taille=N.n, eclats=len({o["id"] for o in self.O if o["genre"] == "eclat"}))
+        infos |= dict(objets=self.O, batis=N.batis, taille=N.n, eclats=len({o["id"] for o in self.O if o["genre"] == "eclat" and "lieu" not in o}))
         open(os.path.join(SORTIE, self.nom + ".bin"), "wb").write(zlib.compress(b"".join(N.octets), 9))
-        perles.semer(self.nom, infos["objets"])
+        if any("lieu" in o for o in self.O):                     # chaque région a sa série de perles, à elle
+            infos["objets"] = perles.semer(self.nom, [o for o in self.O if "lieu" not in o])
+            for l in sorted({o["lieu"] for o in self.O if "lieu" in o}):
+                infos["objets"] += [o | dict(lieu=l) for o in perles.semer(l, [o for o in self.O if o.get("lieu") == l])]
+        else:
+            perles.semer(self.nom, infos["objets"])
         json.dump(infos, open(os.path.join(SORTIE, self.nom + ".json"), "w"), ensure_ascii=False)
         print("%s : %d bâtis, %dk triangles, %d objets, %.1f Mo" % (self.nom, len(N.batis), sum(s["nt"] for b in N.batis for s in b["surfaces"]) // 1000, len(self.O), N.n / 1e6))
 
