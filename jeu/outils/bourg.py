@@ -84,6 +84,7 @@ CLES = {14: dict(cle="chantier_maison"), 9: dict(cle="pigment:vert"), 11: dict(c
 FERMEES = {9: ("Un mot sur la porte : « Partis chercher du vert. »", ""), 11: ("Deux voix : « Qui est là ? — ... — C'est ouvert ! — C'est fermé ! » Il faudrait d'abord que l'un des deux voie rouge.", ""),
            12: ("Elle est vraie, mais elle est timide. Dès qu'on la regarde, elle se referme. Et si on lui tournait le dos ?", "plume"),
            13: ("Une toute petite voix : « C'est la cabane de la bande. On n'ouvre pas tant qu'il manque quelqu'un ! »", ""), 14: ("Il y a un trou de serrure en forme d'étoile. Je n'ai jamais vu une clé pareille.", "plume")}
+CURIEUX = (0, 5, 12, 15)                                      # ouvertes avant le jaune, pour qui veut fouiller ; les autres attendent la lumière
 GRIS = "Pas un bruit. Derrière la porte, on ne voit que des traits de crayon."
 
 
@@ -1096,10 +1097,12 @@ def bourg(peindre):
         ob("enfant", x, z, id=i, sauf="enfant_%d" % i, si="pigment:jaune")
     ob("porte", GALERIE[0], GALERIE[1] + 8.04, y=yg + 0.52, angle=0, vers="galerie", cle="galerie", taille=1.0, texte="La Galerie. C'est fermé à clé, et le gardien ne bouge plus... Il nous faut de la lumière.")
     cx, cz = [math.sin(math.radians(315)) * q for q in (3.5,)][0], math.cos(math.radians(315)) * 3.5
-    ob("porte", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, vers="clocher", taille=0.95, cle="pigment:jaune|piece_verre&piece_huile&piece_meche", scene="ardoise")
-    ob("ardoise", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, sauf="pigment:jaune|piece_verre&piece_huile&piece_meche")
+    ob("porte", CLOCHER[0] + cx, CLOCHER[1] + cz, y=yc, angle=315, vers="clocher", taille=0.95)
+    ob("point_jaune", CLOCHER[0], CLOCHER[1], y=yc + 22.6, r=6.0, devant=4.0, sauf="pigment:jaune")      # (la seule couleur du bourg : scripts/matin.gd)
+    ob("guide", 0.6, 56, sauf="pigment:jaune")
+    ob("premiere", -1.0, 42.4, sauf="pigment:jaune")      # la première tache, celle à qui l'on ne peut que sauter sur la tête ; elle y est encore quand on revient avec du jaune
     mx, mz = sur_theatre(-2.5, 0.0)
-    ob("piece_lanterne", mx, mz, y=yt + 7.62, angle=round(at, 1), k="meche", sauf="pigment:jaune|piece_meche")      # la mèche sèche sur le faîte du théâtre
+    ob("piece_lanterne", mx, mz, y=yt + 7.62, angle=round(at, 1), k="meche", si="pigment:jaune", sauf="piece_meche")      # la mèche sèche sur le faîte du théâtre
     tx, tz = math.sin(math.radians(at)) * 3.34, math.cos(math.radians(at)) * 3.34
     ob("porte", THEATRE[0] + tx, THEATRE[1] + tz, y=yt, angle=round(at, 1), taille=0.95, vers="maison_theatre", cle="pigment:violet", texte="Le théâtre. « Relâche jusqu'au retour des ombres. » Bon.")
     ob("porte", MOULIN[0], MOULIN[1] - 3.46, y=ym, angle=180, nu=True, vers="maison_moulin", cle="pigment:bleu", texte="Une voix, tout au fond : « La roue attend l'eau, la meule attend la roue, et moi j'attends la meule. Revenez avec de l'eau ! »", gris=GRIS)
@@ -1130,8 +1133,8 @@ def bourg(peindre):
     ob("gomme", 35.5, 24.0, 3, si="blanc_bourg")
     for (x, z) in ((-14.0, 20.0), (20.0, -8.0), (2.0, 34.0)):
         ob("gomme", x, z, 3, si="blanc_bourg", sauf="bourg_sauve")
-    for (x, z) in ((13.0, 30.5), (-27.0, -9.0), (10.5, -27.5), (-6.6, 40.0)):
-        ob("tache", x, z)
+    for (x, z) in ((13.0, 30.5), (-27.0, -9.0), (10.5, -27.5), (-1.0, 42.4)):
+        ob("tache", x, z, si="pigment:jaune")                # (avant, il n'y a que « premiere »)
     # au fond du vieux puits : un cadre, et une toile à qui il manque la moitié (scripts/objets_puits.gd)
     ob("dechiree", PUITS[0], PUITS[1] - 3.3, y=yp - 9.3, vers="puits", titre="Le Puits", l=2.9, h=2.2, centre=1.75, angle=0)
     ob("lumiere", PUITS[0] + 2.4, PUITS[1] + 1.6, y=yp - 6.4, couleur="9fe8ff", portee=9.0, force=4.0)
@@ -1156,6 +1159,7 @@ def bourg(peindre):
         if i in FERMEES:
             plus |= dict(texte=FERMEES[i][0], qui=FERMEES[i][1], gris=GRIS)
         plus |= CLES.get(i, {})
+        if i in DEDANS and "cle" not in plus and i not in CURIEUX: plus |= dict(cle="pigment:jaune", gris=GRIS)
         ob("porte", x + q[0], z + q[2], y=h + B.PERRON, angle=round((a + 180) % 360, 1), nu=True, **plus)
         if i in DEDANS:
             q = R @ V(m["px"], 0, m["zp"] + 2.1)

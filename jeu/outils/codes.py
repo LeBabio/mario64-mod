@@ -45,7 +45,7 @@ NUIT = dict(O="etoile_tombee", S="tableau_tourne", I="oculaire", M="anneau figur
 REFONTE = dict(M="cadenas plume_perdue rond ardoise piece_lanterne robinet dormeuse corde lanterne_haut lampion lampions_arbre copieuse pivot gardienne verrou terrier empreintes lampe_mine foyer stand colle faufil agrafeuse adhesif cameleon")      # la refonte : toujours après les autres, un code ne change jamais
 DEBUT = dict(H="eveille", M="palette_garance")                 # la veille refaite (scripts/veille.gd)
 LETTRE = {g: l for d in (GENRES, NOUVEAUX, PLUS, CHANTIERS, NUIT, REFONTE, DEBUT) for l, s in d.items() for g in s.split()}
-SANS = {"goutte", "lumiere", "arbre", "decor", "veille", "guet"}                 # trop nombreux : ils ont le code de leur sorte (J-..., F-...)
+SANS = {"goutte", "lumiere", "arbre", "decor", "veille", "guet", "guide", "premiere", "point_jaune"}                 # trop nombreux : ils ont le code de leur sorte (J-..., F-...)
 
 
 def lire(n):

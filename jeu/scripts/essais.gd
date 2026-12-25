@@ -571,7 +571,6 @@ func g_histoire1() -> void:                    # la veille, la Nuit Blanche, l'a
 	verifie("arrivée au bourg", Jeu.fait("bourg") and h.controle and h.etat == Heros.E.SOL, h.global_position)
 	await parle_a("mimosa", Vector3(0, 0.3, 1.9))
 	verifie("Mimosa est figée", monde.trouve("mimosa").fige and not Jeu.fait("mimosa"))
-	for k in ObjetsF.PIECES: Jeu.faire("piece_" + k)
 	await porte_vers("clocher")
 	await porte_vers("bourg")
 	verifie("ressort devant le clocher", h.global_position.distance_to(Vector3(31, h.global_position.y, -33)) < 8.0, h.global_position)
@@ -666,10 +665,10 @@ func g_veille() -> void:                       # le réveil du Jardin (scripts/v
 	monde.charger("jardin"); await images(6)
 	verifie("... et il le reste", _bete("canard").vif)
 func g_histoire2() -> void:                    # la Lanterne, la Galerie, la Vallée, le bleu
-	await lieu("clocher", "gris/ardoise_lue,piece_verre,piece_huile,piece_meche,dormeuse_vue,tache_reveillee"); sans_ennemis()
+	await lieu("clocher", "gris/dormeuse_vue,tache_reveillee"); sans_ennemis()
 	await pose(_f(ObjetsF.LanterneHaut).global_position + Vector3(0.6, -0.8, 1.8))
 	await tape("parler"); await images(5)
-	verifie("remonter la Lanterne lance la scène", monde.histoire.scene)
+	verifie("rallumer la Lanterne lance la scène", monde.histoire.scene)
 	await scene_finie()
 	verifie("le jaune est revenu", Jeu.partie["pigments"] == ["jaune"] and Jeu._pal[0] == 1.0 and Jeu._pal[1] == 0.0, Jeu._pal)
 	verifie("de retour au pied du clocher", monde.nom == "bourg" and h.visible and h.controle and h.etat == Heros.E.SOL, [monde.nom, h.global_position])
@@ -8901,15 +8900,75 @@ func g_lanterne() -> void:                     # les trois pièces, à pied
 	await cours(Vector3(4.9, 2.3, 0.7), 200, 0.3); va(Vector3.ZERO); await images(5); await tape("parler"); await images(5); await scene_finie()
 	verifie("l'huile, tout en haut", Jeu.fait("piece_huile"), h.global_position)
 
-func g_cloche() -> void:                       # la grosse tache, la corde, la Lanterne remontée
-	await lieu("clocher", "gris/ardoise_lue,piece_verre,piece_huile,piece_meche")
+func g_matin() -> void:                        # du réveil au jaune : un chemin, une tache, un point de couleur (scripts/matin.gd)
+	await lieu("bourg", "gris")
+	var portes: Array = monde.lieu.get_children().filter(func(x): return x is Objets.Porte and x.o.get("vers", "").begins_with("maison_"))
+	var libres: Array = portes.filter(func(x): return x.o.get("cle", "") == "")
+	verifie("quelques maisons ouvertes pour les curieux, pas toutes", libres.size() == 4 and portes.size() > 8, [libres.map(func(x): return x.o["vers"]), portes.size()])
+	verifie("une seule tache, dans la rue", get_tree().get_nodes_in_group("taches").size() == 1 and _f(Matin.Premiere) != null, get_tree().get_nodes_in_group("taches").size())
+	verifie("un point jaune, en haut du clocher", _f(Matin.PointJaune) != null and _f(Matin.PointJaune).global_position.y > 20.0)
+	verifie("l'objectif montre le clocher", "clocher" in monde.histoire.objectif(), monde.histoire.objectif())
+	var t: Matin.Premiere = _f(Matin.Premiere)
+	await pose(Vector3(0.6, 0.6, 56), 0.0); await images(50)
+	verifie("Plume vole devant", monde.plume.but != null and monde.plume.global_position.z < h.global_position.z - 2.0, [monde.plume.global_position, h.global_position])
+	for i in 400:
+		vers(Vector3(-1.0, 0, 42.4)); await images(1)
+		if monde.histoire.scene: break
+	va(Vector3.ZERO)
+	verifie("la première tache nous arrête", Jeu.fait("tache_vue") and monde.histoire.scene, h.global_position)
+	await scene_finie(); await images(5)
+	verifie("on reprend la main, et elle avance", h.controle and not t.x.sage)
+	for essai in 4:                               # (elle vient vers nous : on saute au dernier moment, comme un joueur)
+		await attend(func(): return t.x.global_position.distance_to(h.global_position) < 2.9, 300)
+		Input.action_press("saut")
+		for i in 60:
+			vers(t.x.global_position, 0.8); await images(1)
+			if i == 14: Input.action_release("saut")
+			if t.sautee or i > 20 and h.is_on_floor(): break
+		Input.action_release("saut"); va(Vector3.ZERO)
+		if t.sautee: break
+	verifie("lui sauter sur la tête : elle voit des étoiles", t.sautee, [t.x.mode, h.global_position, t.x.global_position])
+	for i in 500:
+		vers(Vector3(1.4, 0, 32) if h.global_position.z > 33.0 else Vector3(0.6, 0, 14)); await images(1)
+		if Jeu.fait("tache_passee"): break
+	va(Vector3.ZERO); await images(10)
+	verifie("si seulement on avait du jaune...", Jeu.fait("tache_passee")); await scene_finie(); await images(5)
+	verifie("elle est toujours là : on n'a rien pu lui faire", is_instance_valid(t.x) and t.x.is_inside_tree())
+	# tout droit jusqu'au clocher, sans rien aller chercher
+	var ok := true
+	for q in Matin.CHEMIN.slice(3): ok = await cours(Vector3(q.x, 0, q.y), 600, 1.2) and ok
+	va(Vector3.ZERO); await images(20)
+	verifie("la rue mène au pied du clocher", ok and h.global_position.distance_to(Vector3(28.5, 3.2, -30.5)) < 4.0, h.global_position)
+	await porte_vers("clocher")
+	verifie("il est ouvert, et aucune tache en bas", monde.nom == "clocher" and get_tree().get_nodes_in_group("taches").is_empty(), monde.nom)
+	verifie("là-haut, la goutte brille sous la grosse tache", _f(Matin.PointJaune) != null and _f(ObjetsF.Dormeuse) != null)
+	# un curieux : Plume rappelle, sans insister, et rien ne l'arrête
+	await lieu("bourg", "gris/tache_vue,tache_passee")
+	var dits := []
+	var note := func(m: String, _d := 0.0): dits.append(m)
+	Jeu.message.connect(note)
+	await pose(Vector3(-30, 1.0, 34)); await images(480)
+	verifie("loin de la rue, Plume suit Ocre et rappelle une fois", monde.plume.but == null and dits.filter(func(m): return m in Matin.Guide.RAPPELS).size() == 1, dits)
+	Jeu.message.disconnect(note)
+	var fermee: Node3D = monde.lieu.get_children().filter(func(x): return x is Objets.Porte and x.o.get("cle", "") == "pigment:jaune")[0]
+	await pose(fermee.global_position + fermee.global_basis.z * 1.3 + Vector3.UP * 0.3, fermee.rotation.y + PI); await tape("parler"); await images(40)
+	verifie("une maison fermée le reste", monde.nom == "bourg"); await scene_finie()
+	var ouverte: Node3D = monde.lieu.get_children().filter(func(x): return x is Objets.Porte and x.o.get("vers", "") == "maison_boulangerie")[0]
+	await pose(ouverte.global_position + ouverte.global_basis.z * 1.3 + Vector3.UP * 0.3, ouverte.rotation.y + PI); await tape("parler"); await images(90)
+	verifie("une maison ouverte s'ouvre", monde.nom == "maison_boulangerie", monde.nom); await scene_finie()
+	await lieu("bourg", "jaune")
+	verifie("avec le jaune : ni point, ni guide, ni première tache", _f(Matin.PointJaune) == null and _f(Matin.Guide) == null and _f(Matin.Premiere) == null)
+	verifie("les maisons s'ouvrent", monde.lieu.get_children().filter(func(x): return x is Objets.Porte and x.o.get("cle", "") == "pigment:jaune").all(func(x): return monde.vrai(x.o["cle"])))
+
+func g_cloche() -> void:                       # la grosse tache, la corde, la Lanterne rallumée
+	await lieu("clocher", "gris")
 	sans_ennemis()
 	var d := _f(ObjetsF.Dormeuse); var c := _f(ObjetsF.Corde); var l := _f(ObjetsF.LanterneHaut)
 	verifie("la tache dort sur la Lanterne, et la corde pend", d != null and c != null and l != null)
 	await pose(Vector3(1.4, 23.7, -7.2), PI); await images(10)
 	verifie("on la découvre", Jeu.fait("dormeuse_vue")); await scene_finie()
 	verifie("l'objectif change", "Réveiller" in monde.histoire.objectif(), monde.histoire.objectif())
-	verifie("on ne peut pas encore remonter la Lanterne", not Jeu.fait("tache_reveillee"))
+	verifie("on ne peut pas encore rallumer la Lanterne", not Jeu.fait("tache_reveillee"))
 	await saute_vers(d.global_position + Vector3.UP * 2.6); va(Vector3.ZERO)
 	await images(60)
 	verifie("lui sauter dessus : on rebondit, elle dort toujours", d.peau.dort and d.coups == 0, h.global_position)
@@ -8929,9 +8988,9 @@ func g_cloche() -> void:                       # la grosse tache, la corde, la L
 	verifie("la cloche se balance pour de bon", absf(c.ample) > 0.5 and c.cloche() != null and absf(c.cloche().rotation.x - c.a) < 0.2, [c.ample, c.a])
 	await scene_finie()
 	verifie("elle s'est sauvée", Jeu.fait("tache_reveillee") and _f(ObjetsF.Dormeuse) == null and h.controle)
-	verifie("il reste une goutte de jaune", l.goutte.visible and "Remonter la Lanterne" in monde.histoire.objectif(), monde.histoire.objectif())
+	verifie("il reste une goutte de jaune", l.goutte.visible and "Rallumer la Lanterne" in monde.histoire.objectif(), monde.histoire.objectif())
 	await pose(l.global_position + Vector3(0.7, -0.8, 1.8)); await tape("parler"); await images(5)
-	verifie("on remonte la Lanterne", monde.histoire.scene); await scene_finie(6000)
+	verifie("on rallume la Lanterne", monde.histoire.scene); await scene_finie(6000)
 	verifie("le jaune est revenu", Jeu.pigment("jaune") and monde.nom == "bourg" and Jeu.fait("lecon_vue") and h.controle, [Jeu.partie["pigments"], monde.nom])
 	verifie("la grosse tache est de la partie", monde.lecon.ici(Lecon.GROSSE) != null and monde.lecon.ici(Lecon.GROSSE).gros > 1.5)
 	var x: Objets.Tache = monde.lecon.ici(Lecon.GROSSE)

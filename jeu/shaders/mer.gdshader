@@ -79,7 +79,7 @@ void fragment() {
 	float arc = 1.0 - smoothstep(0.012, 0.035, abs(length(f * vec2(1.0, 1.25)) - 0.40));
 	arc *= step(0.0, f.y) * step(0.35 + 0.65 * smoothstep(12.0, 56.0, loin), h2(floor(w))) * fin;
 	float nu = smoothstep(14.0, 60.0, loin);
-	vec3 feuille = mix(vec3(0.80, 0.755, 0.66), vec3(0.985, 0.972, 0.94), nu) * (0.96 + 0.05 * bruit(pm.xz * 9.0) * fin) * (1.0 - 0.42 * arc);
+	vec3 feuille = mix(mix(vec3(0.80, 0.778, 0.742), vec3(0.80, 0.755, 0.66), pal.x), mix(vec3(0.980, 0.970, 0.952), vec3(0.985, 0.972, 0.94), pal.x), nu) * (0.96 + 0.05 * bruit(pm.xz * 9.0) * fin) * (1.0 - 0.42 * arc);
 	float cote = smoothstep(0.06, 0.02, abs(prof - 0.10 - 0.05 * bruit(pm.xz * 1.5))) + 0.6 * smoothstep(0.05, 0.02, abs(prof - 0.55 - 0.12 * bruit(pm.xz * 0.9)));
 	feuille *= 1.0 - 0.45 * clamp(cote, 0.0, 1.0) * fin;                          // le trait de côte
 	float dc = length(pm.xz - choc.xy) - choc.z * (3.0 + choc.w * 0.16);

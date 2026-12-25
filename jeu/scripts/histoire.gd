@@ -196,7 +196,7 @@ func objectif() -> String:
 		if not Jeu.fait("palette_pretee"): return "Rapporter les trois pots de couleur à Garance (%d / 3)" % pots()
 		return "Réveiller les croquis de Garance avec ton pinceau (%d / 6)" % Veille.reveilles() if Veille.reveilles() < 6 else "Jouer dans le jardin. Et quand tu auras sommeil, le dire à Garance"
 	if not Jeu.fait("bourg"): return "Sauter dans la toile du bourg"
-	if not Jeu.pigment("jaune"): return ObjetsF.objectif()
+	if not Jeu.pigment("jaune"): return Matin.objectif(monde)
 	if Lecon.en_cours(): return Lecon.objectif()
 	if not Jeu.fait("galerie"): return "Parler à Safran, devant la Galerie"
 	if not Jeu.pigment("bleu"): return ObjetsG.objectif()
@@ -259,7 +259,7 @@ func conseil() -> void:
 	elif Nuit.fil(monde) != "" and suite("fil_nuit", 2) == 0: s = Nuit.fil(monde)
 	elif monde.nom == "jardin" and not Jeu.fait("bourg"): s = "Le chevalet ! La toile du bourg est encore bonne. Cours et saute dedans, tête la première !"
 	elif not Jeu.pigment("jaune"):
-		s = ObjetsF.conseil(self)
+		s = Matin.conseil(self)
 	elif Lecon.en_cours(): s = Lecon.conseil(self) if monde.nom == "bourg" else "Les taches ! Il en reste sur la place du bourg."
 	elif not Jeu.fait("galerie"): s = "Safran, le gardien, est devant la Galerie. C'est la grande maison au dôme bleu, au nord de la place. Va lui parler !"
 	elif not Jeu.pigment("bleu"):
@@ -356,14 +356,13 @@ func arrivee_bourg() -> void:
 	vol(vue(Vector3(-74, 23, 118), Vector3(2, 0, 10)), vue(Vector3(-30, 15, 97), Vector3(3, 4, 8)), 9.0)          # (du large : une île, et la mer en papier tout autour)
 	await attend(2.6)
 	await dit([["plume", "Bourg-Palette ! Une île, un pont, et la mer tout autour. D'habitude, elle bouge.", "inquiet"]])
-	vol(vue(Vector3(1.5, 4.0, 65.5), Vector3(0, 4.5, 30)), vue(Vector3(-13, 11, 52), Vector3(9, 9, -6)), 7.0)
-	monde.plume.saute_a(Vector3(3, 6, 56))
-	monde.plume.but = Vector3(-10.4, 10.7, 47.2)
+	vol(vue(Vector3(1.5, 4.0, 65.5), Vector3(8, 9.0, 10)), vue(Vector3(9.0, 15.0, 6.0), Vector3(31, 25.0, -33)), 7.0)      # (au-dessus des toits, jusqu'au clocher)
+	monde.plume.but = h.global_position + Vector3(1.2, 1.9, 0.6)
 	await attend(1.0)
-	await dit([["plume", "Et on entend le marché depuis la plage. Là... rien."], ["plume", "Regarde, là-bas, le clocher ! La Lanterne, tout en haut, c'est la première couleur que Garance a posée : le jaune."],
-		["plume", "Si on la rallume, il y aura de la lumière. Et avec de la lumière, on y verra plus clair ! Enfin, tu m'as compris."],
-		["plume", "Ton pinceau aussi est tout gris. Pour l'instant, il ne sert à rien : si une tache te court après, cours plus vite qu'elle, ou saute-lui sur la tête !"],
-		["plume", "Et ramasse les gouttes grises ! Elles ont toutes une couleur, dessous, mais on ne sait plus la voir. Un jour, ça reviendra."]])
+	await dit([["plume", "Et on entend le marché depuis la plage. Là... rien."], ["plume", "Attends. Tout en haut du clocher... Il reste un point jaune ! Tout petit !", "surpris"],
+		["plume", "C'est la Lanterne. La première couleur que Garance a posée. Elle n'est pas tout à fait éteinte !"]])
+	plan(h.global_position + Vector3(2.4, 1.9, 3.6), h.global_position + Vector3(0.2, 1.4, 0))
+	await dit([["plume", "Vite, avant qu'elle s'éteigne pour de bon ! Je vole devant, suis-moi !", "content"]])
 	_fin()
 	monde.cam.derriere()
 

@@ -501,7 +501,7 @@ def lanternes():
     s.contre(commode(1.1, 0.85, "b0703c"), 108, 0.34)
     s.pose(table(0.85, nappe_="ffe08a"), 1.3, 1.1)
     s.pose(bol("e2564a"), 1.75, 1.25, 0, 0.88)
-    s.ob("piece_lanterne", 1.15, 0.90, 0.88, k="verre", sauf="pigment:jaune|piece_verre")      # sous le verre, une tache : elle voulait souffler les lanternes
+    s.ob("piece_lanterne", 1.15, 0.90, 0.88, k="verre", si="pigment:jaune", sauf="piece_verre")      # sous le verre, une tache : elle voulait souffler les lanternes
     s.pose(tabouret("e6b23c"), 0.1, 1.7)
     s.pose(tabouret("e6b23c"), 2.5, 1.8)
     s.pose(escabeau(3, 0.8, 0.42, "c98f56"), -3.3, 1.5, 65)

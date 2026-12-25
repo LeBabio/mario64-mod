@@ -91,11 +91,11 @@ static func reveil(hi, x: Dormeuse) -> void:              # troisième coup de c
 	hi.plan(p + d * 2.9 + d.cross(Vector3.UP) * 0.8 + Vector3.UP * 2.2, p + Vector3.UP * 1.1)
 	await hi.dit([["plume", "Regarde ! Dessous... Une goutte. Une toute petite goutte de jaune !", "emerveille"],
 		["plume", "C'est ça qu'elle couvait. C'est la dernière chose encore tiède de tout le bourg."],
-		["plume", "Vite, avant qu'elle refroidisse : le verre, l'huile, la mèche !"]])
+		["plume", "Vite, avant qu'elle refroidisse ! La Lanterne n'attend qu'elle."]])
 	hi._fin()
 	hi.monde.cam.derriere()
 
-static func remonter(hi, x: LanterneHaut) -> void:
+static func rallumer(hi, x: LanterneHaut) -> void:
 	var h: Heros = hi.h
 	hi._debut()
 	var p := x.global_position
@@ -105,10 +105,8 @@ static func remonter(hi, x: LanterneHaut) -> void:
 	h.figer()
 	hi.plan(p + d * 2.6 + d.cross(Vector3.UP) * 1.9 + Vector3.UP * 1.0, p + Vector3.UP * 0.45)
 	await hi.attend(0.6)
-	for k in ["huile", "meche", "verre"]:
-		x.montre(k, true)
-		Jeu.son({"huile": "gorgee", "meche": "ping", "verre": "verre"}[k], 1.0)
-		await hi.attend(0.85)
+	Jeu.son("verre")
+	await hi.attend(0.5)
 	x.goutte_monte()
 	await hi.attend(1.3)
 	x.allume()
@@ -256,7 +254,7 @@ class Robinet extends Node3D:
 			if q < 0.5 and has_meta("tic"): remove_meta("tic")
 			var g := h.global_position - flaque.global_position
 			if Vector2(g.x, g.z).length() < 0.95 and absf(g.y) < 0.3 and h.etat == Heros.E.SOL: h._glisse_bleu = maxf(h._glisse_bleu, 0.95)      # ça glisse !
-		if Jeu.pigment("jaune") or Jeu.fait("piece_huile") or monde.occupe or monde.histoire.scene: return
+		if not Jeu.pigment("jaune") or Jeu.fait("piece_huile") or monde.occupe or monde.histoire.scene: return
 		var d := h.global_position - global_position
 		if absf(d.y + 0.5) > 0.75 or Vector2(d.x, d.z).length() > 1.7: return
 		monde.ui.invite(self, "ouvrir le robinet")
@@ -354,8 +352,8 @@ class Dormeuse extends StaticBody3D:
 		hi._debut()
 		var q := global_position
 		hi.plan(q + Vector3(d.x, 0, d.z).normalized() * 4.6 + Vector3(1.6, 3.2, 0), q + Vector3.UP * 1.3)
-		await hi.dit([["plume", "La Lanterne ! Et... une tache. Énorme. Elle s'est couchée dessus.", "surpris"], ["plume", "Elle ronfle ! Pousse-la, pour voir... Non, attends. On n'a rien pour se défendre."],
-			["plume", "Il faudrait qu'elle s'en aille toute seule. Une grosse, grosse frayeur. Quelque chose de très bruyant..."]])
+		await hi.dit([["plume", "La Lanterne ! Et... une tache. Énorme. Elle s'est couchée dessus.", "surpris"], ["plume", "Regarde, en dessous : ça brille ! Le point jaune, c'était ça. Elle est en train de l'étouffer."],
+			["plume", "Et elle ronfle ! On n'a rien pour la chasser. Il lui faudrait une grosse, grosse frayeur. Quelque chose de très bruyant..."]])
 		hi._fin()
 		monde.cam.derriere()
 
@@ -465,7 +463,7 @@ class LanterneHaut extends Node3D:
 		var gm := Formes.matiere(Color("ffc928"), 0.9); gm.set_shader_parameter("vivant", 2.0)      # (la seule couleur de tout le bourg)
 		Formes.pose(goutte, Formes.tour([Vector2(0.0, -0.13), Vector2(0.09, -0.10), Vector2(0.13, 0.0), Vector2(0.09, 0.09), Vector2(0.03, 0.19), Vector2(0.0, 0.24)], 14), gm)
 		var fini := Jeu.pigment("jaune")
-		for k in parts: montre(k, fini)
+		for k in parts: montre(k, true)
 		flamme.visible = fini; lum.light_energy = 1.7 if fini else 0.0
 		goutte.visible = not fini
 	func montre(k: String, oui: bool) -> void:
@@ -491,5 +489,5 @@ class LanterneHaut extends Node3D:
 		var h: Heros = monde.heros
 		var d := h.global_position - global_position
 		if absf(d.y + 1.0) > 1.2 or Vector2(d.x, d.z).length() > 2.3: return
-		monde.ui.invite(self, "remonter la Lanterne")
-		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): ObjetsF.remonter(monde.histoire, self)
+		monde.ui.invite(self, "rallumer la Lanterne")
+		if h.controle and h.etat == Heros.E.SOL and Input.is_action_just_pressed("parler"): ObjetsF.rallumer(monde.histoire, self)

@@ -410,10 +410,11 @@ def clocher():
     ob("pigment", lan[0], yb5 + 1.75, lan[1], couleur="jaune", si="lanterne_prete", sauf="pigment:jaune")
     ob("lanterne_haut", lan[0], yb5 + 1.02, lan[1], angle=10)
     ob("dormeuse", lan[0], yb5, lan[1], angle=10, sauf="pigment:jaune|tache_reveillee")
+    ob("point_jaune", lan[0], yb5 + 1.25, lan[1], r=7.0, devant=0.0, sauf="pigment:jaune")      # (ce qui dépasse de lumière, sous elle)
     ob("corde", 0.0, yb5, -6.3, haut=round(yc + 2.6 - yb5, 3))
     ob("flamme", lan[0], yb5 + 1.0, lan[1], si="chapitre5", sauf="lanterne")
     ob("porte", 0.0, 0.0, R - 0.08, angle=180, vers="bourg", taille=1.15)
-    ob("tache", -4.2, 0.0, -4.2)
+    ob("tache", -4.2, 0.0, -4.2, si="pigment:jaune")
     ob("tache", pol(560, 8.0)[0], yb3, pol(560, 8.0)[1], si="pigment:jaune")      # (dans la montée : pas avant d'avoir de quoi la battre)
     mob = []
     for (nom, q, y_, x, z, m) in (("roue", roue_dentee(), roue1, 0, 0, dict(type="tour", vit=0.42)), ("roue", roue_dentee(c="d98f62", c2="b06a42"), roue2, 0, 0, dict(type="tour", vit=-0.5))):

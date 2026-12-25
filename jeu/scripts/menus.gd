@@ -49,7 +49,7 @@ const MOMENTS := [
 	["Tout début : la veille", "jardin", [], [], 0],
 	["La Nuit Blanche est passée", "jardin", ["accueil", "mission", "nuit", "plume"], [], 0],
 	["Le bourg, sans aucune couleur", "bourg", ["bourg"], [], 0],
-	["La Lanterne : les trois pièces sont trouvées", "bourg", ["ardoise_lue", "piece_verre", "piece_huile", "piece_meche"], [], 0],
+	["Au pied du clocher : une goutte de jaune, tout là-haut", "bourg", ["tache_vue", "tache_passee"], [], 0, [27.2, 3.4, -28.6]],
 	["Tout en haut du clocher, la grosse tache dort", "clocher", [], [], 0, [1.6, 23.6, -6.6]],
 	["Le jaune est revenu", "bourg", [], ["jaune"], 2],
 	["La Galerie est ouverte", "galerie", ["lecon_vue", "lecon", "safran_vu", "galerie", "mimosa", "boutique"], [], 4],

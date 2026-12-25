@@ -58,6 +58,7 @@ static func creer(o: Dictionary, monde) -> Node3D:
 	if x == null: x = Veille.creer(o, monde)
 	if x == null: x = Observatoire.creer(o, monde)
 	if x == null: x = ObjetsF.creer(o, monde)
+	if x == null: x = Matin.creer(o, monde)
 	if x == null: x = ObjetsG.creer(o, monde)
 	if x == null: x = ObjetsD.creer(o, monde)
 	if x == null: x = ObjetsQ.creer(o, monde)
